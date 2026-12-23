@@ -9,12 +9,18 @@
  */
 
 import { BoxConstraints } from "../flutter/constraints.ts";
-import { EdgeInsets } from "../flutter/geometry.ts";
-import { kMinInteractiveDimension, MaterialTapTargetSize, VisualDensity } from "../flutter/material/theme.ts";
+import { Alignment, EdgeInsets } from "../flutter/geometry.ts";
+import {
+  kMinInteractiveDimension,
+  MaterialTapTargetSize,
+  m3TextStyle,
+  VisualDensity,
+} from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
-import { RenderPadding } from "../flutter/shifted-box.ts";
-import type { MaterialContext } from "./material-scene.ts";
+import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
+import { TextScaledBox } from "../measured-text.ts";
+import { type MaterialContext, style } from "./material-scene.ts";
 import { padding, type SceneNode } from "./scene.ts";
 
 type LeafBuilder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
@@ -60,12 +66,20 @@ const switchControl: LeafBuilder = (node) =>
     node.props["tapTargetSize"] === "shrinkWrap" ? 40 : 48,
   );
 
-/** A `SearchBar`, and the bar that opens a `SearchAnchor`'s view. */
-const searchBar: LeafBuilder = () =>
-  new RenderConstrainedBox({
-    additionalConstraints: new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
-    child: expanding("horizontal", 56),
-  });
+/**
+ * A `SearchBar`, and the bar that opens a `SearchAnchor`'s view: 56 high, or as high as its line of `bodyLarge` where a
+ * text scale takes that past 56.
+ */
+const searchBar: LeafBuilder = (_node, ctx) => {
+  const scale = ctx.text?.textScaler.textScaleFactor ?? 1;
+  const { fontSize, height } = m3TextStyle("bodyLarge");
+  const line = (fontSize ?? 16) * (height ?? 1.5) * scale;
+  return new TextScaledBox(
+    new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
+    scale,
+    expanding("horizontal", Math.max(56, line)),
+  );
+};
 
 /** The leaf builders, merged into the Material composites. */
 export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
@@ -85,9 +99,17 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   Switch: switchControl,
   Divider: (node) => expanding("horizontal", number(node, "height", 16)),
   VerticalDivider: (node) => expanding("vertical", number(node, "width", 16)),
-  CircleAvatar: (node) => {
+  /** A circle of the radius, its child (initials, an icon) centred in it as Flutter's avatar centres it. */
+  CircleAvatar: (node, ctx) => {
     const side = 2 * number(node, "radius", 20);
-    return tight(side, side);
+    const child = node.children?.find((c) => (c.slot ?? "child") === "child");
+    return new RenderConstrainedBox({
+      additionalConstraints: BoxConstraints.tightFor({ width: side, height: side }),
+      child:
+        child === undefined
+          ? null
+          : new RenderPositionedBox({ alignment: Alignment.center, child: ctx.build(child, style("titleMedium")) }),
+    });
   },
   CircularProgressIndicator: () =>
     new RenderConstrainedBox({ additionalConstraints: new BoxConstraints({ minWidth: 36, minHeight: 36 }) }),
@@ -101,13 +123,34 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
       child: child === undefined ? null : ctx.build(child),
     });
   },
-  /** A badge's box is its child's: the label is positioned over it without taking space. */
+  /**
+   * A badge's box is its child's: the label is positioned over it without taking space. Without a child it is the
+   * badge alone, as Flutter's `Badge` returns it: a pill `largeSize` high and at least as wide, padded 4 across, its
+   * label centred in `labelSmall`; without a label a `smallSize` dot (build log row 138).
+   */
   Badge: (node, ctx) => {
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
-    if (child === undefined) {
-      throw new Error(`node "${node.id}": a Badge needs a child`);
+    if (child !== undefined) {
+      // A box of its own, so the badge and its child each keep their rect.
+      return new RenderPadding({ padding: EdgeInsets.zero, textDirection: ctx.direction, child: ctx.build(child) });
     }
-    // A box of its own, so the badge and its child each keep their rect.
-    return new RenderPadding({ padding: EdgeInsets.zero, textDirection: ctx.direction, child: ctx.build(child) });
+    const label = node.children?.find((c) => c.slot === "label");
+    if (label === undefined) {
+      const dot = number(node, "smallSize", 6);
+      return tight(dot, dot);
+    }
+    const side = number(node, "largeSize", 16);
+    return new RenderConstrainedBox({
+      additionalConstraints: new BoxConstraints({ minWidth: side, minHeight: side, maxHeight: side }),
+      child: new RenderPadding({
+        padding: EdgeInsets.symmetric({ horizontal: 4 }),
+        textDirection: ctx.direction,
+        child: new RenderPositionedBox({
+          alignment: Alignment.center,
+          widthFactor: 1,
+          child: ctx.build(label, style("labelSmall")),
+        }),
+      }),
+    });
   },
 };

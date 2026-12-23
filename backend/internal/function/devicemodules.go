@@ -12,8 +12,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,10 +29,17 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 )
 
+// ErrLinkerBusy is what a Linker returns when the builder is using every
+// build slot it may (FN-016): the link is tried again shortly, within the
+// link's own time budget, rather than failing the compilation that asked
+// for it.
+var ErrLinkerBusy = errors.New("the builder is running as many builds as it may")
+
 // Linker links the sources of several device-placed functions into one
 // module on the builder role (FN-051, ADR-0063). Implementations are safe
 // for concurrent use. Sources that do not link are a LinkOutput with error
-// diagnostics and no module; an error is a failure of the builder itself.
+// diagnostics and no module; an error is a failure of the builder itself,
+// or ErrLinkerBusy.
 type Linker interface {
 	Link(ctx context.Context, in LinkInput) (LinkOutput, error)
 }
@@ -42,10 +51,15 @@ type LinkInput struct {
 	LinkID string
 	// Sources are the functions to link, sorted by name.
 	Sources []LinkSource
+	// Crates are the stored crate archives the sources depend on, each once
+	// however many sources name it (ADR-0105).
+	Crates []CrateRef
 	// Timeout and MemoryBytes are function.buildTimeout and
 	// function.buildMemory (FN-010).
 	Timeout     time.Duration
 	MemoryBytes int64
+	// CacheKey is the organisation's ID, as in BuildInput (ADR-0107).
+	CacheKey string
 }
 
 // LinkSource is the stored source archive of one function.
@@ -92,13 +106,40 @@ func (s *Service) DeviceModules(ctx context.Context, organizationID, appID, envi
 	return deviceModules{s: s, ctx: ctx, organizationID: organizationID, app: appID, environ: environmentID}
 }
 
-// Module implements compiler.DeviceModules.
+// Module implements compiler.DeviceModules. What it returns as an error is
+// shown to the person publishing (PLX-7018), so only a PLX-coded error, which
+// says what to fix, passes as it is; the failure of the builder, the store or
+// the database is logged here with its cause and named in one plain sentence,
+// because its text can carry internal names and addresses (as FailBuild
+// does for builds).
 func (d deviceModules) Module(pluginKey string, functions []compiler.DeviceFunctionRef) (compiler.DeviceModule, error) {
 	mod, err := d.s.deviceModule(d.ctx, d.organizationID, d.app, d.environ, functions)
 	if err != nil {
-		return compiler.DeviceModule{}, fmt.Errorf("function.DeviceModules: plugin %q: %w", pluginKey, err)
+		return compiler.DeviceModule{}, d.s.publicLinkError(d.ctx, pluginKey, err)
 	}
 	return mod, nil
+}
+
+// errLinkStillBusy and errLinkFailed are what a person publishing is told
+// when a module could not be linked for a reason that is not theirs to fix.
+var (
+	errLinkStillBusy = errors.New("the builder stayed busy for as long as a link may take; publish again in a few minutes")
+	errLinkFailed    = errors.New("the module could not be linked because a part of the installation failed; the server log has the cause")
+)
+
+// publicLinkError returns err when it carries a PLX code, and otherwise logs
+// it and returns the plain sentence for its kind.
+func (s *Service) publicLinkError(ctx context.Context, pluginKey string, err error) error {
+	if _, coded := plxerr.CodeOf(err); coded {
+		return err // the compiler's finding names the plugin
+	}
+	if s.o.Log != nil {
+		s.o.Log.ErrorContext(ctx, "a device module could not be linked", slog.String("plugin", pluginKey), slog.String("error", err.Error()))
+	}
+	if errors.Is(err, ErrLinkerBusy) {
+		return errLinkStillBusy
+	}
+	return errLinkFailed
 }
 
 // linkMember is one function version of a module with what linking it
@@ -108,6 +149,7 @@ type linkMember struct {
 	version      int32
 	moduleSHA256 []byte
 	source       dbgen.FunctionSource
+	crates       []CrateRef
 }
 
 // deviceModule returns the module linking the functions: from the cache,
@@ -128,7 +170,9 @@ func (s *Service) deviceModule(ctx context.Context, organizationID, appID, envir
 	if s.o.Linker == nil {
 		return compiler.DeviceModule{}, errors.New("function: this process cannot link device modules: it has no route to the builder")
 	}
-	out, err := s.o.Linker.Link(ctx, linkInput(key, members, lim))
+	in := linkInput(key, members, lim)
+	in.CacheKey = organizationID
+	out, err := s.links.do(ctx, key, func() (LinkOutput, error) { return linkPatiently(ctx, s.o.Linker, in, linkRetryFirst) })
 	if err != nil {
 		return compiler.DeviceModule{}, fmt.Errorf("function: link: %w", err)
 	}
@@ -185,7 +229,7 @@ func linkMemberOf(ctx context.Context, q *dbgen.Queries, environment pgtype.UUID
 		return linkMember{}, fmt.Errorf("function: read version %d of %s: %w", r.Version, r.Name, err)
 	}
 	if Placement(row.Placement) != PlacementDevice {
-		return linkMember{}, fmt.Errorf("function: version %d of %s is placed on the %s, not on the device", row.Version, row.Name, row.Placement)
+		return linkMember{}, plxerr.New(plxerr.FunctionModuleInvalid, "version %d of %s is placed on the %s, not on the device", row.Version, row.Name, row.Placement)
 	}
 	build, err := q.GetFunctionBuild(ctx, row.BuildID)
 	if err != nil {
@@ -195,7 +239,11 @@ func linkMemberOf(ctx context.Context, q *dbgen.Queries, environment pgtype.UUID
 	if err != nil {
 		return linkMember{}, fmt.Errorf("function: read the source of version %d of %s: %w", row.Version, row.Name, err)
 	}
-	return linkMember{name: row.Name, version: row.Version, moduleSHA256: row.ModuleSha256, source: source}, nil
+	crates, err := sourceCrates(ctx, q, source.ID)
+	if err != nil {
+		return linkMember{}, err
+	}
+	return linkMember{name: row.Name, version: row.Version, moduleSHA256: row.ModuleSha256, source: source, crates: crates}, nil
 }
 
 // linkDigest is the digest the cache is keyed by: the SHA-256 of the sorted
@@ -218,8 +266,15 @@ func linkInput(key string, members []linkMember, lim limits.Set) LinkInput {
 		Timeout:     time.Duration(lim.Get(limits.FunctionBuildTimeout)) * time.Millisecond,
 		MemoryBytes: lim.Get(limits.FunctionBuildMemory),
 	}
+	seen := map[string]bool{}
 	for _, m := range members {
 		in.Sources = append(in.Sources, LinkSource{Name: m.name, SourceObjectKey: m.source.ObjectKey, SourceSHA256: hex.EncodeToString(m.source.Sha256)})
+		for _, c := range m.crates {
+			if !seen[c.SHA256] {
+				seen[c.SHA256] = true
+				in.Crates = append(in.Crates, c)
+			}
+		}
 	}
 	return in
 }
@@ -233,7 +288,8 @@ func linked(out LinkOutput, members []linkMember) (compiler.DeviceModule, error)
 		for _, d := range out.Diagnostics {
 			parts = append(parts, fmt.Sprintf("%v: %s", d.Code, d.Message))
 		}
-		return compiler.DeviceModule{}, fmt.Errorf("function: the device functions do not link: %s", strings.Join(parts, "; "))
+		// The builder's findings are about the developer's own code: they are shown as they are (PLX-7200).
+		return compiler.DeviceModule{}, plxerr.New(plxerr.FunctionBuildFailed, "the device functions do not link: %s", strings.Join(parts, "; "))
 	}
 	if len(out.Module) == 0 || out.ABIVersion <= 0 {
 		return compiler.DeviceModule{}, errors.New("function: the linker returned no module")
@@ -311,4 +367,85 @@ func (s *Service) cachedModule(ctx context.Context, key string, members []linkMe
 		return compiler.DeviceModule{}, false, nil
 	}
 	return mod, true, nil
+}
+
+// linkRetryFirst is the first wait before a busy builder is asked again; each
+// later wait doubles, up to linkRetryMost.
+const (
+	linkRetryFirst = 250 * time.Millisecond
+	linkRetryMost  = 4 * time.Second
+)
+
+// linkPatiently asks the linker, and while the builder is busy asks again
+// after a wait that doubles from first, for as long as the link's own budget
+// (its timeout) or ctx allows; the budget bounds the waiting only, not a link
+// that has started. The publish jobs of one request compile at once and may
+// each need a module, so a builder with one slot is busy for most of them
+// (build log #185).
+func linkPatiently(ctx context.Context, l Linker, in LinkInput, first time.Duration) (LinkOutput, error) {
+	deadline := time.Now().Add(in.Timeout)
+	wait := first
+	for {
+		out, err := l.Link(ctx, in)
+		if !errors.Is(err, ErrLinkerBusy) {
+			return out, err //nolint:wrapcheck // deviceModule wraps it as "function: link"
+		}
+		if in.Timeout <= 0 || time.Now().Add(wait).After(deadline) {
+			return LinkOutput{}, fmt.Errorf("%w for the whole of the link's time budget", err)
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return LinkOutput{}, fmt.Errorf("%w: %w", err, ctx.Err())
+		case <-timer.C:
+		}
+		wait = min(wait*2, linkRetryMost)
+	}
+}
+
+// linkFlights lets the compilations running at once in this process share
+// one link of the same set of versions: the first asks the builder, the
+// others wait for its answer, and every later one finds the module in the
+// object store.
+type linkFlights struct {
+	mu      sync.Mutex
+	pending map[string]*linkFlight
+}
+
+// linkFlight is one link in progress and, once done, its answer.
+type linkFlight struct {
+	done chan struct{}
+	out  LinkOutput
+	err  error
+}
+
+// do runs link for key, or waits for the link of key already running. A
+// waiter whose ctx ends stops waiting; the link itself runs on for the
+// others.
+func (f *linkFlights) do(ctx context.Context, key string, link func() (LinkOutput, error)) (LinkOutput, error) {
+	f.mu.Lock()
+	if c, ok := f.pending[key]; ok {
+		f.mu.Unlock()
+		select {
+		case <-c.done:
+			return c.out, c.err
+		case <-ctx.Done():
+			return LinkOutput{}, fmt.Errorf("wait for the link in progress: %w", ctx.Err())
+		}
+	}
+	if f.pending == nil {
+		f.pending = map[string]*linkFlight{}
+	}
+	c := &linkFlight{done: make(chan struct{})}
+	f.pending[key] = c
+	f.mu.Unlock()
+	defer func() {
+		f.mu.Lock()
+		delete(f.pending, key)
+		f.mu.Unlock()
+		close(c.done)
+	}()
+	c.out, c.err = link()
+	return c.out, c.err
 }

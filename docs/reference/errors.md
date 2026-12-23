@@ -376,6 +376,22 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries.
 
+### PLX-1131
+
+`UNDECLARED_DYNAMIC_ASSET` · error · Image asset not declared for expressions
+
+**Cause.** An image source names asset:<key> for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).
+
+**Fix.** Add the asset's key to the plugin's dynamicAssets, name a fixed image with {"$asset": "<asset-id>"}, or list only PNG, JPEG, WebP or GIF assets.
+
+### PLX-1132
+
+`OPTIONAL_PARAM_WITHOUT_DEFAULT` · warning · Optional parameter without a default
+
+**Cause.** A page parameter is optional, its type is not nullable and it has no default: a link without it finds no value the type allows, so the page shows its fallback with PLX-4101 on entry (NAV-007).
+
+**Fix.** Give the parameter a default, mark it required, or make its type nullable (for example string?).
+
 ### PLX-1140
 
 `STATE_ENTRY_READ_ONLY` · error · State entry written that cannot be
@@ -484,15 +500,15 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 `FORM_WRITE_INVALID` · error · Form state written that cannot be
 
-**Cause.** A state action writes form state other than a field's value (`<form>.values.<field>`, with setState) or touched flag (`<form>.touched.<field>`, with setState): errors, dirty flags and the status follow from the validators, and the whole form changes only through resetForm (STA-020).
+**Cause.** A state action writes form state other than a field's value (`<form>.values.<field>`, with setState), its touched flag (`<form>.touched.<field>`, with setState) or the form's values whole (`<form>.values`, with setState, from runtime 0.6.0): errors, dirty flags and the status follow from the validators, and the whole form resets only through resetForm (STA-020).
 
-**Fix.** Write the field's value or touched flag with setState, or use validateForm, submitForm or resetForm.
+**Fix.** Write a field's value or touched flag, or the form's values, with setState, or use validateForm, submitForm or resetForm.
 
 ### PLX-1170
 
 `DATA_SOURCE_CONFIG_INVALID` · error · Invalid data source configuration
 
-**Cause.** The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown (DAT-001, DAT-003, DAT-010, ADR-0048).
+**Cause.** The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown; or a static source has no config.value, or a property besides it (DAT-001, DAT-003, DAT-010, ADR-0048).
 
 **Fix.** Correct the configuration as the data sources reference describes; the message names the property.
 
@@ -964,7 +980,7 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 `CONTRAST_NOT_CHECKED` · info · Contrast not checked
 
-**Cause.** A colour or background depends on an expression, a gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003).
+**Cause.** A colour or background depends on an expression, a translucent colour or gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003). A gradient of known colours is checked against every colour it blends through.
 
 **Fix.** Check the contrast at run time, or use literal colours or theme tokens.
 
@@ -2722,6 +2738,14 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Send the request through the gateway.
 
+### PLX-6074
+
+`LIVE_CONFIG_TYPE_MISMATCH` · error · Live configuration value has another type
+
+**Cause.** A readConfig step names the type the value must have, and the server holds the value with another type, or a decimal that does not read as one; the step fails instead of passing on a value of the wrong type (DAT-090).
+
+**Fix.** Change the value's type on the server, or the step's type, so that they agree.
+
 ### PLX-6080
 
 `FRAUD_RECEIPT_UNAVAILABLE` · error · Fraud receipt unavailable
@@ -3064,15 +3088,15 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 `FUNCTION_DEPENDENCY_NOT_VENDORED` · error · Function dependency not vendored
 
-**Cause.** The source archive lacks a dependency under `vendor/`, and builds are offline and locked (FN-016).
+**Cause.** A dependency the lock file names was not sent as its published crate archive, an archive does not match its checksum or is malformed, or the source holds a `vendor/` directory; builds are offline and locked (FN-003, FN-016, ADR-0105).
 
-**Fix.** Run `cargo vendor` and include the result in the archive.
+**Fix.** Deploy with `plux fn deploy`, which runs `cargo fetch` and sends the published archive of every crates.io dependency; remove any `vendor/` directory from the source.
 
 ### PLX-7202
 
 `FUNCTION_BUILD_SCRIPT_REFUSED` · error · Function build script refused
 
-**Cause.** A dependency uses a build script or procedural macro that is not on the builder's allowlist (FN-016).
+**Cause.** A dependency uses a build script or procedural macro that is not on the builder's allowlist, does not come from crates.io, or is not the published archive the allowlist pins (FN-016, ADR-0105).
 
 **Fix.** Remove the dependency, or ask the operator to review and allowlist it.
 
@@ -3096,9 +3120,9 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 `FUNCTION_DECLARATION_MISMATCH` · error · Function declaration mismatch
 
-**Cause.** The placement or name that the crate asserts differs from the function document (FN-008, FN-016).
+**Cause.** The placement or name that the crate asserts differs from the function document (FN-008, FN-016), or the function's output does not have the shape of the type its document names as `outputType` (FN-004).
 
-**Fix.** Make the crate and `function.json` agree on the name and placement.
+**Fix.** Make the crate and `function.json` agree on the name and placement, and the output type on the fields of the type `outputType` names.
 
 ### PLX-7206
 
@@ -3290,7 +3314,7 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 `VISUAL_DIFF_REQUIRED` · error · Visual diff not finished
 
-**Cause.** Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content.
+**Cause.** Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content. While the visual diff is parked (ADR-0113) the server does not return this error.
 
 **Fix.** Request the visual diff and wait for it to finish; request it again if it failed or the content changed.
 
@@ -3639,6 +3663,30 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 **Cause.** A device event exceeds the limit `devtools.eventBytes` and was dropped; the stream records the drop (DEV-021).
 
 **Fix.** Nothing to change: reduce what the event carries, such as the size of a state value.
+
+### PLX-9210
+
+`NUMBER_MISMATCH` · error · Number does not match
+
+**Cause.** The number picked on the phone is not the one Studio showed, so the phone's sign-in or its request to join the dev session was cancelled (DEV-002).
+
+**Fix.** Start again on the phone and pick the number Studio shows.
+
+### PLX-9211
+
+`NO_LIVE_STUDIO_SESSION` · error · No live Studio session
+
+**Cause.** A phone joins the dev session Studio opens for an app, and this person has none open for the app (DEV-002).
+
+**Fix.** Open the app in Studio, then choose it on the phone again.
+
+### PLX-9212
+
+`PHONE_REQUEST_CLOSED` · error · Phone request closed
+
+**Cause.** The phone's sign-in or join request expired, was already used, or was cancelled or denied in Studio (DEV-002).
+
+**Fix.** Start again on the phone.
 
 ### PLX-9230
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { limits, widget } from "@plux/schema";
+import { variantArms } from "../plugin-canvas/variants.ts";
 
 type Obj = Record<string, unknown>;
 
@@ -9,13 +10,19 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 
 /** Every node of the subtree: the node, its slots and their children, in document order. */
 export function subtreeOf(node: unknown): Obj[] {
+  // A list-valued slot (`slivers`, `actions`) holds several widgets, and a Variant's arms sit outside slots and
+  // children (build log row 333).
+  if (Array.isArray(node)) {
+    return node.flatMap(subtreeOf);
+  }
   if (!isObj(node)) {
     return [];
   }
   const out: Obj[] = typeof node["id"] === "string" ? [node] : [];
   const slots = isObj(node["slots"]) ? Object.values(node["slots"]) : [];
   const children = Array.isArray(node["children"]) ? node["children"] : [];
-  for (const child of [...slots, ...children]) {
+  const arms = variantArms(node).map((a) => a.node);
+  for (const child of [...slots, ...children, ...arms]) {
     out.push(...subtreeOf(child));
   }
   return out;

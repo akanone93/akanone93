@@ -23,7 +23,7 @@ import {
   laneMenu,
   routeMidpoint,
 } from "./lanes.ts";
-import type { ColorRgba, ItemSpec, Point, SceneOp, StrokeStyle } from "./protocol.ts";
+import type { ColorRgba, ItemSpec, LinkDot, Point, SceneOp, StrokeStyle } from "./protocol.ts";
 
 /** Colours, widths and depth of arrows. */
 export interface ArrowStyle {
@@ -32,11 +32,18 @@ export interface ArrowStyle {
   readonly dimmed: StrokeStyle;
   /** The expanded bundle's lanes. */
   readonly focus: StrokeStyle;
+  /** The count badge of the focused bundle, and of every bundle when `badgeQuiet` is absent. */
   readonly badgeFill: ColorRgba;
   readonly badgeText: ColorRgba;
+  /** The count badge of a bundle at rest, quiet like its line; `badgeFill` and `badgeText` when absent. */
+  readonly badgeQuiet?: { readonly fill: ColorRgba; readonly text: ColorRgba };
   readonly labelText: ColorRgba;
   /** Depth of collapsed arrows; the expanded bundle is raised by 10. */
   readonly z: number;
+  /** Length of the arrowhead's strokes in world units; 8 when absent. */
+  readonly head?: number;
+  /** A pill behind each lane's title, so it reads over the lines and the grid; none when absent. */
+  readonly labelFill?: ColorRgba;
 }
 
 /** Default arrow style; the app passes its Porcelain tokens. */
@@ -58,12 +65,27 @@ export interface ArrowPick {
 
 const HEAD = 8;
 const HEAD_ANGLE = 0.45;
+/** The start dot's radius, as a share of the arrowhead's length, and the least it keeps on screen (#206). */
+const DOT_SHARE = 0.5;
+const DOT_SCREEN_RADIUS = 4;
 const BADGE_W = 22;
 const BADGE_H = 16;
 const LABEL_W = 160;
 const LABEL_SIZE = 11;
-/** Item parts a collapsed bundle can have: up to three pieces (two waypoints), head, badge. */
-const LIVE_PARTS = ["s0", "s1", "s2", "h0", "h1", "badge", "count"] as const;
+/**
+ * What a lane title's "→" is drawn as. The canvas fonts (Roboto and Noto Sans, the plugin canvas's `fonts/`) have no
+ * "→", which drew as a missing-glyph box; they have "›". The title itself keeps "→" for the page's own text (dialogs,
+ * screen readers), as STU-044's example has it.
+ */
+export const CANVAS_ARROW = "›";
+
+/** A lane title as the canvas draws it: its arrows as `CANVAS_ARROW`. */
+export const canvasTitle = (title: string): string => title.replaceAll("→", CANVAS_ARROW);
+
+/** Space between a lane title and the ends of its pill. */
+const LABEL_PAD = 6;
+/** Item parts a collapsed bundle can have: its path (one item, whatever its pieces), head, badge. */
+const LIVE_PARTS = ["s0", "h0", "h1", "badge", "count"] as const;
 
 /** An item and the lane link it belongs to, if any. */
 interface Out {
@@ -76,10 +98,22 @@ interface Owner {
   readonly link: NavigateEdge | undefined;
 }
 
-function link(id: string, c: Cubic, stroke: StrokeStyle, z: number, straight: boolean): ItemSpec {
-  return straight
-    ? { kind: "link", id, from: c.from, to: c.to, stroke, z }
-    : { kind: "link", id, from: c.from, c1: c.c1, c2: c.c2, to: c.to, stroke, z };
+/** One scene item for a whole path of cubic pieces (#206): one patch, one hit target, one stroke. */
+function link(id: string, pieces: readonly Cubic[], stroke: StrokeStyle, z: number, dot?: LinkDot): ItemSpec {
+  const c = pieces[0] as Cubic;
+  const rest = pieces.slice(1).map((p) => ({ c1: p.c1, c2: p.c2, to: p.to }));
+  return {
+    kind: "link",
+    id,
+    from: c.from,
+    c1: c.c1,
+    c2: c.c2,
+    to: c.to,
+    ...(rest.length === 0 ? {} : { via: rest }),
+    ...(dot === undefined ? {} : { dot }),
+    stroke,
+    z,
+  };
 }
 
 function segment(id: string, from: Point, to: Point, stroke: StrokeStyle, z: number): ItemSpec {
@@ -110,10 +144,11 @@ export class ProvisionalArrow {
     const len = Math.hypot(dx, dy) || 1;
     const n = { x: dx / len, y: dy / len };
     const items: ItemSpec[] = [segment(PROVISIONAL[0], from, to, stroke, this.depth)];
+    const size = this.style.head ?? HEAD;
     for (const [k, angle] of [HEAD_ANGLE, -HEAD_ANGLE].entries()) {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const end = { x: to.x + HEAD * (n.x * cos - n.y * sin), y: to.y + HEAD * (n.x * sin + n.y * cos) };
+      const end = { x: to.x + size * (n.x * cos - n.y * sin), y: to.y + size * (n.x * sin + n.y * cos) };
       items.push(segment(PROVISIONAL[k + 1] as string, to, end, stroke, this.depth));
     }
     const op = this.shown ? "replace" : "add";
@@ -138,6 +173,8 @@ export class ArrowCanvas {
   private moving: string[] = [];
   private readonly items = new Map<string, string[]>();
   private readonly owners = new Map<string, Owner>();
+  /** The boxes whose arrows are highlighted (hovered or selected, #206), sorted. */
+  private lit: readonly string[] = [];
 
   constructor(
     readonly router: ArrowRouter,
@@ -199,6 +236,20 @@ export class ArrowCanvas {
       return [];
     }
     this.moving = [...new Set([...this.moving, ...changed])];
+    return this.render(now);
+  }
+
+  /**
+   * Highlights the arrows of `boxes` — the hovered and the selected ones (#206) — and dims every other arrow, so the
+   * arrows of one box can be told apart from the rest; an empty list lights none. Restyles every bundle once when the
+   * set changes.
+   */
+  setHighlight(boxes: readonly string[], now = 0): SceneOp[] {
+    const next = [...new Set(boxes)].sort();
+    if (next.length === this.lit.length && next.every((id, i) => id === this.lit[i])) {
+      return [];
+    }
+    this.lit = next;
     return this.render(now);
   }
 
@@ -309,59 +360,85 @@ export class ArrowCanvas {
     const style = this.style;
     const focus = this.expansion.focus;
     const progress = this.lod.lanes ? this.expansion.progress(bundle.id, now) : 0;
-    const raised = progress > 0 || focus === bundle.id;
-    const stroke = raised ? style.focus : focus !== null ? style.dimmed : style.stroke;
+    const lit = this.lit.length > 0 && (this.lit.includes(bundle.source) || this.lit.includes(bundle.target));
+    const raised = progress > 0 || focus === bundle.id || lit;
+    const quieted = focus !== null || this.lit.length > 0;
+    const stroke = raised ? style.focus : quieted ? style.dimmed : style.stroke;
     const z = raised ? style.z + 10 : style.z;
     const prefix = `arrow:${bundle.id}:`;
     const out: Out[] = [];
-    const first = route.segments[0] as Cubic;
-    const last = route.segments.at(-1) as Cubic;
-    if (this.lod.straight) {
-      out.push({ item: segment(`${prefix}s0`, first.from, last.to, stroke, z), link: undefined });
-    } else if (progress > 0) {
-      this.lanes(route, progress, prefix, stroke, z, out);
+    const dot = startDot(route, style.head ?? HEAD);
+    if (progress > 0) {
+      this.lanes(route, progress, prefix, stroke, z, dot, out);
     } else {
-      route.segments.forEach((c, k) => {
-        out.push({ item: link(`${prefix}s${k}`, c, stroke, z, false), link: undefined });
-      });
+      out.push({ item: link(`${prefix}s0`, route.segments, stroke, z, dot), link: undefined });
     }
-    head(route, prefix, stroke, z, out);
+    head(route, prefix, stroke, z, style.head ?? HEAD, out);
     if (this.lod.labels && progress === 0 && bundle.links.length > 1) {
-      const fill = raised || focus === null ? style.badgeFill : style.dimmed.color;
-      this.badge(route, prefix, fill, z, out);
+      const badge = badgeColours(style, raised, quieted);
+      this.badge(route, prefix, badge.fill, badge.text, z, out);
     }
     return out;
   }
 
   /** The lanes of an expanding bundle, titled once fully expanded (STU-044). */
-  private lanes(route: Route, progress: number, prefix: string, stroke: StrokeStyle, z: number, out: Out[]): void {
+  private lanes(
+    route: Route,
+    progress: number,
+    prefix: string,
+    stroke: StrokeStyle,
+    z: number,
+    dot: LinkDot,
+    out: Out[],
+  ): void {
     for (const [i, lane] of laneGeometry(route, progress).entries()) {
-      lane.segments.forEach((c, k) => {
-        out.push({ item: link(`${prefix}l${i}s${k}`, c, stroke, z, false), link: lane.link });
-      });
+      // The lanes share one entry stem: the first carries the start dot.
+      const start = i === 0 ? dot : undefined;
+      out.push({ item: link(`${prefix}l${i}s0`, lane.segments, stroke, z, start), link: lane.link });
       if (this.lod.labels && progress >= 1) {
-        out.push({
-          item: {
-            kind: "text",
-            id: `${prefix}t${i}`,
-            x: lane.label.x - LABEL_W / 2,
-            y: lane.label.y - LABEL_SIZE * 1.6,
-            w: LABEL_W,
-            text: lane.link.title,
-            size: LABEL_SIZE,
-            color: this.style.labelText,
-            z: z + 1,
-          },
-          link: lane.link,
-        });
+        this.label(lane.link, lane.label, `${prefix}`, i, z, out);
       }
     }
   }
 
+  /**
+   * A lane's title, centred over where the lane crosses the bundle's middle, on one line; on a pill when the style
+   * gives one. The pill is part of the lane: a click on it selects the link (STU-046).
+   */
+  private label(link: NavigateEdge, at: Point, prefix: string, i: number, z: number, out: Out[]): void {
+    const y = at.y - LABEL_SIZE * 1.6;
+    const fill = this.style.labelFill;
+    if (fill !== undefined) {
+      // The title's width estimated from its length (the worker measures text; this side does not), within the label.
+      const w = Math.min(LABEL_W, Math.ceil(link.title.length * LABEL_SIZE * 0.56) + LABEL_PAD * 2);
+      const h = LABEL_SIZE * 1.5 + 4;
+      out.push({
+        item: { kind: "rect", id: `${prefix}p${i}`, x: at.x - w / 2, y: y - 2, w, h, radius: h / 2, fill, z: z + 1 },
+        link,
+      });
+    }
+    out.push({
+      item: {
+        kind: "text",
+        id: `${prefix}t${i}`,
+        x: at.x - (LABEL_W - LABEL_PAD * 2) / 2,
+        y,
+        w: LABEL_W - LABEL_PAD * 2,
+        text: canvasTitle(link.title),
+        size: LABEL_SIZE,
+        color: this.style.labelText,
+        align: "center",
+        maxLines: 1,
+        z: z + 2,
+      },
+      link,
+    });
+  }
+
   /** The count badge at the bundle's midpoint (STU-041). */
-  private badge(route: Route, prefix: string, fill: ColorRgba, z: number, out: Out[]): void {
+  private badge(route: Route, prefix: string, fill: ColorRgba, text: ColorRgba, z: number, out: Out[]): void {
     const mid = routeMidpoint(route);
-    const text = String(route.bundle.links.length);
+    const count = String(route.bundle.links.length);
     out.push({
       item: {
         kind: "rect",
@@ -380,12 +457,12 @@ export class ArrowCanvas {
       item: {
         kind: "text",
         id: `${prefix}count`,
-        x: mid.x - text.length * 3.4,
+        x: mid.x - count.length * 3.4,
         y: mid.y - BADGE_H / 2 + 1,
         w: BADGE_W,
-        text,
+        text: count,
         size: LABEL_SIZE,
-        color: this.style.badgeText,
+        color: text,
         z: z + 2,
       },
       link: undefined,
@@ -393,14 +470,37 @@ export class ArrowCanvas {
   }
 }
 
+/**
+ * A count badge's colours: the focused bundle's in the badge colours, a bundle at rest quiet like its line, and a bundle
+ * another one's focus dims in the dimmed colour.
+ */
+function badgeColours(style: ArrowStyle, raised: boolean, dimmed: boolean): { fill: ColorRgba; text: ColorRgba } {
+  const quiet = style.badgeQuiet ?? { fill: style.badgeFill, text: style.badgeText };
+  if (raised) {
+    return { fill: style.badgeFill, text: style.badgeText };
+  }
+  return dimmed ? { fill: style.dimmed.color, text: quiet.text } : quiet;
+}
+
 /** The arrowhead: two strokes back from the target anchor, around the side normal. */
-function head(route: Route, prefix: string, stroke: StrokeStyle, z: number, out: Out[]): void {
+/**
+ * The start dot (#206): a filled dot in the arrow's colour where it leaves its source box, touching the box's side,
+ * at least `DOT_SCREEN_RADIUS` pixels on screen, so where a link starts reads as clearly as where its head arrives.
+ * Drawn with the shaft, as part of its item.
+ */
+function startDot(route: Route, size: number): LinkDot {
+  const start = (route.segments[0] as Cubic).from;
+  const n = sideNormal(route.sourceSide);
+  return { x: start.x, y: start.y, nx: n.x, ny: n.y, radius: size * DOT_SHARE, minScreenRadius: DOT_SCREEN_RADIUS };
+}
+
+function head(route: Route, prefix: string, stroke: StrokeStyle, z: number, size: number, out: Out[]): void {
   const tip = (route.segments.at(-1) as Cubic).to;
   const n = sideNormal(route.targetSide);
   for (const [k, angle] of [HEAD_ANGLE, -HEAD_ANGLE].entries()) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const end = { x: tip.x + HEAD * (n.x * cos - n.y * sin), y: tip.y + HEAD * (n.x * sin + n.y * cos) };
+    const end = { x: tip.x + size * (n.x * cos - n.y * sin), y: tip.y + size * (n.x * sin + n.y * cos) };
     out.push({ item: segment(`${prefix}h${k}`, tip, end, stroke, z), link: undefined });
   }
 }

@@ -142,6 +142,12 @@ export function publishMessages(i18n: I18n) {
     buildRunning: i18n._({ id: "publish.buildRunning", message: "Running", comment: "State of a publish job." }),
     buildSucceeded: i18n._({ id: "publish.buildSucceeded", message: "Built", comment: "State of a publish job." }),
     buildFailed: i18n._({ id: "publish.buildFailed", message: "Failed", comment: "State of a publish job." }),
+    appBundle: i18n._({
+      id: "publish.appBundle",
+      message: "App (theme, translations, settings)",
+      comment:
+        "Name of the app bundle in the publish steps: the app-level documents a release carries beside its plugins.",
+    }),
     buildCancelled: i18n._({ id: "publish.buildCancelled", message: "Cancelled", comment: "State of a publish job." }),
     buildProgress: (percent: string, stage: string) =>
       i18n._({
@@ -246,6 +252,12 @@ export function publishMessages(i18n: I18n) {
       message: "Render visual diff",
       comment: "Button that queues the visual diff.",
     }),
+    diffComingSoon: i18n._({
+      id: "publish.diffComingSoon",
+      message:
+        "Visual diff: coming soon. Before-and-after screenshots of the changed screens are not rendered yet; review the changed documents below and continue.",
+      comment: "Shown on the visual diff step while the server-side render is parked.",
+    }),
     diffNone: i18n._({
       id: "publish.diffNone",
       message: "The visual diff has not been requested.",
@@ -256,6 +268,20 @@ export function publishMessages(i18n: I18n) {
       message: "Queued. Rendering waits for earlier jobs and is rate-limited.",
       comment: "Visual diff queued or deferred.",
     }),
+    diffRetrying: (reason: string) =>
+      i18n._({
+        id: "publish.diffRetrying",
+        message: "The last attempt failed ({reason}); the render is tried again.",
+        values: { reason },
+        comment: "Shown while a visual diff waits for another attempt after one failed; reason is the server's.",
+      }),
+    diffReason: (reason: string) =>
+      i18n._({
+        id: "publish.diffReason",
+        message: "Reason: {reason}",
+        values: { reason },
+        comment: "Why a visual diff failed, as the server reports it.",
+      }),
     diffRunning: i18n._({ id: "publish.diffRunning", message: "Rendering", comment: "Visual diff running." }),
     diffSucceeded: i18n._({ id: "publish.diffSucceeded", message: "Rendered", comment: "Visual diff finished." }),
     diffFailed: i18n._({
@@ -373,6 +399,14 @@ export function publishMessages(i18n: I18n) {
       message: "The step failed. Try again.",
       comment: "Generic publish step error.",
     }),
+    errReason: (reason: string) =>
+      i18n._({
+        id: "publish.errReason",
+        message: "The step failed: {reason}",
+        values: { reason },
+        comment:
+          "A publish step the server refused; reason is the server's own code and message, such as 'PLX-8052: …'.",
+      }),
     stepUpFailed: i18n._({
       id: "publish.stepUpFailed",
       message: "The security check could not start.",

@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"regexp"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/nightCode42/plux3/backend/internal/icons"
@@ -39,6 +40,11 @@ type vctx struct {
 	from string
 	// constraints restrict a literal (PLX-1121).
 	constraints *registry.Constraints
+	// data is set inside a declared object, which the runtime reads as
+	// data: a registry value type there is an object keyed by field name
+	// and a registry enum its member's name, as a declared one, rather
+	// than a widget prop's permanent IDs (build log row 143).
+	data bool
 }
 
 // at returns the context of a nested value.
@@ -73,7 +79,7 @@ func (u *unit) checkRaw(c vctx, raw json.RawMessage, t *texpr) *value {
 // nil after reporting a problem.
 func (u *unit) check(c vctx, v any, t *texpr) *value {
 	if obj, ok := v.(map[string]any); ok {
-		if t.name == iconType && isBinding(obj) {
+		if t.name == iconType && isBinding(obj) && obj["$expr"] == nil {
 			u.report(plxerr.UnknownIcon, c.file, c.ptr, "an icon is written literally, so that its glyph is delivered")
 			return nil
 		}
@@ -101,11 +107,8 @@ func (u *unit) check(c vctx, v any, t *texpr) *value {
 	case primitives[t.name]:
 		return u.checkPrimitive(c, v, t)
 	}
-	if vt, ok := registry.LookupValueType(t.name); ok {
-		return u.checkValueType(c, v, &vt)
-	}
-	if e, ok := registry.LookupEnum(t.name); ok {
-		return u.checkRegistryEnum(c, v, &e)
+	if out, handled := u.checkRegistry(c, v, t.name); handled {
+		return out
 	}
 	if spec, ok := u.declared(c.pl, t.name); ok {
 		if spec.Fields == nil {
@@ -113,8 +116,39 @@ func (u *unit) check(c vctx, v any, t *texpr) *value {
 		}
 		return u.checkObject(c, v, t.name, spec.Fields)
 	}
+	// A type the compiler synthesised for the scope, such as a form's values
+	// (build log row 137), is checked field by field like a declared one.
+	if c.scope != nil {
+		if spec, ok := c.scope.synth[t.name]; ok && spec.Fields != nil {
+			return u.checkObject(c, v, t.name, spec.Fields)
+		}
+	}
 	u.report(plxerr.UnknownType, c.file, c.ptr, "type %q is not declared", t.name)
 	return nil
+}
+
+// checkRegistry checks a value of a registry value type or enum; handled
+// is false for any other type. In data they are written as declared ones
+// (vctx.data); a Curve may also be a cubic Bézier.
+func (u *unit) checkRegistry(c vctx, v any, name string) (*value, bool) {
+	if vt, ok := registry.LookupValueType(name); ok {
+		if c.data {
+			return u.checkObject(c, v, vt.Name, dataFields(&vt)), true
+		}
+		return u.checkValueType(c, v, &vt), true
+	}
+	e, ok := registry.LookupEnum(name)
+	if !ok {
+		return nil, false
+	}
+	xs, isList := v.([]any)
+	switch {
+	case c.data:
+		return u.checkDeclaredEnum(c, v, e.Name, memberNames(&e)), true
+	case isList && e.Name == curveEnum:
+		return u.checkCubicProp(c, xs), true
+	}
+	return u.checkRegistryEnum(c, v, &e), true
 }
 
 // declared looks a type up among the app's and the plugin's.
@@ -170,8 +204,22 @@ func (u *unit) binding(c vctx, obj map[string]any, t *texpr) *value {
 
 // exprValue checks a compiled expression against the expected type. An
 // int result where a double or decimal is expected is widened by
-// compiling the conversion, so the program returns the expected type.
+// compiling the conversion, so the program returns the expected type; an
+// expression whose literals take their type from the context (a map
+// literal for a value type, a string for an enum) is compiled again with
+// the expected type.
 func (u *unit) exprValue(c vctx, t *texpr) *value {
+	v := u.typedExpr(c, t)
+	// An icon chosen at run time is one of the plugin's declared icons.
+	if v != nil && t.name == iconType && !u.useDynamicIcons(c) {
+		return nil
+	}
+	return v
+}
+
+// typedExpr checks a compiled expression against the expected type, as
+// exprValue describes.
+func (u *unit) typedExpr(c vctx, t *texpr) *value {
 	e, ok := u.exprs[c.file+"#"+c.ptr]
 	if !ok {
 		u.internalError("expression at %s#%s was not type-checked", c.file, c.ptr)
@@ -193,6 +241,9 @@ func (u *unit) exprValue(c vctx, t *texpr) *value {
 	if pxl.Assignable(e.typ, want) {
 		return &value{kind: fbs.ValueKindExpr, prog: e.prog}
 	}
+	if typed := u.contextual(c, e, env, want); typed != nil {
+		return typed
+	}
 	if conv := widening(e.typ, want); conv != "" {
 		prog, typ, diags := pxl.Compile(conv+"("+e.src+")", env, e.scope.options(pxl.OptionsFrom(u.opts.Limits)), plxerr.Location{File: c.file, Path: c.ptr + "/$expr"})
 		if prog != nil && pxl.Assignable(typ, want) {
@@ -202,6 +253,20 @@ func (u *unit) exprValue(c vctx, t *texpr) *value {
 	}
 	u.report(u.mismatchCode(c, e), c.file, c.ptr+"/$expr", "expected %s, the expression is %s", t, e.typ)
 	return nil
+}
+
+// contextual compiles an expression again with the expected type, which
+// types its literals by context (pxl.Options.Expected); nil when that does
+// not give an assignable result, so the caller reports the mismatch.
+func (u *unit) contextual(c vctx, e *expr, env *pxl.Env, want *pxl.Type) *value {
+	opts := e.scope.options(pxl.OptionsFrom(u.opts.Limits))
+	opts.Expected = want
+	prog, typ, diags := pxl.Compile(e.src, env, opts, plxerr.Location{File: c.file, Path: c.ptr + "/$expr"})
+	if prog == nil || !pxl.Assignable(typ, want) {
+		return nil
+	}
+	u.diags = append(u.diags, diags...)
+	return &value{kind: fbs.ValueKindExpr, prog: prog}
 }
 
 // widening names the conversion from an int to a double or decimal.
@@ -218,11 +283,34 @@ func widening(from, to *pxl.Type) string {
 	return ""
 }
 
-// tokenTypes maps a design token's $type to the prop type it can bind.
-var tokenTypes = map[string]string{
-	"color": "color", "dimension": "double", "number": "double", "fontFamily": "string", "fontWeight": "FontWeight",
-	"duration": "duration", "typography": "TextStyle", "shadow": "BoxShadow",
+// tokenPropType is the prop type a design token's $type can bind; a
+// cubicBezier token binds a Curve (build log row 48).
+func tokenPropType(typ string) string {
+	switch typ {
+	case "color":
+		return "color"
+	case "dimension", "number":
+		return "double"
+	case "fontFamily":
+		return "string"
+	case "fontWeight":
+		return "FontWeight"
+	case "duration":
+		return "duration"
+	case "typography":
+		return "TextStyle"
+	case "shadow":
+		return "BoxShadow"
+	case "cubicBezier":
+		return curveEnum
+	}
+	return ""
 }
+
+// curveEnum is the registry's enum of named curves; a Curve prop may also
+// be a cubic Bézier, as a list of its four control points or a cubicBezier
+// token (build log row 48).
+const curveEnum = "Curve"
 
 // tokenValue checks a design-token reference.
 func (u *unit) tokenValue(c vctx, path string, t *texpr) *value {
@@ -230,9 +318,12 @@ func (u *unit) tokenValue(c vctx, path string, t *texpr) *value {
 	if !ok {
 		return nil // reported by resolve
 	}
-	if want := tokenTypes[tok.typ]; want != t.name {
+	if want := tokenPropType(tok.typ); want != t.name {
 		u.report(c.code, c.file, c.ptr+"/$token", "token %q is a %s token, which cannot be a %s", path, tok.typ, t)
 		return nil
+	}
+	if tok.typ == "cubicBezier" {
+		u.useRevision(animFeature, animRuntimes, 2, c)
 	}
 	return &value{kind: fbs.ValueKindToken, s: path}
 }
@@ -520,6 +611,9 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 	if vt.Name == iconType && !u.useIcon(c, out, vt) {
 		return nil
 	}
+	if vt.Name == imageSourceType && !u.useImageSource(c, out, vt) {
+		return nil
+	}
 	return out
 }
 
@@ -549,6 +643,10 @@ func (u *unit) useIcon(c vctx, v *value, vt *registry.ValueType) bool {
 			name = e.value.s
 		case e.id == setField.ID && e.value.kind == fbs.ValueKindEnum:
 			set = icons.Set(enumName(setField.Type, e.value.i))
+		case e.value.kind == fbs.ValueKindExpr:
+			// An icon chosen at run time is one of the plugin's declared
+			// dynamic icons, whose glyphs the font carries.
+			return u.useDynamicIcons(c)
 		default:
 			u.report(plxerr.UnknownIcon, c.file, c.ptr, "an icon is written literally, so that its glyph is delivered")
 			return false
@@ -568,6 +666,50 @@ func (u *unit) useIcon(c vctx, v *value, vt *registry.ValueType) bool {
 	}
 	used[set][name] = true
 	return true
+}
+
+// useDynamicIcons admits an icon chosen at run time: the plugin declares the
+// icons its expressions may choose (dynamicIcons), and their glyphs join
+// the plugin's icon font, so a computed icon always has its glyph and the
+// font grows only by what is declared (THM-005).
+func (u *unit) useDynamicIcons(c vctx) bool {
+	if c.pl == nil || len(c.pl.doc.DynamicIcons) == 0 {
+		u.report(plxerr.UnknownIcon, c.file, c.ptr, "an icon chosen by an expression is one of the plugin's dynamicIcons, whose glyphs are delivered; declare them in the plugin, or write the icon literally")
+		return false
+	}
+	used := u.icons[c.pl]
+	if used == nil {
+		used = map[icons.Set]map[string]bool{}
+		u.icons[c.pl] = used
+	}
+	for _, d := range c.pl.doc.DynamicIcons {
+		set := icons.Material
+		if d.Set != "" {
+			set = icons.Set(d.Set)
+		}
+		if _, ok := icons.Lookup(set, d.Name); !ok {
+			continue // reported by checkDynamicIcons
+		}
+		if used[set] == nil {
+			used[set] = map[string]bool{}
+		}
+		used[set][d.Name] = true
+	}
+	return true
+}
+
+// checkDynamicIcons checks that every icon a plugin declares for its
+// expressions is a glyph of its set.
+func (u *unit) checkDynamicIcons(pl *plugin) {
+	for i, d := range pl.doc.DynamicIcons {
+		set := icons.Material
+		if d.Set != "" {
+			set = icons.Set(d.Set)
+		}
+		if _, ok := icons.Lookup(set, d.Name); !ok {
+			u.report(plxerr.UnknownIcon, pl.file, plxerr.Pointer("dynamicIcons", strconv.Itoa(i), "name"), "the %s icon set has no icon %q", set, d.Name)
+		}
+	}
 }
 
 // constantOrObject resolves a value type's constant by name, or returns
@@ -617,7 +759,9 @@ func (u *unit) checkObject(c vctx, v any, name string, fields map[string]string)
 			}
 			continue
 		}
-		x := u.check(c.at(f), raw, te)
+		fc := c.at(f)
+		fc.data = true
+		x := u.check(fc, raw, te)
 		if x == nil {
 			return nil
 		}
@@ -628,6 +772,65 @@ func (u *unit) checkObject(c vctx, v any, name string, fields map[string]string)
 			u.report(c.code, c.file, c.ptr+plxerr.Pointer(k), "%s has no field %q", name, k)
 			return nil
 		}
+	}
+	return out
+}
+
+// checkCubicProp checks a Curve prop given as a cubic Bézier's control
+// points [x1, y1, x2, y2], encoded as a list of four doubles.
+func (u *unit) checkCubicProp(c vctx, xs []any) *value {
+	pts := make([]float64, 0, len(xs))
+	for _, x := range xs {
+		f, ok := jsonFloat(x)
+		if !ok {
+			break
+		}
+		pts = append(pts, f)
+	}
+	if len(pts) != 4 || len(xs) != 4 || !inUnit(pts[0]) || !inUnit(pts[2]) || !finite(pts[1]) || !finite(pts[3]) {
+		u.report(c.code, c.file, c.ptr, "a cubic Bézier curve is four numbers x1, y1, x2, y2, with x1 and x2 from 0 to 1")
+		return nil
+	}
+	u.useRevision(animFeature, animRuntimes, 2, c)
+	out := &value{kind: fbs.ValueKindList}
+	for _, f := range pts {
+		out.items = append(out.items, &value{kind: fbs.ValueKindDouble, d: f})
+	}
+	return out
+}
+
+// jsonFloat is a JSON number as a float64.
+func jsonFloat(v any) (float64, bool) {
+	switch x := v.(type) {
+	case json.Number:
+		f, err := x.Float64()
+		return f, err == nil
+	case float64:
+		return x, true
+	}
+	return 0, false
+}
+
+// dataFields are a registry value type's fields as a declared object's:
+// their types by name, an optional field nullable, as the runtime reads
+// them in data.
+func dataFields(vt *registry.ValueType) map[string]string {
+	out := make(map[string]string, len(vt.Fields))
+	for _, f := range vt.Fields {
+		typ := f.Type
+		if !f.Required && !strings.HasSuffix(typ, "?") {
+			typ += "?"
+		}
+		out[f.Name] = typ
+	}
+	return out
+}
+
+// memberNames are a registry enum's members, in its order.
+func memberNames(e *registry.Enum) []string {
+	out := make([]string, len(e.Values))
+	for i, v := range e.Values {
+		out[i] = v.Name
 	}
 	return out
 }

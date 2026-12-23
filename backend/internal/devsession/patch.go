@@ -4,6 +4,7 @@
 package devsession
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -73,9 +74,19 @@ type ManifestSigner interface {
 	SignDocument(ctx context.Context, q *dbgen.Queries, env dbgen.Environment, canonical []byte) ([]release.ManifestSignature, error)
 }
 
+// FileStore stores the files a compilation made (the icon fonts) under their
+// content address, where devices download them by the hash their signed
+// bundles list (ADR-0117). release.Service is one: the path a publish
+// stores them by.
+type FileStore interface {
+	StoreCompiledFiles(ctx context.Context, files map[[sha256.Size]byte][]byte) error
+}
+
 var (
 	_ DraftSource    = (*document.Service)(nil)
 	_ ManifestSigner = (*release.Service)(nil)
+	_ KeyCertifier   = (*release.Service)(nil)
+	_ FileStore      = (*release.Service)(nil)
 )
 
 // DocumentPatch is a JSON Patch to one document of the session's draft.
@@ -131,12 +142,31 @@ type draftState struct {
 	// revs counts the patches applied to each document, from one.
 	revs  map[string]int64
 	cache *incremental.Cache
+	// optsKey is optionsKey of the options cache was made with.
+	optsKey [sha256.Size]byte
+	// stored holds the compiled files this session stored (ADR-0117).
+	stored map[[sha256.Size]byte]bool
 	// applied is the sequence number of the last entry of the patch log
 	// that files hold.
 	applied int64
-	// sent holds the bundle references this replica pushed; a replica that
-	// did not push them sends them again.
-	sent map[string]bool
+	// sent holds, per session device, the bundles of the last push this
+	// replica sent it, the only ones the device can hold; heldBundles.at
+	// says whether it still does. A device joining later is sent every
+	// bundle, and a replica that did not push them sends them again.
+	sent map[string]heldBundles
+	// last is this replica's last signed push, which a device that connects
+	// afresh is sent again while the stored draft is unchanged (#275).
+	last *signedPush
+}
+
+// signedPush is a signed development bundle as pushed: the files it was
+// compiled from and the key of the options it was compiled with, its frame
+// without sections, and every bundle by reference.
+type signedPush struct {
+	files   fstest.MapFS
+	optsKey [sha256.Size]byte
+	frame   *pluxv1.DevBundleFrame
+	bundles map[string][]byte
 }
 
 // CanPush reports whether this service has what pushing a patch needs.
@@ -239,6 +269,12 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	then func(context.Context, *dbgen.Queries) error,
 ) (PushResult, error) {
 	started := time.Now()
+	if key := optionsKey(plan.opts); key != st.optsKey {
+		st.cache, st.optsKey = incremental.NewCache(plan.opts), key
+	}
+	// The module source holds the context of this push's request; the
+	// cache must not link with the one of the push that created it.
+	st.cache.SetDeviceModules(plan.opts.DeviceModules)
 	res, err := incremental.Compile(ctx, st.cache, incremental.Input{FS: files})
 	if err != nil {
 		return PushResult{}, fmt.Errorf("devsession: compile: %w", err)
@@ -250,7 +286,14 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 			"the patched draft does not compile; nothing was pushed")}, out.Diagnostics...)
 		return out, plxerr.New(plxerr.DevPatchRejected, "the patched draft does not compile; nothing was pushed")
 	}
+	if err := s.storeFiles(ctx, st, res.Files); err != nil {
+		return out, err
+	}
 	bundles := bundlesOf(res.Result)
+	named, err := filesOf(bundles, plan.set)
+	if err != nil {
+		return out, err
+	}
 	build := func(seq uint64) ([]byte, error) {
 		signed, err := release.CanonicalManifest(manifestOf(plan, files, res.Result, seq, s.now(), s.channel()))
 		if err != nil {
@@ -259,21 +302,67 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 		return signed, nil
 	}
 	started = time.Now()
-	signed, manifest, seq, devices, err := s.sign(ctx, p, plan, build, ids, then)
+	signed, manifest, seq, devices, err := s.sign(ctx, p, plan, build, ids, named, then)
 	out.Timings.Sign = time.Since(started)
 	if err != nil {
 		return out, err
 	}
 	st.files, st.revs = files, revs
-	frame, pages := bundleFrame(seq, manifest, bundles, st.sent, res.Pages)
-	for ref := range bundles {
-		st.sent[ref] = true
-	}
+	frame, pages := bundleFrame(seq, manifest, res.Pages)
 	out.BundleSHA256, out.BundleSequence = digestOf(signed), seq
 	started = time.Now()
-	out.Results = s.deliver(plan.session.ID, devices, frame, pages)
+	out.Results = s.deliver(st, plan.session.ID, devices, s.framesFor(st, plan.session.ID, frame, bundles), frame.GetIncompatibleScopes(), pages)
 	out.Timings.Deliver = time.Since(started)
+	last := &signedPush{files: files, optsKey: st.optsKey, frame: frame, bundles: make(map[string][]byte, len(bundles))}
+	for ref, b := range bundles {
+		last.bundles[ref] = b.Data
+	}
+	st.last = last
 	return out, nil
+}
+
+// framesFor returns what gives each device its frame of a push: the bundles
+// it does not hold yet. A device that paired after the earlier pushes,
+// started afresh or refused the last one gets every bundle. A device holds
+// only the bundles of the release it last applied, so it then holds this
+// push's alone: a bundle that comes back (an undo) is sent again. The
+// caller holds the state's lock.
+func (s *Service) framesFor(st *draftState, sessionID string, frame *pluxv1.DevBundleFrame, bundles map[string]*compiler.Bundle) func(string) *pluxv1.DevBundleFrame {
+	room := s.hub.room(sessionID, nil)
+	known := room.catchUp() == nil
+	manifest := digestOf(frame.GetManifest())
+	return func(deviceID string) *pluxv1.DevBundleFrame {
+		now := room.standing(deviceID)
+		var held map[string]bool
+		if known {
+			held = st.sent[deviceID].at(now)
+		}
+		f := proto.CloneOf(frame)
+		f.Sections = map[string][]byte{}
+		refs := make(map[string]bool, len(bundles))
+		for ref, b := range bundles {
+			if !held[ref] {
+				f.Sections[ref] = b.Data
+			}
+			refs[ref] = true
+		}
+		st.sent[deviceID] = heldBundles{refs: refs, manifest: manifest, doubts: now.doubts}
+		return f
+	}
+}
+
+// sameFiles reports whether two drafts hold the same files, byte for byte.
+func sameFiles(a, b fstest.MapFS) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for name, f := range a {
+		g, ok := b[name]
+		if !ok || !bytes.Equal(f.Data, g.Data) {
+			return false
+		}
+	}
+	return true
 }
 
 // digestOf is the lower-case hex SHA-256 of data.
@@ -353,6 +442,64 @@ func (s *Service) planOf(ctx context.Context, tx pgx.Tx, p auth.Principal, sessi
 	}
 	out.opts.Mode = compiler.Development
 	return out, nil
+}
+
+// storeFiles stores the files a compilation made (the icon fonts) that this
+// session has not stored yet, under their content address, before the
+// bundle naming them is signed and delivered: a device fetches each by the
+// hash its signed bundle lists (ADR-0117, AST-001). When they cannot be
+// stored nothing is pushed, so no device holds a bundle naming a file it
+// cannot get.
+func (s *Service) storeFiles(ctx context.Context, st *draftState, files map[[sha256.Size]byte][]byte) error {
+	if s.o.Files == nil {
+		return nil
+	}
+	fresh := make(map[[sha256.Size]byte][]byte, len(files))
+	for sum, data := range files {
+		if !st.stored[sum] {
+			fresh[sum] = data
+		}
+	}
+	if len(fresh) == 0 {
+		return nil
+	}
+	if err := s.o.Files.StoreCompiledFiles(ctx, fresh); err != nil {
+		return plxerr.Wrap(plxerr.DevPatchRejected, err, "the files the draft's compilation made could not be stored in the object store; nothing was pushed")
+	}
+	if st.stored == nil {
+		st.stored = make(map[[sha256.Size]byte]bool, len(fresh))
+	}
+	for sum := range fresh {
+		st.stored[sum] = true
+	}
+	return nil
+}
+
+// optionsKey identifies what a compilation reads besides its files that can
+// change while a session lives: the effective limits, and the app's function
+// catalogue, which a deploy or an alias change moves (FN-004, FN-006). An
+// incremental cache is bound to the options it was made with, so a session
+// whose key changed starts a new cache rather than compiling against the
+// catalogue of its first compilation (build log row 358). A catalogue that
+// cannot list its answers adds only whether device functions are enabled.
+func optionsKey(opts compiler.Options) [sha256.Size]byte {
+	h := sha256.New()
+	if !opts.Limits.IsZero() {
+		for _, d := range limits.Definitions() {
+			_, _ = fmt.Fprintf(h, "limit %s %d\n", d.Key, opts.Limits.Get(d.Key))
+		}
+	}
+	if cat := opts.Functions; cat != nil {
+		_, _ = fmt.Fprintf(h, "deviceFunctions %t\n", cat.DeviceFunctionsEnabled())
+		if lister, ok := cat.(compiler.FunctionLister); ok {
+			for _, e := range lister.FunctionEntries() {
+				_, _ = fmt.Fprintf(h, "function %q %q %d %s\n", e.Name, e.Alias, e.Info.Version, e.Info.Placement)
+			}
+		}
+	}
+	var key [sha256.Size]byte
+	h.Sum(key[:0])
+	return key
 }
 
 // checkSize refuses patches above devSession.patchBytes.
@@ -486,9 +633,10 @@ func minRuntimeOf(files fstest.MapFS) string {
 }
 
 // sign numbers the next bundle of the session, builds its manifest, signs
-// it, runs then and audits the push in one transaction, and lists the
-// devices to deliver to.
-func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, build func(uint64) ([]byte, error), ids []string,
+// it, records the files the draft names from now on, which the paired
+// devices may download (DeviceAsset), runs then and audits the push in one
+// transaction, and lists the devices to deliver to.
+func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, build func(uint64) ([]byte, error), ids []string, files [][]byte,
 	then func(context.Context, *dbgen.Queries) error,
 ) (signed, manifest []byte, seq uint64, devices []Device, err error) {
 	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
@@ -498,11 +646,10 @@ func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, bui
 				return err
 			}
 		}
-		n, err := q.NextDevSessionBundle(ctx, storage.MustUUID(plan.session.ID))
-		if err != nil {
-			return fmt.Errorf("devsession: number the bundle: %w", err)
+		var err error
+		if seq, err = nextBundle(ctx, q, plan.session.ID, files); err != nil {
+			return err
 		}
-		seq = uint64(n) //nolint:gosec // a counter from one
 		if signed, err = build(seq); err != nil {
 			return err
 		}
@@ -536,16 +683,21 @@ func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, bui
 	return signed, manifest, seq, devices, err
 }
 
-// bundleFrame builds the frame of a push: the manifest, the bundles the
-// devices do not hold yet and the state scopes the compiler says are
-// incompatible, per page.
-func bundleFrame(seq uint64, manifest []byte, bundles map[string]*compiler.Bundle, sent map[string]bool, pages []incremental.PageVerdict) (*pluxv1.DevBundleFrame, []string) {
-	f := &pluxv1.DevBundleFrame{BundleSequence: seq, Manifest: manifest, Sections: map[string][]byte{}}
-	for ref, b := range bundles {
-		if !sent[ref] {
-			f.Sections[ref] = b.Data
-		}
+// nextBundle numbers the session's next bundle and makes files the ones its
+// draft names; the row it numbers with orders the pushes of a session.
+func nextBundle(ctx context.Context, q *dbgen.Queries, sessionID string, files [][]byte) (uint64, error) {
+	n, err := q.NextDevSessionBundle(ctx, storage.MustUUID(sessionID))
+	if err != nil {
+		return 0, fmt.Errorf("devsession: number the bundle: %w", err)
 	}
+	return uint64(n), recordFiles(ctx, q, sessionID, files) //nolint:gosec // a counter from one
+}
+
+// bundleFrame builds the frame of a push without its sections, which each
+// device is given apart: the manifest and the state scopes the compiler
+// says are incompatible, per page.
+func bundleFrame(seq uint64, manifest []byte, pages []incremental.PageVerdict) (*pluxv1.DevBundleFrame, []string) {
+	f := &pluxv1.DevBundleFrame{BundleSequence: seq, Manifest: manifest, Sections: map[string][]byte{}}
 	for _, v := range pages {
 		if v.Compatible {
 			continue
@@ -563,19 +715,25 @@ func bundleFrame(seq uint64, manifest []byte, bundles map[string]*compiler.Bundl
 	return f, changed
 }
 
-// deliver sends the frame to every device and reports what happened to each.
-func (s *Service) deliver(sessionID string, devices []Device, f *pluxv1.DevBundleFrame, pages []string) []*pluxv1.DevPatchResult {
+// deliver sends each device its frame and reports what happened to each. A
+// device whose frame did not go out holds none of its bundles. The caller
+// holds the state's lock.
+func (s *Service) deliver(st *draftState, sessionID string, devices []Device, frameFor func(deviceID string) *pluxv1.DevBundleFrame, scopes map[string]*pluxv1.DevScopeList, pages []string) []*pluxv1.DevPatchResult {
 	var reset []string
-	for _, l := range f.GetIncompatibleScopes() {
+	for _, l := range scopes {
 		reset = append(reset, l.GetScopes()...)
 	}
 	slices.Sort(reset)
 	reset = slices.Compact(reset)
 	out := make([]*pluxv1.DevPatchResult, 0, len(devices))
 	for _, d := range devices {
-		frame := &pluxv1.DevServerFrame{Payload: &pluxv1.DevServerFrame_Bundle{Bundle: proto.Clone(f).(*pluxv1.DevBundleFrame)}}
+		frame := &pluxv1.DevServerFrame{Payload: &pluxv1.DevServerFrame_Bundle{Bundle: frameFor(d.ID)}}
 		r := &pluxv1.DevPatchResult{DeviceId: d.ID}
-		switch err := s.o.Deliverer.Deliver(sessionID, d.ID, frame); {
+		err := s.o.Deliverer.Deliver(sessionID, d.ID, frame)
+		if err != nil {
+			delete(st.sent, d.ID)
+		}
+		switch {
 		case err == nil && len(reset) > 0:
 			r.Status, r.PagesApplied, r.ScopesReset = pluxv1.DevPatchStatus_DEV_PATCH_STATUS_APPLIED_WITH_RESET, pages, reset
 		case err == nil:

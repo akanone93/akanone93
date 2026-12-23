@@ -66,7 +66,15 @@ func (s Document) ListDocuments(ctx context.Context, req *connect.Request[pluxv1
 		if err != nil {
 			return nil, err
 		}
-		docs, err := s.h.Documents.ListDocuments(ctx, p, req.Msg.GetAppId(), req.Msg.GetPluginId(), after.Key, size, req.Msg.GetContentIncluded())
+		var docs []document.Document
+		switch {
+		case req.Msg.GetAllPlugins() && req.Msg.GetPluginId() != "":
+			return nil, plxerr.New(plxerr.InvalidFormat, "all_plugins lists every plugin; leave plugin_id empty")
+		case req.Msg.GetAllPlugins():
+			docs, err = s.h.Documents.ListAppDocuments(ctx, p, req.Msg.GetAppId(), after.Key, size, req.Msg.GetContentIncluded())
+		default:
+			docs, err = s.h.Documents.ListDocuments(ctx, p, req.Msg.GetAppId(), req.Msg.GetPluginId(), after.Key, size, req.Msg.GetContentIncluded())
+		}
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
@@ -412,14 +420,19 @@ var _ pluxv1connect.PluginServiceHandler = Plugin{}
 // Plugin returns the PluginService handler.
 func (h *Handlers) Plugin() Plugin { return Plugin{h: h} }
 
-// CreatePlugin adds a plugin to an app.
+// CreatePlugin adds a plugin to an app; with starter, with its manifest and a first blank screen so that the app
+// stays valid (STU-034).
 func (s Plugin) CreatePlugin(ctx context.Context, req *connect.Request[pluxv1.CreatePluginRequest]) (*connect.Response[pluxv1.CreatePluginResponse], error) {
 	return mutate(ctx, s.h, req, func(ctx context.Context) (*pluxv1.CreatePluginResponse, error) {
 		p, err := s.h.principal(ctx, req.Header(), "")
 		if err != nil {
 			return nil, err
 		}
-		pl, err := s.h.Documents.CreatePlugin(ctx, p, req.Msg.GetAppId(), req.Msg.GetKey(), req.Msg.GetName())
+		create := s.h.Documents.CreatePlugin
+		if req.Msg.GetStarter() {
+			create = s.h.Documents.CreateStarterPlugin
+		}
+		pl, err := create(ctx, p, req.Msg.GetAppId(), req.Msg.GetKey(), req.Msg.GetName())
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
@@ -539,7 +552,11 @@ func (s Plugin) ListPluginSummaries(ctx context.Context, req *connect.Request[pl
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
-		out := &pluxv1.ListPluginSummariesResponse{}
+		app, err := s.h.Documents.AppUnpublishedChanges(ctx, p, req.Msg.GetAppId())
+		if err != nil {
+			return nil, err //nolint:wrapcheck // a domain error
+		}
+		out := &pluxv1.ListPluginSummariesResponse{AppUnpublishedChanges: app}
 		for _, m := range sums {
 			out.Summaries = append(out.Summaries, &pluxv1.PluginSummary{
 				Plugin: pluginProto(m.Plugin), Screens: m.Screens, Versions: m.Versions, UnpublishedChanges: m.UnpublishedChanges,

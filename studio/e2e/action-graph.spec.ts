@@ -50,6 +50,7 @@ const plugin = {
 /** The BFF's /api/* answered by the same in-memory upstream the unit tests use: real Connect messages, no live server. */
 async function mockUpstream(p: Page) {
   const transport = createUpstream({
+    permissions: ["plugin.read", "plugin.edit"],
     summaries: [{ id: "pl", key: "pl", name: "Loans" }],
     documents: [
       plugin,
@@ -72,7 +73,14 @@ async function mockUpstream(p: Page) {
     }
     try {
       const input = fromBinary(desc.input, route.request().postDataBuffer() ?? new Uint8Array());
-      const res = await transport.unary(desc as DescMethodUnary, undefined, undefined, undefined, input as never);
+      const res = await transport.unary(
+        desc as DescMethodUnary,
+        undefined,
+        undefined,
+        // The organisation header: the upstream grants permissions only for the organisation a call names.
+        new Headers(route.request().headers()),
+        input as never,
+      );
       return route.fulfill({
         status: 200,
         contentType: "application/proto",
@@ -114,6 +122,8 @@ test("the action graph editor opens under the strict CSP and edits by keyboard [
   }, `/o/${orgA}/apps/app1/plugins/pl`);
   await p.getByRole("tab", { name: "Layers" }).click();
   await p.locator('[role="treeitem"][data-item-id="home-root"]').click();
+  // The full-screen editors are in the inspector's Editors pane (STU-063).
+  await p.getByRole("tab", { name: /^Editors/ }).click();
   await p.getByRole("button", { name: "Action graph" }).click();
 
   const nodes = p.locator(".react-flow__node");

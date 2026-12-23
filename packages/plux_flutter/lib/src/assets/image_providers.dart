@@ -28,6 +28,10 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// sections are (ADR-0029).
 const int uiIsolateHashLimit = 64 * 1024;
 
+/// The scheme of an image named by data (AST-004): `asset:<key>` names an
+/// image asset its plugin lists in `dynamicAssets`.
+const String dynamicAssetScheme = 'asset:';
+
 /// The asset files this process has checked, by path.
 final class VerifiedAssets {
   final Set<String> _paths = {};
@@ -47,6 +51,70 @@ final class VerifiedAssets {
     }
     _paths.add(path);
   }
+
+  /// Checks the file at [path] against [hash] once per process, hashing it
+  /// off the UI isolate; throws [PluxException] (PLX-3045) on a mismatch.
+  /// For a file a platform player reads itself (AST-005).
+  Future<void> checkFile(String path, String hash) async {
+    if (_paths.contains(path)) return;
+    final got = await Isolate.run(
+      () => sha256.convert(File(path).readAsBytesSync()).toString(),
+    );
+    if (got != hash) {
+      throw PluxException(
+        PluxErrorCode.assetHashMismatch,
+        'the stored asset file $hash reads as $got',
+      );
+    }
+    _paths.add(path);
+  }
+}
+
+/// An image asset delivered on demand (AST-005, ADR-0122) that this device
+/// has not fetched yet: [fetch] downloads and checks it, and the stored file
+/// is then decoded as a [PluxAssetImage] would decode it.
+@immutable
+final class PluxOnDemandImage extends ImageProvider<PluxOnDemandImage> {
+  /// Creates the provider of the file [hash] that [fetch] stores.
+  const PluxOnDemandImage(this.hash, this.fetch, this.verified);
+
+  /// The file's SHA-256, lower-case hex.
+  final String hash;
+
+  /// Fetches the file once and returns where the store keeps it; throws a
+  /// [PluxException], already reported, when it cannot.
+  final Future<String> Function() fetch;
+
+  /// The files already checked.
+  final VerifiedAssets verified;
+
+  @override
+  Future<PluxOnDemandImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    PluxOnDemandImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(
+    codec: _load(decode),
+    scale: 1,
+    debugLabel: 'plux on-demand asset $hash',
+  );
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final path = await fetch();
+    final bytes = await File(path).readAsBytes();
+    await verified.check(path, hash, bytes);
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PluxOnDemandImage && other.hash == hash;
+
+  @override
+  int get hashCode => hash.hashCode;
 }
 
 /// An asset file of the release.
@@ -195,8 +263,28 @@ final class ImageDiskCache {
   }
 }
 
+/// The remote images whose fetch failed, by URL (build log row 470): a page
+/// that builds or opens again gets the same failure at once, with no new
+/// request, and its node reports it once. They are fetched again after
+/// [clear]: when the host says the network is back
+/// (`Plux.setNetworkAvailable`) and when the app returns to the
+/// foreground.
+final class RemoteImageFailures {
+  final Map<Uri, (Object, StackTrace)> _failed = {};
+
+  /// The failure of [url], or null.
+  (Object, StackTrace)? of(Uri url) => _failed[url];
+
+  /// Records that fetching [url] failed with [error].
+  void record(Uri url, Object error, StackTrace stack) =>
+      _failed[url] = (error, stack);
+
+  /// Forgets every failure, so each image is fetched again when shown.
+  void clear() => _failed.clear();
+}
+
 /// A remote image (AST-002), fetched once and then served from the disk
-/// cache.
+/// cache; a fetch that failed fails again at once while [failures] holds it.
 @immutable
 final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
   /// Creates the provider.
@@ -205,6 +293,7 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
     required this.cache,
     required this.client,
     required this.maxBytes,
+    this.failures,
   });
 
   /// The image's HTTPS URL, on a domain the plugin declares.
@@ -218,6 +307,9 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
 
   /// The largest image accepted (`runtime.imageSize`).
   final int maxBytes;
+
+  /// The fetches that failed, or null to fetch every time.
+  final RemoteImageFailures? failures;
 
   @override
   Future<PluxNetworkImage> obtainKey(ImageConfiguration configuration) =>
@@ -234,8 +326,21 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
   );
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
-    final bytes = await cache.get(url) ?? await _fetch();
+    final bytes = await cache.get(url) ?? await _fetchOnce();
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  /// Fetches the image, unless fetching it failed before: then fails with
+  /// the same error, which its node has reported already.
+  Future<Uint8List> _fetchOnce() async {
+    final failed = failures?.of(url);
+    if (failed != null) Error.throwWithStackTrace(failed.$1, failed.$2);
+    try {
+      return await _fetch();
+    } on Object catch (e, stack) {
+      failures?.record(url, e, stack);
+      rethrow;
+    }
   }
 
   Future<Uint8List> _fetch() async {

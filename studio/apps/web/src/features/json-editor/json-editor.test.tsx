@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
@@ -69,12 +69,18 @@ const area = async () => (await screen.findByLabelText("JSON of the document")) 
 const apply = () => screen.getByRole("button", { name: "Apply" });
 const disabled = (el: HTMLElement) => el.matches(":disabled, [aria-disabled=true]");
 
+/** The full-screen editors are in the inspector's Editors pane (STU-063): open it first. */
+async function openEditors(): Promise<void> {
+  fireEvent.click(await screen.findByRole("tab", { name: /^Editors/ }, { timeout: 20_000 }));
+}
+
 describe("[STU-064] JSON editor V1", () => {
   test("validates as you type, blocks Apply while invalid, and applies only a valid change as a minimal patch", async () => {
     let edit: EditSession | undefined;
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     const s = surface();
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       surface: s.factory,
       sent,
@@ -89,6 +95,7 @@ describe("[STU-064] JSON editor V1", () => {
     });
     // The first find waits for the whole app to boot (router, documents, validator), which under the
     // full coverage run can exceed the 1 s default; later waits keep the default.
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     const text = await area();
     expect(text.value).toContain('"route": "home"');
@@ -120,7 +127,8 @@ describe("[STU-064] JSON editor V1", () => {
   });
 
   test("a document that is not an object, and an unready validator, cannot be applied", async () => {
-    renderApp(path, { documents, surface: surface().factory });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface().factory });
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     const text = await area();
     fireEvent.change(text, { target: { value: "[1]" } });
@@ -130,7 +138,8 @@ describe("[STU-064] JSON editor V1", () => {
 
   test("the diff compares with the last published version, or says there is none", async () => {
     const published = [{ path: "pages/home.page.json", json: { id: "home", route: "old" } }];
-    renderApp(path, { documents, surface: surface().factory, published });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface().factory, published });
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     await area();
     fireEvent.click(screen.getByRole("button", { name: "Compare with the last published version" }));
@@ -138,7 +147,8 @@ describe("[STU-064] JSON editor V1", () => {
     expect(views.at(-1)?.baseline).toBe('{\n  "id": "home",\n  "route": "old"\n}\n');
     cleanup();
 
-    renderApp(path, { documents, surface: surface().factory });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface().factory });
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     await area();
     fireEvent.click(screen.getByRole("button", { name: "Compare with the last published version" }));
@@ -146,8 +156,33 @@ describe("[STU-064] JSON editor V1", () => {
     expect(views.at(-1)?.diff).toBe(false);
   });
 
+  test("the tools above the text collapse, expand, outline, format and find in the document", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface().factory });
+    await openEditors();
+    fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
+    await area();
+    const ran: string[] = [];
+    const commands = views.at(-1)?.commands;
+    expect(commands).toBeDefined();
+    if (commands !== undefined) {
+      commands.current = {
+        foldAll: () => ran.push("foldAll"),
+        unfoldAll: () => ran.push("unfoldAll"),
+        foldToParts: () => ran.push("foldToParts"),
+        format: () => ran.push("format"),
+        find: () => ran.push("find"),
+      };
+    }
+    const tools = screen.getByRole("toolbar", { name: "Document tools" });
+    for (const name of ["Collapse all", "Expand all", "Outline", "Format", "Find"]) {
+      fireEvent.click(within(tools).getByRole("button", { name }));
+    }
+    expect(ran).toEqual(["foldAll", "unfoldAll", "foldToParts", "format", "find"]);
+  });
+
   test("read-only while someone else holds the lock: the text is read-only and Apply is off", async () => {
     renderApp(path, { documents, surface: surface().factory, lockHeldElsewhere: true });
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     const text = await area();
     await waitFor(() => expect(text.readOnly).toBe(true));
@@ -159,10 +194,11 @@ describe("[STU-064] JSON editor V1", () => {
 describe("[STU-063] overlay host", () => {
   test("opening pauses the canvas without unmounting it; closing restores viewport, focus and selection", async () => {
     const s = surface();
-    renderApp(path, { documents, surface: s.factory });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: s.factory });
     const canvas = await screen.findByRole("application");
     canvas.focus();
     expect(document.activeElement).toBe(canvas);
+    await openEditors();
     fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
     await area();
     expect(s.calls.filter((c) => c === "pause")).toHaveLength(1);
@@ -174,5 +210,43 @@ describe("[STU-063] overlay host", () => {
     expect(s.calls.slice(before)).toEqual(["view 12,34,0.5", "resume"]);
     await waitFor(() => expect(document.activeElement).toBe(canvas));
     expect(screen.getByRole("application")).toBe(canvas);
+  });
+});
+
+describe("[STU-064] the app's documents in the JSON editor", () => {
+  test("app.json is listed under App and applied through the app session", async () => {
+    const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments: [
+        {
+          kind: "app",
+          path: "app.json",
+          json: {
+            kind: "app",
+            id: "app1",
+            key: "shop",
+            plugins: ["main"],
+            defaultLocale: "en",
+            supportedLocales: ["en"],
+          },
+        },
+      ],
+      surface: surface().factory,
+      sent,
+      validator: validator(() => []),
+    });
+    await openEditors();
+    fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
+    const list = await screen.findByRole("navigation", { name: "Document" });
+    expect(within(list).getByText("App")).toBeTruthy();
+    fireEvent.click(within(list).getByRole("button", { name: "app.json" }));
+    const text = await area();
+    await waitFor(() => expect(text.value).toContain('"plugins"'));
+    fireEvent.change(text, { target: { value: text.value.replace('"main"', '"launch"') } });
+    await waitFor(() => expect(disabled(apply())).toBe(false));
+    fireEvent.click(apply());
+    expect(screen.getByText("Applied to the document.")).toBeTruthy();
   });
 });

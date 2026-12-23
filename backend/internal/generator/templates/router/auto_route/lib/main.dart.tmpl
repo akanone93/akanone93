@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:plux_auto_route/plux_auto_route.dart';
+import 'package:plux_devtools/plux_devtools.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 
 import 'plux/plux_options.g.dart';
@@ -35,32 +37,50 @@ Future<void> main() async {
       router: PluxAutoRoute(router),
     ),
   );
+  // A debug build pairs with a Studio dev session and shows the Plux debug
+  // overlay (DEV-040); a release build has neither, nor any code of
+  // plux_devtools (DEV-050).
+  final devSession = kDebugMode
+      ? PluxDevSession(devRootKeys: PluxOptions.devRootKeys)
+      : null;
   runApp(
     PluxScope(
       child: MaterialApp.router(
         title: '{%dart .Name%}',
         routerConfig: router.config(),
         debugShowCheckedModeBanner: false,
+        // The overlay only in debug builds, so that a release build holds
+        // none of plux_devtools (DEV-050).
+        builder: kDebugMode
+            ? (context, child) =>
+                  PluxDevtools(session: devSession, child: child!)
+            : null,
       ),
     ),
   );
 }
 
-/// The app's entry page: the entry route of its default plugin.
+/// The app's entry page: the entry route its release names.
 class _Home extends StatelessWidget {
   const _Home();
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: PluxView(
-      '{%.Plux.EntryRoute%}',
-      loadingBuilder: (_) => const Center(
-        key: ValueKey('plux-loading'),
-        child: CircularProgressIndicator(),
-      ),
-      fallbackBuilder: (_, error) => Center(
-        key: const ValueKey('plux-unavailable'),
-        child: Text('Not available (${error.code.id})'),
+    // The entry route the release names (app.json's entryRoute), so the app
+    // opens where its project says; the route this shell was generated with
+    // only until a release names one.
+    body: ValueListenableBuilder<String?>(
+      valueListenable: Plux.entryRoute,
+      builder: (context, route, _) => PluxView(
+        route ?? '{%.Plux.EntryRoute%}',
+        loadingBuilder: (_) => const Center(
+          key: ValueKey('plux-loading'),
+          child: CircularProgressIndicator(),
+        ),
+        fallbackBuilder: (_, error) => Center(
+          key: const ValueKey('plux-unavailable'),
+          child: Text('Not available (${error.code.id})'),
+        ),
       ),
     ),
   );

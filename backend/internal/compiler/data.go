@@ -210,6 +210,10 @@ func (u *unit) operation(g *graph, ref string) (*schema.DataSource, *operationCo
 func (t *typer) compileDataSources(pl *plugin, sources []schema.DataSource, file string, s *scope, from string) {
 	for i := range sources {
 		src := &sources[i]
+		if src.Kind == schema.DataSourceKindDatabase {
+			t.compileDatabaseParams(src, s, from, file, plxerr.Pointer("dataSources", strconv.Itoa(i), "config"))
+			continue
+		}
 		if !runsData(src.Kind) {
 			continue
 		}
@@ -221,11 +225,42 @@ func (t *typer) compileDataSources(pl *plugin, sources []schema.DataSource, file
 		for _, k := range sortedKeys(p.cfg.Params) {
 			t.compileAll(p.cfg.Params[k], s, from, file, ptr+plxerr.Pointer("params", k))
 		}
-		if len(p.cfg.Transform) > 0 && p.cfg.ResponseType != "" {
-			if te, err := parseTypeExpr(p.cfg.ResponseType); err == nil && t.u.typeKnown(pl, te) {
-				t.compileAll(p.cfg.Transform, s.with("response", te.String()), from, file, ptr+"/transform")
-			}
-		}
+		t.compileTransform(pl, src.Type, p.cfg, s, from, file, ptr+"/transform")
+	}
+}
+
+// compileTransform compiles a source's transform with `response` of its
+// response type. The transform returns the source's type (PLX-1172), so its
+// literals take their type from it: a map literal builds an object of that
+// type (build log row 451).
+func (t *typer) compileTransform(pl *plugin, typ string, cfg *dataConfig, s *scope, from, file, ptr string) {
+	if len(cfg.Transform) == 0 || cfg.ResponseType == "" {
+		return
+	}
+	te, err := parseTypeExpr(cfg.ResponseType)
+	if err != nil || !t.u.typeKnown(pl, te) {
+		return
+	}
+	rs := s.with("response", te.String())
+	if expr, ok := bareExpr(cfg.Transform); ok {
+		t.compileExpecting(expr, typ, rs, from, file, ptr)
+		return
+	}
+	t.compileAll(cfg.Transform, rs, from, file, ptr)
+}
+
+// compileDatabaseParams compiles the bound params of a database source in
+// the declaring scope, as a REST source's are; its filter takes them by
+// name (DB-006).
+func (t *typer) compileDatabaseParams(src *schema.DataSource, s *scope, from, file, ptr string) {
+	var c struct {
+		Params map[string]json.RawMessage `json:"params"`
+	}
+	if json.Unmarshal(src.Config, &c) != nil {
+		return // reported by the database source check
+	}
+	for _, k := range sortedKeys(c.Params) {
+		t.compileAll(c.Params[k], s, from, file, ptr+plxerr.Pointer("params", k))
 	}
 }
 
@@ -253,7 +288,7 @@ func (u *unit) checkDataSource(pl *plugin, s *schema.DataSource, file, ptr strin
 	case isStreamKind(s.Kind):
 		u.checkPath(c.Path, c.Params, file, cptr)
 	case graphql:
-		checkGraphQLSource(c, bad)
+		checkGraphQLSource(c, s.Route, bad)
 	default:
 		if c.Query != "" {
 			bad("/query", "only a GraphQL source has a query")
@@ -289,8 +324,12 @@ func (u *unit) typeKnown(pl *plugin, te *texpr) bool {
 	return primitives[te.name] || u.types.known(pl, te.name) || hasKey(u.types.base, te.name)
 }
 
-// checkGraphQLSource checks a GraphQL source's document and path.
-func checkGraphQLSource(c *dataConfig, bad func(sub, format string, args ...any)) {
+// checkGraphQLSource checks a GraphQL source's document and path. One
+// that goes through the gateway (route plux, the default) names its path:
+// the device sends the gateway the path only, which the gateway takes when
+// it starts with / (SEC-031), and the upstream registered for the source
+// is its host.
+func checkGraphQLSource(c *dataConfig, route schema.DataSourceRoute, bad func(sub, format string, args ...any)) {
 	q := strings.TrimSpace(c.Query)
 	if !strings.HasPrefix(q, "query") && !strings.HasPrefix(q, "{") {
 		bad("/query", "a GraphQL source needs a query document")
@@ -298,7 +337,10 @@ func checkGraphQLSource(c *dataConfig, bad func(sub, format string, args ...any)
 	if c.Method != "" {
 		bad("/method", "a GraphQL source has no method: it posts its query")
 	}
-	if c.Path != "" && !strings.HasPrefix(c.Path, "/") {
+	switch {
+	case c.Path == "" && route != schema.DataSourceRouteDirect:
+		bad("/path", "a GraphQL source that goes through the gateway needs a path, such as /graphql")
+	case c.Path != "" && !strings.HasPrefix(c.Path, "/"):
 		bad("/path", "the path must start with /")
 	}
 }
@@ -591,21 +633,42 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 		}
 		obj["transaction"] = mapping
 	}
-	// Mocks are for tests and development builds (DAT-080): a release
-	// bundle carries none, so a release can never answer from one.
+	u.withMocks(s, obj)
+	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+}
+
+// withMocks sets the mocks of a source of any kind in its bundle
+// configuration (DAT-080): in a development bundle the source's mock as
+// `mocks.success`, beside the mock states its config declares; a release
+// bundle carries none, so a release can never answer from one.
+func (u *unit) withMocks(s *schema.DataSource, obj map[string]any) {
 	if u.opts.Mode != Development {
 		delete(obj, "mocks")
-		return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+		return
 	}
-	if mock, ok := decodeJSON(s.Mock); ok && len(s.Mock) > 0 {
-		mocks, _ := obj["mocks"].(map[string]any)
-		if mocks == nil {
-			mocks = map[string]any{}
-		}
-		mocks["success"] = mock
-		obj["mocks"] = mocks
+	mock, ok := decodeJSON(s.Mock)
+	if !ok || len(s.Mock) == 0 {
+		return
 	}
-	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+	mocks, _ := obj["mocks"].(map[string]any)
+	if mocks == nil {
+		mocks = map[string]any{}
+	}
+	mocks["success"] = mock
+	obj["mocks"] = mocks
+}
+
+// sourceConfigValue is a source's configuration as the bundle carries it,
+// with its mocks as withMocks sets them.
+func (u *unit) sourceConfigValue(c vctx, s *schema.DataSource) *value {
+	cfg, ok := decodeJSON(s.Config)
+	if !ok {
+		return nil
+	}
+	if obj, isObj := cfg.(map[string]any); isObj {
+		u.withMocks(s, obj)
+	}
+	return u.infer(c, cfg)
 }
 
 // checkSourceCount enforces data.sourcesPerPlugin: the app's sources, the

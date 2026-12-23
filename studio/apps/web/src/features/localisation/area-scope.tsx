@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { AssetService } from "@plux/api";
+
+import { Spinner } from "@plux/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import { PageEmpty } from "../../components/page.tsx";
+import { appAssetsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { JsonValue } from "../editor/index.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
@@ -17,6 +19,7 @@ import { localisationAreaMessages } from "./area.messages.ts";
 import { type CellStatus, readStates, screensByKey } from "./grid-model.ts";
 import { KEYS_PATH, localePath, readKeys, readMessages, referencedKeys, type TranslationKey } from "./l10n-model.ts";
 import { type L10nSessions, L10nSessionsProvider, useL10nSessions } from "./l10n-sessions.tsx";
+import { localisationMessages } from "./localisation.messages.ts";
 
 /** What the pages of the localisation area share (STU-111): the keys, the messages of every locale, what each plugin uses, and the permissions. */
 export interface Area {
@@ -31,6 +34,8 @@ export interface Area {
   readonly states: Readonly<Record<string, CellStatus>>;
   readonly hasLocaleDoc: boolean;
   readonly usedByPlugin: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Each plugin's name (else its key) by its identifier, as the filter and the Used in column show it. */
+  readonly pluginNames: ReadonlyMap<string, string>;
   readonly screens: ReadonlyMap<string, readonly string[]>;
   readonly contextScreens: ReadonlySet<string>;
   readonly schemaVersion: JsonValue;
@@ -62,8 +67,7 @@ function parse(content: Uint8Array): unknown {
 function useContextScreens(app: string): ReadonlySet<string> {
   const { session } = useApp();
   const assets = useQuery({
-    queryKey: ["l10n-context-assets", app],
-    queryFn: async () => (await createClient(AssetService, session.transport).listAssets({ appId: app })).assets,
+    ...appAssetsQuery(session, app),
   });
   return useMemo(() => {
     const out = new Set<string>();
@@ -81,6 +85,7 @@ interface Collected {
   readonly plugins: readonly string[];
   readonly messages: ReadonlyMap<string, Readonly<Record<string, string>>>;
   readonly usedByPlugin: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly pluginNames: ReadonlyMap<string, string>;
   readonly screens: ReadonlyMap<string, readonly string[]>;
   readonly schemaVersion: JsonValue;
 }
@@ -97,6 +102,15 @@ function usage(byPlugin: ReadonlyMap<string, { path: string; json: unknown }[]>,
     }
   }
   return { used, screens };
+}
+
+/** A plugin's name from its plugin.json, else its key. */
+function nameOfPlugin(json: unknown): string | undefined {
+  if (typeof json !== "object" || json === null) {
+    return undefined;
+  }
+  const { name, key } = json as { name?: unknown; key?: unknown };
+  return typeof name === "string" && name !== "" ? name : typeof key === "string" ? key : undefined;
 }
 
 /** The messages of every locale, what each plugin uses, the screens that use each key and the schema version, from the app's documents. */
@@ -116,10 +130,14 @@ function collect(docs: readonly Listed[], plugin: string | undefined, locale: st
   const app = docs.find((d) => d.pluginId === "" && d.path === "app.json");
   const version =
     app === undefined ? undefined : (parse(app.content) as Record<string, unknown> | undefined)?.["schemaVersion"];
+  const pluginNames = new Map(
+    [...byPlugin].map(([id, list]) => [id, nameOfPlugin(list.find((d) => d.path.endsWith("plugin.json"))?.json) ?? id]),
+  );
   return {
-    plugins: [...used.keys()].sort(),
+    plugins: [...used.keys()].sort((a, b) => (pluginNames.get(a) ?? a).localeCompare(pluginNames.get(b) ?? b)),
     messages,
     usedByPlugin: used,
+    pluginNames,
     screens,
     schemaVersion: (version ?? 1) as JsonValue,
   };
@@ -164,13 +182,18 @@ function Loaded({
 
 function Inner({
   remember,
+  shell,
   children,
 }: {
   readonly remember: (locale: string) => void;
+  readonly shell: (content: ReactNode) => ReactElement;
   readonly children: ReactNode;
 }): ReactElement | null {
   const sessions = useL10nSessions();
-  return sessions === null ? null : (
+  const m = localisationMessages(useLingui().i18n);
+  return sessions === null ? (
+    shell(<PageEmpty icon="translate" text={m.notReady} />)
+  ) : (
     <Loaded sessions={sessions} remember={remember}>
       {children}
     </Loaded>
@@ -178,21 +201,31 @@ function Inner({
 }
 
 /** The sessions of the app's keys and the chosen locale's messages around the pages of the area. */
-export function AreaScope({ children }: { readonly children: ReactNode }): ReactElement {
+export function AreaScope({
+  shell,
+  children,
+}: {
+  /** The page around what the scope shows while it loads or before the app has its languages. */
+  readonly shell: (content: ReactNode) => ReactElement;
+  readonly children: ReactNode;
+}): ReactElement {
   const m = localisationAreaMessages(useLingui().i18n);
   const app = (useParams({ strict: false }) as { app?: string }).app ?? "";
   const docs = useAppDocuments(app);
   const [added, setAdded] = useState<readonly string[]>([]);
   if (docs.data === undefined) {
-    return (
-      <p role="status" className="text-body text-secondary">
+    return shell(
+      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner />
         {m.loading}
-      </p>
+      </p>,
     );
   }
   return (
     <L10nSessionsProvider appId={app} documents={docs.data} addedLocales={added}>
-      <Inner remember={(l) => setAdded((cur) => [...cur, l])}>{children}</Inner>
+      <Inner remember={(l) => setAdded((cur) => [...cur, l])} shell={shell}>
+        {children}
+      </Inner>
     </L10nSessionsProvider>
   );
 }

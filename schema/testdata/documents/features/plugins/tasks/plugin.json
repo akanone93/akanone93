@@ -34,6 +34,16 @@
   ],
   "dataSources": [
     {
+      "config": {
+        "value": [
+          {
+            "done": true,
+            "note": "P1",
+            "priority": "high",
+            "title": "Write docs"
+          }
+        ]
+      },
       "id": "01b0c450-6c00-7000-8000-00000000002c",
       "kind": "static",
       "mock": [

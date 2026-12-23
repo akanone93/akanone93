@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -60,6 +61,12 @@ final class _Connection implements StreamConnection {
       _frames.add(StreamFrame.message(frame));
 
   Future<void> drop() => _frames.close();
+
+  /// The server closes the socket with [code] and [reason].
+  Future<void> closeBy(int code, String reason) {
+    _frames.add(StreamFrame.close(code, reason));
+    return _frames.close();
+  }
 
   @override
   Future<void> close() async {
@@ -145,6 +152,9 @@ final _x = Uint8List.fromList([for (var i = 0; i < 32; i++) i]);
 final _y = Uint8List.fromList([for (var i = 32; i < 64; i++) i]);
 
 class _Fixture {
+  /// Whether the reconnect waits last until something ends them.
+  bool holdWaits = false;
+
   _Fixture({
     int eventBytes = 65536,
     int bufferEvents = 5000,
@@ -159,7 +169,11 @@ class _Fixture {
           'socketTicket': 'ticket-${pairRequests.length}',
         }),
         200,
-        headers: {'content-type': 'application/json'},
+        // As the server does with every answer (SEC-024).
+        headers: {
+          'content-type': 'application/json',
+          'dpop-nonce': 'nonce-${pairRequests.length}',
+        },
       );
     });
     api = PluxApiClient(client, Uri.parse('https://dev.example'));
@@ -210,7 +224,12 @@ class _Fixture {
         host: host,
         transport: transport,
         clock: () => now,
-        delay: (d) async => delays.add(d),
+        delay: (d) async {
+          delays.add(d);
+          // A wait that never ends on its own, so that only a reconnect
+          // now ends it.
+          if (holdWaits) await Completer<void>().future;
+        },
         random: () => 0,
       );
       unawaited(e.start());
@@ -356,14 +375,35 @@ void main() {
         expect(open.kind, StreamKind.webSocket);
         expect(open.url, Uri.parse('wss://dev.example/dev/socket'));
         expect(open.headers['Plux-Dev-Ticket'], 'ticket-1');
+        // The device pings too, so a link that died without closing is
+        // noticed on this side.
+        expect(open.pingInterval, devSocketPingInterval);
         final proof = open.headers['DPoP']!.split('.');
         expect(proof, hasLength(3));
         final payload = jsonDecode(
           utf8.decode(base64Url.decode(base64Url.normalize(proof[1]))),
         ) as Map<String, Object?>;
         expect(payload['htm'], 'GET');
-        expect(payload['htu'], 'wss://dev.example/dev/socket');
+        // The proof names the HTTP request that opens the socket (RFC 9449
+        // §4.2), which the server checks against https://, never wss://.
+        expect(payload['htu'], 'https://dev.example/dev/socket');
+        // The server refuses a device proof without its current nonce.
+        expect(payload['nonce'], 'nonce-1');
         await channel.close();
+      },
+    );
+
+    test(
+      'DEV-002 the socket\'s proof names the HTTP request that opens it',
+      () {
+        expect(
+          upgradeRequestUri(Uri.parse('wss://localhost:8080/dev/socket')),
+          Uri.parse('https://localhost:8080/dev/socket'),
+        );
+        expect(
+          upgradeRequestUri(Uri.parse('ws://127.0.0.1:8080/base/dev/socket')),
+          Uri.parse('http://127.0.0.1:8080/base/dev/socket'),
+        );
       },
     );
 
@@ -428,6 +468,35 @@ void main() {
       expect(conn.events.map((e) => e.keys.last), ['hotApply', 'error']);
       final error = (conn.events.last['error']! as Map)['error'] as Map;
       expect(error['code'], 'PLX-9207');
+      await channel.close();
+    });
+
+    test('DEV-010 a refused bundle is kept for the host until one applies '
+        '[BND-008]', () async {
+      final f = _Fixture();
+      f.applier.result = DevApplyResult(
+        error: PluxException(
+          PluxErrorCode.unsupportedRequiredFeature,
+          'the dev bundle requires pxl.format.v1',
+        ),
+      );
+      final channel = await f.pair();
+      final conn = await f.transport.accept();
+      expect(channel.refused.value, isNull);
+      expect(channel.applied.value, 0);
+      conn.receive(_bundleFrame(1));
+      await pumpEventQueue();
+      expect(
+        channel.refused.value?.code,
+        PluxErrorCode.unsupportedRequiredFeature,
+      );
+      // A refused bundle is not one that arrived for the host (#247).
+      expect(channel.applied.value, 0);
+      f.applier.result = const DevApplyResult(pagesApplied: ['/home']);
+      conn.receive(_bundleFrame(2));
+      await pumpEventQueue();
+      expect(channel.refused.value, isNull);
+      expect(channel.applied.value, 1);
       await channel.close();
     });
 
@@ -570,6 +639,56 @@ void main() {
     );
 
     test(
+      'DEV-021 a socket the server closes says why, once per reason (#276)',
+      () async {
+        final printed = <String>[];
+        final saved = debugPrint;
+        debugPrint = (String? message, {int? wrapWidth}) =>
+            printed.add(message ?? '');
+        addTearDown(() => debugPrint = saved);
+        final f = _Fixture();
+        final channel = await f.pair();
+        final first = await f.transport.accept();
+        await first.closeBy(1008, 'the frame is not a device frame');
+        await pumpEventQueue();
+        final second = await f.transport.accept();
+        await second.closeBy(1008, 'the frame is not a device frame');
+        await pumpEventQueue();
+        final said = printed.where((l) => l.contains('closed the socket'));
+        expect(said, [
+          'plux dev channel: the server closed the socket '
+              '(1008: the frame is not a device frame), reconnecting',
+        ]);
+        // A plain close is not reported.
+        final third = await f.transport.accept();
+        await third.closeBy(1000, '');
+        await pumpEventQueue();
+        expect(printed.where((l) => l.contains('closed the socket')).length, 1);
+        await channel.close();
+      },
+    );
+
+    test(
+      'DEV-020 the link says when the socket is live, lost and back',
+      () async {
+        final f = _Fixture();
+        final channel = await f.pair();
+        expect(channel.link.value, DevLinkState.connecting);
+        final first = await f.transport.accept();
+        await pumpEventQueue();
+        expect(channel.link.value, DevLinkState.live);
+        await first.drop();
+        await pumpEventQueue();
+        expect(channel.link.value, DevLinkState.reconnecting);
+        await f.transport.accept();
+        await pumpEventQueue();
+        expect(channel.link.value, DevLinkState.live);
+        await channel.close();
+        expect(channel.link.value, DevLinkState.ended);
+      },
+    );
+
+    test(
       'DEV-021 a frame the server replays after a resume is not applied twice',
       () async {
         final f = _Fixture();
@@ -605,6 +724,24 @@ void main() {
       ]);
       await channel.close();
     });
+
+    test(
+      'DEV-021 a reconnect now ends the wait and tries again at once',
+      () async {
+        final f = _Fixture()..holdWaits = true;
+        final channel = await f.pair();
+        final first = await f.transport.accept();
+        await first.drop();
+        await pumpEventQueue();
+        // The socket dropped and the engine waits before trying again.
+        final tried = f.transport.requests.length;
+        // The app came back to the foreground: no waiting out the backoff.
+        channel.reconnectNow();
+        await f.transport.accept();
+        expect(f.transport.requests.length, tried + 1);
+        await channel.close();
+      },
+    );
 
     test('DEV-021 an ended session discards the overlay and stops', () async {
       final f = _Fixture();

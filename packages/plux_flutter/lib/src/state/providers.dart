@@ -138,6 +138,7 @@ final class PluxEnvironment {
     this.consent = PluxConsent.necessaryOnly,
     this.user,
     this.authDelegate,
+    this.authRevision = 0,
   });
 
   /// The locale; the host's when null.
@@ -157,6 +158,11 @@ final class PluxEnvironment {
 
   /// The auth delegate (from P4).
   final PluxAuthDelegate? authDelegate;
+
+  /// Counts the host's reports that its delegate's sign-in changed
+  /// (`Plux.notifyAuthChanged`): a page its guards decided decides again
+  /// when it, the delegate or the user context changes (NAV-009).
+  final int authRevision;
 }
 
 /// Holds the environment; the `Plux` setters change it.

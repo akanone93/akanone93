@@ -61,7 +61,13 @@ type fake struct {
 	// release and blobs, when set, are the release GetRelease returns and
 	// its bundles by hash.
 	release []*pluxv1.PluginVersion
-	blobs   map[string][]byte
+	// confidential makes the served release a confidential one (SEC-053).
+	confidential bool
+	blobs        map[string][]byte
+	// extraPlugins are plugins the app has beside loans; deletedPlugins the
+	// IDs DeletePlugin moved to the trash.
+	extraPlugins   []*pluxv1.Plugin
+	deletedPlugins []string
 }
 
 // point moves a channel to a release, not yet signed.
@@ -118,7 +124,12 @@ func (f *fake) ListApps(_ context.Context, r *connect.Request[pluxv1.ListAppsReq
 	return connect.NewResponse(&pluxv1.ListAppsResponse{Apps: []*pluxv1.App{{Id: "a1", Key: "demo", OrganizationId: "o1"}}}), nil
 }
 
+// GetApp takes an app's ID only, as the server does: a key is not a valid
+// identifier (PLX-1005).
 func (*fake) GetApp(_ context.Context, r *connect.Request[pluxv1.GetAppRequest]) (*connect.Response[pluxv1.GetAppResponse], error) {
+	if r.Msg.GetId() != "a1" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("PLX-1005: the app identifier is not valid"))
+	}
 	return connect.NewResponse(&pluxv1.GetAppResponse{App: &pluxv1.App{Id: r.Msg.GetId()}}), nil
 }
 
@@ -143,8 +154,23 @@ func (f *fake) ListChannels(_ context.Context, r *connect.Request[pluxv1.ListCha
 	return connect.NewResponse(out), nil
 }
 
-func (*fake) ListPlugins(context.Context, *connect.Request[pluxv1.ListPluginsRequest]) (*connect.Response[pluxv1.ListPluginsResponse], error) {
-	return connect.NewResponse(&pluxv1.ListPluginsResponse{Plugins: []*pluxv1.Plugin{{Id: "p1", Key: "loans"}}}), nil
+func (f *fake) ListPlugins(context.Context, *connect.Request[pluxv1.ListPluginsRequest]) (*connect.Response[pluxv1.ListPluginsResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	plugins := []*pluxv1.Plugin{{Id: "p1", Key: "loans"}}
+	for _, p := range f.extraPlugins {
+		if !slices.Contains(f.deletedPlugins, p.GetId()) {
+			plugins = append(plugins, proto.CloneOf(p))
+		}
+	}
+	return connect.NewResponse(&pluxv1.ListPluginsResponse{Plugins: plugins}), nil
+}
+
+func (f *fake) DeletePlugin(_ context.Context, req *connect.Request[pluxv1.DeletePluginRequest]) (*connect.Response[pluxv1.DeletePluginResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.deletedPlugins = append(f.deletedPlugins, req.Msg.GetId())
+	return connect.NewResponse(&pluxv1.DeletePluginResponse{}), nil
 }
 
 func (f *fake) ExportDraft(_ context.Context, _ *connect.Request[pluxv1.ExportDraftRequest], s *connect.ServerStream[pluxv1.ExportDraftResponse]) error {
@@ -234,7 +260,7 @@ func (*fake) ListReleases(context.Context, *connect.Request[pluxv1.ListReleasesR
 
 func (f *fake) GetRelease(context.Context, *connect.Request[pluxv1.GetReleaseRequest]) (*connect.Response[pluxv1.GetReleaseResponse], error) {
 	if f.release != nil {
-		return connect.NewResponse(&pluxv1.GetReleaseResponse{Release: &pluxv1.Release{Sequence: 3}, Versions: f.release}), nil
+		return connect.NewResponse(&pluxv1.GetReleaseResponse{Release: &pluxv1.Release{Sequence: 3, Confidential: f.confidential}, Versions: f.release}), nil
 	}
 	return connect.NewResponse(&pluxv1.GetReleaseResponse{Release: &pluxv1.Release{Sequence: 3}, Versions: []*pluxv1.PluginVersion{
 		{PluginKey: "", Version: 1, BundleSha256: f.hash, KeyId: "k1", Algorithm: "ed25519", Signature: []byte{9, 9}},
@@ -277,7 +303,13 @@ func newFake(t *testing.T) (*fake, string) {
 		p, h := r()
 		mux.Handle(p, h)
 	}
+	// The object route as it answers for what is not public: a signed-in caller gets the bundle, anybody else the 404 of
+	// an absent one (DEP-041).
 	mux.HandleFunc("GET /v1/objects/bundles/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+f.token {
+			http.NotFound(w, r)
+			return
+		}
 		if b, ok := f.blobs[path.Base(r.URL.Path)]; ok {
 			_, _ = w.Write(b)
 			return
@@ -301,6 +333,57 @@ func cli(t *testing.T, config string, args ...string) (int, string, string) {
 		t.Fatalf("no command %s", args[0])
 	}
 	return cmd(args[1:]), out.String(), errOut.String()
+}
+
+// Verifies: CLI-003, CLI-007.
+// An error about the server names where the server came from — plux.json or
+// $PLUX_SERVER — and plux init points a project at another server, taking the
+// app from its flags, not from the plux.json of the old server (#280).
+func TestProjectServerSource(t *testing.T) { //nolint:paralleltest // the keychain mock and environment are process-wide
+	keyring.MockInit()
+	t.Setenv(tokenEnv, "")
+	t.Setenv(serverEnv, "")
+	t.Setenv(orgEnv, "")
+	_, url := newFake(t)
+	config := t.TempDir()
+	project := t.TempDir()
+	if code, _, _ := cli(t, config, "login", "--server", url); code != exitOK {
+		t.Fatalf("login: %d", code)
+	}
+	const elsewhere = "https://elsewhere.example:8443"
+	stale := `{"server": "` + elsewhere + `", "organization": "o-old", "app": "a-old"}` + "\n"
+	if err := os.WriteFile(filepath.Join(project, projectFile), []byte(stale), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	named := filepath.Join(project, projectFile)
+	if code, _, stderr := cli(t, config, "diff", "-C", project); code != exitAuth ||
+		!strings.Contains(stderr, "not signed in to "+elsewhere+" (named by "+named+")") || !strings.Contains(stderr, "plux init --server") {
+		t.Errorf("a server from plux.json: %d %s", code, stderr)
+	}
+	t.Setenv(serverEnv, elsewhere)
+	if code, _, stderr := cli(t, config, "diff", "-C", project); code != exitAuth || !strings.Contains(stderr, "(from $"+serverEnv+")") {
+		t.Errorf("a server from the environment: %d %s", code, stderr)
+	}
+	t.Setenv(serverEnv, "")
+	if code, _, stderr := cli(t, config, "init", "--server", url, "-C", project); code != exitUsage || !strings.Contains(stderr, "pass --app") {
+		t.Errorf("init on another server without an app: %d %s", code, stderr)
+	}
+	code, out, _ := cli(t, config, "init", "--server", url, "--app", "demo", "-C", project)
+	if code != exitOK || !strings.Contains(out, "Pointed "+named+" at app demo on "+url+" (it named app a-old on "+elsewhere+")") {
+		t.Fatalf("init pointing the project at another server: %d %s", code, out)
+	}
+	data, err := os.ReadFile(named) //nolint:gosec // G304: the test's own file
+	if err != nil || strings.Contains(string(data), "o-old") || strings.Contains(string(data), elsewhere) {
+		t.Errorf("plux.json after init: %s %v", data, err)
+	}
+	empty := t.TempDir()
+	if code, _, stderr := cli(t, config, "diff", "-C", empty); code != exitUsage || !strings.Contains(stderr, "no "+projectFile+" in "+empty) {
+		t.Errorf("no server and no plux.json: %d %s", code, stderr)
+	}
+	if code, _, stderr := cli(t, config, "diff", "-C", empty, "--server", url); code != exitUsage || !strings.Contains(stderr, "no app: pass --app") ||
+		!strings.Contains(stderr, "pass -C dir") {
+		t.Errorf("no app and no plux.json: %d %s", code, stderr)
+	}
 }
 
 // Verifies: CLI-002, CLI-003, CLI-004, CLI-007, CLI-008.
@@ -353,6 +436,16 @@ func TestServerCommands(t *testing.T) { //nolint:paralleltest // the keychain mo
 	if !slices.Equal(f.released, []string{"@plux-cli", "p1@plux-cli"}) {
 		t.Errorf("the import kept its editing locks: released %v", f.released)
 	}
+	// A plugin the app has and the project does not, such as a Studio starter, is named and kept; --prune moves it to
+	// the trash, an archived one is left alone (build log row 209). This project holds app.json alone, so loans is one.
+	f.extraPlugins = []*pluxv1.Plugin{{Id: "p2", Key: "main"}, {Id: "p3", Key: "old", Archived: true}}
+	if code, out, _ := cli(t, config, "import", "-C", project); code != exitOK || !strings.Contains(out, "plugins the project does not: loans, main.") || len(f.deletedPlugins) != 0 {
+		t.Errorf("an import beside a leftover plugin: %d %s %v", code, out, f.deletedPlugins)
+	}
+	if code, out, _ := cli(t, config, "import", "-C", project, "--prune"); code != exitOK || !strings.Contains(out, "Moved to the trash") || !slices.Equal(f.deletedPlugins, []string{"p1", "p2"}) {
+		t.Errorf("an import with --prune: %d %s %v", code, out, f.deletedPlugins)
+	}
+	f.extraPlugins, f.deletedPlugins = nil, nil
 	f.drafts["app.json"] = []byte(`{"a":2,"b":1}`) // canonical on the server
 	if code, out, _ := cli(t, config, "diff", "-C", project); code != exitOK || out != "" {
 		t.Errorf("diff after import: %d %q", code, out)
@@ -408,6 +501,22 @@ func TestServerCommands(t *testing.T) { //nolint:paralleltest // the keychain mo
 	f.bundle = []byte("tampered")
 	if code, _, stderr := cli(t, config, "pull", "-C", project, "-o", host); code != exitFailed || !strings.Contains(stderr, "does not match") {
 		t.Errorf("a tampered bundle: %d %s", code, stderr)
+	}
+	// Before a first release, pull writes the environment's keys alone and no baseline, so a host app's debug build gets
+	// its development keys and syncs its first release when one is published (#274).
+	// A baseline an earlier pull left for another channel is removed: the runtime would refuse it.
+	fresh := t.TempDir()
+	if err := os.WriteFile(filepath.Join(fresh, "baseline.json"), []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, _ := cli(t, config, "pull", "-C", project, "--env", "development", "-o", fresh); code != exitOK || !strings.Contains(out, "has no release yet") {
+		t.Errorf("pull before a first release: %d %s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(fresh, "keys.json")); err != nil {
+		t.Errorf("pull before a first release wrote no keys: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(fresh, "baseline.json")); !os.IsNotExist(err) {
+		t.Errorf("pull before a first release wrote a baseline: %v", err)
 	}
 	if code, out, _ := cli(t, config, "keys", "-C", project); code != exitOK || !strings.Contains(out, "k1  ed25519  targets  0102") {
 		t.Errorf("keys: %d %s", code, out)

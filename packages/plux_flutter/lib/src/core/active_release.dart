@@ -10,18 +10,29 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
+import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/control/live_control.dart';
+import 'package:plux_flutter/src/devtools_api/dev_inspect.dart'
+    show sourceMapLookup;
+import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
+    show DevSourceMapLookup;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/mmap/mapped_file.dart';
 import 'package:plux_flutter/src/render/values.dart' show uuidString;
+import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
+import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
+import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
@@ -71,7 +82,10 @@ final class PageRef {
 
   /// The page's document UUID in canonical text, which a page kill switch
   /// names (REL-060).
-  String get id {
+  String get id => idOf(section);
+
+  /// The document UUID of a page's [section] in canonical text.
+  static String idOf(Section section) {
     final b = ByteData.sublistView(section.id);
     return uuidString((b.getUint64(0), b.getUint64(8)));
   }
@@ -102,8 +116,9 @@ final class ActiveRelease {
   /// when first used; a bundle that fails its check is passed to [report]
   /// once and fails every later use the same way. [decrypted] holds the
   /// plain containers of the record's confidential bundles by plugin key,
-  /// opened beforehand off the UI isolate (SEC-053); the reader works on
-  /// those buffers instead of a mapping. [live] gives the control document
+  /// opened beforehand off the UI isolate (SEC-053), or of a kept dev set
+  /// verified as it was opened (ADR-0118); the reader works on those
+  /// buffers instead of a mapping. [live] gives the control document
   /// in force when a switch is asked about, so a document that arrives
   /// later applies to a release already open (SYN-060). [facts] gives what
   /// the targeting rules of its switches compare, read now (REL-060).
@@ -185,7 +200,11 @@ final class ActiveRelease {
       );
     }
     final name = key.isEmpty ? 'the app' : key;
-    if (entry.confidential) return _openDecrypted(key, entry, name);
+    // A bundle held in memory — confidential, or a kept dev bundle opened
+    // from its sealed set (ADR-0118) — is read there, never from disk.
+    if (entry.confidential || _decrypted.containsKey(key)) {
+      return _openDecrypted(key, entry, name);
+    }
     final MappedFile file;
     try {
       file = MappedFile.open(_store.objectPath(ObjectKind.bundles, entry.hash));
@@ -278,6 +297,122 @@ final class ActiveRelease {
     if (!record.assets.contains(hash)) return null;
     final path = _store.objectPath(ObjectKind.assets, hash);
     return File(path).existsSync() ? path : null;
+  }
+
+  /// The stored file of the asset file [hash] delivered on demand (AST-005),
+  /// or null while this device has not fetched it.
+  String? onDemandPath(String hash) {
+    final path = _store.objectPath(ObjectKind.assets, hash);
+    return File(path).existsSync() ? path : null;
+  }
+
+  final Map<String, Future<String>> _fetching = {};
+
+  /// The waits of the fetches below, which end when this release is
+  /// released: no page is left to show what they would bring.
+  final DownloadWaits _waits = DownloadWaits();
+
+  /// Fetches the asset file [hash], delivered on demand, from the object
+  /// route of [endpoint] with [client], checks its [size] and SHA-256 on a
+  /// background isolate before anything reads it (SEC-052), and keeps it in
+  /// the store, so it is fetched once; callers asking at once share one
+  /// download (AST-005, ADR-0122). A file that would take the kept releases
+  /// past the disk quota — the app bundle's `device.diskQuota` within the
+  /// host's [cap] — is refused before it is fetched (SYN-012, LIM-004).
+  ///
+  /// A file that is not public is asked for as this [device] (DEP-041): at
+  /// once in a confidential release (SEC-053), otherwise when the request
+  /// without credentials is answered with 404. Without a [device] — a
+  /// reconstruction, which is no device — only public files are fetched.
+  /// Throws a [PluxException].
+  Future<String> fetchOnDemand(
+    String hash,
+    int size, {
+    required Uri endpoint,
+    required http.Client client,
+    required int cap,
+    ObjectAccess? device,
+  }) {
+    if (!_hexHash.hasMatch(hash)) {
+      return Future.error(
+        PluxException(PluxErrorCode.bundleMalformed, 'asset hash $hash'),
+      );
+    }
+    final have = onDemandPath(hash);
+    if (have != null) return Future.value(have);
+    return _fetching[hash] ??=
+        _fetchOnDemand(hash, size, endpoint, client, cap, device).whenComplete(
+          () {
+            // Never returns the removed future: it is this one, and
+            // whenComplete would make it wait on itself.
+            _fetching.removeWhere((key, _) => key == hash);
+          },
+        );
+  }
+
+  Future<String> _fetchOnDemand(
+    String hash,
+    int size,
+    Uri endpoint,
+    http.Client client,
+    int cap,
+    ObjectAccess? device,
+  ) async {
+    final declared =
+        limits[PluxLimit.deviceDiskQuota.key] ??
+        PluxLimit.deviceDiskQuota.defaultValue;
+    final quota = declared < cap ? declared : cap;
+    final total = _store.keptUsage() + size;
+    if (total > quota) {
+      throw PluxException(
+        PluxErrorCode.diskQuotaExceeded,
+        'asset file $hash needs $total bytes with the kept releases, over '
+        'the quota of $quota',
+      );
+    }
+    final part = _store.partPath('asset-$hash');
+    _deletePart(part);
+    final object = (kind: ObjectKind.assets, hash: hash);
+    final confidential = record.bundles.any((b) => b.confidential);
+    try {
+      await Downloader(
+        client,
+        policy: const RetryPolicy(attempts: 1),
+        sleep: _waits.sleep,
+      ).fetch(
+        confidential && device != null
+            ? Download.asDevice(object, part, maxSize: size)
+            : Download(
+                endpoint.resolve(
+                  'v1/objects/assets/${hash.substring(0, 2)}/$hash',
+                ),
+                part,
+                maxSize: size,
+                object: object,
+              ),
+        device: device,
+      );
+    } on Object catch (e) {
+      _deletePart(part);
+      throw PluxException(PluxErrorCode.propValueInvalid, switch (e) {
+        DownloadFailed(cause: ApiError(:final status)) when status > 0 =>
+          'asset file $hash was answered with $status',
+        DownloadFailed(:final cause) =>
+          'asset file $hash could not be fetched: ${cause.runtimeType}',
+        _ => 'asset file $hash could not be fetched: ${e.runtimeType}',
+      });
+    }
+    final got = File(part).lengthSync();
+    final sum = got == size ? await Isolate.run(() => _sha256Of(part)) : '';
+    if (sum != hash) {
+      _deletePart(part);
+      throw PluxException(
+        PluxErrorCode.assetHashMismatch,
+        'asset file $hash arrived as ${got == size ? sum : '$got bytes, not $size'}',
+      );
+    }
+    _store.commitObject(ObjectKind.assets, hash, part);
+    return _store.objectPath(ObjectKind.assets, hash);
   }
 
   /// The telemetry sampling rates the app bundle carries, from 0 to 1 by
@@ -441,10 +576,42 @@ final class ActiveRelease {
   }
 
   void _unmap() {
+    _waits.cancel();
     for (final b in _bundles.values) {
       b._release();
     }
     _bundles.clear();
+    _sourceMaps.clear();
+  }
+
+  /// The node lookups of the bundles' source maps, by plugin key; null for a
+  /// bundle without one (every release bundle, CMP-041).
+  final Map<String, DevSourceMapLookup?> _sourceMaps = {};
+
+  /// The document path of node [index] of section [section] (DEV-030), from
+  /// the source maps development bundles carry (CMP-041), for errors and
+  /// inspect mode; null when no bundle of the release maps it, as a release
+  /// bundle never does (build log row 423).
+  String? sourcePointer(String section, int index) {
+    if (_retired && _leases == 0) return null;
+    for (final entry in record.bundles) {
+      final DevSourceMapLookup? lookup;
+      if (_sourceMaps.containsKey(entry.key)) {
+        lookup = _sourceMaps[entry.key];
+      } else {
+        try {
+          final maps = bundle(entry.key).container
+              .ofKind(SectionKind.sourceMap);
+          lookup = maps.isEmpty ? null : sourceMapLookup(maps.first.data);
+        } on Object {
+          continue;
+        }
+        _sourceMaps[entry.key] = lookup;
+      }
+      final pointer = lookup?.call(section, index);
+      if (pointer != null) return pointer;
+    }
+    return null;
   }
 
   static Uint8List _uuid(fbs.Uuid u) {
@@ -461,3 +628,16 @@ final class ActiveRelease {
     return true;
   }
 }
+
+/// A SHA-256 in lower-case hex, as an asset file is named.
+final RegExp _hexHash = RegExp(r'^[0-9a-f]{64}$');
+
+/// Deletes the partial download at [path], if there is one.
+void _deletePart(String path) {
+  final file = File(path);
+  if (file.existsSync()) file.deleteSync();
+}
+
+/// The SHA-256 of the file at [path], lower-case hex; run off the UI isolate.
+String _sha256Of(String path) =>
+    sha256.convert(File(path).readAsBytesSync()).toString();

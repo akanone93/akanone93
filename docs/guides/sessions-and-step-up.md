@@ -45,7 +45,12 @@ logout from a provider ends the matching sessions. See the [SSO and SCIM guide](
 ## 3. Second factor
 
 The second factor is a WebAuthn credential (a hardware key or a platform passkey) that the person
-registers (`IdentityService.BeginWebAuthnRegistration`, `FinishWebAuthnRegistration`). Plux requires **user verification** for a step-up, so the
+registers in Studio under **Profile › Security keys** (`IdentityService.BeginWebAuthnRegistration`,
+`FinishWebAuthnRegistration`); registering one counts as presenting it in that session. Once an account
+has a second factor, adding another key or removing one needs a session that presented one, so a
+session signed in before the first key cannot enrol a key of its own. The relying party is the host of
+`server.publicBaseURL`; the ceremony runs on that origin or on `server.studioBaseURL`'s, when Studio is
+served on an origin of its own ([server reference](../reference/server.md) §10). Plux requires **user verification** for a step-up, so the
 authenticator must check the person (a PIN, biometric or equivalent), not only be present.
 
 ## 4. Step-up
@@ -90,6 +95,13 @@ configured `server.publicBaseURL`, not with the address the request arrived at (
 port-forward changes that). When you reach the server by another address, for example with
 `kubectl port-forward`, set `PLUX_PUBLIC_URL` to the public base URL and the CLI names it in its
 proofs; without it the CLI names the address it calls.
+
+**`make dev`.** A freshly seeded development installation has no security key registered, so
+the publishes that seed it could not step up. `plux-server seed` therefore also mints a *seed
+token* (`PLUX_DEV_SEED_TOKEN`, source `seed`): the seeded user's token, valid for at most 15
+minutes, that counts as stepped up. Only the seed command mints one, and it refuses any
+installation whose signing backend may sign for production; `make dev` uses it for its two
+publishes and then removes it from `dev.env`. Every other token still needs a step-up.
 
 The CLI reference ([CLI reference](../reference/cli.md)) lists the command that starts the flow
 when the command ships. The server side is `CreateCLIStepUp`, `PollCLIStepUp` and

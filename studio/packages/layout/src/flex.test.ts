@@ -731,6 +731,29 @@ describe("[STU-005] RenderFlex: ported from Flutter flex_test.dart", () => {
   });
 });
 
+describe("[STU-005] flexible children under an unbounded main axis (build log row 391)", () => {
+  test("are laid out as inflexible, as release Flutter does, and the flex says so", () => {
+    const [box1, box2] = [sized(), sized()];
+    const flex = new RenderFlex({ direction: Axis.vertical, children: [box1, box2] });
+    setFlex(box1, 1, FlexFit.tight);
+    // Debug Flutter throws here ("non-zero flex but incoming height constraints are unbounded") and paints nothing.
+    layoutRoot(flex, new BoxConstraints({ maxWidth: 400, maxHeight: inf }));
+    expect(box1.size).toEqual(new Size(100, 100));
+    expect(flex.size.height).toBe(200);
+    expect(flex.unboundedFlex).toBe(true);
+  });
+
+  test("a bounded main axis, or no flexible child, is not flagged", () => {
+    const bounded = new RenderFlex({ direction: Axis.vertical, children: [sized()] });
+    setFlex(bounded.firstChild as RenderBox, 1, FlexFit.tight);
+    layout(bounded, new BoxConstraints({ maxWidth: 400, maxHeight: 300 }));
+    expect(bounded.unboundedFlex).toBe(false);
+    const inflexible = new RenderFlex({ direction: Axis.vertical, children: [sized()] });
+    layoutRoot(inflexible, new BoxConstraints({ maxWidth: 400, maxHeight: inf }));
+    expect(inflexible.unboundedFlex).toBe(false);
+  });
+});
+
 describe("[STU-005] RenderFlex: ported from Flutter flex_overflow_test.dart", () => {
   test("Flex overflow indicator: overflow amount", () => {
     const column = (height: number | null): RenderFlex => {

@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,9 +20,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -116,7 +119,14 @@ func (f *fakeFunctions) Catalogue(_ context.Context, organizationID, appID, envi
 
 // fakeReleaser records the releases it makes.
 type fakeReleaser struct {
-	created, promoted int
+	created, promoted, checked int
+	// refuse is what Check says of every set, when not nil.
+	refuse error
+}
+
+func (r *fakeReleaser) Check(context.Context, auth.Principal, string, string, map[string]int64) error {
+	r.checked++
+	return r.refuse
 }
 
 func (r *fakeReleaser) Create(context.Context, auth.Principal, string, string, map[string]int64, string) (int64, error) {
@@ -124,7 +134,7 @@ func (r *fakeReleaser) Create(context.Context, auth.Principal, string, string, m
 	return 7, nil
 }
 
-func (r *fakeReleaser) Promote(context.Context, auth.Principal, string, int64, string, string) error {
+func (r *fakeReleaser) Promote(context.Context, auth.Principal, string, int64, string, string, string) error {
 	r.promoted++
 	return nil
 }
@@ -161,6 +171,13 @@ type reqKit struct {
 
 func (f *fixture) requests(t *testing.T, limit int64) *reqKit {
 	t.Helper()
+	return f.requestsWith(t, limit, nil)
+}
+
+// requestsWith is requests with the approval engine the service asks; nil
+// keeps the stub gate.
+func (f *fixture) requestsWith(t *testing.T, limit int64, engine approval.Gate) *reqKit {
+	t.Helper()
 	gen := ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}
 	approvalID, err := gen.New()
 	if err != nil {
@@ -171,10 +188,26 @@ func (f *fixture) requests(t *testing.T, limit int64) *reqKit {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var gate approval.Gate = k.gate
+	if engine != nil {
+		gate = engine
+	}
 	k.svc = releasereq.New(releasereq.Options{
-		DB: f.db, IDs: gen, Builds: k.builds, Jobs: k.queue, Objects: f.store, Releaser: k.releaser, Approvals: k.gate, Renderer: k.renderer, Sources: k.sources, Functions: k.functions,
+		DB: f.db, Audit: audit.NewLog(gen, nil), IDs: gen, Builds: k.builds, Jobs: k.queue, Objects: f.store, Releaser: k.releaser, Approvals: gate, Renderer: k.renderer, Sources: k.sources, Functions: k.functions,
 		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) { return set, nil },
 	})
+	// The app was released before and only its plugins changed: a release holds
+	// its bundle, so a request holds the plugins the test selects and nothing
+	// else (TestReleaseRequestAddsTheAppBundle_STU_100 covers the bundle). A
+	// bundle built but held by no release is not published (row 296).
+	for _, plugin := range []string{"", f.loans} {
+		if job := f.publish(t, plugin, false); job.State != release.StateSucceeded {
+			t.Fatalf("the publish of %q: %+v", plugin, job)
+		}
+	}
+	if _, diags, err := f.rel.CreateRelease(context.Background(), f.owner, f.app, f.envs["development"].ID, nil, ""); err != nil || diags.HasErrors() {
+		t.Fatalf("the earlier release: %v %v", diags, err)
+	}
 	return k
 }
 
@@ -250,10 +283,9 @@ func TestReleaseRequestFlow_STU_100(t *testing.T) {
 		t.Fatalf("reports = %+v, %v", r, err)
 	}
 
-	// diffs: the step needs a finished render; asking twice queues one job.
-	if _, err := k.svc.Advance(ctx, f.owner, app, r.ID, releasereq.Step{Kind: releasereq.StateDiffs}); !codeIs(err, plxerr.VisualDiffRequired) {
-		t.Errorf("diffs without a render: %v", err)
-	}
+	// diffs: a render can be asked for; asking twice queues one job. While the
+	// visual diff is parked the step does not wait for it
+	// (TestParkedVisualDiffIsSkipped_STU_100).
 	job, err := k.svc.RequestDiff(ctx, f.owner, app, r.ID)
 	if err != nil || job.State != releasereq.DiffQueued || k.queue.count() != 1 {
 		t.Fatalf("RequestDiff = %+v, %v (%d queued)", job, err, k.queue.count())
@@ -302,6 +334,13 @@ func TestReleaseRequestFlow_STU_100(t *testing.T) {
 	if r, err = k.svc.Refreeze(ctx, f.owner, app, r.ID); err != nil || r.State != releasereq.StateBuild || r.ApprovedHash != "" || r.ContentHash != "" {
 		t.Fatalf("Refreeze = %+v, %v", r, err)
 	}
+	// Freezing again at the build step, to try failed builds again, starts a new revision all the same: builds
+	// started after it are new attempts, as their idempotency keys name the revision (#192).
+	again, againErr := k.svc.Refreeze(ctx, f.owner, app, r.ID)
+	if againErr != nil || again.State != releasereq.StateBuild || again.Revision <= r.Revision {
+		t.Fatalf("a second Refreeze at the build step = %+v, %v; want a new revision", again, againErr)
+	}
+	r = again
 	k.builds["j3"] = releasereq.Build{State: "succeeded", PluginKey: "loans", Version: 4, BundleSHA256: "bb"}
 	if r, err = k.svc.Advance(ctx, f.owner, app, r.ID, build("j3")); err != nil || r.ContentHash == firstHash || r.State != releasereq.StateReports {
 		t.Fatalf("rebuilt = %+v, %v", r, err)
@@ -665,5 +704,236 @@ func TestVisualDiffImageRead_STU_100(t *testing.T) {
 	}
 	if _, err := k.svc.Image(ctx, stranger, f.app, r.ID, sha("new")); err == nil {
 		t.Error("another organisation read an image")
+	}
+}
+
+// Verifies: STU-100.
+// The app bundle joins a release request when the app's own documents
+// changed after its newest version or it was never published: the plugins
+// of the release may read its new translation keys and theme tokens. A
+// request with nothing to publish is refused.
+func TestReleaseRequestAddsTheAppBundle_STU_100(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	gen := ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}
+	svc := releasereq.New(releasereq.Options{DB: f.db, IDs: gen, Builds: fakeBuilds{}})
+	ctx := context.Background()
+	dev := f.envs["development"].ID
+	loans := []releasereq.Selected{{PluginKey: "loans", Reason: "changed"}}
+
+	// Never published: the bundle joins the plugins, first in key order.
+	r, _, err := svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: dev, Plugins: loans})
+	if err != nil || len(r.Plugins) != 2 || r.Plugins[0].PluginKey != releasereq.AppBundleKey || r.Plugins[0].Reason != "changed" || r.Plugins[1].PluginKey != "loans" {
+		t.Fatalf("Create = %+v, %v", r.Plugins, err)
+	}
+	if _, err := svc.Cancel(ctx, f.owner, f.app, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Built for a request but held by no release, as a cancelled request leaves
+	// it: not published, so it still joins (row 296).
+	for _, plugin := range []string{"", f.loans} {
+		if job := f.publish(t, plugin, false); job.State != release.StateSucceeded {
+			t.Fatalf("the publish of %q: %+v", plugin, job)
+		}
+	}
+	r, _, err = svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: dev, Plugins: loans})
+	if err != nil || len(r.Plugins) != 2 || r.Plugins[0].PluginKey != releasereq.AppBundleKey {
+		t.Fatalf("Create after a build no release holds = %+v, %v", r.Plugins, err)
+	}
+	if _, err := svc.Cancel(ctx, f.owner, f.app, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Released since: only what was selected.
+	if _, diags, err := f.rel.CreateRelease(ctx, f.owner, f.app, dev, nil, ""); err != nil || diags.HasErrors() {
+		t.Fatalf("CreateRelease: %v %v", diags, err)
+	}
+	r, _, err = svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: dev, Plugins: loans})
+	if err != nil || len(r.Plugins) != 1 || r.Plugins[0].PluginKey != "loans" {
+		t.Fatalf("Create after the bundle's release = %+v, %v", r.Plugins, err)
+	}
+	if _, err := svc.Cancel(ctx, f.owner, f.app, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Nothing selected and nothing changed: refused.
+	if _, _, err := svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: dev}); !codeIs(err, plxerr.InvalidFormat) {
+		t.Errorf("an empty request: %v", err)
+	}
+}
+
+// markRunning records a visual-diff job as running since `ago`, as an attempt
+// that died with its process leaves it.
+func markRunning(t *testing.T, f *fixture, jobID string, ago time.Duration) {
+	t.Helper()
+	err := f.db.InTx(context.Background(), storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE visual_diff_jobs SET state = 'running', started_at = now() - make_interval(secs => $2) WHERE id = $1`,
+			jobID, ago.Seconds())
+		return err //nolint:wrapcheck // a test
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Verifies: STU-100, LIM-001.
+// A render whose attempt died with its process, leaving its job running, is
+// rendered by the queue's next attempt; one left running for longer than an
+// attempt may run holds none of the organisation's render slots, shows as
+// failed, and asking again queues a new render (build log row 296).
+func TestAbandonedRenderRendersAgain_STU_100(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	k := f.requests(t, 1)
+	ctx := context.Background()
+	first := toDiffsStep(t, f, k, "production", 1)
+	second := toDiffsStep(t, f, k, "beta", 2)
+	for _, r := range []releasereq.Request{first, second} {
+		if _, err := k.svc.RequestDiff(ctx, f.owner, f.app, r.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	queued := append([]releasereq.RenderJob(nil), k.queue.jobs...)
+	// The second's last attempt died two hours ago: it holds no slot, so the first renders.
+	markRunning(t, f, queued[1].JobID, 2*time.Hour)
+	if err := k.svc.RunRender(ctx, queued[0]); err != nil {
+		t.Fatalf("a job beside an abandoned one: %v", err)
+	}
+	d, found, err := k.svc.Diff(ctx, f.owner, f.app, second.ID)
+	if err != nil || !found || d.State != releasereq.DiffFailed || d.Error == "" {
+		t.Fatalf("the abandoned diff = %+v %v %v, want failed with a reason", d, found, err)
+	}
+	again, err := k.svc.RequestDiff(ctx, f.owner, f.app, second.ID)
+	if err != nil || again.ID == queued[1].JobID || again.State != releasereq.DiffQueued || k.queue.count() != 3 {
+		t.Fatalf("asking again = %+v %v, %d queued", again, err, k.queue.count())
+	}
+	// Its new job's attempt starts and dies; the next attempt renders it rather than leave it running.
+	markRunning(t, f, again.ID, time.Minute)
+	if err := k.svc.RunRender(ctx, k.queue.jobs[2]); err != nil {
+		t.Fatalf("the next attempt: %v", err)
+	}
+	if d, _, err := k.svc.Diff(ctx, f.owner, f.app, second.ID); err != nil || d.State != releasereq.DiffSucceeded {
+		t.Fatalf("after the next attempt = %+v %v", d, err)
+	}
+}
+
+// While the visual diff is parked (ADR-0113, build log row 300), a request
+// passes the diffs step without a render and approval does not wait for one.
+func TestParkedVisualDiffIsSkipped_STU_100(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	k := f.requests(t, 1)
+	ctx := context.Background()
+	r := toDiffsStep(t, f, k, "production", 1)
+	r, err := k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateDiffs})
+	if err != nil || r.State != releasereq.StateChangelog {
+		t.Fatalf("diffs without a render = %+v, %v; want the changelog step", r, err)
+	}
+	for _, step := range []releasereq.Step{{Kind: releasereq.StateChangelog}, {Kind: releasereq.StateTarget}} {
+		if r, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, step); err != nil {
+			t.Fatalf("%s: %v", step.Kind, err)
+		}
+	}
+	if r, err = k.svc.RequestApproval(ctx, f.owner, f.app, r.ID); err != nil || r.State != releasereq.StateApproval || r.Hold != releasereq.HoldAwaiting {
+		t.Fatalf("approval without a render = %+v, %v; want it asked for", r, err)
+	}
+	if k.queue.count() != 0 {
+		t.Errorf("%d renders queued; none was asked for", k.queue.count())
+	}
+}
+
+// A request whose builds could not be made a release in its environment
+// stops at the target step with why, before approval (build log row 301).
+func TestTargetChecksTheRelease_STU_100(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	k := f.requests(t, 1)
+	ctx := context.Background()
+	r := toDiffsStep(t, f, k, "production", 1)
+	for _, step := range []releasereq.Step{{Kind: releasereq.StateDiffs}, {Kind: releasereq.StateChangelog}} {
+		var err error
+		if r, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, step); err != nil {
+			t.Fatalf("%s: %v", step.Kind, err)
+		}
+	}
+	k.releaser.refuse = plxerr.New(plxerr.ReleaseInconsistent, "the environment has no upstream \"orgs\" registered")
+	if _, err := k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateTarget}); !codeIs(err, plxerr.ReleaseInconsistent) {
+		t.Fatalf("a release the environment cannot serve: %v", err)
+	}
+	if got, err := k.svc.Get(ctx, f.owner, f.app, r.ID); err != nil || got.State != releasereq.StateTarget {
+		t.Fatalf("after the refusal = %+v, %v; want the target step", got, err)
+	}
+	k.releaser.refuse = nil
+	if got, err := k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateTarget}); err != nil || got.State != releasereq.StateApproval {
+		t.Fatalf("once it can = %+v, %v; want the approval step", got, err)
+	}
+	if k.releaser.checked != 2 || k.releaser.created != 0 {
+		t.Errorf("checked %d, created %d; want 2 checks and no release", k.releaser.checked, k.releaser.created)
+	}
+}
+
+// requestAudit lists the audit entries of one release request, oldest first,
+// as "action: detail".
+func (f *fixture) requestAudit(t *testing.T, id string) []string {
+	t.Helper()
+	var out []string
+	err := f.db.InTx(context.Background(), storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT action, detail FROM audit_log
+			WHERE target_kind = 'release_request' AND target_id = $1 ORDER BY sequence`, id)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var action, detail string
+			if err := rows.Scan(&action, &detail); err != nil {
+				return err
+			}
+			out = append(out, action+": "+detail)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// Verifies: SEC-140, STU-100.
+// Every change of a release request is in the audit log, written in the
+// transaction that stores it: opening it, each step it moves on, a refreeze
+// and a cancellation; a repeated call that changes nothing writes nothing
+// (systematic audit AUD-SEC-01).
+func TestReleaseRequestChangesAreAudited_SEC_140(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	k := f.requests(t, 2)
+	ctx := context.Background()
+	sel := []releasereq.Selected{{PluginKey: "loans", Reason: "changed"}}
+	r, _, err := k.svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: f.envs["development"].ID, Plugins: sel})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateSelect, Selection: sel}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateSelect, Selection: sel}); err != nil {
+		t.Fatalf("a repeated step: %v", err)
+	}
+	if _, err = k.svc.Refreeze(ctx, f.owner, f.app, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err = k.svc.Cancel(ctx, f.owner, f.app, r.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := f.requestAudit(t, r.ID)
+	want := []string{
+		"release_request.created: channel production, 1 plugins",
+		"release_request.advanced: from select to build",
+		"release_request.refrozen: ",
+		"release_request.cancelled: from build to cancelled",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the request's audit entries =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

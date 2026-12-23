@@ -8,6 +8,8 @@
  */
 
 import { frameId } from "@plux/canvas";
+import { objectUrl } from "../../lib/object-url.ts";
+import type { Session } from "../../lib/session.ts";
 import type { UploadJob } from "../panels/upload-asset.ts";
 
 /** Width of a thumbnail in pixels. */
@@ -79,6 +81,16 @@ export interface GhostImage {
   readonly bytes: Uint8Array | null;
 }
 
+/** The bytes of the stored image at `url`, read with the session's headers; null when it cannot be read. */
+export async function readImage(session: Pick<Session, "objects">, url: string): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(await session.objects.bytes(url));
+    // refusal-ok: the canvas draws a placeholder in place of an image it does not get; nothing is lost or refused.
+  } catch {
+    return null;
+  }
+}
+
 /** Fetches the stored thumbnails of `screenIds`; screens without one, or a failed fetch, are left out. */
 export async function loadGhostImages(
   assets: readonly ListedAsset[],
@@ -100,7 +112,7 @@ export async function loadGhostImages(
     if (url === undefined) {
       continue;
     }
-    const bytes = await fetchBytes(url).catch(() => null);
+    const bytes = await fetchBytes(objectUrl(url)).catch(() => null);
     if (bytes !== null) {
       out.push({ screenId: id, key: asset.sha256, bytes });
     }

@@ -41,6 +41,43 @@ func serveRelease(t *testing.T, f *fake) {
 	}
 }
 
+// A confidential release is delivered sealed: create reads the shell from
+// its bundles but embeds its keys alone, and pull writes its keys alone,
+// never the bundles (SEC-053, build log row 294).
+// Verifies: GEN-001.
+func TestConfidentialReleaseEmbedsKeysOnly(t *testing.T) { //nolint:paralleltest // the environment is process-wide
+	t.Setenv(tokenEnv, "plux_pat_test")
+	t.Setenv(serverEnv, "")
+	t.Setenv(orgEnv, "")
+	f, url := newFake(t)
+	serveRelease(t, f)
+	f.confidential = true
+	out := filepath.Join(t.TempDir(), "app")
+	code, stdout, stderr := cli(t, t.TempDir(), "create", "--server", url, "--application-id", "com.example.demo", "--bundle-id", "com.example.demo", "--out", out, "demo")
+	if code != exitOK {
+		t.Fatalf("create: %d %s %s", code, stdout, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(out, "assets/plux/keys.json")); err != nil {
+		t.Errorf("no keys: %v", err)
+	}
+	for _, p := range []string{"assets/plux/bundles/_app.pxb", "assets/plux/bundles/nav.pxb", "assets/plux/baseline.json"} {
+		if _, err := os.Stat(filepath.Join(out, p)); err == nil {
+			t.Errorf("%s of a confidential release is embedded", p)
+		}
+	}
+	host := t.TempDir()
+	code, stdout, stderr = cli(t, t.TempDir(), "pull", "--server", url, "--app", "a1", "-o", host)
+	if code != exitOK || !strings.Contains(stdout, "confidential release 3") {
+		t.Fatalf("pull: %d %s %s", code, stdout, stderr)
+	}
+	if entries, err := os.ReadDir(filepath.Join(host, "bundles")); err == nil && len(entries) > 0 {
+		t.Errorf("pull wrote %d bundles of a confidential release", len(entries))
+	}
+	if _, err := os.Stat(filepath.Join(host, "baseline.json")); err == nil {
+		t.Error("pull wrote a baseline.json of a confidential release")
+	}
+}
+
 // TestCreate generates a project from a release into a directory, a zip
 // and a Git remote: the shell from the release's app bundle and the
 // flags, the release embedded with the environment's keys.
@@ -73,6 +110,12 @@ func TestCreate(t *testing.T) { //nolint:paralleltest // the environment is proc
 		if _, err := os.Stat(filepath.Join(out, p)); err != nil {
 			t.Errorf("no %s: %v", p, err)
 		}
+	}
+	// Its debug builds pair with a dev session, verifying Studio's bundles with the development environment's keys
+	// (DEV-040, build log #273).
+	options, err := os.ReadFile(filepath.Join(out, "lib", "plux", "plux_options.g.dart")) //nolint:gosec // the test's own file
+	if err != nil || !strings.Contains(string(options), "static final devRootKeys = <PluxPublicKey>[\n    PluxPublicKey(\n      keyId: 'k1',") {
+		t.Errorf("the development keys: %v\n%s", err, options)
 	}
 	if code, _, stderr := cli(t, t.TempDir(), append(base, "--out", out, "demo")...); code != exitFailed || !strings.Contains(stderr, "not empty") {
 		t.Errorf("a non-empty directory: %d %s", code, stderr)
@@ -166,7 +209,7 @@ func TestCreateRouterFlavours(t *testing.T) { //nolint:paralleltest // the envir
 			router:     "go_router",
 			pubspec:    []string{"  plux_flutter: " + generator.RuntimeConstraint + "\n", "  plux_go_router: ^0.1.0\n", "  go_router: ^18.0.2\n"},
 			absent:     []string{"auto_route"},
-			main:       []string{"import 'package:plux_go_router/plux_go_router.dart';", "final plux = PluxGoRoutes();", "GoRoute(path: '/', builder:", "router: PluxGoRouter(router),", "MaterialApp.router(", "PluxView(\n      'home',"},
+			main:       []string{"import 'package:plux_go_router/plux_go_router.dart';", "final plux = PluxGoRoutes();", "GoRoute(path: '/', builder:", "router: PluxGoRouter(router),", "MaterialApp.router(", "valueListenable: Plux.entryRoute,", "PluxView(\n        route ?? 'home',"},
 			mainAbsent: []string{"PluxOptions.config(", "navigatorKey"},
 			shell:      []string{`"router": "go_router"`},
 		},
@@ -174,7 +217,7 @@ func TestCreateRouterFlavours(t *testing.T) { //nolint:paralleltest // the envir
 			router:     "auto_route",
 			pubspec:    []string{"  plux_flutter: " + generator.RuntimeConstraint + "\n", "  plux_auto_route: ^0.1.0\n", "  auto_route: ^11.2.0\n"},
 			absent:     []string{"go_router"},
-			main:       []string{"import 'package:plux_auto_route/plux_auto_route.dart';", "final plux = PluxAutoRoutes();", "RootStackRouter.build(", "name: 'home',", "router: PluxAutoRoute(router),", "routerConfig: router.config(),", "PluxView(\n      'home',"},
+			main:       []string{"import 'package:plux_auto_route/plux_auto_route.dart';", "final plux = PluxAutoRoutes();", "RootStackRouter.build(", "name: 'home',", "router: PluxAutoRoute(router),", "routerConfig: router.config(),", "valueListenable: Plux.entryRoute,", "PluxView(\n        route ?? 'home',"},
 			mainAbsent: []string{"PluxOptions.config(", "navigatorKey"},
 			shell:      []string{`"router": "auto_route"`},
 		},

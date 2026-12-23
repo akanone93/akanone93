@@ -8,7 +8,8 @@
  */
 
 import type { ArrowBox, ColorRgba, ItemSpec, NavigateEdge, SceneOp } from "@plux/canvas";
-import { firstText, type Node, parseDocument } from "./plugin-model.ts";
+import type { AppSceneStyle } from "../app-canvas/app-canvas.scene.ts";
+import { documentJson, firstText, type Node } from "./plugin-model.ts";
 import type { Point } from "./positions.ts";
 import { DEVICE } from "./scene.ts";
 
@@ -24,6 +25,8 @@ interface DocLike {
   readonly pluginId: string;
   readonly kind: string;
   readonly content: Uint8Array;
+  /** The content as loaded and parsed once (#214); parsed here when absent. */
+  readonly parsed?: unknown;
 }
 
 /** The screens (pages with a route) of every plugin in `documents`. */
@@ -33,7 +36,7 @@ export function readAppScreens(documents: readonly DocLike[]): AppScreen[] {
     if (d.kind !== "page") {
       continue;
     }
-    const p = parseDocument(d.content) as
+    const p = documentJson(d) as
       | { id?: unknown; route?: unknown; title?: unknown; pageKind?: unknown; root?: Node }
       | undefined;
     if (p === undefined || p === null || typeof p.id !== "string" || typeof p.route !== "string") {
@@ -73,6 +76,8 @@ export interface OwnScreen {
   readonly title: string;
   /** Routes this screen navigates to, in document order. */
   readonly targets: readonly string[];
+  /** The parameters each navigation passes, in the order of `targets` (PC-28). */
+  readonly targetParams?: readonly (Readonly<Record<string, unknown>> | undefined)[];
 }
 
 export interface GhostGraph {
@@ -140,7 +145,26 @@ function outsideTarget(
 }
 
 function edge(s: OwnScreen, index: number, target: string, targetTitle: string): NavigateEdge {
-  return { id: `${s.id}#${index}`, source: s.id, target, trigger: "navigate", title: `${s.title} → ${targetTitle}` };
+  const params = paramsLine(s.targetParams?.[index]);
+  const title = `${s.title} → ${targetTitle}${params === "" ? "" : ` (${params})`}`;
+  return { id: `${s.id}#${index}`, source: s.id, target, trigger: "navigate", title };
+}
+
+/**
+ * A link's parameters as its lane shows them (PC-28, NAV-001): each name with its value — a literal, or an
+ * expression as written — as `orderId: item.id, tab: 2`.
+ */
+export function paramsLine(params: Readonly<Record<string, unknown>> | undefined): string {
+  return Object.entries(params ?? {})
+    .map(([k, v]) => `${k}: ${paramText(v)}`)
+    .join(", ");
+}
+
+function paramText(v: unknown): string {
+  if (typeof v === "object" && v !== null && "$expr" in v) {
+    return String((v as { $expr: unknown }).$expr);
+  }
+  return typeof v === "string" ? `"${v}"` : JSON.stringify(v);
 }
 
 /** Ghost cards are the device frame at half size; a native node is a short card. */
@@ -149,11 +173,31 @@ export const GHOST = { w: DEVICE.width / 2, h: DEVICE.height / 2, nativeH: 72, g
 /** A target and the rectangle it occupies on the canvas. */
 export interface PlacedGhost extends GhostTarget, ArrowBox {}
 
-/** Stacks the targets in one column right of the plugin's screens (`right`), starting at `top`. */
-export function placeGhosts(targets: readonly GhostTarget[], right: number, top: number): PlacedGhost[] {
+/**
+ * Where a target's place is saved among the canvas document's positions (#228): another plugin's screen by its page id,
+ * a native route by `native:<route>` (its box id).
+ */
+export function targetKey(t: GhostTarget): string {
+  return t.kind === "screen" && t.screenId !== undefined ? t.screenId : t.id;
+}
+
+/**
+ * The targets at their saved places (#228), the others stacked in one column right of the plugin's screens (`right`),
+ * starting at `top`.
+ */
+export function placeGhosts(
+  targets: readonly GhostTarget[],
+  right: number,
+  top: number,
+  saved?: ReadonlyMap<string, Point>,
+): PlacedGhost[] {
   let y = top;
   return targets.map((t) => {
     const h = t.kind === "screen" ? GHOST.h : GHOST.nativeH;
+    const at = saved?.get(targetKey(t));
+    if (at !== undefined) {
+      return { ...t, x: at.x, y: at.y, w: GHOST.w, h };
+    }
     const placed = { ...t, x: right + GHOST.offset, y, w: GHOST.w, h };
     y += h + GHOST.gap;
     return placed;
@@ -167,6 +211,21 @@ export interface GhostStyle {
   readonly nativeFill: ColorRgba;
   readonly text: ColorRgba;
   readonly pulse: ColorRgba;
+}
+
+/**
+ * The ghosts' colours from the theme's scene style (#224): a screen of another plugin on the card colour and a native
+ * route on the native tint, both in the dashed primary outline native targets have on the app canvas, so a target
+ * reads the same on both canvases and stands off the canvas surface.
+ */
+export function ghostStyleOf(style: AppSceneStyle): GhostStyle {
+  return {
+    stroke: style.nativeStroke,
+    fill: style.fill,
+    nativeFill: style.nativeFill,
+    text: style.title,
+    pulse: style.tile,
+  };
 }
 
 /** Dash and gap of the dashed frame, in world units. */
@@ -232,7 +291,9 @@ export function ghostItems(
         id: `${ghostItem(ghost.id)}/d${i}`,
         from: s.from,
         to: s.to,
-        stroke: { color: style.stroke, width: 1.5 },
+        // A least on-screen width keeps the box in sight when zoomed out, where its arrows would seem to end in
+        // empty space (#224).
+        stroke: { color: style.stroke, width: 1.5, minScreenWidth: 1.25 },
         z: Z + 1,
       }),
     ),
@@ -331,4 +392,17 @@ export function pulseSteps(
   }
   steps.push({ at: PULSE_MS, ops: [{ op: "remove", id }] });
   return steps;
+}
+
+/** Whether two maps hold the same entries. */
+export function sameEntries<K, V>(a: ReadonlyMap<K, V>, b: ReadonlyMap<K, V>): boolean {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const [k, v] of a) {
+    if (!b.has(k) || b.get(k) !== v) {
+      return false;
+    }
+  }
+  return true;
 }

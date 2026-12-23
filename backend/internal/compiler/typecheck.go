@@ -66,6 +66,7 @@ func (t *typer) plugin(pl *plugin) {
 	base := t.baseScope(pl)
 	pl.scope = base
 	t.computed(pl, pl.doc.State, pl.file, base)
+	t.kvPrepass(pl, base)
 	if u.inFocus(pl.file) {
 		t.triggers(pl.triggers, base, "app", "plugin")
 	}
@@ -164,6 +165,24 @@ func (t *typer) fields(pl *plugin, fields []schema.Field, file, list string) [][
 	return out
 }
 
+// optionalParams warns about a page parameter that is optional, has a
+// non-nullable type and no default (build log row 375): a link without it
+// finds no value the type allows, so the runtime refuses the page on entry
+// with PLX-4101 (NAV-007).
+func (t *typer) optionalParams(params []schema.Param, file string) {
+	for i, p := range params {
+		if (p.Required != nil && *p.Required) || len(p.Default) > 0 {
+			continue
+		}
+		if te, err := parseTypeExpr(p.Type); err != nil || te.nullable {
+			continue
+		}
+		t.u.report(plxerr.OptionalParamWithoutDefault, file, plxerr.Pointer("params", strconv.Itoa(i)),
+			"the optional parameter %q has the type %s and no default: a link without it opens the page's fallback (PLX-4101); give it a default, make it required, or make its type %s?",
+			p.Name, p.Type, p.Type)
+	}
+}
+
 // params checks page parameters or graph inputs.
 func (t *typer) params(pl *plugin, params []schema.Param, file, list string) [][2]string {
 	var out [][2]string
@@ -238,6 +257,7 @@ func (t *typer) pageScope(pg *page, base *scope) *scope {
 	}
 	fields, ids := t.stateFields(pg.plugin, pg.doc.State, pg.file)
 	formFields, formTypes := t.formTypes(pg.plugin, pg.doc.Forms, pg.file)
+	t.optionalParams(pg.doc.Params, pg.file)
 	s := base.with("page", "PluxPageState").with("params", "PluxPageParams").withTypes(map[string]pxl.TypeSpec{
 		"PluxPageState":  objectType(append(fields, formFields...)),
 		"PluxPageParams": objectType(t.params(pg.plugin, pg.doc.Params, pg.file, "params")),
@@ -295,7 +315,7 @@ func (t *typer) page(pg *page, base *scope) {
 	t.formHandlers(pg.plugin, pg, pg.doc.Forms, pg.file, from, s)
 	for _, g := range pg.plugin.inline {
 		if g.page == pg {
-			t.graph(g, s)
+			t.graph(g, withItems(s, g.items))
 		}
 	}
 }
@@ -325,7 +345,7 @@ func (t *typer) component(c *component, base *scope) {
 	}
 	for _, g := range graphs {
 		if g.page == nil && g.file == c.file {
-			t.graph(g, s)
+			t.graph(g, withItems(s, g.items))
 		}
 	}
 }
@@ -337,7 +357,11 @@ func (t *typer) node(n *node, s *scope) {
 	t.nodeExprs(n, s)
 	t.bindTypeArgs(n)
 	for _, name := range sortedKeys(n.graphs) {
-		t.useGraph(n.graphs[name], t.payload(n, name), file, n.ptr+plxerr.Pointer("events", name))
+		g := n.graphs[name]
+		if g.inline {
+			g.items = itemRoots(s)
+		}
+		t.useGraph(g, t.payload(n, name), file, n.ptr+plxerr.Pointer("events", name))
 	}
 	for _, c := range n.children {
 		t.node(c, s)
@@ -348,6 +372,27 @@ func (t *typer) node(n *node, s *scope) {
 			t.node(c, inner)
 		}
 	}
+}
+
+// itemRoots returns the `item` and `index` roots of scope s, set by the
+// innermost item template around it, or nil outside templates. Only the
+// roots carry over to the handlers of a template's nodes, never an If's
+// narrowing: a handler runs later, when the guarded value may have
+// changed, but always with the row its node was built for.
+func itemRoots(s *scope) map[string]string {
+	item, ok := s.roots["item"]
+	if !ok {
+		return nil
+	}
+	return map[string]string{"item": item, "index": s.roots["index"]}
+}
+
+// withItems returns s with the item roots of an inline node handler.
+func withItems(s *scope, items map[string]string) *scope {
+	for _, root := range sortedKeys(items) {
+		s = s.with(root, items[root])
+	}
+	return s
 }
 
 // slotScope is the scope of a slot's nodes: item templates add `item`
@@ -379,7 +424,12 @@ func (t *typer) nodeExprs(n *node, s *scope) {
 	file, from := n.owner.file(), ownerID(n.owner)
 	doc := n.doc
 	for _, name := range sortedKeys(doc.Props) {
-		t.compileAll(doc.Props[name], s, from, file, n.ptr+plxerr.Pointer("props", name))
+		ptr := n.ptr + plxerr.Pointer("props", name)
+		if src, ok := bareExpr(doc.Props[name]); ok {
+			t.compileExpecting(src, propType(n, name), s, from, file, ptr)
+			continue
+		}
+		t.compileAll(doc.Props[name], s, from, file, ptr)
 	}
 	t.compileAll(doc.Visible, s, from, file, n.ptr+"/visible")
 	if sem := doc.Semantics; sem != nil {
@@ -448,8 +498,9 @@ func (t *typer) useGraph(g *graph, payload, file, ptr string) {
 	}
 }
 
-// bindTypeArgs binds a widget's type parameters from the types of the
-// expressions or literals of the props that mention them.
+// bindTypeArgs binds a widget's type parameters: first from the props that
+// name one as a type (DragTarget's dataType), then from the types of the
+// expressions or literals of the props that mention them, which must agree.
 func (t *typer) bindTypeArgs(n *node) {
 	if n.widget == nil || len(n.widget.TypeParameters) == 0 {
 		return
@@ -460,9 +511,14 @@ func (t *typer) bindTypeArgs(n *node) {
 	}
 	bind := map[string]*texpr{}
 	for _, p := range n.widget.Props {
+		if raw, set := n.doc.Props[p.Name]; set && p.TypeArgument != "" {
+			t.bindNamedType(n, p, raw, bind)
+		}
+	}
+	for _, p := range n.widget.Props {
 		raw, set := n.doc.Props[p.Name]
 		pattern, err := parseTypeExpr(p.Type)
-		if !set || err != nil || !mentions(pattern, params) {
+		if !set || p.TypeArgument != "" || err != nil || !mentions(pattern, params) {
 			continue
 		}
 		actual := t.literalType(raw, n.owner.file(), n.ptr+plxerr.Pointer("props", p.Name))
@@ -470,7 +526,7 @@ func (t *typer) bindTypeArgs(n *node) {
 			continue
 		}
 		if !pattern.match(actual, params, bind) {
-			t.u.report(plxerr.PropTypeMismatch, n.owner.file(), n.ptr+plxerr.Pointer("props", p.Name), "prop %q of %s must be %s, not %s", p.Name, n.widget.Type, p.Type, actual)
+			t.u.report(plxerr.PropTypeMismatch, n.owner.file(), n.ptr+plxerr.Pointer("props", p.Name), "prop %q of %s must be %s, not %s", p.Name, n.widget.Type, pattern.subst(bind), actual)
 		}
 	}
 	n.typeArgs = map[string]*pxl.Type{}
@@ -484,6 +540,30 @@ func (t *typer) bindTypeArgs(n *node) {
 			n.typeArgs[name] = typ
 		}
 	}
+}
+
+// bindNamedType binds the type parameter a type-argument prop names: its
+// literal is a type of the node's scope (PLX-1115 when it is not). A value
+// that is not a string is reported by the prop's own check.
+func (t *typer) bindNamedType(n *node, p registry.Prop, raw json.RawMessage, bind map[string]*texpr) {
+	var name string
+	if json.Unmarshal(raw, &name) != nil {
+		return
+	}
+	te, err := parseTypeExpr(name)
+	if err == nil {
+		env, eerr := t.u.env(n.scope)
+		if eerr != nil {
+			t.u.internalError("%v", eerr)
+			return
+		}
+		_, err = env.ParseType(te.String())
+	}
+	if err != nil {
+		t.u.report(plxerr.UnknownType, n.owner.file(), n.ptr+plxerr.Pointer("props", p.Name), "prop %q of %s names type %q: %v", p.Name, n.widget.Type, name, err)
+		return
+	}
+	bind[p.TypeArgument] = te
 }
 
 // mentions reports whether a pattern uses a type parameter.
@@ -587,17 +667,11 @@ func (t *typer) graph(g *graph, s *scope) {
 	from := ownerOrGraphID(g)
 	entries := stepEntries(g)
 	compileStep := func(i int, s *scope) {
-		s = s.narrow(entries[i])
-		for _, name := range sortedKeys(g.steps[i].Input) {
-			is := s
-			if g.steps[i].Action == "dbQuery" && name == "where" {
-				is = t.recordScope(g, g.steps[i], s)
-			}
-			t.compileAll(g.steps[i].Input[name], is, from, g.file, g.ptr+plxerr.Pointer("steps", strconv.Itoa(i), "input", name))
-		}
+		t.stepInputs(g, i, s.narrow(entries[i]), from)
 	}
 	t.loops(g, s, compileStep)
 	g.scope = s
+	t.kvTyped(g)
 }
 
 // loops compiles the inputs of every step of a graph in its scope: steps
@@ -685,29 +759,24 @@ func branchTargets(st schema.Step) []string {
 // inference: a concrete action output, made nullable because the step
 // may not have run.
 func (t *typer) stepOutput(g *graph, st schema.Step, synth map[string]pxl.TypeSpec) string {
-	if st.Action == "invokeFunction" {
+	switch st.Action {
+	case "invokeFunction":
 		return t.functionOutput(g, st, synth)
-	}
-	if st.Action == "callFlow" {
-		f, _ := t.u.flowRef(g.plugin, literalString(st.Input["flow"]))
-		if f == nil || f.doc.Output == "" {
-			return ""
-		}
-		te, err := parseTypeExpr(f.doc.Output)
-		if err != nil {
-			return ""
-		}
-		te.nullable = true
-		return te.String()
+	case "callFlow":
+		return t.flowOutput(g, st)
+	case "apiCall":
+		return t.apiCallOutput(g, st)
+	case "submitForm":
+		return t.u.formOutput(g, st)
+	case "dbQuery":
+		return t.queryOutput(g, st, synth)
+	case "readConfig":
+		return configOutput(st)
+	case "kvGet":
+		return t.kvOutput(g, st)
 	}
 	if out, ok := t.customOutput(st); ok {
 		return out
-	}
-	if st.Action == "apiCall" {
-		return t.apiCallOutput(g, st)
-	}
-	if st.Action == "submitForm" {
-		return t.u.formOutput(g, st)
 	}
 	a, ok := registry.LookupAction(st.Action)
 	if !ok || a.Output == "" {
@@ -726,6 +795,102 @@ func (t *typer) stepOutput(g *graph, st schema.Step, synth map[string]pxl.TypeSp
 	}
 	te.nullable = true
 	return te.String()
+}
+
+// flowOutput is the output type of a callFlow step: the called flow's
+// declared output, nullable.
+func (t *typer) flowOutput(g *graph, st schema.Step) string {
+	f, _ := t.u.flowRef(g.plugin, literalString(st.Input["flow"]))
+	if f == nil || f.doc.Output == "" {
+		return ""
+	}
+	te, err := parseTypeExpr(f.doc.Output)
+	if err != nil {
+		return ""
+	}
+	te.nullable = true
+	return te.String()
+}
+
+// stepInputs compiles the inputs of step i of a graph in scope s.
+func (t *typer) stepInputs(g *graph, i int, s *scope, from string) {
+	st := g.steps[i]
+	for _, name := range sortedKeys(st.Input) {
+		is := s
+		if st.Action == "dbQuery" && name == "where" {
+			is = t.recordScope(g, st, s)
+		}
+		ptr := g.ptr + plxerr.Pointer("steps", strconv.Itoa(i), "input", name)
+		// A value written to state, a record written to a collection and an operation's input take
+		// their literals' types from what they are written to, as a prop's binding does from the
+		// prop: {"a": 1, "b": true} is then that object type, its fields checked.
+		if want, ws := t.inputType(g, st, name, is); want != "" {
+			if src, ok := bareExpr(st.Input[name]); ok {
+				t.compileExpecting(src, want, ws, from, g.file, ptr)
+				continue
+			}
+		}
+		t.compileAll(st.Input[name], is, from, g.file, ptr)
+	}
+}
+
+// inputType is the type a step's input is written as, and the scope
+// that knows it: a setState value's entry type, a dbInsert or dbUpsert
+// record's collection record type (build log row 135), an apiCall
+// input's operation input type (row 141); "" for any other input.
+func (t *typer) inputType(g *graph, st schema.Step, input string, s *scope) (string, *scope) {
+	switch {
+	case input == "record" && (st.Action == "dbInsert" || st.Action == "dbUpsert"):
+		c := t.u.collectionOf(g.plugin, literalString(st.Input["collection"]))
+		if c == nil {
+			return "", s
+		}
+		name, spec := recordType(c)
+		return name, s.withTypes(map[string]pxl.TypeSpec{name: spec})
+	case input == "input" && st.Action == "apiCall":
+		_, op := t.u.operation(g, literalString(st.Input["operation"]))
+		if op == nil || op.Input == "" {
+			return "", s
+		}
+		te, err := parseTypeExpr(op.Input)
+		if err != nil || !t.u.typeKnown(g.plugin, te) {
+			return "", s
+		}
+		return te.String(), s
+	}
+	return stateValueType(st, input, s), s
+}
+
+// stateValueType is the type a setState step's value must have: the
+// declared type of the entry its literal path names, "" for any other
+// input or a path that names none.
+func stateValueType(st schema.Step, input string, s *scope) string {
+	if st.Action != "setState" || input != "value" {
+		return ""
+	}
+	te := stateTypeIn(s, literalString(st.Input["path"]))
+	if te == nil {
+		return ""
+	}
+	return te.String()
+}
+
+// configOutput is the output type of a readConfig step: the type its
+// literal `type` input names, which the runtime checks the value against
+// (PLX-6074). Without one, or with a computed one, the output has no type
+// and cannot be read.
+func configOutput(st schema.Step) string {
+	switch literalString(st.Input["type"]) {
+	case "string":
+		return "string?"
+	case "int":
+		return "int?"
+	case "decimal":
+		return "decimal?"
+	case "bool":
+		return "bool?"
+	}
+	return ""
 }
 
 // customOutput is the output type of a custom action step, as the native
@@ -813,9 +978,52 @@ func (t *typer) walk(v any, s *scope, from, file, ptr string) {
 	}
 }
 
+// bareExpr returns the source of a prop bound to one expression.
+func bareExpr(raw json.RawMessage) (string, bool) {
+	var b struct {
+		Expr *string `json:"$expr"`
+	}
+	if json.Unmarshal(raw, &b) != nil || b.Expr == nil {
+		return "", false
+	}
+	return *b.Expr, true
+}
+
+// propType is the declared type of a widget's or component's prop, "" when
+// it names a type parameter or is not known: an expression bound to the
+// prop types its literals against it.
+func propType(n *node, name string) string {
+	switch {
+	case n.widget != nil:
+		if p, ok := n.widget.Prop(name); ok && len(n.widget.TypeParameters) == 0 {
+			return p.Type
+		}
+	case n.target != nil:
+		for _, p := range n.target.doc.Props {
+			if p.Name == name {
+				return p.Type
+			}
+		}
+	}
+	return ""
+}
+
+// compileExpecting compiles one expression whose value is bound where a
+// value of type want is expected ("" for none), so that its literals take
+// their type from the context (pxl.Options.Expected).
+func (t *typer) compileExpecting(src, want string, s *scope, from, file, ptr string) {
+	t.compileWith(src, want, s, from, file, ptr)
+}
+
 // compile compiles one expression and records it by its binding's
 // pointer; diagnostics point at the source text (CMP-004).
 func (t *typer) compile(src string, s *scope, from, file, ptr string) {
+	t.compileWith(src, "", s, from, file, ptr)
+}
+
+// compileWith compiles one expression against an expected type, "" for
+// none, and records it by its binding's pointer.
+func (t *typer) compileWith(src, want string, s *scope, from, file, ptr string) {
 	e := &expr{src: src, file: file, ptr: ptr, scope: s}
 	t.u.exprs[file+"#"+ptr] = e
 	env, err := t.u.env(s)
@@ -823,7 +1031,20 @@ func (t *typer) compile(src string, s *scope, from, file, ptr string) {
 		t.u.internalError("%v", err)
 		return
 	}
-	prog, typ, diags := pxl.Compile(src, env, s.options(t.opts), plxerr.Location{File: file, Path: ptr + "/$expr"})
+	opts := s.options(t.opts)
+	if want != "" {
+		if typ, err := env.ParseType(want); err == nil {
+			opts.Expected = typ
+		}
+	}
+	prog, typ, diags := pxl.Compile(src, env, opts, plxerr.Location{File: file, Path: ptr + "/$expr"})
+	if (t.u.validating || t.u.opts.Draft) && diags.HasErrors() && t.u.readsUntypedOutput(file, src) {
+		// Without a function catalogue a function step's output has no type, so validating a
+		// page (Studio) or compiling drafts (Options.Draft) does not judge an expression that
+		// reads it (Options.Functions); the compilation that builds the release has the
+		// catalogue and checks it in full.
+		diags = nil
+	}
 	t.u.diags = append(t.u.diags, diags...)
 	e.prog, e.typ = prog, typ
 	t.u.noteProgram(prog)
@@ -842,8 +1063,11 @@ func (t *typer) compile(src string, s *scope, from, file, ptr string) {
 // minRuntimeVersion is rejected or raises the plugin's required features
 // (PLX-1119, PLX-1120), as guards do (ADR-0040).
 var pxlFeatureRuntimes = map[string][]string{
-	"pxl.regex.v1": {"0.3.0"},
-	"pxl.phone.v1": {"0.3.0"},
+	"pxl.regex.v1":    {"0.3.0"},
+	"pxl.phone.v1":    {"0.3.0"},
+	"pxl.format.v1":   {"0.5.0"},
+	"pxl.l10n.v1":     {"0.5.0"},
+	"pxl.calendar.v1": {"0.5.0"},
 }
 
 // recordReads adds the state and data sources an expression reads to the

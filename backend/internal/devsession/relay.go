@@ -258,6 +258,9 @@ type room struct {
 	// the newest relayed before the logs were read again after a gap.
 	trimmedUpTo uint64
 	replayUpTo  uint64
+	// gaps counts the times a log had dropped entries this replica never
+	// read, which may have been a device's refusal (standing).
+	gaps uint64
 	// users counts the sockets and watchers that keep the follower
 	// running; stop ends it.
 	users int
@@ -279,6 +282,18 @@ type relayDevice struct {
 	outbox   []outFrame
 	outBytes int64
 	link     *link
+	// bundle is the newest bundle frame for the device and doubts counts
+	// what puts in doubt that it holds that set (standing). unchanged is
+	// the manifest hash of its last event when that was a hotApply event
+	// that changed nothing, refused its last refusal of a frame (heard).
+	bundle    lastBundle
+	doubts    uint64
+	unchanged string
+	refused   refusal
+	// socket and connected follow the device's connection events: the
+	// socket the newest one named and whether it was open (DEV-020).
+	socket    string
+	connected bool
 }
 
 // link is one open socket of a device, served by one writer.
@@ -438,6 +453,7 @@ func (r *room) read(log string, cursor *string, apply func([]byte)) error {
 			*cursor, r.fresh = "", true
 			r.mu.Lock()
 			r.replayUpTo = r.seq
+			r.gaps++
 			r.mu.Unlock()
 			if last == "" {
 				r.end(plxerr.DevSessionExpired)
@@ -481,6 +497,7 @@ func (r *room) applyEvent(payload []byte) {
 		return
 	}
 	r.seq = max(r.seq, seq)
+	d.heard(deviceSeq, ev)
 	r.relay(ev)
 }
 
@@ -501,19 +518,12 @@ func (r *room) applyFrame(payload []byte) {
 	d := r.device(rec.device)
 	switch rec.kind {
 	case recordHello:
-		d.done = max(d.done, rec.done)
-		d.outSeq = max(d.outSeq, rec.done)
-		kept := d.outbox[:0]
-		d.outBytes = 0
-		for _, f := range d.outbox {
-			if f.frame.GetSequence() > d.done {
-				kept = append(kept, f)
-				d.outBytes += f.size
-			}
-		}
-		d.outbox = kept
+		d.resume(rec.done)
 	case recordFrame:
 		n := rec.frame.GetSequence()
+		if b := rec.frame.GetBundle(); b != nil && n > d.bundle.number {
+			d.bundle = lastBundleOf(n, b)
+		}
 		if n <= d.done || slices.ContainsFunc(d.outbox, func(f outFrame) bool { return f.frame.GetSequence() == n }) {
 			return
 		}
@@ -534,6 +544,28 @@ func (r *room) applyFrame(payload []byte) {
 			signal(d.link.wake)
 		}
 	}
+}
+
+// resume takes a device's hello, which shows the frames up to done carried
+// out; the caller holds the lock.
+func (d *relayDevice) resume(done uint64) {
+	if done == 0 {
+		d.doubts++ // a fresh pairing or a restarted app holds no bundle
+	}
+	d.done = max(d.done, done)
+	d.outSeq = max(d.outSeq, done)
+	kept := d.outbox[:0]
+	d.outBytes = 0
+	for _, f := range d.outbox {
+		// A hello of 0 is a device that carried out nothing, a restarted
+		// app: it is sent the draft afresh, not the frames of its earlier
+		// run, which it would refuse (PLX-9230).
+		if done > 0 && f.frame.GetSequence() > d.done {
+			kept = append(kept, f)
+			d.outBytes += f.size
+		}
+	}
+	d.outbox = kept
 }
 
 // append writes a record to one of the session's logs.
@@ -561,6 +593,40 @@ func (r *room) appendEvent(deviceID string, deviceSeq uint64, ev *pluxv1.DevEven
 		return err
 	}
 	return r.catchUp()
+}
+
+// resumePoint is where a watcher that saw up to after resumes. A watcher
+// ahead of the session's sequence saw a counter the shared layer has since
+// lost (a restarted cache): the session numbers from 1 again, so it
+// resumes from the start, or it would wait for numbers it already holds
+// while the new events go by (DEV-021).
+func (r *room) resumePoint(after uint64) uint64 {
+	cur, err := r.h.shared.IncrementBy(r.h.ctx, seqKey(r.id), 0, r.ttl())
+	if err != nil || cur < 0 || after <= uint64(cur) {
+		return after
+	}
+	return 0
+}
+
+// connection writes a connection event of a device's socket to the
+// session's event log, so that every watcher, on every replica, sees the
+// device come and go (DEV-020). The server writes it; a device cannot.
+func (r *room) connection(deviceID, socket string, state pluxv1.DevConnectionState, reason string, at time.Time) error {
+	ev := &pluxv1.DevEvent{
+		DeviceId: deviceID, TimeUnixMicros: at.UnixMicro(),
+		Payload: &pluxv1.DevEvent_Connection{Connection: &pluxv1.ConnectionEvent{State: state, Socket: socket, Reason: reason}},
+	}
+	return r.appendEvent(deviceID, 0, ev)
+}
+
+// connected reports whether a device's socket is open, as its connection
+// events say, or as this replica's own link shows.
+func (r *room) connected(deviceID string) bool {
+	_ = r.catchUp() // a failed read leaves the projection as it was
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	d, ok := r.devices[deviceID]
+	return ok && (d.connected || d.link != nil)
 }
 
 // attach makes a new socket the device's link; an earlier one is told to
@@ -696,6 +762,19 @@ func (r *room) refuse(deviceID string, l *link, deviceSeq uint64, reason pluxv1.
 func (r *room) relay(ev *pluxv1.DevEvent) {
 	e := retained{ev: ev, size: int64(proto.Size(ev))}
 	d := r.device(ev.GetDeviceId())
+	if c := ev.GetConnection(); c != nil {
+		switch c.GetState() {
+		case pluxv1.DevConnectionState_DEV_CONNECTION_STATE_CONNECTED:
+			d.socket, d.connected = c.GetSocket(), true
+		case pluxv1.DevConnectionState_DEV_CONNECTION_STATE_DISCONNECTED:
+			// A socket that a newer one replaced, maybe on another replica,
+			// closing late says nothing about the device.
+			if d.socket == c.GetSocket() {
+				d.connected = false
+			}
+		case pluxv1.DevConnectionState_DEV_CONNECTION_STATE_UNSPECIFIED:
+		}
+	}
 	d.events = append(d.events, e)
 	d.eventBytes += e.size
 	for r.lim.over(len(d.events), d.eventBytes) {

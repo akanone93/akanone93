@@ -8,15 +8,26 @@ import {
   customFrame,
   customFrameLimits,
   customFrameRefusal,
+  type DeviceFrame,
   decodeCustom,
   encodeCustom,
   frameCatalogue,
+  frameChrome,
+  framePadding,
   matrixLayout,
   orientedSize,
   resolveFrame,
   sizeClassOf,
 } from "./frames.ts";
-import { defaultPreview, mockStateOf, previewRender, readPreview, withMock, writePreview } from "./switches.ts";
+import {
+  defaultPreview,
+  localeChoices,
+  mockStateOf,
+  previewRender,
+  readPreview,
+  withMock,
+  writePreview,
+} from "./switches.ts";
 
 describe("[STU-057] device frames", () => {
   test("the catalogue has the named presets with unique IDs", () => {
@@ -40,6 +51,15 @@ describe("[STU-057] device frames", () => {
     expect(f).toMatchObject({ width: 500, height: 900, density: 2.5, kind: "phone" });
     expect(decodeCustom("custom:bad")).toBeUndefined();
     expect(resolveFrame("nope").id).toBe("android-small");
+  });
+  test("a frame matched to a device keeps its system bars' heights and square corners [PC-38]", () => {
+    const stored = encodeCustom({ width: 412, height: 915, density: 2.625, insets: { top: 49, bottom: 24 } });
+    expect(stored).toBe("custom:412x915@2.625/49,24");
+    const f = decodeCustom(stored);
+    expect(f).toMatchObject({ width: 412, height: 915, insets: { top: 49, bottom: 24 } });
+    expect(frameChrome(f as DeviceFrame)).toMatchObject({ top: 49, bottom: 24, radius: 0, indicator: "gesture" });
+    expect(framePadding(f as DeviceFrame, "portrait")).toEqual({ top: 49, right: 0, bottom: 24, left: 0 });
+    expect(decodeCustom("custom:412x915@2.625/500,500")).toBeUndefined();
   });
   test("a custom frame above studio.customFrameMaxPixels is refused, at the limit is accepted [STU-057]", () => {
     const { maxPixels } = customFrameLimits();
@@ -84,6 +104,13 @@ describe("[STU-058] preview switches", () => {
     expect(mockStateOf(back, "orders")).toBe("error");
     expect(mockStateOf(back, "other")).toBe("success");
   });
+  test("choosing default removes the source's key, choosing success stores it", () => {
+    const errored = withMock(defaultPreview, "orders", "error");
+    const cleared = withMock(errored, "orders", "default");
+    expect("orders" in cleared.mockStates).toBe(false);
+    expect(mockStateOf(cleared, "orders")).toBe("success");
+    expect(withMock(cleared, "orders", "success").mockStates).toEqual({ orders: "success" });
+  });
   test("RTL locales flip the direction, ltr locales do not [I18N-010]", () => {
     expect(previewRender({ ...defaultPreview, locale: "ar" }, "material").direction).toBe("rtl");
     expect(previewRender({ ...defaultPreview, locale: "ar-XB" }, "material").direction).toBe("rtl");
@@ -99,5 +126,26 @@ describe("[STU-058] preview switches", () => {
     const r = previewRender({ ...defaultPreview, textScale: 1.3 }, "cupertino");
     expect(r).toMatchObject({ textScale: 1.3, platform: "cupertino" });
     expect(previewRender({ ...defaultPreview, platform: "material" }, "cupertino").platform).toBe("material");
+  });
+});
+
+describe("PC-32 the locales the screens are previewed in [STU-058] [I18N-002]", () => {
+  test("the app's own locales, then the pseudo-locales when offered, the current one kept", () => {
+    const tags = (app: readonly string[], pseudo: boolean, current: string) =>
+      localeChoices(app, pseudo, current).map((c) => c.value);
+    expect(tags(["en", "de-DE", "ar", "am-ET"], true, "de-DE")).toEqual([
+      "en",
+      "de-DE",
+      "ar",
+      "am-ET",
+      "en-XA",
+      "ar-XB",
+    ]);
+    expect(tags(["en", "de-DE"], false, "fr")).toEqual(["en", "de-DE", "fr"]);
+    expect(tags([], false, "en")).toEqual(["en", "de", "ar"]);
+    const labels = localeChoices(["de-DE", "en-XA", "x-bad-tag!"], false, "de-DE").map((c) => c.label);
+    expect(labels[0]).toBe("Deutsch (Deutschland) · de-DE");
+    expect(labels[1]).toBe("English (accented)");
+    expect(labels[2]).toBe("x-bad-tag!");
   });
 });

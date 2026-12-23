@@ -403,9 +403,22 @@ func TestPublish(t *testing.T) {
 	if failed.State != release.StateFailed || !failed.Diagnostics.HasErrors() || failed.Version != 0 {
 		t.Errorf("a publish with errors: %+v", failed)
 	}
-	versions, err := f.rel.ListVersions(ctx, f.viewer, f.loans, 0, 10)
+	versions, err := f.rel.ListVersions(ctx, f.viewer, f.loans, "", 0, 10)
 	if err != nil || len(versions) != 2 || versions[0].Version != 2 {
 		t.Errorf("versions: %+v %v", versions, err)
+	}
+	// With no plugin, the app's own bundle: its versions, with their sizes, for the reports step (#197).
+	appVersions, err := f.rel.ListVersions(ctx, f.viewer, "", f.app, 0, 10)
+	if err != nil || len(appVersions) != 1 || appVersions[0].Version != 1 || appVersions[0].BundleSize <= 0 || appVersions[0].PluginID != "" {
+		t.Errorf("app bundle versions: %+v %v", appVersions, err)
+	}
+	if _, err := f.rel.ListVersions(ctx, f.viewer, "", "not-an-id", 0, 10); err == nil {
+		t.Error("an app id that is no id is refused")
+	}
+	// Without plugin.read on the app, the app's versions are not found, as a plugin's are.
+	blind := auth.Principal{Identity: f.viewer.Identity, OrganizationID: f.viewer.OrganizationID}
+	if _, err := f.rel.ListVersions(ctx, blind, "", f.app, 0, 10); code(err) != plxerr.ResourceNotFound {
+		t.Errorf("app versions without plugin.read: %v", err)
 	}
 	// Cancelled before the worker ran: nothing happens.
 	queued, err := f.rel.Publish(ctx, f.owner, release.PublishRequest{AppID: f.app, EnvironmentID: f.envs["development"].ID})
@@ -616,9 +629,11 @@ func TestReleases(t *testing.T) {
 	if err != nil || len(list) != 3 || list[0].Sequence != 3 {
 		t.Errorf("ListReleases: %+v %v", list, err)
 	}
+	// Production lists the rollback made there and release 2, promoted there
+	// before it (build log row 322); release 1 never reached it.
 	inProd, err := f.rel.ListReleases(ctx, f.viewer, f.app, prod, 0, 10)
-	if err != nil || len(inProd) != 1 {
-		t.Errorf("releases created in production: %+v %v", inProd, err)
+	if err != nil || len(inProd) != 2 || inProd[0].Sequence != 3 || inProd[1].Sequence != 2 {
+		t.Errorf("releases in production: %+v %v", inProd, err)
 	}
 	f.tenancy.RegisterUsage(f.rel.Usage)
 	appUsage, err := f.tenancy.ListAppLimits(ctx, f.viewer, f.app)
@@ -737,4 +752,50 @@ func nameInQuotes(msg string) string {
 	_, rest, _ := strings.Cut(msg, `"`)
 	name, _, _ := strings.Cut(rest, `"`)
 	return name
+}
+
+// Verifies: STU-100.
+// A version that no release holds — built for a release request that was
+// cancelled — is not published: the plugin and the app bundle keep their
+// unpublished changes, so publishing starts again with them, until a
+// release holds their versions (build log row 296).
+func TestBuiltButUnreleasedIsUnpublished_STU_100(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	ctx := context.Background()
+	unpublished := func() (plugin, app bool) {
+		t.Helper()
+		sums, err := f.docs.ListPluginSummaries(ctx, f.owner, f.app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range sums {
+			if s.Plugin.ID == f.loans {
+				plugin = s.UnpublishedChanges
+			}
+		}
+		app, err = f.docs.AppUnpublishedChanges(ctx, f.owner, f.app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return plugin, app
+	}
+	f.publish(t, "", false)
+	f.publish(t, f.loans, false)
+	if plugin, app := unpublished(); !plugin || !app {
+		t.Errorf("built but released by nothing: plugin %v, app %v, want both unpublished", plugin, app)
+	}
+	if _, diags, err := f.rel.CreateRelease(ctx, f.owner, f.app, f.envs["development"].ID, nil, ""); err != nil || diags.HasErrors() {
+		t.Fatalf("CreateRelease: %v %v", diags, err)
+	}
+	if plugin, app := unpublished(); plugin || app {
+		t.Errorf("released: plugin %v, app %v, want neither unpublished", plugin, app)
+	}
+	// The listing says which versions a release holds, so that the publish
+	// flow compares a build with the last release (build log row 296).
+	f.publish(t, f.loans, false)
+	vs, err := f.rel.ListVersions(ctx, f.owner, f.loans, "", 0, 10)
+	if err != nil || len(vs) != 2 || vs[0].Released || !vs[1].Released {
+		t.Fatalf("versions = %+v, %v; want the newest unreleased and the one before released", vs, err)
+	}
 }

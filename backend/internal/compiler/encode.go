@@ -329,6 +329,7 @@ func (e *valueEnc) params(ps []*param) flatbuffers.UOffsetT {
 	for i, p := range ps {
 		def := e.value(p.def)
 		name, typ := e.strs.of(p.name), e.strs.of(p.typ)
+		envs := e.envValues(p.envValues)
 		fbs.ParamStart(b)
 		if p.id != ([16]byte{}) {
 			hi, lo := uuidHalves(p.id)
@@ -341,7 +342,28 @@ func (e *valueEnc) params(ps []*param) flatbuffers.UOffsetT {
 			fbs.ParamAddDefault(b, def)
 		}
 		fbs.ParamAddSensitive(b, p.sensitive)
+		if envs != 0 {
+			fbs.ParamAddEnvironmentValues(b, envs)
+		}
 		offs[i] = fbs.ParamEnd(b)
+	}
+	return offsetVector(b, offs)
+}
+
+// envValues writes an app variable's values per environment, or nothing.
+func (e *valueEnc) envValues(vs []envValue) flatbuffers.UOffsetT {
+	if len(vs) == 0 {
+		return 0
+	}
+	b := e.b
+	offs := make([]flatbuffers.UOffsetT, len(vs))
+	for i, ev := range vs {
+		val := e.value(ev.v)
+		env := e.strs.of(ev.env)
+		fbs.EnvironmentValueStart(b)
+		fbs.EnvironmentValueAddEnvironment(b, env)
+		fbs.EnvironmentValueAddValue(b, val)
+		offs[i] = fbs.EnvironmentValueEnd(b)
 	}
 	return offsetVector(b, offs)
 }

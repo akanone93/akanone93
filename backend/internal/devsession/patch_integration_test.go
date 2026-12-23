@@ -303,6 +303,32 @@ func TestPushPatch_SecondPatchSendsChangedBundles_CMP_051(t *testing.T) {
 	}
 }
 
+// Verifies: DEV-010, CMP-051.
+// A device holds only the bundles of the release it last applied, so a patch
+// that brings back a bundle sent two pushes ago (an undo) carries it again.
+func TestPushPatch_UndoneChangeSendsItsBundleAgain_DEV_010(t *testing.T) {
+	f := newPushFixture(t, 0)
+	s, _ := f.open(t)
+	devices := f.pairDevices(t, s, 1)
+	for _, v := range []string{"24", "36", "24"} {
+		if _, err := f.push(s, replace("/state/1/default", json.Number(v))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := f.frame(t, devices[0], 2)
+	plugins, _ := f.manifest(t, b)["plugins"].([]any)
+	if len(plugins) != 1 {
+		t.Fatalf("plugins = %v", plugins)
+	}
+	hash := plugins[0].(map[string]any)["hash"].(string)
+	if first, _ := f.manifest(t, f.frame(t, devices[0], 0))["plugins"].([]any); first[0].(map[string]any)["hash"] != hash {
+		t.Fatalf("the undone change compiled to another bundle than the first push's")
+	}
+	if _, ok := b.GetSections()[hash]; !ok || len(b.GetSections()) != 1 {
+		t.Errorf("the third push carries %d bundles, want the plugin's %s again", len(b.GetSections()), hash)
+	}
+}
+
 // Verifies: DEV-010.
 // A change of a page's state schema is reported as incompatible scopes of
 // that page, and the devices are told they reset.
@@ -440,6 +466,30 @@ func TestPushPatch_ReportsDeliveryPerDevice_DEV_010(t *testing.T) {
 }
 
 // Verifies: DEV-010.
+// A frame that did not go out leaves its device without the bundles: the
+// next one carries every bundle.
+func TestPushPatch_UndeliveredFrameIsNotHeld_DEV_010(t *testing.T) {
+	f := newPushFixture(t, 0)
+	s, _ := f.open(t)
+	devices := f.pairDevices(t, s, 2)
+	f.hub.fail[devices[0]] = errors.New("write tcp 10.0.0.1: broken pipe")
+	if _, err := f.push(s, replace("/state/1/default", json.Number("24"))); err != nil {
+		t.Fatal(err)
+	}
+	delete(f.hub.fail, devices[0])
+	if _, err := f.push(s, replace("/state/1/default", json.Number("36"))); err != nil {
+		t.Fatal(err)
+	}
+	all := len(f.frame(t, devices[1], 0).GetSections())
+	if got := len(f.frame(t, devices[0], 0).GetSections()); all < 2 || got != all {
+		t.Errorf("after a frame that did not go out the device was sent %d bundles, want all %d", got, all)
+	}
+	if got := len(f.frame(t, devices[1], 1).GetSections()); got != 1 {
+		t.Errorf("the other device was sent %d bundles, want the changed one", got)
+	}
+}
+
+// Verifies: DEV-010.
 // Ending a session drops its draft state, and a push to it is refused.
 func TestPushPatch_EndedSessionIsRefused_DEV_010(t *testing.T) {
 	f := newPushFixture(t, 0)
@@ -453,4 +503,40 @@ func TestPushPatch_EndedSessionIsRefused_DEV_010(t *testing.T) {
 	}
 	_, err := f.push(s, replace("/state/1/default", json.Number("36")))
 	wantCode(t, err, plxerr.DevSessionExpired, "an ended session")
+}
+
+// Verifies: DEV-010, DEV-021.
+// A device paired after earlier pushes holds none of their bundles: its
+// first frame carries every bundle, while the device that received them is
+// sent the changed one only. A frame naming a bundle the device lacks is
+// one it cannot apply.
+func TestPushPatch_LateDeviceReceivesEveryBundle_DEV_010(t *testing.T) {
+	f := newPushFixture(t, 0)
+	ctx := context.Background()
+	s, _ := f.open(t)
+	early := f.pairDevices(t, s, 1)[0]
+	if _, err := f.push(s, replace("/state/1/default", json.Number("24"))); err != nil {
+		t.Fatal(err)
+	}
+	all := len(f.frame(t, early, 0).GetSections())
+	if all < 2 {
+		t.Fatalf("the first push carries %d bundles, want the app's and the plugin's", all)
+	}
+	p, err := f.svc.GetPairing(ctx, f.Developer, s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.pair(f.device("late", "jkt-late"), p.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.push(s, replace("/state/1/default", json.Number("36"))); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(f.frame(t, early, 1).GetSections()); got != 1 {
+		t.Errorf("the early device was sent %d bundles, want the changed one", got)
+	}
+	if got := len(f.frame(t, res.DeviceID, 0).GetSections()); got != all {
+		t.Errorf("the late device was sent %d bundles, want all %d", got, all)
+	}
 }

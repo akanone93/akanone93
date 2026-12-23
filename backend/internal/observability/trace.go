@@ -6,6 +6,7 @@ package observability
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -55,7 +56,11 @@ func NewTracer(ctx context.Context, opts TraceOptions) (*Tracer, error) {
 			shutdown:   func(context.Context) error { return nil },
 		}, nil
 	}
-	exp, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(opts.Endpoint))
+	endpoint, err := tracesURL(opts.Endpoint)
+	if err != nil {
+		return nil, err
+	}
+	exp, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(endpoint))
 	if err != nil {
 		return nil, fmt.Errorf("otlp exporter: %w", err)
 	}
@@ -96,4 +101,19 @@ func (t *Tracer) Timed(ctx context.Context, name string, f func(context.Context)
 		span.RecordError(err)
 	}
 	return err
+}
+
+// tracesURL is where spans go: the collector's address (otlpEndpoint)
+// with OTLP/HTTP's traces path, /v1/traces, when the address names no path
+// of its own; a path it names is kept. WithEndpointURL sends to the URL as
+// it is, so a bare address would post to / (build log row 362).
+func tracesURL(endpoint string) (string, error) {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "", fmt.Errorf("otlp exporter: the endpoint is not an absolute URL")
+	}
+	if u.Path == "" || u.Path == "/" {
+		u.Path = "/v1/traces"
+	}
+	return u.String(), nil
 }

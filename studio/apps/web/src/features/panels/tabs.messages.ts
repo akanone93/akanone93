@@ -105,6 +105,11 @@ export function tabMessages(i18n: I18n) {
         values: { count },
         comment: "Summary line of the Data tab; the count is the number of database collections.",
       }),
+    dataMockMark: i18n._({
+      id: "panelTabs.dataMockMark",
+      message: "mock",
+      comment: "Mark on a data source row of the Data tab when the source has a mock response.",
+    }),
     dataEmpty: i18n._({
       id: "panelTabs.dataEmpty",
       message: "The plugin has no data sources or collections yet.",
@@ -144,6 +149,12 @@ export function tabMessages(i18n: I18n) {
       id: "panelTabs.jsonOf",
       message: "JSON of the selection",
       comment: "Accessible name of the compact JSON of the selected nodes.",
+    }),
+    jsonNothingSelected: i18n._({
+      id: "panelTabs.jsonNothingSelected",
+      message:
+        "Nothing is selected. Select a widget to see its JSON here, or open the screen's document in the JSON editor.",
+      comment: "The JSON tab of the inspector when no widget is selected.",
     }),
     openJson: i18n._({
       id: "panelTabs.openJson",
@@ -288,6 +299,26 @@ export function tabMessages(i18n: I18n) {
       message: "Not available",
       comment: "Shown for a plugin number the server did not return.",
     }),
+    perfScreensCost: i18n._({
+      id: "panelTabs.perfScreensCost",
+      message: "Screens",
+      comment: "Heading of the list of the plugin's screens with their node counts and problems (PC-34).",
+    }),
+    perfScreenNodes: (nodes: number, limit: number) =>
+      i18n._({
+        id: "panelTabs.perfScreenNodes",
+        message: "{nodes} of {limit}",
+        values: { nodes, limit },
+        comment: "A screen's widgets against the page's node budget.",
+      }),
+    perfScreenProblems: (errors: number, warnings: number) =>
+      i18n._({
+        id: "panelTabs.perfScreenProblems",
+        message:
+          "{errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}",
+        values: { errors, warnings },
+        comment: "A screen's problems in the Performance tab.",
+      }),
     perfPlugin: i18n._({
       id: "panelTabs.perfPlugin",
       message: "Plugin",

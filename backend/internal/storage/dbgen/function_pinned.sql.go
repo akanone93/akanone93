@@ -11,6 +11,51 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getDevSessionPinnedFunction = `-- name: GetDevSessionPinnedFunction :one
+SELECT fv.module_sha256, fv.placement
+  FROM function_versions fv
+  JOIN environments e ON e.id = fv.environment_id AND NOT e.production
+ WHERE fv.app_id = $1 AND fv.environment_id = $2 AND fv.name = $3 AND fv.version = $4
+   AND EXISTS (
+       SELECT 1
+         FROM dev_session_devices d
+         JOIN dev_sessions s ON s.id = d.session_id
+        WHERE d.device_id = $5::text
+          AND s.app_id = fv.app_id AND s.environment_id = fv.environment_id)
+`
+
+type GetDevSessionPinnedFunctionParams struct {
+	AppID         pgtype.UUID
+	EnvironmentID pgtype.UUID
+	Name          string
+	Version       int32
+	DeviceID      string
+}
+
+type GetDevSessionPinnedFunctionRow struct {
+	ModuleSha256 []byte
+	Placement    string
+}
+
+// A version a device that has paired with a dev session of the app and
+// environment may invoke although no release pins it: one deployed in that
+// environment, as the dev bundles the device keeps (ADR-0118) are compiled
+// against the deployed versions. The session need not be live, so a kept app
+// calls its functions with Studio closed; never in a production environment
+// (DEV-003, ADR-0087 Revision).
+func (q *Queries) GetDevSessionPinnedFunction(ctx context.Context, arg GetDevSessionPinnedFunctionParams) (GetDevSessionPinnedFunctionRow, error) {
+	row := q.db.QueryRow(ctx, getDevSessionPinnedFunction,
+		arg.AppID,
+		arg.EnvironmentID,
+		arg.Name,
+		arg.Version,
+		arg.DeviceID,
+	)
+	var i GetDevSessionPinnedFunctionRow
+	err := row.Scan(&i.ModuleSha256, &i.Placement)
+	return i, err
+}
+
 const getEnvironmentVariablesByKey = `-- name: GetEnvironmentVariablesByKey :many
 SELECT key, value FROM environment_variables WHERE environment_id = $1 AND key = ANY($2::text[])
 `

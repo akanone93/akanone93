@@ -39,6 +39,7 @@ func (s Publish) Publish(ctx context.Context, req *connect.Request[pluxv1.Publis
 		j, err := s.h.Releases.Publish(ctx, p, release.PublishRequest{
 			AppID: m.GetAppId(), PluginID: m.GetPluginId(), EnvironmentID: m.GetEnvironmentId(), Revision: m.GetRevision(),
 			Label: m.GetLabel(), Notes: m.GetNotes(), AcknowledgeWarnings: m.GetAcknowledgeWarnings(),
+			Companions: m.GetCompanionPluginIds(),
 		})
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
@@ -190,7 +191,7 @@ func (s Release) ListPluginVersions(ctx context.Context, req *connect.Request[pl
 		if err != nil {
 			return nil, err
 		}
-		vs, err := s.h.Releases.ListVersions(ctx, p, req.Msg.GetPluginId(), after.Sequence, size)
+		vs, err := s.h.Releases.ListVersions(ctx, p, req.Msg.GetPluginId(), req.Msg.GetAppId(), after.Sequence, size)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
@@ -419,6 +420,7 @@ func versionProto(v release.Version) *pluxv1.PluginVersion {
 		BundleSha256: v.BundleSHA256, BundleSize: v.BundleSize, RequiredFeatures: v.RequiredFeatures,
 		MinRuntime: v.MinRuntime, Signature: v.Signature, KeyId: v.KeyID, Algorithm: v.Algorithm,
 		SourceSnapshotId: v.SourceSnapshotID, PublishedBy: actorProto(v.PublishedBy), CreatedAt: ts(v.CreatedAt),
+		Released: v.Released,
 	}
 }
 

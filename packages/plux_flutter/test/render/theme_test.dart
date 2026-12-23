@@ -143,6 +143,9 @@ void main() {
       expect(body.fontSize, 18);
       expect(body.fontWeight, FontWeight.w500);
       expect(t.role('typography.bodyLarge'), containsPair('fontSize', 18.0));
+      // The text theme's colour stays out of the role (build log row 465).
+      expect(body.color, isNotNull);
+      expect(t.role('typography.bodyLarge'), isNot(contains('color')));
       expect(t.cupertino?.primaryColor, const Color(0xFF6750A4));
       expect(t.cupertino?.textTheme.textStyle.fontFamily, 'Inter');
     });

@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/nightCode42/plux3/backend/internal/auth"
+	"github.com/nightCode42/plux3/backend/internal/function/functiontest"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 )
 
@@ -601,6 +602,12 @@ var matrix = map[string]entry{
 	"AppProjectService/DuplicateApp": atPerm(auth.AppManage, func(t *testing.T, f *matrixFixture) proto.Message {
 		return &pluxv1.DuplicateAppRequest{AppId: f.freshApp(t), Key: f.name()}
 	}),
+	"AppProjectService/ExportPlugin": atPerm(auth.PluginRead, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ExportPluginRequest{PluginId: f.plugin}
+	})),
+	"AppProjectService/ImportPlugin": atPerm(auth.AppManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ImportPluginRequest{AppId: f.app, Archive: []byte("not an archive")}
+	})),
 	"AppProjectService/ListSampleApps": atPerm(auth.AppRead, anyone(&pluxv1.ListSampleAppsRequest{})),
 	"AppProjectService/ImportSampleApp": atPerm(auth.AppManage, fixed(func(*matrixFixture) proto.Message {
 		return &pluxv1.ImportSampleAppRequest{SampleId: "no-such-sample"}
@@ -745,29 +752,29 @@ var matrix = map[string]entry{
 	"SecurityAdminService/GetEffectiveSecurityConfig": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.GetEffectiveSecurityConfigRequest{AppId: f.app, EnvironmentId: f.dev}
 	})),
-	"SecurityAdminService/CreateUpstream": atPerm(auth.AppManage, func(t *testing.T, f *matrixFixture) proto.Message {
+	"SecurityAdminService/CreateUpstream": atPerm(auth.GatewayManage, func(t *testing.T, f *matrixFixture) proto.Message {
 		return &pluxv1.CreateUpstreamRequest{Upstream: f.upstream("")}
 	}),
 	"SecurityAdminService/GetUpstream": atPerm(auth.AppRead, anyone(&pluxv1.GetUpstreamRequest{Id: unknownID})),
 	"SecurityAdminService/ListUpstreams": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.ListUpstreamsRequest{AppId: f.app, EnvironmentId: f.dev}
 	})),
-	"SecurityAdminService/UpdateUpstream": atPerm(auth.AppManage, func(t *testing.T, f *matrixFixture) proto.Message {
+	"SecurityAdminService/UpdateUpstream": atPerm(auth.GatewayManage, func(t *testing.T, f *matrixFixture) proto.Message {
 		return &pluxv1.UpdateUpstreamRequest{Upstream: f.upstream(f.freshUpstream(t).GetId())}
 	}),
-	"SecurityAdminService/DeleteUpstream": atPerm(auth.AppManage, func(t *testing.T, f *matrixFixture) proto.Message {
+	"SecurityAdminService/DeleteUpstream": atPerm(auth.GatewayManage, func(t *testing.T, f *matrixFixture) proto.Message {
 		return &pluxv1.DeleteUpstreamRequest{Id: f.freshUpstream(t).GetId()}
 	}),
-	"SecurityAdminService/SetUserIdentityProvider": atPerm(auth.AppManage, fixed(func(f *matrixFixture) proto.Message {
+	"SecurityAdminService/SetUserIdentityProvider": atPerm(auth.GatewayManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.SetUserIdentityProviderRequest{Provider: &pluxv1.UserIdentityProvider{AppId: f.app, EnvironmentId: f.dev}}
 	})),
 	"SecurityAdminService/GetUserIdentityProvider": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.GetUserIdentityProviderRequest{AppId: f.app, EnvironmentId: f.dev}
 	})),
-	"SecurityAdminService/DeleteUserIdentityProvider": atPerm(auth.AppManage, fixed(func(f *matrixFixture) proto.Message {
+	"SecurityAdminService/DeleteUserIdentityProvider": atPerm(auth.GatewayManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.DeleteUserIdentityProviderRequest{AppId: f.app, EnvironmentId: f.dev}
 	})),
-	"SecurityAdminService/SetConfigValue": atPerm(auth.AppManage, fixed(func(f *matrixFixture) proto.Message {
+	"SecurityAdminService/SetConfigValue": atPerm(auth.GatewayManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.SetConfigValueRequest{AppId: f.app, EnvironmentId: f.dev, Value: &pluxv1.ConfigValue{
 			Key: "matrix", Tier: pluxv1.ConfigTier_CONFIG_TIER_LIVE, Type: pluxv1.ConfigType_CONFIG_TYPE_STRING, Value: "v",
 		}}
@@ -778,7 +785,7 @@ var matrix = map[string]entry{
 	"SecurityAdminService/ListConfigValues": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.ListConfigValuesRequest{AppId: f.app, EnvironmentId: f.dev}
 	})),
-	"SecurityAdminService/DeleteConfigValue": atPerm(auth.AppManage, fixed(func(f *matrixFixture) proto.Message {
+	"SecurityAdminService/DeleteConfigValue": atPerm(auth.GatewayManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.DeleteConfigValueRequest{AppId: f.app, EnvironmentId: f.dev, Key: "absent"}
 	})),
 	"ConfigService/GetLiveConfig": {kind: deviceRPC, build: anyone(&pluxv1.GetLiveConfigRequest{})},
@@ -905,6 +912,13 @@ var matrix = map[string]entry{
 	// FunctionAdminService
 	"FunctionAdminService/UploadSource": {kind: needs, perm: auth.FunctionDeploy, call: func(t *testing.T, f *matrixFixture, c caller) error {
 		_, err := f.w.uploadSource(t, c, f.app, f.dev, "matrix.fn", "archive")
+		return err
+	}},
+	"FunctionAdminService/ListMissingCrates": atPerm(auth.FunctionDeploy, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListMissingCratesRequest{AppId: f.app, Checksums: []string{functiontest.NewCrate("matrix", "1.0.0", "//").SHA256()}}
+	})),
+	"FunctionAdminService/UploadCrate": {kind: needs, perm: auth.FunctionDeploy, call: func(t *testing.T, f *matrixFixture, c caller) error {
+		_, err := f.w.uploadCrate(t, c, f.app, functiontest.NewCrate("matrix", "1.0.0", "// "+f.name()))
 		return err
 	}},
 	"FunctionAdminService/Build": atPerm(auth.FunctionDeploy, func(t *testing.T, f *matrixFixture) proto.Message {
@@ -1054,6 +1068,26 @@ var matrix = map[string]entry{
 	"FunctionService/Invoke":                    {kind: deviceRPC, build: anyone(&pluxv1.FunctionServiceInvokeRequest{})},
 	"DevSessionService/Pair":                    {kind: deviceRPC, build: anyone(&pluxv1.DevSessionServicePairRequest{})},
 	"DevSessionService/RenewSocketTicket":       {kind: deviceRPC, build: anyone(&pluxv1.DevSessionServiceRenewSocketTicketRequest{})},
+
+	// DevPhoneService (ADR-0104): a person connects and signs out their own
+	// phones, with a fresh step-up to connect one, and answers the requests
+	// to join their own sessions; a phone calls the rest with a DPoP proof,
+	// with or without its phone token, which a person's session never is.
+	"DevPhoneService/CreatePhoneSignIn":   {kind: self, build: anyone(&pluxv1.CreatePhoneSignInRequest{})},
+	"DevPhoneService/GetPhoneSignIn":      {kind: self, build: anyone(&pluxv1.GetPhoneSignInRequest{SignInId: unknownID})},
+	"DevPhoneService/CancelPhoneSignIn":   {kind: self, build: anyone(&pluxv1.CancelPhoneSignInRequest{SignInId: unknownID})},
+	"DevPhoneService/ListPhones":          {kind: self, build: anyone(&pluxv1.ListPhonesRequest{})},
+	"DevPhoneService/RevokePhone":         {kind: self, build: anyone(&pluxv1.RevokePhoneRequest{PhoneId: unknownID})},
+	"DevPhoneService/GetJoinRequest":      atPerm(auth.DevSessionCreate, anyone(&pluxv1.GetJoinRequestRequest{RequestId: unknownID})),
+	"DevPhoneService/DenyJoinRequest":     atPerm(auth.DevSessionCreate, anyone(&pluxv1.DenyJoinRequestRequest{RequestId: unknownID})),
+	"DevPhoneService/AllowJoinRetry":      atPerm(auth.DevSessionCreate, anyone(&pluxv1.AllowJoinRetryRequest{RequestId: unknownID})),
+	"DevPhoneService/ListJoinRequests":    atPerm(auth.DevSessionCreate, anyone(&pluxv1.ListJoinRequestsRequest{SessionId: unknownID})),
+	"DevPhoneService/ClaimPhoneSignIn":    {kind: deviceRPC, build: anyone(&pluxv1.ClaimPhoneSignInRequest{})},
+	"DevPhoneService/CompletePhoneSignIn": {kind: deviceRPC, build: anyone(&pluxv1.CompletePhoneSignInRequest{})},
+	"DevPhoneService/ListPhoneApps":       {kind: deviceRPC, build: anyone(&pluxv1.ListPhoneAppsRequest{})},
+	"DevPhoneService/RequestJoin":         {kind: deviceRPC, build: anyone(&pluxv1.RequestJoinRequest{})},
+	"DevPhoneService/CompleteJoin":        {kind: deviceRPC, build: anyone(&pluxv1.CompleteJoinRequest{})},
+	"DevPhoneService/SignOutPhone":        {kind: deviceRPC, build: anyone(&pluxv1.SignOutPhoneRequest{})},
 }
 
 // variants are calls of an RPC that need more than the RPC's own entry

@@ -6,11 +6,14 @@ import { useLingui } from "@lingui/react";
 import { Field, Input, StatusPill } from "@plux/ui";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { PageEmpty } from "../../components/page.tsx";
 import { Table } from "../security/parts.tsx";
 import { useEnvironment, useScope } from "../security/use-security.ts";
+import { EnvironmentPicker } from "./environment-picker.tsx";
 import { Frame } from "./frame.tsx";
 import { releasesMessages, stateNames } from "./releases.messages.ts";
 import { defaultChannel } from "./releases.schema.ts";
+import { ReleasesTabs } from "./tabs.tsx";
 import { useReleases, useRollouts } from "./use-releases.ts";
 
 /** A3: the releases of one environment, newest first, with the rollout of each on the channel `?channel`. */
@@ -27,10 +30,13 @@ export function ReleasesPage(): ReactElement {
   return (
     <Frame
       id="releases-title"
+      nav={<ReleasesTabs />}
+      actions={<EnvironmentPicker />}
       title={m.timelineTitle}
       caption={m.timelineCaption}
       loading={environment.loading || releases.isPending || rollouts.isPending}
       failed={environment.failed || releases.isError || rollouts.isError}
+      error={releases.error ?? rollouts.error}
     >
       <div className="flex items-end gap-3">
         <Field label={m.channelLabel}>
@@ -39,6 +45,7 @@ export function ReleasesPage(): ReactElement {
             onChange={(e) =>
               void navigate({
                 to: ".",
+                resetScroll: false,
                 replace: true,
                 search: (s: object) => ({
                   ...s,
@@ -48,12 +55,9 @@ export function ReleasesPage(): ReactElement {
             }
           />
         </Field>
-        <Link className="text-body" to="/o/$org/apps/$app/releases/kill-switch" params={{ org, app }} search={{ env }}>
-          {m.killSwitchLink}
-        </Link>
       </div>
       {(releases.data?.releases ?? []).length === 0 ? (
-        <p className="text-body text-secondary">{m.noReleases}</p>
+        <PageEmpty icon="rocket-launch" text={m.noReleases} />
       ) : (
         <Table
           caption={m.timelineTitle}

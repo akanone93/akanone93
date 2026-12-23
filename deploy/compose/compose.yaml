@@ -43,6 +43,14 @@ x-server-build: &server-build
 # also on `outbound`, so the internet is reachable from the function runner
 # through the egress proxy alone (ADR-0064). `default` carries everything else.
 networks:
+  # A fixed subnet, so the server can trust exactly Studio's BFF to tell it the
+  # browser's address (server.trustedProxies, build log row 194): the BFF has
+  # its own address outside the range the other containers are given.
+  default:
+    ipam:
+      config:
+        - subnet: 10.218.81.0/24
+          ip_range: 10.218.81.128/25
   functions:
     internal: true
   outbound: {}
@@ -98,9 +106,14 @@ services:
       # PLUX_BFF_DOCS_URL: https://docs.example.org
       NODE_EXTRA_CA_CERTS: /etc/plux/ca.crt
     volumes:
-      - ./.secrets/ca/ca.crt:/etc/plux/ca.crt:ro
+      # The readable copy of the development CA: .secrets/ca/ holds the CA's
+      # key and stays private to its owner, so on Linux the BFF (uid 65532)
+      # could not read the original and answered 502 (build log row 317).
+      - ./.secrets/tls/ca.crt:/etc/plux/ca.crt:ro
     tmpfs: [/tmp]
-    networks: [default]
+    networks:
+      default:
+        ipv4_address: 10.218.81.81
     ports: ["127.0.0.1:8081:8081"]
     restart: unless-stopped
 
@@ -142,10 +155,11 @@ services:
   # Compiles uploaded function sources (FN-016, ADR-0063), under the
   # `functions` profile: `docker compose --profile functions up -d`. The
   # image is large (Rust toolchain, Bun, Binaryen). No credential and no
-  # network but `functions`. The builds run in a sandbox of user, network,
-  # mount and PID namespaces. That needs one privilege beyond the hardened
-  # defaults, the seccomp rule below, and a scratch directory that can run
-  # what cargo builds; README.md ("Function builder") says why.
+  # network but `functions`. Each build runs in a sandbox of user, network,
+  # mount and PID namespaces, in a private view of the filesystem, restricted
+  # by Landlock (ADR-0106). That needs, beyond the hardened defaults, the
+  # seccomp rules and the unmasked /proc below, and a scratch directory that
+  # can run what cargo builds; README.md ("Function builder") says why.
   plux-builder:
     <<: *hardened
     profiles: [functions]
@@ -157,9 +171,18 @@ services:
     user: "65532:65532"
     security_opt:
       - "no-new-privileges:true"
-      # Docker's default seccomp profile plus one rule: clone may create user,
-      # network, mount and PID namespaces. No capability is added.
+      # Docker's default seccomp profile plus the sandbox's rules: clone may
+      # create user, network, mount and PID namespaces, and the sandbox helper
+      # may build each build's view (mount with a fixed set of flags,
+      # umount2, pivot_root). No capability is added.
       - "seccomp=./seccomp-builder.json"
+      # Each build mounts a /proc of its own PID namespace, which the kernel
+      # allows only where the container's /proc is not masked; the build's
+      # view hides the files Docker would.
+      - "systempaths=unconfined"
+      # On a host with AppArmor, Docker's default profile denies the
+      # sandbox's mounts and the builder refuses to build: load
+      # ./apparmor-plux-builder and add "apparmor=plux-builder" here.
     volumes:
       - ./plux-builder.yaml:/etc/plux/plux.yaml:ro
       - ./.secrets/internal/plux-builder:/etc/plux/internal:ro
@@ -168,6 +191,10 @@ services:
       # Scratch for builds: cargo's output includes executables (build scripts,
       # procedural macros) that run from here, so it is not noexec.
       - /var/lib/plux/build:exec,nosuid,nodev,uid=65532,gid=65532,mode=0700,size=2g
+      # The organisations' build caches (ADR-0107): compiled crates.io
+      # dependencies, build scripts among them, so it is not noexec either;
+      # memory-backed and gone with the container.
+      - /var/cache/plux/build:exec,nosuid,nodev,uid=65532,gid=65532,mode=0700,size=3g
     networks: [functions]
     restart: unless-stopped
 

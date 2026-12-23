@@ -23,7 +23,7 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `api.pageSize` | count | 100 | 80% | 1000 | installation | P2 | SRV-004 | Items one page of a list call returns; a call asking for more gets this many, and one asking for none gets this many too. |
 | `api.requestSize` | bytes | 8388608 | 80% | 268435456 | installation | P2 | SEC-104 | Size of one API request body, refused before a handler reads it, and of one request message once decompressed. |
 | `api.requestsPerMinute` | count | 600 | 80% | 100000 | installation, organization | P2 | SRV-065 | API calls one authenticated principal (a user or a token) may make per minute. |
-| `api.requestsPerMinutePerAddress` | count | 300 | 80% | 100000 | installation | P2 | SRV-065 | API calls one client address may make per minute, whoever is calling. |
+| `api.requestsPerMinutePerAddress` | count | 300 | 80% | 100000 | installation | P2 | SRV-065 | API calls one client address may make per minute without a verified credential: public calls and calls refused for their credential. A signed-in caller counts against api.requestsPerMinute instead (ADR-0114). |
 | `api.requestsPerMinutePerDevice` | count | 120 | 80% | 10000 | installation, organization, app | P2 | SRV-065 | API calls one registered device may make per minute. |
 | `app.functions` | count | 100 | 80% | 1000 | installation, organization, app | P7 | LIM-001 | Functions per app. |
 | `app.hostFonts` | count | 32 | 80% | 256 | installation, organization | P11 | STU-006 | Font files of the host app that one app lists for Studio's canvas. |
@@ -98,11 +98,15 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `devSession.devicesPerSession` | count | 5 | 80% | 20 | installation, organization, app | P10 | DEV-002 | Devices that may be paired to one dev session at the same time. |
 | `devSession.draftCompileWorkers` | count | 4 | 80% | 64 | installation | P11 | STU-130 | Studio draft compiles one replica runs at the same time; writes to the same plugin that arrive meanwhile coalesce into one further compile. |
 | `devSession.idleMinutes` | count | 30 | 80% | 480 | installation, organization, app | P10 | DEV-001 | Minutes without any device event or command after which the server ends a dev session. |
+| `devSession.joinRequestSeconds` | count | 60 | 80% | 120 | installation, organization, app | P11 | DEV-002 | Lifetime of a signed-in phone's request to join a Studio dev session, in seconds: the time to pick on the phone the number Studio shows. |
 | `devSession.lifetimeMinutes` | count | 480 | 80% | 1440 | installation, organization, app | P10 | DEV-001 | Lifetime of a dev session, in minutes, from its creation. |
 | `devSession.pairingCodeAttempts` | count | 5 | 80% | 5 | installation, organization, app | P10 | DEV-002 | Failed pairing-code attempts one device may make in ten minutes; further attempts are refused until the window passes. |
 | `devSession.pairingTokenSeconds` | count | 120 | 80% | 120 | installation, organization, app | P10 | DEV-002 | Lifetime of a pairing token, in seconds; the hard maximum is the two minutes the specification allows. |
 | `devSession.patchBytes` | bytes | 1048576 | 80% | 8388608 | installation, organization, app | P10 | DEV-010 | Size of the document patches of one PushPatch call. |
 | `devSession.patchLogBytes` | bytes | 8388608 | 80% | 67108864 | installation, organization, app | P11 | DEV-010 | Bytes of patches one CLI dev session keeps in its log; a push beyond it is refused until the session restarts. |
+| `devSession.phoneAttempts` | count | 10 | 80% | 30 | installation | P11 | DEV-002 | Phone sign-ins and join requests one phone key may start in ten minutes; further ones are refused until the window passes. |
+| `devSession.phoneIdleDays` | count | 30 | 80% | 90 | installation | P11 | DEV-002 | Days a phone signed in to the Plux Dev app may go unused before its sign-in lapses and the phone must be connected again. |
+| `devSession.phoneSignInSeconds` | count | 60 | 80% | 120 | installation | P11 | DEV-002 | Lifetime of the QR code that connects a phone to the Plux Dev app, in seconds, from Studio showing it to the number being picked on the phone. |
 | `device.clipboardChars` | count | 10000 | 80% | 100000 | installation, organization, app | P5 | SEC-080, LIM-004 | Characters copyToClipboard may put on the clipboard in one step. |
 | `device.diskQuota` | bytes | 209715200 | 80% | 4294967296 | installation, organization, app | P3 | SYN-012 | Disk space the runtime may use for releases on one device. |
 | `device.pickCount` | count | 10 | 80% | 100 | installation, organization, app | P5 | SEC-080, LIM-004 | Files a single pickImage or pickFile step may return. |
@@ -124,9 +128,11 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `experiments.segmentsPerTargeting` | count | 10 | 80% | 50 | installation, organization, app | P11 | ABT-001 | Segments one experiment may target; a device in any of them is eligible. |
 | `flags.perApp` | count | 500 | 80% | 10000 | installation, organization, app | P9 | ABT-001 | Feature flags one app may define. |
 | `flags.segmentValues` | count | 20 | 80% | 100 | installation, organization, app | P11 | ABT-006 | Per-segment values one flag may have. |
+| `function.buildCacheSize` | bytes | 2147483648 | 80% | 68719476736 | installation | P11 | FN-016, FN-019 | Size of the compiled crates.io dependencies the builder role keeps for one organisation between its builds; that organisation's cache is emptied when a build leaves it larger (ADR-0107). |
 | `function.buildMemory` | bytes | 4294967296 | 80% | 17179869184 | installation, organization, app | P7 | FN-016 | Memory one function build may use. |
 | `function.buildTimeout` | milliseconds | 600000 | 80% | 3600000 | installation, organization, app | P7 | FN-016 | Wall-clock time one function build may run. |
 | `function.callDepth` | count | 3 | 80% | 3 | installation, organization, app | P7 | FN-011 | Depth of nested function-to-function calls within one invocation. |
+| `function.devBuildCacheSize` | bytes | 2147483648 | 80% | 68719476736 | installation | P11 | FN-019, FN-030 | Size of the compiled dependencies that development builds on a developer's machine keep between builds (plux fn build, plux fn test); the cache is emptied when a build leaves it larger. |
 | `function.deviceMemory` | bytes | 33554432 | 80% | 134217728 | installation, organization, app, plugin | P7 | FN-053 | Linear memory one device function invocation may use. |
 | `function.deviceTimeout` | milliseconds | 500 | 80% | 5000 | installation, organization, app, plugin | P7 | FN-053 | Wall-clock time one device function invocation may run. |
 | `function.httpCalls` | count | 10 | 80% | 100 | installation, organization, app | P7 | FN-011 | Outbound HTTP calls one server function invocation may make. |
@@ -142,13 +148,17 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `function.memory` | bytes | 67108864 | 80% | 536870912 | installation, organization, app | P7 | FN-011 | Linear memory one server function invocation may use. |
 | `function.moduleSize` | bytes | 16777216 | 80% | 67108864 | installation, organization, app | P7 | FN-010 | Size of the WebAssembly module of one server function. |
 | `function.outputSize` | bytes | 1048576 | 80% | 16777216 | installation, organization, app | P7 | FN-011 | Size of the JSON output of one function invocation. |
-| `function.sourceArchiveSize` | bytes | 67108864 | 80% | 536870912 | installation, organization, app | P7 | FN-016 | Size of an uploaded function source archive, including vendored sources. |
+| `function.sourceArchiveSize` | bytes | 67108864 | 80% | 536870912 | installation, organization, app | P7 | FN-016 | Size of a function's source: the uploaded archive and the published crate archives it depends on, as stored. |
+| `function.sourceCrates` | count | 512 | 80% | 4096 | installation, organization, app | P11 | FN-003, FN-016 | Number of published crate archives one function source may depend on, and that one request may ask about. |
 | `function.testCases` | count | 100 | 80% | 1000 | installation, organization, app | P7 | FN-031 | Stored test cases of one function. |
 | `function.timeout` | milliseconds | 2000 | 80% | 30000 | installation, organization, app | P7 | FN-011 | Wall-clock time one server function invocation may run. |
+| `gateway.forwardedClaimBytes` | bytes | 2048 | 80% | 16384 | installation | P6 | SEC-031, LIM-001 | Bytes of the identity provider's claims the token exchange copies into the user token it issues (names and values together). |
 | `gateway.requestBytes` | bytes | 1048576 | 80% | 33554432 | installation, organization, app | P6 | SEC-031, LIM-004 | Bytes of request body the gateway forwards to an upstream. |
 | `gateway.requestsPerMinutePerDevice` | count | 600 | 80% | 10000 | installation, organization, app | P6 | SEC-031, LIM-004 | Gateway requests one device may send per minute. |
 | `gateway.responseBytes` | bytes | 8388608 | 80% | 67108864 | installation, organization, app | P6 | SEC-031, LIM-004 | Bytes of upstream response body the gateway returns to a device. |
+| `gateway.subjectTokenBytes` | bytes | 8192 | 80% | 65536 | installation | P6 | SEC-031, LIM-001 | Size of the identity provider's token a device presents to the token exchange; a provider that puts many group claims in its tokens may need more. |
 | `gateway.timeout` | milliseconds | 10000 | 80% | 60000 | installation, organization, app | P6 | SEC-031, LIM-004 | Milliseconds the gateway waits for an upstream to answer. |
+| `gateway.userTokenBytes` | bytes | 8192 | 80% | 65536 | installation | P6 | SEC-031, LIM-001 | Size of a gateway user token the server accepts back from a device; it holds the forwarded claims, so it is at least gateway.forwardedClaimBytes larger than a token without them. |
 | `golden.baselineBytesPerPlugin` | bytes | 268435456 | 80% | 4294967296 | installation, organization, app | P8 | TST-003 | Golden baseline images one plugin may store. |
 | `golden.casesPerRun` | count | 500 | 80% | 10000 | installation, organization, app | P8 | TST-003 | Golden cases one run may contain. |
 | `golden.imageBytes` | bytes | 2097152 | 80% | 16777216 | installation, organization, app | P8 | TST-003 | Size of one golden image. |
@@ -168,10 +178,12 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `metadata.iconIdLength` | codepoints | 200 | 80% | 1000 | installation, organization | P11 | STU-034 | Length of the asset identifier an app or a plugin uses as its icon. |
 | `metadata.tagLength` | codepoints | 40 | 80% | 200 | installation, organization | P11 | STU-034 | Length of one tag on an app or a plugin. |
 | `metadata.tagsPerItem` | count | 20 | 80% | 100 | installation, organization | P11 | STU-034 | Tags one app or one plugin may carry. |
+| `notifications.bodyBytes` | bytes | 2000 | 80% | 16384 | installation | P9 | SRV-062 | Largest body of one notification event; an event with a longer body is refused. |
 | `notifications.paramBytes` | bytes | 1024 | 80% | 8192 | installation | P11 | SRV-062 | Largest value of one display parameter of a notification; an event with a larger one is refused. |
 | `notifications.paramsPerEvent` | count | 16 | 80% | 64 | installation | P11 | SRV-062 | Display parameters one notification event may carry; an event with more is refused. |
 | `notifications.perHour` | count | 600 | 80% | 100000 | installation, organization, app | P9 | SRV-062 | Notifications one organisation may send in an hour across all channels; the excess is dropped and audited. |
 | `notifications.retentionDays` | count | 90 | 80% | 3650 | installation, organization | P11 | SRV-062 | Days an inbox notification is kept before it is deleted. |
+| `notifications.titleBytes` | bytes | 200 | 80% | 1024 | installation | P9 | SRV-062 | Largest title of one notification event; an event with a longer title is refused. |
 | `page.animations` | count | 30 | 10 | 200 | installation, organization, app, plugin | P1 | CMP-040 | Animations that can run at the same time on one page. |
 | `page.buildCost` | microseconds | 16000 | 8000 | 100000 | installation, organization, app, plugin | P1 | CMP-040 | Estimated build time of a page on the mid-tier reference device, the sum of its widgets' cost hints. |
 | `page.depth` | count | 64 | 32 | 128 | installation, organization, app, plugin | P1 | SCH-005, CMP-040 | Depth of a page's node tree. |
@@ -233,6 +245,8 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `telemetry.eventsPerRequest` | count | 500 | 80% | 5000 | installation, organization, app | P2 | SEC-104 | Runtime events one telemetry request may carry. |
 | `telemetry.exportBatchEvents` | count | 500 | 80% | 5000 | installation, organization | P9 | ANL-011 | Events one signed-webhook message of the enterprise analytics export carries. |
 | `telemetry.exportFileRows` | count | 100000 | 80% | 1000000 | installation, organization | P9 | ANL-011 | Rows one Parquet file of the enterprise analytics export holds; a longer window is written as several files. |
+| `telemetry.fieldBytes` | bytes | 4096 | 80% | 65536 | installation | P9 | ANL-010 | Bytes the encoded fields of one runtime event may take; an event with more is refused. |
+| `telemetry.fieldsPerEvent` | count | 32 | 80% | 256 | installation | P9 | ANL-010 | Fields one runtime event may carry; an event with more is refused. |
 | `test.stepsPerRun` | count | 5000 | 80% | 100000 | installation, organization, app | P11 | TST-002 | Scenarios and steps one reported Plux Test run may contain. |
 | `translation.importSize` | bytes | 16777216 | 80% | 134217728 | installation, organization, app | P8 | I18N-009 | Size of one translation import file. |
 | `translation.messageSize` | bytes | 4096 | 80% | 65536 | installation, organization, app | P8 | I18N-001 | Size of one translation message. |

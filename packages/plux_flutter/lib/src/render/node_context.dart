@@ -43,6 +43,12 @@ abstract interface class NodeContext implements Decoding {
   /// The nodes filling list slot [id].
   List<Widget> slotList(int id);
 
+  /// The nodes filling list slot [id], or null when it holds none: for a
+  /// Flutter parameter where null and an empty list differ, such as a
+  /// Scaffold's `persistentFooterButtons`, whose empty list still draws a
+  /// footer bar (with its decoration) that Studio's canvas does not.
+  List<Widget>? slotListOrNull(int id);
+
   /// Whether slot [id] is filled.
   bool hasSlot(int id);
 
@@ -78,6 +84,13 @@ abstract interface class NodeContext implements Decoding {
   /// reported, when the domain is not declared (PLX-6030) or the download
   /// failed.
   Future<Uri?> mediaSource(String url);
+
+  /// The stored file of the media asset [url], `asset:<key>` (AST-004,
+  /// AST-005): one of the assets the plugin lists in `dynamicAssets`,
+  /// fetched from Plux storage when it is delivered on demand and checked
+  /// against its signed hash. The file belongs to the release store: read
+  /// it, never move or delete it. Null, reported, when it cannot be had.
+  Future<String?> assetFile(String url);
 
   /// Null when the plugin may use device API [api]; else the standard
   /// refusal to return instead of opening the camera, files or location,

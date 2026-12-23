@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import dagre from "@dagrejs/dagre";
+import { arrange, VIEW_ASPECT } from "../../lib/arrange.ts";
 import type { DocumentDraft } from "../editor/edit-session.ts";
 import type { JsonValue } from "../editor/json-patch.ts";
 
 /**
- * The pure model of the app canvas (C1, STU-030, STU-032, STU-035): boxes, snapping with guides,
- * selection, zoom to fit, automatic layout and the shape of the app-level `canvas` document.
+ * The pure model of the app canvas (C1, STU-030, STU-032, STU-035): boxes, selection, zoom to fit, automatic
+ * layout and the shape of the app-level `canvas` document.
  * Nothing here touches React, the network or the clock.
  */
 
@@ -22,9 +22,7 @@ export interface Size {
 }
 
 /** World size of a plugin box. */
-export const BOX: Size = { width: 224, height: 112 };
-/** Distance in world units within which a box snaps to another box's edge or centre. */
-export const SNAP_DISTANCE = 6;
+export const BOX: Size = { width: 260, height: 152 };
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
 
@@ -119,20 +117,56 @@ function readFrames(list: unknown): Frame[] {
   return frames;
 }
 
-/** The saved positions and frames, or an empty canvas when the document is missing or unusable. */
+/** The saved places of native route boxes (`routes`), by their box ids (`native:<route>`, #228). */
+function readRoutes(list: unknown, into: Map<string, Point>): void {
+  if (!Array.isArray(list)) {
+    return;
+  }
+  for (const r of list as { route?: unknown; x?: unknown; y?: unknown }[]) {
+    if (typeof r?.route === "string" && isNumber(r.x) && isNumber(r.y)) {
+      into.set(`${NATIVE_BOX}${r.route}`, { x: r.x, y: r.y });
+    }
+  }
+}
+
+/** The saved positions (native route boxes too) and frames, or an empty canvas when the document is missing or unusable. */
 export function readSavedCanvas(content: unknown): SavedCanvas {
   if (content === null || typeof content !== "object") {
     return { positions: new Map(), frames: [] };
   }
-  const doc = content as { positions?: unknown; frames?: unknown };
-  return { positions: readPositions(doc.positions), frames: readFrames(doc.frames) };
+  const doc = content as { positions?: unknown; routes?: unknown; frames?: unknown };
+  const positions = readPositions(doc.positions);
+  readRoutes(doc.routes, positions);
+  return { positions, frames: readFrames(doc.frames) };
 }
 
 /** Positions in a stable order (by ID), so the same canvas always writes the same document. */
+/** The prefix of a native target's box id, `native:<route>`: a box of the canvas's own, with no document behind it. */
+export const NATIVE_BOX = "native:";
+
+/**
+ * The prefix of the box of a route nothing has, `missing:<route>`, which broken links point at (#259): placed beside
+ * its sources each time and never saved, as it should not last.
+ */
+export const MISSING_BOX = "missing:";
+
+/**
+ * The saved positions of the plugins, by document id. A native target's box has no document id (SCH-002): its place
+ * is saved by route name in `routes` (#228).
+ */
 function positionList(positions: ReadonlyMap<string, Point>): JsonValue[] {
   return [...positions.entries()]
+    .filter(([id]) => !id.startsWith(NATIVE_BOX) && !id.startsWith(MISSING_BOX))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([id, p]) => ({ id, x: Math.round(p.x), y: Math.round(p.y) }));
+}
+
+/** The saved places of the native route boxes, by route name, in route order (#228). */
+function routeList(positions: ReadonlyMap<string, Point>): JsonValue[] {
+  return [...positions.entries()]
+    .filter(([id]) => id.startsWith(NATIVE_BOX))
+    .map(([id, p]) => ({ route: id.slice(NATIVE_BOX.length), x: Math.round(p.x), y: Math.round(p.y) }))
+    .sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
 }
 
 function frameList(frames: readonly Frame[]): JsonValue[] {
@@ -153,6 +187,7 @@ export function canvasDocument(id: string, saved: SavedCanvas): JsonValue {
     kind: "canvas",
     id,
     positions: positionList(saved.positions),
+    routes: routeList(saved.positions),
     frames: frameList(saved.frames),
   };
 }
@@ -160,35 +195,33 @@ export function canvasDocument(id: string, saved: SavedCanvas): JsonValue {
 /** The edit recipe that stores positions and frames in an existing canvas document. */
 export function canvasRecipe(saved: SavedCanvas): (draft: DocumentDraft) => void {
   return (draft) => {
-    Object.assign(draft, { positions: positionList(saved.positions), frames: frameList(saved.frames) });
+    Object.assign(draft, {
+      positions: positionList(saved.positions),
+      routes: routeList(saved.positions),
+      frames: frameList(saved.frames),
+    });
   };
 }
 
-/** Dagre layout, left to right, for plugins that have no saved position (STU-032). */
+/**
+ * The automatic layout (STU-032, #241): a layered layout per connected group of plugins, from the entry plugin
+ * outwards, wrapped and packed towards the view's shape (`arrange`). Gaps scale with the box: wide enough between
+ * layers for the arrows to run round the boxes.
+ */
 export function autoLayout(
   ids: readonly string[],
   links: readonly BoxLink[],
   size: Size = BOX,
+  entry?: string,
+  aspect: number = VIEW_ASPECT,
 ): ReadonlyMap<string, Point> {
-  const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: "LR", nodesep: 48, ranksep: 96, marginx: 0, marginy: 0 });
-  g.setDefaultEdgeLabel(() => ({}));
-  for (const id of ids) {
-    g.setNode(id, { width: size.width, height: size.height });
-  }
-  const known = new Set(ids);
-  for (const l of links) {
-    if (known.has(l.from) && known.has(l.to) && l.from !== l.to) {
-      g.setEdge(l.from, l.to);
-    }
-  }
-  dagre.layout(g);
-  const out = new Map<string, Point>();
-  for (const id of ids) {
-    const n = g.node(id);
-    out.set(id, { x: Math.round(n.x - size.width / 2), y: Math.round(n.y - size.height / 2) });
-  }
-  return out;
+  const gapX = Math.round(size.width * 0.46);
+  const gapY = Math.round(size.height * 0.42);
+  return arrange(
+    ids.map((id) => ({ id, w: size.width, h: size.height })),
+    links,
+    { gapX, gapY, groupGap: Math.round(gapX * 1.34), aspect, entry },
+  );
 }
 
 /** Saved positions where there are some; the automatic layout for every other plugin. */
@@ -196,6 +229,7 @@ export function placeBoxes(
   plugins: readonly { readonly id: string; readonly key: string }[],
   saved: ReadonlyMap<string, Point>,
   links: readonly BoxLink[],
+  entry?: string,
 ): PlacedBox[] {
   const missing = plugins.filter((p) => !saved.has(p.id));
   const laid =
@@ -204,79 +238,13 @@ export function placeBoxes(
       : autoLayout(
           plugins.map((p) => p.id),
           links,
+          BOX,
+          entry,
         );
   return plugins.map((p) => {
     const at = saved.get(p.id) ?? laid.get(p.id) ?? { x: 0, y: 0 };
     return { id: p.id, key: p.key, x: at.x, y: at.y };
   });
-}
-
-export interface Guide {
-  readonly axis: "x" | "y";
-  /** World coordinate of the guide line. */
-  readonly at: number;
-}
-
-export interface Snapped {
-  readonly point: Point;
-  readonly guides: readonly Guide[];
-}
-
-interface AxisSnap {
-  readonly value: number;
-  readonly guide: Guide;
-}
-
-/** Snaps one axis of a box to the nearest edge or centre of another box in range. */
-function snapAxis(
-  value: number,
-  extent: number,
-  starts: readonly number[],
-  kind: "x" | "y",
-  distance: number,
-): AxisSnap | undefined {
-  let best: { delta: number; at: number } | undefined;
-  for (const base of starts) {
-    for (const target of [base, base + extent / 2, base + extent]) {
-      for (const mine of [0, extent / 2, extent]) {
-        const delta = target - (value + mine);
-        if (Math.abs(delta) <= distance && (best === undefined || Math.abs(delta) < Math.abs(best.delta))) {
-          best = { delta, at: target };
-        }
-      }
-    }
-  }
-  return best === undefined ? undefined : { value: value + best.delta, guide: { axis: kind, at: best.at } };
-}
-
-/**
- * Snaps a box being dragged to the edges and centres of the other boxes; returns the guides to draw.
- * Each axis snaps to the nearest candidate in range.
- */
-export function snap(
-  moving: Point,
-  others: readonly Point[],
-  size: Size = BOX,
-  distance: number = SNAP_DISTANCE,
-): Snapped {
-  const sx = snapAxis(
-    moving.x,
-    size.width,
-    others.map((o) => o.x),
-    "x",
-    distance,
-  );
-  const sy = snapAxis(
-    moving.y,
-    size.height,
-    others.map((o) => o.y),
-    "y",
-    distance,
-  );
-  return {
-    point: { x: sx?.value ?? moving.x, y: sy?.value ?? moving.y },
-    guides: [sx?.guide, sy?.guide].filter((g): g is Guide => g !== undefined),
-  };
 }
 
 /** Click selects one; with `additive` it toggles; the result is a new set. */
@@ -337,6 +305,26 @@ export function fitViewport(boxes: readonly Point[], view: Size, size: Size = BO
     x: (minX + maxX) / 2 - view.width / 2 / z,
     y: (minY + maxY) / 2 - view.height / 2 / z,
   };
+}
+
+/** The least zoom the opening view goes down to: below it a plugin's title is too small to read (#205). */
+export const COMFORT_ZOOM = 0.35;
+
+/**
+ * The opening view (#205, ADR-0103 as amended 2026-11-22): every box in view, with room around them, at most 100 %;
+ * when that would take the view below `COMFORT_ZOOM`, as many as fit at that zoom, centred on the boxes' middle.
+ */
+export function openingViewport(boxes: readonly Point[], view: Size, size: Size = BOX, margin = 72): Viewport {
+  if (boxes.length === 0 || view.width <= 0 || view.height <= 0) {
+    return { x: -view.width / 2, y: -view.height / 2, z: 1 };
+  }
+  const minX = Math.min(...boxes.map((b) => b.x));
+  const minY = Math.min(...boxes.map((b) => b.y));
+  const maxX = Math.max(...boxes.map((b) => b.x + size.width));
+  const maxY = Math.max(...boxes.map((b) => b.y + size.height));
+  const fits = Math.min((view.width - 2 * margin) / (maxX - minX), (view.height - 2 * margin) / (maxY - minY));
+  const z = Math.min(1, Math.max(COMFORT_ZOOM, fits));
+  return { z, x: (minX + maxX) / 2 - view.width / 2 / z, y: (minY + maxY) / 2 - view.height / 2 / z };
 }
 
 /** The key of a new plugin from its name: lower-kebab, starting with a letter (SCH-005). */

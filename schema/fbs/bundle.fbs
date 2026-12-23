@@ -129,6 +129,21 @@ table Param {
   required: bool;
   default: Value;
   sensitive: bool;
+  // An app variable's value in each environment of the app document
+  // (GOV-010, ADR-0061: environment variables are compiled into bundles),
+  // in the order of the environments' keys. A release is built once and
+  // promoted unchanged (REL-004), so it carries every environment's value;
+  // the runtime reads the one of its configured environment as `env.<name>`.
+  // Only non-secret values: a sensitive variable never has any (DAT-003).
+  // Empty for every other kind of parameter.
+  environment_values: [EnvironmentValue];
+}
+
+// The value of an app variable in one environment.
+table EnvironmentValue {
+  // The environment's key, in the section's string table.
+  environment: uint;
+  value: Value;
 }
 
 enum Persistence : ubyte {
@@ -480,6 +495,14 @@ table ExperimentDefaults {
   props: [ExperimentProp];
 }
 
+// An image asset a plugin's expressions may choose (AST-004): an image
+// source whose url is `asset:<key>` shows `asset`, an asset of the
+// plugin's assets index.
+table DynamicAsset {
+  key: string (key);
+  asset: Uuid;
+}
+
 table Meta {
   kind: BundleKind;
   id: Uuid;
@@ -533,6 +556,10 @@ table Meta {
   // App bundles: the control arm of each experiment that declares props,
   // sorted by key (ABT-002); absent when the app has none.
   experiments: [ExperimentDefaults];
+  // Plugin bundles: the image assets its expressions may choose by key
+  // (`asset:<key>`, AST-004), sorted by key; absent when the plugin
+  // declares none. Any other key is refused, never fetched.
+  dynamic_assets: [DynamicAsset];
 }
 
 // ── Section page ──────────────────────────────────────────────────────────
@@ -858,6 +885,9 @@ table Keyframe {
   value: Value;
   // The permanent Curves enum value ID: the curve into this keyframe.
   curve: uint;
+  // A cubic Bézier's control points x1, y1, x2, y2, the curve instead of
+  // `curve` when present (build log row 48).
+  cubic: [float];
 }
 
 table Track {
@@ -935,6 +965,8 @@ table Transition {
   kind: TransitionKind;
   duration_us: long;
   curve: uint;
+  // A cubic Bézier's control points, the curve instead of `curve`.
+  cubic: [float];
 }
 
 // The animations of a node, declared in its document (ANI-001).
@@ -950,6 +982,9 @@ table NodeAnimation {
   exit: Transition;
   // The hero tag (ANI-004).
   hero: Value;
+  // A cubic Bézier's control points, the implicit animation's curve
+  // instead of `curve`.
+  cubic: [float];
 }
 
 table Timelines {
@@ -1072,6 +1107,9 @@ table Asset {
   // the asset has one file for every locale. `hash` and `size` above are
   // the default file's.
   locale_files: [AssetLocaleFile];
+  // Delivered on demand (AST-005, ADR-0122): a sync does not download the
+  // file; the runtime fetches it by hash, verified, when a widget shows it.
+  on_demand: bool;
 }
 
 // The file an asset has for one locale.

@@ -75,8 +75,8 @@ func TestCatalogueEqualsTheConstants_GOV_002(t *testing.T) {
 func TestCatalogueEntries_GOV_002(t *testing.T) {
 	t.Parallel()
 	cat := auth.Catalogue()
-	if len(cat) != 55 {
-		t.Errorf("the catalogue has %d permissions, want 55 (24 existing, 26 of P9, 2 of P10, 3 of P11)", len(cat))
+	if len(cat) != 56 {
+		t.Errorf("the catalogue has %d permissions, want 56 (24 existing, 26 of P9, 2 of P10, 4 of P11)", len(cat))
 	}
 	for i, e := range cat {
 		if e.Description == "" || !strings.HasSuffix(e.Description, ".") {
@@ -153,7 +153,8 @@ func TestStepUpOfExistingPermissionsIsUnchanged_GOV_002(t *testing.T) {
 // P10 adds the two dev-session permissions: the Admin and the Developer hold
 // both, and the Viewer may observe (DEV-020, ADR-0087).
 // P11 adds the two library permissions, which the Admin holds (ADR-0098),
-// and analytics.manage, which the Admin holds (ANL-020).
+// analytics.manage, which the Admin holds (ANL-020), and gateway.manage,
+// which the Admin holds (ADR-0108).
 func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 	t.Parallel()
 	held := map[auth.Role][]auth.Permission{
@@ -164,7 +165,7 @@ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 			auth.PluginRead, auth.ReleasePromote, auth.ReleasePublish, auth.SecretsManage, auth.TokensManage,
 			auth.TrashManage, auth.A11yWaive, auth.GoldensApprove, auth.TranslationsApprove, auth.TranslationsEdit,
 			auth.RestrictionsManage, auth.DevSessionCreate, auth.DevSessionObserve,
-			auth.LibraryManage, auth.LibraryPublish, auth.AnalyticsManage,
+			auth.LibraryManage, auth.LibraryPublish, auth.AnalyticsManage, auth.GatewayManage,
 		},
 		auth.RoleDeveloper: {
 			auth.AppRead, auth.FunctionDeploy, auth.FunctionRead, auth.OrganizationRead, auth.PluginEdit,
@@ -197,6 +198,9 @@ func TestPredefinedRoles_GOV_002(t *testing.T) {
 		names = append(names, string(r.Name))
 		if r.Description == "" {
 			t.Errorf("%s has no description", r.Name)
+		}
+		if r.Title == "" || r.Title == string(r.Name) {
+			t.Errorf("%s has no title of its own: %q (build log row 312)", r.Name, r.Title)
 		}
 	}
 	want := []string{
@@ -297,7 +301,7 @@ func TestPermissionsDocument_GOV_002(t *testing.T) {
 		}
 	}
 	for _, r := range auth.PredefinedRoles() {
-		if !strings.Contains(doc, "**"+string(r.Name)+"**") {
+		if !strings.Contains(doc, "**"+r.Title+"** (`"+string(r.Name)+"`)") {
 			t.Errorf("docs/reference/permissions.md lacks the role %s; run make gen", r.Name)
 		}
 	}

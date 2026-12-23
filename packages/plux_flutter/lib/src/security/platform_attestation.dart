@@ -8,9 +8,14 @@
 /// request hash is the binding hash; the Key Attestation chain comes from
 /// the DPoP key's creation. iOS generates an App Attest key, keeps its
 /// identifier in the platform's secret store for later assertions (SEC-025)
-/// and attests it over the binding hash. Only debug and profile builds fall
-/// back to development evidence, and only where the platform has no
-/// attestation (SEC-008); a release build never does.
+/// and attests it over the binding hash. A debug or profile build never asks
+/// the platform: it registers and enrols with development evidence, which
+/// only a non-production environment with the development provider enabled
+/// accepts (SEC-008, ADR-0012), so a platform service's outage or throttle
+/// cannot stop a development build from registering; a release build never
+/// offers it. Such a build gives no per-request evidence either
+/// ([PlatformAttestation.integrityToken], [PlatformAttestation.assertion]
+/// answer null), so its re-attestation also uses development evidence.
 library;
 
 import 'dart:convert';
@@ -37,8 +42,9 @@ String _b64url(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
 ///
 /// Platform failures become [PluxException]s with
 /// [PluxErrorCode.attestationUnavailable] (PLX-6009). Messages and details
-/// carry the platform's error code only, never evidence, key identifiers or
-/// tokens (SEC-092).
+/// carry the platform's error code only, and Play Integrity's own integer
+/// error code in the details, never evidence, key identifiers or tokens
+/// (SEC-092).
 final class PlatformAttestation implements Attestation {
   /// Creates the attestation for [appId] in [environment].
   ///
@@ -91,31 +97,11 @@ final class PlatformAttestation implements Attestation {
     required String scaJkt,
     required List<Uint8List> keyAttestationChain,
   }) async {
-    if (!_release) {
-      try {
-        // A debug or profile build with no attestation service, or on
-        // Android with no Play Integrity project configured, offers
-        // development evidence; the server accepts it only where the
-        // development provider is enabled (SEC-008).
-        if (!await _supported() ||
-            (_platform == TargetPlatform.android &&
-                cloudProjectNumber == null)) {
-          return DevelopmentEvidence(buildId);
-        }
-        return await _attest(
-          challenge,
-          jkt,
-          kaJkt,
-          scaJkt,
-          keyAttestationChain,
-        );
-      } on PluxException catch (e) {
-        if (e.details['platformCode'] == _unsupported) {
-          return DevelopmentEvidence(buildId);
-        }
-        rethrow;
-      }
-    }
+    // A debug or profile build offers development evidence and asks the
+    // platform nothing; the server accepts it only where the development
+    // provider is enabled, and production refuses it (SEC-008, build log
+    // row 409).
+    if (!_release) return DevelopmentEvidence(buildId);
     return _attest(challenge, jkt, kaJkt, scaJkt, keyAttestationChain);
   }
 
@@ -177,85 +163,74 @@ final class PlatformAttestation implements Attestation {
     required String scaJkt,
     required List<Uint8List> scaKeyChain,
   }) async {
-    try {
-      if (!_release &&
-          (!await _supported() ||
-              (_platform == TargetPlatform.android &&
-                  cloudProjectNumber == null))) {
-        return DevelopmentEvidence(buildId);
-      }
-      switch (_platform) {
-        case TargetPlatform.android:
-          if (scaKeyChain.isEmpty) {
-            throw const PluxException(
-              PluxErrorCode.attestationUnavailable,
-              'the SCA key has no key attestation chain',
-            );
-          }
-          // The server verifies the SCA key's own chain; the installation
-          // was vouched for by the registration's Play Integrity token.
-          return AndroidEvidence(
-            keyAttestationChain: List.unmodifiable(scaKeyChain),
-            playIntegrityToken: '',
-          );
-        case TargetPlatform.iOS:
-          final signed = await assertion(
-            bindingHash(challenge, jkt, kaJkt, scaJkt),
-          );
-          if (signed == null) {
-            if (!_release) return DevelopmentEvidence(buildId);
-            throw const PluxException(
-              PluxErrorCode.attestationUnavailable,
-              'the device has no App Attest key to vouch for the SCA key',
-            );
-          }
-          return IosAssertionEvidence(signed);
-        case TargetPlatform.fuchsia ||
-            TargetPlatform.linux ||
-            TargetPlatform.macOS ||
-            TargetPlatform.windows:
+    // As at registration: a debug or profile build asks the platform nothing
+    // (SEC-008).
+    if (!_release) return DevelopmentEvidence(buildId);
+    switch (_platform) {
+      case TargetPlatform.android:
+        if (scaKeyChain.isEmpty) {
           throw const PluxException(
             PluxErrorCode.attestationUnavailable,
-            'this platform has no attestation service',
+            'the SCA key has no key attestation chain',
           );
-      }
-    } on PluxException catch (e) {
-      if (!_release && e.details['platformCode'] == _unsupported) {
-        return DevelopmentEvidence(buildId);
-      }
-      rethrow;
+        }
+        // The server verifies the SCA key's own chain; the installation
+        // was vouched for by the registration's Play Integrity token.
+        return AndroidEvidence(
+          keyAttestationChain: List.unmodifiable(scaKeyChain),
+          playIntegrityToken: '',
+        );
+      case TargetPlatform.iOS:
+        final signed = await assertion(
+          bindingHash(challenge, jkt, kaJkt, scaJkt),
+        );
+        if (signed == null) {
+          throw const PluxException(
+            PluxErrorCode.attestationUnavailable,
+            'the device has no App Attest key to vouch for the SCA key',
+          );
+        }
+        return IosAssertionEvidence(signed);
+      case TargetPlatform.fuchsia ||
+          TargetPlatform.linux ||
+          TargetPlatform.macOS ||
+          TargetPlatform.windows:
+        throw const PluxException(
+          PluxErrorCode.attestationUnavailable,
+          'this platform has no attestation service',
+        );
     }
   }
 
   @override
   Future<Uint8List?> assertion(Uint8List clientDataHash) async {
-    if (_platform != TargetPlatform.iOS) return null;
+    // A debug or profile build asks the platform nothing (SEC-008): it has
+    // no App Attest key, and its re-attestation uses development evidence.
+    if (_platform != TargetPlatform.iOS || !_release) return null;
+    final stored = await _call('secretRead', {'name': _keyIdName});
+    if (stored == null) return null;
+    final Uint8List keyId;
     try {
-      final stored = await _call('secretRead', {'name': _keyIdName});
-      if (stored == null) return null;
-      final Uint8List keyId;
-      try {
-        keyId = base64Url.decode(base64Url.normalize(stored as String));
-      } on Object {
-        throw _malformed('secretRead');
-      }
-      final reply = await _call('appAttestAssert', {
-        'keyId': keyId,
-        'clientDataHash': clientDataHash,
-      });
-      if (reply is! Uint8List || reply.isEmpty) {
-        throw _malformed('appAttestAssert');
-      }
-      return reply;
-    } on PluxException catch (e) {
-      if (!_release && e.details['platformCode'] == _unsupported) return null;
-      rethrow;
+      keyId = base64Url.decode(base64Url.normalize(stored as String));
+    } on Object {
+      throw _malformed('secretRead');
     }
+    final reply = await _call('appAttestAssert', {
+      'keyId': keyId,
+      'clientDataHash': clientDataHash,
+    });
+    if (reply is! Uint8List || reply.isEmpty) {
+      throw _malformed('appAttestAssert');
+    }
+    return reply;
   }
 
   @override
   Future<String?> integrityToken(String requestHash) async {
-    if (_platform != TargetPlatform.android) return null;
+    // As for assertions: a debug or profile build answers null, so a
+    // re-attestation falls back to development evidence instead of failing
+    // with PLX-6009 (build log row 409).
+    if (_platform != TargetPlatform.android || !_release) return null;
     if (cloudProjectNumber == null) {
       throw const PluxException(
         PluxErrorCode.attestationUnavailable,
@@ -270,19 +245,6 @@ final class PlatformAttestation implements Attestation {
     return reply;
   }
 
-  /// Whether the platform has an attestation service on this device.
-  Future<bool> _supported() async {
-    if (_platform != TargetPlatform.android &&
-        _platform != TargetPlatform.iOS) {
-      return false;
-    }
-    final reply = await _call('attestationSupported', {
-      'cloudProjectNumber': cloudProjectNumber,
-    });
-    if (reply is! bool) throw _malformed('attestationSupported');
-    return reply;
-  }
-
   Future<Object?> _call(String method, Map<String, Object?> args) async {
     try {
       return await _channel.invokeMethod<Object?>(method, args);
@@ -293,8 +255,13 @@ final class PlatformAttestation implements Attestation {
             ? 'the platform has no attestation service'
             : 'the platform attestation failed',
         // An unknown code is not echoed: only the contract's codes are.
+        // Play Integrity's own error code (StandardIntegrityErrorCode, an
+        // integer) is, for diagnosis: the device's status, no evidence and
+        // no secret, in the details, which reach developer reports only and
+        // never the end user's fallback (build log row 409).
         details: {
           if (_platformCodes.contains(e.code)) 'platformCode': e.code,
+          if (e.details case final int code) 'integrityCode': '$code',
           'method': method,
         },
       );

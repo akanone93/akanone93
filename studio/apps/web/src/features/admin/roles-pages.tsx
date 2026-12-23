@@ -3,14 +3,15 @@
 
 import { useLingui } from "@lingui/react";
 import { GovernanceService } from "@plux/api";
-import { Button, Field, Input } from "@plux/ui";
+import { Button, Field, Icon, Input, Tooltip } from "@plux/ui";
+import { buttonVariants } from "@plux/ui/components/button";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactElement, useEffect, useState } from "react";
 import { TypeConfirmDialog } from "../../components/dialogs/index.ts";
 import { adminMessages } from "./admin.messages.ts";
-import { Frame, Table } from "./parts.tsx";
+import { Frame, LicenceNote, Table } from "./parts.tsx";
 import { buildTree, type TreeArea, toggleAll } from "./permission-tree.ts";
-import { pageSize, useAdminQuery, useCan, useRpc, useRun } from "./use-admin.ts";
+import { pageSize, useAdminQuery, useCan, useLicensed, useRpc, useRun } from "./use-admin.ts";
 
 /** O20: predefined and custom roles (GOV-002). */
 export function RolesPage(): ReactElement {
@@ -18,6 +19,7 @@ export function RolesPage(): ReactElement {
   const org = (useParams({ strict: false }) as { org?: string }).org ?? "";
   const governance = useRpc(GovernanceService);
   const roles = useAdminQuery(["roles"], () => governance.listRoles({ page: { pageSize } }));
+  const customRoles = useLicensed("custom-roles");
   return (
     <Frame
       id="admin-roles"
@@ -25,6 +27,7 @@ export function RolesPage(): ReactElement {
       caption={m.rolesCaption}
       loading={roles.isPending}
       failed={roles.isError}
+      error={roles.error}
     >
       <Table
         caption={m.rolesTitle}
@@ -41,9 +44,18 @@ export function RolesPage(): ReactElement {
           ],
         }))}
       />
-      <Link to="/o/$org/admin/roles/$roleId" params={{ org, roleId: "new" }}>
-        {m.newRole}
-      </Link>
+      {customRoles === false ? (
+        <LicenceNote text={m.customRolesNeedLicence} />
+      ) : (
+        <Link
+          to="/o/$org/admin/roles/$roleId"
+          params={{ org, roleId: "new" }}
+          className={buttonVariants({ size: "sm", className: "self-start" })}
+        >
+          <Icon name="plus" data-icon="inline-start" />
+          {m.newRole}
+        </Link>
+      )}
     </Frame>
   );
 }
@@ -81,17 +93,19 @@ function PermissionTree({
                   {f.feature === "" ? m.generalFeature : f.feature}
                 </legend>
                 {f.actions.map((x) => (
-                  <label key={x.name} title={x.description} className="flex items-center gap-2 ps-6 text-body">
-                    <input
-                      type="checkbox"
-                      aria-label={x.name}
-                      checked={selected.has(x.name)}
-                      disabled={locked}
-                      onChange={(e) => onChange(toggleAll(selected, [x.name], e.target.checked))}
-                    />
-                    <span>{x.action}</span>
-                    {x.stepUp && <span className="text-caption text-secondary">{m.needsStepUp}</span>}
-                  </label>
+                  <Tooltip key={x.name} content={x.description}>
+                    <label className="flex items-center gap-2 ps-6 text-body">
+                      <input
+                        type="checkbox"
+                        aria-label={x.name}
+                        checked={selected.has(x.name)}
+                        disabled={locked}
+                        onChange={(e) => onChange(toggleAll(selected, [x.name], e.target.checked))}
+                      />
+                      <span>{x.action}</span>
+                      {x.stepUp && <span className="text-caption text-muted-foreground">{m.needsStepUp}</span>}
+                    </label>
+                  </Tooltip>
                 ))}
               </fieldset>
             );
@@ -110,7 +124,7 @@ export function RolePage(): ReactElement {
   const navigate = useNavigate();
   const governance = useRpc(GovernanceService);
   const can = useCan("roles.manage");
-  const { run, failed } = useRun();
+  const { run, failed, error: saveError } = useRun();
   const catalogue = useAdminQuery(["permissions"], () => governance.listPermissions({}));
   const role = useAdminQuery(["role", roleId], () => governance.getRole({ key: roleId }), !isNew);
   const [key, setKey] = useState("");
@@ -127,7 +141,9 @@ export function RolePage(): ReactElement {
       setSelected(new Set(loaded.permissions));
     }
   }, [loaded]);
-  const locked = !can || loaded?.predefined === true;
+  // A custom role is made and changed only under a licence that includes custom roles; a predefined role never is.
+  const unlicensed = useLicensed("custom-roles") === false && loaded?.predefined !== true;
+  const locked = !can || loaded?.predefined === true || unlicensed;
   const save = async () => {
     const permissions = [...selected].sort();
     const ok = await run(() =>
@@ -146,12 +162,15 @@ export function RolePage(): ReactElement {
       caption={m.builderCaption}
       loading={catalogue.isPending || (!isNew && role.isPending)}
       failed={catalogue.isError || (!isNew && role.isError)}
+      error={catalogue.error ?? role.error}
       saveFailed={failed}
+      saveError={saveError}
     >
-      {loaded?.predefined === true && <p className="text-body text-secondary">{m.predefinedLocked}</p>}
+      {loaded?.predefined === true && <p className="text-body text-muted-foreground">{m.predefinedLocked}</p>}
+      {unlicensed && <LicenceNote text={m.customRolesNeedLicence} />}
       <div className="flex flex-wrap gap-3">
         <Field label={m.colKey}>
-          <Input value={key} disabled={!isNew} onChange={(e) => setKey(e.target.value)} />
+          <Input value={key} disabled={!isNew || locked} onChange={(e) => setKey(e.target.value)} />
         </Field>
         <Field label={m.colName}>
           <Input value={name} disabled={locked} onChange={(e) => setName(e.target.value)} />

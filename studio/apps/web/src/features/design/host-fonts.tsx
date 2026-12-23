@@ -7,7 +7,9 @@ import { AppService, AssetService } from "@plux/api";
 import { Button, Field, Input, Select } from "@plux/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useMemo, useState } from "react";
+import { withReason } from "../../components/refusal.tsx";
 import { useApp } from "../../lib/use-app.tsx";
+import { UploadNewAsset } from "../assets/upload-new.tsx";
 import { usePermissions } from "../security/use-security.ts";
 import { designMessages } from "./design.messages.ts";
 import { useDesign } from "./scope.tsx";
@@ -34,7 +36,7 @@ export function HostFonts(): ReactElement {
   });
   const [family, setFamily] = useState("");
   const [asset, setAsset] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const fonts = stored.data?.hostFonts ?? [];
   const files = (listed.data ?? []).filter((a) => FONT_TYPES.has(a.mediaType));
   const nameOf = (id: string): string => files.find((a) => a.id === id)?.name ?? id;
@@ -51,10 +53,10 @@ export function HostFonts(): ReactElement {
         setHostFonts: true,
         hostFonts: [...next],
       });
-      setFailed(false);
+      setFailed(null);
       await queryClient.invalidateQueries({ queryKey: ["app", app] });
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error);
     }
   };
   return (
@@ -62,14 +64,14 @@ export function HostFonts(): ReactElement {
       <h2 id="design-host-fonts" className="text-section">
         {m.hostFontsTitle}
       </h2>
-      <p className="text-body text-secondary">{m.hostFontsCaption}</p>
-      {!can && <p className="text-caption text-secondary">{m.hostFontsNoPermission}</p>}
-      {stored.isSuccess && fonts.length === 0 && <p className="text-body text-secondary">{m.hostFontsNone}</p>}
+      <p className="text-body text-muted-foreground">{m.hostFontsCaption}</p>
+      {!can && <p className="text-caption text-muted-foreground">{m.hostFontsNoPermission}</p>}
+      {stored.isSuccess && fonts.length === 0 && <p className="text-body text-muted-foreground">{m.hostFontsNone}</p>}
       <ul className="flex flex-col gap-1">
         {fonts.map((f) => (
           <li key={`${f.family}:${f.assetId}`} className="flex items-center gap-3 text-body">
             <span className="w-48">{f.family}</span>
-            <span className="font-mono text-secondary">{nameOf(f.assetId)}</span>
+            <span className="font-mono text-muted-foreground">{nameOf(f.assetId)}</span>
             <Button
               variant="ghost"
               disabled={!can}
@@ -81,9 +83,10 @@ export function HostFonts(): ReactElement {
           </li>
         ))}
       </ul>
-      {listed.isSuccess && files.length === 0 ? (
-        <p className="text-body text-secondary">{m.hostFontsNoAssets}</p>
-      ) : (
+      {listed.isSuccess && files.length === 0 && (
+        <p className="text-body text-muted-foreground">{m.hostFontsNoAssets}</p>
+      )}
+      {listed.isSuccess && files.length === 0 ? null : (
         <form
           className="flex items-end gap-3"
           onSubmit={(e) => {
@@ -102,6 +105,7 @@ export function HostFonts(): ReactElement {
             <Select
               label={m.hostFontAsset}
               disabled={!can}
+              value={asset}
               options={files.map((a) => ({ value: a.id, label: a.name }))}
               onValueChange={setAsset}
             />
@@ -111,9 +115,11 @@ export function HostFonts(): ReactElement {
           </Button>
         </form>
       )}
-      {failed && (
+      {/* A font file uploaded here is an app asset, chosen at once (build log #203). */}
+      <UploadNewAsset appId={app} accept=".ttf,.otf,font/ttf,font/otf" disabled={!can} onUploaded={setAsset} />
+      {failed !== null && (
         <p role="alert" className="text-body text-danger">
-          {m.hostFontsSaveFailed}
+          {withReason(m.hostFontsSaveFailed, failed)}
         </p>
       )}
     </section>

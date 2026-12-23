@@ -4,6 +4,7 @@
 import { type PropDescriptor, valueTypes, type WidgetDescriptor, widget } from "@plux/schema";
 import type { Problem } from "@plux/validator";
 import { findNode } from "../plugin-canvas/select/edits.ts";
+import { variantArms } from "../plugin-canvas/variants.ts";
 
 /** Window size classes (WGT-010); `compact` is the base. */
 export const breakpoints = ["compact", "medium", "expanded"] as const;
@@ -92,7 +93,13 @@ export function unitOf(prop: PropDescriptor): string {
 /** The reusable view of the selected nodes: each node's type and plain object. */
 export function nodesById(roots: readonly unknown[]): Map<string, Obj> {
   const out = new Map<string, Obj>();
+  // A slot holds one widget or a list of them (`slivers`, `actions`), and a Variant's arms sit outside slots and
+  // children: every one of them is a widget the inspector reads (build log row 333).
   const visit = (n: unknown): void => {
+    if (Array.isArray(n)) {
+      n.forEach(visit);
+      return;
+    }
     if (!isObj(n) || typeof n.id !== "string") {
       return;
     }
@@ -102,6 +109,9 @@ export function nodesById(roots: readonly unknown[]): Map<string, Obj> {
     }
     if (Array.isArray(n.children)) {
       n.children.forEach(visit);
+    }
+    for (const arm of variantArms(n)) {
+      visit(arm.node);
     }
   };
   roots.forEach(visit);
@@ -231,9 +241,16 @@ export function bindingOf(value: unknown): { kind: "expr" | "token" | "t"; text:
 
 /** Child nodes of `n` with the pointer segment that reaches each. */
 function childPointers(n: Obj): [string, unknown][] {
-  const slots = isObj(n.slots) ? Object.entries(n.slots).map(([k, v]): [string, unknown] => [`/slots/${k}`, v]) : [];
+  // A list-valued slot (`slivers`, `actions`) holds its widgets at `/slots/<name>/<index>` (build log row 333).
+  const slots = isObj(n.slots)
+    ? Object.entries(n.slots).flatMap(([k, v]): [string, unknown][] =>
+        Array.isArray(v) ? v.map((c, i): [string, unknown] => [`/slots/${k}/${i}`, c]) : [[`/slots/${k}`, v]],
+      )
+    : [];
   const kids = Array.isArray(n.children) ? n.children.map((v, i): [string, unknown] => [`/children/${i}`, v]) : [];
-  return [...slots, ...kids];
+  // A Variant's arms sit outside slots and children: `/control` and `/variants/<name>` (build log row 304).
+  const arms = variantArms(n).map((a): [string, unknown] => [a.pointer, a.node]);
+  return [...slots, ...kids, ...arms];
 }
 
 /** The JSON Pointer of node `id` in a page document, or null. */
@@ -283,6 +300,46 @@ export function tokenPaths(tokens: unknown, prefix = ""): string[] {
 
 /** Names of the EdgeInsets fields in order. */
 export const insetSides = ["left", "top", "right", "bottom"] as const;
+export type InsetSide = (typeof insetSides)[number];
+
+const numAt = (o: Readonly<Record<string, unknown>>, k: string): number | undefined =>
+  typeof o[k] === "number" ? (o[k] as number) : undefined;
+
+/**
+ * A side's inset as the device lays it out: the side itself, else `start`/`end` (read as left/right), else
+ * `horizontal`/`vertical`, else `all` — the forms an `EdgeInsets` may take.
+ */
+export function insetOf(o: Readonly<Record<string, unknown>>, side: InsetSide): number | undefined {
+  const horizontal = side === "left" || side === "right";
+  const directional = side === "left" ? numAt(o, "start") : side === "right" ? numAt(o, "end") : undefined;
+  return numAt(o, side) ?? directional ?? numAt(o, horizontal ? "horizontal" : "vertical") ?? numAt(o, "all");
+}
+
+/**
+ * The insets with one side set, or cleared with undefined: a shorthand is spread into the sides it set, so the other
+ * sides keep their values, and insets written with `start`/`end` stay directional (they mirror in right-to-left).
+ */
+export function withInset(
+  o: Readonly<Record<string, unknown>>,
+  side: InsetSide,
+  value: number | undefined,
+): Record<string, unknown> | undefined {
+  const directional = o["start"] !== undefined || o["end"] !== undefined;
+  const keyOf = (s: InsetSide) => (directional && s === "left" ? "start" : directional && s === "right" ? "end" : s);
+  const out: Record<string, unknown> = {};
+  for (const s of insetSides) {
+    const v = insetOf(o, s);
+    if (v !== undefined) {
+      out[keyOf(s)] = v;
+    }
+  }
+  if (value === undefined) {
+    delete out[keyOf(side)];
+  } else {
+    out[keyOf(side)] = value;
+  }
+  return Object.keys(out).length === 0 ? undefined : out;
+}
 
 // Colour literals are document data, not styling; the "#" is kept apart from the digits for the raw-value lint.
 const hash = "#";
@@ -299,25 +356,58 @@ function textKeys(doc: Obj): { id: string; key: string }[] {
   return keys.flatMap((k) => (typeof k.id === "string" && typeof k.key === "string" ? [{ id: k.id, key: k.key }] : []));
 }
 
-/** Theme token paths and translation keys of the project's documents, for the pickers. */
-export function projectSources(documents: readonly { path: string; content: Uint8Array }[]): {
+/** A cubic Bézier's control points, as a `cubicBezier` token holds them. */
+type Points = readonly [number, number, number, number];
+
+/**
+ * The `cubicBezier` tokens of a W3C token tree, by path (`$type` set on the token or a group above it), with their
+ * control points: the curves a `Curve` prop may bind (build log row 48).
+ */
+export function curveTokens(tokens: unknown, prefix = "", type?: unknown): Record<string, Points> {
+  if (!isObj(tokens)) {
+    return {};
+  }
+  const own = tokens["$type"] ?? type;
+  if ("$value" in tokens) {
+    const v = tokens["$value"];
+    const ok = own === "cubicBezier" && Array.isArray(v) && v.length === 4 && v.every((x) => typeof x === "number");
+    return ok ? { [prefix]: v as unknown as Points } : {};
+  }
+  return Object.assign(
+    {},
+    ...Object.entries(tokens)
+      .filter(([k]) => !k.startsWith("$"))
+      .map(([k, v]) => curveTokens(v, prefix === "" ? k : `${prefix}.${k}`, own)),
+  );
+}
+
+/**
+ * Theme token paths, curve tokens and translation keys of the project's documents, for the pickers. The theme and the
+ * keys are app-level documents, so the plugin canvas passes the app's documents; a document an edit session holds
+ * unsaved comes as `parsed`, which wins over `content`.
+ */
+export function projectSources(documents: readonly { readonly content: Uint8Array; readonly parsed?: unknown }[]): {
   tokens: string[];
+  curves: Record<string, Points>;
   keys: { id: string; key: string }[];
 } {
   const decoder = new TextDecoder();
   const tokens = new Set<string>();
+  const curves: Record<string, Points> = {};
   const keys: { id: string; key: string }[] = [];
   for (const d of documents) {
-    const j = parseObject(decoder.decode(d.content));
+    const j =
+      d.parsed !== undefined ? (isObj(d.parsed) ? d.parsed : undefined) : parseObject(decoder.decode(d.content));
     if (j?.kind === "theme") {
       for (const t of tokenPaths(j.tokens)) {
         tokens.add(t);
       }
+      Object.assign(curves, curveTokens(j.tokens));
     } else if (j?.kind === "translationKeys") {
       keys.push(...textKeys(j));
     }
   }
-  return { tokens: [...tokens].sort(), keys };
+  return { tokens: [...tokens].sort(), curves, keys };
 }
 
 function parseObject(text: string): Obj | undefined {

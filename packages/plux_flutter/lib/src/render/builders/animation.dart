@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/animation/curves.dart';
 import 'package:plux_flutter/src/animation/registry.dart';
 import 'package:plux_flutter/src/animation/timeline_spec.dart';
+import 'package:plux_flutter/src/pxl/builtins.dart' show deepEqual;
 import 'package:plux_flutter/src/render/decoders.dart';
 import 'package:plux_flutter/src/render/decoding.dart';
 import 'package:plux_flutter/src/render/generated/render.g.dart';
@@ -114,11 +115,19 @@ const List<String> _curveNames = [
   'overshoot',
 ];
 
-/// The curve in prop [id]; [fallback] when absent.
-Curve _curve(NodeContext c, int id, [Curve fallback = Curves.linear]) {
-  final name = c.decode(id, nameCurve);
+/// The curve in prop [id]: a named one, or a cubic Bézier given as its four
+/// control points or by a `cubicBezier` token (build log row 48);
+/// [fallback] when absent.
+Curve _curve(NodeContext c, int id, [Curve fallback = Curves.linear]) =>
+    c.decode(id, _decodeCurve) ?? fallback;
+
+/// A `Curve` prop's value: four control points, or a named curve's name.
+Curve? _decodeCurve(Decoding d, Object? v) {
+  final cubic = cubicOf(v);
+  if (cubic != null) return cubic;
+  final name = nameCurve(d, v);
   final at = name == null ? -1 : _curveNames.indexOf(name);
-  return at < 0 ? fallback : animationCurves[at];
+  return at < 0 ? null : animationCurves[at];
 }
 
 /// The duration in prop [id]; zero under reduce motion (ANI-007), or one
@@ -155,6 +164,7 @@ Alignment? _plainAlignment(NodeContext c, int id) {
 // ── Interaction ────────────────────────────────────────────────────────────
 
 Widget _dismissible(NodeContext c) => _KeyedDismissible(
+  item: RenderScope.of(c.context).roots()['item'],
   direction: c.decode(1, decodeDismissDirection) ?? DismissDirection.horizontal,
   resize: c.decode(2, asDuration) ?? const Duration(milliseconds: 300),
   movement: c.decode(3, asDuration) ?? const Duration(milliseconds: 200),
@@ -168,9 +178,20 @@ Widget _dismissible(NodeContext c) => _KeyedDismissible(
   child: c.slot(1) ?? c.missing('child'),
 );
 
-/// Owns the key Flutter's `Dismissible` requires, so it survives rebuilds.
+/// Owns the key Flutter's `Dismissible` requires, so it survives rebuilds,
+/// and takes a dismissed child out of the tree.
+///
+/// Flutter asserts that a dismissed `Dismissible` is never built again: the
+/// app must remove it in `onDismissed`. A node cannot remove itself, and
+/// one with no `onDismissed` stayed mounted, so the next build of it (a
+/// theme, text-scale or reduce-motion change) showed an error in its place
+/// (build log row 462). Once dismissed it builds nothing, and
+/// `onDismissed` still fires. In an item template, another item taking its
+/// place (the one after it, once `onDismissed` removed it from the list)
+/// gets a `Dismissible` of its own.
 final class _KeyedDismissible extends StatefulWidget {
   const _KeyedDismissible({
+    required this.item,
     required this.direction,
     required this.resize,
     required this.movement,
@@ -183,6 +204,8 @@ final class _KeyedDismissible extends StatefulWidget {
     required this.child,
   });
 
+  /// The item of the template the node is in, if any.
+  final Object? item;
   final DismissDirection direction;
   final Duration resize;
   final Duration movement;
@@ -199,10 +222,26 @@ final class _KeyedDismissible extends StatefulWidget {
 }
 
 final class _KeyedDismissibleState extends State<_KeyedDismissible> {
-  final Key _key = UniqueKey();
+  Key _key = UniqueKey();
+  bool _dismissed = false;
+
+  @override
+  void didUpdateWidget(_KeyedDismissible old) {
+    super.didUpdateWidget(old);
+    if (!deepEqual(old.item, widget.item, [0])) {
+      _key = UniqueKey();
+      _dismissed = false;
+    }
+  }
+
+  void _onDismissed(DismissDirection direction) {
+    setState(() => _dismissed = true);
+    widget.onDismissed?.call(direction);
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_dismissed) return const SizedBox.shrink();
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final w = widget;
     final background = w.background;
@@ -214,7 +253,7 @@ final class _KeyedDismissibleState extends State<_KeyedDismissible> {
       crossAxisEndOffset: w.crossAxisEndOffset,
       dragStartBehavior: w.dragStartBehavior,
       behavior: w.behavior,
-      onDismissed: w.onDismissed,
+      onDismissed: _onDismissed,
       background: background,
       secondaryBackground: background == null ? null : w.secondaryBackground,
       child: w.child,
@@ -231,7 +270,7 @@ Widget _hero(NodeContext c) {
     tag: c.decode(1, asString) ?? c.missing('tag'),
     transitionOnUserGestures: c.decode(2, asBool) ?? false,
     curve: _curve(c, 3, Curves.fastOutSlowIn),
-    reverseCurve: c.decode(4, nameCurve) == null ? null : _curve(c, 4),
+    reverseCurve: c.decode(4, _decodeCurve),
     child: child,
   );
 }

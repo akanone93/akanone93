@@ -9,12 +9,16 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -23,6 +27,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/nightCode42/plux3/backend/internal/builder"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -38,11 +43,15 @@ type fakeFunctions struct {
 	deployErr error
 	uploaded  []byte
 	upload    *pluxv1.UploadSourceRequest
-	deploy    *pluxv1.DeployRequest
-	alias     *pluxv1.SetAliasRequest
-	promote   *pluxv1.PromoteFunctionRequest
-	logs      []*pluxv1.FunctionLogLine
-	logReqs   []*pluxv1.ListLogsRequest
+	// asked are the checksums ListMissingCrates was asked about; crates the
+	// archives UploadCrate received, by checksum.
+	asked   []string
+	crates  map[string][]byte
+	deploy  *pluxv1.DeployRequest
+	alias   *pluxv1.SetAliasRequest
+	promote *pluxv1.PromoteFunctionRequest
+	logs    []*pluxv1.FunctionLogLine
+	logReqs []*pluxv1.ListLogsRequest
 }
 
 func (f *fakeFunctions) UploadSource(_ context.Context, s *connect.ClientStream[pluxv1.UploadSourceRequest]) (*connect.Response[pluxv1.UploadSourceResponse], error) {
@@ -57,6 +66,40 @@ func (f *fakeFunctions) UploadSource(_ context.Context, s *connect.ClientStream[
 		f.uploaded = append(f.uploaded, m.GetChunk()...)
 	}
 	return connect.NewResponse(&pluxv1.UploadSourceResponse{SourceId: "src-1"}), s.Err()
+}
+
+// ListMissingCrates answers that every crate not yet received is missing.
+func (f *fakeFunctions) ListMissingCrates(_ context.Context, r *connect.Request[pluxv1.ListMissingCratesRequest]) (*connect.Response[pluxv1.ListMissingCratesResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.asked = append(f.asked, r.Msg.GetChecksums()...)
+	var missing []string
+	for _, c := range r.Msg.GetChecksums() {
+		if _, ok := f.crates[c]; !ok {
+			missing = append(missing, c)
+		}
+	}
+	return connect.NewResponse(&pluxv1.ListMissingCratesResponse{Missing: missing}), nil
+}
+
+// UploadCrate keeps the archive under the checksum it was sent as.
+func (f *fakeFunctions) UploadCrate(_ context.Context, s *connect.ClientStream[pluxv1.UploadCrateRequest]) (*connect.Response[pluxv1.UploadCrateResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var sum string
+	var data []byte
+	for s.Receive() {
+		if sum == "" {
+			sum = s.Msg().GetSha256()
+			continue
+		}
+		data = append(data, s.Msg().GetChunk()...)
+	}
+	if f.crates == nil {
+		f.crates = map[string][]byte{}
+	}
+	f.crates[sum] = data
+	return connect.NewResponse(&pluxv1.UploadCrateResponse{Sha256: sum, Stored: true}), s.Err()
 }
 
 func (*fakeFunctions) Build(context.Context, *connect.Request[pluxv1.BuildRequest]) (*connect.Response[pluxv1.BuildResponse], error) {
@@ -160,19 +203,65 @@ func (r *fnRig) run(args ...string) int {
 	r.err.Reset()
 	e := env{
 		stdout: &r.out, stderr: &r.err, stdin: strings.NewReader(""), creds: credentials{dir: r.t.TempDir()}, httpClient: r.srv.Client(),
-		pollInterval: time.Millisecond, ctx: r.ctx, vendor: func(context.Context, string) error { return nil },
+		pollInterval: time.Millisecond, ctx: r.ctx, fetch: noFetch, cargoHome: r.cargoHome(),
 	}
 	full := append([]string{args[0]}, "--server", r.srv.URL, "--app", "a1", "-C", r.project)
 	return e.fn(append(full, args[1:]...))
 }
 
-// crate writes a minimal function crate with its vendored dependencies.
-func (r *fnRig) crate(name string) {
+// noFetch stands in for `cargo fetch`: the crate's lock file and Cargo's
+// cache are already in place, and tests must not reach the network.
+func noFetch(context.Context, string) error { return nil }
+
+// depCrate is the published archive of the one dependency of the fixture
+// crate: dep-1.0.0/Cargo.toml and src/lib.rs, packed the same way each time.
+func depCrate(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(zw)
+	for _, f := range []struct{ name, body string }{
+		{"dep-1.0.0/Cargo.toml", "[package]\nname = \"dep\"\nversion = \"1.0.0\"\n"},
+		{"dep-1.0.0/src/lib.rs", "// dep\n"},
+	} {
+		if err := tw.WriteHeader(&tar.Header{Name: f.name, Mode: 0o644, Size: int64(len(f.body)), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write([]byte(f.body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// depLock is the fixture crate's lock file: the crate and its dependency.
+func depLock(t *testing.T) string {
+	t.Helper()
+	return "version = 4\n\n[[package]]\nname = \"bank_fee\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\n" +
+		"source = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"" + builder.CrateSHA256(depCrate(t)) + "\"\n"
+}
+
+// cargoHome is a Cargo home whose cache holds the dependency's archive.
+func (r *fnRig) cargoHome() string {
 	r.t.Helper()
-	dir := crateDir(r.project, name)
+	home := filepath.Join(r.project, ".cargo-home")
+	putFile2(r.t, filepath.Join(home, "registry", "cache", "index.crates.io-test", "dep-1.0.0.crate"), string(depCrate(r.t)))
+	return home
+}
+
+// crate writes a minimal function crate, bank.fee.
+func (r *fnRig) crate() {
+	r.t.Helper()
+	dir := crateDir(r.project, "bank.fee")
 	for rel, content := range map[string]string{
-		"Cargo.toml": "[package]\nname = \"bank_fee\"\n", "Cargo.lock": "version = 4\n", "src/lib.rs": "// code\n",
-		"vendor/dep/Cargo.toml": "[package]\n", "target/plux/module.wasm": "not part of the source", ".cargo/config.toml": "[patch.crates-io]\n",
+		"Cargo.toml": "[package]\nname = \"bank_fee\"\n", "Cargo.lock": depLock(r.t), "src/lib.rs": "// code\n",
+		"target/plux/module.wasm": "not part of the source", ".cargo/config.toml": "[patch.crates-io]\n",
 		"function.json": `{"schemaVersion":"1.0.0","kind":"function","id":"01a137b5-6b91-728a-b602-f8bbfb8dee11","name":"bank.fee","placement":"server"}`,
 	} {
 		putFile2(r.t, filepath.Join(dir, filepath.FromSlash(rel)), content)
@@ -228,6 +317,9 @@ func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment i
 			t.Fatalf("%s: %d %s", placement, code, errOut.String())
 		}
 		dir := crateDir(project, "bank.transferFee")
+		if ignore, err := os.ReadFile(filepath.Join(project, "functions", ".gitignore")); err != nil || string(ignore) != "/.target\n" {
+			t.Errorf("functions/.gitignore %q %v", ignore, err)
+		}
 		read := func(rel string) string {
 			data, err := os.ReadFile(filepath.Join(dir, rel))
 			if err != nil {
@@ -238,7 +330,7 @@ func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment i
 		if c := read("Cargo.toml"); !strings.Contains(c, `name = "bank_transfer_fee"`) || !strings.Contains(c, `plux-fn = "0.1"`) || !strings.Contains(c, "schemars") || !strings.Contains(c, "serde_json") {
 			t.Errorf("Cargo.toml:\n%s", c)
 		}
-		if c := read(".cargo/config.toml"); !strings.Contains(c, "[patch.crates-io]") || !strings.Contains(c, sdk) {
+		if c := read(".cargo/config.toml"); !strings.Contains(c, "[patch.crates-io]") || !strings.Contains(c, sdk) || !strings.Contains(c, `target-dir = "../.target"`) || !strings.Contains(c, `debug = "line-tables-only"`) {
 			t.Errorf("config.toml:\n%s", c)
 		}
 		want := map[string]string{"server": "ServerContext", "device": "DeviceContext"}[placement]
@@ -267,12 +359,13 @@ func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment i
 }
 
 // Verifies: FN-006, FN-016, FN-031.
-// plux fn deploy packs the crate, vendor directory, lock file and function
-// document, uploads it in chunks, polls the build with backoff, prints the
-// test results and deploys the version with the alias.
+// plux fn deploy packs the crate, lock file and function document, sends the
+// dependency archives the server lacks (and only those), uploads the source
+// in chunks, polls the build with backoff, prints the test results and
+// deploys the version with the alias.
 func TestFnDeploy_FN_006(t *testing.T) { //nolint:paralleltest // the environment is process-wide
 	r := newFnRig(t)
-	r.crate("bank.fee")
+	r.crate()
 	r.f.builds = []*pluxv1.Build{
 		{Id: "b-1", State: pluxv1.BuildState_BUILD_STATE_QUEUED},
 		{Id: "b-1", State: pluxv1.BuildState_BUILD_STATE_RUNNING},
@@ -299,8 +392,12 @@ func TestFnDeploy_FN_006(t *testing.T) { //nolint:paralleltest // the environmen
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	if strings.Join(names, ",") != "Cargo.lock,Cargo.toml,function.json,src/lib.rs,vendor/dep/Cargo.toml" {
+	if strings.Join(names, ",") != "Cargo.lock,Cargo.toml,function.json,src/lib.rs" {
 		t.Errorf("archive holds %v", names)
+	}
+	dep := builder.CrateSHA256(depCrate(t))
+	if len(r.f.asked) != 1 || r.f.asked[0] != dep || !bytes.Equal(r.f.crates[dep], depCrate(t)) {
+		t.Errorf("crates asked about %v, sent %d", r.f.asked, len(r.f.crates))
 	}
 	if r.f.deploy.GetBuildId() != "b-1" || r.f.deploy.GetAlias() != "stable" {
 		t.Errorf("deploy %v", r.f.deploy)
@@ -312,6 +409,9 @@ func TestFnDeploy_FN_006(t *testing.T) { //nolint:paralleltest // the environmen
 	if code := r.run("deploy", "bank.fee", "--json"); code != exitOK || !strings.Contains(r.out.String(), `"version": 4`) {
 		t.Errorf("--json: %d %s", code, r.out.String())
 	}
+	if !strings.Contains(r.err.String(), "1 already on the server, 0 sent") {
+		t.Errorf("a crate the server holds was sent again:\n%s", r.err.String())
+	}
 }
 
 // Verifies: FN-031.
@@ -319,7 +419,7 @@ func TestFnDeploy_FN_006(t *testing.T) { //nolint:paralleltest // the environmen
 // the findings.
 func TestFnDeployRefusals_FN_031(t *testing.T) { //nolint:paralleltest // the environment is process-wide
 	r := newFnRig(t)
-	r.crate("bank.fee")
+	r.crate()
 	r.f.builds = []*pluxv1.Build{succeeded(&pluxv1.FunctionTestResult{Name: "adds", Passed: true}, &pluxv1.FunctionTestResult{Name: "subtracts", Message: "expected 1; got 2"})}
 	if code := r.run("deploy", "bank.fee"); code != exitFailed || r.f.deploy != nil {
 		t.Errorf("failed tests: %d, deployed %v", code, r.f.deploy)
@@ -475,7 +575,7 @@ func TestFnLogs_FN_032(t *testing.T) { //nolint:paralleltest // the environment 
 func TestPackArchiveIsDeterministic_FN_019(t *testing.T) {
 	t.Parallel()
 	r := &fnRig{t: t, project: t.TempDir()}
-	r.crate("bank.fee")
+	r.crate()
 	dir := crateDir(r.project, "bank.fee")
 	files, err := collectSource(dir)
 	if err != nil {
@@ -554,5 +654,116 @@ func TestFnEndToEnd_FN_030(t *testing.T) { //nolint:paralleltest // the environm
 			}
 			t.Logf("%s: new, test and invoke took %s", placement, time.Since(started).Round(time.Second))
 		})
+	}
+}
+
+// Verifies: FN-003.
+// The dependencies are read as their published archives from Cargo's cache,
+// by the checksum Cargo.lock records, so no function keeps a copy of them and
+// nothing vendored is ever packed. A vendor/ directory an earlier plux fn
+// wrote into the crate is removed; any other vendor/ is left alone.
+func TestCrateSourceReadsCargosCache_FN_003(t *testing.T) {
+	t.Parallel()
+	r := &fnRig{t: t, project: t.TempDir()}
+	r.crate()
+	dir := crateDir(r.project, "bank.fee")
+	putFile2(t, filepath.Join(dir, "vendor", "old", "Cargo.toml"), "stale")
+	putFile2(t, filepath.Join(dir, "vendor", "old", ".cargo-checksum.json"), "{}")
+	var errBuf bytes.Buffer
+	e := env{stderr: &errBuf, fetch: noFetch, cargoHome: r.cargoHome()}
+	files, crates, err := e.crateSource(context.Background(), dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(crates) != 1 || !bytes.Equal(crates[0], depCrate(t)) {
+		t.Errorf("crates = %d archives", len(crates))
+	}
+	for name := range files {
+		if strings.HasPrefix(name, "vendor/") {
+			t.Errorf("the source holds %s", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vendor")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the old vendor/ written by cargo vendor was kept: %v", err)
+	}
+	if !strings.Contains(errBuf.String(), "removed") {
+		t.Errorf("the removal was not reported: %q", errBuf.String())
+	}
+	putFile2(t, filepath.Join(dir, "vendor", "README.md"), "mine")
+	if _, _, err := e.crateSource(context.Background(), dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vendor", "README.md")); err != nil {
+		t.Errorf("a vendor/ not written by cargo vendor was removed: %v", err)
+	}
+	e.cargoHome = t.TempDir()
+	if _, _, err := e.crateSource(context.Background(), dir, ""); err == nil || !strings.Contains(err.Error(), "cargo fetch") {
+		t.Errorf("a crate missing from Cargo's cache: %v", err)
+	}
+}
+
+// Verifies: FN-030.
+// The native tests of every function of a project build in one shared
+// directory, which functions/.gitignore names exactly once; a
+// CARGO_TARGET_DIR the developer set is kept.
+func TestCargoTargetIsShared_FN_030(t *testing.T) { //nolint:paralleltest // t.Setenv
+	project := t.TempDir()
+	t.Setenv("CARGO_TARGET_DIR", "")
+	for range 2 {
+		extra, err := cargoTargetEnv(project)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, _ := filepath.Abs(filepath.Join(project, "functions", ".target"))
+		if len(extra) != 1 || extra[0] != "CARGO_TARGET_DIR="+want {
+			t.Errorf("env %v; want the shared directory %s", extra, want)
+		}
+	}
+	ignore, err := os.ReadFile(filepath.Join(project, "functions", ".gitignore"))
+	if err != nil || string(ignore) != "/.target\n" {
+		t.Errorf("functions/.gitignore %q %v", ignore, err)
+	}
+
+	putFile2(t, filepath.Join(project, "functions", ".gitignore"), "*.log")
+	if err := ignoreSharedTarget(project); err != nil {
+		t.Fatal(err)
+	}
+	if ignore, _ := os.ReadFile(filepath.Join(project, "functions", ".gitignore")); string(ignore) != "*.log\n/.target\n" {
+		t.Errorf("appended %q", ignore)
+	}
+
+	t.Setenv("CARGO_TARGET_DIR", "/elsewhere")
+	if extra, err := cargoTargetEnv(project); err != nil || extra != nil {
+		t.Errorf("overrode the developer's CARGO_TARGET_DIR: %v %v", extra, err)
+	}
+}
+
+// Verifies: FN-003.
+// A function builds wherever its project is checked out: Cargo is told on its
+// command line to resolve plux-fn to the pinned SDK, because the
+// .cargo/config.toml of plux fn new names one machine's path and is not
+// committed. Without an SDK on the machine a crate's own config is used; a
+// crate with neither gets the error that names --sdk, not Cargo's.
+func TestCargoResolvesTheSDKWithoutTheCratesConfig_FN_003(t *testing.T) {
+	sdk := t.TempDir()
+	putFile2(t, filepath.Join(sdk, "Cargo.toml"), "[package]\nname = \"plux-fn\"\n")
+	crate := t.TempDir()
+	t.Setenv(sdkEnv, "")
+	got, err := cargoArgs(crate, sdk, "fetch", "--quiet")
+	want := []string{"--config", "patch.crates-io.plux-fn.path=" + strconv.Quote(sdk), "fetch", "--quiet"}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("with an SDK: %q, %v; want %q", got, err, want)
+	}
+	t.Setenv(sdkEnv, sdk)
+	if got, err := cargoArgs(crate, "", "test"); err != nil || got[0] != "--config" {
+		t.Errorf("with $%s: %q, %v", sdkEnv, got, err)
+	}
+	t.Setenv(sdkEnv, "")
+	if _, err := cargoArgs(crate, "", "fetch"); err == nil || !strings.Contains(err.Error(), "--sdk") {
+		t.Errorf("no SDK and no crate config: %v", err)
+	}
+	putFile2(t, filepath.Join(crate, ".cargo", "config.toml"), "[patch.crates-io]\n")
+	if got, err := cargoArgs(crate, "", "fetch"); err != nil || !slices.Equal(got, []string{"fetch"}) {
+		t.Errorf("the crate's own config: %q, %v", got, err)
 	}
 }

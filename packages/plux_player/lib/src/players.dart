@@ -31,12 +31,17 @@ vp.VideoPlayerController _network(
       )
     : vp.VideoPlayerController.networkUrl(url, closedCaptionFile: captions);
 
-/// Whether [url] may be played: only https addresses, so that nobody on the
-/// network can change what plays.
+/// Whether [url] may be played: an https address, so that nobody on the
+/// network can change what plays, or `asset:<key>`, an asset of the release
+/// checked against its signed hash (AST-005).
 bool playableUrl(String url) {
+  if (url.startsWith(_assetScheme)) return url.length > _assetScheme.length;
   final uri = Uri.tryParse(url);
   return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
 }
+
+/// The scheme of a media asset of the release (AST-004, AST-005).
+const String _assetScheme = 'asset:';
 
 /// `m:ss`, or `h:mm:ss` from an hour on.
 String formatPosition(Duration d) {
@@ -67,6 +72,7 @@ final class PluxVideoPlayer extends StatelessWidget {
     this.onError,
     this.controllerFactory = _network,
     this.resolve,
+    this.asset,
     super.key,
   });
 
@@ -114,6 +120,10 @@ final class PluxVideoPlayer extends StatelessWidget {
   /// means the media may not play.
   final Future<Uri?> Function(String url)? resolve;
 
+  /// The stored file of the media asset a url `asset:<key>` names, fetched
+  /// and checked by the host (AST-005); null when none may play.
+  final Future<String?> Function(String url)? asset;
+
   @override
   Widget build(BuildContext context) => _MediaPlayer(
     video: true,
@@ -131,6 +141,7 @@ final class PluxVideoPlayer extends StatelessWidget {
     onError: onError,
     controllerFactory: controllerFactory,
     resolve: resolve,
+    asset: asset,
   );
 }
 
@@ -149,6 +160,7 @@ final class PluxAudioPlayer extends StatelessWidget {
     this.onError,
     this.controllerFactory = _network,
     this.resolve,
+    this.asset,
     super.key,
   });
 
@@ -187,6 +199,10 @@ final class PluxAudioPlayer extends StatelessWidget {
   /// means the media may not play.
   final Future<Uri?> Function(String url)? resolve;
 
+  /// The stored file of the media asset a url `asset:<key>` names, fetched
+  /// and checked by the host (AST-005); null when none may play.
+  final Future<String?> Function(String url)? asset;
+
   @override
   Widget build(BuildContext context) => _MediaPlayer(
     video: false,
@@ -202,6 +218,7 @@ final class PluxAudioPlayer extends StatelessWidget {
     onError: onError,
     controllerFactory: controllerFactory,
     resolve: resolve,
+    asset: asset,
   );
 }
 
@@ -220,6 +237,7 @@ final class _MediaPlayer extends StatefulWidget {
     required this.onError,
     required this.controllerFactory,
     this.resolve,
+    this.asset,
     this.captions,
     this.aspectRatio = 16 / 9,
   });
@@ -243,6 +261,10 @@ final class _MediaPlayer extends StatefulWidget {
   /// pinned download, SEC-041); null for the url itself. A null result
   /// means the media may not play.
   final Future<Uri?> Function(String url)? resolve;
+
+  /// The stored file of the media asset a url `asset:<key>` names, fetched
+  /// and checked by the host (AST-005); null when none may play.
+  final Future<String?> Function(String url)? asset;
 
   @override
   State<_MediaPlayer> createState() => _MediaPlayerState();
@@ -313,15 +335,26 @@ final class _MediaPlayerState extends State<_MediaPlayer> {
       return;
     }
     final resolve = widget.resolve;
-    final source = resolve == null
-        ? Uri.parse(widget.url)
-        : await resolve(widget.url);
+    // A stored asset file belongs to the release store: it is played in
+    // place and never deleted with the player.
+    final stored = widget.url.startsWith(_assetScheme);
+    final Uri? source;
+    if (stored) {
+      final path = await widget.asset?.call(widget.url);
+      source = path == null ? null : Uri.file(path);
+    } else {
+      source = resolve == null
+          ? Uri.parse(widget.url)
+          : await resolve(widget.url);
+    }
     if (!mounted) return;
     if (source == null) {
       _fail();
       return;
     }
-    _downloaded = resolve != null && source.scheme == 'file' ? source : null;
+    _downloaded = !stored && resolve != null && source.scheme == 'file'
+        ? source
+        : null;
     final text = widget.captions;
     final controller = widget.controllerFactory(
       source,

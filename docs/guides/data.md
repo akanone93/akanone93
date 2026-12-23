@@ -53,6 +53,55 @@ reads its accounts that way. A `DataScope` with `source: "products"` shows its `
 `staleWhileRevalidate`, a TTL and optional encryption (`DAT-010`). Responses that need auth
 are cached only encrypted.
 
+### Images named by data
+
+An image URL is HTTPS on a domain the plugin declares (`SEC-080`). When your API names one
+of the app's own images instead, such as a listing's photo answered as `asset:listing-1`,
+the plugin lists the images its expressions may choose in `dynamicAssets`, by their key in
+`assets/index.json`, as it lists its `dynamicIcons` (`AST-004`):
+
+```json
+"dynamicAssets": [{"key": "listing-1"}, {"key": "listing-2"}]
+```
+
+An image source whose `url` is `asset:<key>` then shows that image: bind it as
+`{"$expr": "{\"url\": item.image}"}` on an `Image`, an avatar or a gallery. The plugin's
+bundle carries the listed images (they count against `plugin.assetBytes`). Any other
+`asset:` key shows the image's `error` slot, or an empty box of its size, and the runtime
+reports it as `PLX-4002`: it is never fetched, and never resolved to an image the plugin
+does not list. Only PNG, JPEG, WebP and GIF assets can be listed; a key the asset index
+lacks is `PLX-1102`, an SVG or another file `PLX-1131`, and so is an `asset:` source
+written literally whose key the plugin does not list. A fixed image is named with
+`{"$asset": "<asset-id>"}` as before. Studio's canvas draws a listed image where the
+binding's design-time value names it, and the image's placeholder for any other key.
+
+### Media from Plux storage
+
+Video and audio are assets too (`AST-005`, ADR-0122): upload an MP4 video, MP4 audio or an
+MP3 in Studio's **Assets**, and Plux keeps it in its own storage, typed from its bytes and
+stripped of metadata. A video or audio file is **delivered on demand**: no sync downloads it.
+The first time a widget shows it, the device fetches it from Plux storage, checks it against
+the SHA-256 its signed bundle lists before anything reads it, and keeps it, so it is fetched
+once; widgets that ask at once share one download. An image, a Lottie or a Rive file goes
+with the release unless its entry in `assets/index.json` says `"delivery": "onDemand"` (in
+Studio: the asset's details › **Delivery** › **On demand**). A file delivered on demand does
+not count against `plugin.assetBytes`, and one that would take the device's store past
+`device.diskQuota` is refused and reported (`PLX-3030`).
+
+`VideoPlayer`, `AudioPlayer`, `LottieView` and `RiveView` play such an asset when their
+`url` is `asset:<key>` and the plugin lists the key in `dynamicAssets`:
+
+```json
+"dynamicAssets": [{"key": "intro"}],
+"props": {"url": "asset:intro", "semanticLabel": "Welcome video"}
+```
+
+A literal `asset:` url whose key the plugin does not list, or whose asset the widget does
+not play (a video in an `AudioPlayer`), is `PLX-1131`. Not yet fetched and offline, the
+player shows its error state and the runtime reports it; a file that does not match its
+hash is `PLX-3045` and is never kept. A video plays once it has arrived whole, so keep
+clips short; a long video stays on an HTTPS host the plugin declares.
+
 ## 3. Write
 
 Mutations are a source's named `operations`, run by `apiCall` with a typed input. Plux

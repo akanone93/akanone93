@@ -53,7 +53,9 @@ const (
 	// token) may make per minute. (SRV-065)
 	APIRequestsPerMinute Key = "api.requestsPerMinute"
 	// APIRequestsPerMinutePerAddress: API calls one client address may make per
-	// minute, whoever is calling. (SRV-065)
+	// minute without a verified credential: public calls and calls refused for
+	// their credential. A signed-in caller counts against api.requestsPerMinute
+	// instead (ADR-0114). (SRV-065)
 	APIRequestsPerMinutePerAddress Key = "api.requestsPerMinutePerAddress"
 	// APIRequestsPerMinutePerDevice: API calls one registered device may make
 	// per minute. (SRV-065)
@@ -282,6 +284,10 @@ const (
 	// DevSessionIdleMinutes: Minutes without any device event or command after
 	// which the server ends a dev session. (DEV-001)
 	DevSessionIdleMinutes Key = "devSession.idleMinutes"
+	// DevSessionJoinRequestSeconds: Lifetime of a signed-in phone's request to
+	// join a Studio dev session, in seconds: the time to pick on the phone the
+	// number Studio shows. (DEV-002)
+	DevSessionJoinRequestSeconds Key = "devSession.joinRequestSeconds"
 	// DevSessionLifetimeMinutes: Lifetime of a dev session, in minutes, from its
 	// creation. (DEV-001)
 	DevSessionLifetimeMinutes Key = "devSession.lifetimeMinutes"
@@ -298,6 +304,18 @@ const (
 	// DevSessionPatchLogBytes: Bytes of patches one CLI dev session keeps in its
 	// log; a push beyond it is refused until the session restarts. (DEV-010)
 	DevSessionPatchLogBytes Key = "devSession.patchLogBytes"
+	// DevSessionPhoneAttempts: Phone sign-ins and join requests one phone key
+	// may start in ten minutes; further ones are refused until the window
+	// passes. (DEV-002)
+	DevSessionPhoneAttempts Key = "devSession.phoneAttempts"
+	// DevSessionPhoneIdleDays: Days a phone signed in to the Plux Dev app may go
+	// unused before its sign-in lapses and the phone must be connected again.
+	// (DEV-002)
+	DevSessionPhoneIdleDays Key = "devSession.phoneIdleDays"
+	// DevSessionPhoneSignInSeconds: Lifetime of the QR code that connects a
+	// phone to the Plux Dev app, in seconds, from Studio showing it to the
+	// number being picked on the phone. (DEV-002)
+	DevSessionPhoneSignInSeconds Key = "devSession.phoneSignInSeconds"
 	// DeviceClipboardChars: Characters copyToClipboard may put on the clipboard
 	// in one step. (SEC-080, LIM-004)
 	DeviceClipboardChars Key = "device.clipboardChars"
@@ -358,6 +376,11 @@ const (
 	FlagsPerApp Key = "flags.perApp"
 	// FlagsSegmentValues: Per-segment values one flag may have. (ABT-006)
 	FlagsSegmentValues Key = "flags.segmentValues"
+	// FunctionBuildCacheSize: Size of the compiled crates.io dependencies the
+	// builder role keeps for one organisation between its builds; that
+	// organisation's cache is emptied when a build leaves it larger (ADR-0107).
+	// (FN-016, FN-019)
+	FunctionBuildCacheSize Key = "function.buildCacheSize"
 	// FunctionBuildMemory: Memory one function build may use. (FN-016)
 	FunctionBuildMemory Key = "function.buildMemory"
 	// FunctionBuildTimeout: Wall-clock time one function build may run. (FN-016)
@@ -365,6 +388,11 @@ const (
 	// FunctionCallDepth: Depth of nested function-to-function calls within one
 	// invocation. (FN-011)
 	FunctionCallDepth Key = "function.callDepth"
+	// FunctionDevBuildCacheSize: Size of the compiled dependencies that
+	// development builds on a developer's machine keep between builds (plux fn
+	// build, plux fn test); the cache is emptied when a build leaves it larger.
+	// (FN-019, FN-030)
+	FunctionDevBuildCacheSize Key = "function.devBuildCacheSize"
 	// FunctionDeviceMemory: Linear memory one device function invocation may
 	// use. (FN-053)
 	FunctionDeviceMemory Key = "function.deviceMemory"
@@ -408,14 +436,22 @@ const (
 	// FunctionOutputSize: Size of the JSON output of one function invocation.
 	// (FN-011)
 	FunctionOutputSize Key = "function.outputSize"
-	// FunctionSourceArchiveSize: Size of an uploaded function source archive,
-	// including vendored sources. (FN-016)
+	// FunctionSourceArchiveSize: Size of a function's source: the uploaded
+	// archive and the published crate archives it depends on, as stored.
+	// (FN-016)
 	FunctionSourceArchiveSize Key = "function.sourceArchiveSize"
+	// FunctionSourceCrates: Number of published crate archives one function
+	// source may depend on, and that one request may ask about. (FN-003, FN-016)
+	FunctionSourceCrates Key = "function.sourceCrates"
 	// FunctionTestCases: Stored test cases of one function. (FN-031)
 	FunctionTestCases Key = "function.testCases"
 	// FunctionTimeout: Wall-clock time one server function invocation may run.
 	// (FN-011)
 	FunctionTimeout Key = "function.timeout"
+	// GatewayForwardedClaimBytes: Bytes of the identity provider's claims the
+	// token exchange copies into the user token it issues (names and values
+	// together). (SEC-031, LIM-001)
+	GatewayForwardedClaimBytes Key = "gateway.forwardedClaimBytes"
 	// GatewayRequestBytes: Bytes of request body the gateway forwards to an
 	// upstream. (SEC-031, LIM-004)
 	GatewayRequestBytes Key = "gateway.requestBytes"
@@ -425,9 +461,18 @@ const (
 	// GatewayResponseBytes: Bytes of upstream response body the gateway returns
 	// to a device. (SEC-031, LIM-004)
 	GatewayResponseBytes Key = "gateway.responseBytes"
+	// GatewaySubjectTokenBytes: Size of the identity provider's token a device
+	// presents to the token exchange; a provider that puts many group claims in
+	// its tokens may need more. (SEC-031, LIM-001)
+	GatewaySubjectTokenBytes Key = "gateway.subjectTokenBytes"
 	// GatewayTimeout: Milliseconds the gateway waits for an upstream to answer.
 	// (SEC-031, LIM-004)
 	GatewayTimeout Key = "gateway.timeout"
+	// GatewayUserTokenBytes: Size of a gateway user token the server accepts
+	// back from a device; it holds the forwarded claims, so it is at least
+	// gateway.forwardedClaimBytes larger than a token without them. (SEC-031,
+	// LIM-001)
+	GatewayUserTokenBytes Key = "gateway.userTokenBytes"
 	// GoldenBaselineBytesPerPlugin: Golden baseline images one plugin may store.
 	// (TST-003)
 	GoldenBaselineBytesPerPlugin Key = "golden.baselineBytesPerPlugin"
@@ -484,6 +529,9 @@ const (
 	MetadataTagLength Key = "metadata.tagLength"
 	// MetadataTagsPerItem: Tags one app or one plugin may carry. (STU-034)
 	MetadataTagsPerItem Key = "metadata.tagsPerItem"
+	// NotificationsBodyBytes: Largest body of one notification event; an event
+	// with a longer body is refused. (SRV-062)
+	NotificationsBodyBytes Key = "notifications.bodyBytes"
 	// NotificationsParamBytes: Largest value of one display parameter of a
 	// notification; an event with a larger one is refused. (SRV-062)
 	NotificationsParamBytes Key = "notifications.paramBytes"
@@ -496,6 +544,9 @@ const (
 	// NotificationsRetentionDays: Days an inbox notification is kept before it
 	// is deleted. (SRV-062)
 	NotificationsRetentionDays Key = "notifications.retentionDays"
+	// NotificationsTitleBytes: Largest title of one notification event; an event
+	// with a longer title is refused. (SRV-062)
+	NotificationsTitleBytes Key = "notifications.titleBytes"
 	// PageAnimations: Animations that can run at the same time on one page.
 	// (CMP-040)
 	PageAnimations Key = "page.animations"
@@ -685,6 +736,12 @@ const (
 	// TelemetryExportFileRows: Rows one Parquet file of the enterprise analytics
 	// export holds; a longer window is written as several files. (ANL-011)
 	TelemetryExportFileRows Key = "telemetry.exportFileRows"
+	// TelemetryFieldBytes: Bytes the encoded fields of one runtime event may
+	// take; an event with more is refused. (ANL-010)
+	TelemetryFieldBytes Key = "telemetry.fieldBytes"
+	// TelemetryFieldsPerEvent: Fields one runtime event may carry; an event with
+	// more is refused. (ANL-010)
+	TelemetryFieldsPerEvent Key = "telemetry.fieldsPerEvent"
 	// TestStepsPerRun: Scenarios and steps one reported Plux Test run may
 	// contain. (TST-002)
 	TestStepsPerRun Key = "test.stepsPerRun"
@@ -719,7 +776,7 @@ var registry = [...]Definition{
 	{Key: APIPageSize, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Items one page of a list call returns; a call asking for more gets this many, and one asking for none gets this many too."},
 	{Key: APIRequestSize, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 268435456, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Size of one API request body, refused before a handler reads it, and of one request message once decompressed."},
 	{Key: APIRequestsPerMinute, Unit: UnitCount, Default: 600, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one authenticated principal (a user or a token) may make per minute."},
-	{Key: APIRequestsPerMinutePerAddress, Unit: UnitCount, Default: 300, Warning: 0, Max: 100000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one client address may make per minute, whoever is calling."},
+	{Key: APIRequestsPerMinutePerAddress, Unit: UnitCount, Default: 300, Warning: 0, Max: 100000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one client address may make per minute without a verified credential: public calls and calls refused for their credential. A signed-in caller counts against api.requestsPerMinute instead (ADR-0114)."},
 	{Key: APIRequestsPerMinutePerDevice, Unit: UnitCount, Default: 120, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one registered device may make per minute."},
 	{Key: AppFunctions, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P7", Description: "Functions per app."},
 	{Key: AppHostFonts, Unit: UnitCount, Default: 32, Warning: 0, Max: 256, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Font files of the host app that one app lists for Studio's canvas."},
@@ -794,11 +851,15 @@ var registry = [...]Definition{
 	{Key: DevSessionDevicesPerSession, Unit: UnitCount, Default: 5, Warning: 0, Max: 20, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Devices that may be paired to one dev session at the same time."},
 	{Key: DevSessionDraftCompileWorkers, Unit: UnitCount, Default: 4, Warning: 0, Max: 64, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Studio draft compiles one replica runs at the same time; writes to the same plugin that arrive meanwhile coalesce into one further compile."},
 	{Key: DevSessionIdleMinutes, Unit: UnitCount, Default: 30, Warning: 0, Max: 480, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Minutes without any device event or command after which the server ends a dev session."},
+	{Key: DevSessionJoinRequestSeconds, Unit: UnitCount, Default: 60, Warning: 0, Max: 120, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Lifetime of a signed-in phone's request to join a Studio dev session, in seconds: the time to pick on the phone the number Studio shows."},
 	{Key: DevSessionLifetimeMinutes, Unit: UnitCount, Default: 480, Warning: 0, Max: 1440, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Lifetime of a dev session, in minutes, from its creation."},
 	{Key: DevSessionPairingCodeAttempts, Unit: UnitCount, Default: 5, Warning: 0, Max: 5, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Failed pairing-code attempts one device may make in ten minutes; further attempts are refused until the window passes."},
 	{Key: DevSessionPairingTokenSeconds, Unit: UnitCount, Default: 120, Warning: 0, Max: 120, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Lifetime of a pairing token, in seconds; the hard maximum is the two minutes the specification allows."},
 	{Key: DevSessionPatchBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 8388608, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P10", Description: "Size of the document patches of one PushPatch call."},
 	{Key: DevSessionPatchLogBytes, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 67108864, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Bytes of patches one CLI dev session keeps in its log; a push beyond it is refused until the session restarts."},
+	{Key: DevSessionPhoneAttempts, Unit: UnitCount, Default: 10, Warning: 0, Max: 30, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Phone sign-ins and join requests one phone key may start in ten minutes; further ones are refused until the window passes."},
+	{Key: DevSessionPhoneIdleDays, Unit: UnitCount, Default: 30, Warning: 0, Max: 90, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Days a phone signed in to the Plux Dev app may go unused before its sign-in lapses and the phone must be connected again."},
+	{Key: DevSessionPhoneSignInSeconds, Unit: UnitCount, Default: 60, Warning: 0, Max: 120, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Lifetime of the QR code that connects a phone to the Plux Dev app, in seconds, from Studio showing it to the number being picked on the phone."},
 	{Key: DeviceClipboardChars, Unit: UnitCount, Default: 10000, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Characters copyToClipboard may put on the clipboard in one step."},
 	{Key: DeviceDiskQuota, Unit: UnitBytes, Default: 209715200, Warning: 0, Max: 4294967296, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P3", Description: "Disk space the runtime may use for releases on one device."},
 	{Key: DevicePickCount, Unit: UnitCount, Default: 10, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Files a single pickImage or pickFile step may return."},
@@ -820,9 +881,11 @@ var registry = [...]Definition{
 	{Key: ExperimentsSegmentsPerTargeting, Unit: UnitCount, Default: 10, Warning: 0, Max: 50, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Segments one experiment may target; a device in any of them is eligible."},
 	{Key: FlagsPerApp, Unit: UnitCount, Default: 500, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Feature flags one app may define."},
 	{Key: FlagsSegmentValues, Unit: UnitCount, Default: 20, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Per-segment values one flag may have."},
+	{Key: FunctionBuildCacheSize, Unit: UnitBytes, Default: 2147483648, Warning: 0, Max: 68719476736, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Size of the compiled crates.io dependencies the builder role keeps for one organisation between its builds; that organisation's cache is emptied when a build leaves it larger (ADR-0107)."},
 	{Key: FunctionBuildMemory, Unit: UnitBytes, Default: 4294967296, Warning: 0, Max: 17179869184, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Memory one function build may use."},
 	{Key: FunctionBuildTimeout, Unit: UnitMilliseconds, Default: 600000, Warning: 0, Max: 3600000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Wall-clock time one function build may run."},
 	{Key: FunctionCallDepth, Unit: UnitCount, Default: 3, Warning: 0, Max: 3, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Depth of nested function-to-function calls within one invocation."},
+	{Key: FunctionDevBuildCacheSize, Unit: UnitBytes, Default: 2147483648, Warning: 0, Max: 68719476736, Scopes: ScopeInstallation, EnforcedBy: EnforcerCli, Phase: "P11", Description: "Size of the compiled dependencies that development builds on a developer's machine keep between builds (plux fn build, plux fn test); the cache is emptied when a build leaves it larger."},
 	{Key: FunctionDeviceMemory, Unit: UnitBytes, Default: 33554432, Warning: 0, Max: 134217728, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerRuntime, Phase: "P7", Description: "Linear memory one device function invocation may use."},
 	{Key: FunctionDeviceTimeout, Unit: UnitMilliseconds, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerRuntime, Phase: "P7", Description: "Wall-clock time one device function invocation may run."},
 	{Key: FunctionHTTPCalls, Unit: UnitCount, Default: 10, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Outbound HTTP calls one server function invocation may make."},
@@ -838,13 +901,17 @@ var registry = [...]Definition{
 	{Key: FunctionMemory, Unit: UnitBytes, Default: 67108864, Warning: 0, Max: 536870912, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Linear memory one server function invocation may use."},
 	{Key: FunctionModuleSize, Unit: UnitBytes, Default: 16777216, Warning: 0, Max: 67108864, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Size of the WebAssembly module of one server function."},
 	{Key: FunctionOutputSize, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 16777216, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Size of the JSON output of one function invocation."},
-	{Key: FunctionSourceArchiveSize, Unit: UnitBytes, Default: 67108864, Warning: 0, Max: 536870912, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Size of an uploaded function source archive, including vendored sources."},
+	{Key: FunctionSourceArchiveSize, Unit: UnitBytes, Default: 67108864, Warning: 0, Max: 536870912, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Size of a function's source: the uploaded archive and the published crate archives it depends on, as stored."},
+	{Key: FunctionSourceCrates, Unit: UnitCount, Default: 512, Warning: 0, Max: 4096, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Number of published crate archives one function source may depend on, and that one request may ask about."},
 	{Key: FunctionTestCases, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P7", Description: "Stored test cases of one function."},
 	{Key: FunctionTimeout, Unit: UnitMilliseconds, Default: 2000, Warning: 0, Max: 30000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Wall-clock time one server function invocation may run."},
+	{Key: GatewayForwardedClaimBytes, Unit: UnitBytes, Default: 2048, Warning: 0, Max: 16384, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of the identity provider's claims the token exchange copies into the user token it issues (names and values together)."},
 	{Key: GatewayRequestBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 33554432, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of request body the gateway forwards to an upstream."},
 	{Key: GatewayRequestsPerMinutePerDevice, Unit: UnitCount, Default: 600, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Gateway requests one device may send per minute."},
 	{Key: GatewayResponseBytes, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 67108864, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of upstream response body the gateway returns to a device."},
+	{Key: GatewaySubjectTokenBytes, Unit: UnitBytes, Default: 8192, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Size of the identity provider's token a device presents to the token exchange; a provider that puts many group claims in its tokens may need more."},
 	{Key: GatewayTimeout, Unit: UnitMilliseconds, Default: 10000, Warning: 0, Max: 60000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Milliseconds the gateway waits for an upstream to answer."},
+	{Key: GatewayUserTokenBytes, Unit: UnitBytes, Default: 8192, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Size of a gateway user token the server accepts back from a device; it holds the forwarded claims, so it is at least gateway.forwardedClaimBytes larger than a token without them."},
 	{Key: GoldenBaselineBytesPerPlugin, Unit: UnitBytes, Default: 268435456, Warning: 0, Max: 4294967296, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P8", Description: "Golden baseline images one plugin may store."},
 	{Key: GoldenCasesPerRun, Unit: UnitCount, Default: 500, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Golden cases one run may contain."},
 	{Key: GoldenImageBytes, Unit: UnitBytes, Default: 2097152, Warning: 0, Max: 16777216, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Size of one golden image."},
@@ -864,10 +931,12 @@ var registry = [...]Definition{
 	{Key: MetadataIconIDLength, Unit: UnitCodepoints, Default: 200, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Length of the asset identifier an app or a plugin uses as its icon."},
 	{Key: MetadataTagLength, Unit: UnitCodepoints, Default: 40, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Length of one tag on an app or a plugin."},
 	{Key: MetadataTagsPerItem, Unit: UnitCount, Default: 20, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Tags one app or one plugin may carry."},
+	{Key: NotificationsBodyBytes, Unit: UnitBytes, Default: 2000, Warning: 0, Max: 16384, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Largest body of one notification event; an event with a longer body is refused."},
 	{Key: NotificationsParamBytes, Unit: UnitBytes, Default: 1024, Warning: 0, Max: 8192, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Largest value of one display parameter of a notification; an event with a larger one is refused."},
 	{Key: NotificationsParamsPerEvent, Unit: UnitCount, Default: 16, Warning: 0, Max: 64, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Display parameters one notification event may carry; an event with more is refused."},
 	{Key: NotificationsPerHour, Unit: UnitCount, Default: 600, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Notifications one organisation may send in an hour across all channels; the excess is dropped and audited."},
 	{Key: NotificationsRetentionDays, Unit: UnitCount, Default: 90, Warning: 0, Max: 3650, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Days an inbox notification is kept before it is deleted."},
+	{Key: NotificationsTitleBytes, Unit: UnitBytes, Default: 200, Warning: 0, Max: 1024, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Largest title of one notification event; an event with a longer title is refused."},
 	{Key: PageAnimations, Unit: UnitCount, Default: 30, Warning: 10, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Animations that can run at the same time on one page."},
 	{Key: PageBuildCost, Unit: UnitMicroseconds, Default: 16000, Warning: 8000, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Estimated build time of a page on the mid-tier reference device, the sum of its widgets' cost hints."},
 	{Key: PageDepth, Unit: UnitCount, Default: 64, Warning: 32, Max: 128, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Depth of a page's node tree."},
@@ -929,6 +998,8 @@ var registry = [...]Definition{
 	{Key: TelemetryEventsPerRequest, Unit: UnitCount, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Runtime events one telemetry request may carry."},
 	{Key: TelemetryExportBatchEvents, Unit: UnitCount, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Events one signed-webhook message of the enterprise analytics export carries."},
 	{Key: TelemetryExportFileRows, Unit: UnitCount, Default: 100000, Warning: 0, Max: 1000000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Rows one Parquet file of the enterprise analytics export holds; a longer window is written as several files."},
+	{Key: TelemetryFieldBytes, Unit: UnitBytes, Default: 4096, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Bytes the encoded fields of one runtime event may take; an event with more is refused."},
+	{Key: TelemetryFieldsPerEvent, Unit: UnitCount, Default: 32, Warning: 0, Max: 256, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Fields one runtime event may carry; an event with more is refused."},
 	{Key: TestStepsPerRun, Unit: UnitCount, Default: 5000, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Scenarios and steps one reported Plux Test run may contain."},
 	{Key: TranslationImportSize, Unit: UnitBytes, Default: 16777216, Warning: 0, Max: 134217728, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Size of one translation import file."},
 	{Key: TranslationMessageSize, Unit: UnitBytes, Default: 4096, Warning: 0, Max: 65536, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P8", Description: "Size of one translation message."},

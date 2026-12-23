@@ -23,7 +23,9 @@ import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { RenderWrap, WrapCrossAlignment } from "../flutter/wrap.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
+import { phoneRegionLabel } from "./phone-region.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
+import { withNextPage } from "./structural.ts";
 
 function text(node: WidgetNode, name: string): string | undefined {
   const value = node.props?.[name];
@@ -248,10 +250,11 @@ const offlineBanner: WidgetBuilder = (node) =>
 const onboardingPager: WidgetBuilder = (node, ctx) => {
   const label = text(node, "nextLabel") ?? "Next";
   const pages = node.children ?? [];
-  const current = pages[Math.min(Math.max(0, count(node, "currentPage") ?? 0), pages.length - 1)];
+  const at = Math.min(Math.max(0, count(node, "currentPage") ?? 0), pages.length - 1);
+  // The current page, the next past its end (build log #96).
   const page = new RenderConstrainedBox({
     additionalConstraints: BoxConstraints.tightFor({ width: ctx.available(), height: 360 }),
-    child: current === undefined ? null : ctx.build(current),
+    child: withNextPage(ctx, pages[at], pages[at + 1], 360),
   });
   const indicators = new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ height: 16 }) });
   return target(
@@ -385,7 +388,9 @@ const promoBanner: WidgetBuilder = (node, ctx) => {
 /** A `TextField` with an underline border and an optional label, its text in `name`'s role. */
 function field(ctx: WidgetContext, name: TextRole, label: string | undefined): RenderBox {
   return buildInputDecorator({
-    input: new RenderEditableLine(line(ctx, "A", name)),
+    // The empty field shows its label where the text goes, as Flutter's does; a space keeps one line's height where
+    // there is none. A stand-in letter drew as a stray "A" (build log row 138).
+    input: new RenderEditableLine(line(ctx, label ?? " ", name)),
     prefixIcon: null,
     suffixIcon: null,
     subtext: null,
@@ -412,7 +417,10 @@ const phoneInput: WidgetBuilder = (node, ctx) =>
       mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       textDirection: direction(ctx),
-      children: [button(ctx, "text", "+"), expanded(field(ctx, "bodyLarge", text(node, "label")))],
+      children: [
+        button(ctx, "text", phoneRegionLabel(text(node, "region"), ctx.locale)),
+        expanded(field(ctx, "bodyLarge", text(node, "label"))),
+      ],
     }),
   );
 

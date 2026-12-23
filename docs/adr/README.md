@@ -111,5 +111,25 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0099](0099-studio-language-services.md) | Studio language services: Wasm validator and the Rust editor bridge | P11 | Accepted |
 | [0100](0100-p11-scope-changes.md) | P11 changes to MUST requirements in specification 1.10.0 | P11 | Accepted |
 | [0101](0101-structural-session-replay.md) | Structural session replay: consent-gated, redacted, bounded, kept per app with retention | P11 | Proposed |
+| [0103](0103-shadcn-stock-design.md) | Studio uses shadcn/ui as it ships: Base UI, base-nova, its neutral theme, Inter and lucide | P11 | Accepted |
+| [0104](0104-dev-app-phone-sign-in.md) | The Dev app signs a phone in once and joins Studio sessions with a number match | P11 | Accepted |
+| [0105](0105-function-dependencies-as-verified-crates.md) | Function dependencies travel as verified crate archives, stored once, and the allowlist pins their contents | P11 | Accepted |
+| [0106](0106-builds-isolated-by-a-private-view-and-landlock.md) | Each build runs in a private view of the filesystem, restricted by Landlock, with no capabilities | P11 | Accepted |
+| [0107](0107-per-organisation-build-caches.md) | Server builds reuse the compiled dependencies of their own organisation, and never a compiled function | P11 | Accepted |
+| [0108](0108-gateway-changes-need-a-step-up.md) | Changes to the gateway need their own permission and a step-up | P11 | Accepted |
+| [0109](0109-organisation-development-root-for-the-dev-app.md) | The Dev app trusts each app's development key through its organisation's development root | P11 | Accepted |
+| [0110](0110-no-alignment-guides-or-snapping-on-the-canvases.md) | The canvases have no alignment guides, distance labels or snapping | P11 | Accepted |
+| [0111](0111-screen-frames-grow-to-hold-their-content.md) | A screen's frame grows to hold its page's scroll content | P11 | Accepted |
+| [0112](0112-design-time-pxl-evaluation-on-the-canvas.md) | The canvas evaluates design-time expressions with the PXL engine, in the background | P11 | Accepted |
+| [0113](0113-visual-diff-parked.md) | The visual diff of the publish flow is parked | P11 | Accepted |
+| [0114](0114-signed-in-calls-are-limited-per-principal.md) | Signed-in calls are limited per principal, not per address | P11 | Accepted |
+| [0115](0115-no-release-yet-is-a-sync-state.md) | "No release yet" is a sync state, not a failed sync | P11 | Accepted |
+| [0116](0116-format-rules-are-not-registry-limits.md) | Format rules are not registry limits | P11 | Accepted |
+| [0117](0117-dev-session-assets-by-hash.md) | A dev session's assets come from the session, by hash, as a release's do | P11 | Accepted |
+| [0119](0119-pages-rebuild-only-for-what-they-read.md) | Pages build again only for what they read; shells build tabs when shown; first icons load with the release | P11 | Accepted |
+| [0118](0118-dev-app-keeps-the-last-dev-bundles.md) | The Dev app keeps each app's last dev bundles and opens them without Studio | P11 | Accepted |
+| [0120](0120-bundle-the-cupertino-icon-font.md) | `plux_flutter` bundles the Cupertino icon font through `cupertino_icons` | P11 | Accepted |
+| [0121](0121-dev-session-stand-in-signed-in-user.md) | A dev session in the Dev app may stand in a signed-in user, with no token | P11 | Accepted |
+| [0122](0122-media-assets-on-demand.md) | Media assets come from Plux storage, fetched when shown | P11 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/devevents.proto.
  */
 export const file_plux_v1_devevents: GenFile = /*@__PURE__*/
-  fileDesc("ChdwbHV4L3YxL2RldmV2ZW50cy5wcm90bxIHcGx1eC52MSLwBQoIRGV2RXZlbnQSEAoIc2VxdWVuY2UYASABKAQSEQoJZGV2aWNlX2lkGAIgASgJEhgKEHRpbWVfdW5peF9taWNyb3MYAyABKAMSEAoIdHJhY2VfaWQYBCABKAkSIAoDbG9nGAogASgLMhEucGx1eC52MS5Mb2dFdmVudEgAEjEKDGFjdGlvbl90cmFjZRgLIAEoCzIZLnBsdXgudjEuQWN0aW9uVHJhY2VFdmVudEgAEi0KCnN0YXRlX2RpZmYYDCABKAsyFy5wbHV4LnYxLlN0YXRlRGlmZkV2ZW50SAASMQoMbmV0d29ya19jYWxsGA0gASgLMhkucGx1eC52MS5OZXR3b3JrQ2FsbEV2ZW50SAASMwoNZnVuY3Rpb25fY2FsbBgOIAEoCzIaLnBsdXgudjEuRnVuY3Rpb25DYWxsRXZlbnRIABIiCgRzeW5jGA8gASgLMhIucGx1eC52MS5TeW5jRXZlbnRIABIxCgxmcmFtZV90aW1pbmcYECABKAsyGS5wbHV4LnYxLkZyYW1lVGltaW5nRXZlbnRIABIkCgVlcnJvchgRIAEoCzITLnBsdXgudjEuRXJyb3JFdmVudEgAEj0KEnNlY3VyaXR5X2RldGVjdGlvbhgSIAEoCzIfLnBsdXgudjEuU2VjdXJpdHlEZXRlY3Rpb25FdmVudEgAEjUKDmNvbW1hbmRfcmVzdWx0GBMgASgLMhsucGx1eC52MS5Db21tYW5kUmVzdWx0RXZlbnRIABIrCglob3RfYXBwbHkYFCABKAsyFi5wbHV4LnYxLkhvdEFwcGx5RXZlbnRIABIuCgpzY3JlZW5zaG90GBUgASgLMhgucGx1eC52MS5TY3JlZW5zaG90RXZlbnRIABIoCgdpbnNwZWN0GBYgASgLMhUucGx1eC52MS5JbnNwZWN0RXZlbnRIABIiCgRkcm9wGBcgASgLMhIucGx1eC52MS5Ecm9wRXZlbnRIAEIJCgdwYXlsb2FkImMKCExvZ0V2ZW50EiMKBWxldmVsGAEgASgOMhQucGx1eC52MS5EZXZMb2dMZXZlbBIOCgZzb3VyY2UYAiABKAkSDwoHbWVzc2FnZRgDIAEoCRIRCglub2RlX3BhdGgYBCABKAkiOQoIRGV2RXJyb3ISDAoEY29kZRgBIAEoCRIOCgZyZWFzb24YAiABKAkSDwoHbWVzc2FnZRgDIAEoCSL7AQoQQWN0aW9uVHJhY2VFdmVudBIOCgZydW5faWQYASABKAkSDQoFZ3JhcGgYAiABKAkSDwoHdHJpZ2dlchgDIAEoCRIRCglub2RlX3BhdGgYBCABKAkSJQoGc3RhdHVzGAUgASgOMhUucGx1eC52MS5EZXZSdW5TdGF0dXMSGQoRc3RhcnRfdW5peF9taWNyb3MYBiABKAMSFwoPZW5kX3VuaXhfbWljcm9zGAcgASgDEicKBXN0ZXBzGAggAygLMhgucGx1eC52MS5BY3Rpb25TdGVwVHJhY2USIAoFZXJyb3IYCSABKAsyES5wbHV4LnYxLkRldkVycm9yIvMBCg9BY3Rpb25TdGVwVHJhY2USDwoHc3RlcF9pZBgBIAEoCRIOCgZhY3Rpb24YAiABKAkSDgoGYnJhbmNoGAMgASgJEiUKBnN0YXR1cxgEIAEoDjIVLnBsdXgudjEuRGV2UnVuU3RhdHVzEhkKEXN0YXJ0X3VuaXhfbWljcm9zGAUgASgDEhcKD2R1cmF0aW9uX21pY3JvcxgGIAEoAxIOCgZpbnB1dHMYByABKAwSDwoHb3V0cHV0cxgIIAEoDBIRCgl0cnVuY2F0ZWQYCSABKAgSIAoFZXJyb3IYCiABKAsyES5wbHV4LnYxLkRldkVycm9yIlMKC1N0YXRlQ2hhbmdlEgwKBHBhdGgYASABKAkSEQoJb2xkX3ZhbHVlGAIgASgMEhEKCW5ld192YWx1ZRgDIAEoDBIQCghyZWRhY3RlZBgEIAEoCCJpCg5TdGF0ZURpZmZFdmVudBINCgVzY29wZRgBIAEoCRIlCgdjaGFuZ2VzGAIgAygLMhQucGx1eC52MS5TdGF0ZUNoYW5nZRIRCgl0cnVuY2F0ZWQYAyABKAgSDgoGcnVuX2lkGAQgASgJIpUFChBOZXR3b3JrQ2FsbEV2ZW50Eg8KB2NhbGxfaWQYASABKAkSDgoGbWV0aG9kGAIgASgJEhQKDHVybF90ZW1wbGF0ZRgDIAEoCRIOCgZzdGF0dXMYBCABKAUSGQoRc3RhcnRfdW5peF9taWNyb3MYBSABKAMSFgoOY29ubmVjdF9taWNyb3MYBiABKAMSGQoRZmlyc3RfYnl0ZV9taWNyb3MYByABKAMSFAoMdG90YWxfbWljcm9zGAggASgDEhUKDXJlcXVlc3RfYnl0ZXMYCSABKAMSFgoOcmVzcG9uc2VfYnl0ZXMYCiABKAMSGAoQaGVhZGVyc19yZWRhY3RlZBgLIAEoCBIdChVyZXF1ZXN0X2JvZHlfcmVkYWN0ZWQYDCABKAgSHgoWcmVzcG9uc2VfYm9keV9yZWRhY3RlZBgNIAEoCBJGCg9yZXF1ZXN0X2hlYWRlcnMYDiADKAsyLS5wbHV4LnYxLk5ldHdvcmtDYWxsRXZlbnQuUmVxdWVzdEhlYWRlcnNFbnRyeRJIChByZXNwb25zZV9oZWFkZXJzGA8gAygLMi4ucGx1eC52MS5OZXR3b3JrQ2FsbEV2ZW50LlJlc3BvbnNlSGVhZGVyc0VudHJ5EhQKDHJlcXVlc3RfYm9keRgQIAEoDBIVCg1yZXNwb25zZV9ib2R5GBEgASgMEiAKBWVycm9yGBIgASgLMhEucGx1eC52MS5EZXZFcnJvcho1ChNSZXF1ZXN0SGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaNgoUUmVzcG9uc2VIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcCgpEZXZMb2dMaW5lEhgKEHRpbWVfdW5peF9taWNyb3MYASABKAMSIwoFbGV2ZWwYAiABKA4yFC5wbHV4LnYxLkRldkxvZ0xldmVsEg8KB21lc3NhZ2UYAyABKAkioQIKEUZ1bmN0aW9uQ2FsbEV2ZW50Eg8KB2NhbGxfaWQYASABKAkSEAoIZnVuY3Rpb24YAiABKAkSDwoHdmVyc2lvbhgDIAEoDRIRCglwbGFjZW1lbnQYBCABKAkSGQoRc3RhcnRfdW5peF9taWNyb3MYBSABKAMSFwoPZHVyYXRpb25fbWljcm9zGAYgASgDEg0KBWlucHV0GAcgASgMEg4KBm91dHB1dBgIIAEoDBIbChNidXNpbmVzc19lcnJvcl9jb2RlGAkgASgJEiAKBWVycm9yGAogASgLMhEucGx1eC52MS5EZXZFcnJvchIQCghyZXBsYXllZBgLIAEoCBIhCgRsb2dzGAwgAygLMhMucGx1eC52MS5EZXZMb2dMaW5lIsABCglTeW5jRXZlbnQSJAoFcGhhc2UYASABKA4yFS5wbHV4LnYxLkRldlN5bmNQaGFzZRIYChByZWxlYXNlX3NlcXVlbmNlGAIgASgDEg4KBnBsdWdpbhgDIAEoCRINCgVkZWx0YRgEIAEoCBIZChFieXRlc190cmFuc2ZlcnJlZBgFIAEoAxIXCg9kdXJhdGlvbl9taWNyb3MYBiABKAMSIAoFZXJyb3IYByABKAsyES5wbHV4LnYxLkRldkVycm9yIkkKC0ZyYW1lU2FtcGxlEhQKDGJ1aWxkX21pY3JvcxgBIAEoAxIVCg1yYXN0ZXJfbWljcm9zGAIgASgDEg0KBWphbmt5GAMgASgIItoBChBGcmFtZVRpbWluZ0V2ZW50EhUKDXdpbmRvd19taWNyb3MYASABKAMSDQoFcm91dGUYAiABKAkSJAoGZnJhbWVzGAMgAygLMhQucGx1eC52MS5GcmFtZVNhbXBsZRJECg5yZWJ1aWxkX2NvdW50cxgEIAMoCzIsLnBsdXgudjEuRnJhbWVUaW1pbmdFdmVudC5SZWJ1aWxkQ291bnRzRW50cnkaNAoSUmVidWlsZENvdW50c0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoDToCOAEidQoKRXJyb3JFdmVudBIgCgVlcnJvchgBIAEoCzIRLnBsdXgudjEuRGV2RXJyb3ISEQoJbm9kZV9wYXRoGAIgASgJEiMKCHNldmVyaXR5GAMgASgOMhEucGx1eC52MS5TZXZlcml0eRINCgVmYXRhbBgEIAEoCCJuChZTZWN1cml0eURldGVjdGlvbkV2ZW50Ei8KBGtpbmQYASABKA4yIS5wbHV4LnYxLkRldlNlY3VyaXR5RGV0ZWN0aW9uS2luZBIRCglzaW11bGF0ZWQYAiABKAgSEAoIcmVzcG9uc2UYAyABKAkihQEKEkNvbW1hbmRSZXN1bHRFdmVudBISCgpjb21tYW5kX2lkGAEgASgJEikKBnN0YXR1cxgCIAEoDjIZLnBsdXgudjEuRGV2Q29tbWFuZFN0YXR1cxIgCgVlcnJvchgDIAEoCzIRLnBsdXgudjEuRGV2RXJyb3ISDgoGcmVzdWx0GAQgASgMImkKDUhvdEFwcGx5RXZlbnQSFQoNYnVuZGxlX3NoYTI1NhgBIAEoCRIVCg1wYWdlc19hcHBsaWVkGAIgAygJEhQKDHNjb3Blc19yZXNldBgDIAMoCRIUCgxhcHBseV9taWNyb3MYBCABKAMiiwEKD1NjcmVlbnNob3RFdmVudBISCgpjb21tYW5kX2lkGAEgASgJEgsKA3BuZxgCIAEoDBINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSEwoLcGl4ZWxfcmF0aW8YBSABKAESIwobcGxhdGZvcm1fdmlld3Nfbm90X2NhcHR1cmVkGAYgASgIIjEKDEluc3BlY3RFdmVudBIRCglub2RlX3BhdGgYASABKAkSDgoGd2lkZ2V0GAIgASgJIkQKCURyb3BFdmVudBIPCgdkcm9wcGVkGAEgASgEEiYKBnJlYXNvbhgCIAEoDjIWLnBsdXgudjEuRGV2RHJvcFJlYXNvbiLYAQoPVHJhY2VGaWxlSGVhZGVyEhYKDmZvcm1hdF92ZXJzaW9uGAEgASgNEhIKCnNlc3Npb25faWQYAiABKAkSDgoGYXBwX2lkGAMgASgJEg8KB2FwcF9rZXkYBCABKAkSFgoOZW52aXJvbm1lbnRfaWQYBSABKAkSFwoPZW52aXJvbm1lbnRfa2V5GAYgASgJEi8KC2V4cG9ydGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCg5zZXJ2ZXJfdmVyc2lvbhgIIAEoCSqqAQoLRGV2TG9nTGV2ZWwSHQoZREVWX0xPR19MRVZFTF9VTlNQRUNJRklFRBAAEhcKE0RFVl9MT0dfTEVWRUxfVFJBQ0UQARIXChNERVZfTE9HX0xFVkVMX0RFQlVHEAISFgoSREVWX0xPR19MRVZFTF9JTkZPEAMSGQoVREVWX0xPR19MRVZFTF9XQVJOSU5HEAQSFwoTREVWX0xPR19MRVZFTF9FUlJPUhAFKr0BCgxEZXZSdW5TdGF0dXMSHgoaREVWX1JVTl9TVEFUVVNfVU5TUEVDSUZJRUQQABIaChZERVZfUlVOX1NUQVRVU19SVU5OSU5HEAESHAoYREVWX1JVTl9TVEFUVVNfU1VDQ0VFREVEEAISGQoVREVWX1JVTl9TVEFUVVNfRkFJTEVEEAMSHAoYREVWX1JVTl9TVEFUVVNfQ0FOQ0VMTEVEEAQSGgoWREVWX1JVTl9TVEFUVVNfU0tJUFBFRBAFKu0BCgxEZXZTeW5jUGhhc2USHgoaREVWX1NZTkNfUEhBU0VfVU5TUEVDSUZJRUQQABIYChRERVZfU1lOQ19QSEFTRV9DSEVDSxABEhsKF0RFVl9TWU5DX1BIQVNFX0RPV05MT0FEEAISGQoVREVWX1NZTkNfUEhBU0VfVkVSSUZZEAMSGAoUREVWX1NZTkNfUEhBU0VfQVBQTFkQBBIZChVERVZfU1lOQ19QSEFTRV9TVEFHRUQQBRIbChdERVZfU1lOQ19QSEFTRV9DT01QTEVURRAGEhkKFURFVl9TWU5DX1BIQVNFX0ZBSUxFRBAHKtQDChhEZXZTZWN1cml0eURldGVjdGlvbktpbmQSKwonREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASJAogREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1JPT1QQARInCiNERVZfU0VDVVJJVFlfREVURUNUSU9OX0tJTkRfSE9PS0lORxACEigKJERFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9ERUJVR0dFUhADEigKJERFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9FTVVMQVRPUhAEEisKJ0RFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9SRVBBQ0tBR0lORxAFEjMKL0RFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9VTlRSVVNURURfSU5TVEFMTEVSEAYSLgoqREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1NDUkVFTl9DQVBUVVJFEAcSJwojREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX09WRVJMQVkQCBItCilERVZfU0VDVVJJVFlfREVURUNUSU9OX0tJTkRfQUNDRVNTSUJJTElUWRAJKrQBChBEZXZDb21tYW5kU3RhdHVzEiIKHkRFVl9DT01NQU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFURFVl9DT01NQU5EX1NUQVRVU19PSxABEh0KGURFVl9DT01NQU5EX1NUQVRVU19GQUlMRUQQAhIiCh5ERVZfQ09NTUFORF9TVEFUVVNfVU5TVVBQT1JURUQQAxIeChpERVZfQ09NTUFORF9TVEFUVVNfUkVGVVNFRBAEKnYKDURldkRyb3BSZWFzb24SHwobREVWX0RST1BfUkVBU09OX1VOU1BFQ0lGSUVEEAASHwobREVWX0RST1BfUkVBU09OX0JVRkZFUl9GVUxMEAESIwofREVWX0RST1BfUkVBU09OX0VWRU5UX1RPT19MQVJHRRACQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChdwbHV4L3YxL2RldmV2ZW50cy5wcm90bxIHcGx1eC52MSLTBgoIRGV2RXZlbnQSEAoIc2VxdWVuY2UYASABKAQSEQoJZGV2aWNlX2lkGAIgASgJEhgKEHRpbWVfdW5peF9taWNyb3MYAyABKAMSEAoIdHJhY2VfaWQYBCABKAkSIAoDbG9nGAogASgLMhEucGx1eC52MS5Mb2dFdmVudEgAEjEKDGFjdGlvbl90cmFjZRgLIAEoCzIZLnBsdXgudjEuQWN0aW9uVHJhY2VFdmVudEgAEi0KCnN0YXRlX2RpZmYYDCABKAsyFy5wbHV4LnYxLlN0YXRlRGlmZkV2ZW50SAASMQoMbmV0d29ya19jYWxsGA0gASgLMhkucGx1eC52MS5OZXR3b3JrQ2FsbEV2ZW50SAASMwoNZnVuY3Rpb25fY2FsbBgOIAEoCzIaLnBsdXgudjEuRnVuY3Rpb25DYWxsRXZlbnRIABIiCgRzeW5jGA8gASgLMhIucGx1eC52MS5TeW5jRXZlbnRIABIxCgxmcmFtZV90aW1pbmcYECABKAsyGS5wbHV4LnYxLkZyYW1lVGltaW5nRXZlbnRIABIkCgVlcnJvchgRIAEoCzITLnBsdXgudjEuRXJyb3JFdmVudEgAEj0KEnNlY3VyaXR5X2RldGVjdGlvbhgSIAEoCzIfLnBsdXgudjEuU2VjdXJpdHlEZXRlY3Rpb25FdmVudEgAEjUKDmNvbW1hbmRfcmVzdWx0GBMgASgLMhsucGx1eC52MS5Db21tYW5kUmVzdWx0RXZlbnRIABIrCglob3RfYXBwbHkYFCABKAsyFi5wbHV4LnYxLkhvdEFwcGx5RXZlbnRIABIuCgpzY3JlZW5zaG90GBUgASgLMhgucGx1eC52MS5TY3JlZW5zaG90RXZlbnRIABIoCgdpbnNwZWN0GBYgASgLMhUucGx1eC52MS5JbnNwZWN0RXZlbnRIABIiCgRkcm9wGBcgASgLMhIucGx1eC52MS5Ecm9wRXZlbnRIABIuCgpjb25uZWN0aW9uGBggASgLMhgucGx1eC52MS5Db25uZWN0aW9uRXZlbnRIABIxCgxqb2luX3JlcXVlc3QYGSABKAsyGS5wbHV4LnYxLkpvaW5SZXF1ZXN0RXZlbnRIAEIJCgdwYXlsb2FkImMKCExvZ0V2ZW50EiMKBWxldmVsGAEgASgOMhQucGx1eC52MS5EZXZMb2dMZXZlbBIOCgZzb3VyY2UYAiABKAkSDwoHbWVzc2FnZRgDIAEoCRIRCglub2RlX3BhdGgYBCABKAkiOQoIRGV2RXJyb3ISDAoEY29kZRgBIAEoCRIOCgZyZWFzb24YAiABKAkSDwoHbWVzc2FnZRgDIAEoCSL7AQoQQWN0aW9uVHJhY2VFdmVudBIOCgZydW5faWQYASABKAkSDQoFZ3JhcGgYAiABKAkSDwoHdHJpZ2dlchgDIAEoCRIRCglub2RlX3BhdGgYBCABKAkSJQoGc3RhdHVzGAUgASgOMhUucGx1eC52MS5EZXZSdW5TdGF0dXMSGQoRc3RhcnRfdW5peF9taWNyb3MYBiABKAMSFwoPZW5kX3VuaXhfbWljcm9zGAcgASgDEicKBXN0ZXBzGAggAygLMhgucGx1eC52MS5BY3Rpb25TdGVwVHJhY2USIAoFZXJyb3IYCSABKAsyES5wbHV4LnYxLkRldkVycm9yIvMBCg9BY3Rpb25TdGVwVHJhY2USDwoHc3RlcF9pZBgBIAEoCRIOCgZhY3Rpb24YAiABKAkSDgoGYnJhbmNoGAMgASgJEiUKBnN0YXR1cxgEIAEoDjIVLnBsdXgudjEuRGV2UnVuU3RhdHVzEhkKEXN0YXJ0X3VuaXhfbWljcm9zGAUgASgDEhcKD2R1cmF0aW9uX21pY3JvcxgGIAEoAxIOCgZpbnB1dHMYByABKAwSDwoHb3V0cHV0cxgIIAEoDBIRCgl0cnVuY2F0ZWQYCSABKAgSIAoFZXJyb3IYCiABKAsyES5wbHV4LnYxLkRldkVycm9yIlMKC1N0YXRlQ2hhbmdlEgwKBHBhdGgYASABKAkSEQoJb2xkX3ZhbHVlGAIgASgMEhEKCW5ld192YWx1ZRgDIAEoDBIQCghyZWRhY3RlZBgEIAEoCCJpCg5TdGF0ZURpZmZFdmVudBINCgVzY29wZRgBIAEoCRIlCgdjaGFuZ2VzGAIgAygLMhQucGx1eC52MS5TdGF0ZUNoYW5nZRIRCgl0cnVuY2F0ZWQYAyABKAgSDgoGcnVuX2lkGAQgASgJIpUFChBOZXR3b3JrQ2FsbEV2ZW50Eg8KB2NhbGxfaWQYASABKAkSDgoGbWV0aG9kGAIgASgJEhQKDHVybF90ZW1wbGF0ZRgDIAEoCRIOCgZzdGF0dXMYBCABKAUSGQoRc3RhcnRfdW5peF9taWNyb3MYBSABKAMSFgoOY29ubmVjdF9taWNyb3MYBiABKAMSGQoRZmlyc3RfYnl0ZV9taWNyb3MYByABKAMSFAoMdG90YWxfbWljcm9zGAggASgDEhUKDXJlcXVlc3RfYnl0ZXMYCSABKAMSFgoOcmVzcG9uc2VfYnl0ZXMYCiABKAMSGAoQaGVhZGVyc19yZWRhY3RlZBgLIAEoCBIdChVyZXF1ZXN0X2JvZHlfcmVkYWN0ZWQYDCABKAgSHgoWcmVzcG9uc2VfYm9keV9yZWRhY3RlZBgNIAEoCBJGCg9yZXF1ZXN0X2hlYWRlcnMYDiADKAsyLS5wbHV4LnYxLk5ldHdvcmtDYWxsRXZlbnQuUmVxdWVzdEhlYWRlcnNFbnRyeRJIChByZXNwb25zZV9oZWFkZXJzGA8gAygLMi4ucGx1eC52MS5OZXR3b3JrQ2FsbEV2ZW50LlJlc3BvbnNlSGVhZGVyc0VudHJ5EhQKDHJlcXVlc3RfYm9keRgQIAEoDBIVCg1yZXNwb25zZV9ib2R5GBEgASgMEiAKBWVycm9yGBIgASgLMhEucGx1eC52MS5EZXZFcnJvcho1ChNSZXF1ZXN0SGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaNgoUUmVzcG9uc2VIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcCgpEZXZMb2dMaW5lEhgKEHRpbWVfdW5peF9taWNyb3MYASABKAMSIwoFbGV2ZWwYAiABKA4yFC5wbHV4LnYxLkRldkxvZ0xldmVsEg8KB21lc3NhZ2UYAyABKAkioQIKEUZ1bmN0aW9uQ2FsbEV2ZW50Eg8KB2NhbGxfaWQYASABKAkSEAoIZnVuY3Rpb24YAiABKAkSDwoHdmVyc2lvbhgDIAEoDRIRCglwbGFjZW1lbnQYBCABKAkSGQoRc3RhcnRfdW5peF9taWNyb3MYBSABKAMSFwoPZHVyYXRpb25fbWljcm9zGAYgASgDEg0KBWlucHV0GAcgASgMEg4KBm91dHB1dBgIIAEoDBIbChNidXNpbmVzc19lcnJvcl9jb2RlGAkgASgJEiAKBWVycm9yGAogASgLMhEucGx1eC52MS5EZXZFcnJvchIQCghyZXBsYXllZBgLIAEoCBIhCgRsb2dzGAwgAygLMhMucGx1eC52MS5EZXZMb2dMaW5lIsABCglTeW5jRXZlbnQSJAoFcGhhc2UYASABKA4yFS5wbHV4LnYxLkRldlN5bmNQaGFzZRIYChByZWxlYXNlX3NlcXVlbmNlGAIgASgDEg4KBnBsdWdpbhgDIAEoCRINCgVkZWx0YRgEIAEoCBIZChFieXRlc190cmFuc2ZlcnJlZBgFIAEoAxIXCg9kdXJhdGlvbl9taWNyb3MYBiABKAMSIAoFZXJyb3IYByABKAsyES5wbHV4LnYxLkRldkVycm9yIkkKC0ZyYW1lU2FtcGxlEhQKDGJ1aWxkX21pY3JvcxgBIAEoAxIVCg1yYXN0ZXJfbWljcm9zGAIgASgDEg0KBWphbmt5GAMgASgIItoBChBGcmFtZVRpbWluZ0V2ZW50EhUKDXdpbmRvd19taWNyb3MYASABKAMSDQoFcm91dGUYAiABKAkSJAoGZnJhbWVzGAMgAygLMhQucGx1eC52MS5GcmFtZVNhbXBsZRJECg5yZWJ1aWxkX2NvdW50cxgEIAMoCzIsLnBsdXgudjEuRnJhbWVUaW1pbmdFdmVudC5SZWJ1aWxkQ291bnRzRW50cnkaNAoSUmVidWlsZENvdW50c0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoDToCOAEidQoKRXJyb3JFdmVudBIgCgVlcnJvchgBIAEoCzIRLnBsdXgudjEuRGV2RXJyb3ISEQoJbm9kZV9wYXRoGAIgASgJEiMKCHNldmVyaXR5GAMgASgOMhEucGx1eC52MS5TZXZlcml0eRINCgVmYXRhbBgEIAEoCCJuChZTZWN1cml0eURldGVjdGlvbkV2ZW50Ei8KBGtpbmQYASABKA4yIS5wbHV4LnYxLkRldlNlY3VyaXR5RGV0ZWN0aW9uS2luZBIRCglzaW11bGF0ZWQYAiABKAgSEAoIcmVzcG9uc2UYAyABKAkihQEKEkNvbW1hbmRSZXN1bHRFdmVudBISCgpjb21tYW5kX2lkGAEgASgJEikKBnN0YXR1cxgCIAEoDjIZLnBsdXgudjEuRGV2Q29tbWFuZFN0YXR1cxIgCgVlcnJvchgDIAEoCzIRLnBsdXgudjEuRGV2RXJyb3ISDgoGcmVzdWx0GAQgASgMImkKDUhvdEFwcGx5RXZlbnQSFQoNYnVuZGxlX3NoYTI1NhgBIAEoCRIVCg1wYWdlc19hcHBsaWVkGAIgAygJEhQKDHNjb3Blc19yZXNldBgDIAMoCRIUCgxhcHBseV9taWNyb3MYBCABKAMi7AEKD1NjcmVlbnNob3RFdmVudBISCgpjb21tYW5kX2lkGAEgASgJEgsKA3BuZxgCIAEoDBINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSEwoLcGl4ZWxfcmF0aW8YBSABKAESIwobcGxhdGZvcm1fdmlld3Nfbm90X2NhcHR1cmVkGAYgASgIEgwKBGRhcmsYByABKAgSEgoKdGV4dF9zY2FsZRgIIAEoARITCgtwYWRkaW5nX3RvcBgJIAEoARIWCg5wYWRkaW5nX2JvdHRvbRgKIAEoARIQCghwbGF0Zm9ybRgLIAEoCSIxCgxJbnNwZWN0RXZlbnQSEQoJbm9kZV9wYXRoGAEgASgJEg4KBndpZGdldBgCIAEoCSJECglEcm9wRXZlbnQSDwoHZHJvcHBlZBgBIAEoBBImCgZyZWFzb24YAiABKA4yFi5wbHV4LnYxLkRldkRyb3BSZWFzb24iXQoPQ29ubmVjdGlvbkV2ZW50EioKBXN0YXRlGAEgASgOMhsucGx1eC52MS5EZXZDb25uZWN0aW9uU3RhdGUSDgoGc29ja2V0GAIgASgJEg4KBnJlYXNvbhgDIAEoCSKQAQoQSm9pblJlcXVlc3RFdmVudBISCgpyZXF1ZXN0X2lkGAEgASgJEiQKBXN0YXRlGAIgASgOMhUucGx1eC52MS5EZXZKb2luU3RhdGUSEgoKcGhvbmVfbmFtZRgDIAEoCRIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLYAQoPVHJhY2VGaWxlSGVhZGVyEhYKDmZvcm1hdF92ZXJzaW9uGAEgASgNEhIKCnNlc3Npb25faWQYAiABKAkSDgoGYXBwX2lkGAMgASgJEg8KB2FwcF9rZXkYBCABKAkSFgoOZW52aXJvbm1lbnRfaWQYBSABKAkSFwoPZW52aXJvbm1lbnRfa2V5GAYgASgJEi8KC2V4cG9ydGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCg5zZXJ2ZXJfdmVyc2lvbhgIIAEoCSqqAQoLRGV2TG9nTGV2ZWwSHQoZREVWX0xPR19MRVZFTF9VTlNQRUNJRklFRBAAEhcKE0RFVl9MT0dfTEVWRUxfVFJBQ0UQARIXChNERVZfTE9HX0xFVkVMX0RFQlVHEAISFgoSREVWX0xPR19MRVZFTF9JTkZPEAMSGQoVREVWX0xPR19MRVZFTF9XQVJOSU5HEAQSFwoTREVWX0xPR19MRVZFTF9FUlJPUhAFKr0BCgxEZXZSdW5TdGF0dXMSHgoaREVWX1JVTl9TVEFUVVNfVU5TUEVDSUZJRUQQABIaChZERVZfUlVOX1NUQVRVU19SVU5OSU5HEAESHAoYREVWX1JVTl9TVEFUVVNfU1VDQ0VFREVEEAISGQoVREVWX1JVTl9TVEFUVVNfRkFJTEVEEAMSHAoYREVWX1JVTl9TVEFUVVNfQ0FOQ0VMTEVEEAQSGgoWREVWX1JVTl9TVEFUVVNfU0tJUFBFRBAFKu0BCgxEZXZTeW5jUGhhc2USHgoaREVWX1NZTkNfUEhBU0VfVU5TUEVDSUZJRUQQABIYChRERVZfU1lOQ19QSEFTRV9DSEVDSxABEhsKF0RFVl9TWU5DX1BIQVNFX0RPV05MT0FEEAISGQoVREVWX1NZTkNfUEhBU0VfVkVSSUZZEAMSGAoUREVWX1NZTkNfUEhBU0VfQVBQTFkQBBIZChVERVZfU1lOQ19QSEFTRV9TVEFHRUQQBRIbChdERVZfU1lOQ19QSEFTRV9DT01QTEVURRAGEhkKFURFVl9TWU5DX1BIQVNFX0ZBSUxFRBAHKtQDChhEZXZTZWN1cml0eURldGVjdGlvbktpbmQSKwonREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASJAogREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1JPT1QQARInCiNERVZfU0VDVVJJVFlfREVURUNUSU9OX0tJTkRfSE9PS0lORxACEigKJERFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9ERUJVR0dFUhADEigKJERFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9FTVVMQVRPUhAEEisKJ0RFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9SRVBBQ0tBR0lORxAFEjMKL0RFVl9TRUNVUklUWV9ERVRFQ1RJT05fS0lORF9VTlRSVVNURURfSU5TVEFMTEVSEAYSLgoqREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX1NDUkVFTl9DQVBUVVJFEAcSJwojREVWX1NFQ1VSSVRZX0RFVEVDVElPTl9LSU5EX09WRVJMQVkQCBItCilERVZfU0VDVVJJVFlfREVURUNUSU9OX0tJTkRfQUNDRVNTSUJJTElUWRAJKrQBChBEZXZDb21tYW5kU3RhdHVzEiIKHkRFVl9DT01NQU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFURFVl9DT01NQU5EX1NUQVRVU19PSxABEh0KGURFVl9DT01NQU5EX1NUQVRVU19GQUlMRUQQAhIiCh5ERVZfQ09NTUFORF9TVEFUVVNfVU5TVVBQT1JURUQQAxIeChpERVZfQ09NTUFORF9TVEFUVVNfUkVGVVNFRBAEKpcBCg1EZXZEcm9wUmVhc29uEh8KG0RFVl9EUk9QX1JFQVNPTl9VTlNQRUNJRklFRBAAEh8KG0RFVl9EUk9QX1JFQVNPTl9CVUZGRVJfRlVMTBABEiMKH0RFVl9EUk9QX1JFQVNPTl9FVkVOVF9UT09fTEFSR0UQAhIfChtERVZfRFJPUF9SRUFTT05fTk9UX0FMTE9XRUQQAyqFAQoSRGV2Q29ubmVjdGlvblN0YXRlEiQKIERFVl9DT05ORUNUSU9OX1NUQVRFX1VOU1BFQ0lGSUVEEAASIgoeREVWX0NPTk5FQ1RJT05fU1RBVEVfQ09OTkVDVEVEEAESJQohREVWX0NPTk5FQ1RJT05fU1RBVEVfRElTQ09OTkVDVEVEEAIq2QEKDERldkpvaW5TdGF0ZRIeChpERVZfSk9JTl9TVEFURV9VTlNQRUNJRklFRBAAEhoKFkRFVl9KT0lOX1NUQVRFX1dBSVRJTkcQARIZChVERVZfSk9JTl9TVEFURV9KT0lORUQQAhIZChVERVZfSk9JTl9TVEFURV9GQUlMRUQQAxIZChVERVZfSk9JTl9TVEFURV9ERU5JRUQQBBIaChZERVZfSk9JTl9TVEFURV9FWFBJUkVEEAUSIAocREVWX0pPSU5fU1RBVEVfUkVUUllfQUxMT1dFRBAGQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * DevEvent is one event of a device's stream.
@@ -148,6 +148,25 @@ export type DevEvent = Message<"plux.v1.DevEvent"> & {
      */
     value: DropEvent;
     case: "drop";
+  } | {
+    /**
+     * connection is written by the server, never by a device: a device
+     * that sends one has it dropped (DEV_DROP_REASON_NOT_ALLOWED).
+     *
+     * @generated from field: plux.v1.ConnectionEvent connection = 24;
+     */
+    value: ConnectionEvent;
+    case: "connection";
+  } | {
+    /**
+     * join_request is written by the server, never by a device, when a
+     * signed-in phone asks to join the session and when that request ends
+     * (DEV-002, ADR-0104).
+     *
+     * @generated from field: plux.v1.JoinRequestEvent join_request = 25;
+     */
+    value: JoinRequestEvent;
+    case: "joinRequest";
   } | { case: undefined; value?: undefined };
 };
 
@@ -1044,6 +1063,47 @@ export type ScreenshotEvent = Message<"plux.v1.ScreenshotEvent"> & {
    * @generated from field: bool platform_views_not_captured = 6;
    */
   platformViewsNotCaptured: boolean;
+
+  /**
+   * dark is true when the device is in dark mode. Studio does not compare
+   * modes: the developer sets light or dark alike on the device and the
+   * canvas.
+   *
+   * @generated from field: bool dark = 7;
+   */
+  dark: boolean;
+
+  /**
+   * text_scale is the device's text scale (1 is the default size).
+   *
+   * @generated from field: double text_scale = 8;
+   */
+  textScale: number;
+
+  /**
+   * padding_top and padding_bottom are the logical pixels the system's
+   * status bar and navigation bar or home indicator cover at the top and
+   * bottom of the image (the view padding); the image shows the app
+   * beneath them, without the bars.
+   *
+   * @generated from field: double padding_top = 9;
+   */
+  paddingTop: number;
+
+  /**
+   * @generated from field: double padding_bottom = 10;
+   */
+  paddingBottom: number;
+
+  /**
+   * platform is the platform the device runs, as Flutter names it
+   * (android, ios, macos, ...); Studio compares the screenshot with a
+   * canvas drawn for the same platform. Empty from a runtime that does not
+   * say.
+   *
+   * @generated from field: string platform = 11;
+   */
+  platform: string;
 };
 
 /**
@@ -1108,6 +1168,84 @@ export const DropEventSchema: GenMessage<DropEvent> = /*@__PURE__*/
   messageDesc(file_plux_v1_devevents, 19);
 
 /**
+ * ConnectionEvent is written by the server when a device's dev socket opens
+ * or closes (DEV-020), so that a watcher shows the device's liveness as it
+ * changes, on every replica, without asking. A device may hold one socket at
+ * a time; a newer socket replaces an older one, possibly on another replica,
+ * so a DISCONNECTED event counts only for the socket it names.
+ *
+ * @generated from message plux.v1.ConnectionEvent
+ */
+export type ConnectionEvent = Message<"plux.v1.ConnectionEvent"> & {
+  /**
+   * @generated from field: plux.v1.DevConnectionState state = 1;
+   */
+  state: DevConnectionState;
+
+  /**
+   * socket identifies the socket the event is about: random, unique per
+   * socket, and nothing else.
+   *
+   * @generated from field: string socket = 2;
+   */
+  socket: string;
+
+  /**
+   * reason says why a socket closed, in words for the console; empty when
+   * it opened.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message plux.v1.ConnectionEvent.
+ * Use `create(ConnectionEventSchema)` to create a new message.
+ */
+export const ConnectionEventSchema: GenMessage<ConnectionEvent> = /*@__PURE__*/
+  messageDesc(file_plux_v1_devevents, 20);
+
+/**
+ * JoinRequestEvent is written by the server when a signed-in phone asks to
+ * join the session and when the request ends (DEV-002, ADR-0104). It names
+ * the request and the phone but never carries the number: only the person
+ * who owns the session reads that, with DevPhoneService.GetJoinRequest.
+ *
+ * @generated from message plux.v1.JoinRequestEvent
+ */
+export type JoinRequestEvent = Message<"plux.v1.JoinRequestEvent"> & {
+  /**
+   * @generated from field: string request_id = 1;
+   */
+  requestId: string;
+
+  /**
+   * @generated from field: plux.v1.DevJoinState state = 2;
+   */
+  state: DevJoinState;
+
+  /**
+   * phone_name is the name the phone gave itself when it signed in.
+   *
+   * @generated from field: string phone_name = 3;
+   */
+  phoneName: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 4;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.JoinRequestEvent.
+ * Use `create(JoinRequestEventSchema)` to create a new message.
+ */
+export const JoinRequestEventSchema: GenMessage<JoinRequestEvent> = /*@__PURE__*/
+  messageDesc(file_plux_v1_devevents, 21);
+
+/**
  * TraceFileHeader is the first message of an exported trace file (D-2.2).
  * A trace file is a gzip-compressed stream of length-prefixed protobuf
  * messages: this header, then DevEvent messages in sequence order. Each
@@ -1170,7 +1308,7 @@ export type TraceFileHeader = Message<"plux.v1.TraceFileHeader"> & {
  * Use `create(TraceFileHeaderSchema)` to create a new message.
  */
 export const TraceFileHeaderSchema: GenMessage<TraceFileHeader> = /*@__PURE__*/
-  messageDesc(file_plux_v1_devevents, 20);
+  messageDesc(file_plux_v1_devevents, 22);
 
 /**
  * DevLogLevel is the level of a log line.
@@ -1446,6 +1584,14 @@ export enum DevDropReason {
    * @generated from enum value: DEV_DROP_REASON_EVENT_TOO_LARGE = 2;
    */
   EVENT_TOO_LARGE = 2,
+
+  /**
+   * DEV_DROP_REASON_NOT_ALLOWED: a device sent an event only the server
+   * writes, such as a ConnectionEvent.
+   *
+   * @generated from enum value: DEV_DROP_REASON_NOT_ALLOWED = 3;
+   */
+  NOT_ALLOWED = 3,
 }
 
 /**
@@ -1453,4 +1599,93 @@ export enum DevDropReason {
  */
 export const DevDropReasonSchema: GenEnum<DevDropReason> = /*@__PURE__*/
   enumDesc(file_plux_v1_devevents, 5);
+
+/**
+ * DevConnectionState says whether a device's dev socket is open.
+ *
+ * @generated from enum plux.v1.DevConnectionState
+ */
+export enum DevConnectionState {
+  /**
+   * @generated from enum value: DEV_CONNECTION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: DEV_CONNECTION_STATE_CONNECTED = 1;
+   */
+  CONNECTED = 1,
+
+  /**
+   * @generated from enum value: DEV_CONNECTION_STATE_DISCONNECTED = 2;
+   */
+  DISCONNECTED = 2,
+}
+
+/**
+ * Describes the enum plux.v1.DevConnectionState.
+ */
+export const DevConnectionStateSchema: GenEnum<DevConnectionState> = /*@__PURE__*/
+  enumDesc(file_plux_v1_devevents, 6);
+
+/**
+ * DevJoinState is where a phone's request to join a dev session stands.
+ *
+ * @generated from enum plux.v1.DevJoinState
+ */
+export enum DevJoinState {
+  /**
+   * @generated from enum value: DEV_JOIN_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * WAITING: Studio shows the number; the phone has not picked yet.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_WAITING = 1;
+   */
+  WAITING = 1,
+
+  /**
+   * JOINED: the phone picked the number and was given a pairing token.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_JOINED = 2;
+   */
+  JOINED = 2,
+
+  /**
+   * FAILED: the phone picked another number.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_FAILED = 3;
+   */
+  FAILED = 3,
+
+  /**
+   * DENIED: the person refused the request in Studio.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_DENIED = 4;
+   */
+  DENIED = 4,
+
+  /**
+   * EXPIRED: no number was picked in time.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_EXPIRED = 5;
+   */
+  EXPIRED = 5,
+
+  /**
+   * RETRY_ALLOWED: the number was wrong and the person let the phone ask
+   * again.
+   *
+   * @generated from enum value: DEV_JOIN_STATE_RETRY_ALLOWED = 6;
+   */
+  RETRY_ALLOWED = 6,
+}
+
+/**
+ * Describes the enum plux.v1.DevJoinState.
+ */
+export const DevJoinStateSchema: GenEnum<DevJoinState> = /*@__PURE__*/
+  enumDesc(file_plux_v1_devevents, 7);
 

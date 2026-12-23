@@ -5,64 +5,50 @@ import { createClient } from "@connectrpc/connect";
 import { useQuery } from "@connectrpc/connect-query";
 import { useLingui } from "@lingui/react";
 import { OrgService, PreferencesService, SearchService } from "@plux/api";
-import { Button, GlassCapsule, Icon, Menu, Select } from "@plux/ui";
+import { directionOf } from "@plux/i18n";
+import { SidebarInset, SidebarProvider } from "@plux/ui/components/sidebar";
 import { useQuery as useTanstackQuery } from "@tanstack/react-query";
-import { Link, Outlet, useParams, useRouter } from "@tanstack/react-router";
-import { type ReactElement, useMemo, useState } from "react";
-import { openSignInPopup, SignedOutDialog } from "../../components/dialogs/index.ts";
-import { CommandsProvider, commandMessages, createRegistry, shellCommands } from "../../lib/commands/index.ts";
-import { loadUser } from "../../lib/guards.ts";
+import { Outlet, useParams, useRouter } from "@tanstack/react-router";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { closeIfSignInPopup, openSignInPopup, SignedOutDialog } from "../../components/dialogs/index.ts";
+import { CommandsProvider, createRegistry, shellCommands } from "../../lib/commands/index.ts";
+import { rememberApp } from "../../lib/current-app.ts";
 import { loadedStudioVersion } from "../../lib/server-version.ts";
 import { organizationIdOf } from "../../lib/session.ts";
 import { useApp } from "../../lib/use-app.tsx";
-import { shellMessages } from "../../shell.messages.ts";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { createPendingCounter, PendingChangesProvider, usePendingTotal } from "../editor/pending-changes.tsx";
+import { GetStarted, useOnboarding } from "../onboarding/index.ts";
 import { useAppliedPreferences } from "../profile/use-applied-preferences.ts";
-import { AppNav } from "./app-nav.tsx";
+import { StudioSidebar } from "./app-sidebar.tsx";
 import { CommandPalette } from "./command-palette.tsx";
 import { CreateOrganisationDialog } from "./create-organisation-dialog.tsx";
-import { HelpMenu } from "./help-menu.tsx";
-import { NotificationsPopover } from "./notifications-popover.tsx";
 import { hitPath, type OrgSearchFn } from "./palette-search.ts";
-import { chromeMessages } from "./shell-chrome.messages.ts";
+import { SiteFooter } from "./site-footer.tsx";
+import { SiteHeader } from "./site-header.tsx";
 import { StatusChips, UpdateBanner, useOnline } from "./status-chips.tsx";
+import { useCurrentApp } from "./use-current-app.ts";
 import { useServerVersion } from "./use-server-version.ts";
 import { useStudioEvents } from "./use-studio-events.ts";
 
 /** One empty list, so memoised commands do not rebuild while queries load. */
 const NONE: readonly never[] = [];
 
-/** The administration area's permission: the one its first page (settings) needs (STU-116). */
-const ADMIN_PERMISSION = "organization.manage";
+/** The sidebar's width and the header's height, as shadcn's dashboard-01 sets them. */
+const layoutSize = {
+  "--sidebar-width": "calc(var(--spacing) * 64)",
+  "--header-height": "calc(var(--spacing) * 12)",
+} as CSSProperties;
 
-/** A link to the administration area, shown only to people the area admits. */
-function AdminLink({
-  organisationId,
-  permissions,
-  label,
-}: {
-  readonly organisationId: string | undefined;
-  readonly permissions: readonly string[];
-  readonly label: string;
-}): ReactElement | null {
-  if (organisationId === undefined || !permissions.includes(ADMIN_PERMISSION)) {
-    return null;
-  }
-  return (
-    <Link to="/o/$org/admin" params={{ org: organisationId }} className="text-body">
-      {label}
-    </Link>
-  );
-}
-
-/** U9.2: the top bar (identity, organisation switcher, profile menu) over the page content. */
-
+/**
+ * U9.2: shadcn's sidebar layout (dashboard-01). The sidebar holds the organisation switcher, the navigation and the
+ * account menu; the header above the page holds where the person is, status, search, theme, notifications and help.
+ */
 export function ShellLayout() {
   const { i18n } = useLingui();
-  const m = chromeMessages(i18n);
   const { session } = useApp();
   const router = useRouter();
-  const { org, app } = useParams({ strict: false }) as { org?: string; app?: string };
+  const { org } = useParams({ strict: false }) as { org?: string };
   const online = useOnline();
   const events = useStudioEvents();
   const version = useServerVersion(events.state);
@@ -73,9 +59,18 @@ export function ShellLayout() {
     queryFn: () => createClient(OrgService, session.transport).listOrganizations({}),
   });
   const organisations = orgs.data?.organizations ?? NONE;
-  const currentId = org === undefined ? undefined : organizationIdOf(org);
+  // Outside an organisation (the profile, the installation) the sidebar keeps the home organisation's navigation.
+  const currentId = org === undefined ? session.home() : organizationIdOf(org);
+  const currentApp = useCurrentApp(currentId);
+  const [, setPicked] = useState(0);
 
+  // A sign-in that ended away from the sign-in page (single sign-on returns here) still closes its pop-up (#236).
+  useEffect(() => {
+    closeIfSignInPopup();
+  }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
+  const onboarding = useOnboarding(org !== undefined);
   const [creatingOrganisation, setCreatingOrganisation] = useState(false);
   const [pending] = useState(createPendingCounter);
   const waiting = usePendingTotal(pending);
@@ -86,11 +81,11 @@ export function ShellLayout() {
         kinds: [...kinds],
         page: { pageSize: limit, pageToken: "" },
       });
-      return res.hits.map((h) => ({ kind: h.kind, id: h.id, name: h.name }));
+      return res.hits.map((h) => ({ kind: h.kind, id: h.id, name: h.name, appId: h.appId, path: h.path }));
     },
     [session],
   );
-  const user = useTanstackQuery({ queryKey: ["current-user"], queryFn: () => loadUser(session) });
+  const user = useCurrentUser(currentId);
   const permissions = user.data?.permissions ?? NONE;
   const commands = useMemo(
     () =>
@@ -107,70 +102,107 @@ export function ShellLayout() {
     [i18n, i18n.locale, session, router, organisations],
   );
   const value = useMemo(
-    () => ({ registry: commands, states: commands.stateFor(permissions) }),
+    () => ({ registry: commands, states: commands.stateFor(permissions), permissions }),
     [commands, permissions],
   );
-  const c = commandMessages(i18n);
+  const current = organisations.find((o) => o.id === currentId);
+  const signOut = () => void value.states.find((x) => x.command.id === "account.signout")?.command.run();
+  const side = directionOf(i18n.locale) === "rtl" ? "right" : "left";
+  // Switching the app keeps the person in the same area: an app's page moves to that area of the other app, an
+  // organisation-wide page filtered on the app changes its filter, and any other page only changes the remembered app.
+  const pickApp = (appId: string) => {
+    const { pathname, search } = router.state.location;
+    const inApp = /^\/o\/([^/]+)\/apps\/[^/]+(\/[^/]+)?/.exec(pathname);
+    if (inApp !== null) {
+      router.history.push(`/o/${inApp[1]}/apps/${encodeURIComponent(appId)}${inApp[2] ?? ""}`);
+      return;
+    }
+    if (typeof (search as { app?: unknown }).app === "string") {
+      const params = new URLSearchParams(router.state.location.searchStr);
+      params.set("app", appId);
+      router.history.push(`${pathname}?${params.toString()}`);
+      return;
+    }
+    if (currentId !== undefined) {
+      rememberApp(currentId, appId);
+      setPicked((n) => n + 1);
+    }
+  };
 
   return (
     <PendingChangesProvider counter={pending}>
       <CommandsProvider value={value}>
-        <div className="flex min-h-screen flex-col">
-          <UpdateBanner loadedVersion={loadedStudioVersion} serverVersion={version?.studio} />
-          <SignedOutDialog open={events.state === "ended"} onSignIn={() => openSignInPopup(events.restart)} />
-          <header>
-            <GlassCapsule label={m.topBar} className="m-4 flex items-center gap-4 px-4">
-              <a href="/" className="text-title">
-                {shellMessages(i18n).appTitle}
-              </a>
-              {organisations.length > 0 && (
-                <Select
-                  label={m.organisation}
-                  value={currentId ?? ""}
-                  placeholder={m.organisation}
-                  options={organisations.map((o) => ({ value: o.id, label: o.name }))}
-                  onValueChange={(id) => router.history.push(`/o/${id}`)}
-                />
-              )}
-              {organisations.length > 0 && user.data?.installationAdmin === true && (
-                <>
-                  <Button size="sm" variant="secondary" onClick={() => setCreatingOrganisation(true)}>
-                    {m.newOrganisation}
-                  </Button>
-                  <CreateOrganisationDialog open={creatingOrganisation} onOpenChange={setCreatingOrganisation} />
-                </>
-              )}
-              <AdminLink organisationId={currentId} permissions={permissions} label={m.admin} />
-              <span className="flex-1" />
-              <StatusChips online={online} stream={events.state} waiting={waiting} />
-              <button type="button" className="text-body" onClick={() => setPaletteOpen(true)}>
-                {c.paletteOpen}
-              </button>
-              <NotificationsPopover />
-              <HelpMenu docsUrl={version?.docs} />
-              <Menu
-                trigger={
-                  <button type="button" aria-label={m.profile} className="inline-flex items-center">
-                    <Icon name="user" size="capsule" />
-                  </button>
-                }
-                entries={[
-                  { kind: "item", id: "profile", label: m.profile, onSelect: () => router.history.push("/me") },
-                  { kind: "separator", id: "sep" },
-                  {
-                    kind: "item",
-                    id: "signout",
-                    label: m.signOut,
-                    onSelect: () => void value.states.find((x) => x.command.id === "account.signout")?.command.run(),
-                  },
-                ]}
-              />
-            </GlassCapsule>
-            {org !== undefined && app !== undefined && <AppNav org={org} app={app} permissions={permissions} />}
-          </header>
-          <main className="flex-1 p-6">
-            <Outlet />
-          </main>
+        <SidebarProvider style={layoutSize}>
+          <StudioSidebar
+            variant="inset"
+            side={side}
+            organisations={organisations}
+            currentId={currentId}
+            org={org ?? currentId}
+            app={currentApp.app}
+            apps={currentApp.apps}
+            onPickApp={pickApp}
+            permissions={permissions}
+            user={
+              user.data?.user === undefined
+                ? undefined
+                : { name: user.data.user.displayName, email: user.data.user.email }
+            }
+            onSwitch={(id) => router.history.push(`/o/${id}`)}
+            onCreateOrganisation={
+              user.data?.installationAdmin === true ? () => setCreatingOrganisation(true) : undefined
+            }
+            onSignOut={signOut}
+            installationAdmin={user.data?.installationAdmin === true}
+          />
+          <SidebarInset>
+            <UpdateBanner loadedVersion={loadedStudioVersion} serverVersion={version?.studio} />
+            <SignedOutDialog
+              open={events.state === "ended"}
+              onSignIn={() =>
+                openSignInPopup(() => {
+                  // The new session's user and CSRF token first, then the page's data; the stream starts again.
+                  void session.queryClient
+                    .invalidateQueries({ queryKey: ["current-user"] })
+                    .then(() => session.queryClient.invalidateQueries())
+                    .finally(events.restart);
+                })
+              }
+            />
+            <SiteHeader
+              title={current?.name ?? ""}
+              status={<StatusChips online={online} stream={events.state} waiting={waiting} />}
+              docsUrl={version?.docs}
+              onSearch={() => setPaletteOpen(true)}
+              gettingStarted={
+                org !== undefined && (
+                  <GetStarted
+                    org={org}
+                    canCreate={user.data?.permissions.includes("app.manage") === true}
+                    open={gettingStartedOpen}
+                    onOpenChange={setGettingStartedOpen}
+                  />
+                )
+              }
+              onShowGettingStarted={
+                org !== undefined && onboarding.ready && !onboarding.complete && onboarding.dismissed
+                  ? async () => {
+                      if (await onboarding.setDismissed(false)) {
+                        setGettingStartedOpen(true);
+                      }
+                    }
+                  : undefined
+              }
+            />
+            {/* Every page sits in the same gutter, as shadcn's dashboard-01 lays out its content. */}
+            <div className="@container/main flex flex-1 flex-col gap-6 px-4 pt-6 pb-12 lg:px-6">
+              <Outlet />
+            </div>
+            <SiteFooter version={loadedStudioVersion} docsUrl={version?.docs} />
+          </SidebarInset>
+          {user.data?.installationAdmin === true && (
+            <CreateOrganisationDialog open={creatingOrganisation} onOpenChange={setCreatingOrganisation} />
+          )}
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
@@ -182,7 +214,7 @@ export function ShellLayout() {
               }
             }}
           />
-        </div>
+        </SidebarProvider>
       </CommandsProvider>
     </PendingChangesProvider>
   );

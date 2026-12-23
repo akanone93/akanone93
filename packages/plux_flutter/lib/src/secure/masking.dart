@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/schema/registry.g.dart';
 
 /// The `Masked` bit of `Node.hints` (`NodeHints`).
@@ -103,14 +104,16 @@ final class _MaskedNodeState extends State<MaskedNode>
       value = widget.hidden!;
     } else {
       value = Semantics(
-        label: 'Hidden value',
+        label: effectiveRuntimeStrings(context)['plux.masked.hidden'],
         excludeSemantics: true,
         child: const Text(maskBullets),
       );
     }
     final toggle = IconButton(
       icon: Icon(_shown ? Icons.visibility_off : Icons.visibility),
-      tooltip: _shown ? 'Hide value' : 'Show value',
+      tooltip: effectiveRuntimeStrings(
+        context,
+      )[_shown ? 'plux.masked.hide' : 'plux.masked.show'],
       onPressed: () => setState(() => _shown = !_shown),
     );
     return Row(

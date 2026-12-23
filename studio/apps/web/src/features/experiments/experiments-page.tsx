@@ -3,10 +3,14 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useLingui } from "@lingui/react";
-import { Field, Select, StatusPill } from "@plux/ui";
+import { Field, Icon, Select, StatusPill } from "@plux/ui";
+import { buttonVariants } from "@plux/ui/components/button";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { PageEmpty } from "../../components/page.tsx";
+import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Frame } from "../releases/frame.tsx";
+import { ExperimentsTabs } from "../releases/tabs.tsx";
 import { Table } from "../security/parts.tsx";
 import { useEnvironment, usePermissions, useScope } from "../security/use-security.ts";
 import { experimentsMessages, stateNames } from "./experiments.messages.ts";
@@ -32,10 +36,13 @@ export function ExperimentsPage(): ReactElement {
   return (
     <Frame
       id="experiments-title"
+      nav={<ExperimentsTabs />}
+      actions={<EnvironmentPicker />}
       title={m.listTitle}
       caption={m.listCaption}
       loading={environment.loading || list.isPending}
       failed={environment.failed || list.isError}
+      error={list.error}
     >
       <div className="flex items-end gap-3">
         <Field label={m.statusLabel}>
@@ -45,6 +52,7 @@ export function ExperimentsPage(): ReactElement {
             onValueChange={(v) =>
               void navigate({
                 to: ".",
+                resetScroll: false,
                 replace: true,
                 search: (s: object) => ({ ...s, status: v === "0" ? undefined : Number(v) }),
               } as never)
@@ -52,16 +60,19 @@ export function ExperimentsPage(): ReactElement {
           />
         </Field>
         {canCreate && (
-          <Link className="text-body" to="/o/$org/apps/$app/experiments/new" params={{ org, app }} search={{ env }}>
+          <Link
+            className={buttonVariants({ size: "sm" })}
+            to="/o/$org/apps/$app/experiments/new"
+            params={{ org, app }}
+            search={{ env }}
+          >
+            <Icon name="plus" data-icon="inline-start" />
             {m.newLink}
           </Link>
         )}
-        <Link className="text-body" to="/o/$org/apps/$app/experiments/flags" params={{ org, app }} search={{ env }}>
-          {m.flagsLink}
-        </Link>
       </div>
       {(list.data?.experiments ?? []).length === 0 ? (
-        <p className="text-body text-secondary">{m.noExperiments}</p>
+        <PageEmpty icon="funnel" text={m.noExperiments} />
       ) : (
         <Table
           caption={m.listTitle}

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -195,7 +197,7 @@ void main() {
   ) async {
     await open(tester);
     expect(find.byIcon(Icons.star), findsWidgets);
-    await tester.tap(find.bySemanticsLabel('2 star'));
+    await tester.tap(find.bySemanticsLabel('2 stars'));
     await tester.pump();
     await tester.pump();
     expect(haptics, hasLength(1));
@@ -289,9 +291,11 @@ void main() {
       isSemantics(label: 'Rating', value: '3.5 of 5'),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('4 star')),
+      // With no starLabel of the app's own, the count reads as the
+      // runtime's plural (build log row 486).
+      tester.getSemantics(find.bySemanticsLabel('4 stars')),
       isSemantics(
-        label: '4 star',
+        label: '4 stars',
         isButton: true,
         isSelected: true,
         hasSelectedState: true,
@@ -300,8 +304,9 @@ void main() {
         hasTapAction: true,
       ),
     );
+    // The PromoBanner above writes the same time; the CountdownTimer is last.
     expect(
-      tester.getSemantics(find.text('2d 03:04:05').first),
+      tester.getSemantics(find.text('2d 03:04:05').last),
       isSemantics(label: '2d 03:04:05'),
       reason: 'the countdown reads its time without announcing each tick',
     );
@@ -315,6 +320,30 @@ void main() {
         child: Scaffold(body: view),
       ),
     );
+
+    // Under German the countdowns read "Start in 135d 08:22:58" (build log
+    // row 481): the units now come from the locale's runtime strings.
+    test('writes its units in the locale [WGT-020] [I18N-004]', () {
+      final raw = jsonDecode(
+        File('../../schema/l10n/plux/de.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final de = RuntimeStrings({
+        for (final e in raw.entries) e.key: '${e.value}',
+      });
+      const left = Duration(days: 135, hours: 8, minutes: 22, seconds: 58);
+      expect(formatCountdown(left, 'dhms', strings: de), '135 T 08:22:58');
+      expect(formatCountdown(left, 'compact', strings: de), '135 T 8 Std.');
+      expect(
+        formatCountdown(
+          const Duration(minutes: 3, seconds: 4),
+          'compact',
+          strings: de,
+        ),
+        '3 Min. 4 Sek.',
+      );
+      expect(formatCountdown(left, 'dhms'), '135d 08:22:58');
+      expect(formatCountdown(left, 'compact'), '135d 8h');
+    });
 
     testWidgets('ticks once a second in each format and fires onFinished '
         'once at zero [WGT-020]', (tester) async {
@@ -358,6 +387,27 @@ void main() {
       // A pending periodic timer would fail the test at its end.
       await tester.pump(const Duration(seconds: 3));
     });
+  });
+
+  testWidgets('PromoBanner writes days in its countdown from a day left, as '
+      "CountdownTimer's dhms does [WGT-020]", (tester) async {
+    // Build log #452: a promotion ending in 80 days read "1935:59:07".
+    now = ends.subtract(
+      const Duration(days: 80, hours: 15, minutes: 59, seconds: 7),
+    );
+    await open(tester, reduceMotion: true);
+    final banner = find
+        .ancestor(of: find.text('Summer sale'), matching: find.byType(InkWell))
+        .first;
+    Finder inBanner(String text) =>
+        find.descendant(of: banner, matching: find.text(text));
+    expect(inBanner('80d 15:59:07'), findsOneWidget);
+    expect(find.text('80d 15:59:07'), findsNWidgets(2), reason: 'as dhms');
+    // Under a day the banner keeps hours, minutes and seconds.
+    now = ends.subtract(const Duration(hours: 23, minutes: 8, seconds: 34));
+    await tester.pump(const Duration(seconds: 1));
+    expect(inBanner('23:08:34'), findsOneWidget);
+    expect(problems(), isEmpty);
   });
 
   group('FileUploader view', () {

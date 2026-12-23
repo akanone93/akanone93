@@ -17,6 +17,10 @@ export const experimentsSearchSchema = z.object({
 export const newExperimentSearchSchema = z.object({
   env: z.string().optional().catch(undefined),
   target: z.string().optional().catch(undefined),
+  /** The plugin whose canvas the target was selected on (subtree and prop experiments). */
+  plugin: z.string().optional().catch(undefined),
+  /** The type of the property a `prop:` target varies, as its widget declares it (build log row 329). */
+  propType: z.string().optional().catch(undefined),
   step: z.enum(wizardSteps).optional().catch(undefined),
 });
 
@@ -28,6 +32,10 @@ export interface DraftVariant {
   readonly name: string;
   readonly control: boolean;
   readonly weight: number;
+  /** A prop experiment's value of the prop for this variant, as typed (build log row 329). */
+  readonly value?: string;
+  /** A page experiment's page for this variant, given when the experiment is created (build log row 329). */
+  readonly page?: string;
 }
 
 export interface Draft {
@@ -51,6 +59,42 @@ export interface Draft {
   readonly minimumSample: number;
   readonly start: string;
   readonly end: string;
+  /** The layer the experiment is mutually exclusive with others in (ABT-004); empty for none. */
+  readonly layer: string;
+  /** A prop experiment's prop type, as its widget declares it (`string`, `int`, `double`, `bool`). */
+  readonly propType: string;
+}
+
+/** The widget and property of a `prop:<node>/<prop>` target, or undefined for any other target. */
+export function propTarget(target: string): { readonly node: string; readonly prop: string } | undefined {
+  const m = /^prop:([^/]+)\/([a-z][a-zA-Z0-9]*)$/.exec(target);
+  return m === null ? undefined : { node: m[1] ?? "", prop: m[2] ?? "" };
+}
+
+/** The page of a `page:<id>` target, or undefined for any other target. */
+export function pageTarget(target: string): string | undefined {
+  const m = /^page:([0-9a-f-]{36})$/.exec(target);
+  return m === null ? undefined : m[1];
+}
+
+/** The prop types a prop experiment varies, as the inspector offers them. */
+const propTypes: ReadonlySet<string> = new Set(["string", "string?", "int", "double", "bool"]);
+
+/** A variant's typed value of a prop of `type`, or undefined when the text is not one. */
+export function propValue(type: string, text: string): string | number | boolean | undefined {
+  const t = text.trim();
+  switch (type) {
+    case "string":
+    case "string?":
+      return text;
+    case "int":
+      return /^-?\d+$/.test(t) ? Number(t) : undefined;
+    case "double":
+      return t !== "" && Number.isFinite(Number(t)) ? Number(t) : undefined;
+    case "bool":
+      return t === "true" ? true : t === "false" ? false : undefined;
+  }
+  return undefined;
 }
 
 /** The scope a target string implies: `page:` and `prop:` prefixes, otherwise a component subtree. */
@@ -61,7 +105,7 @@ export function scopeOfTarget(target: string | undefined): Scope {
   return target?.startsWith("prop:") === true ? "prop" : "subtree";
 }
 
-export function initialDraft(target: string | undefined): Draft {
+export function initialDraft(target: string | undefined, propType = ""): Draft {
   return {
     key: "",
     scope: scopeOfTarget(target),
@@ -81,14 +125,41 @@ export function initialDraft(target: string | undefined): Draft {
     minimumSample: 1000,
     start: "",
     end: "",
+    layer: "",
+    propType,
   };
 }
 
-export type DraftProblem = "key" | "weights" | "control" | "event" | "targeting" | "metrics" | "limits";
+export type DraftProblem =
+  | "key"
+  | "weights"
+  | "control"
+  | "event"
+  | "targeting"
+  | "metrics"
+  | "limits"
+  | "values"
+  | "layer";
 
 const eventName = /^[a-z][a-zA-Z0-9_]*$/;
 const segmentKey = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const attributeName = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)?$/;
+/**
+ * The attributes a condition may name (schema/json/segment.schema.json, REL-051): one every device has, or
+ * `user.<name>` from the user context. Any other name is refused where the rule is used (PLX-1704, PLX-3152), so a
+ * segment saved with it could never target anything (build log row 320).
+ */
+const deviceAttributes = new Set([
+  "build",
+  "runtimeVersion",
+  "os",
+  "osVersion",
+  "deviceClass",
+  "locale",
+  "region",
+  "channel",
+]);
+const knownAttribute = (name: string) => deviceAttributes.has(name) || /^user\.[a-z][a-zA-Z0-9]*$/.test(name);
 const operators = ["eq", "neq", "in", "notIn", "lt", "lte", "gt", "gte"] as const;
 const ordering = new Set(["lt", "lte", "gt", "gte"]);
 const versions = new Set(["runtimeVersion", "osVersion"]);
@@ -129,7 +200,7 @@ export function parseAttributes(text: string): AttributeCondition[] | undefined 
     const attribute = m?.[1] ?? "";
     const operator = operators.find((o) => o === m?.[2]);
     const raw = m?.[3] ?? "";
-    if (operator === undefined || !attributeName.test(attribute)) {
+    if (operator === undefined || !attributeName.test(attribute) || !knownAttribute(attribute)) {
       return undefined;
     }
     const list = operator === "in" || operator === "notIn";
@@ -143,8 +214,57 @@ export function parseAttributes(text: string): AttributeCondition[] | undefined 
   return out;
 }
 
-/** What keeps a draft from being created (ABT-001: one control, weights summing to 100, targeting and metrics within the limits). */
-export function problems(d: Draft): readonly DraftProblem[] {
+/**
+ * The user attributes the app declares (`app.json` `userContext`): a condition may name `user.<name>` only for one of
+ * them, or the build refuses it (PLX-1704, build log row 325). Undefined while the app's document is not known.
+ */
+export function declaredUserAttributes(app: Record<string, unknown> | undefined): ReadonlySet<string> | undefined {
+  if (app === undefined) {
+    return undefined;
+  }
+  const list = app["userContext"];
+  const names = Array.isArray(list)
+    ? list.flatMap((a: unknown) => {
+        const name = typeof a === "object" && a !== null ? (a as { name?: unknown }).name : undefined;
+        return typeof name === "string" ? [name] : [];
+      })
+    : [];
+  return new Set(names);
+}
+
+/** The `user.<name>` attributes the conditions of `text` name and the app does not declare; none while that is not known. */
+export function undeclaredUserAttributes(text: string, declared: ReadonlySet<string> | undefined): readonly string[] {
+  if (declared === undefined) {
+    return [];
+  }
+  const named = (parseAttributes(text) ?? []).map((c) => c.attribute);
+  return [...new Set(named.filter((a) => a.startsWith("user.") && !declared.has(a.slice("user.".length))))];
+}
+
+/** What keeps a prop or page experiment's target, values or layer from being written (build log row 329). */
+function scopeProblems(d: Draft): DraftProblem[] {
+  const found: DraftProblem[] = [];
+  const badValue = (v: DraftVariant) => propValue(d.propType, v.value ?? "") === undefined;
+  if (
+    d.scope === "prop" &&
+    (propTarget(d.target) === undefined || !propTypes.has(d.propType) || d.variants.some(badValue))
+  ) {
+    found.push("values");
+  }
+  if (d.scope === "page" && pageTarget(d.target) === undefined) {
+    found.push("targeting");
+  }
+  if (d.layer !== "" && !/^[a-z][a-zA-Z0-9]*$/.test(d.layer)) {
+    found.push("layer");
+  }
+  return found;
+}
+
+/**
+ * What keeps a draft from being created (ABT-001: one control, weights summing to 100, targeting and metrics within the
+ * limits); `declared` is the app's user attributes, when known.
+ */
+export function problems(d: Draft, declared?: ReadonlySet<string>): readonly DraftProblem[] {
   const found: DraftProblem[] = [];
   if (!/^[a-z][a-zA-Z0-9_]*$/.test(d.key)) {
     found.push("key");
@@ -160,12 +280,18 @@ export function problems(d: Draft): readonly DraftProblem[] {
   }
   const keys = segmentKeys(d.segments);
   const attributes = parseAttributes(d.attributes);
-  if (keys.some((k) => !segmentKey.test(k)) || new Set(keys).size !== keys.length || attributes === undefined) {
+  if (
+    keys.some((k) => !segmentKey.test(k)) ||
+    new Set(keys).size !== keys.length ||
+    attributes === undefined ||
+    undeclaredUserAttributes(d.attributes, declared).length > 0
+  ) {
     found.push("targeting");
   }
   if ([...lines(d.primaries), ...lines(d.guardrails)].some((e) => !eventName.test(e))) {
     found.push("metrics");
   }
+  found.push(...scopeProblems(d));
   if (
     keys.length > limitDefault("experiments.segmentsPerTargeting") ||
     (attributes?.length ?? 0) > limitDefault("experiments.attributesPerTargeting") ||
@@ -179,19 +305,42 @@ export function problems(d: Draft): readonly DraftProblem[] {
 
 const dateTime = (value: string) => new Date(value).toISOString();
 
+/** One variant of the document: a prop experiment's value of `prop`, a page experiment's page. */
+function variantDoc(d: Draft, v: DraftVariant, prop: string | undefined, pages: boolean) {
+  return {
+    name: v.name,
+    weight: v.weight,
+    ...(v.control && { control: true }),
+    ...(prop !== undefined && { props: { [prop]: propValue(d.propType, v.value ?? "") } }),
+    ...(pages && !v.control && v.page !== undefined && { page: v.page }),
+  };
+}
+
+/** A prop or page experiment's own fields — its page, its props — and the layer, when given. */
+function scopeFields(d: Draft, prop: string | undefined, page: string | undefined) {
+  return {
+    ...(page !== undefined && { page }),
+    ...(prop !== undefined && { props: [{ name: prop, type: d.propType }] }),
+    ...(d.layer !== "" && { layer: d.layer }),
+  };
+}
+
 /** The experiment document (`experiment.schema.json`) of a draft; the server validates and assigns the id. */
 export function buildDocument(d: Draft, id: string): Uint8Array {
   const [segment, ...moreSegments] = segmentKeys(d.segments);
   const attributes = parseAttributes(d.attributes) ?? [];
   const primaries = lines(d.primaries);
   const guardrails = lines(d.guardrails);
+  const prop = d.scope === "prop" ? propTarget(d.target) : undefined;
+  const page = d.scope === "page" ? pageTarget(d.target) : undefined;
   const doc = {
     schemaVersion: "1.0.0",
     kind: "experiment",
     id,
     key: d.key,
     scope: d.scope,
-    variants: d.variants.map((v) => ({ name: v.name, weight: v.weight, ...(v.control && { control: true }) })),
+    variants: d.variants.map((v) => variantDoc(d, v, prop?.prop, page !== undefined)),
+    ...scopeFields(d, prop?.prop, page),
     holdout: d.holdout,
     ...(segment !== undefined && { segment }),
     ...(moreSegments.length > 0 && { segments: moreSegments }),

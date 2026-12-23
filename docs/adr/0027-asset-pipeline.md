@@ -1,7 +1,7 @@
 # 0027. Asset pipeline: uploads, WebAssembly image codecs and dotLottie
 
 - **Status:** Accepted
-- **Date:** 2026-09-28; revised 2026-09-28 for P3 (see [Revision](#revision-2026-09-28-p3-svg-and-assets-on-the-device))
+- **Date:** 2026-09-28; revised 2026-09-28 for P3 (see [Revision](#revision-2026-09-28-p3-svg-and-assets-on-the-device)), 2026-11-25 and 2026-12-09
 - **Requirements:** `SRV-060`, `CMP-030`, `CMP-033`, `AST-003`, `CMP-031` (P3 revision), `AST-001`, `AST-002`, `RT-014`; deferred: `CMP-032` (P8)
 
 ## Context and problem
@@ -187,8 +187,9 @@ document; the maintainer kept one image for all roles (2026-09-29).
 - Asset bytes are **not** inside bundles: the `assets-index` section names each asset and
   variant by SHA-256, and the api role serves asset objects by that address at
   `/v1/objects/assets/…` with the same immutable caching and range support as bundles
-  (`REL-024`). A device downloads each referenced asset once per release set, checks it
-  against the hash in the signed bundle, and stores it content-addressed, shared by every
+  (`REL-024`), to those who may have them
+  ([ADR-0117](0117-dev-session-assets-by-hash.md), revision of 2026-12-22). A device downloads
+  each referenced asset once per release set, checks it against the hash in the signed bundle, and stores it content-addressed, shared by every
   plugin (`AST-001`, ADR-0021). `plux pull` writes them into the baseline too.
 - **Which variant.** The runtime chooses per asset: the `vector_graphics` variant for SVG;
   for raster images the density nearest above the device pixel ratio, as AVIF when the
@@ -199,3 +200,38 @@ document; the maintainer kept one image for all roles (2026-09-29).
   within the limits registry's bounds, shown with a ThumbHash or BlurHash placeholder when
   the document gives one and an error image on failure, and restricted to the plugin's
   declared network domains when the app pins them.
+
+## Revision (2026-11-25: no AVIF for a graphic)
+
+A PNG, a GIF or a lossless WebP got lossless WebP variants but lossy AVIF ones (quality 60), and
+the runtime prefers AVIF where the device decodes it, so a graphic with sharp edges — an icon, a
+logo, text in an image — was shown blurred on exactly the devices that decode AVIF (build log
+row 278). The maintainer decided (2026-11-24): **no AVIF variant for a lossless source**.
+
+- The transcoder makes WebP only for a source it encodes losslessly (PNG, GIF, lossless WebP);
+  a photograph (JPEG, lossy WebP) keeps its AVIF beside the WebP, as before.
+- The server lists no AVIF variant of a PNG or a GIF for the compiler, so an asset transcoded
+  before this revision shares the fix without being processed again (processing reuses a
+  file's variants by its hash). A lossless WebP processed before keeps its AVIF until it is
+  uploaded again: the server cannot tell it from a lossy one without reading it.
+- `CMP-030` says AVIF is made for lossy sources (spec 1.23.0).
+
+## Revision (2026-12-09: the AVIF answer is kept)
+
+The runtime finds whether a device decodes AVIF by decoding a 1×1 AVIF image (build log row
+278), which allocates a platform decoder. On the reference phone (Galaxy A34, Android 16) that
+decode took 161–266 ms of the first `Plux.initialize` in a process, most of what is left of it
+(`NFR-001`, [p3-runtime.md](../benchmarks/p3-runtime.md)). The maintainer decided (2026-12-09):
+**keep the answer for later launches**.
+
+- The answer is kept in `avif-probe.json` in the runtime's storage directory, the platform's
+  non-backed-up directory, beside the apps' stores and outside them, with what it depends on:
+  the runtime's version, the engine's Dart VM, the operating system's build and the host app's
+  build (`hostBuild`). A launch with all four the same takes the kept answer and decodes
+  nothing; any other launch, or one that cannot read the file, decodes the probe and keeps its
+  answer. The engine and the platform decoder change only with the operating system or with an
+  update of the host app.
+- A kept `false` costs a device only its AVIF variants, never an image: it is offered WebP,
+  which every device decodes. A kept `true` was decoded by the same engine on the same
+  operating system build.
+- Within a process the probe is decoded at most once, kept or not.

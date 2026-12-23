@@ -61,6 +61,12 @@ type Options struct {
 	Signer ArtifactSigner
 	// Limits returns the limits in force for an app (LIM-001).
 	Limits func(ctx context.Context, tx pgx.Tx, organizationID, appID string) (limits.Set, error)
+	// DefaultAssurance returns an environment's defaultFunctionAssurance
+	// (SEC-007), which applies to a function that declares no assurance.
+	// It lets the creation of a trigger and the move of an alias a trigger
+	// calls refuse a function no trigger can run (build log #157); nil
+	// leaves such a function to the check at every run.
+	DefaultAssurance func(ctx context.Context, appID, environmentID string) (string, error)
 	// DeviceFunctions returns the environment's effective security setting
 	// deviceFunctions (FN-055); nil reads it as false, the deny-by-default
 	// answer (SEC-080).
@@ -107,6 +113,8 @@ type Service struct {
 	invoker atomic.Pointer[invokerBox]
 	// editors are the live language-server sessions of this process.
 	editors editorRegistry
+	// links are the device-module links in progress in this process.
+	links linkFlights
 }
 
 // invokerBox lets an interface value sit in an atomic pointer.

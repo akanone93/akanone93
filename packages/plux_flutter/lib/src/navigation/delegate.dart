@@ -10,6 +10,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/animation/route_transition.dart';
 import 'package:plux_flutter/src/animation/timeline_spec.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 
 /// How a route is shown (NAV-005).
 enum PluxPresentation {
@@ -76,6 +77,7 @@ final class PluxRouteSpec {
     this.timeline,
     this.dismissible = true,
     this.arguments,
+    this.ownSurface = false,
   });
 
   /// The app-wide route name, the route's `RouteSettings.name`.
@@ -99,24 +101,50 @@ final class PluxRouteSpec {
   /// The route's parameters, as `RouteSettings.arguments`.
   final Object? arguments;
 
+  /// Whether the content paints its own surface: a Plux page does, in its
+  /// app's theme (THM-002), so a dialog or sheet route draws none of the
+  /// host's beneath it, nor a sheet the host's drag handle. A native screen
+  /// or a fallback keeps the host's.
+  final bool ownSurface;
+
   /// The Flutter route that shows this spec, with [settings] when a
   /// `Page` owns it.
   Route<T> toRoute<T>(BuildContext context, {RouteSettings? settings}) {
     settings ??= RouteSettings(name: name, arguments: arguments);
+    // The barrier is labelled in the page's locale, not the host's.
+    final labels = effectiveMaterialLocalizations(context);
     switch (presentation) {
       case PluxPresentation.dialog:
         return DialogRoute<T>(
           context: context,
           settings: settings,
           barrierDismissible: dismissible,
-          builder: (c) => Dialog(child: builder(c)),
+          barrierLabel: labels?.modalBarrierDismissLabel,
+          builder: (c) => ownSurface
+              ? Dialog(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  child: builder(c),
+                )
+              : Dialog(child: builder(c)),
         );
       case PluxPresentation.bottomSheet:
         return ModalBottomSheetRoute<T>(
           settings: settings,
+          barrierLabel:
+              labels?.scrimLabel ??
+              Localizations.of<MaterialLocalizations>(
+                context,
+                MaterialLocalizations,
+              )?.scrimLabel,
           isDismissible: dismissible,
           enableDrag: dismissible,
           isScrollControlled: true,
+          backgroundColor: ownSurface ? Colors.transparent : null,
+          elevation: ownSurface ? 0 : null,
+          // The host's handle would float above the page's own surface,
+          // which draws its app theme's instead (build log row 393).
+          showDragHandle: ownSurface ? false : null,
           builder: builder,
         );
       case PluxPresentation.fullscreenDialog:
@@ -140,7 +168,8 @@ final class PluxRouteSpec {
 /// (NAV-010). The platform default uses Android's predictive-back
 /// transition, which follows the back gesture on Android 14 and later and
 /// fades forwards elsewhere on Android; other platforms keep the host
-/// theme's.
+/// theme's. While a page moves in or out it is drawn from a snapshot,
+/// unless [allowSnapshotting] is false (ADR-0119).
 final class PluxPageRoute<T> extends MaterialPageRoute<T> {
   /// Creates the route.
   PluxPageRoute({
@@ -148,6 +177,7 @@ final class PluxPageRoute<T> extends MaterialPageRoute<T> {
     required this.transition,
     this.timeline,
     super.settings,
+    super.allowSnapshotting,
   });
 
   /// The transition.
@@ -182,12 +212,19 @@ final class PluxPageRoute<T> extends MaterialPageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (transition == PluxTransition.none) return child;
+    final moving = _SnapshotWhileMoving(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      enabled: allowSnapshotting && !popGestureInProgress,
+      child: child,
+    );
     Widget slideIn(Offset from) => SlideTransition(
       position: Tween(
         begin: from,
         end: Offset.zero,
       ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
-      child: child,
+      child: moving,
     );
     switch (transition) {
       case PluxTransition.platform:
@@ -197,17 +234,17 @@ final class PluxPageRoute<T> extends MaterialPageRoute<T> {
             context,
             animation,
             secondaryAnimation,
-            child,
+            moving,
           );
         }
         return super.buildTransitions(
           context,
           animation,
           secondaryAnimation,
-          child,
+          moving,
         );
       case PluxTransition.fade:
-        return FadeTransition(opacity: animation, child: child);
+        return FadeTransition(opacity: animation, child: moving);
       case PluxTransition.slideLeft:
         return slideIn(const Offset(1, 0));
       case PluxTransition.slideRight:
@@ -219,7 +256,7 @@ final class PluxPageRoute<T> extends MaterialPageRoute<T> {
       case PluxTransition.scale:
         return ScaleTransition(
           scale: CurveTween(curve: Curves.easeOutCubic).animate(animation),
-          child: child,
+          child: moving,
         );
       case PluxTransition.sharedAxis:
         // The incoming page fades in while moving 30 logical pixels along
@@ -234,19 +271,98 @@ final class PluxPageRoute<T> extends MaterialPageRoute<T> {
             ),
             child: FadeTransition(
               opacity: ReverseAnimation(secondaryAnimation),
-              child: child,
+              child: moving,
             ),
           ),
         );
       case PluxTransition.custom:
         final t = timeline;
         return t == null
-            ? child
-            : buildRouteTimeline(context, t, animation, child);
+            ? moving
+            : buildRouteTimeline(context, t, animation, moving);
       case PluxTransition.none:
         return child;
     }
   }
+}
+
+/// Draws [child] from a snapshot while its route moves in or out, or while
+/// the next route moves over it, and live again once it stops: the phone's
+/// renderer (Impeller) keeps no raster cache, so each frame of a transition
+/// drew both pages again in full — 6.5–18 ms of raster a frame on the
+/// mid-tier phone, against an 8.3 ms frame at 120 Hz (ADR-0119). This is how
+/// Flutter's zoom transition draws its pages. The page holds still for the
+/// transition; one with a platform view is drawn live
+/// ([SnapshotMode.permissive]), and so is a page the user drags back with
+/// a gesture.
+final class _SnapshotWhileMoving extends StatefulWidget {
+  const _SnapshotWhileMoving({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.enabled,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+
+  /// Whether the route allows a snapshot now.
+  final bool enabled;
+
+  final Widget child;
+
+  @override
+  State<_SnapshotWhileMoving> createState() => _SnapshotWhileMovingState();
+}
+
+final class _SnapshotWhileMovingState extends State<_SnapshotWhileMoving> {
+  final _controller = SnapshotController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_status);
+    widget.secondaryAnimation.addStatusListener(_status);
+    _update();
+  }
+
+  @override
+  void didUpdateWidget(_SnapshotWhileMoving old) {
+    super.didUpdateWidget(old);
+    if (old.animation != widget.animation) {
+      old.animation.removeStatusListener(_status);
+      widget.animation.addStatusListener(_status);
+    }
+    if (old.secondaryAnimation != widget.secondaryAnimation) {
+      old.secondaryAnimation.removeStatusListener(_status);
+      widget.secondaryAnimation.addStatusListener(_status);
+    }
+    _update();
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_status);
+    widget.secondaryAnimation.removeStatusListener(_status);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _status(AnimationStatus _) => _update();
+
+  void _update() {
+    final moving =
+        widget.animation.isAnimating || widget.secondaryAnimation.isAnimating;
+    _controller.allowSnapshotting = widget.enabled && moving;
+  }
+
+  @override
+  Widget build(BuildContext context) => SnapshotWidget(
+    controller: _controller,
+    mode: SnapshotMode.permissive,
+    autoresize: true,
+    child: widget.child,
+  );
 }
 
 /// The seam every navigation goes through (ADR-0040). Plux resolves the

@@ -58,6 +58,16 @@ describe("canvas fonts [STU-006]", () => {
     expect(loaded.notices).toEqual([{ code: AUTHORITATIVE_NOTICE, reason: "font-unavailable", subject: "HostMono" }]);
   });
 
+  test("[STU-006]: a font that brings its own reader is read by it, never by its address", async () => {
+    const deps = fetching(["/assets/brand.ttf", "/fonts/roboto.ttf", "/host/gone.ttf"]);
+    const device = [{ family: "Brand", url: "/assets/brand.ttf", read: async () => new ArrayBuffer(3) }];
+    const gone = { family: "Gone", url: "/host/gone.ttf", read: () => Promise.reject(new Error("404")) };
+    const loaded = await loadCanvasFonts({ ...request, device, host: [gone], noto: [] }, deps);
+    expect(deps.fetched).toEqual(["/fonts/roboto.ttf"]);
+    expect(loaded.buffers.map((b) => b.byteLength)).toEqual([3, 17]);
+    expect(loaded.notices).toEqual([{ code: AUTHORITATIVE_NOTICE, reason: "font-unavailable", subject: "Gone" }]);
+  });
+
   test("[STU-006]: loads device fonts first, then Roboto and Noto, with no notice", async () => {
     const deps = fetching(["/assets/brand.ttf", "/fonts/roboto.ttf", "/fonts/noto-sans.ttf"]);
     const loaded = await loadCanvasFonts(request, deps);

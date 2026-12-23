@@ -48,6 +48,20 @@ func registryGo(r *registry.Registry) []byte {
 	return b.Bytes()
 }
 
+// writeGoProp renders one Prop literal. Fields most props leave empty are
+// written only when set.
+func writeGoProp(b *bytes.Buffer, p registry.Prop) {
+	optional := ""
+	if p.TypeArgument != "" {
+		optional = fmt.Sprintf("TypeArgument: %q, ", p.TypeArgument)
+	}
+	if p.RequiredWith != "" {
+		optional += fmt.Sprintf("RequiredWith: %q, ", p.RequiredWith)
+	}
+	fmt.Fprintf(b, "{Name: %q, ID: %d, Type: %q, Required: %t, Default: %q, Constraints: %s, Revision: %d, Deprecated: %s, Bindable: %t, Translatable: %t, %sDescription: %q},\n",
+		p.Name, p.ID, p.Type, p.Required, compactJSON(p.Default), goConstraints(p.Constraints), revisionOr1(p.Revision), goDeprecation(p.Deprecated), p.IsBindable(), p.Translatable, optional, p.Description)
+}
+
 // writeGoWidget renders one Widget literal.
 func writeGoWidget(b *bytes.Buffer, w *registry.Widget) {
 	fmt.Fprintf(b, "{\nType: %q, ID: %d, Layer: %d, Phase: %q, Revision: %d, Runtimes: %s,\n",
@@ -65,8 +79,7 @@ func writeGoWidget(b *bytes.Buffer, w *registry.Widget) {
 	if len(w.Props) > 0 {
 		b.WriteString("Props: []Prop{\n")
 		for _, p := range sortedByID(w.Props, func(p registry.Prop) uint32 { return p.ID }) {
-			fmt.Fprintf(b, "{Name: %q, ID: %d, Type: %q, Required: %t, Default: %q, Constraints: %s, Revision: %d, Deprecated: %s, Bindable: %t, Translatable: %t, Description: %q},\n",
-				p.Name, p.ID, p.Type, p.Required, compactJSON(p.Default), goConstraints(p.Constraints), revisionOr1(p.Revision), goDeprecation(p.Deprecated), p.IsBindable(), p.Translatable, p.Description)
+			writeGoProp(b, p)
 		}
 		b.WriteString("},\n")
 	}

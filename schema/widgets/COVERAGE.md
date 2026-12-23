@@ -8,19 +8,19 @@ How the widget descriptors and value types cover the constructor parameters of t
 
 | | Count |
 |---|---|
-| Flutter classes | 172 |
-| Constructor parameters | 2549 |
-| Supported as props | 1353 |
+| Flutter classes | 173 |
+| Constructor parameters | 2560 |
+| Supported as props | 1359 |
 | Supported as events | 215 |
-| Supported as slots | 166 |
+| Supported as slots | 169 |
 | Supported as the children list | 9 |
 | Supported as value-type fields | 203 |
 | Excluded: callback→event | 4 |
 | Excluded: controller→state | 77 |
 | Excluded: builder→template | 18 |
-| Excluded: non-serialisable | 204 |
+| Excluded: non-serialisable | 205 |
 | Excluded: deprecated | 26 |
-| Excluded: deferred | 274 |
+| Excluded: deferred | 275 |
 | Mirrored enums | 68 |
 | Enum values | 261 |
 | Enum values excluded | 0 |
@@ -1233,7 +1233,7 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `alwaysIncludeSemantics` | `bool` | prop `alwaysIncludeSemantics` |  |
 | `child` | `Widget?` | slot `child` |  |
 
-### FilledButton · `FilledButton`, `FilledButton.tonal`
+### FilledButton · `FilledButton`, `FilledButton.tonal`, `FilledButton.icon`
 
 | Parameter | Flutter type | Plux | Note |
 |---|---|---|---|
@@ -1247,7 +1247,10 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `autofocus` | `bool` | prop `autofocus` |  |
 | `clipBehavior` | `Clip?` | prop `clipBehavior` |  |
 | `statesController` | `WidgetStatesController?` | excluded: controller→state | The runtime owns the controller and binds it to state. |
-| `child` | `Widget?` | slot `child` |  |
+| `child` — FilledButton, FilledButton.tonal | `Widget?` | slot `child` |  |
+| `icon` — FilledButton.icon | `Widget?` | slot `icon` |  |
+| `label` — FilledButton.icon | `Widget` | slot `child` |  |
+| `iconAlignment` — FilledButton.icon | `IconAlignment?` | excluded: deferred | The style's `iconAlignment` places the icon of `FilledButton.icon`, as `ButtonStyle` does for every button; the parameter only overrides it. |
 
 ### FilterChip · `FilterChip`
 
@@ -2023,6 +2026,19 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `height` | `double?` | prop `height` |  |
 | `child` | `Widget` | slot `child` |  |
 
+### PositionedDirectional · `PositionedDirectional`
+
+| Parameter | Flutter type | Plux | Note |
+|---|---|---|---|
+| `key` | `Key?` | excluded: non-serialisable | Keys are derived from node identifiers. |
+| `start` | `double?` | prop `start` |  |
+| `top` | `double?` | prop `top` |  |
+| `end` | `double?` | prop `end` |  |
+| `bottom` | `double?` | prop `bottom` |  |
+| `width` | `double?` | prop `width` |  |
+| `height` | `double?` | prop `height` |  |
+| `child` | `Widget` | slot `child` |  |
+
 ### Radio · `Radio`, `Radio.adaptive`
 
 | Parameter | Flutter type | Plux | Note |
@@ -2615,7 +2631,7 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `onStepTapped` | `void Function(int)?` | event `onStepTapped` |  |
 | `onStepContinue` | `void Function()?` | event `onStepContinue` |  |
 | `onStepCancel` | `void Function()?` | event `onStepCancel` |  |
-| `controlsBuilder` | `Widget Function(BuildContext, ControlsDetails)?` | excluded: builder→template | The default Continue and Cancel controls are used; they fire `onStepContinue` and `onStepCancel`. |
+| `controlsBuilder` | `Widget Function(BuildContext, ControlsDetails)?` | excluded: builder→template | `controls` chooses Flutter's Continue and Cancel controls, which fire `onStepContinue` and `onStepCancel`, or none. |
 | `elevation` | `double?` | prop `elevation` |  |
 | `margin` | `EdgeInsetsGeometry?` | prop `margin` |  |
 | `connectorColor` | `WidgetStateProperty<Color>?` | prop `connectorColor` |  |

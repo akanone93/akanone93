@@ -24,6 +24,10 @@ abstract final class ScanErrorCodes {
 
   /// The camera or the engine failed.
   static const String failed = 'failed';
+
+  /// Another scanner holds the camera; this one opens it once that one
+  /// lets it go (build log row 468).
+  static const String inUse = 'inUse';
 }
 
 /// A scanner cannot start.

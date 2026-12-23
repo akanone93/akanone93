@@ -774,6 +774,82 @@ func (q *Queries) ListAllPlugins(ctx context.Context, appID pgtype.UUID) ([]Plug
 	return items, nil
 }
 
+const listAppDocuments = `-- name: ListAppDocuments :many
+SELECT d.id, d.organization_id, d.draft_id, d.path, d.kind, d.entity_id, d.entity_key, d.sha256, d.revision, d.updated_by_kind, d.updated_by_id, d.updated_by, d.updated_at, d.deleted_at, d.search_text, dr.plugin_id FROM documents d
+  JOIN drafts dr ON dr.id = d.draft_id
+  LEFT JOIN plugins p ON p.id = dr.plugin_id
+ WHERE dr.app_id = $1 AND d.deleted_at IS NULL
+   AND (dr.plugin_id IS NULL OR p.deleted_at IS NULL)
+   AND d.path > $2::text
+ ORDER BY d.path
+ LIMIT $3
+`
+
+type ListAppDocumentsParams struct {
+	AppID     pgtype.UUID
+	AfterPath string
+	PageSize  int32
+}
+
+type ListAppDocumentsRow struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	DraftID        pgtype.UUID
+	Path           string
+	Kind           string
+	EntityID       pgtype.UUID
+	EntityKey      string
+	Sha256         []byte
+	Revision       int64
+	UpdatedByKind  string
+	UpdatedByID    string
+	UpdatedBy      string
+	UpdatedAt      pgtype.Timestamptz
+	DeletedAt      pgtype.Timestamptz
+	SearchText     string
+	PluginID       pgtype.UUID
+}
+
+// The whole project of an app, a page at a time: its own documents and those
+// of its plugins that are not deleted, in path order (paths are unique in an
+// app, plugin documents being under plugins/<key>/).
+func (q *Queries) ListAppDocuments(ctx context.Context, arg ListAppDocumentsParams) ([]ListAppDocumentsRow, error) {
+	rows, err := q.db.Query(ctx, listAppDocuments, arg.AppID, arg.AfterPath, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAppDocumentsRow{}
+	for rows.Next() {
+		var i ListAppDocumentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.DraftID,
+			&i.Path,
+			&i.Kind,
+			&i.EntityID,
+			&i.EntityKey,
+			&i.Sha256,
+			&i.Revision,
+			&i.UpdatedByKind,
+			&i.UpdatedByID,
+			&i.UpdatedBy,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.SearchText,
+			&i.PluginID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDocuments = `-- name: ListDocuments :many
 SELECT id, organization_id, draft_id, path, kind, entity_id, entity_key, sha256, revision, updated_by_kind, updated_by_id, updated_by, updated_at, deleted_at, search_text FROM documents
  WHERE draft_id = $1 AND deleted_at IS NULL AND path > $2::text
@@ -1762,7 +1838,9 @@ SELECT p.id, p.key, p.name, p.latest_version, p.archived_at, p.owning_team_id,
        d.revision AS draft_revision, d.updated_at AS draft_updated_at,
        (SELECT count(*) FROM documents x WHERE x.draft_id = d.id AND x.kind = 'page' AND x.deleted_at IS NULL)::bigint AS screens,
        coalesce((SELECT v.bundle_size FROM plugin_versions v WHERE v.plugin_id = p.id ORDER BY v.version DESC LIMIT 1), 0)::bigint AS bundle_size,
-       (SELECT v.created_at FROM plugin_versions v WHERE v.plugin_id = p.id ORDER BY v.version DESC LIMIT 1) AS published_at,
+       (SELECT v.created_at FROM plugin_versions v
+         WHERE v.plugin_id = p.id AND EXISTS (SELECT 1 FROM release_versions rv WHERE rv.plugin_version_id = v.id)
+         ORDER BY v.version DESC LIMIT 1) AS published_at,
        l.holder_display AS lock_holder, l.expires_at AS lock_expires_at
   FROM plugins p
   JOIN drafts d ON d.plugin_id = p.id
@@ -1794,8 +1872,9 @@ type SummarisePluginsRow struct {
 }
 
 // One row per live plugin of an app for the app canvas (plan §4.3 #14): the
-// draft, its screens, the newest published version, and the lock. Bounded by
-// app.plugins.
+// draft, its screens, the newest version's size, when a release last held
+// one of its versions (published_at: a version built for a request that was
+// cancelled is not published), and the lock. Bounded by app.plugins.
 func (q *Queries) SummarisePlugins(ctx context.Context, arg SummarisePluginsParams) ([]SummarisePluginsRow, error) {
 	rows, err := q.db.Query(ctx, summarisePlugins, arg.AppID, arg.MaxRows)
 	if err != nil {

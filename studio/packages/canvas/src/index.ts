@@ -13,7 +13,15 @@ export {
   AccessibleTree,
   ROLES,
 } from "./a11y.ts";
-export { ArrowCanvas, type ArrowPick, type ArrowStyle, defaultArrowStyle, ProvisionalArrow } from "./arrow-layer.ts";
+export {
+  ArrowCanvas,
+  type ArrowPick,
+  type ArrowStyle,
+  CANVAS_ARROW,
+  canvasTitle,
+  defaultArrowStyle,
+  ProvisionalArrow,
+} from "./arrow-layer.ts";
 export {
   type ArrowBox,
   ArrowRouter,
@@ -59,6 +67,7 @@ export {
   type HostLayers,
   type WorkerLike,
 } from "./host.ts";
+export { HOVER_ENTER_MS, HOVER_LEAVE_MS, HoverIntent, type IntentTimers } from "./hover-intent.ts";
 export {
   ARROW_DETAIL_BELOW,
   type ArrowLod,
@@ -87,9 +96,8 @@ export {
 export {
   type Context2DLike,
   type DeviceRect,
-  type Guides,
-  guideBars,
   HANDLE_SIZE,
+  indicatorBar,
   OUTLINE_WIDTH,
   type OverlayCanvasLike,
   type OverlayColors,
@@ -99,11 +107,12 @@ export {
   selectionMarks,
 } from "./overlay.ts";
 export * from "./protocol.ts";
+export { adaptsToSizeClass, type Pace, RangeChecker } from "./range.ts";
 export { MAX_REGIONS, type RendererOptions, SceneRenderer } from "./renderer.ts";
 export { type Deletable, Resources } from "./resources.ts";
-export { boundsOf, moveSpec, Scene, type SceneItem } from "./scene.ts";
+export { boundsOf, moveSpec, Scene, type SceneItem, SOFT_SHADOW_MARGIN } from "./scene.ts";
 export { buildSceneModel } from "./scene-model.ts";
-export { frameId, layoutScreens, overflowId } from "./screens.ts";
+export { assetImageKey, frameId, LABEL_SUFFIX, layoutScreens, overflowId, PAINT_SUFFIX, titleId } from "./screens.ts";
 export { chooseRenderer, type GlProbe, isSoftwareGl } from "./select.ts";
 export { DEFAULT_TILE_SIZE, RETILE_THRESHOLD, type Tile, TileCache } from "./tiles.ts";
 export { clampZoom, MAX_ZOOM, MIN_ZOOM, Viewport } from "./viewport.ts";

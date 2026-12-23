@@ -16,8 +16,9 @@ import (
 )
 
 // Verifies: THM-005.
-// An icon names one of its set's glyphs, literally: an unknown name, one
-// of the other set, or a computed name or icon is refused (PLX-1123).
+// An icon names one of its set's glyphs: an unknown name or one of the
+// other set is refused, and so is a computed name or icon when the plugin
+// declares no dynamicIcons (PLX-1123); see TestDynamicIcons.
 func TestIconsAreCheckedAtCompileTime(t *testing.T) {
 	t.Parallel()
 	decoration := "/" + amountNode + "/props/decoration"
@@ -26,7 +27,7 @@ func TestIconsAreCheckedAtCompileTime(t *testing.T) {
 		{name: "icon of the other set", edit: setProp(amountNode, "decoration", `{"icon": {"name": "left_chevron", "set": "material"}}`), ptr: decoration + "/icon/name"},
 		{name: "unknown cupertino icon", edit: setProp(amountNode, "decoration", `{"icon": {"name": "home_rounded", "set": "cupertino"}}`), ptr: decoration + "/icon/name"},
 		{name: "computed name", edit: setProp(amountNode, "decoration", `{"icon": {"name": {"$expr": "'home'"}}}`), ptr: decoration + "/icon"},
-		{name: "computed icon", edit: setProp(amountNode, "decoration", `{"icon": {"$expr": "page.amount"}}`), ptr: decoration + "/icon"},
+		{name: "computed icon", edit: setProp(amountNode, "decoration", `{"icon": {"$expr": "page.amount > 0d ? {\"name\": \"home\"} : {\"name\": \"search\"}"}}`), ptr: decoration + "/icon"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -90,4 +91,31 @@ func TestIconFontsAreIndexed(t *testing.T) {
 	}
 	opts.IconFont = func(icons.Set, []string) ([]byte, error) { return nil, errors.New("broken") }
 	wantDiag(t, Compile(m, opts), plxerr.InternalCompilerError, "", "")
+}
+
+// Verifies: THM-005.
+// The icons of the items of a list prop (an icon-only segment of a
+// SegmentedButton, build log row 300) reach the plugin's icon font like any
+// other icon.
+func TestListItemIconsReachTheFont(t *testing.T) {
+	t.Parallel()
+	node := `{"id": "%ID%", "type": "SegmentedButton", "props": {"segments": [{"value": "list", "icon": {"name": "view_list"}, "tooltip": "List"}, {"value": "map", "icon": {"name": "map"}, "tooltip": "Map"}], "selected": ["list"]}}`
+	m := a11yProject(t, "standard", "#000000", "#FFFFFF", "["+node+"]")
+	opts := DefaultOptions()
+	var asked []string
+	opts.IconFont = func(set icons.Set, names []string) ([]byte, error) {
+		if set == icons.Material {
+			asked = names
+		}
+		return []byte("font of " + string(set)), nil
+	}
+	res := Compile(m, opts)
+	if res.Diagnostics.HasErrors() {
+		t.Fatal(list(res.Diagnostics))
+	}
+	for _, want := range []string{"view_list", "map"} {
+		if !slices.Contains(asked, want) {
+			t.Errorf("the font was asked for %v, not %q", asked, want)
+		}
+	}
 }

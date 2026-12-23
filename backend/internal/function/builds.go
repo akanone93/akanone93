@@ -50,7 +50,9 @@ type BuildInput struct {
 	BuildID         string
 	SourceObjectKey string
 	SourceSHA256    string
-	Name            string
+	// Crates are the stored crate archives the source depends on (ADR-0105).
+	Crates []CrateRef
+	Name   string
 	// Placement is the one asked for, or "" for the one the function's
 	// document declares.
 	Placement Placement
@@ -59,6 +61,9 @@ type BuildInput struct {
 	Timeout     time.Duration
 	MemoryBytes int64
 	ModuleBytes int64
+	// CacheKey is the organisation's ID: builds of one organisation share
+	// a build cache on the builder, and no build sees another's (ADR-0107).
+	CacheKey string
 }
 
 // Export describes one function a module exports (FN-004).
@@ -229,6 +234,7 @@ func buildOf(row dbgen.FunctionBuild) (Build, error) {
 type claimed struct {
 	build  dbgen.FunctionBuild
 	source dbgen.FunctionSource
+	crates []CrateRef
 	lim    limits.Set
 }
 
@@ -249,9 +255,12 @@ func (s *Service) RunBuild(ctx context.Context, job BuildJob) error {
 	}
 	in := BuildInput{
 		BuildID: job.BuildID, SourceObjectKey: c.source.ObjectKey, SourceSHA256: hex.EncodeToString(c.source.Sha256),
-		Name: c.build.Name, Placement: Placement(c.build.Placement),
+		Crates: c.crates, Name: c.build.Name, Placement: Placement(c.build.Placement),
 		Timeout:     time.Duration(c.lim.Get(limits.FunctionBuildTimeout)) * time.Millisecond,
 		MemoryBytes: c.lim.Get(limits.FunctionBuildMemory), ModuleBytes: c.lim.Get(limits.FunctionModuleSize),
+		// The build was claimed in this organisation's tenant scope, so the
+		// key is the organisation the source belongs to.
+		CacheKey: job.OrganizationID,
 	}
 	out, err := s.o.Builder.Build(ctx, in)
 	if err != nil {
@@ -355,6 +364,9 @@ func (s *Service) claim(ctx context.Context, job BuildJob) (claimed, bool, error
 		}
 		if c.source, err = q.GetFunctionSource(ctx, c.build.SourceID); err != nil {
 			return failure(err, "function source")
+		}
+		if c.crates, err = sourceCrates(ctx, q, c.source.ID); err != nil {
+			return err
 		}
 		if c.lim, err = s.o.Limits(ctx, tx, job.OrganizationID, storage.ID(c.build.AppID)); err != nil {
 			return fmt.Errorf("function: %w", err)

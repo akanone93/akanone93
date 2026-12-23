@@ -31,7 +31,7 @@ contains the secret (`config.ts`, `main.ts`). Unsafe but accepted settings print
 | `PLUX_BFF_MIN_SERVER` (`minServer`) | `0.0` | Oldest server version Studio supports, `major.minor`. `/readyz` fails when the server reports an older one. |
 | `PLUX_BFF_DOCS_URL` (`docsUrl`) | empty | `https` URL of the documentation site, without credentials. Empty hides the documentation links in Studio's help menu. |
 | `PLUX_BFF_VALKEY_URL` (`valkeyUrl`) | empty | Valkey/Redis URL for rate-limit counters shared by replicas. Empty counts in memory, per replica. |
-| `PLUX_BFF_TRUSTED_PROXIES` (`trustedProxies`) | empty | Comma-separated CIDRs (or single addresses) of the load balancers whose `X-Forwarded-For` is honoured. None by default. |
+| `PLUX_BFF_TRUSTED_PROXIES` (`trustedProxies`) | empty | Comma-separated CIDRs (or single addresses) of the load balancers whose `X-Forwarded-For` is honoured. None by default. The address the BFF resolves this way is the one it sends the server in `X-Forwarded-For`, replacing the browser's; list the BFF in the server's `server.trustedProxies` for the server to believe it. |
 | `PLUX_BFF_REQUESTS_PER_MINUTE` (`requestsPerMinute`) | 1200 | API requests per session per minute, and per client address, before the BFF answers 429. Registry key `bff.requestsPerMinute`. |
 | `PLUX_BFF_STREAMS_PER_SESSION` (`streamsPerSession`) | 8 | Server streams open at once per session. Registry key `bff.streamsPerSession`. |
 | `PLUX_BFF_MAX_STREAM_CONNECTIONS` (`maxStreamConnections`) | 1000 | Streams open at once in this process. |
@@ -117,7 +117,7 @@ counters; scale by adding replicas.
 | `/readyz` answers `503 upstream too old` | The server's version is older than `PLUX_BFF_MIN_SERVER` | Upgrade the server, or lower `minServer` only if the older server is supported |
 | `/readyz` answers `503 draining` for a long time | The process received SIGTERM and is waiting for streams | Wait for the drain timeout; check the orchestrator is not restarting it in a loop |
 | Studio loads but every call fails with 502 `upstream unavailable` | The server became unreachable after start | As for `upstream unreachable` |
-| Everyone gets `429 rate limit exceeded` behind a load balancer | All requests share the balancer's address, so the per-address limit counts everyone together | Set `PLUX_BFF_TRUSTED_PROXIES` to the balancer's CIDRs so `X-Forwarded-For` is used |
+| Everyone gets `429 rate limit exceeded` behind a load balancer | All requests share the balancer's address, so the per-address limit counts everyone's sign-ins and other calls without a session together (signed-in calls count per person, ADR-0114) | Set `PLUX_BFF_TRUSTED_PROXIES` to the balancer's CIDRs so `X-Forwarded-For` is used |
 | One person gets 429 with `Retry-After: 60` | More than `requestsPerMinute` calls in a minute from one session | Look for a runaway client or script; raise the limit only with a reason |
 | `429 too many open streams` | More than `streamsPerSession` live streams, for example many tabs | Close tabs; raise `PLUX_BFF_STREAMS_PER_SESSION` if legitimate |
 | Single sign-on returns to Studio with *Sign-in failed* | The state cookie expired (10 minutes) or was blocked, the callback landed on a replica with a different `PLUX_BFF_STATE_SECRET`, or the provider's answer was refused by the server | Give every replica the same secret; check the provider and `PLX-8091` in the [server runbook](../runbooks/server.md); try again from Studio's sign-in page |

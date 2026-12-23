@@ -169,11 +169,13 @@ final class DevNodeHost extends ChangeNotifier {
   Iterable<RenderDevNode> get markers => _markers;
 
   /// Whether a tap on the page selects the node under it instead of
-  /// reaching the app.
+  /// reaching the app. Turning it off clears the selection too, whose
+  /// outline would otherwise stay on screen, on whatever page is shown.
   bool get inspecting => _inspecting;
   set inspecting(bool value) {
     if (value == _inspecting) return;
     _inspecting = value;
+    if (!value) _selected = null;
     notifyListeners();
   }
 
@@ -297,4 +299,69 @@ final class RenderDevNode extends RenderProxyBox {
     _host._detach(this);
     super.detach();
   }
+
+  /// The node's location in the document, or its runtime path when no
+  /// source map knows the node.
+  String get documentPath => _host.documentPath(info);
+
+  /// The marker that stands for this node in the document: this one when
+  /// the source map names its node, else the nearest marker around it
+  /// whose node the map names. A node of a component has no name of its
+  /// own, so it is placed at the component's instance on the page (build
+  /// log row 500). This one when no source map is applied or none is
+  /// named.
+  RenderDevNode get placed {
+    final map = _host.sourceMap;
+    if (map == null) return this;
+    for (RenderObject? o = this; o != null; o = o.parent) {
+      if (o is RenderDevNode && map(o.info.section, o.info.index) != null) {
+        return o;
+      }
+    }
+    return this;
+  }
+}
+
+/// The marker of the node that holds the render object an error from
+/// Flutter's layout or paint names, or null when that object is outside
+/// every node or the error names none (`DEV-020`, ADR-0031). Flutter
+/// reports such errors to the host's `FlutterError.onError`; the render
+/// object is the one it was processing, given in the error's information.
+RenderDevNode? devNodeOfError(FlutterErrorDetails details) {
+  for (
+    RenderObject? o = renderObjectOfError(details);
+    o != null;
+    o = o.parent
+  ) {
+    if (o is RenderDevNode) return o;
+  }
+  return null;
+}
+
+/// The render object an error from Flutter names in its information, or
+/// null when it names none: an assertion in a post-frame callback, such as
+/// a Scrollbar's check of its controller, or one thrown from a gesture or
+/// focus handler (build log row 471).
+RenderObject? renderObjectOfError(FlutterErrorDetails details) {
+  final info =
+      details.informationCollector?.call() ?? const <DiagnosticsNode>[];
+  for (final n in info) {
+    if (n.value case final RenderObject o) return o;
+  }
+  return null;
+}
+
+/// What a dev session is told of an error from Flutter: the summary line of
+/// a Flutter error or a failed assertion, whose text is the framework's;
+/// of any other error only its type and where Flutter caught it, as its
+/// message may hold the app's data (SEC-092, build log row 471).
+String flutterErrorSummary(FlutterErrorDetails details) {
+  final e = details.exception;
+  if (e is FlutterError || e is AssertionError) {
+    return details.exceptionAsString().split('\n').first;
+  }
+  final where = details.context?.toDescription();
+  return where == null || where.isEmpty
+      ? '${e.runtimeType}'
+      : '${e.runtimeType} $where';
 }

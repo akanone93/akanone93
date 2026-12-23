@@ -3,10 +3,11 @@
 
 import { useLingui } from "@lingui/react";
 import type { Document } from "@plux/api";
-import { AlertDialog, Button, Dialog, Field, Input } from "@plux/ui";
+import { AlertDialog, Button, Dialog, Field, Input, Select } from "@plux/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { withReason } from "../../components/refusal.tsx";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useEditSession, useLock } from "../editor/editor-provider.tsx";
@@ -41,7 +42,9 @@ import {
   renameScreen,
   type ScreenContext,
   type ScreenResult,
+  setEntryScreen,
 } from "./screen-actions.ts";
+import type { NewPageKind } from "./screens.ts";
 
 /** What renaming `page` to `title` breaks outside Studio: its route may change with it (D27). */
 function renameEffects(ctx: ScreenContext, page: PageInfo | undefined, id: string | undefined, title: string) {
@@ -49,6 +52,18 @@ function renameEffects(ctx: ScreenContext, page: PageInfo | undefined, id: strin
     return [];
   }
   return routeChangeEffects(page.route, renamedRoute(ctx, id, title) ?? page.route);
+}
+
+/** The screen the bar and the screen actions act on: the selection's, else the one picked in the bar, else the entry. */
+function currentScreen(
+  props: Pick<ScreensControllerProps, "screens" | "selectedScreen" | "entryPage">,
+  picked: string | undefined,
+): string | undefined {
+  const known = (id: string | undefined) => id !== undefined && props.screens.some((s) => s.id === id);
+  if (known(props.selectedScreen)) {
+    return props.selectedScreen;
+  }
+  return known(picked) ? picked : (props.entryPage ?? props.screens[0]?.id);
 }
 
 type Dialogue =
@@ -69,8 +84,12 @@ export interface ScreensControllerProps {
   readonly entryPage: string | undefined;
   readonly validation: Validation;
   readonly percent: number;
+  /** The canvas, whose zoom the zoom controls follow as it changes. */
+  readonly surface?: (() => { readonly viewport: { readonly zoom: number } } | null) | undefined;
   readonly onZoom: (factor: number) => void;
   readonly onFit: () => void;
+  /** The map of the canvas, above the zoom controls (C5). */
+  readonly viewMap?: ReactNode;
   /** Opens the history overlay (STU-069); the action bar button shows only when given. */
   readonly onHistory?: (() => void) | undefined;
   /** The frame, theme, locale and text scale controls of the preview (STU-058). */
@@ -79,6 +98,81 @@ export interface ScreensControllerProps {
   readonly canPublish?: boolean | undefined;
   /** Opens the publish flow (A1). */
   readonly onPublish: () => void;
+  readonly onZoomReset?: (() => void) | undefined;
+  /** Opens the experiment wizard on a screen as a page experiment; without it the screen menu offers none. */
+  readonly onPageExperiment?: ((pageId: string) => void) | undefined;
+  /** Brings a screen into view when it is picked in the bar. */
+  readonly onShowScreen?: ((id: string) => void) | undefined;
+  /** The start and the end of the top bar (who and where; what the editor reports). */
+  readonly identity?: ReactNode;
+  readonly status?: ReactNode;
+  /** The screen of the canvas selection: the bar and the screen actions follow it. */
+  readonly selectedScreen?: string | undefined;
+  /** A screen action asked for on the canvas (a double-click on a title, Delete on a selected screen); `n` repeats it. */
+  readonly request?: ScreenRequest | undefined;
+  /** The pointer tool and its switch in the bar. */
+  readonly tool?: "select" | "hand" | "interact";
+  readonly onTool?: (tool: "select" | "hand" | "interact") => void;
+  /** The Accessibility view and its switch in the bar (PC-31). */
+  readonly a11y?: boolean;
+  readonly onA11y?: (on: boolean) => void;
+  readonly l10n?: boolean;
+  readonly onL10n?: (on: boolean) => void;
+  readonly sizes?: boolean;
+  readonly onSizes?: (on: boolean) => void;
+  /** Every widget's badges (#216). */
+  readonly badges?: boolean;
+  readonly onBadges?: (on: boolean) => void;
+  /** Arrange by flow in the top bar (#241). */
+  readonly onArrange?: () => void;
+}
+
+/**
+ * A screen action the canvas asks the controller for: from a double-click, Delete on a selected screen, or the screen's
+ * header bar (MR-2). A rename with a `title` renames in place, through the dialog only when the route would change.
+ */
+export interface ScreenRequest {
+  readonly kind: "rename" | "delete" | "duplicate" | "move" | "entry";
+  readonly screen: string;
+  readonly n: number;
+  readonly title?: string;
+}
+
+const PAGE_KINDS: readonly NewPageKind[] = ["screen", "dialog", "bottomSheet", "fullscreenDialog"];
+
+/** A new page's start: its kind for a blank page, or a template (STU-084). */
+function NewPageFields(p: {
+  readonly template: string;
+  readonly onTemplate: (id: string) => void;
+  readonly kind: NewPageKind;
+  readonly onKind: (kind: NewPageKind) => void;
+}) {
+  return (
+    <>
+      {p.template === "" && <PageKindField value={p.kind} onChange={p.onKind} />}
+      <TemplateStartField value={p.template} onChange={p.onTemplate} />
+    </>
+  );
+}
+
+/** The kind of a new page (SCH-022, PC-13): a screen, a dialog, a bottom sheet or a full-screen dialog. */
+function PageKindField({
+  value,
+  onChange,
+}: {
+  readonly value: NewPageKind;
+  readonly onChange: (kind: NewPageKind) => void;
+}) {
+  const m = pluginCanvasMessages(useLingui().i18n);
+  return (
+    <Field label={m.pageKindLabel}>
+      <Select
+        value={value}
+        options={PAGE_KINDS.map((k) => ({ value: k, label: m.pageKind(k) }))}
+        onValueChange={(v) => onChange(PAGE_KINDS.find((k) => k === v) ?? "screen")}
+      />
+    </Field>
+  );
 }
 
 /**
@@ -107,8 +201,9 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
   const [dialogue, setDialogue] = useState<Dialogue>(null);
   const [title, setTitle] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [newKind, setNewKind] = useState<NewPageKind>("screen");
   const [message, setMessage] = useState<string | null>(null);
-  const current = props.screens.some((s) => s.id === picked) ? picked : (props.entryPage ?? props.screens[0]?.id);
+  const current = currentScreen(props, picked);
   const currentTitle = props.screens.find((s) => s.id === current)?.title ?? "";
   const ctx: ScreenContext = useMemo(
     () => ({ plugin: [...props.documents], app: props.appDocuments ?? [] }),
@@ -144,9 +239,9 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
 
   const applyAndClose = useCallback(
     async (changeSet: ChangeSet) => {
-      const ok = await applyChanges(changeSet);
-      setMessage(ok ? null : m.changeRefused);
-      if (ok) {
+      const result = await applyChanges(changeSet);
+      setMessage(result.ok ? null : withReason(m.changeRefused, result.error));
+      if (result.ok) {
         setDialogue(null);
       }
     },
@@ -154,14 +249,43 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
   );
 
   const open = useCallback(
-    (kind: "new" | "rename" | "delete" | "move") => {
+    (kind: "new" | "rename" | "delete" | "move", screen?: string) => {
       setMessage(null);
       setTemplateId("");
-      setTitle(kind === "new" ? m.untitled : kind === "rename" ? currentTitle : "");
+      const named = screen === undefined ? currentTitle : (props.screens.find((x) => x.id === screen)?.title ?? "");
+      setTitle(kind === "new" ? m.untitled : kind === "rename" ? named : "");
       setDialogue({ kind });
     },
-    [m.untitled, currentTitle],
+    [m.untitled, currentTitle, props.screens],
   );
+  const request = props.request;
+  /** Runs a request: a duplicate or a new entry at once, a rename in place unless its route changes, else a dialogue. */
+  const run = (r: ScreenRequest) => {
+    if (r.kind === "duplicate") {
+      void finish(duplicateScreen(session, ctx, r.screen, m.copySuffix));
+    } else if (r.kind === "entry") {
+      void finish(Promise.resolve(setEntryScreen(session, ctx, r.screen)));
+    } else if (r.kind === "rename" && r.title !== undefined) {
+      const text = r.title.trim();
+      if (text !== "" && renameEffects(ctx, index.pages.get(r.screen), r.screen, text).length === 0) {
+        void finish(Promise.resolve(renameScreen(session, ctx, r.screen, text)));
+      } else if (text !== "") {
+        // The route would change and break what reaches it (D27): the dialogue shows what, with the new title.
+        open("rename", r.screen);
+        setTitle(text);
+      }
+    } else {
+      open(r.kind, r.screen);
+    }
+  };
+  // Only a new request acts; the screens changing under an open dialogue must not reopen it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the request alone
+  useEffect(() => {
+    if (request !== undefined && props.screens.some((x) => x.id === request.screen)) {
+      setPicked(request.screen);
+      run(request);
+    }
+  }, [request]);
 
   const duplicate = useCallback(() => {
     if (current !== undefined) {
@@ -171,11 +295,23 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
 
   const commands = useMemo<readonly Command[]>(
     () => [
-      { id: "screen.new", title: m.newScreen, group: "screens", permission: null, run: () => open("new") },
-      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: null, run: duplicate },
-      { id: "screen.rename", title: m.renameScreen, group: "screens", permission: null, run: () => open("rename") },
-      { id: "screen.move", title: m.moveScreen, group: "screens", permission: null, run: () => open("move") },
-      { id: "screen.delete", title: m.deleteScreen, group: "screens", permission: null, run: () => open("delete") },
+      { id: "screen.new", title: m.newScreen, group: "screens", permission: "plugin.edit", run: () => open("new") },
+      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: "plugin.edit", run: duplicate },
+      {
+        id: "screen.rename",
+        title: m.renameScreen,
+        group: "screens",
+        permission: "plugin.edit",
+        run: () => open("rename"),
+      },
+      { id: "screen.move", title: m.moveScreen, group: "screens", permission: "plugin.edit", run: () => open("move") },
+      {
+        id: "screen.delete",
+        title: m.deleteScreen,
+        group: "screens",
+        permission: "plugin.edit",
+        run: () => open("delete"),
+      },
     ],
     [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, open, duplicate],
   );
@@ -190,7 +326,7 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
       dialogue?.kind === "new"
         ? await finish(
             templateId === ""
-              ? createScreen(session, ctx, text)
+              ? createScreen(session, ctx, text, undefined, newKind)
               : instantiateScreen(transport, {
                   templateId,
                   appId: props.appId,
@@ -249,7 +385,9 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
       <Field label={m.screenTitle}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      {dialogue?.kind === "new" && <TemplateStartField value={templateId} onChange={setTemplateId} />}
+      {dialogue?.kind === "new" && (
+        <NewPageFields template={templateId} onTemplate={setTemplateId} kind={newKind} onKind={setNewKind} />
+      )}
       <RenameWarning effects={effects} />
       <Button type="submit">{dialogue?.kind === "new" ? m.create : m.rename}</Button>
     </form>
@@ -258,15 +396,44 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
   return (
     <>
       <ActionBar
+        {...(props.tool === undefined ? {} : { tool: props.tool })}
+        {...(props.onTool === undefined ? {} : { onTool: props.onTool })}
+        a11y={props.a11y}
+        onA11y={props.onA11y}
+        l10n={props.l10n}
+        onL10n={props.onL10n}
+        sizes={props.sizes}
+        onSizes={props.onSizes}
+        badges={props.badges}
+        onBadges={props.onBadges}
+        onArrange={props.onArrange}
         validation={props.validation}
         percent={props.percent}
+        surface={props.surface}
         onZoom={props.onZoom}
         onFit={props.onFit}
+        viewMap={props.viewMap}
         screens={props.screens}
         current={current}
-        onCurrent={setPicked}
+        onCurrent={(id) => {
+          // The picker reports its value again as it settles: only a different screen is a pick.
+          if (id !== current) {
+            setPicked(id);
+            props.onShowScreen?.(id);
+          }
+        }}
+        onZoomReset={props.onZoomReset}
+        identity={props.identity}
+        status={props.status}
         onNewScreen={() => open("new")}
-        onScreenAction={open}
+        onScreenAction={(action) => {
+          if (action !== "experiment") {
+            open(action);
+          } else if (current !== undefined) {
+            props.onPageExperiment?.(current);
+          }
+        }}
+        canExperiment={props.onPageExperiment !== undefined}
         onHistory={props.onHistory}
         preview={props.preview}
         canSend={props.canSend}

@@ -3,9 +3,10 @@
 
 import { useLingui } from "@lingui/react";
 import { limitDefault } from "@plux/schema";
-import { Button, Dialog, Field, Input, Select, Textarea } from "@plux/ui";
+import { Button, Dialog, Field, FileDrop, Input, Select, Textarea } from "@plux/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
+import { canonicalLocale, searchLocales } from "../new-app/locale-catalogue.ts";
 import { localisationAreaMessages } from "./area.messages.ts";
 import { addLocale, localeProblem, writeMessages } from "./area-actions.ts";
 import { useArea } from "./area-scope.tsx";
@@ -21,19 +22,54 @@ import {
 
 const formatOptions = FORMATS.map((f) => ({ value: f, label: f.toUpperCase() }));
 
-/** D53: adds a locale to the app. */
+/**
+ * D53: adds a locale to the app. The field searches every language by its name, in the interface's language or its
+ * own, or by code (T1, as the new-app wizard's picker); a result fills in its code, and a typed tag with a region
+ * (`pt-BR`, `am-ET`) is taken as it is.
+ */
 export function AddLocaleDialog(props: { readonly open: boolean; readonly onClose: () => void }): ReactElement {
-  const m = localisationAreaMessages(useLingui().i18n);
   const area = useArea();
   const navigate = useNavigate();
-  const [code, setCode] = useState("");
+  return (
+    <AddLocaleForm
+      open={props.open}
+      onClose={props.onClose}
+      locales={area.sessions.locales}
+      canAdd={area.sessions.canEditKeys}
+      onAdd={(code) => {
+        addLocale(area, code);
+        void navigate({ to: ".", resetScroll: false, search: (prev: object) => ({ ...prev, locale: code }) });
+      }}
+    />
+  );
+}
+
+/**
+ * The add-locale dialog over any app: the app's locales, whether this person may add one (the draft's lock and
+ * `app.manage`), and what adding does. The Localisation page and the plugin canvas's localisation table share it (#246).
+ */
+export function AddLocaleForm(props: {
+  readonly open: boolean;
+  readonly onClose: () => void;
+  readonly locales: readonly string[];
+  readonly canAdd: boolean;
+  readonly onAdd: (code: string) => void;
+}): ReactElement {
+  const { i18n } = useLingui();
+  const m = localisationAreaMessages(i18n);
+  const [query, setQuery] = useState("");
   const [shown, setShown] = useState(false);
-  const problem = localeProblem(code, area.sessions.locales);
+  const code = canonicalLocale(query) ?? query.trim();
+  const results = useMemo(
+    () => (query.trim() === "" ? [] : searchLocales(query, i18n.locale, props.locales).slice(0, 8)),
+    [query, i18n.locale, props.locales],
+  );
+  const setCode = (next: string) => setQuery(next);
+  const problem = localeProblem(code, props.locales);
   const submit = () => {
     setShown(true);
-    if (problem === undefined && area.sessions.canEditKeys) {
-      addLocale(area, code);
-      void navigate({ to: ".", search: (prev: object) => ({ ...prev, locale: code }) });
+    if (problem === undefined && props.canAdd) {
+      props.onAdd(code);
       setCode("");
       setShown(false);
       props.onClose();
@@ -49,11 +85,32 @@ export function AddLocaleDialog(props: { readonly open: boolean; readonly onClos
       <div className="flex flex-col gap-3">
         <Field
           label={m.localeCode}
+          description={m.localeSearchHint}
           error={shown && problem !== undefined ? (problem === "taken" ? m.localeTaken : m.localeInvalid) : undefined}
         >
-          <Input value={code} dir="ltr" onChange={(e) => setCode(e.target.value.trim())} />
+          <Input value={query} autoComplete="off" onChange={(e) => setCode(e.target.value)} />
         </Field>
-        <Button onClick={submit} disabled={!area.sessions.canEditKeys}>
+        {results.length > 0 && (
+          <ul aria-label={m.localeResults} className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+            {results.map((r) => (
+              <li key={r.code}>
+                <button
+                  type="button"
+                  aria-pressed={r.code === code}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-body hover:bg-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                  onClick={() => setCode(r.code)}
+                >
+                  <span className="min-w-0 truncate">{r.name}</span>
+                  {r.native !== r.name && <span className="truncate text-muted-foreground">{r.native}</span>}
+                  <code className="ms-auto text-caption text-muted-foreground" dir="ltr">
+                    {r.code}
+                  </code>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button onClick={submit} disabled={!props.canAdd}>
           {m.addLocaleConfirm}
         </Button>
       </div>
@@ -120,14 +177,13 @@ export function ImportDialog(props: { readonly open: boolean; readonly onClose: 
           value={format}
           onValueChange={(v) => setFormat(v as TranslationFormat)}
         />
-        <Field label={m.importFile}>
-          <input
-            type="file"
-            accept=".xlf,.xliff,.arb,.json,.csv"
-            aria-label={m.importFile}
-            onChange={(e) => void choose(e.target.files?.[0])}
-          />
-        </Field>
+        <FileDrop
+          label={m.importFile}
+          hint={m.importTypes}
+          accept=".xlf,.xliff,.arb,.json,.csv"
+          icon="translate"
+          onFiles={(files) => void choose(files[0])}
+        />
         {read.state === "error" && (
           <p role="alert" className="text-body text-danger">
             {reasons[read.reason]}

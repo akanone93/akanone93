@@ -92,14 +92,18 @@ type unit struct {
 	appScope   *scope
 	appState   []*stateEntry
 	appSources []*dataSource
-	envs       map[string]*pxl.Env
-	exprs      map[string]*expr // by file + "#" + pointer
+	// varValues are the app variables' checked values per environment,
+	// sorted by the environment's key (GOV-010, ADR-0061).
+	varValues map[string][]envValue
+	envs      map[string]*pxl.Env
+	exprs     map[string]*expr // by file + "#" + pointer
 	// dataConfigs are the decoded configurations of REST and GraphQL
 	// sources, by source ID (ADR-0048).
 	dataConfigs map[string]*parsedConfig
 	// fnSteps are the invokeFunction steps whose output a function schema
-	// types, by file (ACT-001).
-	fnSteps map[string]map[string]bool
+	// types, by file (ACT-001); fnUntyped are those whose output has no
+	// type because the compilation has no function catalogue.
+	fnSteps, fnUntyped map[string]map[string]bool
 
 	// Encoding state and outputs.
 	appOut     *out
@@ -166,6 +170,7 @@ type plugin struct {
 	state      []*stateEntry
 	sources    []*dataSource
 	triggers   []*trigger // the plugin's triggers (ACT-002)
+	kv         kvTypes    // what its kvSet steps write, by key (DB-009)
 }
 
 // route is a route name's target: a page or a native route.
@@ -338,11 +343,15 @@ type graph struct {
 	// eventSensitive is true when a handler running the graph has a
 	// sensitive payload: `event` is then a sensitive path (SCH-012).
 	eventSensitive bool
-	scope          *scope
-	lowered        []*step
-	navs           []navigation
-	output         string
-	used           bool
+	// items are the `item` and `index` roots of the item template an
+	// inline node handler sits in: the runtime runs the handler with the
+	// row it was built for (Appendix E.2). Nil outside item templates.
+	items   map[string]string
+	scope   *scope
+	lowered []*step
+	navs    []navigation
+	output  string
+	used    bool
 	// state are the run's variables (STA-001).
 	state []*stateEntry
 }
@@ -377,6 +386,16 @@ type param struct {
 	required  bool
 	def       *value
 	sensitive bool
+	// envValues are an app variable's values per environment, sorted by
+	// the environment's key (GOV-010, ADR-0061); nil for other parameters.
+	envValues []envValue
+}
+
+// envValue is an app variable's checked value in one environment.
+type envValue struct {
+	env string
+	ptr string // the value's JSON pointer in app.json, for diagnostics
+	v   *value
 }
 
 // stateEntry is a state entry (STA-*).

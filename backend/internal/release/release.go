@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -115,6 +116,10 @@ type Options struct {
 	// ProductionSigning reports whether the signer may sign for a
 	// production environment; the file backend may not (SEC-056).
 	ProductionSigning bool
+	// DevelopmentRootPrefix names each organisation's development root
+	// key, `<prefix>-devroot-<organisation>` (ADR-0109); empty refuses to
+	// read or use it.
+	DevelopmentRootPrefix string
 	// PublicBaseURL is where this server is reached, for object URLs
 	// when the store has no location of its own (DEP-041).
 	PublicBaseURL string
@@ -168,6 +173,9 @@ type Service struct {
 	metadata  *metadataCache
 	// rollouts decides which release a device receives; see UseRollouts.
 	rollouts RolloutSelector
+	// accessEnforced remembers that object_access says so; see
+	// ObjectAccessEnforced.
+	accessEnforced atomic.Bool
 	// validator checks uploaded native catalogues.
 	validator *schema.Validator
 }

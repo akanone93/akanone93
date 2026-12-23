@@ -25,6 +25,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/compiler/media"
+	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
@@ -80,6 +81,19 @@ type PublishRequest struct {
 	Revision            int64
 	Label, Notes        string
 	AcknowledgeWarnings bool
+	// Companions are the other parts built with this one for the same
+	// release request: plugin IDs, an empty one naming the app-level draft.
+	// They are compiled at their current drafts, frozen with this one, not
+	// at their newest versions (REL-003).
+	Companions []string
+}
+
+// companion is another part of a release request frozen with a publish: its
+// plugin ID, empty for the app-level draft, and the snapshot it is compiled
+// at.
+type companion struct {
+	PluginID   string `json:"plugin_id"`
+	SnapshotID string `json:"snapshot_id"`
 }
 
 // Publish freezes a draft and starts a durable publish job (SRV-050).
@@ -116,9 +130,13 @@ func (s *Service) enqueuePublish(ctx context.Context, tx pgx.Tx, p auth.Principa
 	if err := authorizeEnvironment(p, auth.ReleasePublish, r.AppID, env.Key); err != nil {
 		return PublishJob{}, err
 	}
-	frozen, err := s.o.Documents.FreezeDraft(ctx, tx, r.AppID, r.PluginID, r.Revision)
+	frozen, companions, err := s.freezeParts(ctx, tx, r)
 	if err != nil {
-		return PublishJob{}, err //nolint:wrapcheck // a domain error
+		return PublishJob{}, err
+	}
+	companionsJSON, err := json.Marshal(companions)
+	if err != nil {
+		return PublishJob{}, fmt.Errorf("release: encode the companions: %w", err)
 	}
 	snapshot := ""
 	if r.PluginID == "" {
@@ -143,7 +161,7 @@ func (s *Service) enqueuePublish(ctx context.Context, tx pgx.Tx, p auth.Principa
 		ID: storage.MustUUID(id), OrganizationID: storage.MustUUID(p.OrganizationID), AppID: app, PluginID: plugin,
 		EnvironmentID: env.ID, Revision: frozen.Revision, SnapshotID: storage.MustUUID(frozen.SnapshotID),
 		Label: r.Label, Notes: r.Notes, AcknowledgeWarnings: r.AcknowledgeWarnings,
-		ActorKind: p.Kind, ActorID: p.ID, ActorDisplay: p.Display,
+		ActorKind: p.Kind, ActorID: p.ID, ActorDisplay: p.Display, Companions: companionsJSON,
 	})
 	if err != nil {
 		return PublishJob{}, failure(err, "publish job")
@@ -152,6 +170,38 @@ func (s *Service) enqueuePublish(ctx context.Context, tx pgx.Tx, p auth.Principa
 		return PublishJob{}, fmt.Errorf("release: enqueue the publish: %w", err)
 	}
 	return jobOf(row), nil
+}
+
+// freezeParts freezes the draft being published, at its revision, and the
+// current drafts of its companions. Every part is frozen in one order, the
+// app-level draft first and then the plugins by ID, so the publishes of one
+// release request, started at once, never keep each other's snapshots in
+// opposite orders (a deadlock). A companion's empty draft contributes
+// nothing, as in sourcesFor.
+func (s *Service) freezeParts(ctx context.Context, tx pgx.Tx, r PublishRequest) (document.Frozen, []companion, error) {
+	parts := append([]string{r.PluginID}, r.Companions...)
+	slices.Sort(parts)
+	var own document.Frozen
+	companions := []companion{}
+	for _, id := range slices.Compact(parts) {
+		if id == r.PluginID {
+			f, err := s.o.Documents.FreezeDraft(ctx, tx, r.AppID, id, r.Revision)
+			if err != nil {
+				return document.Frozen{}, nil, err //nolint:wrapcheck // a domain error
+			}
+			own = f
+			continue
+		}
+		f, err := s.o.Documents.FreezeDraft(ctx, tx, r.AppID, id, 0)
+		if code, ok := plxerr.CodeOf(err); ok && code == plxerr.PreconditionFailed {
+			continue
+		}
+		if err != nil {
+			return document.Frozen{}, nil, err //nolint:wrapcheck // a domain error
+		}
+		companions = append(companions, companion{PluginID: id, SnapshotID: f.SnapshotID})
+	}
+	return own, companions, nil
 }
 
 // environment resolves an app and one of its environments.
@@ -393,10 +443,8 @@ func (s *Service) gatePublish(ctx context.Context, system auth.Principal, row db
 // first, since the bundle lists them and a device that has the bundle may
 // ask for them; then the bundle and its source map.
 func (s *Service) storeOutputs(ctx context.Context, res *compiler.Result, b *compiler.Bundle) ([]byte, error) {
-	for sum, data := range res.Files {
-		if err := s.store(ctx, objects.KindAsset, sum[:], data, media.TTF); err != nil {
-			return nil, err
-		}
+	if err := s.StoreCompiledFiles(ctx, res.Files); err != nil {
+		return nil, err
 	}
 	if err := s.store(ctx, objects.KindBundle, b.Hash[:], b.Data, bundle.MediaType); err != nil {
 		return nil, err
@@ -409,6 +457,20 @@ func (s *Service) storeOutputs(ctx context.Context, res *compiler.Result, b *com
 		return nil, err
 	}
 	return sum[:], nil
+}
+
+// StoreCompiledFiles stores the files a compilation made (the icon fonts)
+// under their content address, where devices download them by the hash
+// their signed bundles list (AST-001): a publish stores them before its
+// bundle, a dev push before it delivers its bundle (ADR-0117). Storing a
+// file twice is a no-op.
+func (s *Service) StoreCompiledFiles(ctx context.Context, files map[[sha256.Size]byte][]byte) error {
+	for sum, data := range files {
+		if err := s.store(ctx, objects.KindAsset, sum[:], data, media.TTF); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // versionSignature is how a version was signed.
@@ -525,10 +587,11 @@ func (s *Service) awaitAssets(ctx context.Context, p auth.Principal, row dbgen.P
 var errCancelled = errors.New("release: the publish was cancelled")
 
 // compileJob gathers a publish's sources and compiles them. The draft
-// being published is at its frozen snapshot; the app-level documents and
-// every other plugin are at their newest published versions, or their
-// current drafts if they have none, so the version is compiled against
-// what a release would hold (REL-003).
+// being published is at its frozen snapshot, and so is each companion (the
+// other parts of its release request); the app-level documents and every
+// other plugin are at their newest published versions, or their current
+// drafts if they have none, so the version is compiled against what a
+// release would hold (REL-003).
 func (s *Service) compileJob(ctx context.Context, p auth.Principal, row dbgen.PublishJob) (compiled, error) {
 	var (
 		out  compiled
@@ -571,10 +634,18 @@ func (s *Service) compileJob(ctx context.Context, p auth.Principal, row dbgen.Pu
 func (s *Service) sourcesFor(ctx context.Context, tx pgx.Tx, row dbgen.PublishJob) ([]string, error) {
 	q := dbgen.New(tx)
 	appID := storage.ID(row.AppID)
+	companions, err := companionsOf(row)
+	if err != nil {
+		return nil, err
+	}
 	sources := []string{}
 	pick := func(pluginID string, plugin pgtype.UUID) error {
 		if plugin == row.PluginID {
 			sources = append(sources, storage.ID(row.SnapshotID))
+			return nil
+		}
+		if snapshot, ok := companions[pluginID]; ok {
+			sources = append(sources, snapshot)
 			return nil
 		}
 		v, err := q.LatestVersion(ctx, dbgen.LatestVersionParams{AppID: row.AppID, PluginID: plugin})
@@ -608,6 +679,20 @@ func (s *Service) sourcesFor(ctx context.Context, tx pgx.Tx, row dbgen.PublishJo
 		}
 	}
 	return sources, nil
+}
+
+// companionsOf reads the snapshots a job's companions are compiled at, by
+// plugin ID (empty for the app-level draft).
+func companionsOf(row dbgen.PublishJob) (map[string]string, error) {
+	var list []companion
+	if err := json.Unmarshal(row.Companions, &list); err != nil {
+		return nil, fmt.Errorf("release: read the companions of publish %s: %w", storage.ID(row.ID), err)
+	}
+	out := make(map[string]string, len(list))
+	for _, c := range list {
+		out[c.PluginID] = c.SnapshotID
+	}
+	return out, nil
 }
 
 // compileOptions are the options of a publish or release: release mode,
@@ -717,6 +802,11 @@ func (s *Service) recordVersionTx(ctx context.Context, tx pgx.Tx, p auth.Princip
 	}
 	if err := q.SetVersionNativeUses(ctx, dbgen.SetVersionNativeUsesParams{ID: storage.MustUUID(id), NativeUses: uses}); err != nil {
 		return false, failure(err, "version")
+	}
+	// Who may download the version's files follows from the releases that
+	// will hold it (ADR-0117).
+	if err := s.recordAssets(ctx, q, storage.MustUUID(id), b.Data); err != nil {
+		return false, err
 	}
 	if err := s.finishTx(ctx, q, row, StateSucceeded, diags, next); err != nil {
 		return false, err
@@ -885,12 +975,13 @@ func (s *Service) hostBuildChecks(ctx context.Context, p auth.Principal, row dbg
 }
 
 // storedStateChecks compares what devices store of the published bundle
-// with the bundle's latest version, which is newer than any release
-// devices hold: a session, persisted or secure state entry whose type
-// changed needs a migration from the previous type or a reset (STA-040),
-// and a changed collection needs a new version, a plan where data would
-// be lost, and a warning the publisher acknowledges (DB-005). The first
-// version of a bundle needs nothing.
+// with the bundle's newest version a release holds, which is what devices
+// store now (STA-040): a session, persisted or secure state entry whose type
+// changed needs a migration from the previous type or a reset, and a changed
+// collection needs a new version, a plan where data would be lost, and a
+// warning the publisher acknowledges (DB-005). A version no release holds —
+// built for a request that was cancelled — reached no device and does not
+// count (build log row 298). A bundle no release holds yet needs nothing.
 func (s *Service) storedStateChecks(ctx context.Context, p auth.Principal, row dbgen.PublishJob, c compiled) (plxerr.Diagnostics, error) {
 	data, err := s.previousBundle(ctx, p, row)
 	if err != nil || data == nil {
@@ -913,7 +1004,7 @@ func (s *Service) storedStateChecks(ctx context.Context, p auth.Principal, row d
 func (s *Service) previousBundle(ctx context.Context, p auth.Principal, row dbgen.PublishJob) ([]byte, error) {
 	var prev []byte
 	if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
-		v, err := dbgen.New(tx).LatestVersion(ctx, dbgen.LatestVersionParams{AppID: row.AppID, PluginID: row.PluginID})
+		v, err := dbgen.New(tx).LatestReleasedVersion(ctx, dbgen.LatestReleasedVersionParams{AppID: row.AppID, PluginID: row.PluginID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

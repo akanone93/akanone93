@@ -5,6 +5,7 @@ import { createClient } from "@connectrpc/connect";
 import { AppService, PluginService } from "@plux/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import { flushed } from "../editor/editor-provider.tsx";
@@ -23,7 +24,9 @@ export function useProductionRelease(appId: string): boolean {
     enabled: appId !== "",
     queryFn: async () => {
       const apps = createClient(AppService, session.transport);
-      const envs = (await apps.listEnvironments({ appId })).environments.filter((e) => e.production);
+      const envs = (await session.queryClient.fetchQuery(environmentsQuery(session, appId))).environments.filter(
+        (e) => e.production,
+      );
       const lists = await Promise.all(envs.map((e) => apps.listChannels({ environmentId: e.id })));
       return lists.some((l) => l.channels.some((c) => c.releaseSequence > 0n));
     },
@@ -41,13 +44,14 @@ export interface OpenPlugin {
 /**
  * Applies a change set (F3, §4.3 #15): pending edits are flushed first so every revision it tests is
  * current, the open plugin's lock session is used for its draft and every other draft's lock is taken
- * for the call and released after. Resolves false when the server refuses it, leaving nothing written.
+ * for the call and released after. Resolves the refusal when the server refuses it, leaving nothing written, so
+ * the caller can say why.
  */
 export function useChangeSets(appId: string, editorSessionId: string, open: OpenPlugin | undefined) {
   const { session } = useApp();
   const queryClient = useQueryClient();
   return useCallback(
-    async (changeSet: ChangeSet): Promise<boolean> => {
+    async (changeSet: ChangeSet): Promise<{ readonly ok: true } | { readonly ok: false; readonly error: unknown }> => {
       const plugins = createClient(PluginService, session.transport);
       const taken: { pluginId: string; session: string }[] = [];
       try {
@@ -73,9 +77,9 @@ export function useChangeSets(appId: string, editorSessionId: string, open: Open
           queryClient.invalidateQueries({ queryKey: ["plugin-documents", appId] }),
           queryClient.invalidateQueries({ queryKey: ["project-documents", appId] }),
         ]);
-        return true;
-      } catch {
-        return false;
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error };
       } finally {
         await Promise.all(
           taken.map((t) => plugins.releaseLock({ appId, pluginId: t.pluginId, session: t.session }).catch(() => null)),

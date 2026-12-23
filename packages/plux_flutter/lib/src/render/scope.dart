@@ -29,14 +29,19 @@ import 'package:plux_flutter/src/state/scope_state.dart';
 /// its state (STA-001).
 final class PageInstance {
   /// Creates an instance with the [initial] state, or the values [model]
-  /// gives: stored, migrated or default, and computed (STA-003, STA-004).
-  PageInstance(this.initial, {this.model});
+  /// gives: stored, migrated or default, and computed (STA-003, STA-004);
+  /// an entry in [keep] starts with that value.
+  PageInstance(this.initial, {this.model, this.keep = const {}});
 
   /// The declared initial state, by entry name, when there is no [model].
   final Map<String, Object?> initial;
 
   /// The instance's declarations and services.
   final ScopeModel? model;
+
+  /// The values it takes over, by entry name: a page of a hot-applied dev
+  /// bundle from the page it replaces (DEV-010).
+  final Map<String, Object?> keep;
 }
 
 /// The state of a page, component or run instance (STA-001). Nodes
@@ -53,16 +58,46 @@ final class PageStateNotifier extends Notifier<Map<String, Object?>>
   ScopeModel? get model => instance.model;
 
   @override
-  Map<String, Object?> build() =>
-      instance.model == null ? instance.initial : initialValues();
+  Map<String, Object?> build() => instance.model == null
+      ? instance.initial
+      : initialValues(keep: instance.keep);
 }
 
 /// The state of each page, component and run instance, disposed with it.
 final pageStateProvider = NotifierProvider.autoDispose
     .family<PageStateNotifier, Map<String, Object?>, PageInstance>(
       PageStateNotifier.new,
-      dependencies: [appStateProvider, pluginStateProvider],
+      dependencies: [
+        appStateProvider,
+        pluginStateProvider,
+        appUserRootProvider,
+      ],
     );
+
+/// The revision of a data source: a node that reads the source watches it,
+/// so a load, a refresh or a failure builds again only the nodes that show
+/// the source, as a state change does (RT-012, ADR-0119); the page itself
+/// does not build again.
+final dataSourceRevisionProvider = NotifierProvider.autoDispose
+    .family<DataSourceRevision, int, Listenable>(DataSourceRevision.new);
+
+/// Counts the changes of one data source while a node watches it.
+final class DataSourceRevision extends Notifier<int> {
+  /// Creates the count of [source], the source's controller.
+  DataSourceRevision(this.source);
+
+  /// The source's controller.
+  final Listenable source;
+
+  @override
+  int build() {
+    source.addListener(_changed);
+    ref.onDispose(() => source.removeListener(_changed));
+    return 0;
+  }
+
+  void _changed() => state++;
+}
 
 /// What the renderer provides to every node: icons (THM-005), images of
 /// the release and URLs (RT-014), and the fallback of failed pages and
@@ -80,6 +115,14 @@ abstract interface class RenderServices {
   /// URL on a domain the plugin declares; null, reported, when there is
   /// none it may show.
   ImageProvider<Object>? image(RenderScope scope, {String? asset, String? url});
+
+  /// The stored file of the media asset [url], `asset:<key>`, for a node of
+  /// [scope]: the asset its plugin lists under that key in `dynamicAssets`
+  /// (AST-004), fetched from Plux storage first when it is delivered on
+  /// demand and not yet on this device (AST-005, ADR-0122), and checked
+  /// against its signed hash once per process. Null, reported, when the key
+  /// names no listed asset or its file cannot be had.
+  Future<String?> assetFile(RenderScope scope, String url);
 
   /// An HTTP client for a node of [scope] to fetch [url] with: the
   /// renderer's pinned client when [url] is HTTPS on a domain the plugin
@@ -116,6 +159,17 @@ abstract interface class RenderServices {
   /// Whether this is the first time the missing package of widget [id] is
   /// reported: `PLX-4403` is reported once per widget type.
   bool firstMissingReport(int id);
+
+  /// Whether this is the first time [key], a node's path and the problem,
+  /// is reported: a prop value the platform cannot use (PLX-4002) is
+  /// reported once, not at every build of the node.
+  bool firstPlatformReport(String key);
+
+  /// Whether this is the first time [error], the failure of an image's
+  /// load, is reported: a failed image builds its error again on every
+  /// build of its node, and a remote image that failed fails again with
+  /// the same error (build log row 470).
+  bool firstImageFailure(Object error);
 }
 
 /// Reports a problem with a node's path (RT-020).
@@ -154,6 +208,12 @@ final class RenderScope {
 
   /// The release rendered.
   final ActiveRelease release;
+
+  /// The node widgets made in this scope, by node index. A node that builds
+  /// again returns the very widgets it returned for its children before, so
+  /// a child builds again only for what it reads itself, or when its scope
+  /// changes (RT-012, ADR-0119).
+  final Map<int, Widget> nodeWidgets = {};
 
   /// The bundle whose shared sections [section] reads: the plugin's, or
   /// the app's for an app-level component.

@@ -138,6 +138,51 @@
       },
       "uniqueItems": true
     },
+    "dynamicIcons": {
+      "type": "array",
+      "description": "The icons an expression bound to an icon may choose at run time, such as a category's icon read from data (THM-005). The plugin's icon font carries exactly these glyphs besides the literal ones, so a computed icon always has its glyph and the font grows only by what is declared.",
+      "items": {
+        "type": "object",
+        "x-plux-type": "DynamicIcon",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "maxLength": 64
+          },
+          "set": {
+            "type": "string",
+            "pattern": "^(material|cupertino)$",
+            "description": "The icon set, material when absent."
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 256
+    },
+    "dynamicAssets": {
+      "type": "array",
+      "description": "The image assets an expression may choose at run time, such as a listing's photo named by data (AST-004): an image source whose `url` is `asset:<key>` shows the asset of that key in `assets/index.json` when the plugin lists it here. The plugin bundle carries exactly these besides the ones it names with `$asset`, and any other `asset:` key shows the image's error state; it is never fetched.",
+      "items": {
+        "type": "object",
+        "x-plux-type": "DynamicAsset",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "common.schema.json#/$defs/key",
+            "description": "The key of a raster image in `assets/index.json`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "uniqueItems": true,
+      "maxItems": 256
+    },
     "types": {
       "type": "array",
       "items": {

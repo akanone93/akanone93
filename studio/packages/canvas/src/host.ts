@@ -23,7 +23,7 @@ import {
   centredOrigin,
   type ElementTransform,
   type LayerBox,
-  overscanMargin,
+  presentMargin,
   transformCss,
   type ViewLike,
 } from "./compositor.ts";
@@ -37,7 +37,7 @@ import {
 } from "./fonts.ts";
 import { makeRect, type Rect } from "./geometry.ts";
 import { HitIndex, type RectMode } from "./hit.ts";
-import type { Guides, SelectionOverlay } from "./overlay.ts";
+import type { SelectionOverlay } from "./overlay.ts";
 import {
   type CanvasOptions,
   type FrameStats,
@@ -45,12 +45,16 @@ import {
   type InteractionKind,
   type OffscreenCanvasLike,
   PROTOCOL_VERSION,
+  type RangeConfig,
+  type RangeFinding,
+  type RangeScreen,
   type RendererInfo,
   readWorkerMessage,
   type SceneModel,
   type SceneOp,
   type ScreenDocument,
   type ScreenHeight,
+  type ScreenMove,
   type ScreenStyle,
 } from "./protocol.ts";
 import { Viewport } from "./viewport.ts";
@@ -124,16 +128,30 @@ export class CanvasHost {
   private readonly snapshots = new Map<number, (model: SceneModel) => void>();
   private readonly thumbnails = new Map<number, (png: Uint8Array | null) => void>();
   private readonly layouts = new Map<number, (heights: readonly ScreenHeight[]) => void>();
+  /** The pending device range check: its request and how it settles. */
+  private ranged: { readonly requestId: number; readonly settle: (found: RangeFinding[] | undefined) => void } | null =
+    null;
   private nextRequest = 0;
-  /** The screens last handed to the worker and their style; an update sends only what differs (STU-121). */
-  private sent: { readonly style: ScreenStyle; readonly screens: ReadonlyMap<string, ScreenDocument> } | null = null;
+  /**
+   * The screens last handed to the worker and their style, with the style's value as JSON; an update sends only what
+   * differs (STU-121).
+   */
+  private sent: {
+    readonly style: ScreenStyle;
+    readonly styleKey: string;
+    readonly screens: ReadonlyMap<string, ScreenDocument>;
+  } | null = null;
+  /** How many times `layoutScreens` replaced the scene. */
+  private replaced = 0;
   /** Each laid-out screen's content height, by screen id. */
-  private readonly contentHeights = new Map<string, number>();
+  private readonly contentHeights = new Map<string, ScreenHeight>();
   private settle: { resolve(info: RendererInfo): void; reject(error: Error): void } | null = null;
   private readonly view: Viewport;
   private readonly base: CanvasElementLike;
   private readonly layerElement: CanvasElementLike | null;
   private readonly tileSize: number;
+  /** The worker draws the view directly: the base element is the view and is never transformed. */
+  private readonly direct: boolean;
   private margin: number;
   private dpr: number;
   private origin: BaseOrigin;
@@ -144,7 +162,7 @@ export class CanvasHost {
   private readonly notices: CanvasNotice[] = [];
   private readonly noticed = new Set<string>();
   private selected: readonly string[] = [];
-  private guides: Guides | null = null;
+  private indicator: Rect | null = null;
 
   /**
    * Loads the fonts of `request` (STU-006) and then starts the canvas, so no
@@ -204,7 +222,8 @@ export class CanvasHost {
     this.layerElement = layer;
     this.dpr = size.dpr;
     this.tileSize = options.tileSize;
-    this.margin = overscanMargin(options.tileSize, size.dpr);
+    this.direct = options.present === "direct";
+    this.margin = presentMargin(options.present, options.tileSize, size.dpr);
     this.origin = centredOrigin(this.view, this.margin, this.dpr);
     this.styleElements();
     this.layers.overlay?.resize(size.width, size.height, size.dpr);
@@ -242,13 +261,24 @@ export class CanvasHost {
     );
   }
 
+  /**
+   * How many times `layoutScreens` replaced the scene (the first layout, or one in a style of another value): items a
+   * caller patched in before a replacement are gone after it, so a layer it keeps by diffing sends them all again.
+   */
+  get scenesReplaced(): number {
+    return this.replaced;
+  }
+
   /** The view as the host shows it; equal to the scene model's viewport. */
   get viewport(): ViewLike {
     return this.view;
   }
 
-  /** The current transform of the base element. */
+  /** The current transform of the base element; none when the worker draws the view directly. */
   get transform(): ElementTransform {
+    if (this.direct) {
+      return { tx: 0, ty: 0, scale: 1 };
+    }
     const { x, y, zoom } = this.origin;
     return {
       tx: (x - this.view.x) * this.view.zoom,
@@ -346,6 +376,12 @@ export class CanvasHost {
         this.layouts.get(message.requestId)?.(message.heights);
         this.layouts.delete(message.requestId);
         break;
+      case "range":
+        if (this.ranged?.requestId === message.requestId) {
+          this.ranged.settle([...message.findings]);
+          this.ranged = null;
+        }
+        break;
       case "surface":
         this.emit({ type: "surface", state: message.state });
         break;
@@ -367,35 +403,63 @@ export class CanvasHost {
    * Shows `screens`, laid out in the worker with SkParagraph (ADR-0013);
    * resolves with each screen's content height once the hit index and
    * accessible tree follow the laid-out items. The first call, and any call in
-   * another style, replaces the scene; later calls send only the screens that
-   * differ from the last call (another id, title, place or root object) and
-   * the ids that are gone, so the worker lays out and redraws only those
-   * (STU-121). Edits must therefore replace a changed root, never mutate it.
+   * a style of another value, replaces the scene, and every item patched in
+   * before it with it (`scenesReplaced` counts these). Later calls send only
+   * the screens that differ from the last call (another id, title, place or
+   * root object) and the ids that are gone, so the worker lays out and redraws
+   * only those (STU-121): a style rebuilt with the same values, as a page does
+   * on every edit, keeps the scene (#289). Edits must therefore replace a
+   * changed root, never mutate it.
    */
   layoutScreens(screens: readonly ScreenDocument[], style: ScreenStyle): Promise<readonly ScreenHeight[]> {
     const requestId = this.nextRequest++;
     const previous = this.sent;
     const next = new Map(screens.map((s) => [s.id, s]));
-    this.sent = { style, screens: next };
+    // The style is plain data (it travels to the worker in a message), so its JSON is its value.
+    const styleKey = previous?.style === style ? previous.styleKey : JSON.stringify(style);
+    this.sent = { style, styleKey, screens: next };
     const promise = new Promise<readonly ScreenHeight[]>((resolve) => {
       this.layouts.set(requestId, (heights) => {
         for (const h of heights) {
-          this.contentHeights.set(h.id, h.contentHeight);
+          this.contentHeights.set(h.id, h);
         }
-        resolve(screens.map((s) => ({ id: s.id, contentHeight: this.contentHeights.get(s.id) ?? 0 })));
+        // A screen not laid out again keeps its last entry, its scroll extents with it (PC-15).
+        resolve(screens.map((s) => this.contentHeights.get(s.id) ?? { id: s.id, contentHeight: 0 }));
       });
     });
-    if (previous === null || previous.style !== style) {
+    if (previous === null || previous.styleKey !== styleKey) {
+      this.replaced++;
       this.contentHeights.clear();
       this.send({ v: PROTOCOL_VERSION, type: "screens", requestId, screens, style });
       return promise;
     }
-    const changed = screens.filter((s) => !sameScreen(previous.screens.get(s.id), s));
+    const changed: ScreenDocument[] = [];
+    const moved: ScreenMove[] = [];
+    for (const s of screens) {
+      const before = previous.screens.get(s.id);
+      if (sameScreen(before, s)) {
+        continue;
+      }
+      // A screen dragged on the canvas changes only its place: the worker moves its items (STU-050).
+      if (before !== undefined && before.root === s.root && before.title === s.title) {
+        moved.push({ id: s.id, dx: s.x - before.x, dy: s.y - before.y });
+      } else {
+        changed.push(s);
+      }
+    }
     const removed = [...previous.screens.keys()].filter((id) => !next.has(id));
     for (const id of removed) {
       this.contentHeights.delete(id);
     }
-    this.send({ v: PROTOCOL_VERSION, type: "screensUpdate", requestId, screens: changed, removed, style });
+    this.send({
+      v: PROTOCOL_VERSION,
+      type: "screensUpdate",
+      requestId,
+      screens: changed,
+      removed,
+      ...(moved.length === 0 ? {} : { moved }),
+      style,
+    });
     return promise;
   }
 
@@ -458,11 +522,11 @@ export class CanvasHost {
   }
 
   /**
-   * Shows smart guides, distance labels and an insertion indicator (world coordinates) on the overlay;
-   * `null` hides them. Only the overlay is redrawn; the worker is not told.
+   * Shows an indicator (world coordinates) on the overlay — where a drop inserts, or a marquee; `null` hides it. Only
+   * the overlay is redrawn; the worker is not told.
    */
-  setGuides(guides: Guides | null): void {
-    this.guides = guides;
+  setIndicator(indicator: Rect | null): void {
+    this.indicator = indicator;
     this.drawOverlay();
   }
 
@@ -478,13 +542,13 @@ export class CanvasHost {
         boxes.push(box);
       }
     }
-    overlay.draw(this.view, this.dpr, boxes, this.guides ?? undefined);
+    overlay.draw(this.view, this.dpr, boxes, this.indicator ?? undefined);
   }
 
   /** The view changed: the overlay and the accessible tree follow it. */
   private followView(): void {
     this.layers.tree?.setView(this.view.x, this.view.y, this.view.zoom);
-    if (this.selected.length > 0 || this.guides !== null) {
+    if (this.selected.length > 0 || this.indicator !== null) {
       this.drawOverlay();
     }
   }
@@ -562,7 +626,7 @@ export class CanvasHost {
   resize(width: number, height: number, dpr: number): void {
     this.view.width = width;
     this.view.height = height;
-    this.margin = overscanMargin(this.tileSize, dpr);
+    this.margin = presentMargin(this.direct ? "direct" : "compositor", this.tileSize, dpr);
     this.dpr = dpr;
     this.styleElements();
     this.layers.overlay?.resize(width, height, dpr);
@@ -588,11 +652,28 @@ export class CanvasHost {
    * The PNG of the item `id` rendered in the worker, `width` pixels wide, from the scene the canvas
    * already holds (STU-052); null when the item is unknown. The main thread does no raster work.
    */
-  thumbnail(id: string, width: number): Promise<Uint8Array | null> {
+  thumbnail(id: string, width: number, content = false): Promise<Uint8Array | null> {
     const requestId = this.nextRequest++;
     return new Promise((resolve) => {
       this.thumbnails.set(requestId, resolve);
-      this.send({ v: PROTOCOL_VERSION, type: "thumbnail", requestId, id, width });
+      this.send({ v: PROTOCOL_VERSION, type: "thumbnail", requestId, id, width, ...(content ? { content } : {}) });
+    });
+  }
+
+  /**
+   * The device range check (build log row 453): `screens` laid out in the worker on every one of `configs`, between its
+   * frames; resolves with the overflows found and where each happens, or undefined when a newer check superseded it.
+   */
+  checkRange(
+    screens: readonly RangeScreen[],
+    style: ScreenStyle,
+    configs: readonly RangeConfig[],
+  ): Promise<RangeFinding[] | undefined> {
+    const requestId = this.nextRequest++;
+    this.ranged?.settle(undefined);
+    return new Promise((resolve) => {
+      this.ranged = { requestId, settle: resolve };
+      this.send({ v: PROTOCOL_VERSION, type: "range", requestId, screens, style, configs });
     });
   }
 

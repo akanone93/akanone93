@@ -5,6 +5,8 @@
 /// (DEV-001): the Dev app can preview any plugin, so it carries them all.
 library;
 
+import 'dart:io';
+
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:plux_charts/plux_charts.dart';
@@ -94,8 +96,12 @@ final class DevPackages {
   }.toList()..sort();
 
   /// The runtime configuration for [appId] on [endpoint]: the development
-  /// [rootKeys] and no others, the optional packages, and [client] for every
-  /// request (the dev tools' network profiles wrap it).
+  /// [rootKeys] and no others, the optional packages, [client] for every
+  /// request (the dev tools' network profiles wrap it) and [webSocketClient]
+  /// for every WebSocket, the dev channel's included. Pages take the app's
+  /// own theme, built from its design tokens in the phone's light or dark
+  /// mode, as Studio draws them (HST-012, THM-002): the Dev app's look is its
+  /// own and never reaches an app it shows.
   PluxConfig configFor({
     required String appId,
     required Uri endpoint,
@@ -103,6 +109,7 @@ final class DevPackages {
     required List<PluxPublicKey> rootKeys,
     required String hostBuild,
     http.Client Function()? client,
+    HttpClient Function()? webSocketClient,
   }) => PluxConfig(
     appId: appId,
     endpoint: endpoint,
@@ -111,11 +118,13 @@ final class DevPackages {
     hostBuild: hostBuild,
     baseline: null,
     router: PluxGoRouter(router),
+    themeSource: PluxThemeSource.plux,
     widgetPackages: widgetPackages,
     devicePackages: devicePackages,
     functionEngine: functionEngine,
     databaseAdapter: databaseAdapter,
     securityModules: securityModules,
     httpClient: client,
+    webSocketClient: webSocketClient,
   );
 }

@@ -34,17 +34,6 @@ const fillDetails = (dialog: HTMLElement, name: string, key?: string) => {
     fireEvent.change(within(dialog).getByLabelText("Key"), { target: { value: key } });
   }
 };
-const pick = async (name: string, option: string) => {
-  fireEvent.click(await screen.findByRole("combobox", { name }));
-  const opt = await screen.findByRole("option", { name: option });
-  // Base UI ignores a pick made at once after the popup opens: wait, then press and release as a pointer does.
-  await new Promise((r) => setTimeout(r, 400));
-  fireEvent.pointerDown(opt);
-  fireEvent.mouseDown(opt);
-  fireEvent.pointerUp(opt);
-  fireEvent.mouseUp(opt);
-  fireEvent.click(opt);
-};
 
 describe("creating a blank app with the wizard [STU-024]", () => {
   test("every option of a blank app is asked for, then the project is imported as one archive and the app opens", async () => {
@@ -59,10 +48,18 @@ describe("creating a blank app with the wizard [STU-024]", () => {
     fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "Sells things" } });
     next(dialog);
 
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "German (de)" }));
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Arabic (ar)" }));
-    await pick("Default language", "German (de)");
-    await waitFor(() => expect(within(dialog).getAllByRole("combobox").at(-1)?.textContent).toBe("German (de)"));
+    // Any language can be found by name or code; a region is typed as a tag (N1).
+    const search = within(dialog).getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "germ" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add German · de/ }));
+    fireEvent.change(search, { target: { value: "ar" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add Arabic · ar/ }));
+    fireEvent.change(search, { target: { value: "am-et" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add .*· am-ET/ }));
+    const german = within(dialog)
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith("German · de") === true);
+    fireEvent.click(within(german as HTMLElement).getByRole("radio", { name: "Default" }));
     next(dialog);
 
     radio(dialog, "Custom colour");
@@ -88,7 +85,7 @@ describe("creating a blank app with the wizard [STU-024]", () => {
       name: "Shop Front",
       description: "Sells things",
       defaultLocale: "de",
-      supportedLocales: ["de", "en", "ar"],
+      supportedLocales: ["de", "en", "ar", "am-ET"],
       securityProfile: "strict",
       entryRoute: "home",
       plugins: ["main"],
@@ -119,10 +116,12 @@ describe("creating a blank app with the wizard [STU-024]", () => {
     fillDetails(dialog, "Shop", "shop");
     next(dialog);
 
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "English (en)" }));
-    next(dialog);
-    await within(dialog).findByText("Choose at least one language.");
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "English (en)" }));
+    // The last language cannot be removed: an app always has one.
+    expect(
+      within(dialog)
+        .getByRole("button", { name: /^Remove English · en/ })
+        .matches(":disabled, [aria-disabled=true], [data-disabled]"),
+    ).toBe(true);
     next(dialog);
 
     radio(dialog, "Custom colour");
@@ -236,6 +235,30 @@ describe("creating an app from a .plux archive [STU-024]", () => {
     expect(state.projects?.calls[0]).toBe(`import:${orgA}:::${file.size}`);
     expect(state.projects?.archives?.[0]?.length).toBe(file.size);
     expect(await within(dialog).findByRole("heading", { name: "imported was created" })).toBeTruthy();
+  });
+
+  test("the last step lists the server-side setup the archive names and the new app lacks", async () => {
+    const state = manager({
+      projects: {
+        calls: [],
+        archives: [],
+        samples,
+        setupToDo: [
+          { kind: "config", environment: "production", name: "feeLimit", detail: "live decimal" },
+          { kind: "unread", environment: "production", name: "secret", detail: "" },
+        ],
+      },
+    });
+    renderApp(home, state);
+    const dialog = await open();
+    await choose(dialog, await pluxFile());
+    await within(dialog).findByText(/^shop\.plux \(/);
+    next(dialog);
+    create(dialog);
+    const todo = await within(dialog).findByRole("region", { name: "Still to set up on this server" });
+    expect(within(todo).getByRole("heading", { name: "Environment production" })).toBeTruthy();
+    expect(within(todo).getByText("Set the configuration value feeLimit (live decimal)")).toBeTruthy();
+    expect(within(todo).getByText("Check by hand: whoever exported the app could not read its secrets")).toBeTruthy();
   });
 
   test("a name and key given here override the archive's", async () => {
@@ -362,7 +385,8 @@ describe("creating an app from a .plux archive [STU-024]", () => {
 });
 
 describe("the generated Flutter project on the last step [STU-024]", () => {
-  const finish = async (state: Upstream) => {
+  test("the last step says where to download the project once a release is published; it offers no download itself", async () => {
+    const state = manager({ projects: { calls: [], samples, jobStatuses: ["succeeded"] } });
     renderApp(home, state);
     const dialog = await open();
     radio(dialog, "From a template");
@@ -371,56 +395,9 @@ describe("the generated Flutter project on the last step [STU-024]", () => {
     next(dialog);
     create(dialog);
     await within(dialog).findByRole("heading", { name: "Starter was created" });
-    return dialog;
-  };
-
-  test("the project is generated as a job, followed until it is ready, and downloaded", async () => {
-    let downloaded = "";
-    const created = URL.createObjectURL;
-    URL.createObjectURL = (b: Blob | MediaSource) => {
-      downloaded = (b as Blob).type;
-      return "blob:project";
-    };
-    const state = manager({ projects: { calls: [], samples, jobStatuses: ["queued", "running", "succeeded"] } });
-    const dialog = await finish(state);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Download Flutter project" }));
-    expect(await within(dialog).findByText("Downloaded shop-project.zip", {}, { timeout: 5000 })).toBeTruthy();
-    URL.createObjectURL = created;
-    expect(downloaded).toBe("application/zip");
-    expect(state.projects?.calls.filter((c) => !c.startsWith("sample:"))).toEqual([
-      "generate:app-starter:production:production",
-      "job:job-1",
-      "job:job-1",
-      "job:job-1",
-      "download:job-1",
-    ]);
-  });
-
-  test("a failed job shows the server's explanation", async () => {
-    const state = manager({
-      projects: {
-        calls: [],
-        samples,
-        jobStatuses: ["failed"],
-        jobError: { code: "PLX-4012", message: "no release to embed" },
-      },
-    });
-    const dialog = await finish(state);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Download Flutter project" }));
-    expect((await within(dialog).findByRole("alert", {}, { timeout: 5000 })).textContent).toBe(
-      "The project could not be generated: no release to embed",
-    );
-  });
-
-  test("a refusal such as the hourly limit is shown and nothing is polled", async () => {
-    const state = manager({
-      projects: { calls: [], samples, refuse: { generate: "the app has queued 10 projects this hour" } },
-    });
-    const dialog = await finish(state);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Download Flutter project" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toBe(
-      "The project could not be generated: the app has queued 10 projects this hour",
-    );
-    expect(state.projects?.calls.some((c) => c.startsWith("job:"))).toBe(false);
+    const project = within(dialog).getByRole("region", { name: "Flutter project" });
+    expect(project.textContent).toContain("Native shell › Host project");
+    expect(within(dialog).queryByRole("button", { name: /Download/ })).toBeNull();
+    expect(state.projects?.calls.filter((c) => !c.startsWith("sample:"))).toEqual([]);
   });
 });

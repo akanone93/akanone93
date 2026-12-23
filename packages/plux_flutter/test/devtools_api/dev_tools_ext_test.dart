@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -189,6 +190,53 @@ void main() {
       });
     });
 
+    testWidgets(
+      'a tap on a node of a component selects the instance of the component '
+      'on the page, which the source map names [DEV-030] [CMP-041] (build '
+      'log row 500)',
+      (tester) async {
+        await tester.pumpWidget(
+          _page(
+            host,
+            capture,
+            extra: [
+              DevNodeMarker(
+                host: host,
+                info: _info(5, ''),
+                child: DevNodeMarker(
+                  host: host,
+                  info: const DevNodeInfo(
+                    section: 'card',
+                    index: 2,
+                    path: 'home/5/card/2',
+                    widget: 'Text',
+                  ),
+                  child: const SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0xFF2962FF)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        host.inspecting = true;
+        await tester.pump();
+
+        await tester.tapAt(const Offset(10, 120));
+        await tester.pump();
+        expect(sink.events, [
+          {
+            'inspect': {'nodePath': '/nodes/5', 'widget': ''},
+          },
+        ]);
+        expect(host.selected, 'home/5');
+      },
+    );
+
     testWidgets('without inspect mode the tap reaches the app [DEV-030]', (
       tester,
     ) async {
@@ -244,21 +292,54 @@ void main() {
       expect(find.byKey(DevToolsLayer.selectionKey), findsNothing);
     });
 
-    test('the source map maps a node to its document path [DEV-030]', () {
+    testWidgets('turning inspect off clears the selection [DEV-030]', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(host, capture));
+      host.inspecting = true;
+      expect(await send('inspectSelect', {'nodePath': '/nodes/2'}), {
+        'status': _ok,
+      });
+      await tester.pump();
+      expect(find.byKey(DevToolsLayer.selectionKey), findsOneWidget);
+
+      host.inspecting = false;
+      await tester.pump();
+      expect(host.selected, isNull);
+      expect(find.byKey(DevToolsLayer.selectionKey), findsNothing);
+    });
+
+    test('the source map names a node of a page by the page and its JSON '
+        'Pointer there, as Studio names it; a node of a component by none '
+        '[DEV-030] [CMP-041] (build log row 499)', () {
+      // As the compiler writes it: the page's section ID (the page's ID),
+      // the page's file, and the node's pointer in that file.
       final bytes = fbs.SourceMapObjectBuilder(
+        files: [
+          'plugins/shop/pages/home.page.json',
+          'plugins/shop/components/card.component.json',
+        ],
         nodes: [
           fbs.LocationObjectBuilder(
             section: fbs.UuidObjectBuilder(hi: 0x01c0c4506c007000, lo: 1),
             index: 4,
-            pointer: '/pages/home/root/children/0',
+            file: 0,
+            pointer: '/root/slots/body/children/0',
+          ),
+          fbs.LocationObjectBuilder(
+            section: fbs.UuidObjectBuilder(hi: 0x01c0c4506c007000, lo: 2),
+            index: 0,
+            file: 1,
+            pointer: '/root',
           ),
         ],
       ).toBytes();
       final lookup = sourceMapLookup(Uint8List.fromList(bytes));
-      const section = '01c0c450-6c00-7000-0000-000000000001';
-      expect(lookup(section, 4), '/pages/home/root/children/0');
-      expect(lookup(section, 5), isNull);
+      const page = '01c0c450-6c00-7000-0000-000000000001';
+      expect(lookup(page, 4), '/pages/$page/root/slots/body/children/0');
+      expect(lookup(page, 5), isNull);
       expect(lookup('other', 4), isNull);
+      expect(lookup('01c0c450-6c00-7000-0000-000000000002', 0), isNull);
     });
   });
 
@@ -435,8 +516,13 @@ void main() {
     testWidgets('emits the PNG of the screen [DEV-033]', (tester) async {
       tester.view
         ..physicalSize = const Size(200, 300)
-        ..devicePixelRatio = 2;
+        ..devicePixelRatio = 2
+        ..viewPadding = const FakeViewPadding(top: 48, bottom: 32);
+      tester.platformDispatcher
+        ..platformBrightnessTestValue = Brightness.dark
+        ..textScaleFactorTestValue = 1.5;
       addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
       await tester.pumpWidget(_page(host, capture));
 
       final result = await tester.runAsync(() => send('captureScreenshot', {}));
@@ -460,6 +546,14 @@ void main() {
       expect(shot['height'], 300);
       expect(shot['pixelRatio'], 2.0);
       expect(shot['platformViewsNotCaptured'], false);
+      // What the screen was drawn under, for Studio to draw alike: dark mode,
+      // the text scale and the system bars in logical pixels.
+      expect(shot['dark'], true);
+      expect(shot['textScale'], 1.5);
+      expect(shot['paddingTop'], 24.0);
+      expect(shot['paddingBottom'], 16.0);
+      // The platform the device runs, so Studio compares like with like.
+      expect(shot['platform'], defaultTargetPlatform.name);
     });
 
     testWidgets('says when a platform view is on screen [DEV-033]', (

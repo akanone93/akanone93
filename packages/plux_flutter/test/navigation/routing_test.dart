@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 
@@ -86,6 +87,8 @@ void main() {
     PluxAuthDelegate? auth,
     bool loanCalculator = false,
     PluxConsent consent = PluxConsent.necessaryOnly,
+    PluxThemeSource themeSource = PluxThemeSource.host,
+    ThemeData? hostTheme,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 1400)
@@ -103,6 +106,7 @@ void main() {
               notFoundBuilder: notFound,
               authDelegate: auth,
               consent: consent,
+              themeSource: themeSource,
             ),
     );
     final sub = Plux.events.listen(events.add);
@@ -110,6 +114,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
+        theme: hostTheme,
         home: PluxScope(child: home),
       ),
     );
@@ -214,6 +219,158 @@ void main() {
         [for (final e in events) '${e.name} ${e.payload}'],
         ['confirmed {answer: true}', 'confirmed {answer: false}'],
       );
+    },
+  );
+
+  testWidgets(
+    'a screen without an app bar gives the status bar icons that read on its theme, dark and light [THM-002] (build log row 378)',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await start(tester, themeSource: PluxThemeSource.plux);
+      // tag is a Scaffold with a body and no app bar.
+      unawaited(Plux.open<Object?>(ctx(), 'tag', params: {'slug': 'bank'}));
+      await tester.pumpAndSettle();
+      await settle(tester);
+
+      // The style the screen declares for the bars over it: the nearest
+      // region above its content.
+      SystemUiOverlayStyle? declared() => tester
+          .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.ancestor(
+              of: find.text('org-bank'),
+              matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+            ),
+          )
+          .firstOrNull
+          ?.value;
+
+      expect(
+        Theme.of(tester.element(find.text('org-bank'))).brightness,
+        Brightness.dark,
+      );
+      expect(declared()?.statusBarIconBrightness, Brightness.light);
+      expect(declared()?.statusBarBrightness, Brightness.dark);
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('org-bank'))).brightness,
+        Brightness.light,
+      );
+      expect(declared()?.statusBarIconBrightness, Brightness.dark);
+      expect(declared()?.statusBarBrightness, Brightness.light);
+    },
+  );
+
+  testWidgets(
+    "a sheet and a dialog page paint the app's surface, not the host's, under the app's theme [THM-002] [NAV-005]",
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await start(tester, themeSource: PluxThemeSource.plux);
+      final host = Theme.of(ctx()).colorScheme;
+
+      // The colour the outermost opaque surface behind [label] paints.
+      Color? surfaceBehind(String label) {
+        Color? outermost;
+        for (final m in tester.widgetList<Material>(
+          find.ancestor(of: find.text(label), matching: find.byType(Material)),
+        )) {
+          final c = m.color;
+          if (m.type == MaterialType.transparency || c == null || c.a == 0) {
+            continue;
+          }
+          outermost = c;
+        }
+        return outermost;
+      }
+
+      await tap(tester, 'Choose');
+      final sheetTheme = Theme.of(tester.element(find.text('Pick')));
+      final sheet =
+          sheetTheme.bottomSheetTheme.modalBackgroundColor ??
+          sheetTheme.bottomSheetTheme.backgroundColor ??
+          sheetTheme.colorScheme.surfaceContainerLow;
+      expect(
+        sheet,
+        isNot(host.surfaceContainerLow),
+        reason: 'the fixture tells the themes apart',
+      );
+      expect(surfaceBehind('Pick'), sheet);
+      await tap(tester, 'Pick');
+
+      await tap(tester, 'Ask');
+      final dialogTheme = Theme.of(tester.element(find.text('Yes')));
+      final dialog =
+          dialogTheme.dialogTheme.backgroundColor ??
+          dialogTheme.colorScheme.surfaceContainerHigh;
+      expect(
+        dialog,
+        isNot(host.surfaceContainerHigh),
+        reason: 'the fixture tells the themes apart',
+      );
+      expect(surfaceBehind('Yes'), dialog);
+    },
+  );
+
+  // The drag handles drawn on screen, the host sheet's or a page's:
+  // Material 3's 32x4 bar with fully rounded ends.
+  List<Rect> dragHandles(WidgetTester tester) => [
+    for (final box in tester.widgetList<DecoratedBox>(
+      find.byType(DecoratedBox),
+    ))
+      if (box.decoration case BoxDecoration(:final borderRadius)
+          when borderRadius == BorderRadius.circular(2))
+        tester.getRect(find.byWidget(box)),
+  ].where((r) => r.size == const Size(32, 4)).toList();
+
+  // A host whose sheets show a drag handle, as the Plux Dev app's do.
+  final handleHost = ThemeData(
+    bottomSheetTheme: const BottomSheetThemeData(showDragHandle: true),
+  );
+
+  testWidgets(
+    "a sheet page draws its app theme's drag handle inside the surface it paints, not the host's above it [THM-002] (build log row 393)",
+    (tester) async {
+      // The app's theme is the host's with the Plux roles, so it asks for a
+      // drag handle too.
+      await start(
+        tester,
+        themeSource: PluxThemeSource.pluxOverHost,
+        hostTheme: handleHost,
+      );
+      await tap(tester, 'Choose');
+
+      // The outermost opaque surface behind the page: the one it paints.
+      Material? surface;
+      for (final m in tester.widgetList<Material>(
+        find.ancestor(of: find.text('Pick'), matching: find.byType(Material)),
+      )) {
+        final c = m.color;
+        if (m.type != MaterialType.transparency && c != null && c.a > 0) {
+          surface = m;
+        }
+      }
+      final painted = tester.getRect(find.byWidget(surface!));
+
+      final handles = dragHandles(tester);
+      expect(handles, hasLength(1));
+      expect(painted.expandToInclude(handles.single), painted);
+    },
+  );
+
+  testWidgets(
+    'a sheet page whose app theme asks for no drag handle shows none, though the host theme asks for one [THM-002] (build log row 393)',
+    (tester) async {
+      await start(
+        tester,
+        themeSource: PluxThemeSource.plux,
+        hostTheme: handleHost,
+      );
+      await tap(tester, 'Choose');
+      expect(find.text('Pick'), findsOneWidget);
+      expect(dragHandles(tester), isEmpty);
     },
   );
 
@@ -353,6 +510,43 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Back pops the tab\'s own stack, then returns to the first tab before it '
+    'leaves the shell [NAV-005] (build log row 387)',
+    (tester) async {
+      int selected() => tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .selectedIndex;
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
+      await start(tester, home: const PluxShell('main'));
+      await tap(tester, 'Push detail');
+      await tap(tester, 'Second');
+      expect(selected(), 1);
+      await back();
+      expect(selected(), 0, reason: 'the first tab is where Back leads');
+      expect(find.text('Item 42').hitTestable(), findsOneWidget);
+      await back();
+      expect(find.text('Item 42'), findsNothing, reason: 'its stack pops');
+      expect(selected(), 0);
+    },
+  );
+
+  testWidgets(
+    'a host finds the shell and tab a route starts, so it opens the entry route in its shell [NAV-005] (build log row 383)',
+    (tester) async {
+      await start(tester);
+      expect(Plux.shellTabOf('home'), (shell: 'main', tab: 'home'));
+      expect(Plux.shellTabOf('second'), (shell: 'main', tab: 'second'));
+      // A route no tab starts at, and an unknown one, have none.
+      expect(Plux.shellTabOf('detail'), isNull);
+      expect(Plux.shellTabOf('nowhere'), isNull);
+    },
+  );
+
   testWidgets('switchTab outside a shell is refused with PLX-4102 [NAV-005]', (
     tester,
   ) async {
@@ -441,6 +635,39 @@ void main() {
       expect(
         h.errors.where((e) => e.code == PluxErrorCode.routeParametersInvalid),
         hasLength(2),
+      );
+    },
+  );
+
+  testWidgets(
+    'an absent optional parameter without a default and of a non-nullable type shows the error fallback; a nullable one is null [NAV-007] (build log row 375)',
+    (tester) async {
+      await start(tester);
+      // tag declares slug: string and note: string?, neither required nor
+      // with a default; its text reads "org-" + params.slug.
+      unawaited(Plux.open<Object?>(ctx(), 'tag'));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('fallback PLX-4101'), findsOneWidget);
+      final e = h.errors.singleWhere(
+        (e) => e.code == PluxErrorCode.routeParametersInvalid,
+      );
+      expect(e.message, contains('slug'));
+      expect(e.message, isNot(contains('note')));
+      // No binding met a null where its type allows none.
+      expect(
+        h.errors.where((e) => e.code == PluxErrorCode.propValueInvalid),
+        isEmpty,
+      );
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      unawaited(Plux.open<Object?>(ctx(), 'tag', params: {'slug': 'bank'}));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('org-bank'), findsOneWidget);
+      expect(
+        h.errors.where((e) => e.code == PluxErrorCode.routeParametersInvalid),
+        hasLength(1),
       );
     },
   );

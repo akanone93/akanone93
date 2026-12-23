@@ -22,6 +22,7 @@ import 'package:plux_flutter/src/data/source.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/data/worker.dart';
+import 'package:plux_flutter/src/devtools_api/dev_events.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/schema/registry.g.dart';
 
@@ -49,6 +50,22 @@ final class _Auth implements PluxAuthDelegate {
   void onLogout() {}
 }
 
+/// Signed in, with no token ever: what the Plux Dev app's stand-in user
+/// answers (DEV-005, ADR-0121). `user.authenticated` is not a token.
+final class _SignedInWithoutToken implements PluxAuthDelegate {
+  @override
+  bool get isAuthenticated => true;
+
+  @override
+  Future<String?> accessToken() async => null;
+
+  @override
+  Future<String?> refresh() async => null;
+
+  @override
+  void onLogout() {}
+}
+
 final class _Events implements DataSourceEvents {
   final List<String> seen = [];
 
@@ -68,11 +85,17 @@ final class _Api {
   final List<String> bodies = [];
   int status = 200;
 
+  /// How long each answer takes, as on a loaded machine: a test that waits
+  /// for an answer must wait for the load itself, never pump the event
+  /// queue a fixed number of times (build log row 411).
+  Duration latency = Duration.zero;
+
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((r) async {
       requests.add(r);
       bodies.add(await utf8.decoder.bind(r).join());
+      if (latency > Duration.zero) await Future<void>.delayed(latency);
       Object? body;
       if (status != 200) {
         r.response.statusCode = status;
@@ -249,6 +272,75 @@ void main() {
     expect(sourceEvents.seen, ['loaded tasks', 'loaded tasks']);
   });
 
+  test('a dev tap attached while a request is on its way leaves the request its result [DEV-020] [DAT-001] (build log row 435)', () async {
+    api.latency = const Duration(milliseconds: 100);
+    final calls = <DevNetworkCall>[];
+    final c = controller(tasks());
+    final load = c.load(roots);
+    // The Dev tools attach while the request is with the server.
+    while (api.requests.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    services.client.devTap = calls.add;
+    await load;
+    expect(c.snapshot['status'], 'ready');
+    expect(c.snapshot['value'], hasLength(2));
+    expect(c.snapshot['error'], isNull);
+    expect(reports, isEmpty);
+    // The call that began without a tap is not reported to it; the next is.
+    expect(calls, isEmpty);
+    await c.loadMore(roots);
+    expect(calls.single.status, 200);
+  });
+
+  test('a static source loads the config.value of its bundle, mapped to its type, with no request [DAT-001] [DAT-004] (build log row 360)', () async {
+    final c = controller(
+      const DataSourceSpec(
+        id: 'featured-id',
+        name: 'featured',
+        kind: DataKind.staticValue,
+        type: 'list<Task>',
+        staticValue: [
+          {'id': '1', 'title': 'Tea', 'done': false, 'extra': 'ignored'},
+        ],
+        mocks: MockSpec(
+          success: [
+            {'id': 'm', 'title': 'Mocked', 'done': true},
+          ],
+          hasSuccess: true,
+        ),
+      ),
+    );
+    await c.load(roots);
+    expect(c.snapshot['value'], [
+      {'id': '1', 'title': 'Tea', 'done': false},
+    ]);
+    expect(c.snapshot['status'], 'ready');
+    expect(c.snapshot['error'], isNull);
+    expect(api.requests, isEmpty);
+    expect(sourceEvents.seen, ['loaded featured']);
+    expect(reports, isEmpty);
+  });
+
+  test('a static value of another type fails to map and names the path, never the value [DAT-004] (build log row 360)', () async {
+    final c = controller(
+      const DataSourceSpec(
+        id: 'featured-id',
+        name: 'featured',
+        kind: DataKind.staticValue,
+        type: 'list<Task>',
+        staticValue: [
+          {'id': 1, 'title': 'secret-ish', 'done': false},
+        ],
+      ),
+    );
+    await c.load(roots);
+    expect(c.snapshot['value'], isNull);
+    expect(c.snapshot['error'], isNotNull);
+    expect(c.snapshot['error'].toString(), isNot(contains('secret-ish')));
+    expect(api.requests, isEmpty);
+  });
+
   test('page and offset pagination send their parameters [DAT-011]', () async {
     for (final (style, param, second) in [
       (PageStyle.page, 'page', '2'),
@@ -402,6 +494,32 @@ void main() {
       ),
     );
   });
+
+  test(
+    'a delegate signed in without a token, as the Dev app\'s stand-in user, '
+    'still fails a source that needs the token with PLX-5107 and sends '
+    'nothing [DEV-005] [HST-010]',
+    () async {
+      final standIn = _SignedInWithoutToken();
+      services = make(auth: standIn);
+      await expectLater(
+        services.client.load(
+          tasks(path: '/secure', auth: true),
+          caller,
+          const {},
+        ),
+        throwsA(
+          isA<DataFailure>().having(
+            (f) => f.code,
+            'code',
+            PluxErrorCode.dataUnauthorised,
+          ),
+        ),
+      );
+      expect(standIn.isAuthenticated, isTrue);
+      expect(api.requests, isEmpty);
+    },
+  );
 
   test(
     'GraphQL queries return data; errors fail without their messages [DAT-001]',
@@ -626,6 +744,117 @@ void main() {
     expect((await plain.read(k))!.json, [1]);
   });
 
+  test('the cache starts on a file store whose directory does not exist yet [DAT-010]', () async {
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final cache = ResponseCache(
+      FileCacheStore('${dir.path}/plain'),
+      maxBytes: 1 << 20,
+      maxEntries: 8,
+      now: () => 1,
+    );
+    final k = cacheKey('orgs');
+    const ttl = Duration(minutes: 10);
+    expect(await cache.read(k, ttl), isNull);
+    await cache.write(k, {
+      'items': [1],
+    });
+    expect((await cache.read(k, ttl))!.json, {
+      'items': [1],
+    });
+  });
+
+  test('concurrent operations on the file store never fail on a file another '
+      'one moved or removed [DAT-010] (build log row 392)', () async {
+    // On the phone the data isolate failed with PathNotFoundException:
+    // two writes of one key shared one temporary file, and a read,
+    // removal or listing raced a removal between its check and its use.
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = FileCacheStore('${dir.path}/c');
+    final k = cacheKey('orgs');
+    for (var round = 0; round < 20; round++) {
+      await Future.wait([
+        for (var i = 0; i < 4; i++) store.write(k, {'n': i}, i),
+      ]);
+      await Future.wait<Object?>([
+        store.read(k),
+        store.entries(),
+        store.remove(k),
+        store.clear(),
+        store.write(k, {'n': round}, round),
+        store.read(k),
+        store.entries(),
+      ]);
+    }
+    // No temporary file is left behind.
+    final left = Directory('${dir.path}/c').existsSync()
+        ? Directory('${dir.path}/c').listSync().map((e) => e.path)
+        : const <String>[];
+    expect(left.where((p) => p.endsWith('.tmp')), isEmpty);
+  });
+
+  test('a write that lands while the file store is cleared never makes the '
+      'clear fail, and no entry written before stays readable [DAT-010] '
+      '(build log row 413)', () async {
+    // A recursive delete removes a directory's entries, then the directory:
+    // a write that created its temporary file in between made it fail with
+    // "Directory not empty" (errno 39), as one seeded run of the test above
+    // did. The overrides run a write at exactly that point.
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = FileCacheStore('${dir.path}/c');
+    final before = cacheKey('orgs');
+    final during = cacheKey('teams');
+    await store.write(before, {'n': 1}, 1);
+    // What an earlier clear moved aside and could not delete.
+    File('${dir.path}/c.clearing-0/c/$before')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('stale');
+    final io = _WriteDuringDelete(
+      dir.path,
+      () => store.write(during, {'n': 2}, 2),
+    );
+    await IOOverrides.runWithIOOverrides(store.clear, io);
+    expect(io.wrote, isTrue);
+    expect(await store.read(before), isNull);
+    // The write that landed during the clear is kept, and nothing the
+    // clear moved aside is left.
+    expect((await store.read(during))!.json, {'n': 2});
+    expect(dir.listSync().map((e) => e.path), ['${dir.path}/c']);
+  });
+
+  test(
+    'a failed load of the cache index is retried on the next use [DAT-010]',
+    () async {
+      final store = _FlakyIndexStore();
+      final k = cacheKey('orgs');
+      await store.write(k, {'n': 1}, 1);
+      final cache = ResponseCache(
+        store,
+        maxBytes: 1 << 20,
+        maxEntries: 8,
+        now: () => 2,
+      );
+      const ttl = Duration(minutes: 10);
+      await expectLater(
+        cache.read(k, ttl),
+        throwsA(
+          isA<DataFailure>().having(
+            (f) => f.code,
+            'code',
+            PluxErrorCode.dataCacheUnavailable,
+          ),
+        ),
+      );
+      expect(store.indexReads, 1);
+      expect((await cache.read(k, ttl))!.json, {'n': 1});
+      await cache.write(cacheKey('teams'), [2]);
+      expect(await cache.read(cacheKey('teams'), ttl), isNotNull);
+      expect(store.indexReads, 2);
+    },
+  );
+
   test('the data isolate sends requests and keeps the cache off the UI isolate [DAT-001] [DAT-010]', () async {
     final dir = Directory.systemTemp.createTempSync('plux_worker');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -688,6 +917,133 @@ void main() {
       await c.load(roots);
       expect(c.snapshot['status'], 'ready');
       expect(api.requests, hasLength(1));
+    });
+
+    group('a selection changed on a paired device applies to loaded sources '
+        '[DEV-031] [DAT-080] (build log row 398)', () {
+      late MutableDataMocks mocks;
+      const mocked = [
+        {'id': 'm', 'title': 'Mocked', 'done': false},
+      ];
+      const real = [
+        {'id': '1', 'title': 'One', 'done': false},
+        {'id': '2', 'title': 'Two', 'done': true},
+      ];
+
+      /// Completes when [c] has finished loading. A load the selection
+      /// starts runs unawaited and over a real socket, so the test waits
+      /// for it to end instead of pumping the event queue a fixed number
+      /// of times, which a slow run outlasts (build log row 411).
+      Future<void> settled(DataSourceController c) async {
+        if (c.snapshot['loading'] != true) return;
+        final done = Completer<void>();
+        void check() {
+          if (c.snapshot['loading'] != true && !done.isCompleted) {
+            done.complete();
+          }
+        }
+
+        c.addListener(check);
+        try {
+          await done.future;
+        } finally {
+          c.removeListener(check);
+        }
+      }
+
+      setUp(() {
+        mocks = MutableDataMocks(allowed: true);
+        services = make(mocks: mocks);
+      });
+
+      test('a source loaded for real shows its success mock right after '
+          'select [DEV-031] [DAT-080] (build log row 398)', () async {
+        final c = controller(tasks());
+        addTearDown(c.dispose);
+        await c.load(roots);
+        expect(c.snapshot['value'], real);
+        mocks.select('tasks', DataMockState.success);
+        expect(c.snapshot['value'], mocked);
+        expect(sourceEvents.seen, ['loaded tasks', 'loaded tasks']);
+        await pumpEventQueue();
+        expect(api.requests, hasLength(1));
+      });
+
+      test('replaceAll, as openScreen does, applies to an already-loaded '
+          'source [DEV-031] [DAT-080] (build log row 398)', () async {
+        final c = controller(tasks());
+        addTearDown(c.dispose);
+        await c.load(roots);
+        mocks.replaceAll({'shop/tasks': DataMockState.error});
+        expect(c.snapshot['status'], 'error');
+        mocks.replaceAll({'shop/tasks': DataMockState.success});
+        expect(c.snapshot['value'], mocked);
+        // A selection that leaves this source's state as it was does not
+        // load it again.
+        final seen = sourceEvents.seen.length;
+        mocks.replaceAll({
+          'shop/tasks': DataMockState.success,
+          'other': DataMockState.empty,
+        });
+        expect(sourceEvents.seen, hasLength(seen));
+        await pumpEventQueue();
+        expect(api.requests, hasLength(1));
+      });
+
+      test(
+        'clearing the selection loads the source for real again, '
+        'bypassing the cache [DEV-031] [DAT-080] (build log row 398)',
+        () async {
+          final c = controller(
+            tasks(
+              cache: const CacheSpec(
+                policy: CachePolicy.cacheFirst,
+                ttl: Duration(minutes: 5),
+              ),
+            ),
+          );
+          addTearDown(c.dispose);
+          // The server answers late, as on a loaded machine; the real loads
+          // below are waited for, however long they take (row 411).
+          api.latency = const Duration(milliseconds: 50);
+          mocks.select('tasks', DataMockState.success);
+          await c.load(roots);
+          expect(c.snapshot['value'], mocked);
+          expect(api.requests, isEmpty);
+          mocks.select('tasks', null);
+          expect(c.snapshot['loading'], isTrue);
+          await settled(c);
+          expect(c.snapshot['value'], real);
+          expect(api.requests, hasLength(1));
+          mocks.select('shop/tasks', DataMockState.loading);
+          expect(c.snapshot['status'], 'loading');
+          mocks.replaceAll(const {});
+          await settled(c);
+          expect(c.snapshot['value'], real);
+          expect(api.requests, hasLength(2));
+        },
+      );
+
+      test('a source never started and a disposed source are not touched '
+          '[DEV-031] [DAT-080] (build log row 398)', () async {
+        final idle = controller(tasks());
+        addTearDown(idle.dispose);
+        final gone = controller(tasks());
+        await gone.load(roots);
+        final before = gone.snapshot;
+        gone.dispose();
+        sourceEvents.seen.clear();
+        mocks.select('tasks', DataMockState.success);
+        mocks.select('tasks', null);
+        mocks.replaceAll({'tasks': DataMockState.error});
+        await pumpEventQueue();
+        expect(idle.snapshot['value'], isNull);
+        expect(idle.snapshot['loading'], isFalse);
+        expect(gone.snapshot, before);
+        expect(sourceEvents.seen, isEmpty);
+        expect(reports, isEmpty);
+        expect(api.requests, hasLength(1));
+      });
     });
   });
 
@@ -852,4 +1208,109 @@ final class _Secrets implements SecretStore {
 
   @override
   Future<void> delete(String name) async => values.remove(name);
+}
+
+/// A store whose first listing of its entries fails, as a transient I/O
+/// error would.
+final class _FlakyIndexStore implements CacheStore {
+  final MemoryCacheStore _inner = MemoryCacheStore();
+  int indexReads = 0;
+
+  @override
+  Future<CachedEntry?> read(String key) => _inner.read(key);
+
+  @override
+  Future<int> write(String key, Object? json, int storedAtMs) =>
+      _inner.write(key, json, storedAtMs);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
+
+  @override
+  Future<void> clear() => _inner.clear();
+
+  @override
+  Future<List<CacheIndexEntry>> entries() async {
+    if (++indexReads == 1) throw const FileSystemException('busy');
+    return _inner.entries();
+  }
+}
+
+/// I/O overrides whose first recursive delete of a directory under [_root]
+/// runs [_write] after it has removed the directory's entries and before it
+/// removes the directory: where the operating system's own recursive delete
+/// lets a concurrent write in (build log row 413).
+final class _WriteDuringDelete extends IOOverrides {
+  _WriteDuringDelete(this._root, this._write);
+
+  final String _root;
+  Future<void> Function()? _write;
+
+  /// Whether the write ran.
+  bool wrote = false;
+
+  @override
+  Directory createDirectory(String path) {
+    final real = super.createDirectory(path);
+    return path.startsWith('$_root/') ? _HookedDirectory(real, this) : real;
+  }
+}
+
+/// A directory under the root of [_WriteDuringDelete]: the real one, but
+/// for its recursive delete.
+final class _HookedDirectory implements Directory {
+  _HookedDirectory(this._real, this._io);
+
+  final Directory _real;
+  final _WriteDuringDelete _io;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async {
+    final write = _io._write;
+    if (!recursive || write == null) return _real.delete(recursive: recursive);
+    _io._write = null;
+    for (final e in _real.listSync()) {
+      e.deleteSync(recursive: true);
+    }
+    await write();
+    _io.wrote = true;
+    return _real.delete();
+  }
+
+  @override
+  String get path => _real.path;
+
+  @override
+  Directory get parent => _real.parent;
+
+  @override
+  bool existsSync() => _real.existsSync();
+
+  @override
+  void createSync({bool recursive = false}) =>
+      _real.createSync(recursive: recursive);
+
+  @override
+  Future<Directory> rename(String newPath) => _real.rename(newPath);
+
+  @override
+  Stream<FileSystemEntity> list({
+    bool recursive = false,
+    bool followLinks = true,
+  }) => _real.list(recursive: recursive, followLinks: followLinks);
+
+  @override
+  List<FileSystemEntity> listSync({
+    bool recursive = false,
+    bool followLinks = true,
+  }) => _real.listSync(recursive: recursive, followLinks: followLinks);
+
+  @override
+  void deleteSync({bool recursive = false}) =>
+      _real.deleteSync(recursive: recursive);
+
+  /// The cache uses no other member; one it starts to use fails the test.
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Directory.${invocation.memberName}');
 }

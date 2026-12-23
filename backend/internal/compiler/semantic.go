@@ -48,6 +48,7 @@ func semantic(u *unit) {
 func (u *unit) checkPlugin(pl *plugin) {
 	if u.inFocus(pl.file) {
 		u.checkTriggers(pl.triggers, pl)
+		u.checkDynamicIcons(pl)
 	}
 	for _, c := range pl.components {
 		if u.inFocus(c.file) {
@@ -222,7 +223,8 @@ var dataSourceKinds = map[schema.DataSourceKind]fbs.DataSourceKind{
 }
 
 // checkSources checks data sources: the mock against the type, and the
-// configuration as a value.
+// configuration by kind; a static source's data is its config.value. A
+// development bundle carries every kind's mock in its config (DAT-080).
 func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string, sc *scope) []*dataSource {
 	var out []*dataSource
 	for i := range sources {
@@ -242,10 +244,12 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 		case s.Kind == schema.DataSourceKindDatabase:
 			u.checkDatabaseSource(pl, s, file, ptr)
 			if len(s.Config) > 0 {
-				d.config = u.inferred(literalCtx(pl, file, ptr+"/config"), s.Config)
+				d.config = u.databaseConfigValue(pl, s, file, ptr, sc)
 			}
+		case s.Kind == schema.DataSourceKindStatic:
+			d.config = u.checkStaticSource(pl, s, file, ptr)
 		case len(s.Config) > 0:
-			d.config = u.inferred(literalCtx(pl, file, ptr+"/config"), s.Config)
+			d.config = u.sourceConfigValue(literalCtx(pl, file, ptr+"/config"), s)
 		}
 		u.checkSourceRoute(s, file, ptr)
 		u.noteGatewaySource(s, file, ptr)
@@ -304,23 +308,7 @@ func (u *unit) checkDecls() {
 		ptr := plxerr.Pointer("flags", strconv.Itoa(i))
 		u.checkRaw(literalCtx(nil, "app.json", ptr+"/default"), f.Default, &texpr{name: string(f.Type)})
 	}
-	vars := map[string]*texpr{}
-	for _, v := range app.Variables {
-		if te, err := parseTypeExpr(v.Type); err == nil {
-			vars[v.Name] = te
-		}
-	}
-	for i, env := range app.Environments {
-		for _, name := range sortedKeys(env.Values) {
-			ptr := plxerr.Pointer("environments", strconv.Itoa(i), "values", name)
-			te, ok := vars[name]
-			if !ok {
-				u.report(plxerr.UnresolvedReference, "app.json", ptr, "no variable %q is declared", name)
-				continue
-			}
-			u.checkRaw(literalCtx(nil, "app.json", ptr), env.Values[name], te)
-		}
-	}
+	u.checkVariableValues()
 	u.checkCollections(nil, app.Collections, "app.json")
 	u.checkCollectionDecl(nil, app.Collections, app.DroppedCollections, "app.json")
 	u.checkShellTabs()
@@ -332,6 +320,46 @@ func (u *unit) checkDecls() {
 		u.checkSourceCount(pl)
 		u.checkCollections(pl, pl.doc.Collections, pl.file)
 		u.checkCollectionDecl(pl, pl.doc.Collections, pl.doc.DroppedCollections, pl.file)
+	}
+}
+
+// checkVariableValues checks each environment's values against the app's
+// variables and keeps them, sorted by environment key, for the app bundle
+// (GOV-010, ADR-0061, build log row 364).
+func (u *unit) checkVariableValues() {
+	app := u.project.App.Doc
+	vars := map[string]*texpr{}
+	sensitive := map[string]bool{}
+	for _, v := range app.Variables {
+		if te, err := parseTypeExpr(v.Type); err == nil {
+			vars[v.Name] = te
+		}
+		sensitive[v.Name] = v.Sensitive != nil && *v.Sensitive
+	}
+	u.varValues = map[string][]envValue{}
+	for i, env := range app.Environments {
+		for _, name := range sortedKeys(env.Values) {
+			ptr := plxerr.Pointer("environments", strconv.Itoa(i), "values", name)
+			te, ok := vars[name]
+			if !ok {
+				u.report(plxerr.UnresolvedReference, "app.json", ptr, "no variable %q is declared", name)
+				continue
+			}
+			// Variables are compiled into bundles (ADR-0061), which never
+			// carry a secret (DAT-003): a sensitive value belongs in the
+			// server-held configuration (DAT-090).
+			if sensitive[name] {
+				u.report(plxerr.SecretLikeValue, "app.json", ptr,
+					"variable %q is sensitive, and a bundle carries no secret: keep it as a server-held configuration value", name)
+				continue
+			}
+			if v := u.checkRaw(literalCtx(nil, "app.json", ptr), env.Values[name], te); v != nil {
+				u.varValues[name] = append(u.varValues[name], envValue{env: env.Key, ptr: ptr, v: v})
+			}
+		}
+	}
+	for _, vs := range u.varValues {
+		slices.SortFunc(vs, func(a, b envValue) int { return strings.Compare(a.env, b.env) })
 	}
 }
 

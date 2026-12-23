@@ -1,0 +1,9 @@
+{
+  "name": "plux-local-driver",
+  "private": true,
+  "description": "Local-only Playwright driver for the Apply Register walk: virtual security key and file inputs on the dev stack. Not part of the repository.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.63.0"
+  }
+}

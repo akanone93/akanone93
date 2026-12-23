@@ -67,7 +67,9 @@ enum PluxLimit {
   /// API calls one authenticated principal (a user or a token) may make per
   /// minute.
   apiRequestsPerMinute('api.requestsPerMinute', PluxLimitUnit.count, 600, 0, 100000),
-  /// API calls one client address may make per minute, whoever is calling.
+  /// API calls one client address may make per minute without a verified
+  /// credential: public calls and calls refused for their credential. A
+  /// signed-in caller counts against api.requestsPerMinute instead (ADR-0114).
   apiRequestsPerMinutePerAddress('api.requestsPerMinutePerAddress', PluxLimitUnit.count, 300, 0, 100000),
   /// API calls one registered device may make per minute.
   apiRequestsPerMinutePerDevice('api.requestsPerMinutePerDevice', PluxLimitUnit.count, 120, 0, 10000),
@@ -252,6 +254,9 @@ enum PluxLimit {
   /// Minutes without any device event or command after which the server ends a
   /// dev session.
   devSessionIdleMinutes('devSession.idleMinutes', PluxLimitUnit.count, 30, 0, 480),
+  /// Lifetime of a signed-in phone's request to join a Studio dev session, in
+  /// seconds: the time to pick on the phone the number Studio shows.
+  devSessionJoinRequestSeconds('devSession.joinRequestSeconds', PluxLimitUnit.count, 60, 0, 120),
   /// Lifetime of a dev session, in minutes, from its creation.
   devSessionLifetimeMinutes('devSession.lifetimeMinutes', PluxLimitUnit.count, 480, 0, 1440),
   /// Failed pairing-code attempts one device may make in ten minutes; further
@@ -265,6 +270,15 @@ enum PluxLimit {
   /// Bytes of patches one CLI dev session keeps in its log; a push beyond it is
   /// refused until the session restarts.
   devSessionPatchLogBytes('devSession.patchLogBytes', PluxLimitUnit.bytes, 8388608, 0, 67108864),
+  /// Phone sign-ins and join requests one phone key may start in ten minutes;
+  /// further ones are refused until the window passes.
+  devSessionPhoneAttempts('devSession.phoneAttempts', PluxLimitUnit.count, 10, 0, 30),
+  /// Days a phone signed in to the Plux Dev app may go unused before its
+  /// sign-in lapses and the phone must be connected again.
+  devSessionPhoneIdleDays('devSession.phoneIdleDays', PluxLimitUnit.count, 30, 0, 90),
+  /// Lifetime of the QR code that connects a phone to the Plux Dev app, in
+  /// seconds, from Studio showing it to the number being picked on the phone.
+  devSessionPhoneSignInSeconds('devSession.phoneSignInSeconds', PluxLimitUnit.count, 60, 0, 120),
   /// Characters copyToClipboard may put on the clipboard in one step.
   deviceClipboardChars('device.clipboardChars', PluxLimitUnit.count, 10000, 0, 100000),
   /// Disk space the runtime may use for releases on one device.
@@ -311,12 +325,20 @@ enum PluxLimit {
   flagsPerApp('flags.perApp', PluxLimitUnit.count, 500, 0, 10000),
   /// Per-segment values one flag may have.
   flagsSegmentValues('flags.segmentValues', PluxLimitUnit.count, 20, 0, 100),
+  /// Size of the compiled crates.io dependencies the builder role keeps for one
+  /// organisation between its builds; that organisation's cache is emptied when
+  /// a build leaves it larger (ADR-0107).
+  functionBuildCacheSize('function.buildCacheSize', PluxLimitUnit.bytes, 2147483648, 0, 68719476736),
   /// Memory one function build may use.
   functionBuildMemory('function.buildMemory', PluxLimitUnit.bytes, 4294967296, 0, 17179869184),
   /// Wall-clock time one function build may run.
   functionBuildTimeout('function.buildTimeout', PluxLimitUnit.milliseconds, 600000, 0, 3600000),
   /// Depth of nested function-to-function calls within one invocation.
   functionCallDepth('function.callDepth', PluxLimitUnit.count, 3, 0, 3),
+  /// Size of the compiled dependencies that development builds on a developer's
+  /// machine keep between builds (plux fn build, plux fn test); the cache is
+  /// emptied when a build leaves it larger.
+  functionDevBuildCacheSize('function.devBuildCacheSize', PluxLimitUnit.bytes, 2147483648, 0, 68719476736),
   /// Linear memory one device function invocation may use.
   functionDeviceMemory('function.deviceMemory', PluxLimitUnit.bytes, 33554432, 0, 134217728),
   /// Wall-clock time one device function invocation may run.
@@ -348,20 +370,35 @@ enum PluxLimit {
   functionModuleSize('function.moduleSize', PluxLimitUnit.bytes, 16777216, 0, 67108864),
   /// Size of the JSON output of one function invocation.
   functionOutputSize('function.outputSize', PluxLimitUnit.bytes, 1048576, 0, 16777216),
-  /// Size of an uploaded function source archive, including vendored sources.
+  /// Size of a function's source: the uploaded archive and the published crate
+  /// archives it depends on, as stored.
   functionSourceArchiveSize('function.sourceArchiveSize', PluxLimitUnit.bytes, 67108864, 0, 536870912),
+  /// Number of published crate archives one function source may depend on, and
+  /// that one request may ask about.
+  functionSourceCrates('function.sourceCrates', PluxLimitUnit.count, 512, 0, 4096),
   /// Stored test cases of one function.
   functionTestCases('function.testCases', PluxLimitUnit.count, 100, 0, 1000),
   /// Wall-clock time one server function invocation may run.
   functionTimeout('function.timeout', PluxLimitUnit.milliseconds, 2000, 0, 30000),
+  /// Bytes of the identity provider's claims the token exchange copies into the
+  /// user token it issues (names and values together).
+  gatewayForwardedClaimBytes('gateway.forwardedClaimBytes', PluxLimitUnit.bytes, 2048, 0, 16384),
   /// Bytes of request body the gateway forwards to an upstream.
   gatewayRequestBytes('gateway.requestBytes', PluxLimitUnit.bytes, 1048576, 0, 33554432),
   /// Gateway requests one device may send per minute.
   gatewayRequestsPerMinutePerDevice('gateway.requestsPerMinutePerDevice', PluxLimitUnit.count, 600, 0, 10000),
   /// Bytes of upstream response body the gateway returns to a device.
   gatewayResponseBytes('gateway.responseBytes', PluxLimitUnit.bytes, 8388608, 0, 67108864),
+  /// Size of the identity provider's token a device presents to the token
+  /// exchange; a provider that puts many group claims in its tokens may need
+  /// more.
+  gatewaySubjectTokenBytes('gateway.subjectTokenBytes', PluxLimitUnit.bytes, 8192, 0, 65536),
   /// Milliseconds the gateway waits for an upstream to answer.
   gatewayTimeout('gateway.timeout', PluxLimitUnit.milliseconds, 10000, 0, 60000),
+  /// Size of a gateway user token the server accepts back from a device; it
+  /// holds the forwarded claims, so it is at least gateway.forwardedClaimBytes
+  /// larger than a token without them.
+  gatewayUserTokenBytes('gateway.userTokenBytes', PluxLimitUnit.bytes, 8192, 0, 65536),
   /// Golden baseline images one plugin may store.
   goldenBaselineBytesPerPlugin('golden.baselineBytesPerPlugin', PluxLimitUnit.bytes, 268435456, 0, 4294967296),
   /// Golden cases one run may contain.
@@ -408,6 +445,9 @@ enum PluxLimit {
   metadataTagLength('metadata.tagLength', PluxLimitUnit.codepoints, 40, 0, 200),
   /// Tags one app or one plugin may carry.
   metadataTagsPerItem('metadata.tagsPerItem', PluxLimitUnit.count, 20, 0, 100),
+  /// Largest body of one notification event; an event with a longer body is
+  /// refused.
+  notificationsBodyBytes('notifications.bodyBytes', PluxLimitUnit.bytes, 2000, 0, 16384),
   /// Largest value of one display parameter of a notification; an event with a
   /// larger one is refused.
   notificationsParamBytes('notifications.paramBytes', PluxLimitUnit.bytes, 1024, 0, 8192),
@@ -419,6 +459,9 @@ enum PluxLimit {
   notificationsPerHour('notifications.perHour', PluxLimitUnit.count, 600, 0, 100000),
   /// Days an inbox notification is kept before it is deleted.
   notificationsRetentionDays('notifications.retentionDays', PluxLimitUnit.count, 90, 0, 3650),
+  /// Largest title of one notification event; an event with a longer title is
+  /// refused.
+  notificationsTitleBytes('notifications.titleBytes', PluxLimitUnit.bytes, 200, 0, 1024),
   /// Animations that can run at the same time on one page.
   pageAnimations('page.animations', PluxLimitUnit.count, 30, 10, 200),
   /// Estimated build time of a page on the mid-tier reference device, the sum
@@ -577,6 +620,11 @@ enum PluxLimit {
   /// Rows one Parquet file of the enterprise analytics export holds; a longer
   /// window is written as several files.
   telemetryExportFileRows('telemetry.exportFileRows', PluxLimitUnit.count, 100000, 0, 1000000),
+  /// Bytes the encoded fields of one runtime event may take; an event with more
+  /// is refused.
+  telemetryFieldBytes('telemetry.fieldBytes', PluxLimitUnit.bytes, 4096, 0, 65536),
+  /// Fields one runtime event may carry; an event with more is refused.
+  telemetryFieldsPerEvent('telemetry.fieldsPerEvent', PluxLimitUnit.count, 32, 0, 256),
   /// Scenarios and steps one reported Plux Test run may contain.
   testStepsPerRun('test.stepsPerRun', PluxLimitUnit.count, 5000, 0, 100000),
   /// Size of one translation import file.

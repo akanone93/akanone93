@@ -49,17 +49,21 @@ screen's labels or flow updates its guide in the same pull request.
 - **Strings.** No literal UI text, raw style values, physical-direction properties or `innerHTML`:
   Biome plugins in `lint/*.grit` reject them (`no-literal-ui-strings`, `no-raw-values`,
   `logical-properties`, `no-inner-html`), and `lint/lint.test.ts` proves each with a good and a bad
-  fixture in `lint/fixtures/`. Use the components of `packages/ui` (read `CATALOGUE.md` first).
+  fixture in `lint/fixtures/`. Use shadcn's components and the components of `packages/ui` (read `CATALOGUE.md`
+  first).
 - **Lingui recipe for a new string.**
   1. Add it to the area's `<area>.messages.ts` as `i18n._({ id: "<area>.<name>", message: "…", comment: "…" })`
      inside the `…Messages(i18n: I18n)` function; the stable key and the translator comment are
      required. Use ICU plural and select forms, never string concatenation.
   2. In a component, `const m = areaMessages(useLingui().i18n)`; there is no global catalogue.
-  3. From `studio/`, run `apps/web/node_modules/.bin/lingui extract --clean`. It rewrites
-     `apps/web/src/locales/{en,de,ar}/messages.po`.
-  4. Fill the `msgstr` of every new or changed entry in `de` and `ar` (`en` holds the source text).
+  3. From `studio/`, run `apps/web/node_modules/.bin/lingui extract --clean --overwrite`. It rewrites
+     `apps/web/src/locales/{en,de,ar}/messages.po`. `--overwrite` matters: the messages have explicit ids, and
+     without it a changed English `message` keeps its old text in `en`, so the change never shows.
+  4. Fill the `msgstr` of every new entry in `de` and `ar`, and rewrite theirs for every entry whose `en` text
+     changed in the diff of `en/messages.po`: their old text stays in place otherwise, since the ids did not change.
   5. `lingui compile --strict` must pass with no missing entry. `make studio-i18n-check` runs 3
-     and 5 and fails when the committed catalogues differ from a fresh extract. Commit the `.po` files.
+     and 5 and fails when the committed catalogues differ from a fresh extract, a changed English text included.
+     Commit the `.po` files.
   Tests that render the app load the English `.po` through `loadSourceCatalogue()`
   (`apps/web/src/test-harness.tsx`), so a new key must be extracted before its test passes.
 - **Workers get cloneable data only.** Everything posted to the canvas, validator or lock worker
@@ -69,11 +73,22 @@ screen's labels or flow updates its guide in the same pull request.
   `protocol.test.ts` clones every message; add yours to both. Pass dimensions and ids, not objects
   that carry behaviour. Workers are created through `lib/trusted-worker.ts` (Trusted Types policy
   `plux-worker`, `worker-src 'self'`, no `blob:`).
+- **Stored objects.** An asset's file, a form of it, a font or a thumbnail (`/v1/objects/…`, `objectUrl`) is read
+  through `session.objects` only (`lib/stored-objects.ts`, `DEP-041`): it sends the CSRF token and the organisation,
+  shares one request per hash and keeps the bytes in memory only. A picture is `components/stored-image.tsx` (or
+  `useStoredObject`), always an `<img>` of a revoked-when-unused `blob:` URL; bytes for the canvas come from
+  `session.objects.bytes`, fonts too, since the CSP refuses a font or a `fetch` from `blob:`. Never give the address to
+  an `<img src>`, a `@font-face` or a plain `fetch`, and never open a `blob:` URL as a page.
 - **Canvas ownership.** The canvas draws and hit-tests; React does not render the scene. A property
   edit reaches the scene as a JSON Patch from the edit pipeline (`features/editor/`), never as props.
   Tests assert on the scene model (`packages/canvas`, `buildSceneModel`), not on pixels.
-- **Generated files** (`*.gen.ts`, `theme.gen.css`, `packages/api` clients, `icons.gen.ts`) come from
-  `make gen`, `make studio-gen-theme` and `make studio-gen-icons`; never edit them.
+- **Generated files** (`*.gen.ts`, `theme.gen.css`, `packages/api` clients) come from `make gen` and
+  `make studio-gen-theme`; never edit them.
+- **shadcn/ui** (ADR-0103). The interface is built from shadcn's components (`@plux/ui/components/<name>`),
+  layouts and blocks as shadcn ships them; load the shadcn skill (`.claude/skills/shadcn`) before changing the
+  interface. Add a component with the shadcn CLI, or, where `ui.shadcn.com` is out of reach, by generating it from
+  `shadcn-ui/ui`'s Base UI sources with the CLI's own transforms (ADR-0103). Keep local changes to shadcn's
+  files to the ones ADR-0103 lists.
 
 ## Rules for tests
 

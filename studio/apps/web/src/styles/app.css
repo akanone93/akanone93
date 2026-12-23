@@ -1,8 +1,16 @@
 /* SPDX-FileCopyrightText: 2026 Plux contributors */
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
+/* The stylesheet `shadcn init` writes for a Vite app (ADR-0103), then Studio's generated theme. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
 @import "./fonts.css";
 @import "./theme.gen.css";
+/* Studio's colour wash, elevation and frosted glass on shadcn's surfaces. */
+@import "./surfaces.css";
+/* The canvases' surface and floating glass panels. */
+@import "./canvas.css";
 /* sonner's own stylesheet: its runtime <style> injection is disabled (vite.config.ts, CSP §11.2). */
 @import "@plux/ui/toast.css";
 
@@ -10,8 +18,22 @@
 @source "../../../../packages/ui/src";
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
   body {
-    background-color: var(--color-brand-surface);
-    color: var(--color-brand-ink);
+    @apply bg-background text-foreground;
+  }
+  /*
+   * The interface size (L2): one root font size scales Studio's text and spacing together, as the browser's zoom
+   * does, a little smaller than the browser's default so the canvas has more room; compact density smaller still.
+   * The canvas draws the device screens in their own units, so the phones keep their true size.
+   */
+  html {
+    @apply font-sans;
+    font-size: 90%;
+  }
+  html[data-density="compact"] {
+    font-size: 82.5%;
   }
 }

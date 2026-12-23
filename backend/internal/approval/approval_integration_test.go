@@ -28,6 +28,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 )
 
@@ -71,7 +72,7 @@ func (f *fixture) profileOf(context.Context, string, string) (settings.Profile, 
 type notices struct{ f *fixture }
 
 func (n notices) Publish(_ context.Context, e notify.Event) error {
-	n.f.notified = append(n.f.notified, string(e.Type)+" "+e.Attributes["subject"])
+	n.f.notified = append(n.f.notified, string(e.Type)+" "+e.Attributes["subject"]+" "+e.Link)
 	return nil
 }
 
@@ -222,6 +223,10 @@ func TestRequire_OpensOneRequest_GOV_022(t *testing.T) {
 	}
 	if len(f.notified) != 1 || !strings.Contains(f.notified[0], "approval.requested") {
 		t.Fatalf("notifications = %v", f.notified)
+	}
+	// The approver opens the request's page in Studio from the notification.
+	if !strings.HasSuffix(f.notified[0], " "+studiolink.ApprovalRequest(f.org, first)) {
+		t.Errorf("the notification links to %q, not the request's page", f.notified[0])
 	}
 }
 

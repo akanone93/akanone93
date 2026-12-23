@@ -8,7 +8,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/coder/websocket"
 
 	"github.com/jackc/pgx/v5"
 
@@ -178,18 +182,36 @@ func TestDraftWritten_PushesToStudioSessions_STU_130_DEV_021(t *testing.T) {
 	d := a.pairDevice(t, s.ID, "device-1")
 	k := b.connect(t, d.Ticket, d.key, &pluxv1.DevDeviceHello{})
 	k.c.SetReadLimit(1 << 24) // a first bundle carries every section
-	a.svc.DraftWritten(ctx, a.Developer, a.App, "", []string{calculator})
-	var bundle *pluxv1.DevBundleFrame
-	for range 4 {
-		if bundle = k.next(t).GetBundle(); bundle != nil {
-			break
+	nextBundle := func() *pluxv1.DevBundleFrame {
+		for range 4 {
+			if b := k.next(t).GetBundle(); b != nil {
+				return b
+			}
 		}
+		return nil
 	}
-	if bundle == nil || bundle.GetBundleSequence() != 1 || len(bundle.GetSections()) == 0 {
+	// The device connected fresh, so it is welcomed with the whole draft
+	// first (TestWelcome_FreshDeviceReceivesTheDraft); the write is pushed
+	// after it. Writing before the welcome is out would let the two coalesce
+	// into one push that names no document.
+	if bundle := nextBundle(); bundle == nil || bundle.GetBundleSequence() != 1 || len(bundle.GetSections()) == 0 {
 		t.Fatalf("the device received %v, want the first bundle", bundle)
 	}
-	if got := a.Audit(t, "devsession.patched"); len(got) != 1 || got[0].TargetID != s.ID {
-		t.Errorf("audit = %+v, want one push to the Studio session and none to %s", got, cli.ID)
+	a.svc.DraftWritten(ctx, a.Developer, a.App, "", []string{calculator})
+	if bundle := nextBundle(); bundle == nil || bundle.GetBundleSequence() != 2 {
+		t.Fatalf("the device received %v, want the bundle of the write", bundle)
+	}
+	// Every push went to the Studio session, the written document's among
+	// them, and none to the CLI session.
+	wrote := false
+	for _, e := range a.Audit(t, "devsession.patched") {
+		if e.TargetID != s.ID {
+			t.Errorf("a push went to %s, want only the Studio session %s (not %s)", e.TargetID, s.ID, cli.ID)
+		}
+		wrote = wrote || strings.Contains(e.Detail, calculator)
+	}
+	if !wrote {
+		t.Errorf("no push named the written document %s", calculator)
 	}
 }
 
@@ -201,4 +223,148 @@ func newSocketServer(t *testing.T, svc *devsession.Service, proof devsession.Pro
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+// newStudioRelay is a relay whose sessions can follow the stored draft.
+func newStudioRelay(t *testing.T) *relay {
+	t.Helper()
+	return newStudioRelayWith(t, nil)
+}
+
+// newStudioRelayWith is newStudioRelay with the options changed by tune.
+func newStudioRelayWith(t *testing.T, tune func(*devsession.Options)) *relay {
+	t.Helper()
+	signer := &lateSigner{}
+	r := newRelayWith(t, nil, func(o *devsession.Options) {
+		o.Shared, o.Drafts, o.Signer = sharedLayer(t), drafts{t}, signer
+		o.CompileOptions = func(context.Context, pgx.Tx, string, string, string) (compiler.Options, error) {
+			co := compiler.DefaultOptions()
+			co.IconFont = func(set icons.Set, names []string) ([]byte, error) { return []byte(string(set)), nil }
+			return co, nil
+		}
+		if tune != nil {
+			tune(o)
+		}
+	})
+	signer.f = r.fixture
+	t.Cleanup(r.svc.Close)
+	return r
+}
+
+// firstBundle reads a device's first four frames until a bundle; nil when
+// none of them is one.
+func firstBundle(t *testing.T, k *client) *pluxv1.DevBundleFrame {
+	t.Helper()
+	for range 4 {
+		if b := k.next(t).GetBundle(); b != nil {
+			return b
+		}
+	}
+	return nil
+}
+
+// Verifies: DEV-010, DEV-021, STU-130.
+// A device that connects to a Studio session without having carried out
+// any frame (a fresh pairing, a restarted app) is sent the stored draft,
+// whole, at once: it shows the draft rather than the release it held. The
+// push is the server's own, audited as such. A reconnecting device that
+// carried out frames is not sent it again.
+func TestWelcome_FreshDeviceReceivesTheDraft_DEV_010_DEV_021(t *testing.T) {
+	r := newStudioRelay(t)
+	ctx := context.Background()
+	s, _, err := r.svc.CreateSessionOfKind(ctx, r.Developer, r.App, r.Envs["development"], devsession.KindStudio)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := r.pairDevice(t, s.ID, "device-1")
+	k := r.connect(t, d.Ticket, d.key, &pluxv1.DevDeviceHello{})
+	k.c.SetReadLimit(1 << 24) // a first bundle carries every section
+	b := firstBundle(t, k)
+	if b == nil || b.GetBundleSequence() != 1 || len(b.GetSections()) < 2 {
+		t.Fatalf("the fresh device received %v, want the whole draft", b)
+	}
+	got := r.Audit(t, "devsession.patched")
+	if len(got) != 1 || got[0].TargetID != s.ID {
+		t.Errorf("audit = %+v, want one push", got)
+	}
+	var kind string
+	err = r.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT actor_kind FROM audit_log WHERE action = 'devsession.patched'`).Scan(&kind) //nolint:wrapcheck // a test
+	})
+	if err != nil || kind != "system" {
+		t.Errorf("the push was audited as %q (%v), want the server's own", kind, err)
+	}
+	_ = k.c.Close(websocket.StatusNormalClosure, "")
+
+	renewed, err := r.svc.RenewSocketTicket(ctx, d.caller, s.ID, d.DeviceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.connect(t, renewed.Ticket, d.key, &pluxv1.DevDeviceHello{LastServerSequence: 1})
+	time.Sleep(500 * time.Millisecond)
+	if n := len(r.Audit(t, "devsession.patched")); n != 1 {
+		t.Errorf("a reconnecting device that carried out the bundle was pushed again: %d pushes", n)
+	}
+}
+
+// Verifies: DEV-010.
+// A CLI session pushes its own files: a device connecting to one is not
+// sent the stored draft.
+func TestWelcome_CLISessionIsLeftAlone_DEV_010(t *testing.T) {
+	r := newStudioRelay(t)
+	s, _ := r.open(t)
+	d := r.pairDevice(t, s.ID, "device-1")
+	r.connect(t, d.Ticket, d.key, &pluxv1.DevDeviceHello{})
+	time.Sleep(500 * time.Millisecond)
+	if n := len(r.Audit(t, "devsession.patched")); n != 0 {
+		t.Errorf("a CLI session's device was pushed the stored draft: %d pushes", n)
+	}
+}
+
+// Verifies: DEV-010, DEV-021.
+// A device that connects afresh while the draft is unchanged is sent the
+// bundle already signed, whole, and nothing else happens: no new signature,
+// no audit entry, no push to the session's other devices (#275). Before, a
+// phone that reconnected in a loop cost a compile, a signature and a push to
+// every device each time.
+func TestWelcome_UnchangedDraftReusesItsSignedBundle_DEV_010(t *testing.T) {
+	r := newStudioRelay(t)
+	ctx := context.Background()
+	s, _, err := r.svc.CreateSessionOfKind(ctx, r.Developer, r.App, r.Envs["development"], devsession.KindStudio)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := r.pairDevice(t, s.ID, "device-1")
+	k := r.connect(t, d.Ticket, d.key, &pluxv1.DevDeviceHello{})
+	k.c.SetReadLimit(1 << 24)
+	first := firstBundle(t, k)
+	if first == nil || first.GetBundleSequence() != 1 {
+		t.Fatalf("the fresh device received %v, want the first bundle", first)
+	}
+	_ = k.c.Close(websocket.StatusNormalClosure, "")
+
+	// The same phone comes back as if restarted, twice, and a second one joins.
+	for range 2 {
+		renewed, err := r.svc.RenewSocketTicket(ctx, d.caller, s.ID, d.DeviceID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		again := r.connect(t, renewed.Ticket, d.key, &pluxv1.DevDeviceHello{})
+		again.c.SetReadLimit(1 << 24)
+		b := firstBundle(t, again)
+		if b == nil || b.GetBundleSequence() != 1 || len(b.GetSections()) != len(first.GetSections()) ||
+			string(b.GetManifest()) != string(first.GetManifest()) {
+			t.Fatalf("the restarted device received %v, want the signed bundle 1, whole", b)
+		}
+		_ = again.c.Close(websocket.StatusNormalClosure, "")
+	}
+	d2 := r.pairDevice(t, s.ID, "device-2")
+	k2 := r.connect(t, d2.Ticket, d2.key, &pluxv1.DevDeviceHello{})
+	k2.c.SetReadLimit(1 << 24)
+	if b := firstBundle(t, k2); b == nil || b.GetBundleSequence() != 1 || len(b.GetSections()) != len(first.GetSections()) {
+		t.Fatalf("the second device received %v, want the signed bundle 1, whole", b)
+	}
+	if n := len(r.Audit(t, "devsession.patched")); n != 1 {
+		t.Errorf("%d pushes were signed and audited, want the first one only", n)
+	}
 }

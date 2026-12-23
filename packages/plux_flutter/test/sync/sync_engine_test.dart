@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:plux_flutter/src/assets/assets.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
@@ -21,6 +22,7 @@ import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
+import 'package:plux_flutter/src/verify/manifest.dart' show hexEncode;
 
 import '../store/store_test_support.dart';
 import 'fake_device.dart';
@@ -267,6 +269,36 @@ void main() {
     expect(r.error?.code, PluxErrorCode.assetHashMismatch);
   });
 
+  test('a sync downloads no file of an asset delivered on demand, and the '
+      'release records the files it may fetch [AST-005]', () async {
+    final de = Uint8List.fromList([1, 2, 3, 4]);
+    final deHash = sha256.convert(de).toString();
+    final app = withLocaleFiles(demo, {'de': de}, onDemand: true);
+    final first = assetsOf(BundleContainer.parse(app)).first;
+    expect(first.onDemand, isTrue);
+    expect(hexEncode(first.hash!), logoHash);
+    // The plugin's bundle indexes the logo too, delivered the same way.
+    server
+      ..serveObject('assets', de)
+      ..release = FakeRelease(10, app, {
+        'loans': withLocaleFiles(loans, const {}, onDemand: true),
+      });
+    final (r, _) = await sync(locale: 'de');
+    expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
+    expect(
+      server.requests.where(
+        (p) => p.endsWith('/$logoHash') || p.endsWith('/$deHash'),
+      ),
+      isEmpty,
+      reason: 'neither the file nor its locale file',
+    );
+    final store = ReleaseStore.open(root);
+    expect(store.hasObject(ObjectKind.assets, logoHash), isFalse);
+    final record = store.record(10)!;
+    expect(record.assets, isNot(contains(logoHash)));
+    expect(record.onDemand, containsAll([logoHash, deHash]));
+  });
+
   test(
     'asset files the store holds are not downloaded again, and each is '
     'fetched once whatever the number of bundles using it [AST-001]',
@@ -462,6 +494,31 @@ void main() {
     );
   });
 
+  test('a channel with no release yet leaves a device holding nothing up to '
+      'date, not failed [SYN-016] [SYN-013]', () async {
+    server.noRelease = true;
+    final (r, events) = await sync();
+    expect(
+      r.outcome,
+      SyncOutcome.upToDate,
+      reason: '${r.error} ${r.error?.details}',
+    );
+    expect(r.sequence, isNull);
+    expect(events.whereType<SyncFailed>(), isEmpty);
+    expect((events.last as SyncUpToDate).sequence, isNull);
+  });
+
+  test('"no release" never takes a release away: a device holding one keeps '
+      'it and the sync fails [SYN-016] [SEC-055]', () async {
+    await firstRelease();
+    server.noRelease = true;
+    final (r, events) = await sync();
+    expect(r.outcome, SyncOutcome.failed);
+    expect(r.error!.code, PluxErrorCode.rollbackRejected);
+    expect(events.last, isA<SyncFailed>());
+    expect(ReleaseStore.open(root).pointer.active, 10);
+  });
+
   test('refuses a lower release sequence [SEC-055]', () async {
     await firstRelease();
     server.release = FakeRelease(9, demo, {'loans': loans});
@@ -554,8 +611,13 @@ void main() {
 /// the bundle re-encoded (its hash changes; the fake server signs what it
 /// serves). The compiler writes no limit at its default, so the section is
 /// rebuilt with the fields a sync reads plus the override.
-/// [app] whose first asset has a file for each locale of [files].
-Uint8List withLocaleFiles(Uint8List app, Map<String, Uint8List> files) {
+/// [app] whose first asset has a file for each locale of [files]; with
+/// [onDemand], that asset is delivered on demand (AST-005).
+Uint8List withLocaleFiles(
+  Uint8List app,
+  Map<String, Uint8List> files, {
+  bool onDemand = false,
+}) {
   final b = BundleContainer.parse(app);
   fbs.UuidObjectBuilder? uuid(fbs.Uuid? u) =>
       u == null ? null : fbs.UuidObjectBuilder(hi: u.hi, lo: u.lo);
@@ -575,6 +637,7 @@ Uint8List withLocaleFiles(Uint8List app, Map<String, Uint8List> files) {
                   mediaType: a.mediaType,
                   hash: a.hash,
                   size: a.size,
+                  onDemand: a.onDemand || (i == 0 && onDemand),
                   variants: [
                     for (final v in a.variants ?? const <fbs.AssetVariant>[])
                       fbs.AssetVariantObjectBuilder(

@@ -24,7 +24,10 @@ const renderDartPath = "packages/plux_flutter/lib/src/render/generated/render.g.
 // written by hand in lib/src/render/decoders.dart, with the Dart type each
 // returns: their Flutter counterpart is chosen by which fields are set
 // (several classes or named constructors), needs the runtime (icons,
-// images), or is a Flutter class of constants rather than an enum.
+// images), is a Flutter class of constants rather than an enum, or has
+// members the platform the app runs on refuses (TextInputAction: Flutter
+// asserts that Android keyboards lack continueAction, join, route and
+// emergencyCall, build log row 461).
 var handDecoders = map[string]string{
 	"Alignment":                    "AlignmentGeometry",
 	"Border":                       "BoxBorder",
@@ -51,9 +54,16 @@ var handDecoders = map[string]string{
 	"ScrollPhysics":                "ScrollPhysics",
 	"TextAlignVertical":            "TextAlignVertical",
 	"TextDecoration":               "TextDecoration",
+	"TextInputAction":              "TextInputAction",
 	"TextInputType":                "TextInputType",
 	"VisualDensity":                "VisualDensity",
 }
+
+// mergedBases are the value types with a `base` field of their own type,
+// which is Plux's and names no Flutter parameter: the decoder decodes the
+// base and merges the other fields over it with the Flutter class's
+// `merge`, as `textTheme.headlineSmall.copyWith(color: …)` does.
+var mergedBases = map[string]bool{"TextStyle": true}
 
 // adapters convert a value into a Flutter parameter type its decoder does
 // not return directly: `decoder` is a Dart function of (Decoding, Object?).
@@ -286,7 +296,7 @@ func (g *renderGen) imports() string {
 	delete(libs, "package:flutter/widgets.dart")
 	delete(libs, "package:flutter/painting.dart")
 	names := slices.Sorted(maps.Keys(libs))
-	names = append(names, "package:plux_flutter/src/render/decoders.dart", "package:plux_flutter/src/render/decoding.dart", "package:plux_flutter/src/render/node_context.dart")
+	names = append(names, "package:plux_flutter/src/render/decoders.dart", "package:plux_flutter/src/render/decoding.dart", "package:plux_flutter/src/render/node_context.dart", "package:plux_flutter/src/render/percent_semantics.dart")
 	for _, l := range names {
 		b.WriteString("import '" + l + "';\n")
 	}
@@ -295,8 +305,9 @@ func (g *renderGen) imports() string {
 }
 
 // enumDecoders writes the name decoder of an enum and, for one mirroring
-// a Flutter enum, its typed decoder. A literal carries the permanent value
-// ID; a PXL value carries the member name.
+// a Flutter enum whose decoder is not written by hand, its typed decoder.
+// A literal carries the permanent value ID; a PXL value carries the
+// member name.
 func (g *renderGen) enumDecoders(e *registry.Enum) {
 	b := &g.b
 	values := sortedByID(e.Values, func(v registry.EnumValue) uint32 { return v.ID })
@@ -305,7 +316,7 @@ func (g *renderGen) enumDecoders(e *registry.Enum) {
 		fmt.Fprintf(b, "  %d || %s => %s,\n", v.ID, quoteDart(v.Name), quoteDart(v.Name))
 	}
 	b.WriteString("  _ => null,\n};\n\n")
-	if e.Flutter == nil {
+	if _, hand := handDecoders[e.Name]; hand || e.Flutter == nil {
 		return
 	}
 	fmt.Fprintf(b, "/// Decodes a %s.\n%s? decode%s(Decoding d, Object? v) => switch (v) {\n", e.Name, e.Flutter.Enum, e.Name)
@@ -346,7 +357,12 @@ func (g *renderGen) valueTypeDecoder(t *registry.ValueType) (string, error) {
 		return "", fmt.Errorf("codegen: value type %s: %s is not in the Flutter snapshot", t.Name, fl.Key())
 	}
 	args := map[string]argument{}
+	var base *registry.Field
 	for _, f := range sortedByID(t.Fields, func(f registry.Field) uint32 { return f.ID }) {
+		if f.Name == "base" && f.Type == t.Name && len(f.Flutter) == 0 && mergedBases[t.Name] {
+			base = &f
+			continue
+		}
 		if len(f.Flutter) != 1 {
 			return "", fmt.Errorf("codegen: value type %s: field %s maps onto %d parameters; add the type to handDecoders", t.Name, f.Name, len(f.Flutter))
 		}
@@ -369,7 +385,13 @@ func (g *renderGen) valueTypeDecoder(t *registry.ValueType) (string, error) {
 	for _, l := range locals {
 		b.WriteString("  " + l + "\n")
 	}
-	b.WriteString("  return " + call + ";\n}\n\n")
+	if base == nil {
+		b.WriteString("  return " + call + ";\n}\n\n")
+		return b.String(), nil
+	}
+	fmt.Fprintf(&b, "  final base = decode%s(d, f.get(%d, %s));\n", t.Name, base.ID, quoteDart(base.Name))
+	b.WriteString("  final own = " + call + ";\n")
+	b.WriteString("  return base == null ? own : base.merge(own);\n}\n\n")
 	return b.String(), nil
 }
 
@@ -391,11 +413,14 @@ func (g *renderGen) params(library, class, ctor string) (map[string]registry.Par
 }
 
 // arg returns the Dart expression passing value (an Object? expression)
-// of Plux type typ as Flutter parameter p, with the descriptor default or
-// the Flutter default where the parameter cannot be null; or the reason
-// no expression can be generated. When omit is true the expression is
-// nullable and the argument is left out while it is null, because
-// Flutter's default is private. env names the Decoding in scope.
+// of Plux type typ as Flutter parameter p, with the descriptor default, or
+// the Flutter default where the parameter cannot be null or is nullable
+// but defaults to a value: an explicit null there replaces the default,
+// as `decoration: null` took a CupertinoTextField's border (build log row
+// 466). It returns the reason when no expression can be generated. When
+// omit is true the expression is nullable and the argument is left out
+// while it is null, because Flutter's default is private. env names the
+// Decoding in scope.
 func (g *renderGen) arg(typ string, p registry.Parameter, value, env string, def json.RawMessage, required bool, missing string) (expr string, omit bool, reason string) {
 	want := strings.TrimSuffix(p.Type, "?")
 	nullable := strings.HasSuffix(p.Type, "?")
@@ -411,7 +436,7 @@ func (g *renderGen) arg(typ string, p registry.Parameter, value, env string, def
 			return "", false, reason
 		}
 		return call + " ?? " + d, false, ""
-	case nullable:
+	case nullable && (p.Default == "" || p.Default == "null"):
 		return call, false, ""
 	case required || p.Required:
 		return call + " ?? " + missing, false, ""

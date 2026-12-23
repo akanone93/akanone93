@@ -1,0 +1,25 @@
+{
+  "$schema": "../../json/registry/enum.schema.json",
+  "name": "StepperControls",
+  "id": 177,
+  "revision": 1,
+  "revisions": [
+    {
+      "revision": 1,
+      "runtime": "0.6.0"
+    }
+  ],
+  "description": "The buttons a Stepper shows below its open step.",
+  "values": [
+    {
+      "name": "default",
+      "id": 1,
+      "description": "Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`."
+    },
+    {
+      "name": "none",
+      "id": 2,
+      "description": "None: the page moves through the steps with its own buttons and `onStepTapped`."
+    }
+  ]
+}

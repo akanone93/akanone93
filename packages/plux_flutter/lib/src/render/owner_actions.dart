@@ -131,10 +131,14 @@ final class ReleaseOwners {
       'user': renderer.userRoot(release, environment()),
       'flags': renderer.flagsRoot(release),
       'experiment': renderer.experimentRoot(release),
+      'env': renderer.envRoot(release),
       'device': _device(),
       'data': data?.root ?? const <String, Object?>{},
     };
     data = renderer.dataScope(release, key, null, roots, '');
+    // Read when an input is resolved: a run's texts follow the locale the
+    // app shows then, as its pages' do.
+    PluxLocaleState locale() => container.read(localeControllerProvider);
     final navigator = navigatorKey;
     final host = ActionHost(
       lease: release.hold,
@@ -166,7 +170,7 @@ final class ReleaseOwners {
             }
           },
           roots: roots,
-          resolve: (b) => renderer.resolverIn(release, b),
+          resolve: (b) => renderer.resolverIn(release, b, locale: locale),
         ),
         clock: services.clock,
         track: (name, props) => services.record(
@@ -214,7 +218,7 @@ final class ReleaseOwners {
       bundle: bundle,
       path: key.isEmpty ? 'app' : key,
       roots: roots,
-      resolve: renderer.resolverIn(release, bundle),
+      resolve: renderer.resolverIn(release, bundle, locale: locale),
       hub: services.triggers,
       clock: services.clock,
       watches: StateChangeWatches(state),
@@ -233,7 +237,7 @@ final class ReleaseOwners {
     final env = environment();
     return deviceRoot(
       width: view == null ? 0 : view.physicalSize.width / view.devicePixelRatio,
-      locale: env.locale ?? d.locale,
+      locale: container.read(localeControllerProvider).tag,
       textScale: d.textScaleFactor,
       textDirection: directionOfLocale(env.locale ?? d.locale),
       reduceMotion: d.accessibilityFeatures.disableAnimations,

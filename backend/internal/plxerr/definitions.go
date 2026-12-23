@@ -240,6 +240,16 @@ var registry = []Definition{
 		"Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries.", false,
 	},
 	{
+		UndeclaredDynamicAsset, "UNDECLARED_DYNAMIC_ASSET", SeverityError, "Image asset not declared for expressions",
+		"An image source names asset:<key> for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).",
+		"Add the asset's key to the plugin's dynamicAssets, name a fixed image with {\"$asset\": \"<asset-id>\"}, or list only PNG, JPEG, WebP or GIF assets.", false,
+	},
+	{
+		OptionalParamWithoutDefault, "OPTIONAL_PARAM_WITHOUT_DEFAULT", SeverityWarning, "Optional parameter without a default",
+		"A page parameter is optional, its type is not nullable and it has no default: a link without it finds no value the type allows, so the page shows its fallback with PLX-4101 on entry (NAV-007).",
+		"Give the parameter a default, mark it required, or make its type nullable (for example string?).", false,
+	},
+	{
 		StateEntryReadOnly, "STATE_ENTRY_READ_ONLY", SeverityError, "State entry written that cannot be",
 		"A setState, patchState or resetState step names a computed state entry, whose value is derived from other state and recomputed when it changes (STA-004).",
 		"Write the entries the computed entry reads, or declare the entry with a default instead of a computed expression.", false,
@@ -306,12 +316,12 @@ var registry = []Definition{
 	},
 	{
 		FormWriteInvalid, "FORM_WRITE_INVALID", SeverityError, "Form state written that cannot be",
-		"A state action writes form state other than a field's value (`<form>.values.<field>`, with setState) or touched flag (`<form>.touched.<field>`, with setState): errors, dirty flags and the status follow from the validators, and the whole form changes only through resetForm (STA-020).",
-		"Write the field's value or touched flag with setState, or use validateForm, submitForm or resetForm.", false,
+		"A state action writes form state other than a field's value (`<form>.values.<field>`, with setState), its touched flag (`<form>.touched.<field>`, with setState) or the form's values whole (`<form>.values`, with setState, from runtime 0.6.0): errors, dirty flags and the status follow from the validators, and the whole form resets only through resetForm (STA-020).",
+		"Write a field's value or touched flag, or the form's values, with setState, or use validateForm, submitForm or resetForm.", false,
 	},
 	{
 		DataSourceConfigInvalid, "DATA_SOURCE_CONFIG_INVALID", SeverityError, "Invalid data source configuration",
-		"The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown (DAT-001, DAT-003, DAT-010, ADR-0048).",
+		"The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown; or a static source has no config.value, or a property besides it (DAT-001, DAT-003, DAT-010, ADR-0048).",
 		"Correct the configuration as the data sources reference describes; the message names the property.", false,
 	},
 	{
@@ -620,7 +630,7 @@ var registry = []Definition{
 	},
 	{
 		ContrastNotChecked, "CONTRAST_NOT_CHECKED", SeverityInfo, "Contrast not checked",
-		"A colour or background depends on an expression, a gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003).",
+		"A colour or background depends on an expression, a translucent colour or gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003). A gradient of known colours is checked against every colour it blends through.",
 		"Check the contrast at run time, or use literal colours or theme tokens.", false,
 	},
 	{
@@ -1732,6 +1742,11 @@ var registry = []Definition{
 		"Send the request through the gateway.", false,
 	},
 	{
+		LiveConfigTypeMismatch, "LIVE_CONFIG_TYPE_MISMATCH", SeverityError, "Live configuration value has another type",
+		"A readConfig step names the type the value must have, and the server holds the value with another type, or a decimal that does not read as one; the step fails instead of passing on a value of the wrong type (DAT-090).",
+		"Change the value's type on the server, or the step's type, so that they agree.", false,
+	},
+	{
 		FraudReceiptUnavailable, "FRAUD_RECEIPT_UNAVAILABLE", SeverityError, "Fraud receipt unavailable",
 		"The platform fraud-signal receipt that the request needs could not be obtained or is no longer valid, so the server cannot rely on it (SEC-123).",
 		"Request a new receipt on the device and repeat the call.", false,
@@ -1945,12 +1960,12 @@ var registry = []Definition{
 	},
 	{
 		FunctionDependencyNotVendored, "FUNCTION_DEPENDENCY_NOT_VENDORED", SeverityError, "Function dependency not vendored",
-		"The source archive lacks a dependency under `vendor/`, and builds are offline and locked (FN-016).",
-		"Run `cargo vendor` and include the result in the archive.", false,
+		"A dependency the lock file names was not sent as its published crate archive, an archive does not match its checksum or is malformed, or the source holds a `vendor/` directory; builds are offline and locked (FN-003, FN-016, ADR-0105).",
+		"Deploy with `plux fn deploy`, which runs `cargo fetch` and sends the published archive of every crates.io dependency; remove any `vendor/` directory from the source.", false,
 	},
 	{
 		FunctionBuildScriptRefused, "FUNCTION_BUILD_SCRIPT_REFUSED", SeverityError, "Function build script refused",
-		"A dependency uses a build script or procedural macro that is not on the builder's allowlist (FN-016).",
+		"A dependency uses a build script or procedural macro that is not on the builder's allowlist, does not come from crates.io, or is not the published archive the allowlist pins (FN-016, ADR-0105).",
 		"Remove the dependency, or ask the operator to review and allowlist it.", false,
 	},
 	{
@@ -1965,8 +1980,8 @@ var registry = []Definition{
 	},
 	{
 		FunctionDeclarationMismatch, "FUNCTION_DECLARATION_MISMATCH", SeverityError, "Function declaration mismatch",
-		"The placement or name that the crate asserts differs from the function document (FN-008, FN-016).",
-		"Make the crate and `function.json` agree on the name and placement.", false,
+		"The placement or name that the crate asserts differs from the function document (FN-008, FN-016), or the function's output does not have the shape of the type its document names as `outputType` (FN-004).",
+		"Make the crate and `function.json` agree on the name and placement, and the output type on the fields of the type `outputType` names.", false,
 	},
 	{
 		FunctionBuildNotReproducible, "FUNCTION_BUILD_NOT_REPRODUCIBLE", SeverityError, "Function build not reproducible",
@@ -2087,7 +2102,7 @@ var registry = []Definition{
 	},
 	{
 		VisualDiffRequired, "VISUAL_DIFF_REQUIRED", SeverityError, "Visual diff not finished",
-		"Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content.",
+		"Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content. While the visual diff is parked (ADR-0113) the server does not return this error.",
 		"Request the visual diff and wait for it to finish; request it again if it failed or the content changed.", false,
 	},
 	{
@@ -2306,6 +2321,21 @@ var registry = []Definition{
 		DevEventTooLarge, "DEV_EVENT_TOO_LARGE", SeverityError, "Event too large",
 		"A device event exceeds the limit `devtools.eventBytes` and was dropped; the stream records the drop (DEV-021).",
 		"Nothing to change: reduce what the event carries, such as the size of a state value.", false,
+	},
+	{
+		NumberMismatch, "NUMBER_MISMATCH", SeverityError, "Number does not match",
+		"The number picked on the phone is not the one Studio showed, so the phone's sign-in or its request to join the dev session was cancelled (DEV-002).",
+		"Start again on the phone and pick the number Studio shows.", false,
+	},
+	{
+		NoLiveStudioSession, "NO_LIVE_STUDIO_SESSION", SeverityError, "No live Studio session",
+		"A phone joins the dev session Studio opens for an app, and this person has none open for the app (DEV-002).",
+		"Open the app in Studio, then choose it on the phone again.", false,
+	},
+	{
+		PhoneRequestClosed, "PHONE_REQUEST_CLOSED", SeverityError, "Phone request closed",
+		"The phone's sign-in or join request expired, was already used, or was cancelled or denied in Studio (DEV-002).",
+		"Start again on the phone.", false,
 	},
 
 	{

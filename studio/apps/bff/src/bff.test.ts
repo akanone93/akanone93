@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -152,6 +152,16 @@ describe("[SEC-101] configuration", () => {
 });
 
 describe("[SEC-101] [STU-002] security headers", () => {
+  test("a page address the BFF does not serve gets the app; assets and non-page requests stay 404", async () => {
+    const { app } = mk();
+    const html = { headers: { accept: "text/html,application/xhtml+xml" } };
+    const deep = await app.request("/o/acme/apps/shop/design", html);
+    expect(deep.status).toBe(200);
+    expect(deep.headers.get("cache-control")).toBe("no-store");
+    expect(await deep.text()).toMatch(/<script nonce="[^"]+" type="module"/);
+    expect((await app.request("/assets/missing.js", html)).status).toBe(404);
+    expect((await app.request("/o/acme/apps", { headers: { accept: "application/json" } })).status).toBe(404);
+  });
   test("every response carries the headers and a fresh nonce in index.html", async () => {
     const { app } = mk();
     const r1 = await app.request("/");
@@ -289,15 +299,35 @@ describe("[STU-002] [SRV-007] API proxy", () => {
     expect(res.headers.get("connect-content-encoding")).toBe("identity");
     expect(res.headers.getSetCookie()).toEqual(["__Host-plux_session=abc; HttpOnly; Secure; Path=/"]);
   });
+  test("the client address goes upstream in X-Forwarded-For, replacing what the browser sent (build log row 194)", async () => {
+    const bff = createBff({ staticDir: dir, config: cfg(), stateKey: KEY, clientIp: () => "203.0.113.7" });
+    await bff.app.request("/api/plux.v1.X/Y", {
+      method: "POST",
+      body: "{}",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "10.9.9.9" },
+    });
+    expect(lastHeaders.get("x-forwarded-for")).toBe("203.0.113.7");
+    // Without a resolved address nothing is forwarded, not even the browser's own header.
+    expect(filterRequestHeaders(new Headers({ "X-Forwarded-For": "10.9.9.9" })).get("x-forwarded-for")).toBeNull();
+    expect(filterRequestHeaders(new Headers(), "unknown").get("x-forwarded-for")).toBeNull();
+  });
   test("header filters are exact", () => {
     expect(
       [
         ...filterRequestHeaders(
-          new Headers({ "Idempotency-Key": "k", Traceparent: "t", Accept: "a", Host: "h" }),
+          new Headers({
+            "Idempotency-Key": "k",
+            Traceparent: "t",
+            Accept: "a",
+            "Accept-Encoding": "gzip",
+            Host: "h",
+          }),
         ).keys(),
       ].sort(),
     ).toEqual(["accept", "idempotency-key", "traceparent"]);
     expect(filterResponseHeaders(new Headers({ "Grpc-Status": "0", Server: "x" })).get("server")).toBeNull();
+    // The upstream body arrives decoded, so its Content-Encoding must not reach the browser.
+    expect(filterResponseHeaders(new Headers({ "Content-Encoding": "gzip" })).get("content-encoding")).toBeNull();
   });
   test("a chunked upstream response is streamed chunk by chunk", async () => {
     const res = await mk().app.request("/api/stream", { headers: { Accept: "text/event-stream" } });
@@ -329,6 +359,32 @@ describe("[STU-002] [SRV-007] API proxy", () => {
     }
     expect(upstreamAborted).toBe(true);
     expect(b.openStreams()).toBe(0);
+  });
+  test("a stream is proxied without Bun's fetch timeout; other calls keep it", async () => {
+    // A server stream may send its headers only with its first event; Bun's fetch would give up
+    // after about five minutes and the browser would see 502 (DevSessionService/WatchEvents).
+    const seen: (RequestInit & { timeout?: boolean })[] = [];
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (_url: unknown, init?: RequestInit) => {
+      seen.push(init ?? {});
+      return new Response("ok");
+    }) as typeof fetch);
+    try {
+      const b = mk();
+      const headers = { Cookie: "__Host-plux_session=s", "X-CSRF-Token": "t" };
+      await b.app.request("/api/plux.v1.DevSessionService/WatchEvents", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/connect+json" },
+        body: "{}",
+      });
+      await b.app.request("/api/plux.v1.AppService/ListApps", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: "{}",
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+    expect(seen.map((init) => init.timeout)).toEqual([false, undefined]);
   });
   test("an unreachable upstream answers 502", async () => {
     const res = await mk({ apiUpstream: "http://127.0.0.1:1" }).app.request("/api/x");

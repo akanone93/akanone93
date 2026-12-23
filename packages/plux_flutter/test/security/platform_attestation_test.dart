@@ -71,13 +71,14 @@ void main() {
       'SEC-003 evidence holds the chain and a token bound to the hash',
       () async {
         platform({'attestationSupported': true, 'integrityToken': 'the-token'});
-        final evidence = await _attestation(TargetPlatform.android).attest(
-          challenge: _challenge,
-          jkt: _jkt,
-          kaJkt: 'ka-jkt',
-          scaJkt: 'sca-jkt',
-          keyAttestationChain: _chain,
-        );
+        final evidence =
+            await _attestation(TargetPlatform.android, release: true).attest(
+              challenge: _challenge,
+              jkt: _jkt,
+              kaJkt: 'ka-jkt',
+              scaJkt: 'sca-jkt',
+              keyAttestationChain: _chain,
+            );
         evidence as AndroidEvidence;
         expect(evidence.keyAttestationChain, _chain);
         expect(evidence.playIntegrityToken, 'the-token');
@@ -117,8 +118,10 @@ void main() {
 
     test('SEC-025 integrityToken forwards the request hash', () async {
       platform({'integrityToken': 'fresh'});
-      final token = await _attestation(TargetPlatform.android)
-          .integrityToken('hash-value');
+      final token = await _attestation(
+        TargetPlatform.android,
+        release: true,
+      ).integrityToken('hash-value');
       expect(token, 'fresh');
       expect(calls.single.arguments, {
         'requestHash': 'hash-value',
@@ -131,6 +134,7 @@ void main() {
       await expectLater(
         _attestation(
           TargetPlatform.android,
+          release: true,
           cloudProjectNumber: null,
         ).integrityToken('hash-value'),
         throwsA(isA<PluxException>()),
@@ -156,13 +160,14 @@ void main() {
         'appAttestKey': _keyId,
         'appAttestAttest': _object,
       });
-      final evidence = await _attestation(TargetPlatform.iOS).attest(
-        challenge: _challenge,
-        jkt: _jkt,
-        kaJkt: 'ka-jkt',
-        scaJkt: '',
-        keyAttestationChain: [],
-      );
+      final evidence = await _attestation(TargetPlatform.iOS, release: true)
+          .attest(
+            challenge: _challenge,
+            jkt: _jkt,
+            kaJkt: 'ka-jkt',
+            scaJkt: '',
+            keyAttestationChain: [],
+          );
       evidence as IosEvidence;
       expect(evidence.keyId, _keyId);
       expect(evidence.attestationObject, _object);
@@ -180,7 +185,7 @@ void main() {
         'appAttestAttest': _object,
         'appAttestAssert': Uint8List.fromList([5, 5]),
       });
-      final sut = _attestation(TargetPlatform.iOS);
+      final sut = _attestation(TargetPlatform.iOS, release: true);
       await sut.attest(
         challenge: _challenge,
         jkt: _jkt,
@@ -206,7 +211,7 @@ void main() {
         'appAttestKey': _keyId,
         'appAttestAttest': _object,
       });
-      await _attestation(TargetPlatform.iOS).attest(
+      await _attestation(TargetPlatform.iOS, release: true).attest(
         challenge: _challenge,
         jkt: _jkt,
         kaJkt: '',
@@ -218,7 +223,7 @@ void main() {
         appId: 'dev.example.app',
         environment: 'staging',
         buildId: 'b',
-        release: false,
+        release: true,
         platform: TargetPlatform.iOS,
       ).attest(
         challenge: _challenge,
@@ -253,6 +258,62 @@ void main() {
   });
 
   group('development fallback (SEC-008)', () {
+    test('a debug or profile build offers development evidence without '
+        'asking the platform, even where Play Integrity and App Attest '
+        'answer [SEC-008] (build log row 409)', () async {
+      for (final p in [TargetPlatform.android, TargetPlatform.iOS]) {
+        platform({
+          'attestationSupported': true,
+          'integrityToken': 'the-token',
+          'appAttestKey': _keyId,
+          'appAttestAttest': _object,
+          'appAttestAssert': Uint8List.fromList([5, 5]),
+        });
+        final sut = _attestation(p);
+        final registered = await sut.attest(
+          challenge: _challenge,
+          jkt: _jkt,
+          kaJkt: 'ka-jkt',
+          scaJkt: 'sca-jkt',
+          keyAttestationChain: _chain,
+        );
+        expect((registered as DevelopmentEvidence).buildId, 'build-42');
+        final enrolled = await sut.scaEnrolment(
+          challenge: _challenge,
+          jkt: _jkt,
+          kaJkt: 'ka-jkt',
+          scaJkt: 'sca-jkt',
+          scaKeyChain: _chain,
+        );
+        expect(enrolled, isA<DevelopmentEvidence>());
+        expect(calls, isEmpty, reason: '$p asked its platform');
+      }
+    });
+
+    test('a debug or profile build gives no per-request platform evidence '
+        'either, with or without a Play Integrity project, so a '
+        're-attestation falls back to development evidence [SEC-008] '
+        '(build log row 409)', () async {
+      for (final project in [123456789, null]) {
+        platform({
+          'integrityToken': 'the-token',
+          'appAttestAssert': Uint8List.fromList([5, 5]),
+        });
+        expect(
+          await _attestation(
+            TargetPlatform.android,
+            cloudProjectNumber: project,
+          ).integrityToken('hash-value'),
+          isNull,
+        );
+        expect(
+          await _attestation(TargetPlatform.iOS).assertion(Uint8List(1)),
+          isNull,
+        );
+        expect(calls, isEmpty, reason: 'project $project');
+      }
+    });
+
     test('a debug build falls back when attestation is unsupported', () async {
       platform({'attestationSupported': false});
       for (final p in [TargetPlatform.android, TargetPlatform.iOS]) {
@@ -265,7 +326,8 @@ void main() {
         );
         expect((evidence as DevelopmentEvidence).buildId, 'build-42');
       }
-      expect(calls.map((c) => c.method).toSet(), {'attestationSupported'});
+      // It no longer even asks whether the platform has the service.
+      expect(calls, isEmpty);
     });
 
     test('a debug build falls back on the UNSUPPORTED error', () async {
@@ -316,13 +378,13 @@ void main() {
       expect(calls.map((c) => c.method), isNot(contains('integrityToken')));
     });
 
-    test('a debug build does not fall back on other failures', () async {
+    test('a release build does not fall back on other failures', () async {
       platform({
         'attestationSupported': true,
         'integrityToken': PlatformException(code: 'PLUX_PLATFORM'),
       });
       await expectLater(
-        _attestation(TargetPlatform.android).attest(
+        _attestation(TargetPlatform.android, release: true).attest(
           challenge: _challenge,
           jkt: _jkt,
           kaJkt: '',
@@ -331,6 +393,45 @@ void main() {
         ),
         throwsA(isA<PluxException>()),
       );
+    });
+
+    test("Play Integrity's own error code reaches the details, as an integer "
+        'only, never the message (build log row 409)', () async {
+      Future<PluxException> fail(Object? details) async {
+        platform({
+          'attestationSupported': true,
+          'integrityToken': PlatformException(
+            code: 'PLUX_PLATFORM',
+            details: details,
+          ),
+        });
+        try {
+          await _attestation(TargetPlatform.android, release: true).attest(
+            challenge: _challenge,
+            jkt: _jkt,
+            kaJkt: '',
+            scaJkt: '',
+            keyAttestationChain: _chain,
+          );
+        } on PluxException catch (e) {
+          return e;
+        }
+        throw StateError('expected a PluxException');
+      }
+
+      // StandardIntegrityErrorCode.TOO_MANY_REQUESTS.
+      final tooMany = await fail(-8);
+      expect(tooMany.code, PluxErrorCode.attestationUnavailable);
+      expect(tooMany.details['integrityCode'], '-8');
+      expect(tooMany.details['platformCode'], 'PLUX_PLATFORM');
+      expect(tooMany.message, isNot(contains('-8')));
+      for (final other in ['-8', 'details', 1.5, null]) {
+        expect(
+          (await fail(other)).details.containsKey('integrityCode'),
+          isFalse,
+          reason: '$other',
+        );
+      }
     });
 
     test('a release build never falls back on UNSUPPORTED', () async {
@@ -412,7 +513,9 @@ void main() {
 
     test('Android sends the SCA key\'s own chain [SEC-027]', () async {
       platform({'attestationSupported': true});
-      final evidence = await enrol(_attestation(TargetPlatform.android));
+      final evidence = await enrol(
+        _attestation(TargetPlatform.android, release: true),
+      );
       evidence as AndroidEvidence;
       expect(evidence.keyAttestationChain, _chain);
       expect(
@@ -430,7 +533,7 @@ void main() {
         'appAttestAttest': _object,
         'appAttestAssert': signed,
       });
-      final sut = _attestation(TargetPlatform.iOS);
+      final sut = _attestation(TargetPlatform.iOS, release: true);
       await sut.attest(
         challenge: _challenge,
         jkt: _jkt,
@@ -495,13 +598,14 @@ void main() {
           'attestationSupported': true,
           'integrityToken': 'secret-token-value',
         });
-        final evidence = await _attestation(TargetPlatform.android).attest(
-          challenge: _challenge,
-          jkt: _jkt,
-          kaJkt: '',
-          scaJkt: '',
-          keyAttestationChain: _chain,
-        );
+        final evidence =
+            await _attestation(TargetPlatform.android, release: true).attest(
+              challenge: _challenge,
+              jkt: _jkt,
+              kaJkt: '',
+              scaJkt: '',
+              keyAttestationChain: _chain,
+            );
         expect(evidence.toString(), isNot(contains('secret-token-value')));
         expect(
           IosEvidence(keyId: _keyId, attestationObject: _object).toString(),
@@ -517,7 +621,7 @@ void main() {
           ),
         });
         try {
-          await _attestation(TargetPlatform.android).attest(
+          await _attestation(TargetPlatform.android, release: true).attest(
             challenge: _challenge,
             jkt: _jkt,
             kaJkt: '',

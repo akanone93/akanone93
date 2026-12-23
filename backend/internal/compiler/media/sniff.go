@@ -11,9 +11,11 @@ package media
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -28,6 +30,10 @@ const (
 	OTF       = "font/otf"
 	DotLottie = "application/lottie+zip"
 	Rive      = "application/riv"
+	// MP4Video, MP4Audio and MP3 are media delivered on demand (ADR-0122).
+	MP4Video = "video/mp4"
+	MP4Audio = "audio/mp4"
+	MP3      = "audio/mpeg"
 	// AVIF is produced as a variant, never accepted as an upload.
 	AVIF = "image/avif"
 	// VectorGraphics is an SVG compiled to Flutter's vector_graphics
@@ -69,9 +75,47 @@ func Sniff(data []byte) (string, error) {
 		return SVG, nil
 	}
 	if len(data) >= 12 && string(data[4:8]) == "ftyp" {
-		return "", fmt.Errorf("%w: upload AVIF and HEIF images as PNG or JPEG; the server produces AVIF itself", ErrUnsupported)
+		return sniffFtyp(data)
+	}
+	if isMP3(data) {
+		return MP3, nil
 	}
 	return "", ErrUnsupported
+}
+
+// sniffFtyp tells an ISO base media file by its brands: MP4 audio (M4A),
+// MP4 video, or an AVIF or HEIF image, which is refused.
+func sniffFtyp(data []byte) (string, error) {
+	size := int(binary.BigEndian.Uint32(data[:4]))
+	if size < 16 || size > len(data) {
+		size = min(len(data), 64)
+	}
+	brands := []string{string(data[8:12])}
+	for i := 16; i+4 <= size; i += 4 {
+		brands = append(brands, string(data[i:i+4]))
+	}
+	switch {
+	case slices.ContainsFunc(brands, func(b string) bool {
+		return b == "avif" || b == "avis" || b == "heic" || b == "heix" || b == "mif1" || b == "msf1"
+	}):
+		return "", fmt.Errorf("%w: upload AVIF and HEIF images as PNG or JPEG; the server produces AVIF itself", ErrUnsupported)
+	case brands[0] == "M4A " || brands[0] == "M4B ":
+		return MP4Audio, nil
+	case slices.ContainsFunc(brands, func(b string) bool {
+		return slices.Contains([]string{"isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "dash"}, b)
+	}):
+		return MP4Video, nil
+	}
+	return "", ErrUnsupported
+}
+
+// isMP3 reports whether data is MP3 audio: an ID3v2 tag, or an MPEG audio
+// Layer III frame header.
+func isMP3(data []byte) bool {
+	if bytes.HasPrefix(data, []byte("ID3")) && len(data) >= 10 {
+		return true
+	}
+	return len(data) >= 4 && data[0] == 0xff && data[1]&0xe0 == 0xe0 && (data[1]>>1)&0x3 == 0x1 && (data[1]>>3)&0x3 != 0x1
 }
 
 // isLottie reports whether data is a Lottie animation: a JSON object with

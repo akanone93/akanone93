@@ -39,6 +39,41 @@ function sonnerNoStyleInjection(): Plugin {
   };
 }
 
+const zodPinned = "4.6.7";
+const zodConfigInit = "(_a = globalThis).__zod_globalConfig ?? (_a.__zod_globalConfig = {});";
+
+/**
+ * Zod probes `new Function` when it builds its first object schema unless `jitless` is set, and the strict CSP's
+ * Trusted Types refuse that (rule book §11.2). `z.config` in main.tsx runs too late in a build: the bundler evaluates
+ * every chunk main imports, schemas included, before main's own body. This transform makes Zod's configuration start
+ * with `jitless: true`. Pinned to one Zod version: another version, or a changed code shape, fails the build.
+ */
+function zodJitlessFromStart(): Plugin {
+  return {
+    name: "plux:zod-jitless-from-start",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]zod[\\/]v4[\\/]core[\\/]core\.js$/.test(id)) {
+        return null;
+      }
+      const version = (
+        JSON.parse(readFileSync(id.replace(/v4[\\/]core[\\/]core\.js$/, "package.json"), "utf-8")) as {
+          version: string;
+        }
+      ).version;
+      if (version !== zodPinned || code.split(zodConfigInit).length !== 2) {
+        throw new Error(
+          `zod ${version}: expected exactly one "${zodConfigInit}" in zod ${zodPinned}; review the CSP transform in vite.config.ts`,
+        );
+      }
+      return {
+        code: code.replace(zodConfigInit, zodConfigInit.replace("= {})", "= { jitless: true })")),
+        map: null,
+      };
+    },
+  };
+}
+
 const monacoPinned = "0.57.0";
 const monacoStyle = "const style = document.createElement('style');";
 const monacoStyleFiles =
@@ -78,7 +113,7 @@ function monacoStyleNonce(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sonnerNoStyleInjection(), monacoStyleNonce(), lingui(), react(), tailwindcss()],
+  plugins: [sonnerNoStyleInjection(), monacoStyleNonce(), zodJitlessFromStart(), lingui(), react(), tailwindcss()],
   build: {
     target: "es2023",
     sourcemap: true,

@@ -84,6 +84,14 @@ Administer grants with the CLI (see [the CLI reference](../reference/cli.md)):
 Teams group people. Approval policies can require approvers from distinct teams, and SCIM
 groups map to teams ([SSO and SCIM guide](sso-and-scim.md)).
 
+Inviting someone who has no account creates one and shows its invitation once. Until the person
+accepts it, the invitation lives only as long as the account belongs to an organisation:
+removing them voids it, unless another organisation also invited them, and inviting them again
+gives a fresh invitation, which stops the earlier one from working. Re-adding someone who is
+still a member keeps the invitation they have, unless it has expired. An organisation never
+receives a new invitation for an account another organisation also invited, so it cannot take
+that account over.
+
 ## 5. Custom roles
 
 Custom roles are an enterprise feature. A custom role is a named set of catalogue permissions,
@@ -204,8 +212,13 @@ kill switch on a broken page, a rollback, or a disabled function (`GOV-024`).
 - Approvers are alerted at once through the notification channels ([notifications guide](notifications.md)).
 - A post-hoc review is opened. It is due within `governance.breakGlassReviewHours`, which
   defaults to 24. An overdue review escalates (`PLX-8006`).
-- Review: `BreakGlassService.ListBreakGlass` lists the uses; `ReviewBreakGlass` records the
-  post-hoc review.
+- Review: `BreakGlassService.ListBreakGlass` lists the uses and needs `audit.read`;
+  `ReviewBreakGlass` records the post-hoc review and needs `approvals.decide`. Whoever took the
+  action cannot review it (`PLX-8003`). No predefined role below Admin holds both permissions, so
+  a review is an Admin's or an Owner's, or the work of a person granted both — for example a
+  Release manager who is also granted the Auditor role. This is deliberate: the post-hoc review is
+  an audit of an emergency action, kept with the people who may read the audit log (maintainer
+  decision, build log row 314).
 
 Break-glass does not override a restriction (section 6).
 

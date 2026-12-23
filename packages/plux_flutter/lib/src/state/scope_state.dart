@@ -12,6 +12,9 @@
 /// (STA-003, STA-040).
 library;
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show Listenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
@@ -183,6 +186,8 @@ final class ScopeModel {
     this.report,
     this.parents = const {},
     this.extraRoots,
+    this.extraRootsChanged,
+    this.sources,
     this.forms = const [],
     this.runForm,
     this.formTexts = const FormTexts(),
@@ -217,11 +222,24 @@ final class ScopeModel {
   /// Reports problems.
   final void Function(PluxException error)? report;
 
-  /// The other scopes computed entries may read, by root.
+  /// The other scopes, and other roots that change, computed entries may
+  /// read, by root; a change evaluates again the entries that read it.
   final Map<String, ProviderListenable<Map<String, Object?>>> parents;
 
-  /// Further roots computed entries may read (`params`, `props`, …).
+  /// Further roots computed entries may read (`params`, `props`, and a
+  /// page's `data` and `device`, …).
   final Map<String, Object?> Function()? extraRoots;
+
+  /// Notifies when a root of [extraRoots] changed (a page's `device`): the
+  /// computed entries reading one are evaluated again once the tree has
+  /// built, since a provider cannot change while it builds.
+  final Listenable? extraRootsChanged;
+
+  /// The revision of each data source computed entries may read under
+  /// `data`, by name: a change of a source an entry reads evaluates the
+  /// entry again, as it builds again a node that shows the source
+  /// (ADR-0119).
+  final Map<String, ProviderListenable<Object?>> Function()? sources;
 
   /// The scope's forms (STA-020): each is an entry named after the form.
   final List<FormDecl> forms;
@@ -330,7 +348,8 @@ mixin ScopeValues on Notifier<Map<String, Object?>> {
   /// The values the scope starts with: each entry's stored value, migrated
   /// when its type changed, else its default, or the value in [keep] that
   /// a new release keeps; then the computed entries. Listens to the other
-  /// scopes computed entries read.
+  /// scopes, the data sources and the changing roots computed entries
+  /// read.
   Map<String, Object?> initialValues({Map<String, Object?> keep = const {}}) {
     final m = model;
     if (m == null) return const {};
@@ -363,12 +382,42 @@ mixin ScopeValues on Notifier<Map<String, Object?>> {
     };
     for (final MapEntry(:key, :value) in m.parents.entries) {
       if (!roots.contains(key)) continue;
-      ref.listen(value, (_, _) {
-        final next = _withComputed(state);
-        if (!identical(next, state)) state = next;
-      });
+      ref.listen(value, (_, _) => _evaluateAgain());
+    }
+    // The data sources the entries read, as a node watches the sources it
+    // shows (ADR-0119); a read of the whole root watches every source.
+    final sources = roots.contains('data') ? m.sources?.call() : null;
+    if (sources != null) {
+      final watched = <ProviderListenable<Object?>>{};
+      for (final d in m.decls) {
+        for (final r in d.computed?.reads ?? const <String>[]) {
+          final path = r.split('.');
+          if (path.first != 'data') continue;
+          for (final name in path.length == 1 ? sources.keys : [path[1]]) {
+            if (sources[name] case final source?) watched.add(source);
+          }
+        }
+      }
+      for (final source in watched) {
+        ref.listen(source, (_, _) => _evaluateAgain());
+      }
+    }
+    final changed = m.extraRootsChanged;
+    if (changed != null &&
+        roots.any((r) => r != m.root && !m.parents.containsKey(r))) {
+      // The roots change while the tree builds: evaluate after it.
+      void later() => scheduleMicrotask(_evaluateAgain);
+      changed.addListener(later);
+      ref.onDispose(() => changed.removeListener(later));
     }
     return _withComputed(values);
+  }
+
+  /// Evaluates again the computed entries whose reads changed.
+  void _evaluateAgain() {
+    if (!ref.mounted) return;
+    final next = _withComputed(state);
+    if (!identical(next, state)) state = next;
   }
 
   /// The value [d] starts with: stored, migrated or its default.
@@ -544,8 +593,9 @@ mixin ScopeValues on Notifier<Map<String, Object?>> {
     return null;
   }
 
-  /// Writes a form field's value (`<form>.values.<field>`) or touched
-  /// flag (`<form>.touched.<field>`) at [path] (setState, STA-020); false
+  /// Writes a form field's value (`<form>.values.<field>`), touched flag
+  /// (`<form>.touched.<field>`) or the form's values whole
+  /// (`<form>.values`, `forms.v2`) at [path] (setState, STA-020); false
   /// when [path] names no form of the scope. Throws
   /// [StateWriteException] for any other part of a form, or a value of
   /// the wrong type.
@@ -553,6 +603,23 @@ mixin ScopeValues on Notifier<Map<String, Object?>> {
     final parts = path.split('.');
     final form = this.form(parts.first);
     if (form == null) return false;
+    if (parts.length == 2 && parts[1] == 'values') {
+      if (value is! Map) {
+        throw StateWriteException(
+          PluxErrorCode.stateWriteTypeMismatch,
+          'form state $path is an object of the form\'s fields',
+        );
+      }
+      try {
+        form.writeValues(value.map((k, v) => MapEntry('$k', v)));
+      } on FormatException catch (e) {
+        throw StateWriteException(
+          PluxErrorCode.stateWriteTypeMismatch,
+          'form state $path: ${e.message}',
+        );
+      }
+      return true;
+    }
     final field = parts.length == 3 ? form.decl.field(parts[2]) : null;
     if (field == null || (parts[1] != 'values' && parts[1] != 'touched')) {
       throw StateWriteException(

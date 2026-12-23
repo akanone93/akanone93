@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
+import 'package:plux_flutter/src/bundle/container.dart'
+    show BundleContainer, Section, SectionKind, encodeBundle;
 import 'package:plux_flutter/src/core/runtime.dart';
 
 import '../support/harness.dart';
@@ -31,6 +34,41 @@ DbCollectionSchema _tasksV1() => DbCollectionSchema(
     ['done'],
   ],
 );
+
+Uint8List _same(Uint8List bundle) => bundle;
+
+/// [bundle] with the `db.v1` its meta requires replaced by `db.v2`: what
+/// the compiler writes when the app's minRuntimeVersion already has the
+/// database's first revision, so only the second is raised (BND-008).
+Uint8List _withoutDbV1(Uint8List bundle) {
+  final from = utf8.encode('db.v1');
+  final to = utf8.encode('db.v2');
+  Uint8List patched(Uint8List data) {
+    final out = Uint8List.fromList(data);
+    var hits = 0;
+    for (var i = 0; i + from.length <= out.length; i++) {
+      var match = true;
+      for (var j = 0; j < from.length && match; j++) {
+        match = out[i + j] == from[j];
+      }
+      if (match) {
+        out.setAll(i, to);
+        hits++;
+      }
+    }
+    expect(hits, 1, reason: 'the meta requires db.v1 once');
+    return out;
+  }
+
+  final b = BundleContainer.parse(bundle);
+  return encodeBundle(b.kind, [
+    for (final s in b.sections)
+      if (s.kind == SectionKind.meta)
+        Section(s.kind, s.id, s.hash, patched(s.data))
+      else
+        s,
+  ]);
+}
 
 /// The local database through a compiled bundle: collections with
 /// versions and migrations, database data sources bound to a list,
@@ -65,14 +103,17 @@ void main() {
   });
   tearDown(() => h.close());
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(
+    WidgetTester tester, {
+    Uint8List Function(Uint8List bundle) bundles = _same,
+  }) async {
     tester.view
       ..physicalSize = const Size(800, 1600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.runAsync(
-      () => h.startFrom(file('db'), {
-        'todo': file('todo'),
+      () => h.startFrom(bundles(file('db')), {
+        'todo': bundles(file('todo')),
       }, databaseAdapter: adapter),
     );
     await tester.pumpWidget(
@@ -136,6 +177,34 @@ void main() {
       runtime().active.value!.meta('todo').requiredFeatures,
       contains('db.v1'),
     );
+  });
+
+  testWidgets('the collections of the plugin and the app are declared when '
+      'the bundles do not require db.v1 [DB-004]', (tester) async {
+    await start(tester, bundles: _withoutDbV1);
+    expect(
+      runtime().active.value!.meta('').requiredFeatures,
+      isNot(contains('db.v1')),
+    );
+    expect(
+      runtime().active.value!.meta('todo').requiredFeatures,
+      isNot(contains('db.v1')),
+    );
+    expect(
+      h.errors.map((e) => e.code),
+      isNot(contains(PluxErrorCode.dbCollectionUnknown)),
+    );
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Beta'), findsOneWidget);
+    await tap(tester, 'label');
+    final labels = await call(
+      tester,
+      () => adapter.query(_labels, const DbQuery()),
+    );
+    expect(labels, [
+      {'id': 'l1', 'name': 'Home'},
+    ]);
+    expect(h.errors.where((e) => e.code != PluxErrorCode.syncFailed), isEmpty);
   });
 
   testWidgets('a list bound to a database source shows the records in order '

@@ -101,7 +101,7 @@ type RenderWorker struct {
 	// Address is the base URL of the render worker, such as
 	// "https://render-worker:8443". The worker role renders through it with
 	// the identity of server.internalTLS; empty means this installation
-	// renders no visual diffs, and a requested diff stays queued.
+	// renders no visual diffs, and a request for one is refused, saying so.
 	Address string `json:"address"`
 }
 
@@ -149,6 +149,16 @@ type Builder struct {
 	// WorkDir is the parent of the scratch directories of builds; empty
 	// means the system's temporary directory.
 	WorkDir string `json:"workDir"`
+	// CacheDir keeps one build cache per organisation: the crates.io
+	// dependencies its builds compiled, reused by its next builds and seen
+	// by no other organisation's (ADR-0107). Empty, the default, builds
+	// every time from scratch. Each cache is bounded by the registry's
+	// function.buildCacheSize.
+	CacheDir string `json:"cacheDir"`
+	// CacheBytes bounds the caches together; the least recently used are
+	// removed beyond it. Required with CacheDir; keep it below the size of
+	// the volume that holds CacheDir.
+	CacheBytes int64 `json:"cacheBytes"`
 	// Identity names this builder in the provenance of its modules; empty
 	// means the host name.
 	Identity string `json:"identity"`
@@ -320,6 +330,12 @@ type Server struct {
 	// PublicBaseURL is the externally reachable base URL, used to build
 	// the links the server hands out.
 	PublicBaseURL string `json:"publicBaseURL"`
+	// StudioBaseURL is where people open Plux Studio when it is not
+	// served under PublicBaseURL (a local stack runs Studio on its own
+	// port). It is the second origin security keys are accepted from, and
+	// the base of the links to Studio the server hands out: `plux login`'s
+	// device page and notification links. Empty means PublicBaseURL.
+	StudioBaseURL string `json:"studioBaseURL"`
 	// ShutdownGrace is how long shutdown waits for requests and jobs to
 	// finish before giving up (SRV-007).
 	ShutdownGrace Duration `json:"shutdownGrace"`
@@ -356,6 +372,15 @@ type TLS struct {
 	// CertFile and KeyFile are PEM files; both or neither.
 	CertFile string `json:"certFile"`
 	KeyFile  string `json:"keyFile"`
+	// NameCertFile and NameKeyFile are an optional second certificate,
+	// naming DNS names only, served to a client that sends a server name
+	// (SNI); a client that connects to an IP address sends none and gets
+	// CertFile. Some TLS stacks, Bun's among them, refuse a CA's IP name
+	// constraints in a chain whose certificate names IP addresses, while a
+	// device on an emulator reaches the server only by its address (build
+	// log row 179). Both or neither, and only beside CertFile.
+	NameCertFile string `json:"nameCertFile"`
+	NameKeyFile  string `json:"nameKeyFile"`
 	// AllowTLS12 accepts TLS 1.2 with AEAD ECDHE suites besides TLS 1.3.
 	// It is the installation default of the tls12Allowed setting, which
 	// is false, and every start with it set logs a warning.

@@ -15,13 +15,21 @@ export interface Node {
 export interface Screen {
   readonly id: string;
   readonly route: string;
+  /** The page's kind (SCH-022); a page without one is a screen. */
+  readonly kind: "screen" | "dialog" | "bottomSheet" | "fullscreenDialog";
   readonly title: string;
+  /** The translation key of a translated title (`{"$t": key}`), resolved for the previewed locale by the canvas. */
+  readonly titleKey?: string;
   readonly root: Node | undefined;
   /** Routes this screen navigates to. */
   readonly targets: readonly string[];
+  /** The parameters each navigation passes, in the order of `targets` (PC-28). */
+  readonly targetParams?: readonly (Readonly<Record<string, unknown>> | undefined)[];
 }
 
 export interface PluginModel {
+  /** The plugin's name, or its key when it has none. */
+  readonly name: string | undefined;
   readonly entryPage: string | undefined;
   readonly screens: readonly Screen[];
   /** Page ID to the page IDs it navigates to. */
@@ -33,6 +41,11 @@ interface DocLike {
   readonly content: Uint8Array;
   /** The content already parsed, e.g. the editor's local state with unsaved edits (STU-121); wins over `content`. */
   readonly parsed?: unknown;
+}
+
+/** A document's JSON: the parse it was loaded with (`parsed`) when it has one, else its content parsed now. */
+export function documentJson(d: { readonly content: Uint8Array; readonly parsed?: unknown }): unknown {
+  return d.parsed !== undefined ? d.parsed : parseDocument(d.content);
 }
 
 /** `content` parsed as JSON, or undefined when it is not JSON. */
@@ -47,6 +60,7 @@ export function parseDocument(content: Uint8Array): unknown {
 interface Doc {
   readonly id?: unknown;
   readonly key?: unknown;
+  readonly name?: unknown;
   readonly kind?: unknown;
   readonly route?: unknown;
   readonly title?: unknown;
@@ -87,20 +101,28 @@ export function pageStates(
   return out;
 }
 
-/** Every `navigate` step's route below `value`, in document order. */
-function navigations(value: unknown, out: string[]): void {
+/** The actions that open a page by its route. */
+const OPENING: ReadonlySet<string> = new Set(["navigate", "openDialog", "openBottomSheet"]);
+
+/** Every route `value` opens (`navigate`, `openDialog`, `openBottomSheet`), in document order. */
+function navigations(value: unknown, out: string[], params?: (Readonly<Record<string, unknown>> | undefined)[]): void {
   if (Array.isArray(value)) {
     for (const v of value) {
-      navigations(v, out);
+      navigations(v, out, params);
     }
   } else if (value !== null && typeof value === "object") {
     const o = value as Record<string, unknown>;
-    const route = (o["input"] as { route?: unknown } | undefined)?.route;
-    if (o["action"] === "navigate" && typeof route === "string") {
-      out.push(route);
+    const input = o["input"] as { route?: unknown; params?: unknown } | undefined;
+    // A screen opens another by `navigate`, a dialog page by `openDialog` and a sheet page by `openBottomSheet`.
+    if (OPENING.has(String(o["action"])) && typeof input?.route === "string") {
+      out.push(input.route);
+      const p = input.params;
+      params?.push(
+        p !== null && typeof p === "object" && !Array.isArray(p) ? (p as Record<string, unknown>) : undefined,
+      );
     }
     for (const v of Object.values(o)) {
-      navigations(v, out);
+      navigations(v, out, params);
     }
   }
 }
@@ -113,13 +135,64 @@ export function firstText(node: Node | undefined): string | undefined {
   if (node.type === "Text" && typeof node.props?.data === "string") {
     return node.props.data;
   }
-  for (const child of [...(node.children ?? []), ...Object.values(node.slots ?? {})]) {
+  // A list-valued slot (a SliverAppBar among `slivers`) holds several widgets (build log row 333).
+  const slotted = Object.values(node.slots ?? {}) as readonly (Node | readonly Node[])[];
+  for (const child of [...(node.children ?? []), ...slotted.flatMap((v) => (Array.isArray(v) ? v : [v as Node]))]) {
     const t = firstText(child);
     if (t !== undefined) {
       return t;
     }
   }
   return undefined;
+}
+
+/** The key of a translated title (`{"$t": key}`), or undefined for a plain or missing one. */
+export function titleKeyOf(title: unknown): string | undefined {
+  if (typeof title !== "object" || title === null) {
+    return undefined;
+  }
+  const key = (title as Record<string, unknown>)["$t"];
+  return typeof key === "string" && key !== "" ? key : undefined;
+}
+
+/**
+ * A screen's name: its title when the title is text; otherwise the first text it shows (its app bar's title); otherwise
+ * its key or route. A translated title is a reference (`{"$t": …}`) that only the keys document resolves: it used to
+ * print as "[object Object]".
+ */
+export function screenTitle(page: Readonly<Record<string, unknown>>, root: Node | undefined, route: string): string {
+  if (typeof page["title"] === "string" && page["title"].trim() !== "") {
+    return page["title"];
+  }
+  const shown = firstText(root);
+  if (shown !== undefined && shown.trim() !== "") {
+    return shown;
+  }
+  return typeof page["key"] === "string" && page["key"] !== "" ? page["key"] : route;
+}
+
+/** A page's kind (SCH-022): a screen unless it says otherwise. */
+export function pageKindOf(value: unknown): Screen["kind"] {
+  return value === "dialog" || value === "bottomSheet" || value === "fullscreenDialog" ? value : "screen";
+}
+
+/**
+ * The page that opens each dialog or sheet page: the first screen, in plugin order, that navigates to its route. A
+ * page nobody opens has none; the canvas then shows it over an empty screen.
+ */
+export function openersOf(screens: readonly Screen[]): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const s of screens) {
+    if (s.kind === "dialog" || s.kind === "bottomSheet") {
+      const opener = screens.find(
+        (o) => o.kind !== "dialog" && o.kind !== "bottomSheet" && o.targets.includes(s.route),
+      );
+      if (opener !== undefined) {
+        out.set(s.id, opener.id);
+      }
+    }
+  }
+  return out;
 }
 
 export function readPlugin(documents: readonly DocLike[]): PluginModel {
@@ -134,15 +207,25 @@ export function readPlugin(documents: readonly DocLike[]): PluginModel {
     return i < 0 ? listed.length : i;
   };
   pages.sort((a, b) => rank(String(a.id)) - rank(String(b.id)));
-  const screens: Screen[] = pages
-    .filter((p) => p.pageKind === undefined || p.pageKind === "screen")
-    .map((p) => {
-      const root = p.root as Node | undefined;
-      const targets: string[] = [];
-      navigations(root, targets);
-      const route = typeof p.route === "string" ? p.route : String(p.key ?? p.id);
-      return { id: String(p.id), route, title: firstText(root) ?? String(p.title ?? route), root, targets };
-    });
+  // Every page is on the canvas: a screen as itself, a dialog or a sheet over the page that opens it (PC-13).
+  const screens: Screen[] = pages.map((p) => {
+    const root = p.root as Node | undefined;
+    const targets: string[] = [];
+    const targetParams: (Readonly<Record<string, unknown>> | undefined)[] = [];
+    navigations(root, targets, targetParams);
+    const route = typeof p.route === "string" ? p.route : String(p.key ?? p.id);
+    const key = titleKeyOf(p.title);
+    return {
+      id: String(p.id),
+      route,
+      kind: pageKindOf(p.pageKind),
+      title: screenTitle({ ...p }, root, route),
+      ...(key === undefined ? {} : { titleKey: key }),
+      root,
+      targets,
+      targetParams,
+    };
+  });
   const byRoute = new Map(screens.map((s) => [s.route, s.id]));
   const edges = new Map<string, readonly string[]>();
   for (const s of screens) {
@@ -152,5 +235,6 @@ export function readPlugin(documents: readonly DocLike[]): PluginModel {
     );
   }
   const entry = typeof plugin?.entryPage === "string" ? plugin.entryPage : undefined;
-  return { entryPage: entry, screens, edges };
+  const named = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+  return { name: named(plugin?.name) ?? named(plugin?.key), entryPage: entry, screens, edges };
 }

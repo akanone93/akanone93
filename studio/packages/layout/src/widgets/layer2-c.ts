@@ -19,6 +19,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
+import { pinKey } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function num(node: WidgetNode, name: string): number | undefined {
@@ -132,7 +133,8 @@ const searchField: WidgetBuilder = (node, ctx) => {
   const hint = str(node, "hint") ?? "Search";
   const text = str(node, "value") ?? "";
   const field = buildInputDecorator({
-    input: new RenderEditableLine(line(ctx, "A", "bodyLarge")),
+    // Its value, else a space that keeps one line's height and draws nothing under the hint (build log row 138).
+    input: new RenderEditableLine(line(ctx, text === "" ? " " : text, "bodyLarge")),
     prefixIcon: decoratorIcon(box(24, 24), VisualDensity.standard),
     suffixIcon: null,
     hint: line(ctx, hint, "bodyLarge"),
@@ -251,7 +253,11 @@ const skeletonLoader: WidgetBuilder = (node, ctx) => {
 const secureTextField: WidgetBuilder = (node, ctx) => {
   const label = str(node, "label");
   const obscure = node.props?.["obscure"] !== false;
-  const input = ctx.paragraph("A", role(ctx, "bodyLarge"));
+  const value = str(node, "value") ?? "";
+  // Its value, masked while obscured; empty, its label where the text goes, or a space that keeps one line's height.
+  // A stand-in letter drew as a stray "A" (build log row 138).
+  const shown = value !== "" ? (obscure ? "•".repeat([...value].length) : value) : (label ?? " ");
+  const input = ctx.paragraph(shown, role(ctx, "bodyLarge"));
   const field = buildInputDecorator({
     input: new RenderEditableLine(input),
     prefixIcon: null,
@@ -261,7 +267,7 @@ const secureTextField: WidgetBuilder = (node, ctx) => {
     filled: false,
     isDense: false,
     hasLabel: label !== undefined,
-    floating: (str(node, "value") ?? "") !== "",
+    floating: value !== "",
     floatingLabelHeight: input.textScaler.scale(16),
     density: VisualDensity.standard,
     textDirection: direction(ctx),
@@ -276,7 +282,10 @@ const securePinPad: WidgetBuilder = (node, ctx) => {
     ctx,
     Array.from({ length: Math.max(0, length) }, () => box(26, 26)),
   );
-  const keys = Array.from({ length: 4 }, () => row(ctx, [box(80, 60), box(80, 60), box(80, 60)]));
+  // The keys do not grow with the text scale; the first tells the painter what it is.
+  const keys = Array.from({ length: 4 }, (_, i) =>
+    row(ctx, [i === 0 ? pinKey(node, ctx) : box(80, 60), box(80, 60), box(80, 60)]),
+  );
   return named(node, stack(ctx, [dots, box(0, 16), ...keys], CrossAxisAlignment.center));
 };
 

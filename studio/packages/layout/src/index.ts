@@ -11,6 +11,7 @@ export {
   buildContainer,
   buildSizeTransition,
   type ContainerLayout,
+  decorationInsets,
   lerpAlignment,
   lerpBoxConstraints,
   lerpDouble,
@@ -90,7 +91,7 @@ export {
   RenderPositionedBox,
   RenderShiftedBox,
 } from "./flutter/shifted-box.ts";
-export { RenderBaseline, RenderFractionallySizedOverflowBox } from "./flutter/shifted-boxes.ts";
+export { RenderBaseline, RenderFractionallySizedOverflowBox, RenderUnconstrainedBox } from "./flutter/shifted-boxes.ts";
 export {
   AxisDirection,
   applyGrowthDirectionToAxisDirection,
@@ -218,9 +219,49 @@ export {
   WrapCrossAlignment,
   WrapParentData,
 } from "./flutter/wrap.ts";
+export {
+  BASELINE_SEED,
+  type ColorRole,
+  type ColorScheme,
+  colorRoleNames,
+  colorSchemeFromSeed,
+  withColorRoles,
+} from "./material-color/scheme.ts";
 export { globalRects, goldenBaselines, goldenRects, type LayoutGolden, type NodeRect } from "./node-rects.ts";
+export {
+  argbToRgba,
+  type BorderPaint,
+  type BoxFitName,
+  type BoxPaint,
+  type GradientPaint,
+  type IconPaint,
+  type ImagePaint,
+  type NodePaint,
+  type PaintClip,
+  type PaintTheme,
+  parseHexColor,
+  type Radii,
+  type Rgba,
+  resolveColor,
+  roleColor,
+  type ShadowPaint,
+  type SidePaint,
+} from "./paint/paint.ts";
+export { type PaintNode, paintTree } from "./paint/painters.ts";
+export {
+  M3_TYPE_SCALE,
+  ownTextStyle,
+  type ResolvedText,
+  resolveTextStyle,
+  type TypeRole,
+  type TypeSpec,
+  typeRoleOf,
+  typeRoles,
+  weightOf,
+} from "./paint/text-style.ts";
+export type { ViewPadding } from "./scene/scene.ts";
 export { RenderTestBox, type RenderTestBoxOptions } from "./test-box.ts";
-export { CanvasKitParagraphEngine } from "./text/canvaskit-engine.ts";
+export { CanvasKitParagraphEngine, weightAxis } from "./text/canvaskit-engine.ts";
 export {
   type EngineLineMetrics,
   type EngineParagraph,
@@ -235,16 +276,30 @@ export {
   type TextHeightBehavior,
   TextLeadingDistribution,
 } from "./text/paragraph-engine.ts";
+export { ROUTE_TYPE, type RouteKind } from "./widgets/page-route.ts";
 export {
   defaultScreenTheme,
   defaultWidgetBuilders,
+  type FlexOverflow,
+  LAST_RESORT_FAMILIES,
   type LayoutScreenOptions,
   layoutScreen,
   type Placed,
   type PlacedKind,
+  type PlacedRun,
+  type PlacedText,
   type ScreenLayout,
   type ScreenTheme,
+  type UnbuiltWidget,
   type WidgetBuilder,
   type WidgetContext,
   type WidgetNode,
 } from "./widgets/screen.ts";
+export {
+  ACTIVE_LAYERS,
+  atSizeClass,
+  RESPONSIVE_FALLBACK,
+  SIZE_CLASSES,
+  type SizeClass,
+  sizeClassOf,
+} from "./widgets/size-class.ts";

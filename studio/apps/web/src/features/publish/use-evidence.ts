@@ -39,13 +39,31 @@ export interface PluginEvidence {
   readonly accessibility: readonly { code: string; message: string; warning: boolean }[];
   /** The documents that changed against the previous version; undefined when the plugin has none (a first publish). */
   readonly changes: readonly DocumentChange[] | undefined;
+  /**
+   * The build's warnings with what the server says of each: `id` is the server's name of the warning, `code@file`,
+   * which the Reports step acknowledges (SRV-051).
+   */
+  readonly warnings: readonly WarningDetail[];
 }
 
-async function versionsOf(releases: Client<typeof ReleaseService>, pluginId: string): Promise<PluginVersion[]> {
+/** One warning of a build, as the publish job reported it. */
+export interface WarningDetail {
+  readonly id: string;
+  readonly code: string;
+  readonly file: string;
+  readonly message: string;
+  readonly fix: string;
+}
+
+/** The versions of a plugin, or with no plugin those of the app's own bundle (#197). */
+async function versionsOf(
+  releases: Client<typeof ReleaseService>,
+  owner: { readonly pluginId: string; readonly appId: string },
+): Promise<PluginVersion[]> {
   const out: PluginVersion[] = [];
   let token = "";
   do {
-    const page = await releases.listPluginVersions({ pluginId, page: { pageSize: 100, pageToken: token } });
+    const page = await releases.listPluginVersions({ ...owner, page: { pageSize: 100, pageToken: token } });
     out.push(...page.versions);
     token = page.page?.nextPageToken ?? "";
   } while (token !== "");
@@ -59,15 +77,18 @@ async function evidenceOf(
     readonly publish: Client<typeof PublishService>;
   },
   build: BuildRef,
-  pluginId: string,
+  owner: { readonly pluginId: string; readonly appId: string },
 ): Promise<PluginEvidence> {
   const [versions, job] = await Promise.all([
-    pluginId === "" ? Promise.resolve([]) : versionsOf(clients.releases, pluginId),
+    // The app bundle belongs to no plugin: its versions are the app's (#197).
+    owner.pluginId === "" && owner.appId === "" ? Promise.resolve([]) : versionsOf(clients.releases, owner),
     build.jobId === "" ? Promise.resolve(undefined) : clients.publish.getPublishJob({ jobId: build.jobId }),
   ]);
   const built = versions.find((v) => v.version === build.version);
+  // The version before a build is the newest one a release holds: a cancelled request builds versions that no
+  // release holds, and against those a first release would read as unchanged (build log row 296).
   const previous = versions
-    .filter((v) => v.version < build.version)
+    .filter((v) => v.version < build.version && v.released)
     .reduce<PluginVersion | undefined>(
       (best, v) => (best === undefined || v.version > best.version ? v : best),
       undefined,
@@ -86,6 +107,12 @@ async function evidenceOf(
       .filter((d) => isAccessibilityCode(d.code))
       .map((d) => ({ code: d.code, message: d.message, warning: d.severity !== Severity.ERROR })),
     changes,
+    warnings: (job?.job?.diagnostics ?? [])
+      .filter((d) => d.severity === Severity.WARNING)
+      .map((d) => {
+        const file = d.location?.file ?? "";
+        return { id: `${d.code}@${file}`, code: d.code, file, message: d.message, fix: d.fix };
+      }),
   };
 }
 
@@ -101,7 +128,18 @@ export function useEvidence(request: ReleaseRequest, pluginIds: ReadonlyMap<stri
         documents: createClient(DocumentService, session.transport),
         publish: createClient(PublishService, session.transport),
       };
-      return Promise.all(request.builds.map((b) => evidenceOf(clients, b, pluginIds.get(b.pluginKey) ?? "")));
+      return Promise.all(
+        request.builds.map((b) =>
+          // The app bundle's build has no plugin key: its versions are the app's (#197).
+          evidenceOf(
+            clients,
+            b,
+            b.pluginKey === ""
+              ? { pluginId: "", appId: request.appId }
+              : { pluginId: pluginIds.get(b.pluginKey) ?? "", appId: "" },
+          ),
+        ),
+      );
     },
   });
 }

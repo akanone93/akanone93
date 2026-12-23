@@ -1,0 +1,39 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000a01",
+  "key": "tag",
+  "kind": "page",
+  "pageKind": "screen",
+  "params": [
+    {
+      "id": "01f0c450-6c00-7000-8000-000000000a02",
+      "mock": "bank",
+      "name": "slug",
+      "type": "string"
+    },
+    {
+      "id": "01f0c450-6c00-7000-8000-000000000a03",
+      "mock": "note",
+      "name": "note",
+      "type": "string?"
+    }
+  ],
+  "root": {
+    "id": "01f0c450-6c00-7000-8000-000000000a04",
+    "slots": {
+      "body": {
+        "id": "01f0c450-6c00-7000-8000-000000000a05",
+        "props": {
+          "data": {
+            "$expr": "\"org-\" + params.slug"
+          }
+        },
+        "testId": "tag",
+        "type": "Text"
+      }
+    },
+    "type": "Scaffold"
+  },
+  "route": "tag",
+  "schemaVersion": "1.0.0",
+  "title": "Tag"
+}

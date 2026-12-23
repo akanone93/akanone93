@@ -3,9 +3,13 @@
 
 import { useLingui } from "@lingui/react";
 import type { LibraryItem } from "@plux/api";
-import { Button, Field, Input, notify, Select } from "@plux/ui";
+import { Field, FileDrop, Icon, Input, notify, Select } from "@plux/ui";
+import { Badge } from "@plux/ui/components/badge";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { type ChangeEvent, type ReactElement, useState } from "react";
+import { type ReactElement, useState } from "react";
+import { AnimatedList } from "../../components/animated-list.tsx";
+import { PageEmpty, PageHeader, PageStatus } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { libraryMessages } from "./library.messages.ts";
 import type { LibrarySearch } from "./library.schema.ts";
 import { readFile } from "./library-model.ts";
@@ -37,27 +41,34 @@ function Row({
       </Link>
     );
   return (
-    <li className="flex flex-wrap items-baseline gap-3 py-2">
-      <span className="text-body font-medium">{link}</span>
-      <code className="text-caption text-secondary">{item.key}</code>
-      <span className="text-caption">{item.kind === "component" ? m.kindComponent : m.kindTemplate}</span>
-      <span className="text-caption">{vis}</span>
-      <span className="text-caption text-secondary">{m.headVersion(item.headVersion)}</span>
-    </li>
+    <div className="page-row">
+      <span className="page-row-mark" aria-hidden="true">
+        <Icon name={item.kind === "component" ? "component" : "package"} />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium">{link}</span>
+        <code className="truncate text-xs text-muted-foreground">{item.key}</code>
+      </span>
+      <span className="ms-auto flex flex-wrap items-center gap-2">
+        <Badge variant="secondary">{item.kind === "component" ? m.kindComponent : m.kindTemplate}</Badge>
+        <Badge variant="outline">{vis}</Badge>
+        <span className="text-xs text-muted-foreground">{m.headVersion(item.headVersion)}</span>
+      </span>
+    </div>
   );
 }
 
 function Filters({ search, m }: { readonly search: LibrarySearch; readonly m: Messages }): ReactElement {
   const navigate = useNavigate();
   const set = (next: Partial<Record<keyof LibrarySearch, string | undefined>>) =>
-    void navigate({ to: ".", search: ((prev: object) => ({ ...prev, ...next })) as never });
+    void navigate({ to: ".", resetScroll: false, search: ((prev: object) => ({ ...prev, ...next })) as never });
   const text = (key: "q" | "owner" | "category" | "tag", label: string) => (
     <Field label={label}>
       <Input value={search[key] ?? ""} onChange={(e) => set({ [key]: e.target.value || undefined })} />
     </Field>
   );
   return (
-    <div className="flex flex-wrap items-end gap-4">
+    <div className="page-toolbar">
       {text("q", m.searchLabel)}
       <Select
         label={m.kindLabel}
@@ -92,9 +103,7 @@ function Filters({ search, m }: { readonly search: LibrarySearch; readonly m: Me
 function ImportButton({ kind, m }: { readonly kind: LibraryKind; readonly m: Messages }): ReactElement {
   const clients = useLibraryClients();
   const [busy, setBusy] = useState(false);
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const onFile = async (file: File | undefined) => {
     if (file === undefined) {
       return;
     }
@@ -107,31 +116,22 @@ function ImportButton({ kind, m }: { readonly kind: LibraryKind; readonly m: Mes
           : await clients.templates.importTemplate({ file: bytes });
       await clients.invalidate();
       notify("success", m.imported(res.item?.name ?? file.name));
-    } catch {
-      notify("error", m.importFailed);
+    } catch (error) {
+      notify("error", withReason(m.importFailed, error));
     } finally {
       setBusy(false);
     }
   };
   const label = kind === "component" ? m.importComponent : m.importTemplate;
   return (
-    <label className="inline-flex">
-      <span className="sr-only">{label}</span>
-      <input
-        type="file"
-        className="sr-only"
-        data-testid={`import-${kind}`}
-        disabled={busy}
-        onChange={(e) => void onFile(e)}
-      />
-      <Button
-        variant="secondary"
-        disabled={busy}
-        onClick={(e) => (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.click()}
-      >
-        {label}
-      </Button>
-    </label>
+    <FileDrop
+      variant="button"
+      label={label}
+      disabled={busy}
+      testId={`import-${kind}`}
+      icon={kind === "component" ? "component" : "package"}
+      onFiles={(files) => void onFile(files[0])}
+    />
   );
 }
 
@@ -143,29 +143,31 @@ export function LibraryPage(): ReactElement {
   const items = useLibraryItems(search);
   const canManage = useCan("library.manage");
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="library-title">
-      <h1 id="library-title" className="text-screen">
-        {m.title}
-      </h1>
-      <Filters search={search} m={m} />
-      {canManage && (
-        <div className="flex gap-2">
-          <ImportButton kind="component" m={m} />
-          <ImportButton kind="template" m={m} />
-        </div>
-      )}
-      {items.isPending && <p className="text-body text-secondary">{m.loading}</p>}
-      {items.isError && (
-        <p role="alert" className="text-body text-danger">
-          {m.loadFailed}
-        </p>
-      )}
-      {items.data?.length === 0 && <p className="text-body text-secondary">{m.empty}</p>}
-      <ul>
-        {(items.data ?? []).map((item) => (
-          <Row key={item.id} item={item} org={org} m={m} />
-        ))}
-      </ul>
+    <section className="page-frame" aria-labelledby="library-title">
+      <PageHeader
+        id="library-title"
+        title={m.title}
+        caption={m.caption}
+        actions={
+          canManage && (
+            <>
+              <ImportButton kind="component" m={m} />
+              <ImportButton kind="template" m={m} />
+            </>
+          )
+        }
+      />
+      <div className="page-body">
+        <Filters search={search} m={m} />
+        <PageStatus loading={items.isPending} failed={items.isError} error={items.error} labels={m} />
+        {items.data?.length === 0 && <PageEmpty icon="book" text={m.empty} />}
+        <AnimatedList
+          items={items.data ?? []}
+          keyOf={(item) => item.id}
+          className="flex flex-col gap-2"
+          render={(item) => <Row item={item} org={org} m={m} />}
+        />
+      </div>
     </section>
   );
 }

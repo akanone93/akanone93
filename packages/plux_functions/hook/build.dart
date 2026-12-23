@@ -150,8 +150,11 @@ void main(List<String> args) async {
       libraries: [
         if (os == OS.linux) ...['pthread', 'm'],
         // WAMR's Android platform layer logs through liblog
-        // (__android_log_vprint in platform_init.c).
-        if (os == OS.android) 'log',
+        // (__android_log_vprint in platform_init.c), and the interpreter's
+        // float rounding opcodes call ceil, floor, trunc and rint, which the
+        // compiler inlines on arm64 only: armeabi-v7a and x86 take them from
+        // libm, or the link fails under --no-undefined.
+        if (os == OS.android) ...['log', 'm'],
       ],
       optimizationLevel: OptimizationLevel.o3,
     ).run(input: input, output: output);

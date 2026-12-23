@@ -76,7 +76,11 @@ final class PluxDevEvents implements DevEventSink {
       _target?.emit(payload, traceId: traceId);
 }
 
-PluxDevPairer _runtimePairer(PluxDevEvents events) =>
+PluxDevPairer _runtimePairer(
+  PluxDevEvents events,
+  String deviceName,
+  String? keepAs,
+) =>
     (
       String linkOrCode, {
       required List<PluxPublicKey> devRootKeys,
@@ -86,6 +90,8 @@ PluxDevPairer _runtimePairer(PluxDevEvents events) =>
         linkOrCode,
         devRootKeys: devRootKeys,
         extensions: extensions,
+        deviceName: deviceName,
+        keepAs: keepAs,
       );
       events._target = pairing.channel;
       return (
@@ -110,14 +116,26 @@ final class PluxDevSession {
   /// [devRootKeys] are the development roots the host pinned — never the
   /// production ones; dev bundles are verified against them alone.
   /// [extensions] carry out commands other packages own, by the name of the
-  /// command's oneof field. [pairer] and [isAvailable] replace the runtime and
-  /// `kPluxDevtools`; tests use them.
+  /// command's oneof field. With [keepAs], the app's name, the last dev
+  /// bundles applied stay on the device after the session, sealed, and open
+  /// again without one (`Plux.openKeptDevApp`, ADR-0118); the Plux Dev app
+  /// keeps, a host app's debug build does not. [pairer] and [isAvailable]
+  /// replace the runtime and `kPluxDevtools`; tests use them.
   PluxDevSession({
     required this.devRootKeys,
     this.extensions = const {},
+    this.deviceName = '',
+    this.keepAs,
     @visibleForTesting this._pairer,
     this.isAvailable = kPluxDevtools,
   });
+
+  /// The name the device gives itself in the session's device list.
+  final String deviceName;
+
+  /// The app's name when the device keeps its dev bundles after the
+  /// session (ADR-0118); null when the overlay is discarded then.
+  final String? keepAs;
 
   /// The pinned development roots.
   final List<PluxPublicKey> devRootKeys;
@@ -135,6 +153,38 @@ final class PluxDevSession {
     const PluxDevIdle(),
   );
   PluxDevJoined? _paired;
+  final ValueNotifier<DevLinkState?> _link = ValueNotifier(null);
+  ValueListenable<DevLinkState>? _channelLink;
+  final ValueNotifier<PluxException?> _refused = ValueNotifier(null);
+  ValueListenable<PluxException?>? _channelRefused;
+  final ValueNotifier<int> _applied = ValueNotifier(0);
+  ValueListenable<int>? _channelApplied;
+
+  /// How many dev bundles of the pairing in place arrived and were not
+  /// refused: while none has, the host says Studio has sent nothing yet
+  /// instead of that the app has no entry screen (#247).
+  ValueListenable<int> get applied => _applied;
+
+  void _followApplied() {
+    _applied.value = _channelApplied?.value ?? 0;
+  }
+
+  /// Why the last dev bundle of the pairing in place was refused — a
+  /// feature this runtime lacks, a key it does not trust — or null: the
+  /// host says so instead of waiting for a screen that will not come.
+  ValueListenable<PluxException?> get refused => _refused;
+
+  void _followRefused() {
+    _refused.value = _channelRefused?.value;
+  }
+
+  /// Where the link of the pairing in place stands (live, reconnecting,
+  /// ended), for a status the developer sees; null while nothing is paired.
+  ValueListenable<DevLinkState?> get link => _link;
+
+  void _followLink() {
+    _link.value = _channelLink?.value;
+  }
 
   /// Whether this build can pair at all: `kPluxDevtools`.
   final bool isAvailable;
@@ -162,12 +212,21 @@ final class PluxDevSession {
     }
     _state.value = const PluxDevPairingNow();
     try {
-      final paired = await (_pairer ?? _runtimePairer(events))(
-        linkOrCode,
-        devRootKeys: devRootKeys,
-        extensions: extensions,
-      );
+      final paired =
+          await (_pairer ?? _runtimePairer(events, deviceName, keepAs))(
+            linkOrCode,
+            devRootKeys: devRootKeys,
+            extensions: extensions,
+          );
       _paired = paired;
+      if (events._target case final DevChannel channel) {
+        _channelLink = channel.link..addListener(_followLink);
+        _followLink();
+        _channelRefused = channel.refused..addListener(_followRefused);
+        _followRefused();
+        _channelApplied = channel.applied..addListener(_followApplied);
+        _followApplied();
+      }
       _state.value = PluxDevPaired(
         sessionId: paired.sessionId,
         deviceId: paired.deviceId,
@@ -183,11 +242,29 @@ final class PluxDevSession {
     }
   }
 
+  /// Tries to connect the pairing's channel again at once when it is waiting
+  /// to: call it when the app returns to the foreground, so the developer
+  /// does not wait out the backoff after the phone slept or a cable was
+  /// plugged back. An open channel, or no pairing, is left as it is.
+  void reconnectNow() {
+    if (events._target case final DevChannel channel) channel.reconnectNow();
+  }
+
   /// Ends the session: closes the channel and discards the overlay, so the
-  /// pages render the active release again.
+  /// pages render the active release again — or, with [keepAs], the kept
+  /// set of what the session sent last.
   Future<void> end() async {
     final paired = _paired;
     _paired = null;
+    _channelLink?.removeListener(_followLink);
+    _channelLink = null;
+    _link.value = null;
+    _channelRefused?.removeListener(_followRefused);
+    _channelRefused = null;
+    _refused.value = null;
+    _channelApplied?.removeListener(_followApplied);
+    _channelApplied = null;
+    _applied.value = 0;
     try {
       await paired?.close();
     } finally {
@@ -199,5 +276,7 @@ final class PluxDevSession {
   Future<void> dispose() async {
     await end();
     _state.dispose();
+    _link.dispose();
+    _refused.dispose();
   }
 }

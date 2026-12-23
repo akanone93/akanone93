@@ -7,16 +7,19 @@
  * side history give the same routes — no clock, randomness or hash order.
  *
  * Derivation turns the navigate edges of the reference graph (SCH-041) into
- * bundles: all links from one box to another in one direction. Routing picks
- * the shortest side pair per bundle with hysteresis, spreads the anchors along
- * each side in an order that keeps parallel bundles from crossing, and draws
+ * bundles: all links from one box to another in one direction. Routing
+ * attaches each end at the point of its side nearest the other box, picks the
+ * side pair whose anchors are closest (with hysteresis), keeps the anchors that
+ * share a side apart in an order that keeps parallel bundles from crossing, and draws
  * cubic Béziers that leave and enter perpendicular to their sides, detouring
- * around other boxes through at most two waypoints. A drag re-routes only the
+ * around other boxes through at most two waypoints, or else through the gaps
+ * between them with rounded corners (`gutters.ts`). A drag re-routes only the
  * bundles it can affect (`moveBox`); the result equals a full re-route with
  * the same side history.
  */
 
 import type { Rect } from "./geometry.ts";
+import { gutterRoute, type Heading, roundedPath } from "./gutters.ts";
 import type { Point } from "./protocol.ts";
 
 /** One navigate action of the reference graph (STU-040). */
@@ -72,6 +75,11 @@ export interface Route {
   readonly clear: boolean;
   /** Bounds of every candidate tried: a moved box outside it cannot change the route. */
   readonly envelope: Rect;
+  /**
+   * The piece the count badge and the lane titles sit on: the longest straight run of a path through the gaps; the
+   * middle piece when absent.
+   */
+  readonly middle?: number;
 }
 
 /** Router tuning, in world units. */
@@ -84,6 +92,18 @@ export interface RouterOptions {
   readonly hysteresisMin?: number;
   /** Anchors keep this distance from a side's corners. */
   readonly cornerInset?: number;
+  /** Anchors sharing a side keep at least this distance apart. */
+  readonly anchorGap?: number;
+  /**
+   * Room kept clear above every box other than an arrow's own two, for what is drawn over it: the plugin canvas's
+   * screen titles (#206). Arrows still attach to the box itself.
+   */
+  readonly headroom?: number;
+  /**
+   * Paths meeting more boxes than this cross a field of boxes and are drawn as they are (`MAX_THROUGH_GAPS` when
+   * absent); a canvas with few, large boxes, such as a plugin's screens, routes them all through the gaps.
+   */
+  readonly maxThroughGaps?: number;
 }
 
 /** The id of the bundle from box `source` to box `target`. */
@@ -155,8 +175,18 @@ const MIN_BEND = 24;
 const MAX_BEND = 240;
 /** Flattening step for collision checks. */
 const STEP = 24;
-/** Paths meeting more boxes than this are not detoured. */
+/** Paths meeting more boxes than this are not detoured through waypoints; they go through the gaps (#206). */
 const MAX_DETOURED = 2;
+/**
+ * Paths meeting more boxes than this cross a field of boxes (a dense, tangled graph): they are drawn as they are, as
+ * no path through the gaps would read better there, and searching one for every such bundle costs more than a drop
+ * may take (ADR-0013 M-13, `make studio-bench-canvas`).
+ */
+export const MAX_THROUGH_GAPS = 6;
+/** A turn of a path through the gaps costs this many clearances of length: fewer turns read better. */
+const BEND_CLEARANCES = 6;
+/** Corners of a path through the gaps are rounded to this many clearances at most. */
+const RADIUS_CLEARANCES = 2.5;
 
 interface MBox {
   id: string;
@@ -175,6 +205,29 @@ interface BundleState {
   route: Route | undefined;
   /** Flattened polylines (x, y, x, y, …) of every candidate tried for `route`. */
   paths: number[][];
+  /**
+   * The straight connections of other side pairs tried while the bundle looked for a clear one, as far
+   * as each was checked, with their bounds: a box moved across them can change the sides it takes.
+   */
+  probes: number[][];
+  probeBounds: Rect | undefined;
+  /** The area searched for a path through the gaps: a box moved into or out of it can change the route. */
+  area: Rect | undefined;
+  /**
+   * The blocked candidates tried before that search, with what they were tried for. They stay valid until a box
+   * moves onto or off one of them (`collectMet` drops them then), so a box moved only somewhere in `area` reruns
+   * just the search, not the candidates (#206: a drop re-routes every bundle whose area it touches).
+   */
+  blocked: Blocked | undefined;
+}
+
+interface Blocked {
+  readonly p0: Point;
+  readonly p3: Point;
+  readonly sa: Side;
+  readonly sb: Side;
+  readonly tried: readonly Attempt[];
+  readonly envelope: Rect;
 }
 
 interface Member {
@@ -202,9 +255,58 @@ export function sidePoint(box: ArrowBox, side: Side, f: number): Point {
   }
 }
 
-function pairCost(a: ArrowBox, sa: Side, b: ArrowBox, sb: Side): number {
-  const pa = sidePoint(a, sa, 0.5);
-  const pb = sidePoint(b, sb, 0.5);
+/** Whether `side` runs along x (top and bottom) rather than y. */
+function horizontal(side: Side): boolean {
+  return side === 0 || side === 2;
+}
+
+/** The stretch of `side` an anchor may use, along its axis: the side less its corner insets. */
+function usable(box: ArrowBox, side: Side, cornerInset: number): [number, number] {
+  const [start, length] = horizontal(side) ? [box.x, box.w] : [box.y, box.h];
+  const inset = Math.min(cornerInset, length / 4);
+  return [start + inset, start + length - inset];
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+/**
+ * Where on `side` of `here` an end attaches to reach `other` by the shortest way, along the side's axis
+ * (STU-042): facing parallel sides that overlap meet in the middle of their overlap, so the connection is
+ * straight; otherwise the end goes to the point of its side nearest the other box's centre.
+ */
+export function attachAlong(here: ArrowBox, side: Side, other: ArrowBox, otherSide: Side, cornerInset = 12): number {
+  const [lo, hi] = usable(here, side, cornerInset);
+  if (horizontal(side) === horizontal(otherSide)) {
+    const [olo, ohi] = usable(other, otherSide, cornerInset);
+    const from = Math.max(lo, olo);
+    const to = Math.min(hi, ohi);
+    if (from <= to) {
+      return (from + to) / 2;
+    }
+  }
+  return clamp(horizontal(side) ? other.x + other.w / 2 : other.y + other.h / 2, lo, hi);
+}
+
+/** The point on `side` of `box` at `along` on its axis. */
+function sideAt(box: ArrowBox, side: Side, along: number): Point {
+  switch (side) {
+    case 0:
+      return { x: along, y: box.y };
+    case 1:
+      return { x: box.x + box.w, y: along };
+    case 2:
+      return { x: along, y: box.y + box.h };
+    default:
+      return { x: box.x, y: along };
+  }
+}
+
+/** The length of the connection between the anchors of side pair (`sa`, `sb`), plus a penalty per end facing away. */
+function pairCost(a: ArrowBox, sa: Side, b: ArrowBox, sb: Side, cornerInset: number): number {
+  const pa = sideAt(a, sa, attachAlong(a, sa, b, sb, cornerInset));
+  const pb = sideAt(b, sb, attachAlong(b, sb, a, sa, cornerInset));
   const dx = pb.x - pa.x;
   const dy = pb.y - pa.y;
   let cost = Math.hypot(dx, dy);
@@ -218,22 +320,23 @@ function pairCost(a: ArrowBox, sa: Side, b: ArrowBox, sb: Side): number {
 }
 
 /**
- * The shortest side pair from `a` to `b` (STU-042), keeping `previous` (a
- * pair encoded `sa * 4 + sb`) unless the best is shorter by the hysteresis
- * margin, so nearly equidistant boxes do not flicker between sides.
+ * The side pair from `a` to `b` whose anchors are closest (STU-042), keeping `previous` (a pair encoded
+ * `sa * 4 + sb`) unless the best is shorter by the hysteresis margin, so nearly equidistant boxes do not
+ * flicker between sides. Ties go to the first pair in side order, so the choice is a function of the boxes.
  */
 export function chooseSides(
   a: ArrowBox,
   b: ArrowBox,
   previous: number | undefined,
-  hysteresis = 0.1,
-  hysteresisMin = 8,
+  hysteresis = 0.03,
+  hysteresisMin = 12,
+  cornerInset = 12,
 ): [Side, Side] {
   let best = Number.POSITIVE_INFINITY;
   let pick: [Side, Side] = [1, 3];
   for (const sa of SIDES) {
     for (const sb of SIDES) {
-      const cost = pairCost(a, sa, b, sb);
+      const cost = pairCost(a, sa, b, sb, cornerInset);
       if (cost < best) {
         best = cost;
         pick = [sa, sb];
@@ -243,11 +346,50 @@ export function chooseSides(
   if (previous !== undefined) {
     const pa = (previous >> 2) as Side;
     const pb = (previous & 3) as Side;
-    if (pairCost(a, pa, b, pb) <= best * (1 + hysteresis) + hysteresisMin) {
+    if (pairCost(a, pa, b, pb, cornerInset) <= best * (1 + hysteresis) + hysteresisMin) {
       return [pa, pb];
     }
   }
   return pick;
+}
+
+/**
+ * Places anchors wanted at `want` (sorted) on a stretch [`lo`, `hi`] at least `gap` apart, each as near
+ * its wish as the others allow (least squares, by pooling adjacent violators): with the i-th shifted
+ * back by i gaps, the positions must rise, and their best rising fit clamped to the stretch is the
+ * answer. When the stretch is too short for the gaps, the anchors are spaced evenly over it.
+ */
+export function placeAnchors(want: readonly number[], lo: number, hi: number, gap: number): number[] {
+  const n = want.length;
+  if (n === 0) {
+    return [];
+  }
+  if ((n - 1) * gap > hi - lo) {
+    return want.map((_, i) => (n === 1 ? (lo + hi) / 2 : lo + ((hi - lo) * i) / (n - 1)));
+  }
+  const blocks: { sum: number; count: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    blocks.push({ sum: (want[i] as number) - i * gap, count: 1 });
+    while (blocks.length > 1) {
+      const last = blocks[blocks.length - 1] as { sum: number; count: number };
+      const prev = blocks[blocks.length - 2] as { sum: number; count: number };
+      if (prev.sum / prev.count <= last.sum / last.count) {
+        break;
+      }
+      prev.sum += last.sum;
+      prev.count += last.count;
+      blocks.pop();
+    }
+  }
+  const out: number[] = [];
+  const top = hi - (n - 1) * gap;
+  for (const block of blocks) {
+    const z = clamp(block.sum / block.count, lo, top);
+    for (let k = 0; k < block.count; k++) {
+      out.push(z + out.length * gap);
+    }
+  }
+  return out;
 }
 
 /**
@@ -268,9 +410,14 @@ function unit(dx: number, dy: number): Point {
   return len > 0 ? { x: dx / len, y: dy / len } : { x: 1, y: 0 };
 }
 
-/** A cubic from `p` leaving along `u` to `q` arriving along `v` (both unit, direction of travel). */
+/**
+ * A cubic from `p` leaving along `u` to `q` arriving along `v` (both unit, direction of travel). Its arms
+ * are never longer than half the chord, so a short hop between close waypoints cannot overshoot into a
+ * loop or a kink.
+ */
 function piece(p: Point, u: Point, q: Point, v: Point): Cubic {
-  const k = Math.min(MAX_BEND, Math.max(MIN_BEND, Math.hypot(q.x - p.x, q.y - p.y) * 0.4));
+  const d = Math.hypot(q.x - p.x, q.y - p.y);
+  const k = Math.min(MAX_BEND, Math.max(Math.min(MIN_BEND, d / 2), d * 0.4));
   return { from: p, c1: add(p, u.x * k, u.y * k), c2: add(q, -v.x * k, -v.y * k), to: q };
 }
 
@@ -381,6 +528,9 @@ export class ArrowRouter {
   private readonly hysteresis: number;
   private readonly hysteresisMin: number;
   private readonly cornerInset: number;
+  private readonly anchorGap: number;
+  private readonly headroom: number;
+  private readonly maxThroughGaps: number;
   private readonly boxes = new Map<string, MBox>();
   private readonly grid = new Map<number, MBox[]>();
   private readonly states = new Map<string, BundleState>();
@@ -392,9 +542,12 @@ export class ArrowRouter {
 
   constructor(boxes: readonly ArrowBox[], bundles: readonly Bundle[], options: RouterOptions = {}) {
     this.clearance = options.clearance ?? 12;
-    this.hysteresis = options.hysteresis ?? 0.1;
-    this.hysteresisMin = options.hysteresisMin ?? 8;
+    this.hysteresis = options.hysteresis ?? 0.03;
+    this.hysteresisMin = options.hysteresisMin ?? 12;
     this.cornerInset = options.cornerInset ?? 12;
+    this.anchorGap = options.anchorGap ?? 20;
+    this.headroom = options.headroom ?? 0;
+    this.maxThroughGaps = options.maxThroughGaps ?? MAX_THROUGH_GAPS;
     this.setGraph(boxes, bundles);
   }
 
@@ -432,7 +585,19 @@ export class ArrowRouter {
       if (!this.boxes.has(bundle.source) || !this.boxes.has(bundle.target)) {
         continue;
       }
-      const state: BundleState = { bundle, sa: 1, sb: 3, fa: 0.5, fb: 0.5, route: undefined, paths: [] };
+      const state: BundleState = {
+        bundle,
+        sa: 1,
+        sb: 3,
+        fa: 0.5,
+        fb: 0.5,
+        route: undefined,
+        paths: [],
+        probes: [],
+        probeBounds: undefined,
+        area: undefined,
+        blocked: undefined,
+      };
       this.states.set(bundle.id, state);
       keep.add(bundle.id);
       for (const end of [bundle.source, bundle.target]) {
@@ -466,6 +631,7 @@ export class ArrowRouter {
       this.curve(state);
       this.current.set(state.bundle.id, state.route as Route);
     }
+    this.unblock(this.states.values());
   }
 
   /**
@@ -490,8 +656,16 @@ export class ArrowRouter {
     if (!(drag && box)) {
       return [];
     }
-    const dirty = new Set(drag.pending);
-    this.collectMet(dirty, drag.start, this.inflated(box), new Set(this.byBox.get(drag.id)));
+    const dirty = new Set<BundleState>();
+    const met = new Set(drag.pending);
+    // During the drag its own bundles skipped the search through the gaps (it is too slow for every frame).
+    for (const state of this.byBox.get(drag.id) ?? []) {
+      if (state.route?.clear === false) {
+        met.add(state);
+      }
+    }
+    this.collectMet(met, drag.start, this.inflated(box), new Set(this.byBox.get(drag.id)));
+    this.reselect(met, dirty);
     return this.recurve(dirty);
   }
 
@@ -527,40 +701,203 @@ export class ArrowRouter {
       }
     }
     if (!dragging) {
-      this.collectMet(dirty, old, this.inflated(box), own);
+      const met = new Set<BundleState>();
+      this.collectMet(met, old, this.inflated(box), own);
+      this.reselect(met, dirty);
     }
     return this.recurve(dirty);
   }
 
-  private inflated(box: MBox): Rect {
-    const c = this.clearance;
-    return { l: box.x - c, t: box.y - c, r: box.x + box.w + c, b: box.y + box.h + c };
+  /**
+   * Chooses the sides of `states` again, as a full re-route would, and adds them to `dirty`; a bundle
+   * that changes sides leaves and joins its sides, whose members are spread again and added too.
+   */
+  private reselect(states: ReadonlySet<BundleState>, dirty: Set<BundleState>): void {
+    const touched = new Set<string>();
+    for (const state of [...states].sort((x, y) => byId(x.bundle, y.bundle))) {
+      dirty.add(state);
+      const [sa, sb] = [state.sa, state.sb];
+      this.selectSides(state);
+      if (state.sa === sa && state.sb === sb) {
+        continue;
+      }
+      const [na, nb] = [state.sa, state.sb];
+      state.sa = sa;
+      state.sb = sb;
+      this.leave(state, touched);
+      state.sa = na;
+      state.sb = nb;
+      this.join(state, touched);
+    }
+    for (const key of [...touched].sort()) {
+      this.spread(key);
+      for (const member of this.members.get(key) ?? []) {
+        dirty.add(member.state);
+      }
+    }
   }
 
-  /** Adds the bundles (other than `skip`) whose tried candidates meet `a` or `b`. */
+  private inflated(box: MBox): Rect {
+    const c = this.clearance;
+    return { l: box.x - c, t: box.y - c - this.headroom, r: box.x + box.w + c, b: box.y + box.h + c };
+  }
+
+  /**
+   * Adds the bundles (other than `skip`) that a box moved from `a` to `b` can change: those whose tried candidates
+   * or probes meet either place, whose kept blocked candidates are dropped, and those whose search area does.
+   */
   private collectMet(dirty: Set<BundleState>, a: Rect, b: Rect, skip: ReadonlySet<BundleState>): void {
     for (const state of this.states.values()) {
       const env = state.route?.envelope;
-      if (env && !skip.has(state) && !dirty.has(state) && (meets(state, env, a) || meets(state, env, b))) {
+      if (env === undefined || skip.has(state)) {
+        continue;
+      }
+      if (this.meetsCandidates(state, env, a) || this.meetsCandidates(state, env, b)) {
+        state.blocked = undefined;
+        dirty.add(state);
+      } else if (state.area !== undefined && (overlaps(state.area, a) || overlaps(state.area, b))) {
         dirty.add(state);
       }
     }
   }
 
+  /** Whether a box moved to or from `rect` crosses a candidate or a probe of `state`. */
+  private meetsCandidates(state: BundleState, env: Rect, rect: Rect): boolean {
+    return (
+      meets(state.paths, env, rect) || (state.probeBounds !== undefined && meets(state.probes, state.probeBounds, rect))
+    );
+  }
+
   private recurve(dirty: ReadonlySet<BundleState>): string[] {
-    const ids: string[] = [];
+    const ids = new Set<string>();
     for (const state of dirty) {
       this.curve(state);
       this.current.set(state.bundle.id, state.route as Route);
-      ids.push(state.bundle.id);
+      ids.add(state.bundle.id);
     }
-    return ids.sort();
+    // While a box is dragged, bundles not attached to it wait for the drop.
+    const own = this.drag ? new Set(this.byBox.get(this.drag.id)) : undefined;
+    for (const state of this.unblock(dirty, own)) {
+      ids.add(state.bundle.id);
+    }
+    return [...ids].sort();
+  }
+
+  /**
+   * Hysteresis keeps a bundle's side pair only while it routes clear and straight: a bundle that is
+   * blocked, or needs a detour, takes the shortest pair that routes clear and straight, and the
+   * bundles sharing the sides it leaves or joins are spread and routed again. Each bundle switches at most
+   * once, so this ends. Bundles not in `own` (when given) are left for the drag to catch up. Returns the
+   * bundles routed again.
+   */
+  private unblock(states: Iterable<BundleState>, own?: ReadonlySet<BundleState>): BundleState[] {
+    const touched = new Set<string>();
+    const switched = [...states].filter((state) => this.giveWay(state, touched, own));
+    if (switched.length === 0) {
+      return [];
+    }
+    const again = new Set<BundleState>(switched);
+    for (const key of [...touched].sort()) {
+      this.spread(key);
+      for (const member of this.members.get(key) ?? []) {
+        if (own === undefined || own.has(member.state)) {
+          again.add(member.state);
+        } else {
+          this.drag?.pending.add(member.state);
+        }
+      }
+    }
+    const out = [...again].sort((x, y) => byId(x.bundle, y.bundle));
+    for (const state of out) {
+      this.curve(state);
+      this.current.set(state.bundle.id, state.route as Route);
+    }
+    return out;
+  }
+
+  /**
+   * Moves a blocked or detoured bundle to the shortest side pair that routes straight and clear (or the
+   * shortest of all when none does), noting the sides it leaves and joins in `touched`. False when the
+   * bundle keeps its sides.
+   */
+  private giveWay(state: BundleState, touched: Set<string>, own?: ReadonlySet<BundleState>): boolean {
+    const route = state.route;
+    if (own !== undefined && !own.has(state)) {
+      return false;
+    }
+    if (route === undefined || (route.clear && route.segments.length === 1)) {
+      state.probes = [];
+      state.probeBounds = undefined;
+      return false;
+    }
+    const a = this.boxes.get(state.bundle.source) as MBox;
+    const b = this.boxes.get(state.bundle.target) as MBox;
+    const [sa, sb] = this.clearestSides(a, b, state);
+    if (sa === state.sa && sb === state.sb) {
+      return false;
+    }
+    // The history keeps the geometric choice: the way round a box is worked out again from the boxes
+    // each time, so where a box was dragged through does not decide where a bundle ends up.
+    this.leave(state, touched);
+    state.sa = sa;
+    state.sb = sb;
+    this.join(state, touched);
+    return true;
+  }
+
+  /**
+   * The shortest side pair from `a` to `b` whose connection runs straight and clear of every box, or,
+   * when none does, the shortest of all. Pairs are tried by length, then in side order.
+   */
+  private clearestSides(a: MBox, b: MBox, state: BundleState): [Side, Side] {
+    const pairs: { sa: Side; sb: Side; cost: number }[] = [];
+    for (const sa of SIDES) {
+      for (const sb of SIDES) {
+        const cost = pairCost(a, sa, b, sb, this.cornerInset);
+        if (cost < BACKFACE) {
+          pairs.push({ sa, sb, cost });
+        }
+      }
+    }
+    pairs.sort((x, y) => x.cost - y.cost || x.sa * 4 + x.sb - (y.sa * 4 + y.sb));
+    state.probes = [];
+    const bounds: Rect = { l: Number.POSITIVE_INFINITY, t: Number.POSITIVE_INFINITY, r: -Infinity, b: -Infinity };
+    state.probeBounds = bounds;
+    for (const { sa, sb } of pairs) {
+      if (this.straightClear(a, sa, b, sb, state.probes, bounds)) {
+        return [sa, sb];
+      }
+    }
+    return chooseSides(a, b, undefined, 0, 0, this.cornerInset);
+  }
+
+  /**
+   * Whether the undetoured curve between the nearest anchors of side pair (`sa`, `sb`) meets no box;
+   * the points it checked go to `probes` and their bounds to `bounds`.
+   */
+  private straightClear(a: MBox, sa: Side, b: MBox, sb: Side, probes: number[][], bounds: Rect): boolean {
+    const p0 = sideAt(a, sa, attachAlong(a, sa, b, sb, this.cornerInset));
+    const p3 = sideAt(b, sb, attachAlong(b, sb, a, sa, this.cornerInset));
+    const segments = pathThrough(p0, sideNormal(sa), [], p3, sideNormal(sb));
+    for (const segment of segments) {
+      controlBounds(segment, bounds);
+    }
+    const hit = this.collide(segments, [a, b]);
+    probes.push(hit.points);
+    return hit.boxes.length === 0 && !this.entersEnds(hit.points, [a, b]);
   }
 
   private selectSides(state: BundleState): void {
     const a = this.boxes.get(state.bundle.source) as MBox;
     const b = this.boxes.get(state.bundle.target) as MBox;
-    const [sa, sb] = chooseSides(a, b, this.history.get(state.bundle.id), this.hysteresis, this.hysteresisMin);
+    const [sa, sb] = chooseSides(
+      a,
+      b,
+      this.history.get(state.bundle.id),
+      this.hysteresis,
+      this.hysteresisMin,
+      this.cornerInset,
+    );
     state.sa = sa;
     state.sb = sb;
     this.history.set(state.bundle.id, sa * 4 + sb);
@@ -595,6 +932,11 @@ export class ArrowRouter {
   }
 
   /** Spreads the anchors on one side, ordered to minimise crossings (STU-042). */
+  /**
+   * Places the anchors sharing one side (STU-042): each where it reaches its other box by the shortest
+   * way, kept `anchorGap` apart in an order that keeps them from crossing — by where they want to be,
+   * then the two directions of a box pair side by side as parallel lanes.
+   */
   private spread(key: string): void {
     const list = this.members.get(key);
     if (!list || list.length === 0) {
@@ -602,44 +944,53 @@ export class ArrowRouter {
       return;
     }
     const keyed = list.map((member) => {
-      const { bundle } = member.state;
-      const side = member.end === 0 ? member.state.sa : member.state.sb;
+      const { bundle, sa, sb } = member.state;
+      const [side, otherSide] = member.end === 0 ? [sa, sb] : [sb, sa];
+      const here = this.boxes.get(member.end === 0 ? bundle.source : bundle.target) as MBox;
       const other = this.boxes.get(member.end === 0 ? bundle.target : bundle.source) as MBox;
-      const along = side === 0 || side === 2 ? other.x + other.w / 2 : other.y + other.h / 2;
-      const here = member.end === 0 ? bundle.source : bundle.target;
+      const want = attachAlong(here, side, other, otherSide, this.cornerInset);
       const canonicalSource = bundle.source < bundle.target ? bundle.source : bundle.target;
       const offset = bundle.source < bundle.target ? -1 : 1;
-      const tie = offset * laneSign(side, here === canonicalSource);
-      return { member, along, tie };
+      const tie = offset * laneSign(side, here.id === canonicalSource);
+      return { member, want, tie };
     });
     keyed.sort(
       (a, b) =>
-        a.along - b.along ||
+        a.want - b.want ||
         a.tie - b.tie ||
         byId(a.member.state.bundle, b.member.state.bundle) ||
         a.member.end - b.member.end,
     );
-    const n = keyed.length;
-    for (let i = 0; i < n; i++) {
-      const { member } = keyed[i] as (typeof keyed)[number];
-      const side = member.end === 0 ? member.state.sa : member.state.sb;
-      const box = this.boxes.get(member.end === 0 ? member.state.bundle.source : member.state.bundle.target) as MBox;
-      const length = side === 0 || side === 2 ? box.w : box.h;
-      const inset = Math.min(this.cornerInset, length / 4) / length;
-      const f = inset + (1 - 2 * inset) * ((i + 1) / (n + 1));
+    const first = keyed[0]?.member as Member;
+    const side = first.end === 0 ? first.state.sa : first.state.sb;
+    const box = this.boxes.get(first.end === 0 ? first.state.bundle.source : first.state.bundle.target) as MBox;
+    const [lo, hi] = usable(box, side, this.cornerInset);
+    const [start, length] = horizontal(side) ? [box.x, box.w] : [box.y, box.h];
+    const placed = placeAnchors(
+      keyed.map((k) => k.want),
+      lo,
+      hi,
+      this.anchorGap,
+    );
+    keyed.forEach(({ member }, i) => {
+      const f = ((placed[i] as number) - start) / length;
       if (member.end === 0) {
         member.state.fa = f;
       } else {
         member.state.fb = f;
       }
-    }
+    });
     this.members.set(
       key,
       keyed.map((k) => k.member),
     );
   }
 
-  /** Builds the curve of one bundle, detouring around other boxes (STU-043). */
+  /**
+   * Builds the curve of one bundle, detouring around other boxes (STU-043): the direct curve, else one through one
+   * or two waypoints beside the boxes in its way, else — except during a drag, whose drop catches up — a path
+   * through the gaps between the boxes.
+   */
   private curve(state: BundleState): void {
     const { bundle } = state;
     const a = this.boxes.get(bundle.source) as MBox;
@@ -648,21 +999,31 @@ export class ArrowRouter {
     const p3 = sidePoint(b, state.sb, state.fb);
     const n0 = sideNormal(state.sa);
     const n3 = sideNormal(state.sb);
-    const envelope: Rect = { l: p0.x, t: p0.y, r: p0.x, b: p0.y };
-    const tried: Attempt[] = [];
-    const attempt = (waypoints: readonly Point[]): Attempt => {
-      const segments = pathThrough(p0, n0, waypoints, p3, n3);
+    const kept = this.kept(state, p0, p3);
+    const envelope: Rect = kept ? { ...kept.envelope } : { l: p0.x, t: p0.y, r: p0.x, b: p0.y };
+    const tried: Attempt[] = kept ? [...kept.tried] : [];
+    const check = (segments: Cubic[]): Attempt => {
       for (const s of segments) {
         controlBounds(s, envelope);
       }
-      const result = { segments, hit: this.collide(segments, [a, b]) };
+      const hit = this.collide(segments, [a, b]);
+      // A curve that dips back into its own box hides under it: not clear (the anchors sit on the edges).
+      const own = hit.boxes.length === 0 && this.entersEnds(hit.points, [a, b]);
+      const result = { segments, hit: own ? { boxes: [a], segment: 0, points: hit.points } : hit };
       tried.push(result);
       return result;
     };
-    const first = attempt([]);
-    const blocked = first.hit.boxes.length;
-    // A path through a field of boxes cannot be fixed with two waypoints: drawn as is.
-    const found = blocked === 0 ? first : blocked <= MAX_DETOURED ? this.detour(first, p0, p3, attempt) : undefined;
+    const attempt = (waypoints: readonly Point[]): Attempt => check(pathThrough(p0, n0, waypoints, p3, n3));
+    state.area = undefined;
+    state.blocked = undefined;
+    let found = kept ? undefined : this.direct(p0, p3, attempt);
+    let middle: number | undefined;
+    if (found === undefined) {
+      state.blocked = { p0, p3, sa: state.sa, sb: state.sb, tried: [...tried], envelope: { ...envelope } };
+      const gap = this.throughGaps(state, a, b, p0, p3, envelope, tried);
+      found = gap?.attempt;
+      middle = gap?.middle;
+    }
     // No clear candidate: the one meeting the fewest boxes, earliest first.
     const pick = found ?? tried.reduce((x, y) => (y.hit.boxes.length < x.hit.boxes.length ? y : x));
     state.paths = tried.map((t) => t.hit.points);
@@ -673,7 +1034,148 @@ export class ArrowRouter {
       segments: pick.segments,
       clear: found !== undefined,
       envelope,
+      ...(middle === undefined ? {} : { middle }),
     };
+  }
+
+  /**
+   * A path from anchor `p0` to anchor `p3` through the gaps between the boxes near `a` and `b` (#206), searched in
+   * the area around them and then, when that holds none, in a wider one; the area searched is kept on `state`. The
+   * path is clear by construction — it keeps two clearances from every box and its rounded corners cut in by less
+   * than one — so it is not checked again; its polyline, which the curve never leaves by more than that, stands for
+   * it in `paths` and `envelope`.
+   */
+  private gutter(
+    state: BundleState,
+    a: MBox,
+    b: MBox,
+    p0: Point,
+    p3: Point,
+    envelope: Rect,
+  ): { attempt: Attempt; middle: number } | undefined {
+    const lead = this.clearance * 2;
+    const n0 = sideNormal(state.sa);
+    const n3 = sideNormal(state.sb);
+    const from = add(p0, n0.x * lead, n0.y * lead);
+    const to = add(p3, n3.x * lead, n3.y * lead);
+    const around: Rect = {
+      l: Math.min(a.x, b.x) - lead,
+      t: Math.min(a.y, b.y) - lead,
+      r: Math.max(a.x + a.w, b.x + b.w) + lead,
+      b: Math.max(a.y + a.h, b.y + b.h) + lead,
+    };
+    const span = Math.max(a.w, a.h, b.w, b.h);
+    for (const pad of [lead * 4 + this.headroom, lead * 4 + this.headroom + span * 2]) {
+      const area = { l: around.l - pad, t: around.t - pad, r: around.r + pad, b: around.b + pad };
+      state.area = area;
+      // Boxes just outside the area count too: a path along its edge keeps its distance from them.
+      const near = { l: area.l - lead, t: area.t - lead, r: area.r + lead, b: area.b + lead };
+      const points = gutterRoute({
+        from,
+        fromHeading: state.sa,
+        to,
+        toHeading: ((state.sb + 2) % 4) as Heading,
+        obstacles: this.boxesIn(near).map((box) => ({
+          l: box.x - lead,
+          // An arrow's own boxes keep no headroom: it may leave or enter at their tops.
+          t: box.y - lead - (box === a || box === b ? 0 : this.headroom),
+          r: box.x + box.w + lead,
+          b: box.y + box.h + lead,
+        })),
+        area,
+        bend: this.clearance * BEND_CLEARANCES,
+      });
+      if (points !== undefined) {
+        const polyline = [p0, ...points, p3];
+        const flat: number[] = [];
+        for (const p of polyline) {
+          flat.push(p.x, p.y);
+          envelope.l = Math.min(envelope.l, p.x);
+          envelope.t = Math.min(envelope.t, p.y);
+          envelope.r = Math.max(envelope.r, p.x);
+          envelope.b = Math.max(envelope.b, p.y);
+        }
+        const path = roundedPath(polyline, this.clearance * RADIUS_CLEARANCES);
+        return {
+          attempt: { segments: path.segments, hit: { boxes: [], segment: -1, points: flat } },
+          middle: path.middle,
+        };
+      }
+    }
+    return undefined;
+  }
+
+  /** The boxes overlapping `area`, in no particular order (the search does not depend on it). */
+  private boxesIn(area: Rect): MBox[] {
+    const found = new Set<MBox>();
+    for (let ix = Math.floor(area.l / GRID); ix <= Math.floor(area.r / GRID); ix++) {
+      for (let iy = Math.floor(area.t / GRID); iy <= Math.floor(area.b / GRID); iy++) {
+        for (const box of this.grid.get(cellKey(ix, iy)) ?? []) {
+          if (box.x < area.r && box.x + box.w > area.l && box.y - this.headroom < area.b && box.y + box.h > area.t) {
+            found.add(box);
+          }
+        }
+      }
+    }
+    return [...found];
+  }
+
+  /** The blocked candidates kept for `state`, when they were tried between the same anchors and sides. */
+  private kept(state: BundleState, p0: Point, p3: Point): Blocked | undefined {
+    const kept = state.blocked;
+    return kept !== undefined &&
+      kept.sa === state.sa &&
+      kept.sb === state.sb &&
+      samePoint(kept.p0, p0) &&
+      samePoint(kept.p3, p3)
+      ? kept
+      : undefined;
+  }
+
+  /** The direct curve when it is clear, else one through one or two waypoints round the boxes in its way. */
+  private direct(p0: Point, p3: Point, attempt: (waypoints: readonly Point[]) => Attempt): Attempt | undefined {
+    const first = attempt([]);
+    const blocked = first.hit.boxes.length;
+    return blocked === 0 ? first : blocked <= MAX_DETOURED ? this.detour(first, p0, p3, attempt) : undefined;
+  }
+
+  /**
+   * The path through the gaps (#206) for a bundle whose candidates in `tried` are all blocked — except during a drag,
+   * whose drop catches up, and for a path across a field of boxes; added to `tried` when found.
+   */
+  private throughGaps(
+    state: BundleState,
+    a: MBox,
+    b: MBox,
+    p0: Point,
+    p3: Point,
+    envelope: Rect,
+    tried: Attempt[],
+  ): { attempt: Attempt; middle: number } | undefined {
+    const met = tried[0]?.hit.boxes.length ?? 0;
+    if (this.drag !== undefined || met > this.maxThroughGaps) {
+      return undefined;
+    }
+    const gap = this.gutter(state, a, b, p0, p3, envelope);
+    if (gap !== undefined) {
+      tried.push(gap.attempt);
+    }
+    return gap;
+  }
+
+  /** Whether a flattened path enters the inside of one of its end boxes, a little in from their edges. */
+  private entersEnds(points: readonly number[], ends: readonly MBox[]): boolean {
+    const inset = 2;
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      const x = points[i] as number;
+      const y = points[i + 1] as number;
+      for (const box of ends) {
+        if (x > box.x + inset && x < box.x + box.w - inset && y > box.y + inset && y < box.y + box.h - inset) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /** Up to six detours: one waypoint around the first box in the way, then a second around the next. */
@@ -705,10 +1207,19 @@ export class ArrowRouter {
     for (const w2 of this.detours(second.hit.boxes[0] as MBox, early ? p0 : w, early ? w : p3)) {
       const third = attempt(early ? [w2, w] : [w, w2]);
       if (third.hit.boxes.length === 0) {
-        return third;
+        return this.oneBend(third, w, w2, attempt);
       }
     }
     return undefined;
+  }
+
+  /** Two waypoints this close wiggle the curve: their midpoint, where it routes clear, is one bend. */
+  private oneBend(clear: Attempt, w: Point, w2: Point, attempt: (waypoints: readonly Point[]) => Attempt): Attempt {
+    if (Math.hypot(w2.x - w.x, w2.y - w.y) >= 2 * MIN_BEND) {
+      return clear;
+    }
+    const one = attempt([{ x: (w.x + w2.x) / 2, y: (w.y + w2.y) / 2 }]);
+    return one.hit.boxes.length === 0 ? one : clear;
   }
 
   /** Two waypoints beside `box`, across the chord p–q; the side the box leans away from first. */
@@ -770,7 +1281,16 @@ export class ArrowRouter {
         for (const box of this.grid.get(cellKey(ix, iy)) ?? []) {
           if (
             !(skip.includes(box) || found.includes(box) || step.includes(box)) &&
-            segmentHits(prev.x, prev.y, p.x, p.y, box.x - c, box.y - c, box.x + box.w + c, box.y + box.h + c)
+            segmentHits(
+              prev.x,
+              prev.y,
+              p.x,
+              p.y,
+              box.x - c,
+              box.y - c - this.headroom,
+              box.x + box.w + c,
+              box.y + box.h + c,
+            )
           ) {
             step.push(box);
           }
@@ -784,7 +1304,11 @@ export class ArrowRouter {
     const out: number[] = [];
     const c = this.clearance;
     for (let ix = Math.floor((box.x - c) / GRID); ix <= Math.floor((box.x + box.w + c) / GRID); ix++) {
-      for (let iy = Math.floor((box.y - c) / GRID); iy <= Math.floor((box.y + box.h + c) / GRID); iy++) {
+      for (
+        let iy = Math.floor((box.y - c - this.headroom) / GRID);
+        iy <= Math.floor((box.y + box.h + c) / GRID);
+        iy++
+      ) {
         out.push(cellKey(ix, iy));
       }
     }
@@ -812,12 +1336,16 @@ export class ArrowRouter {
   }
 }
 
+function samePoint(p: Point, q: Point): boolean {
+  return p.x === q.x && p.y === q.y;
+}
+
 /** Whether a candidate tried for `state` meets `rect`: only then can a box there change its route. */
-function meets(state: BundleState, envelope: Rect, rect: Rect): boolean {
+function meets(paths: readonly number[][], envelope: Rect, rect: Rect): boolean {
   if (!overlaps(envelope, rect)) {
     return false;
   }
-  for (const path of state.paths) {
+  for (const path of paths) {
     for (let i = 2; i + 1 < path.length; i += 2) {
       const px = path[i - 2] as number;
       const py = path[i - 1] as number;

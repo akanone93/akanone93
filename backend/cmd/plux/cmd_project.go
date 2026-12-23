@@ -24,6 +24,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	embedded "github.com/nightCode42/plux3/backend/internal/baseline"
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -50,7 +51,8 @@ func (e env) initProject(args []string) int {
 		"The optional packages the app uses (--packages, and those the device actions and widgets\n"+
 		"of the project at --project need) are added to pubspec.yaml and registered in the\n"+
 		"configuration.\n"+
-		"Running it again changes nothing.", 0); !ok {
+		"Running it again changes nothing; run it with other values to point the project at\n"+
+		"another server, organisation or app (with another server, pass --app too).", 0); !ok {
 		return code
 	}
 	host, err := dirKind(c.dir)
@@ -67,10 +69,11 @@ func (e env) initProject(args []string) int {
 	if *pkgs != "" || *projectDir != "" {
 		return e.fail("init", usageError("--packages and --project apply to a Flutter app, not a Plux project"))
 	}
-	if err := c.resolve(); err != nil {
+	old, err := c.readProject()
+	if err != nil {
 		return e.fail("init", err)
 	}
-	if err := needApp(c); err != nil {
+	if err := c.repoint(old); err != nil {
 		return e.fail("init", err)
 	}
 	cl, err := e.connect(c, true)
@@ -83,10 +86,32 @@ func (e env) initProject(args []string) int {
 	}
 	p := projectConfig{Server: c.server, Organization: firstOf(c.org, app.GetOrganizationId()), App: app.GetId(), Environment: *envKey}
 	data, _ := json.MarshalIndent(p, "", "  ")
-	if err := os.WriteFile(filepath.Join(c.dir, projectFile), append(data, '\n'), 0o644); err != nil { //nolint:gosec // G306: project configuration, no secret.
+	path := filepath.Join(c.dir, projectFile)
+	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil { //nolint:gosec // G306: project configuration, no secret.
 		return e.fail("init", err)
 	}
-	return e.emit(c.json, p, "Wrote "+filepath.Join(c.dir, projectFile)+" for app "+app.GetKey()+".")
+	if old.App != "" && (old.Server != p.Server || old.Organization != p.Organization || old.App != p.App) {
+		return e.emit(c.json, p, fmt.Sprintf("Pointed %s at app %s on %s (it named app %s on %s).", path, app.GetKey(), p.Server, old.App, old.Server))
+	}
+	return e.emit(c.json, p, "Wrote "+path+" for app "+app.GetKey()+".")
+}
+
+// repoint resolves init's server, organisation and app over the plux.json the project already has (old). The
+// organisation and app a plux.json names belong to its server: pointing the project at another server takes them from
+// the flags and the environment only, and needs --app (#280).
+func (c *common) repoint(old projectConfig) error {
+	given := *c
+	if err := c.resolve(); err != nil {
+		return err
+	}
+	if old.Server != "" && strings.TrimSuffix(old.Server, "/") != c.server {
+		c.org = firstOf(given.org, os.Getenv(orgEnv))
+		c.app = given.app
+		if c.app == "" {
+			return usageError(c.project + " names an app on " + old.Server + ": pass --app to point the project at " + c.server)
+		}
+	}
+	return needApp(*c)
 }
 
 // findApp resolves an app by ID or key.
@@ -184,7 +209,13 @@ func (e env) doctorChecks(c *common, project bool) []check {
 			if c.app == "" {
 				return usageError("no app in " + projectFile)
 			}
-			_, err := cl.app.GetApp(ctx, connect.NewRequest(&pluxv1.GetAppRequest{Id: c.app}))
+			// The project may name the app by its key, which GetApp does not
+			// take: resolve it first, as init and the other commands do.
+			id := c.app
+			if a, err := findApp(ctx, cl, c.app); err == nil {
+				id = a.GetId()
+			}
+			_, err := cl.app.GetApp(ctx, connect.NewRequest(&pluxv1.GetAppRequest{Id: id}))
 			return err //nolint:wrapcheck // reported as is
 		}},
 	}
@@ -454,7 +485,7 @@ func (e env) export(args []string) int {
 			return e.fail("export", err)
 		}
 	}
-	return e.emit(c.json, map[string]any{"files": len(files), "directory": dir}, fmt.Sprintf("Wrote %d files to %s.", len(files), dir))
+	return e.emit(c.json, map[string]any{"files": len(files), "directory": dir}, fmt.Sprintf("Wrote %d files to %s", len(files), shownPath(dir)))
 }
 
 // importCmd replaces the server's drafts with the local project, or imports
@@ -466,6 +497,7 @@ func (e env) importCmd(args []string) int {
 	var c common
 	set := flag.NewFlagSet("import", flag.ContinueOnError)
 	c.register(set, true)
+	prune := set.Bool("prune", false, "move the app's plugins the project does not have to the trash")
 	if _, code, ok := parse(set, args, e.stderr, importUsage, 0); !ok {
 		return code
 	}
@@ -483,11 +515,65 @@ func (e env) importCmd(args []string) int {
 	if err != nil {
 		return e.fail("import", err)
 	}
-	res, err := importDraft(context.Background(), cl, c.app, files)
+	ctx := context.Background()
+	res, err := importDraft(ctx, cl, c.app, files)
 	if err != nil {
 		return e.fail("import", err)
 	}
-	return e.emit(c.json, map[string]any{"files": len(files), "revision": res.GetRevision()}, fmt.Sprintf("Imported %d files.", len(files)))
+	left, err := leftoverPlugins(ctx, cl, c.app, files)
+	if err != nil {
+		return e.fail("import", err)
+	}
+	out := map[string]any{"files": len(files), "revision": res.GetRevision(), "leftover": keysOf(left)}
+	text := fmt.Sprintf("Imported %d files.", len(files))
+	switch {
+	case len(left) > 0 && *prune:
+		for _, p := range left {
+			if _, err := cl.plugin.DeletePlugin(ctx, connect.NewRequest(&pluxv1.DeletePluginRequest{Id: p.GetId()})); err != nil {
+				return e.fail("import", fmt.Errorf("move plugin %s to the trash: %w", p.GetKey(), err))
+			}
+		}
+		out["pruned"] = keysOf(left)
+		text += fmt.Sprintf("\nMoved to the trash, as the project does not have them: %s. They stay restorable for 30 days.", strings.Join(keysOf(left), ", "))
+	case len(left) > 0:
+		text += fmt.Sprintf("\nThe app also has plugins the project does not: %s. They are left as they are, and the imported app.json may no longer list them; "+
+			"move them to the trash with plux import --prune, or in Studio.", strings.Join(keysOf(left), ", "))
+	}
+	return e.emit(c.json, out, text)
+}
+
+// leftoverPlugins are the app's plugins, archived ones aside, that the
+// imported project has no directory for (build log row 209): the import
+// replaces the drafts it names and leaves the others as they are.
+func leftoverPlugins(ctx context.Context, cl *clients, app string, files map[string][]byte) ([]*pluxv1.Plugin, error) {
+	inProject := map[string]bool{}
+	for path := range files {
+		if rest, ok := strings.CutPrefix(path, "plugins/"); ok {
+			key, _, _ := strings.Cut(rest, "/")
+			inProject[key] = true
+		}
+	}
+	res, err := cl.plugin.ListPlugins(ctx, connect.NewRequest(&pluxv1.ListPluginsRequest{AppId: app, Page: &pluxv1.Page{PageSize: 1000}}))
+	if err != nil {
+		return nil, err //nolint:wrapcheck // reported as is
+	}
+	var out []*pluxv1.Plugin
+	for _, p := range res.Msg.GetPlugins() {
+		if !inProject[p.GetKey()] && !p.GetArchived() {
+			out = append(out, p)
+		}
+	}
+	slices.SortFunc(out, func(a, b *pluxv1.Plugin) int { return strings.Compare(a.GetKey(), b.GetKey()) })
+	return out, nil
+}
+
+// keysOf lists plugins' keys.
+func keysOf(plugins []*pluxv1.Plugin) []string {
+	out := make([]string, len(plugins))
+	for i, p := range plugins {
+		out[i] = p.GetKey()
+	}
+	return out
 }
 
 // published is one publish's outcome.
@@ -671,35 +757,13 @@ func publishOne(ctx context.Context, cl *clients, app string, p *pluxv1.Plugin, 
 }
 
 // baseline describes what pull wrote.
-type baseline struct {
-	App         string          `json:"app"`
-	Environment string          `json:"environment"`
-	Channel     string          `json:"channel"`
-	Sequence    int64           `json:"releaseSequence"`
-	Bundles     []baselineEntry `json:"bundles"`
-	Assets      []baselineAsset `json:"assets"`
-	Keys        []baselineKey   `json:"keys"`
-}
-
-// baselineEntry is one bundle of a baseline with the signature publish
-// made over its bundle hash, so the runtime verifies it under the
-// embedded keys before loading it (SEC-052, ADR-0029).
-type baselineEntry struct {
-	Plugin    string `json:"plugin"`
-	Version   int64  `json:"version"`
-	SHA256    string `json:"sha256"`
-	File      string `json:"file"`
-	KeyID     string `json:"keyId"`
-	Algorithm string `json:"algorithm"`
-	Signature string `json:"signature"`
-}
-
-type baselineKey struct {
-	KeyID     string `json:"keyId"`
-	Algorithm string `json:"algorithm"`
-	Role      string `json:"role"`
-	PublicKey string `json:"publicKey"`
-}
+// The baseline's format is shared with the server's project download
+// (GEN-001), which embeds the same files (internal/baseline).
+type (
+	baseline      = embedded.Baseline
+	baselineEntry = embedded.Entry
+	baselineKey   = embedded.Key
+)
 
 // pull downloads the release a channel points at, with the root public
 // keys, into the host project as its baseline (CLI-004, SYN-007). Every
@@ -714,7 +778,8 @@ func (e env) pull(args []string) int {
 	if _, code, ok := parse(set, args, e.stderr, "Usage: plux pull [-C dir] [--env key] [--channel key] [-o dir] [--json]\n\n"+
 		"Writes the channel's current release and the root public keys into the host app's\n"+
 		"assets (run it from the host app, or pass -o):\n"+
-		"<out>/bundles/<key>.pxb, <out>/assets/<sha256>, <out>/keys.json and <out>/baseline.json.", 0); !ok {
+		"<out>/bundles/<key>.pxb, <out>/assets/<sha256>, <out>/keys.json and <out>/baseline.json.\n"+
+		"Before the channel's first release it writes only the keys (<out>/keys.json, <out>/root.json).", 0); !ok {
 		return code
 	}
 	if err := c.resolve(); err != nil {
@@ -727,62 +792,126 @@ func (e env) pull(args []string) int {
 	if err != nil {
 		return e.fail("pull", err)
 	}
-	b, err := pullBaseline(context.Background(), cl, c, *envKey, *channel, *out)
+	b, sealed, err := pullBaseline(context.Background(), cl, c, *envKey, *channel, *out, true, false)
 	if err != nil {
 		return e.fail("pull", err)
+	}
+	if sealed {
+		return e.emit(c.json, b, fmt.Sprintf("%s/%s holds confidential release %d, which is delivered sealed: pulled its %d keys into %s, not its bundles. The app syncs the release on first launch.", *envKey, *channel, b.Sequence, len(b.Keys), *out))
+	}
+	if b.Sequence == 0 {
+		return e.emit(c.json, b, fmt.Sprintf("%s/%s has no release yet: pulled its %d keys into %s. The app syncs its first release when one is published.", *envKey, *channel, len(b.Keys), *out))
 	}
 	return e.emit(c.json, b, fmt.Sprintf("Pulled release %d (%d bundles, %d asset files, %d keys) into %s.", b.Sequence, len(b.Bundles), len(b.Assets), len(b.Keys), *out))
 }
 
-func pullBaseline(ctx context.Context, cl *clients, c common, envKey, channel, dir string) (baseline, error) {
+// pullBaseline writes a channel's release into dir as the app's baseline, and
+// says whether the release is confidential (SEC-053). The bundles of a
+// confidential release are written only when sealedBundles asks for them (to
+// read the app's shell from, never to embed): otherwise dir gets its keys
+// alone, as Studio's project download embeds it (build log row 294).
+func pullBaseline(ctx context.Context, cl *clients, c common, envKey, channel, dir string, keysWithoutRelease, sealedBundles bool) (baseline, bool, error) {
 	envID, err := environmentID(ctx, cl, c.app, envKey)
 	if err != nil {
-		return baseline{}, err
+		return baseline{}, false, err
 	}
 	seq, err := channelSequence(ctx, cl, envID, channel)
 	if err != nil {
-		return baseline{}, err
+		return baseline{}, false, err
 	}
+	out := baseline{App: c.app, Environment: envKey, Channel: channel, Sequence: seq, Bundles: []baselineEntry{}, Keys: []baselineKey{}}
 	if seq == 0 {
-		return baseline{}, fmt.Errorf("channel %s/%s has no release", envKey, channel)
+		if !keysWithoutRelease {
+			return baseline{}, false, fmt.Errorf("channel %s/%s has no release", envKey, channel)
+		}
+		// Before a first release the environment's keys are all there is: a host app's debug build embeds them and
+		// syncs its first release when one is published (#274).
+		out, err = keysAlone(ctx, cl, c, envKey, dir, out)
+		return out, false, err
 	}
 	rel, err := cl.release.GetRelease(ctx, connect.NewRequest(&pluxv1.GetReleaseRequest{AppId: c.app, Sequence: seq}))
 	if err != nil {
-		return baseline{}, err //nolint:wrapcheck // reported as is
+		return baseline{}, false, err //nolint:wrapcheck // reported as is
 	}
-	out := baseline{App: c.app, Environment: envKey, Channel: channel, Sequence: seq, Bundles: []baselineEntry{}, Keys: []baselineKey{}}
+	sealed := sealedRelease(rel.Msg)
+	if sealed && !sealedBundles {
+		// Its published bundles would put the confidential content into the app: the keys alone are embedded, and
+		// the app syncs the release instead.
+		out, err = keysAlone(ctx, cl, c, envKey, dir, out)
+		return out, true, err
+	}
 	if err := os.MkdirAll(filepath.Join(dir, "bundles"), 0o755); err != nil { //nolint:gosec // G301: project files.
-		return baseline{}, fmt.Errorf("create %s: %w", dir, err)
+		return baseline{}, false, fmt.Errorf("create %s: %w", dir, err)
 	}
 	var bundles [][]byte
 	if out.Bundles, bundles, err = cl.writeBundles(ctx, dir, rel.Msg.GetVersions()); err != nil {
-		return baseline{}, err
+		return baseline{}, false, err
 	}
 	files, err := baselineAssetFiles(bundles)
 	if err != nil {
-		return baseline{}, err
+		return baseline{}, false, err
 	}
 	if out.Assets, err = cl.writeAssets(ctx, dir, files); err != nil {
+		return baseline{}, false, err
+	}
+	if out.Keys, err = pullKeys(ctx, cl, c, envKey, dir); err != nil {
+		return baseline{}, false, err
+	}
+	data, _ := json.MarshalIndent(out, "", "  ")
+	if err := writeFile(filepath.Join(dir, "baseline.json"), append(data, '\n')); err != nil {
+		return baseline{}, false, err
+	}
+	return out, sealed, nil
+}
+
+// keysAlone writes the environment's keys into dir as all of out's baseline,
+// and removes a baseline.json an earlier pull wrote, so the app imports none
+// (instead of refusing one made for another channel) and syncs its release.
+func keysAlone(ctx context.Context, cl *clients, c common, envKey, dir string, out baseline) (baseline, error) {
+	keys, err := pullKeys(ctx, cl, c, envKey, dir)
+	if err != nil {
 		return baseline{}, err
 	}
+	out.Keys = keys
+	if err := os.Remove(filepath.Join(dir, "baseline.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return baseline{}, fmt.Errorf("remove the earlier baseline: %w", err)
+	}
+	return out, nil
+}
+
+// sealedRelease reports whether a release is delivered sealed (SEC-053): made
+// confidential, or holding a bundle that requires confidential delivery.
+func sealedRelease(r *pluxv1.GetReleaseResponse) bool {
+	if r.GetRelease().GetConfidential() {
+		return true
+	}
+	return slices.ContainsFunc(r.GetVersions(), func(v *pluxv1.PluginVersion) bool {
+		return slices.Contains(v.GetRequiredFeatures(), bundle.FeatureConfidential)
+	})
+}
+
+// pullKeys writes the environment's public keys (keys.json) and its root, if an operator uploaded one, into dir.
+func pullKeys(ctx context.Context, cl *clients, c common, envKey, dir string) ([]baselineKey, error) {
 	keys, err := cl.manifest.GetRootKeys(ctx, connect.NewRequest(&pluxv1.GetRootKeysRequest{AppId: c.app, Environment: envKey}))
 	if err != nil {
-		return baseline{}, err //nolint:wrapcheck // reported as is
+		return nil, err //nolint:wrapcheck // reported as is
 	}
+	out := []baselineKey{}
 	for _, k := range keys.Msg.GetKeys() {
-		out.Keys = append(out.Keys, baselineKey{KeyID: k.GetKeyId(), Algorithm: k.GetAlgorithm(), Role: k.GetRole(), PublicKey: hex.EncodeToString(k.GetPublicKey())})
+		out = append(out, baselineKey{KeyID: k.GetKeyId(), Algorithm: k.GetAlgorithm(), Role: k.GetRole(), PublicKey: hex.EncodeToString(k.GetPublicKey())})
 	}
-	if len(out.Keys) == 0 {
-		return baseline{}, errors.New("the environment has no signing key yet")
+	if len(out) == 0 {
+		return nil, errors.New("the environment has no signing key yet")
 	}
-	for name, v := range map[string]any{"keys.json": out.Keys, "baseline.json": out} {
-		data, _ := json.MarshalIndent(v, "", "  ")
-		if err := writeFile(filepath.Join(dir, name), append(data, '\n')); err != nil {
-			return baseline{}, err
-		}
+	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // G301: project files.
+		return nil, fmt.Errorf("create %s: %w", dir, err)
+	}
+	data, _ := json.MarshalIndent(out, "", "  ")
+	if err := writeFile(filepath.Join(dir, "keys.json"), append(data, '\n')); err != nil {
+		return nil, err
 	}
 	if err := writeRoot(dir, keys.Msg.GetRoots()); err != nil {
-		return baseline{}, err
+		return nil, err
 	}
 	return out, nil
 }
@@ -879,26 +1008,18 @@ func (cl *clients) writeBundles(ctx context.Context, dir string, versions []*plu
 	return out, all, nil
 }
 
+// maxBundleFile bounds one downloaded bundle; a longer one does not match its
+// hash.
+const maxBundleFile = 64 << 20
+
 // download fetches a bundle by its hash and checks it.
 func (cl *clients) download(ctx context.Context, sha string) ([]byte, error) {
 	if len(sha) != 64 {
 		return nil, fmt.Errorf("the server named an invalid bundle hash %q", sha)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cl.server+"/v1/objects/bundles/"+sha[:2]+"/"+sha, nil)
+	data, err := cl.object(ctx, "bundles", sha, maxBundleFile)
 	if err != nil {
-		return nil, fmt.Errorf("download: %w", err)
-	}
-	res, err := cl.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", sha, err)
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("download %s: status %d", sha, res.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", sha, err)
+		return nil, err
 	}
 	// The bundle hash covers the header and the section directory, which
 	// holds every section's hash (BND-005); ReadStructure checks both.

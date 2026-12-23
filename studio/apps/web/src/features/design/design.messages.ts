@@ -102,6 +102,105 @@ export function designMessages(i18n: I18n) {
       message: "Value",
       comment: "Label of the field for the value of a new token.",
     }),
+    colActions: i18n._({
+      id: "design.colActions",
+      message: "Actions",
+      comment: "Heading of the tokens table's column of edit and remove buttons.",
+    }),
+    addTokenHeading: i18n._({
+      id: "design.addTokenHeading",
+      message: "Add a token",
+      comment: "Heading of the card with the fields that add a design token.",
+    }),
+    exportButton: i18n._({
+      id: "design.exportButton",
+      message: "Export tokens",
+      comment: "Button that downloads the theme's tokens as a DTCG JSON file.",
+    }),
+    pickColour: (field: string) =>
+      i18n._({
+        id: "design.pickColour",
+        message: "Pick a colour for {field}",
+        values: { field },
+        comment: "Accessible name of the colour picker swatch beside a colour field; field is the field's label.",
+      }),
+    brandDarkValue: i18n._({
+      id: "design.brandDarkValue",
+      message: "Value in dark mode",
+      comment: "Label of the optional dark-mode value of a brand overlay's override.",
+    }),
+    brandDarkHint: i18n._({
+      id: "design.brandDarkHint",
+      message: "Optional. Without it, dark mode uses the value above.",
+      comment: "Hint under the dark-mode value of a brand override.",
+    }),
+    brandAdd: i18n._({
+      id: "design.brandAdd",
+      message: "Add an override",
+      comment: "Button on a brand overlay's card that adds the value of one more token for the brand.",
+    }),
+    brandAddTitle: (brand: string) =>
+      i18n._({
+        id: "design.brandAddTitle",
+        message: "Add an override to {brand}",
+        values: { brand },
+        comment: "Title of the dialog that adds a token's value to a brand overlay.",
+      }),
+    brandRemove: (brand: string) =>
+      i18n._({
+        id: "design.brandRemove",
+        message: "Remove the {brand} overlay",
+        values: { brand },
+        comment: "Accessible name of the button that removes a brand overlay.",
+      }),
+    brandRemoveTitle: (brand: string) =>
+      i18n._({
+        id: "design.brandRemoveTitle",
+        message: "Remove the {brand} overlay?",
+        values: { brand },
+        comment: "Title of the confirmation before a brand overlay is removed.",
+      }),
+    brandRemoveText: i18n._({
+      id: "design.brandRemoveText",
+      message:
+        "Its overrides are removed with it, and a host that selects this brand shows the base tokens. Undo brings it back.",
+      comment: "Body of the confirmation before a brand overlay is removed.",
+    }),
+    brandRemoveConfirm: i18n._({
+      id: "design.brandRemoveConfirm",
+      message: "Remove overlay",
+      comment: "Confirm button that removes a brand overlay.",
+    }),
+    cancel: i18n._({ id: "design.cancel", message: "Cancel", comment: "Cancel button of a confirmation." }),
+    searchTokens: i18n._({
+      id: "design.searchTokens",
+      message: "Search tokens",
+      comment: "Placeholder and accessible name of the field that filters the tokens table by path or type.",
+    }),
+    noTokenMatches: i18n._({
+      id: "design.noTokenMatches",
+      message: "No token matches the search.",
+      comment: "Shown when the tokens search keeps no token.",
+    }),
+    textSample: i18n._({
+      id: "design.textSample",
+      message: "Aa",
+      comment: "A short sample of text drawn on a colour to show how it reads; use two letters of your script.",
+    }),
+    contrastPasses: (ratio: string) =>
+      i18n._({
+        id: "design.contrastPasses",
+        message: "{ratio}:1 AA",
+        values: { ratio },
+        comment: "On a colour tile: the contrast of its text, which meets WCAG AA for normal text.",
+      }),
+    contrastFails: (ratio: string) =>
+      i18n._({
+        id: "design.contrastFails",
+        message: "{ratio}:1 below AA",
+        values: { ratio },
+        comment: "On a colour tile: the contrast of its text, which is below WCAG AA (4.5:1) for normal text.",
+      }),
     newType: i18n._({ id: "design.newType", message: "Type", comment: "Label of the token type picker." }),
     addToken: i18n._({ id: "design.addToken", message: "Add token", comment: "Button." }),
     importButton: i18n._({
@@ -114,6 +213,16 @@ export function designMessages(i18n: I18n) {
       id: "design.importLabel",
       message: "Design tokens file (DTCG JSON, such as a Figma variables export)",
       comment: "Label of the field that takes the DTCG text.",
+    }),
+    importFile: i18n._({
+      id: "design.importFile",
+      message: "Choose a tokens file",
+      comment: "Title of the zone that takes a DTCG JSON file to import, by drop or the system picker.",
+    }),
+    importFileHint: i18n._({
+      id: "design.importFileHint",
+      message: "A .json file, or paste its content below.",
+      comment: "Hint under the zone that takes a DTCG JSON file.",
     }),
     importRead: i18n._({
       id: "design.importRead",
@@ -140,13 +249,19 @@ export function designMessages(i18n: I18n) {
       message: "The file does not hold a token tree.",
       comment: "Error when the DTCG JSON is not an object.",
     }),
-    importSummary: (imported: number, skipped: number) =>
+    importSummary: (added: number, changed: number, same: number, skipped: number) =>
       i18n._({
         id: "design.importSummary",
-        message: "{imported} tokens can be added, {skipped} are skipped.",
-        values: { imported, skipped },
-        comment: "Result of reading a DTCG file.",
+        message: "New: {added} · Changed: {changed} · Unchanged: {same} · Skipped: {skipped}",
+        values: { added, changed, same, skipped },
+        comment:
+          "Result of reading a DTCG file against the theme: tokens the theme lacks, tokens with another value or type, tokens it already has as they are, and tokens left out.",
       }),
+    importNothing: i18n._({
+      id: "design.importNothing",
+      message: "The theme already has every token in the file as it is.",
+      comment: "Shown after reading a DTCG file whose tokens would change nothing.",
+    }),
     importDone: i18n._({
       id: "design.importDone",
       message: "The tokens were added to the theme.",
@@ -188,13 +303,6 @@ export function designMessages(i18n: I18n) {
       comment: "Caption under the themes heading.",
     }),
     modesHeading: i18n._({ id: "design.modesHeading", message: "Modes", comment: "Heading of the modes section." }),
-    modeCount: (mode: string, n: number) =>
-      i18n._({
-        id: "design.modeCount",
-        message: "{mode}: {n} colours",
-        values: { mode, n },
-        comment: "Number of colour tokens that have a value in a mode.",
-      }),
     swatches: (mode: string) =>
       i18n._({
         id: "design.swatches",
@@ -211,9 +319,17 @@ export function designMessages(i18n: I18n) {
     brandOverrides: (brand: string, n: number) =>
       i18n._({
         id: "design.brandOverrides",
-        message: "{brand}: {n} overrides",
+        message: "{brand}: {n, plural, one {# override} other {# overrides}}",
         values: { brand, n },
         comment: "A brand overlay and the number of tokens it replaces.",
+      }),
+    brandColour: (token: string, light: string, dark: string) =>
+      i18n._({
+        id: "design.brandColour",
+        message: "{token}: {light} in light mode, {dark} in dark mode",
+        values: { token, light, dark },
+        comment:
+          "Accessible name of a brand overlay's colour swatch; {light} and {dark} are colour values such as #FF0000.",
       }),
     createBrand: i18n._({
       id: "design.createBrand",
@@ -304,6 +420,13 @@ export function designMessages(i18n: I18n) {
         values: { script },
         comment: "Label of the font family list of a script.",
       }),
+    noFonts: (script: string) =>
+      i18n._({
+        id: "design.noFonts",
+        message: "{script} text uses the device's fonts. Name a family to choose one.",
+        values: { script },
+        comment: "Shown under a script's font field while it lists no family.",
+      }),
     noFallback: (script: string) =>
       i18n._({
         id: "design.noFallback",
@@ -314,27 +437,97 @@ export function designMessages(i18n: I18n) {
     fallbackOk: (script: string, n: number) =>
       i18n._({
         id: "design.fallbackOk",
-        message: "{script}: {n} fonts",
+        message: "{script}: {n, plural, one {# font} other {# fonts}}",
         values: { script, n },
         comment: "A script with its number of fonts.",
       }),
-    iconsTitle: i18n._({ id: "design.iconsTitle", message: "Icon sets", comment: "Heading of the icon sets page." }),
+    iconsTitle: i18n._({ id: "design.iconsTitle", message: "Icons", comment: "Heading of the icons page." }),
     iconsCaption: i18n._({
       id: "design.iconsCaption",
-      message: "The icons each set provides to the app, by name.",
-      comment: "Caption under the icon sets heading.",
+      message: "The app's own icons, and the built-in sets.",
+      comment: "Caption under the icons heading.",
     }),
-    noIcons: i18n._({ id: "design.noIcons", message: "No icon sets yet.", comment: "Empty state." }),
-    iconSet: i18n._({ id: "design.iconSet", message: "Icon set", comment: "Field label." }),
-    iconName: i18n._({ id: "design.iconName", message: "Icon name", comment: "Field label." }),
-    iconSource: i18n._({
-      id: "design.iconSource",
-      message: "Icon source (asset or code point)",
-      comment: "Field label.",
+    customIconsTitle: i18n._({
+      id: "design.customIconsTitle",
+      message: "Custom icons",
+      comment: "Heading of the app's own icons, its SVG assets.",
     }),
-    addIcon: i18n._({ id: "design.addIcon", message: "Add icon", comment: "Button." }),
-    removeIcon: (icon: string) =>
-      i18n._({ id: "design.removeIcon", message: "Remove icon {icon}", values: { icon }, comment: "Button." }),
+    customIconsNote: i18n._({
+      id: "design.customIconsNote",
+      message:
+        "A custom icon is an SVG asset, shown with an Image: drag it from the Assets panel onto a screen, or pick it as an image's source. Give the image a colour to tint a one-colour icon. Devices draw it from the compiled vector form.",
+      comment: "How custom icons are used. Assets panel and Image are names of Studio panels and widgets.",
+    }),
+    uploadIcons: i18n._({
+      id: "design.uploadIcons",
+      message: "Upload SVG icons",
+      comment: "Label of the drop zone that uploads SVG files as custom icons.",
+    }),
+    uploadIconsHint: i18n._({
+      id: "design.uploadIconsHint",
+      message: "Drop SVG files here, or click to choose them. They are stored under icons/.",
+      comment: "Hint of the icon drop zone. icons/ is a folder name: keep it.",
+    }),
+    uploadingIcons: (n: number) =>
+      i18n._({
+        id: "design.uploadingIcons",
+        message: "{n, plural, one {Uploading # icon…} other {Uploading # icons…}}",
+        values: { n },
+        comment: "Shown while icons upload.",
+      }),
+    notSvg: (name: string) =>
+      i18n._({
+        id: "design.notSvg",
+        message: "{name} is not an SVG file. Upload other files in the Assets panel.",
+        values: { name },
+        comment: "A file dropped on the icon upload that is not an SVG.",
+      }),
+    noCustomIcons: i18n._({
+      id: "design.noCustomIcons",
+      message: "No custom icons yet.",
+      comment: "Empty state of the custom icons.",
+    }),
+    iconsUnavailable: i18n._({
+      id: "design.iconsUnavailable",
+      message: "The app's assets could not be listed.",
+      comment: "Shown when the asset list fails to load.",
+    }),
+    iconsAtRoot: i18n._({
+      id: "design.iconsAtRoot",
+      message: "Outside a folder",
+      comment: "Heading of the icons whose name has no folder.",
+    }),
+    iconPending: i18n._({
+      id: "design.iconPending",
+      message: "Compiling…",
+      comment: "The server is still compiling the SVG for devices.",
+    }),
+    iconFailed: i18n._({
+      id: "design.iconFailed",
+      message: "Devices cannot draw it",
+      comment: "The server could not compile the SVG for devices; the reason is in the tooltip.",
+    }),
+    builtInIconsTitle: i18n._({
+      id: "design.builtInIconsTitle",
+      message: "Built-in sets",
+      comment: "Heading of the Material Symbols and Cupertino icon sets.",
+    }),
+    builtInIconsNote: i18n._({
+      id: "design.builtInIconsNote",
+      message:
+        "Material Symbols and Cupertino icons are chosen by name in an icon property, such as an Icon's icon. A plugin carries only the icons it uses.",
+      comment: "How the built-in icon sets are used. Material Symbols and Cupertino are product names: keep them.",
+    }),
+    unreadIconTokens: i18n._({
+      id: "design.unreadIconTokens",
+      message: "Icon tokens nothing reads",
+      comment: "Heading of icon design tokens an earlier Studio saved, which no widget uses.",
+    }),
+    unreadIconTokensNote: i18n._({
+      id: "design.unreadIconTokensNote",
+      message: "An earlier version of this page saved icons as design tokens. No widget reads them; remove them.",
+      comment: "Explains the unused icon tokens.",
+    }),
     libraryTitle: i18n._({
       id: "design.libraryTitle",
       message: "Component library",

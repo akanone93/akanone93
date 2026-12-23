@@ -25,6 +25,7 @@ const hostMessages: HostMessage[] = [
       renderer: "auto",
       tileSize: 512,
       background: 0xffffffff,
+      grid: { spacing: 20, radius: 1, minGap: 12, color: 0x00000040 },
       fonts: [new ArrayBuffer(4)],
       fontFamily: "Noto Sans",
       measureFrames: false,
@@ -64,6 +65,50 @@ const hostMessages: HostMessage[] = [
       overflowStroke: 9,
     },
   },
+  // The device range check (build log row 453): screens, the style and the devices with their text scales.
+  {
+    v,
+    type: "range",
+    requestId: 9,
+    screens: [
+      {
+        id: "home",
+        root: { id: "r", type: "Row", children: [] },
+        scaled: [{ id: "r", path: ["props", "spacing"], expr: "8.0 * device.textScale" }],
+      },
+    ],
+    style: {
+      deviceHeight: 844,
+      theme: { ...defaultScreenTheme },
+      frame: 0xffffffff,
+      frameStroke: 1,
+      box: 2,
+      boxStroke: 3,
+      placeholder: 4,
+      text: 5,
+      overflowFill: 6,
+      overflowBox: 7,
+      overflowText: 8,
+      overflowStroke: 9,
+    },
+    configs: [
+      {
+        device: "android-small",
+        width: 360,
+        height: 800,
+        padding: { top: 24, right: 0, bottom: 24, left: 0 },
+        textScale: 2,
+      },
+      {
+        device: "ipad",
+        width: 820,
+        height: 1180,
+        padding: { top: 24, right: 0, bottom: 20, left: 0 },
+        textScale: 1,
+        adaptiveOnly: true,
+      },
+    ],
+  },
   { v, type: "dispose" },
 ];
 
@@ -92,8 +137,47 @@ const workerMessages: WorkerMessage[] = [
     ops: [
       { op: "clear" },
       { op: "add", item: { kind: "text", id: "home/t", x: 1, y: 2, w: 3, text: "Hi", size: 16, color: 5, z: 2 } },
+      {
+        op: "add",
+        item: { kind: "text", id: "home/b", x: 1, y: 2, w: 3, text: "Hi", size: 16, color: 5, weight: "bold", z: 2 },
+      },
+      {
+        op: "add",
+        item: { kind: "rect", id: "home/r", x: 1, y: 2, w: 3, h: 4, radius: 2, fill: 5, shadow: true, z: 1 },
+      },
     ],
-    heights: [{ id: "home", contentHeight: 900 }],
+    heights: [
+      { id: "home", contentHeight: 900 },
+      // A flex cut at its box's edge (build log row 423).
+      { id: "list", contentHeight: 844, flexOverflows: [{ id: "col", type: "Column", side: "bottom", pixels: 732 }] },
+    ],
+  },
+  {
+    v,
+    type: "range",
+    requestId: 9,
+    findings: [
+      {
+        screen: "home",
+        id: "r",
+        type: "Row",
+        side: "right",
+        pixels: 28,
+        devices: ["android-small"],
+        where: "narrow",
+        limit: 380,
+      },
+      {
+        screen: "home",
+        id: "t",
+        type: "Row",
+        side: "right",
+        pixels: 4,
+        devices: ["iphone-se"],
+        where: "some",
+        scaleFrom: 1.3,
+      },
+    ],
   },
   { v, type: "error", message: "boom" },
 ];
@@ -104,7 +188,7 @@ describe("[STU-003] canvas worker protocol", () => {
       const copy = structuredClone(message);
       expect(copy).toEqual(message);
       expect(readHostMessage(copy)).toEqual(message);
-      if (message.type !== "snapshot" && message.type !== "screens") {
+      if (message.type !== "snapshot" && message.type !== "screens" && message.type !== "range") {
         expect(readWorkerMessage(copy)).toBeUndefined();
       }
     }

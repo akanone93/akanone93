@@ -5,12 +5,14 @@ package devsession
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/url"
 	"slices"
 	"sync"
@@ -24,6 +26,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/devtoken"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -80,7 +83,15 @@ type Options struct {
 	CompileOptions CompileOptionsFunc
 	Signer         ManifestSigner
 	Deliverer      Deliverer
-	Channel        string
+	// Certifier gives the organisation's development root and certifies an
+	// environment's development key with it, for the Dev app's phones
+	// (ADR-0109); nil gives the phone neither.
+	Certifier KeyCertifier
+	// Files stores the files a push's compilation made (the icon fonts)
+	// under their content address, where a device that holds the bundle
+	// naming them downloads them (ADR-0117); nil stores none.
+	Files   FileStore
+	Channel string
 	// Shared is the shared layer the sessions' events, frames and counters
 	// live on, so that every api replica serves every session (DEV-021,
 	// ADR-0087 revision 2026-10-24); nil keeps them in this process, which
@@ -90,6 +101,9 @@ type Options struct {
 	Random io.Reader
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
+	// Log receives why a followed draft was not pushed; nil uses the
+	// default logger.
+	Log *slog.Logger
 }
 
 // Service opens dev sessions, pairs devices with them and relays their
@@ -129,6 +143,9 @@ func New(o Options) (*Service, error) {
 	}
 	if s.random == nil {
 		s.random = rand.Reader
+	}
+	if s.o.Log == nil {
+		s.o.Log = slog.Default()
 	}
 	return s, nil
 }
@@ -201,6 +218,8 @@ type Device struct {
 	Platform       string
 	RuntimeVersion string
 	PairedAt       time.Time
+	// Connected is true while the device's dev socket is open (DEV-020).
+	Connected bool
 }
 
 // CreateSession opens a dev session for an app's environment and issues its
@@ -286,10 +305,29 @@ func (s *Service) checkStepUp(ctx context.Context, p auth.Principal, appID, envi
 }
 
 // create stores a session, issues its first pairing token and audits it.
+// A person has one Studio session per app and environment: while theirs is
+// live it is returned again, with a fresh pairing token, so that Studio
+// opened anew, in another tab or after a reload, finds the devices and the
+// phones that joined it still there (ADR-0104).
 func (s *Service) create(ctx context.Context, tx pgx.Tx, p auth.Principal, app, env pgtype.UUID, key string, kind Kind) (Session, Pairing, error) {
 	set, err := s.o.Limits(ctx, tx, p.OrganizationID, storage.ID(app))
 	if err != nil {
 		return Session{}, Pairing{}, fmt.Errorf("devsession: read the limits: %w", err)
+	}
+	if kind == KindStudio {
+		session, live, err := s.liveStudioSession(ctx, tx, p, app, env, minutes(set, limits.DevSessionIdleMinutes))
+		if err != nil {
+			return Session{}, Pairing{}, err
+		}
+		if live {
+			now := s.now()
+			if err := dbgen.New(tx).TouchDevSession(ctx, dbgen.TouchDevSessionParams{ID: storage.MustUUID(session.ID), At: storage.Timestamp(now)}); err != nil {
+				return Session{}, Pairing{}, fmt.Errorf("devsession: touch the session: %w", err)
+			}
+			session.LastActivityAt = now
+			pairing, err := s.issue(ctx, tx, session, set, now)
+			return session, pairing, err
+		}
 	}
 	id, err := s.o.IDs.New()
 	if err != nil {
@@ -424,6 +462,39 @@ func uniqueViolation(err error) bool {
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
 
+// SignInLink is the link of the QR code that connects a phone to the Plux
+// Dev app with a sign-in grant (ADR-0104).
+func (s *Service) SignInLink(grant string, root ed25519.PublicKey) string {
+	q := url.Values{}
+	q.Set("server", s.o.PublicBaseURL)
+	q.Set("grant", grant)
+	if len(root) > 0 {
+		q.Set("root", base64.RawURLEncoding.EncodeToString(root))
+	}
+	return "plux-dev://signin?" + q.Encode()
+}
+
+// DevelopmentRoot is the organisation's development root public key, which
+// the sign-in link carries for the phone to pin (ADR-0109); nil when the
+// service has no certifier.
+func (s *Service) DevelopmentRoot(ctx context.Context, org string) (ed25519.PublicKey, error) {
+	if s.o.Certifier == nil {
+		return nil, nil
+	}
+	root, err := s.o.Certifier.DevelopmentRoot(ctx, org)
+	if err != nil {
+		return nil, fmt.Errorf("devsession: %w", err)
+	}
+	return root, nil
+}
+
+// KeyCertifier holds an organisation's development root (ADR-0109): it
+// gives its public key and certifies an environment's development key.
+type KeyCertifier interface {
+	DevelopmentRoot(ctx context.Context, org string) (ed25519.PublicKey, error)
+	CertifyDevelopmentKey(ctx context.Context, env dbgen.Environment) (release.DevKeyCertificate, error)
+}
+
 // link is the pairing link a QR code holds.
 func (s *Service) link(token string) string {
 	q := url.Values{}
@@ -458,7 +529,16 @@ func (s *Service) ListDevices(ctx context.Context, p auth.Principal, sessionID s
 		}
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	// Whether each socket is open, from the session's connection events on
+	// the shared layer: right on every replica, not only the one holding it.
+	room := s.hub.room(storage.ID(id), nil)
+	for i := range out {
+		out[i].Connected = room.connected(out[i].ID)
+	}
+	return out, nil
 }
 
 // EndSession ends a session and unpairs its devices; its pairing tokens and

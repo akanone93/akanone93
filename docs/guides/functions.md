@@ -48,9 +48,22 @@ functions/bank.transferFee/
   Cargo.toml
   function.json
   src/lib.rs
-  .cargo/config.toml     # points plux-fn at the SDK on this machine; not committed
+  .cargo/config.toml     # points plux-fn at the SDK on this machine, for a hand-run cargo; not committed
   .gitignore
+functions/.gitignore     # ignores functions/.target, the build directory the functions share
 ```
+
+`plux fn build`, `test` and `deploy` do not need that file: they tell Cargo on its command line to
+resolve `plux-fn` to the SDK the CLI pins (`--sdk`, else `$PLUX_SDK`, else the copy installed next to
+`plux`), so a project checked out on another machine builds as it is.
+
+A function directory holds only your source and, after a build, `target/plux/`. The dependencies
+are not copied into it: `plux fn` runs `cargo fetch` and reads their published archives from
+Cargo's own cache, which every project on the machine shares, by the checksum `Cargo.lock` records. Native builds and tests of every function in the
+project share one build directory, `functions/.target`, so each dependency compiles once per project
+rather than once per function. The scaffold's `.cargo/config.toml` points a hand-run `cargo` there
+too and keeps it small (line tables only, no incremental state); a `CARGO_TARGET_DIR` you set
+yourself wins. None of this affects the module, which the builder compiles from the source alone.
 
 `--placement` is `server` (the default) or `device`. `--sdk dir` names the pinned `plux-fn` crate
 when `$PLUX_SDK` and the copy next to the binary do not apply.
@@ -166,12 +179,12 @@ A function that calls an API, reads a secret and keeps a counter adds what it ne
 {
   "capabilities": {
     "http": ["rates.example.com", "*.partner.example.net"],
-    "secrets": ["ratesApiKey"],
+    "secrets": ["RATES_API_KEY"],
     "kv": true,
     "functions": ["bank.roundAmount"],
     "claims": true
   },
-  "env": ["feeTable"],
+  "env": ["FEE_TABLE"],
   "limits": {"timeoutMs": 1500, "httpCalls": 3},
   "assurance": "AL2",
   "attestation": false,
@@ -184,6 +197,8 @@ A function that calls an API, reads a secret and keeps a counter adds what it ne
 - A device function may declare `kv` and `functions` that are themselves device-placed. A
   declaration of `http`, `secrets` or `claims` on a device function is a compile error
   (`PLX-7030`).
+- Secret and environment variable names are upper snake case (`RATES_API_KEY`, `FEE_TABLE`); the
+  schema refuses any other spelling.
 - `limits` can only tighten the registry values for this function (`FN-011`, `LIM-002`). The
   registry maximum wins over a larger value.
 - `assurance`, `attestation` and `sca` say what a device must prove to invoke the function: an
@@ -209,15 +224,38 @@ runs, in order (`FN-030`):
    engine. A difference between the engines fails the run.
 
 A stored case is an input and either the expected `output` or the expected business `error`
-code; a server function may also give `claims`. At most `function.testCases` (100 by default)
+code. A server function's case may also give `claims`, `env` values and scripted `http`
+responses (`FN-031`):
+
+```json
+{"name": "standard fee from the table", "input": {"amount": "1000"},
+ "env": {"FEE_TABLE": "standard"},
+ "http": {"https://rates.example.com/v1/eur": {"status": 200, "body": "{\"rate\":\"1.08\"}"}},
+ "output": {"fee": "1.00"}}
+```
+
+`env` may set only variables the function declares in `env`; a case that sets another fails.
+`http` answers `http_request` by the exact URL, with an optional `headers` object and the body
+as UTF-8 text. The `http` capability, the domain allowlist and the call limit still apply, and
+a URL with no scripted response is refused as egress, so a case can test the failure path too.
+A case cannot set a secret: `secret_get` stays unavailable, and a function that needs one keeps
+that path in `cargo test` with the mock host. At most `function.testCases` (100 by default)
 cases are stored per function. The scaffold's `every_stored_case_replays` test runs the same
-cases under `cargo test`, so CI that only runs `cargo test` still checks them.
+cases under `cargo test`, each set up with `MockHost::apply_case`, so CI that only runs
+`cargo test` still checks them.
 
 `plux fn build <name>` builds locally and writes the module, the schemas and the provenance to
 `functions/<name>/target/plux/`. It runs without the server's sandbox and prints a warning to
-say so: it is for development. `--verify` builds twice and fails unless the two modules are
+say so: it is for development. Development builds keep the dependencies they compiled in
+`plux/fn-build` under your user cache directory, so the next build of any function reuses them
+(about 4 s instead of about 10 s here); the cache is emptied when a build leaves it above
+`function.devBuildCacheSize` (2 GiB by default), and two builds at once simply take turns or build
+from scratch. The module is the same either way. `--verify` builds twice and fails unless the two modules are
 byte-identical (`FN-019`). The server rebuilds from your source on every deploy; a module built
-on your machine is never uploaded.
+on your machine is never uploaded. The server keeps one cache of compiled dependencies per
+organisation, which no other organisation's build can see, and always compiles your functions
+themselves from the source you deployed ([ADR-0107](../adr/0107-per-organisation-build-caches.md)):
+a deploy after the first takes about half as long.
 
 `plux fn invoke <name> --input '{"amount": 100, "currency": "EUR"}'` runs the built module under
 the limits and capabilities of the document, with an in-memory key-value store. `--input @file`
@@ -233,7 +271,8 @@ standard output.
 plux fn deploy bank.transferFee --env development
 ```
 
-packs the crate with its vendored dependencies, uploads the source, waits for the server to
+packs the crate, sends the published archives of its dependencies that the server does not hold
+yet (each is stored once per organisation), uploads the source, waits for the server to
 build and test it, and deploys the version. `--alias name` points an alias at the new version in
 the same step. `--env` defaults to the environment in `plux.json`, then `development`. Add
 `--app id` to name the app when the project does not.
@@ -271,6 +310,33 @@ plux fn logs bank.transferFee --version 7 --since 15m -n 200
   retention the operator configures.
 
 Aliases are separate per environment: moving `stable` in staging does not move it in production.
+
+### Schedules and inbound webhooks
+
+A server function can also run on a schedule or when a signed webhook arrives (`FN-025`,
+[ADR-0081](../adr/0081-notifications-webhooks-and-function-triggers.md)). Both call an alias, so
+moving the alias moves what they run:
+
+```sh
+plux fn triggers create --function reminders.daily --alias stable --cron @daily --tz Europe/Berlin --input '{"limit": 100}'
+plux fn triggers hook-create --function payments.callback --alias stable --secret-env PROVIDER_SIGNING_SECRET
+plux fn triggers list
+```
+
+- A schedule takes five cron fields or a macro (`@hourly`, `@daily`, `@weekly`, `@monthly`,
+  `@yearly`), in UTC or an IANA zone; an invalid expression or zone is refused with `PLX-7150`.
+  The alias must point at a server-placed version, and creating a trigger needs
+  `function.deploy`.
+- A webhook opens `/hooks/<app>/<function>`; requests are checked against Standard Webhooks
+  signatures (or a provider's verifier) and replays are refused (`PLX-7151`, `PLX-7152`). A
+  provider's signing secret is read from the environment variable you name, never from a flag;
+  without one, a generated secret is printed once.
+- A trigger runs at assurance AL0 with no device, so the function must need AL0 (declared, or the
+  environment's default when it declares none) and neither SCA nor attestation. A trigger that
+  could never run is refused with `PLX-6002` when it is created, when it runs, and when the alias
+  it calls is moved to such a version.
+- The app and environment come from `plux.json`, as for every `plux fn` command; `--env` names
+  another environment by key.
 
 ## 7. Promote between environments
 
@@ -327,6 +393,11 @@ function's schemas ([actions guide](actions.md)):
            "input": {"amount": {"$expr": "params.amount"}, "currency": "EUR"}},
  "onSuccess": "show", "onError": "failed"}
 ```
+
+The step's output has a type of its own, made from the output schema. To keep it in state or pass
+it on as an app or plugin type with the same fields, name that type in `function.json` as
+`outputType` (for example `"outputType": "FeeQuote"`): the output then has that type, and the
+compiler refuses a function whose output has another shape (`PLX-7205`).
 
 The compiler resolves the name and checks the types (`PLX-7031`, `PLX-7032`). A server function
 runs through `FunctionService.Invoke` with DPoP and a valid token (`FN-020`). The caller may send

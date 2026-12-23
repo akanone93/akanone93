@@ -9,7 +9,7 @@
  * (base and interaction layer) and the font buffers in `init`.
  */
 
-import type { ScreenTheme, TextDirection, WidgetNode } from "@plux/layout";
+import type { FlexOverflow, PaintTheme, ScreenTheme, TextDirection, UnbuiltWidget, WidgetNode } from "@plux/layout";
 import type { BaseOrigin, LayerBox } from "./compositor.ts";
 
 /** The protocol version; a message with another version is rejected. */
@@ -24,10 +24,16 @@ export interface Point {
   readonly y: number;
 }
 
-/** A stroke: colour and width in world units. */
+/** A stroke: colour and width in world units; `dash` draws it dashed, dashes of that length in world units. */
 export interface StrokeStyle {
   readonly color: ColorRgba;
+  /** The width in world units: it grows and shrinks with the zoom. */
   readonly width: number;
+  readonly dash?: number;
+  /** The least width the stroke keeps on screen, in CSS pixels, however far the view zooms out; none when absent. */
+  readonly minScreenWidth?: number;
+  /** A soft glow drawn under the stroke (a focused arrow): its colour and its width in CSS pixels; none when absent. */
+  readonly glow?: { readonly color: ColorRgba; readonly width: number };
 }
 
 /** A device frame or screen: a container with an optional pre-rendered shadow. */
@@ -61,7 +67,68 @@ export interface RectSpec {
   readonly stroke?: StrokeStyle;
   /** Key of an image set with `images`: drawn over the box, clipped to its corner radius (STU-052). */
   readonly image?: string;
+  /** A soft, low elevation shadow under the box (a card resting on the canvas). */
+  readonly shadow?: boolean;
+  /**
+   * What a screen's widget paints (STU-005), drawn one box at a time rather than batched: per-corner radii (top left,
+   * top right, bottom right, bottom left) in place of `radius`, an ellipse, a gradient fill, box shadows, a border side
+   * per edge in place of `stroke`, the opacity and the clips of the widget's ancestors.
+   */
+  readonly radii?: readonly [number, number, number, number];
+  readonly oval?: boolean;
+  readonly gradient?: GradientSpec;
+  readonly shadows?: readonly ShadowSpec[];
+  readonly sides?: SidesSpec;
+  readonly opacity?: number;
+  /**
+   * How the image of `image` sits in a painted box (STU-005, AST-002): fitted inside the box's shape over its fill,
+   * with a placeholder colour drawn while the image is missing.
+   */
+  /**
+   * Only an arc of the box's oval is drawn: from `start` degrees (clockwise from 3 o'clock) through `sweep` degrees,
+   * a wedge filled with `fill`, or with `width` a stroke in the fill's colour (STU-005: pie charts, progress).
+   */
+  readonly arc?: { readonly start: number; readonly sweep: number; readonly width?: number };
+  readonly imageFit?: ImageFitSpec;
+  readonly clips?: readonly ClipSpec[];
   readonly z: number;
+}
+
+/** A gradient in world units: along `from` → `to` (linear) or round `from` with `radius` (radial, sweep). */
+export interface GradientSpec {
+  readonly kind: "linear" | "radial" | "sweep";
+  readonly colors: readonly ColorRgba[];
+  readonly stops?: readonly number[];
+  readonly from: readonly [number, number];
+  readonly to: readonly [number, number];
+  readonly radius: number;
+}
+
+/** A box shadow in world units: offset, blur radius and spread, as Flutter's `BoxShadow`. */
+export interface ShadowSpec {
+  readonly color: ColorRgba;
+  readonly dx: number;
+  readonly dy: number;
+  readonly blur: number;
+  readonly spread: number;
+}
+
+/** A border side per edge. */
+export interface SidesSpec {
+  readonly top?: { readonly color: ColorRgba; readonly width: number };
+  readonly right?: { readonly color: ColorRgba; readonly width: number };
+  readonly bottom?: { readonly color: ColorRgba; readonly width: number };
+  readonly left?: { readonly color: ColorRgba; readonly width: number };
+}
+
+/** A shape an item is clipped to, in world units. */
+export interface ClipSpec {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly radii?: readonly [number, number, number, number];
+  readonly oval?: boolean;
 }
 
 /** A text run laid out as one paragraph of width `w`. */
@@ -75,7 +142,60 @@ export interface TextSpec {
   readonly text: string;
   readonly size: number;
   readonly color: ColorRgba;
+  /** Bold text, or a weight from 100 to 900; regular when absent. */
+  readonly weight?: "bold" | number;
+  /** The rest of a screen text's style, as it was measured (STU-006): slant, tracking, line height (a multiple of the
+   * size, with the leading spread evenly as Material 3 does), a decoration line. */
+  readonly italic?: boolean;
+  readonly letterSpacing?: number;
+  readonly height?: number;
+  readonly decoration?: "underline" | "lineThrough" | "overline";
+  /** How a text longer than `maxLines` ends: an ellipsis (the default) or cut off. */
+  readonly overflow?: "clip" | "ellipsis" | "fade" | "visible";
+  /** Centred in `w`, against its end, or justified; start-aligned when absent. */
+  readonly align?: "center" | "end" | "justify";
+  /** At most this many lines, the last ending in an ellipsis; unlimited when absent. */
+  readonly maxLines?: number;
+  /** False for lines that do not wrap at `w` but run on past it, from its start; its `clips` cut them at its box. */
+  readonly softWrap?: false;
+  /**
+   * The font families, in fallback order, the text was measured with (a screen's theme); the canvas's own when absent.
+   * Drawing with the measuring fonts keeps a line the layout fitted on one line from wrapping onto the next.
+   */
+  readonly families?: readonly string[];
+  /** Drawn mirrored left to right about its centre: an icon right-to-left text mirrors. */
+  readonly mirror?: boolean;
+  /** A rich text's runs, each drawn in its own style over the text's; `text` is then their characters together. */
+  readonly spans?: readonly TextRunSpec[];
+  /** The opacity and the clips of the widget's ancestors on a screen (STU-005). */
+  readonly opacity?: number;
+  readonly clips?: readonly ClipSpec[];
   readonly z: number;
+}
+
+/** An image's `BoxFit` and alignment (`x` and `y` from -1 to 1) in its box, its placeholder's colour and its tint. */
+export interface ImageFitSpec {
+  readonly fit: "fill" | "contain" | "cover" | "fitWidth" | "fitHeight" | "none" | "scaleDown";
+  readonly alignX: number;
+  readonly alignY: number;
+  readonly placeholder?: ColorRgba;
+  /** A colour blended with each pixel of the image, as `blend` (a Flutter `BlendMode` name, `srcIn` by default) says. */
+  readonly tint?: ColorRgba;
+  readonly blend?: string;
+}
+
+/** One run of a rich text: its characters and what differs from the text's own style. */
+export interface TextRunSpec {
+  readonly text: string;
+  readonly size?: number;
+  readonly color?: ColorRgba;
+  readonly weight?: "bold" | number;
+  readonly italic?: boolean;
+  readonly letterSpacing?: number;
+  readonly height?: number;
+  readonly decoration?: "underline" | "lineThrough" | "overline";
+  /** The run's own family, before the text's families. */
+  readonly family?: string;
 }
 
 /** A link: a segment, or a cubic Bézier when both control points are given. */
@@ -86,8 +206,37 @@ export interface LinkSpec {
   readonly to: Point;
   readonly c1?: Point;
   readonly c2?: Point;
+  /**
+   * Further cubic pieces after the first (which then has `c1` and `c2`), each starting where the one before ends: an
+   * arrow routed round boxes is one item rather than one per piece (#206).
+   */
+  readonly via?: readonly LinkPiece[];
+  /** A filled dot where the link starts (#206); part of the link, so a route with its dot is still one item. */
+  readonly dot?: LinkDot;
   readonly stroke: StrokeStyle;
   readonly z: number;
+}
+
+/**
+ * The start dot of an arrow (#206), in its stroke's colour: it touches its box's side from outside at (`x`, `y`) along
+ * the side's outward normal (`nx`, `ny`), `radius` world units, and at least `minScreenRadius` CSS pixels on screen —
+ * but never more than `DOT_GROWTH` times its radius, so it reads as clearly as the arrowhead when zoomed out without
+ * swelling over the boxes far out.
+ */
+export interface LinkDot {
+  readonly x: number;
+  readonly y: number;
+  readonly nx: number;
+  readonly ny: number;
+  readonly radius: number;
+  readonly minScreenRadius?: number;
+}
+
+/** One cubic piece of a link after its first: from the previous piece's end through `c1` and `c2` to `to`. */
+export interface LinkPiece {
+  readonly c1: Point;
+  readonly c2: Point;
+  readonly to: Point;
 }
 
 /** Any scene item. */
@@ -119,6 +268,18 @@ export interface OffscreenCanvasLike {
   height: number;
 }
 
+/**
+ * The dot grid on the background of a canvas: one dot of `radius` CSS pixels every `spacing` world units. When the
+ * dots would come closer than `minGap` CSS pixels, the spacing doubles until they do not, so the grid stays calm at
+ * every zoom.
+ */
+export interface GridStyle {
+  readonly spacing: number;
+  readonly radius: number;
+  readonly minGap: number;
+  readonly color: ColorRgba;
+}
+
 /** Start-up options of the canvas. */
 export interface CanvasOptions {
   readonly renderer: RendererPreference;
@@ -126,12 +287,41 @@ export interface CanvasOptions {
   readonly tiles?: boolean;
   readonly tileSize: number;
   readonly background: ColorRgba;
+  /** The dot grid drawn on the background; none when absent. */
+  readonly grid?: GridStyle;
+  /**
+   * How the view reaches the screen. `compositor` (the default, M-12): the worker renders an overscanned base, in
+   * tiles when idle, and the host moves and scales it with a CSS transform between renders. `direct`: the worker
+   * redraws the whole view, without tiles, on every animation frame in which it changed, and the element is never
+   * transformed. The pixels then have one source, so nothing jumps when a render lands and nothing shows blank while
+   * one is pending; each changed frame costs a full draw, so it suits scenes that draw within a frame (the app canvas).
+   */
+  readonly present?: "compositor" | "direct";
+  /**
+   * `adaptive` (the default, M-12): below the level-of-detail zooms text is drawn as bars, links straight and frame
+   * shadows not at all. `full`: everything is drawn in full at every zoom, as design tools do.
+   */
+  readonly detail?: "adaptive" | "full";
   readonly fonts: readonly ArrayBuffer[];
   /** The family of each buffer in `fonts`, in order; text layout registers them under these names. */
   readonly fontFamilies?: readonly string[];
   readonly fontFamily: string;
   /** Wait for the GPU at the end of each frame so frame times include it (benchmarks only). */
   readonly measureFrames: boolean;
+  /** The icon sets screens draw their `Icon` widgets with (THM-005); icons are placeholders without them. */
+  readonly icons?: IconNames;
+}
+
+/**
+ * The icon sets of the canvas (THM-005): each icon's code point by name, the font families that hold the set's glyphs
+ * (one family per part of a split font, in fallback order), and the icons right-to-left text mirrors, as
+ * `<set> <name>`.
+ */
+export interface IconNames {
+  readonly material: Readonly<Record<string, number>>;
+  readonly cupertino: Readonly<Record<string, number>>;
+  readonly families: { readonly material: readonly string[]; readonly cupertino: readonly string[] };
+  readonly mirrored: readonly string[];
 }
 
 /** How the renderer was chosen, reported once at start-up. */
@@ -202,9 +392,40 @@ export interface SceneModel {
 export interface ScreenDocument {
   readonly id: string;
   readonly title: string;
+  /** What the header shows after the name (PC-11): the route, the page kind, the entry mark; none when absent. */
+  readonly meta?: string;
   readonly x: number;
   readonly y: number;
   readonly root: WidgetNode | null;
+}
+
+/**
+ * A device's system areas, drawn over every screen as the device draws them (PC-11, STU-057): the status bar with its
+ * time and icons, a camera cutout, and the home indicator or navigation buttons. The layout pads the page's app bar and
+ * `SafeArea` by the same insets. Insets are logical pixels.
+ */
+export interface DeviceChromeSpec {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly cutout: "none" | "punch" | "notch" | "island";
+  readonly indicator: "none" | "gesture" | "home" | "buttons";
+  readonly platform: "material" | "cupertino";
+  /** The display's corner radius. */
+  readonly radius: number;
+  /** Landscape: the cutout sits on the left edge and the status bar is hidden on iOS. */
+  readonly landscape: boolean;
+  /** The time the status bar shows. */
+  readonly time: string;
+  /** Whether the chrome is drawn; the insets apply either way, as they do on the device. */
+  readonly visible: boolean;
+  /** A foldable's fold, drawn as a crease: down the middle (`vertical`) or across it (`horizontal`) (PC-33). */
+  readonly fold?: "vertical" | "horizontal";
+  /** Status bar and indicator colours over a light and over a dark backdrop; the cutout's colour. */
+  readonly onLight: ColorRgba;
+  readonly onDark: ColorRgba;
+  readonly cutoutColor: ColorRgba;
 }
 
 /** How laid-out screens are drawn: colours, the device height and the layout theme. */
@@ -215,6 +436,8 @@ export interface ScreenStyle {
   readonly textScale?: number;
   /** The ambient text direction of the preview (I18N-010); default left to right. */
   readonly textDirection?: TextDirection;
+  /** The preview's locale, a BCP 47 tag such as `de-DE`: what a widget reads its region from, as on the device. */
+  readonly locale?: string;
   readonly frame: ColorRgba;
   readonly frameStroke: ColorRgba;
   readonly box: ColorRgba;
@@ -225,12 +448,91 @@ export interface ScreenStyle {
   readonly overflowBox: ColorRgba;
   readonly overflowText: ColorRgba;
   readonly overflowStroke: ColorRgba;
+  /**
+   * The widget types that hold content (a slot or children). One that holds none and is laid out too small to see gets
+   * a dashed outline of its own, which the layout does not know of, so it can be seen and clicked (#68).
+   */
+  readonly wrappers?: readonly string[];
+  /** The colours to paint widgets with; without it, every widget is drawn as a neutral box (STU-005). */
+  readonly paint?: PaintTheme;
+  /** The colour of each screen's name, drawn above its device frame as a design tool names its frames; none when absent. */
+  readonly title?: ColorRgba;
+  /** The colour of the header's route and kind after the name; the name's when absent. */
+  readonly meta?: ColorRgba;
+  /** The device's system areas; a plain frame with the default corners when absent. */
+  readonly chrome?: DeviceChromeSpec;
+  /** Live screens (PC-15, Interact): scroll views scroll inside the device, by their offsets, with no overflow region. */
+  readonly live?: boolean;
 }
 
 /** The laid-out height of one screen's content (STU-056). */
 export interface ScreenHeight {
   readonly id: string;
   readonly contentHeight: number;
+  /** The height of its frame: the device's, or more where the page grew to hold its scroll content (ADR-0111). */
+  readonly frameHeight?: number;
+  /** On a live screen, each scroll view and how far it scrolls (PC-15). */
+  readonly scrolls?: readonly { readonly node: string; readonly max: number }[];
+  /** The widgets whose text does not fit its box (PC-32). */
+  readonly overflowing?: readonly string[];
+  /** The widgets the canvas could not build as Flutter does, and why: drawn as placeholders or approximations (#80). */
+  readonly unbuilt?: readonly UnbuiltWidget[];
+  /** The Rows, Columns and other flexes cut at their box's edge: the side and by how much (build log row 423). */
+  readonly flexOverflows?: readonly FlexOverflow[];
+}
+
+/** One layout of the device range check (build log row 453): a device frame at a text scale. */
+export interface RangeConfig {
+  /** The device frame's id; the findings name devices by it. */
+  readonly device: string;
+  /** Logical pixels, as the device is held. */
+  readonly width: number;
+  readonly height: number;
+  /** The device's system areas (`MediaQuery.padding`). */
+  readonly padding: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+  readonly textScale: number;
+  /** Laid out only for screens that change with the window's size class (a tablet or a foldable, WGT-010). */
+  readonly adaptiveOnly?: boolean;
+}
+
+/**
+ * A value of a drawn tree that the page scales with the text (build log row 488): the expression (`160.0 *
+ * device.textScale`) of the value at `path` under the node `id`, which the canvas drew at its own text scale. The range
+ * check works it out again at each text scale it lays the screen out at (`text-scaled.ts`).
+ */
+export interface RangeScaled {
+  readonly id: string;
+  readonly path: readonly string[];
+  readonly expr: string;
+}
+
+/** A screen to check: its id, its root as drawn and the values in it that scale with the text. */
+export interface RangeScreen {
+  readonly id: string;
+  readonly root: WidgetNode | null;
+  readonly scaled?: readonly RangeScaled[];
+}
+
+/** Where a finding happens among the devices checked at one text scale. */
+export type RangeWhere = "every" | "narrow" | "short" | "some";
+
+/** A Row, Column or other flex cut at one side on some of the range: where, and by up to how much. */
+export interface RangeFinding {
+  readonly screen: string;
+  readonly id: string;
+  readonly type: string;
+  readonly side: "bottom" | "right";
+  /** The largest overflow, in whole logical pixels, where `where` says. */
+  readonly pixels: number;
+  /** The devices it overflows on, at the default text scale, or at the largest one when `scaleFrom` is set. */
+  readonly devices: readonly string[];
+  readonly where: RangeWhere;
+  /** For `narrow` the width, for `short` the height, in logical pixels, from which it no longer overflows. */
+  readonly limit?: number;
+  /** When it overflows only with larger text: the smallest text scale it overflows at. */
+  readonly scaleFrom?: number;
+  /** When it overflows at the default text scale and on more devices at the largest one: that scale. */
+  readonly moreAt?: number;
 }
 
 /** An encoded image and the key scene items refer to it by. */
@@ -278,6 +580,8 @@ export type HostMessage =
       readonly requestId: number;
       readonly id: string;
       readonly width: number;
+      /** For a screen's frame: its screen alone, without its title and shadow, as a device shows it (PC-38). */
+      readonly content?: boolean;
     }
   /** Replaces the scene with `screens`, laid out in the worker with SkParagraph. */
   | {
@@ -300,11 +604,32 @@ export type HostMessage =
       readonly requestId: number;
       readonly screens: readonly ScreenDocument[];
       readonly removed: readonly string[];
+      /** Screens that only moved: their laid-out items are translated, not laid out again. */
+      readonly moved?: readonly ScreenMove[];
       readonly style: ScreenStyle;
+    }
+  /**
+   * The device range check (build log row 453): lays `screens` out on every config, between frames, and answers with
+   * a `range` message; a newer request supersedes an older one, which is not answered.
+   */
+  | {
+      readonly v: number;
+      readonly type: "range";
+      readonly requestId: number;
+      readonly screens: readonly RangeScreen[];
+      readonly style: ScreenStyle;
+      readonly configs: readonly RangeConfig[];
     }
   /** Pauses (`true`) or resumes (`false`) all drawing; the scene and view keep their state (STU-063). */
   | { readonly v: number; readonly type: "pause"; readonly paused: boolean }
   | { readonly v: number; readonly type: "dispose" };
+
+/** A screen that moved by `dx`, `dy` and changed in nothing else. */
+export interface ScreenMove {
+  readonly id: string;
+  readonly dx: number;
+  readonly dy: number;
+}
 
 /** Worker → main thread. */
 export type WorkerMessage =
@@ -329,6 +654,13 @@ export type WorkerMessage =
       readonly ops: readonly SceneOp[];
       readonly heights: readonly ScreenHeight[];
     }
+  /** The findings of a `range` request. */
+  | {
+      readonly v: number;
+      readonly type: "range";
+      readonly requestId: number;
+      readonly findings: readonly RangeFinding[];
+    }
   /** The surface was lost, or rebuilt from the scene after a loss. */
   | { readonly v: number; readonly type: "surface"; readonly state: "lost" | "restored" }
   | { readonly v: number; readonly type: "error"; readonly message: string };
@@ -344,6 +676,7 @@ const hostTypes: ReadonlySet<string> = new Set([
   "thumbnail",
   "screens",
   "screensUpdate",
+  "range",
   "pause",
   "dispose",
 ]);
@@ -353,6 +686,7 @@ const workerTypes: ReadonlySet<string> = new Set([
   "snapshot",
   "thumbnail",
   "screens",
+  "range",
   "surface",
   "error",
 ]);

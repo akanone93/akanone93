@@ -49,6 +49,7 @@ import { buildPopupMenu, buildPopupMenuDivider, buildPopupMenuItem } from "../fl
 import { type FabLocation, RenderScaffold } from "../flutter/material/scaffold.ts";
 import { buildTab, buildTabBar, type TabAlignment, tabPreferredHeight } from "../flutter/material/tab-bar.ts";
 import {
+  kMinInteractiveDimension,
   kToolbarHeight,
   MaterialTapTargetSize,
   m3TextStyle,
@@ -59,9 +60,11 @@ import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
+import { TextScaledBox } from "../measured-text.ts";
+import { dropdownFieldProps } from "../paint/fields.ts";
 import { leafBuilders } from "./material-leaves.ts";
-import { moreBuilders } from "./material-more.ts";
-import type { SceneNode, SceneText, TextDefaults } from "./scene.ts";
+import { moreBuilders, safeBottom } from "./material-more.ts";
+import type { SceneNode, SceneText, TextDefaults, ViewPadding } from "./scene.ts";
 
 /** The theme's font family, as `ThemeData(fontFamily:)` in the golden writer. */
 export const materialFontFamily = "NotoSans";
@@ -134,6 +137,17 @@ const buttonKinds: Readonly<Record<string, ButtonKind>> = {
 
 type Builder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 
+/** A primary app bar (the default) keeps its toolbar out of the status bar and the side cutouts. */
+function appBarSafeArea(
+  p: Record<string, unknown>,
+  padding: ViewPadding | undefined,
+): { safeArea?: { top: number; left: number; right: number } } {
+  if (padding === undefined || prop(p, "primary") === false) {
+    return {};
+  }
+  return { safeArea: { top: padding.top, left: padding.left, right: padding.right } };
+}
+
 /** `PreferredSizeWidget.preferredSize.height` of an app bar's bottom. */
 function preferredHeight(node: SceneNode | null): number {
   if (node === null) {
@@ -161,7 +175,10 @@ function buildChipNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   });
 }
 
-/** A text the composite makes up itself: a scene node nothing keys, so no rect is reported for it. */
+/**
+ * A text the composite makes up itself: a scene node nothing keys, so no rect is reported for it — except to a canvas
+ * that asks for the parts it draws (`SceneText.parts`), as `<id>#<name>`.
+ */
 function syntheticText(
   node: SceneNode,
   name: string,
@@ -171,14 +188,14 @@ function syntheticText(
   options: TextOptions = {},
 ): RenderBox {
   const box = ctx.build({ id: `${node.id}:${name}`, type: "Text", props: { text } }, base, options);
-  box.debugId = null;
+  box.debugId = ctx.text?.parts === true ? `${node.id}#${name}` : null;
   return box;
 }
 
 /** The trailing arrow of a `DropdownMenu`: an icon no golden id names. */
 function arrowIcon(node: SceneNode, ctx: MaterialContext): RenderBox {
   const arrow = ctx.build({ id: `${node.id}:arrow`, type: "Icon", props: {} });
-  arrow.debugId = null;
+  arrow.debugId = ctx.text?.parts === true ? `${node.id}#arrow` : null;
   return arrow;
 }
 
@@ -267,22 +284,33 @@ function dropdownWidth(node: SceneNode, ctx: MaterialContext, trailing: boolean)
   return Math.max(112, widest + (trailing ? 56 : 0) + 20);
 }
 
-/** `DropdownMenu`: an outlined field as wide as its entries, with the trailing arrow; the menu is not open at design time. */
+/**
+ * `DropdownMenu`: an outlined field as wide as its entries, with the trailing arrow; the menu is not open at design
+ * time. Its `label` is the field's label and its `leadingIcon` the field's prefix icon, as Flutter's `DropdownMenu`
+ * decorates its text field; the selected entry's label is the field's text (build log row 295).
+ */
 function buildDropdownMenu(node: SceneNode, ctx: MaterialContext): RenderBox {
-  if (only(node, "leadingIcon") !== null || only(node, "label") !== null) {
-    throw new Error(`node "${node.id}": a DropdownMenu with a leading icon or a label has no port`);
-  }
   const trailing = prop(node.props, "showTrailingIcon") !== false;
+  const label = only(node, "label");
+  const leading = only(node, "leadingIcon");
+  const labelText = label === null ? undefined : prop(label.props, "data");
   const field = buildTextField(
     {
       id: node.id,
       type: "TextField",
-      props: { border: "outline", hintText: node.props["hintText"], helperText: node.props["helperText"] },
+      props: {
+        ...dropdownFieldProps(node.props),
+        ...(typeof labelText === "string" ? { labelText } : {}),
+      },
+      ...(leading === null ? {} : { children: [{ ...leading, slot: "prefixIcon" }] }),
     },
     ctx,
     trailing,
   );
-  const width = typeof node.props["width"] === "number" ? node.props["width"] : dropdownWidth(node, ctx, trailing);
+  const width =
+    typeof node.props["width"] === "number"
+      ? node.props["width"]
+      : dropdownWidth(node, ctx, trailing) + (leading === null ? 0 : kMinInteractiveDimension);
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width }), child: field });
 }
 
@@ -327,11 +355,14 @@ function buildNavigationBarNode(node: SceneNode, ctx: MaterialContext): RenderBo
     row.debugId = destination.id;
     return row;
   });
-  return buildNavigationBar({
-    destinations,
-    height: num(p, "height", kNavigationBarHeight),
-    textDirection: ctx.direction,
-  });
+  return safeBottom(
+    buildNavigationBar({
+      destinations,
+      height: num(p, "height", kNavigationBarHeight),
+      textDirection: ctx.direction,
+    }),
+    ctx.text?.viewPadding,
+  );
 }
 
 /** `NavigationRail` with `NavigationRailDestination` children: an `icon` slot and a `label` prop each. */
@@ -453,6 +484,13 @@ function control(width: number, height: number): RenderBox {
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }) });
 }
 
+/** The box a list tile keeps for its checkbox, switch or radio, reported as `<id>#control` to a canvas that draws it. */
+function tileControl(node: SceneNode, ctx: MaterialContext, width: number, height: number): RenderBox {
+  const box = control(width, height);
+  box.debugId = ctx.text?.parts === true ? `${node.id}#control` : null;
+  return box;
+}
+
 /** The `secondary` widget of a `CheckboxListTile`, `SwitchListTile` or `RadioListTile`, or null. */
 function secondary(node: SceneNode, ctx: MaterialContext): RenderBox | null {
   const part = only(node, "secondary");
@@ -484,10 +522,13 @@ function buildTile(
 }
 
 const builders: Record<string, Builder> = {
-  Icon: (node) => {
+  Icon: (node, ctx) => {
     const given = prop(node.props, "size");
-    const size = typeof given === "number" ? given : 24;
-    return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: size, height: size }) });
+    // An icon follows the text scale only when it asks to (`Icon.applyTextScaling`), as the runtime's `PluxIcon` does.
+    const scaler = prop(node.props, "applyTextScaling") === true ? ctx.text?.textScaler : undefined;
+    const scale = scaler?.textScaleFactor ?? 1;
+    const size = (typeof given === "number" ? given : 24) * scale;
+    return new TextScaledBox(BoxConstraints.tightFor({ width: size, height: size }), scale);
   },
   ListTile: (node, ctx) => {
     const lead = only(node, "leading");
@@ -512,10 +553,10 @@ const builders: Record<string, Builder> = {
       ),
     });
   },
-  CheckboxListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), control(40, 48)),
-  SwitchListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), control(60, 48)),
+  CheckboxListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 40, 48)),
+  SwitchListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 60, 48)),
   // The radio is the leading part, 40 wide; the secondary widget trails.
-  RadioListTile: (node, ctx) => buildTile(node, ctx, control(40, 40), secondary(node, ctx)),
+  RadioListTile: (node, ctx) => buildTile(node, ctx, tileControl(node, ctx, 40, 40), secondary(node, ctx)),
   PreferredSize: (node, ctx) => ctx.build(required(node, "child")),
   AppBar: (node, ctx) => {
     const p = node.props;
@@ -540,6 +581,7 @@ const builders: Record<string, Builder> = {
       titleSpacing: num(p, "titleSpacing", kMiddleSpacing),
       leadingWidth: num(p, "leadingWidth", kLeadingWidth),
       textDirection: ctx.direction,
+      ...appBarSafeArea(p, ctx.text?.viewPadding),
     });
   },
   Scaffold: (node, ctx) => {
@@ -626,10 +668,17 @@ const builders: Record<string, Builder> = {
 for (const type of Object.keys(buttonKinds)) {
   builders[type] = (node, ctx) => {
     const icon = only(node, "icon");
+    // The style's `iconAlignment` puts a `.icon` button's icon after its label (build log row 473).
+    const buttonStyle = node.props["style"];
+    const end =
+      buttonStyle !== null &&
+      typeof buttonStyle === "object" &&
+      (buttonStyle as Record<string, unknown>)["iconAlignment"] === "end";
     return buildButton({
       kind: buttonKinds[type] as ButtonKind,
       label: ctx.build(required(node, "child"), style("labelLarge")),
       icon: icon === null ? null : ctx.build(icon),
+      ...(end ? { iconAlignment: "end" as const } : {}),
       tapTargetSize: tapTarget(node.props),
       density: density(node.props),
       textDirection: ctx.direction,

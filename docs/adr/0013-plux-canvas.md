@@ -49,6 +49,49 @@ Chosen option: **1**. The numbers and the rejected alternatives are in decisions
   The build is reproducible (`CI-006`) and its output is cached immutable.
 - **Text is shaped with SkParagraph** at that revision. This is the deciding reason: CanvasKit
   runs the device's text code in the browser. `STU-006` is reworded to say so.
+  A text the layout measured is drawn with the families it was measured in and laid out again at
+  its measured width rounded up, as Flutter's text painter once did: at the exact floating-point
+  width SkParagraph can find the line a hair too long and break it, and the lines below overlap
+  (amended 2026-11-04).
+- **Screens are painted, not only placed** (amended 2026-11-04, maintainer). The layout engine stays layout-only;
+  a paint module beside it (`studio/packages/layout/src/paint/`) says what each widget draws from its props, as
+  Flutter's painters do — fills, gradients, borders, per-corner radii, circles, Material elevation shadows (Flutter's
+  `kElevationToShadow`), and the clips and opacity its ancestors apply — in paint order. Colours come from the theme
+  as the runtime reads it: token paths, dark values, brands and aliases, and the Material 3 scheme from
+  `ColorScheme.fromSeed` with the tonal spot variant, ported from material_color_utilities 0.13.0 (the version the
+  pinned Flutter uses) and tested role by role against vectors from that library. Layout-only widgets draw nothing;
+  widgets not painted yet keep a neutral box. Texts are measured and drawn in one resolved style — Material 3's type
+  scale (Flutter's `englishLike2021` metrics), the theme's `typography.<role>` tokens over it, then the widget's
+  `style` — with even leading, so a line breaks on the canvas where the layout broke it. A painted screen is laid out
+  as the device lays it out: edge to edge, with no design-time page padding or gaps; `Column`, `Row`, `Padding`,
+  `SizedBox`, `Center`, `Align`, `Expanded`, `Flexible`, `Container`, `ListView` and `SingleChildScrollView` are
+  built by the same scene code the conformance suite verifies, with token values resolved and values only the device
+  knows left at their defaults; a `Scaffold` body is as high as the device below the app bar unless it scrolls. An
+  `Icon` is its glyph in the server's pinned icon fonts — Material Symbols Outlined at its default instance, in two
+  parts, and the Cupertino icons, derived by `studio/scripts/gen-icons.ts` — at its size and colour, else its
+  component's (Flutter's icon theme), mirrored in right-to-left text when Flutter mirrors it; fill, weight and grade
+  variations are the device's. An `Image` or a `CircleAvatar`'s image of an app asset is drawn from the asset's
+  raster form, fitted as Flutter's `paintImage` fits it (every `BoxFit`, alignment) and clipped to its shape; the host
+  fetches it and hands it to the worker by key, and it shows a placeholder until it arrives. A web image is the
+  device's to load: the canvas draws its placeholder. Material 3's controls — buttons, icon buttons, floating action
+  buttons, chips, checkboxes, radios, switches, sliders, progress indicators and badges — are laid out by the scene
+  code and painted with the defaults of Flutter's `_*DefaultsM3`; a text inside a component is laid out in the
+  component's text role merged with its own style, and drawn in the style it was measured in. A control with no
+  action is drawn disabled, as Flutter disables a button whose `onPressed` is null. Text fields are laid out by the
+  scene's input decorator from their `decoration`, and painted with `_InputDecoratorDefaultsM3`: underline, filled or
+  outlined container, resting or floating label, value or hint, prefix and suffix, helper or error, icons. On a painted
+  screen a composite reports the parts it makes up itself (`<id>#input`, `#hint` …) so they are drawn where they were
+  laid out; the conformance scenes do not. A painted scaffold lays out and paints its own `AppBar`; navigation bars and
+  rails, tab bars, drawers and bottom app bars are painted with their surfaces and their selected destination or tab
+  (indicator, colours); list tiles are built by the scene and have no surface of their own. Cupertino widgets are
+  built by the scene (their slots in the scene's slot nodes) and painted with iOS's colours from Flutter's
+  `CupertinoColors`, light or dark, and the runtime's Cupertino theme; under the **Cupertino** preview a Material
+  control marked `adaptive` is painted as its Cupertino counterpart in the box Material lays out. On a painted screen
+  the texts a Layer 2 component lays out itself are reported as its parts (`<id>#p<n>`) and drawn in its colours, over
+  the surfaces `plux_components` gives it (gradient account and payment cards, Material cards, banners, skeletons,
+  underlined inputs); a screen the layout cannot lay out keeps its frame. Charts are drawn from their data (bars,
+  lines as segments, pie wedges and progress as arcs); maps, cameras, video, audio, QR codes, animations and native
+  slots are previews of what only the device shows. Painting is reviewed by eye against the device, not by pixels.
 - Painting follows Skia's model; the device paints with Impeller, so pixels differ slightly.
   Conformance therefore compares positions and sizes, never pixels.
 - The canvas module loads on demand, is prefetched while the apps grid is open, is compiled with
@@ -90,7 +133,12 @@ Chosen option: **1**. The numbers and the rejected alternatives are in decisions
   host keeps a grid index of item bounds, fed from the same patch stream, so a hover or click
   answers without a worker round trip; the selection outline and handles are drawn on a small
   main-thread canvas above the base, so selecting never re-renders the base. The cost is a
-  second copy of the item bounds in memory.
+  second copy of the item bounds in memory. The canvases of Studio draw that feedback in the page's DOM over the
+  canvas instead (amended 2026-11-05): the plugin canvas's overlay — selection with its name, size and handles,
+  hover, marquee, insertion indicator and drop target (no guides or distances, ADR-0110) — follows every pan and zoom from the
+  host's view and the hit index's bounds, so it too never re-renders the base. A screen that only moved (its tree and
+  title the same) is translated in the worker with `move` ops (`ScreenMove`), not laid out again, so dragging a screen
+  costs no layout; moving an item moves the world points it paints by (its ancestors' clips, its gradient).
 - One worker, not two: layout needs SkParagraph, and splitting would load CanvasKit and fonts twice.
 - The module talks only through its message interface, so the same code runs on the main thread
   as the fallback where worker WebGL is missing. No WebGL2 shows an "unsupported browser" message.
@@ -176,3 +224,5 @@ frame, and is held to the budget by the software-mode benchmark.
 **Software GL renders on the CPU (2026-10-25, S1.3):** on software GL the canvas renders with CanvasKit's CPU raster backend, chosen from the GL probe alone; the start-up measurement is removed, because WebGL's cost on SwiftShader lands in the GPU process after the measured work and stalls the page compositor for 0.4–0.9 s per base re-render. The base is a premultiplied raster surface whose flush copies only the dirty rectangle to a CPU-backed 2D context; the slow image draws measured earlier came from `MakeSWCanvasSurface`'s unpremultiplied pixels (`docs/benchmarks/studio.md`, S1.3).
 
 **Settle time (2026-10-25, plan M-13):** after a pan or zoom gesture ends, every tile in the visible viewport is at full resolution within **300 ms** on a machine without a GPU; overscan tiles may finish later and stay preemptible. The base is re-rendered as budgeted, preemptible tile jobs, view first.
+
+**Direct presentation for the app canvas (2026-11-02, maintainer: "the full canvas and full flow is not smooth").** The compositor path above glitched in use, for reasons that tuning cannot remove: the worker's pixels and the host's CSS transform reach the screen on different frames, so a re-rendered base showed for a frame at the old transform and content jumped and returned when a gesture ended; the overscan holds one tile of margin, so zooming out showed blank space until a re-render; progressive tiles filled the view over later frames; and below 50 % text became bars. A canvas may therefore choose `present: "direct"`: the canvas element is exactly the view and never transformed, and the worker redraws the whole view, without tiles, on every animation frame in which it changed — one source of truth for the pixels, so nothing jumps and nothing shows blank. When the view has not moved and only a few rectangles changed (at most 16, over at most half the view), it redraws just those, clipped, over the pixels the surface keeps, as the compositor path does with its damage: a property edit then costs what it changed, not the whole view (2026-11-25, build log row 293; in software rendering 17 ms instead of 85 ms at p95, `STU-121`). The canvas benchmark measures both presentations and holds each to every budget (row 238). `detail: "full"` keeps text, curved links and shadows at every zoom, as design tools do. The app canvas uses both, and the plugin canvas too since 2026-11-03 (the maintainer asked for the same canvas behaviour); its screens and arrows are drawn as before. What keeps a whole-view redraw within a frame: items are batched within one depth and boxes share a depth unless they overlap; on the CPU raster path a box's shadow is a batched contact ring instead of a shadow image (image draws cost that path about 2 ms a box), the grid's dots are square, and the canvas draws one device pixel per CSS pixel, as a 2x screen would quadruple the work. Measured on the CPU raster path in the test runtime (Bun's WebAssembly; the browser is expected to be no slower), a whole-view frame with 200 plugin boxes, every one in view, takes 15–27 ms median; with a GPU it is a small fraction of a frame. The WebGL surface also preserves its drawing buffer: without it the browser cleared the canvas after every frame, and the compositor path's partial draws (one tile per job, damaged rectangles) showed alone on a blank canvas, which only a GPU showed. A stroke may be dashed (`StrokeStyle.dash`, 2026-11-03): a native target on the app canvas is a dashed outline (`STU-033`), drawn with Skia's dash path effect on the stroke's batch, so dashed outlines batch like solid ones.

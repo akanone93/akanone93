@@ -6,7 +6,8 @@
 // Command plux-validator-wasm is a measurement prototype (Studio S0.8): it
 // compiles the page validator to WebAssembly so a browser worker can call
 // it. It exposes pluxValidatePage and, for the PXL language service of the
-// editors (PXL-007, ADR-0099), pluxPxl and pluxPxlSites.
+// editors (PXL-007, ADR-0099), pluxPxl and pluxPxlSites, and for the canvas's
+// design-time evaluation (ADR-0112), pluxPxlEval.
 package main
 
 import (
@@ -27,10 +28,15 @@ import (
 // threaded.
 var validator *compiler.Validator
 
+// functionListFile is where Studio puts the function list among the files it
+// loads (compiler.ParseFunctionList).
+const functionListFile = ".studio/functions.json"
+
 // pluxValidatePage(files, file, data) loads the project in files when files
 // is a non-empty array of {path, data, encoding?} (encoding "base64" marks a
-// binary file), then validates data as the page at
-// file and returns the diagnostics as JSON. An empty file only loads the
+// binary file), then validates data as the document at file, by the kind its
+// path holds (a page against the project, any other document against its
+// schema), and returns the diagnostics as JSON. An empty file only loads the
 // project and returns the project's own diagnostics.
 func pluxValidatePage(_ js.Value, args []js.Value) any {
 	if len(args) != 3 {
@@ -51,7 +57,18 @@ func pluxValidatePage(_ js.Value, args []js.Value) any {
 			}
 			fsys[f.Get("path").String()] = &fstest.MapFile{Data: data}
 		}
-		validator, loadDiags = compiler.NewValidator(fsys, compiler.Options{Limits: limits.Defaults()})
+		opts := compiler.Options{Limits: limits.Defaults(), ValidateOnly: true}
+		// Studio adds the functions of the app's development environment as a file of its own (build log rows 133,
+		// 184): it is no project file, so it is taken out, and the editor types the outputs of function steps.
+		if f, ok := fsys[functionListFile]; ok {
+			delete(fsys, functionListFile)
+			fns, err := compiler.ParseFunctionList(f.Data)
+			if err != nil {
+				return errorJSON(err.Error())
+			}
+			opts.Functions = fns
+		}
+		validator, loadDiags = compiler.NewValidator(fsys, opts)
 	}
 	if validator == nil {
 		if len(loadDiags) > 0 {
@@ -61,9 +78,11 @@ func pluxValidatePage(_ js.Value, args []js.Value) any {
 	}
 	file := args[1].String()
 	if file == "" {
-		return marshal(loadDiags)
+		// Opening a project also reports what no page validation sees: the
+		// app's own documents, such as its translations.
+		return marshal(append(loadDiags, validator.ValidateProject()...))
 	}
-	return marshal(validator.ValidatePage(file, []byte(args[2].String())))
+	return marshal(validator.ValidateDocument(file, []byte(args[2].String())))
 }
 
 // language answers the PXL language-service requests of this instance.
@@ -76,6 +95,22 @@ func pluxPxl(_ js.Value, args []js.Value) any {
 		return errorJSON("pluxPxl takes (op, scope, src, offset)")
 	}
 	return language.Handle(args[0].String(), args[1].String(), args[2].String(), args[3].Int())
+}
+
+// design evaluates the loaded project's pages with design-time values.
+var design = compiler.NewDesignEvaluator()
+
+// pluxPxlEval(request) evaluates a batch of page expressions with
+// design-time values for the canvas preview and answers JSON; see
+// compiler.DesignEvaluator.Evaluate. The project must be loaded.
+func pluxPxlEval(_ js.Value, args []js.Value) any {
+	if len(args) != 1 {
+		return errorJSON("pluxPxlEval takes (request)")
+	}
+	if validator == nil {
+		return errorJSON("no project is loaded")
+	}
+	return string(design.Evaluate(validator, []byte(args[0].String())))
 }
 
 // pluxPxlSites(file, data) returns the expression sites of the page, by the
@@ -157,6 +192,7 @@ func main() {
 	js.Global().Set("pluxValidatePage", js.FuncOf(pluxValidatePage))
 	js.Global().Set("pluxPxl", js.FuncOf(pluxPxl))
 	js.Global().Set("pluxPxlSites", js.FuncOf(pluxPxlSites))
+	js.Global().Set("pluxPxlEval", js.FuncOf(pluxPxlEval))
 	js.Global().Set("pluxImport", js.FuncOf(pluxImport))
 	js.Global().Set("pluxCollectionsPreview", js.FuncOf(pluxCollectionsPreview))
 	select {}

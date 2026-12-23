@@ -3,7 +3,7 @@
 
 import { useLingui } from "@lingui/react";
 import { OrgService } from "@plux/api";
-import { Button, Field, Input } from "@plux/ui";
+import { Button, Field, Input, Tooltip } from "@plux/ui";
 import { type ReactElement, useEffect, useState } from "react";
 import { adminMessages } from "./admin.messages.ts";
 import { Frame } from "./parts.tsx";
@@ -15,7 +15,7 @@ export function SettingsPage(): ReactElement {
   const id = useOrgId();
   const org = useRpc(OrgService);
   const can = useCan("organization.manage");
-  const { run, failed } = useRun();
+  const { run, failed, error: saveError } = useRun();
   const current = useAdminQuery(["organisation", id], () => org.getOrganization({ id }));
   const [name, setName] = useState("");
   const [done, setDone] = useState(false);
@@ -32,7 +32,9 @@ export function SettingsPage(): ReactElement {
       caption={m.settingsCaption}
       loading={current.isPending}
       failed={current.isError}
+      error={current.error}
       saveFailed={failed}
+      saveError={saveError}
     >
       <form
         className="flex items-end gap-3"
@@ -44,12 +46,14 @@ export function SettingsPage(): ReactElement {
         <Field label={m.orgName}>
           <Input value={name} required onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Button type="submit" disabled={!can} title={can ? undefined : m.noPermission}>
-          {m.save}
-        </Button>
+        <Tooltip content={can ? undefined : m.noPermission} disabledTrigger={!can}>
+          <Button type="submit" disabled={!can}>
+            {m.save}
+          </Button>
+        </Tooltip>
       </form>
       {done && (
-        <p role="status" className="text-body text-secondary">
+        <p role="status" className="text-body text-muted-foreground">
           {m.saved}
         </p>
       )}

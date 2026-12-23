@@ -168,7 +168,7 @@ export type ListInboxRequest = Message<"plux.v1.ListInboxRequest"> & {
   unreadOnly: boolean;
 
   /**
-   * limit is at most 200; zero is 50.
+   * limit is at most api.pageSize; zero is api.pageSize.
    *
    * @generated from field: int32 limit = 2;
    */

@@ -3,17 +3,18 @@
 
 import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { type Asset, AssetService } from "@plux/api";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, useId } from "react";
+import { AssetService, PluginService } from "@plux/api";
+import { FileDrop } from "@plux/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ReactElement, useId, useState } from "react";
+import { withReason } from "../../components/refusal.tsx";
+import { StoredImage } from "../../components/stored-image.tsx";
+import { appAssetsKey, appAssetsQuery } from "../../lib/app-queries.ts";
+import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { Choice } from "../new-app/choice.tsx";
+import { assetNameOf, uploadUnderAppLock } from "../panels/upload-asset.ts";
 import { shellSettingsMessages } from "./shell-settings.messages.ts";
-
-/** The first URL of an asset's processed forms, or undefined while it has none. */
-function urlOf(asset: Asset): string | undefined {
-  return asset.variants.map((v) => v.artifact?.urls[0]).find((u) => u !== undefined && u !== "");
-}
 
 /**
  * The icon of the app (GEN-004): the default icon, or one of the app's PNG assets, each with a preview. The server
@@ -36,14 +37,39 @@ export function IconPicker({
   const { session } = useApp();
   const name = useId();
   const assets = useQuery({
-    queryKey: ["shell-icon-assets", appId],
-    queryFn: async () => (await createClient(AssetService, session.transport).listAssets({ appId })).assets,
+    ...appAssetsQuery(session, appId),
   });
   const images = (assets.data ?? []).filter((a) => a.mediaType === "image/png");
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+  // An icon uploaded here becomes an app asset (the same as from the Assets panel) and is chosen at once.
+  const upload = async (file: File) => {
+    setUploading(true);
+    setFailure(null);
+    const name = assetNameOf(file);
+    try {
+      const client = {
+        ...createClient(AssetService, session.transport),
+        ...createClient(PluginService, session.transport),
+      };
+      await uploadUnderAppLock(client, appId, name, file);
+      const list = (await createClient(AssetService, session.transport).listAssets({ appId })).assets;
+      queryClient.setQueryData(appAssetsKey(appId), list);
+      const made = list.find((a) => a.name === name);
+      if (made !== undefined) {
+        onChange(made.id);
+      }
+    } catch (error) {
+      setFailure(error);
+    } finally {
+      setUploading(false);
+    }
+  };
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-label font-medium text-primary">{m.fieldIcon}</legend>
-      <p className="text-caption text-secondary">{m.iconHint}</p>
+      <legend className="text-label font-medium text-foreground">{m.fieldIcon}</legend>
+      <p className="text-caption text-muted-foreground">{m.iconHint}</p>
       <div className="grid grid-cols-2 gap-2">
         <Choice
           type="radio"
@@ -54,7 +80,7 @@ export function IconPicker({
           onChange={() => onChange("")}
         />
         {images.map((asset) => {
-          const url = urlOf(asset);
+          const url = previewUrlOf(asset);
           return (
             <Choice
               key={asset.id}
@@ -65,7 +91,9 @@ export function IconPicker({
               label={asset.name}
               {...(asset.width > 0 && { hint: m.iconSize(asset.width, asset.height) })}
               {...(url !== undefined && {
-                leading: <img src={url} alt={m.iconPreview(asset.name)} className="size-10 rounded-md object-cover" />,
+                leading: (
+                  <StoredImage url={url} alt={m.iconPreview(asset.name)} className="size-10 rounded-md object-cover" />
+                ),
               })}
               onChange={() => onChange(asset.id)}
             />
@@ -77,7 +105,24 @@ export function IconPicker({
           {m.iconLoadFailed}
         </p>
       )}
-      {assets.isSuccess && images.length === 0 && <p className="text-body text-secondary">{m.iconNoAssets}</p>}
+      {assets.isSuccess && images.length === 0 && <p className="text-body text-muted-foreground">{m.iconNoAssets}</p>}
+      <FileDrop
+        variant="button"
+        label={uploading ? m.iconUploading : m.iconUpload}
+        accept="image/png"
+        disabled={disabled || uploading}
+        onFiles={(files) => {
+          const file = files[0];
+          if (file !== undefined) {
+            void upload(file);
+          }
+        }}
+      />
+      {failure !== null && (
+        <p role="alert" className="text-body text-danger">
+          {withReason(m.iconUploadFailed, failure)}
+        </p>
+      )}
     </fieldset>
   );
 }

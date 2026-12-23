@@ -43,6 +43,7 @@ final class StreamRequest {
     this.lastEventId,
     required this.maxMessageBytes,
     required this.connectTimeout,
+    this.pingInterval,
   });
 
   /// The kind.
@@ -66,6 +67,13 @@ final class StreamRequest {
 
   /// How long connecting may take (`data.requestTimeout`).
   final Duration connectTimeout;
+
+  /// How often a WebSocket pings the server, closing when a pong does not
+  /// come back within the same time; null sends no pings. A link that died
+  /// without closing (the phone slept, the network changed, a USB tunnel
+  /// went) is then noticed and the stream reconnects, instead of waiting on
+  /// a socket nothing arrives on.
+  final Duration? pingInterval;
 }
 
 /// The kinds of frame.
@@ -87,7 +95,8 @@ final class StreamFrame {
   const StreamFrame.message(this.data, {this.event = 'message', this.id})
     : kind = StreamFrameKind.message,
       retryMs = null,
-      closeCode = null;
+      closeCode = null,
+      closeReason = null;
 
   /// A reconnection delay.
   const StreamFrame.retry(int this.retryMs)
@@ -95,10 +104,12 @@ final class StreamFrame {
       data = null,
       event = '',
       id = null,
-      closeCode = null;
+      closeCode = null,
+      closeReason = null;
 
-  /// The peer closed the connection with [closeCode], when it gave one.
-  const StreamFrame.close(this.closeCode)
+  /// The peer closed the connection with [closeCode] and [closeReason], when
+  /// it gave them.
+  const StreamFrame.close(this.closeCode, [this.closeReason])
     : kind = StreamFrameKind.close,
       data = null,
       event = '',
@@ -122,6 +133,9 @@ final class StreamFrame {
 
   /// A WebSocket's close code.
   final int? closeCode;
+
+  /// A WebSocket's close reason, as the peer wrote it.
+  final String? closeReason;
 }
 
 /// An open connection.
@@ -194,6 +208,7 @@ final class SocketStreamTransport implements StreamTransport {
         protocols: r.protocols.isEmpty ? null : r.protocols,
         headers: r.headers,
       ).timeout(r.connectTimeout);
+      if (r.pingInterval case final interval?) ws.pingInterval = interval;
       return _WebSocketConnection(ws, r.maxMessageBytes, r.url);
     } on TimeoutException {
       throw _network(r.url, 'connecting took longer than the timeout');
@@ -307,7 +322,7 @@ final class _WebSocketConnection implements StreamConnection {
       },
       onDone: () {
         if (_controller.isClosed) return;
-        _controller.add(StreamFrame.close(_ws.closeCode));
+        _controller.add(StreamFrame.close(_ws.closeCode, _ws.closeReason));
         unawaited(_controller.close());
       },
     );

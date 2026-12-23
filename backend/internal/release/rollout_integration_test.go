@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 )
 
@@ -227,15 +228,13 @@ func (w *rolloutWorld) auditCount(t *testing.T, action audit.Action) int {
 
 func (w *rolloutWorld) releaseCount(t *testing.T) int {
 	t.Helper()
-	n := 0
-	for _, env := range []tenancy.Environment{w.envs["development"], w.prod} {
-		rs, err := w.rel.ListReleases(context.Background(), w.owner, w.app, env.ID, 0, 50)
-		if err != nil {
-			t.Fatal(err)
-		}
-		n += len(rs)
+	// The app's releases, each once: an environment's list also holds the
+	// releases promoted or rolled out there (build log row 322).
+	rs, err := w.rel.ListReleases(context.Background(), w.owner, w.app, "", 0, 50)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return n
+	return len(rs)
 }
 
 func wantCode(t *testing.T, err error, want plxerr.Code) {
@@ -573,6 +572,10 @@ func TestRolloutGatePauses_REL_053(t *testing.T) {
 	}
 	if o := w.notes.outcomes(); len(o) != 1 || o[0] != "paused" {
 		t.Errorf("notifications = %v", o)
+	}
+	// The release page in the rollout's environment holds its controls.
+	if link := w.notes.events[0].Link; link != studiolink.Release(w.org, w.app, w.second.Sequence, w.prod.Key) {
+		t.Errorf("the pause links to %q", link)
 	}
 	w.advance(2 * time.Hour)
 	w.tick(t, w.svc)

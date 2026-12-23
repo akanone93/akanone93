@@ -10,9 +10,12 @@ SPDX-License-Identifier: Apache-2.0
   Atelier's typefaces, screen titles and intentional detail and Signal's compact, information-rich
   presentation to be brought into it without changing Porcelain's identity. This file replaces the
   version of 2026-10-20 (Electric Violet on frosted panels with Noto Sans and Lucide).
-- **Reference page:** [studio-ui-reference.html](studio-ui-reference.html) — the approved plugin
-  canvas as one self-contained HTML file. Open it in a browser. It is the visual source of truth for
-  this file; where they disagree, this file wins and the page is corrected.
+- **Superseded for the look (2026-10-30):** Studio's visual language is now shadcn/ui as it ships
+  ([ADR-0103](../adr/0103-shadcn-stock-design.md)): its components, layouts, neutral theme, Inter and
+  lucide. The Porcelain sections below (colour, surfaces, radii, typography, icons, components and
+  the screen designs) no longer describe the interface; the reference page and the design skill are
+  removed. The rules on behaviour, accessibility, localisation and RTL still apply where shadcn's
+  components do not already meet them.
 - **Home:** this file and the reference page beside it moved here from `docs/plans/` on 2026-10-24
   (P11 S0.0).
 - **Read with:** [p11-studio-decisions.md](../plans/p11-studio-decisions.md) (stack),
@@ -446,18 +449,16 @@ The design reaches the code through parts an agent cannot route around, not thro
 2. **Components.** Every element of U9–U12 is a shared component in `studio/packages/ui` with a
    `CATALOGUE.md` entry and `*.cases.tsx` (rule book §5.2). Screens are assembled from them; a
    second component doing the same job is rejected in review (rule book §5.1).
-3. **Reference page.** [studio-ui-reference.html](studio-ui-reference.html) shows the approved
-   result; a new pattern is added to it, as markup, before it is built.
-4. **Agent skill.** Every Studio session loads the design skill
+3. **Agent skill.** Every Studio session loads the design skill
    ([p11-studio-design-skill.md](../plans/p11-studio-design-skill.md)), which routes the agent to the tokens,
    the catalogue and this file, and ends with its checklist.
-5. **Lint.** Raw colours, sizes and shadows, icons from any set but Phosphor, and font families not
+4. **Lint.** Raw colours, sizes and shadows, icons from any set but Phosphor, and font families not
    from the tokens fail `make studio-check` (with the first component).
-6. **Design gate.** At each P11 milestone exit gate (functional decisions F23), the automated
+5. **Design gate.** At each P11 milestone exit gate (functional decisions F23), the automated
    AI-pattern detector runs over the catalogue page and the milestone's routes (proposed: Impeccable's
    deterministic rules, Apache-2.0, run without a language model; allowlist and ADR first), and the
    maintainer reviews the milestone's screens locally.
-7. **Change here first.** A deviation from this file is proposed as a change to it (and to the
+6. **Change here first.** A deviation from this file is proposed as a change to it (and to the
    reference page) before the code changes (`AGENTS.md` §3).
 
 ## U19. Relationship to earlier text

@@ -338,11 +338,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "AudioPlayer", ID: 204, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "AudioPlayer", ID: 204, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "headphones", Description: "Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1000, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the audio."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "title", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The title shown, and spoken for the player."},
 			{Name: "autoplay", ID: 3, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts by itself; ignored under reduce motion."},
 			{Name: "loop", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts again when it ends."},
@@ -923,7 +923,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "CupertinoButton", ID: 91, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "CupertinoButton", ID: 91, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "cupertino", Icon: "smart_button", Description: "An iOS-style button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -938,6 +938,7 @@ var widgets = [...]Widget{
 			{Name: "alignment", ID: 9, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "focusColor", ID: 10, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 11, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 12, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onFocusChange", ID: 1, Payload: "bool", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1352,14 +1353,15 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "DragTarget", ID: 135, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "DragTarget", ID: 135, Layer: 1, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "interaction", Icon: "move_to_inbox", Description: "Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleNone, Interactive: true,
 		TypeParameters: []string{"T"},
 		Props: []Prop{
-			{Name: "accepts", ID: 1, Type: "T", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "When set, only a `Draggable` whose `data` equals it is accepted."},
+			{Name: "accepts", ID: 1, Type: "T", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type."},
 			{Name: "highlightColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Tints the child while an acceptable candidate hovers over it."},
 			{Name: "hitTestBehavior", ID: 3, Type: "HitTestBehavior", Required: false, Default: "\"translucent\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "dataType", ID: 4, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: false, Translatable: false, TypeArgument: "T", Description: "The type of the `data` the target takes, such as `Preference`, when `accepts` is not set: it types the `onAccept` payload and filters nothing."},
 		},
 		Events: []Event{
 			{Name: "onAccept", ID: 1, Payload: "T", Sensitive: false, Revision: 1, Deprecated: nil, Description: "Fired when a candidate was dropped and accepted; the runtime passes the dropped `data` as the event payload."},
@@ -1469,13 +1471,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "ElevatedButton", ID: 78, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "ElevatedButton", ID: 78, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material elevated button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1599,13 +1602,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "FilledButton", ID: 79, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "FilledButton", ID: 79, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material filled button; `tonal` selects the filled-tonal style.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "\"none\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1615,6 +1619,7 @@ var widgets = [...]Widget{
 		},
 		Slots: []Slot{
 			{Name: "child", ID: 1, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
+			{Name: "icon", ID: 2, List: false, Required: false, Template: false, Revision: 2, Deprecated: nil, Description: "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."},
 		},
 	},
 	{
@@ -1714,7 +1719,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "FloatingActionButton", ID: 83, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "FloatingActionButton", ID: 83, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "add_circle", Description: "A Material floating action button; `extended` shows an icon and a label.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 35, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -1739,6 +1744,7 @@ var widgets = [...]Widget{
 			{Name: "extendedIconLabelSpacing", ID: 19, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "extendedPadding", ID: 20, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "extendedTextStyle", ID: 21, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 22, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1746,7 +1752,7 @@ var widgets = [...]Widget{
 		Slots: []Slot{
 			{Name: "child", ID: 1, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
 			{Name: "icon", ID: 2, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
-			{Name: "label", ID: 3, List: false, Required: true, Template: false, Revision: 1, Deprecated: nil, Description: ""},
+			{Name: "label", ID: 3, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
 		},
 	},
 	{
@@ -1948,7 +1954,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "IconButton", ID: 82, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "IconButton", ID: 82, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "radio_button_unchecked", Description: "A Material icon button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -1969,6 +1975,7 @@ var widgets = [...]Widget{
 			{Name: "constraints", ID: 15, Type: "BoxConstraints", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "style", ID: 16, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "isSelected", ID: 17, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 18, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -2323,11 +2330,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "LottieView", ID: 205, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "LottieView", ID: 205, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1200, Role: RoleImage, Interactive: false,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.json` or `.lottie` file."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "animate", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it plays."},
 			{Name: "repeat", ID: 3, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it plays again when it ends."},
 			{Name: "reverse", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether every second play runs backwards."},
@@ -2355,7 +2362,7 @@ var widgets = [...]Widget{
 			{Name: "markers", ID: 6, Type: "list<MapMarker>", Required: false, Default: "[]", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The markers."},
 			{Name: "polylines", ID: 7, Type: "list<MapPolyline>", Required: false, Default: "[]", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The lines."},
 			{Name: "tileUrlTemplate", ID: 8, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The tile URL with `{z}`, `{x}` and `{y}`; HTTPS on a declared domain. Without it no tiles are drawn."},
-			{Name: "attribution", ID: 9, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The tile provider's attribution, always shown; required when `tileUrlTemplate` is set."},
+			{Name: "attribution", ID: 9, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, RequiredWith: "tileUrlTemplate", Description: "The tile provider's attribution, always shown; required when `tileUrlTemplate` is set."},
 			{Name: "showUserLocation", ID: 10, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Show the user's position; needs the `location` device API."},
 			{Name: "interactive", ID: 11, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether the user can pan and zoom."},
 		},
@@ -2599,7 +2606,7 @@ var widgets = [...]Widget{
 			{Name: "etaLabel", ID: 6, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The arrival estimate, shown over the map and spoken."},
 			{Name: "follow", ID: 7, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Keep the courier in view."},
 			{Name: "tileUrlTemplate", ID: 8, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The tile URL with `{z}`, `{x}` and `{y}`; HTTPS on a declared domain."},
-			{Name: "attribution", ID: 9, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The tile provider's attribution, always shown; required when `tileUrlTemplate` is set."},
+			{Name: "attribution", ID: 9, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, RequiredWith: "tileUrlTemplate", Description: "The tile provider's attribution, always shown; required when `tileUrlTemplate` is set."},
 			{Name: "originLabel", ID: 10, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The origin marker's name for screen readers; the marker is silent without it."},
 			{Name: "destinationLabel", ID: 11, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The destination marker's name for screen readers; the marker is silent without it."},
 			{Name: "courierLabel", ID: 12, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The courier marker's name for screen readers; the marker is silent without it."},
@@ -2619,13 +2626,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "OutlinedButton", ID: 80, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "OutlinedButton", ID: 80, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "crop_16_9", Description: "A Material outlined button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -2752,6 +2760,22 @@ var widgets = [...]Widget{
 			{Name: "left", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "top", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "right", ID: 3, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "bottom", ID: 4, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "width", ID: 5, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "height", ID: 6, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+		},
+		Slots: []Slot{
+			{Name: "child", ID: 1, List: false, Required: true, Template: false, Revision: 1, Deprecated: nil, Description: ""},
+		},
+	},
+	{
+		Type: "PositionedDirectional", ID: 208, Layer: 1, Phase: "P11", Revision: 1, Runtimes: []string{"0.6.0"},
+		Category: "layout", Icon: "open_with", Description: "Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic.",
+		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Props: []Prop{
+			{Name: "start", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "top", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "end", ID: 3, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "bottom", ID: 4, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "width", ID: 5, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "height", ID: 6, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3071,11 +3095,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "RiveView", ID: 206, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "RiveView", ID: 206, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleImage, Interactive: false,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.riv` file."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "artboard", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The artboard to show, or the file's default."},
 			{Name: "stateMachine", ID: 3, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The state machine to run, or the artboard's default."},
 			{Name: "inputs", ID: 4, Type: "map<string,double>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Number inputs of the state machine by name."},
@@ -3642,7 +3666,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "Stepper", ID: 118, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "Stepper", ID: 118, Layer: 1, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "structure", Icon: "checklist", Description: "A sequence of steps; the child at each step's index is its content (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
@@ -3660,6 +3684,7 @@ var widgets = [...]Widget{
 			{Name: "clipBehavior", ID: 12, Type: "Clip", Required: false, Default: "\"none\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "headerPadding", ID: 13, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "contentPadding", ID: 14, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "controls", ID: 15, Type: "StepperControls", Required: false, Default: "\"default\"", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons."},
 		},
 		Events: []Event{
 			{Name: "onStepTapped", ID: 1, Payload: "int", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -3833,7 +3858,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "TextButton", ID: 81, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "TextButton", ID: 81, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "text_snippet", Description: "A Material text button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -3841,6 +3866,7 @@ var widgets = [...]Widget{
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "isSemanticButton", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 5, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -4074,11 +4100,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "VideoPlayer", ID: 203, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "VideoPlayer", ID: 203, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "videocam", Description: "A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the video."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "captions", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "Captions as WebVTT text."},
 			{Name: "autoplay", ID: 3, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts by itself; ignored under reduce motion."},
 			{Name: "loop", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts again when it ends."},
@@ -4425,7 +4451,7 @@ var valueTypes = [...]ValueType{
 		Name: "ImageSource", ID: 15, Revision: 1, Runtimes: []string{"0.1.0"}, Description: "Where an image comes from: exactly one of `asset` and `url`.",
 		Fields: []Field{
 			{Name: "asset", ID: 1, Type: "asset", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "A bundled asset."},
-			{Name: "url", ID: 2, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "An HTTPS URL on a domain the plugin declares (SEC-080)."},
+			{Name: "url", ID: 2, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "An HTTPS URL on a domain the plugin declares (SEC-080), or `asset:<key>` for an image asset the plugin lists in `dynamicAssets` (AST-004)."},
 			{Name: "thumbHash", ID: 3, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "A ThumbHash of the image, base64-encoded, shown blurred until the image loads (RT-014)."},
 		},
 	},
@@ -4663,7 +4689,7 @@ var valueTypes = [...]ValueType{
 		},
 	},
 	{
-		Name: "TextStyle", ID: 26, Revision: 1, Runtimes: []string{"0.1.0"}, Description: "The style of text.",
+		Name: "TextStyle", ID: 26, Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"}, Description: "The style of text.",
 		Fields: []Field{
 			{Name: "inherit", ID: 1, Type: "bool", Required: false, Default: "true", Revision: 1, Deprecated: nil, Translatable: false, Description: ""},
 			{Name: "color", ID: 2, Type: "color", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: ""},
@@ -4685,6 +4711,7 @@ var valueTypes = [...]ValueType{
 			{Name: "fontFamily", ID: 18, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: ""},
 			{Name: "fontFamilyFallback", ID: 19, Type: "list<string>", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: ""},
 			{Name: "overflow", ID: 20, Type: "TextOverflow", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: ""},
+			{Name: "base", ID: 21, Type: "TextStyle", Required: false, Default: "", Revision: 2, Deprecated: nil, Translatable: false, Description: "A style this one starts from, usually a typography token; the fields set here replace the base's, as Flutter's `TextStyle.merge` does. A headline in another colour is `{\"base\": {\"$token\": \"typography.headlineSmall\"}, \"color\": {\"$token\": \"color.onPrimary\"}}`."},
 		},
 	},
 	{
@@ -4929,6 +4956,12 @@ var enums = [...]Enum{
 		{Name: "fixed", ID: 2, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "fraction", ID: 3, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "intrinsic", ID: 4, Revision: 1, Deprecated: nil, Description: ""},
+	}},
+	{Name: "ConfigValueType", ID: 176, Revision: 1, Runtimes: []string{"0.6.0"}, Description: "The type of a server-held configuration value a readConfig step reads (DAT-090): the step's output has this type, and a value of another type fails closed.", Values: []EnumValue{
+		{Name: "string", ID: 1, Revision: 1, Deprecated: nil, Description: ""},
+		{Name: "int", ID: 2, Revision: 1, Deprecated: nil, Description: ""},
+		{Name: "decimal", ID: 3, Revision: 1, Deprecated: nil, Description: ""},
+		{Name: "bool", ID: 4, Revision: 1, Deprecated: nil, Description: ""},
 	}},
 	{Name: "CountdownFormat", ID: 132, Revision: 1, Runtimes: []string{"0.5.0"}, Description: "How a countdown writes the time left.", Values: []EnumValue{
 		{Name: "hms", ID: 1, Revision: 1, Deprecated: nil, Description: ""},
@@ -5264,6 +5297,10 @@ var enums = [...]Enum{
 		{Name: "complete", ID: 3, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "disabled", ID: 4, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "error", ID: 5, Revision: 1, Deprecated: nil, Description: ""},
+	}},
+	{Name: "StepperControls", ID: 177, Revision: 1, Runtimes: []string{"0.6.0"}, Description: "The buttons a Stepper shows below its open step.", Values: []EnumValue{
+		{Name: "default", ID: 1, Revision: 1, Deprecated: nil, Description: "Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`."},
+		{Name: "none", ID: 2, Revision: 1, Deprecated: nil, Description: "None: the page moves through the steps with its own buttons and `onStepTapped`."},
 	}},
 	{Name: "StepperType", ID: 97, Revision: 1, Runtimes: []string{"0.5.0"}, Description: "Mirrors the Flutter enum StepperType.", Values: []EnumValue{
 		{Name: "vertical", ID: 1, Revision: 1, Deprecated: nil, Description: ""},
@@ -5732,6 +5769,7 @@ var actions = [...]Action{
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "key", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The key of the value."},
+			{Name: "type", ID: 2, Type: "ConfigValueType", Required: false, Default: "", Ref: "", Description: "The type the value must have; the step's output has this type. A value of another type fails the step (PLX-6074), and a decimal is read exactly from the string the server carries."},
 		},
 		Output:  "T",
 		Effects: []string{"network"},
@@ -5829,7 +5867,7 @@ var actions = [...]Action{
 	{
 		Name: "signTransaction", ID: 48, Phase: "P6", Category: "security", Description: "Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).",
 		Inputs: []Input{
-			{Name: "transaction", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The server-issued transaction challenge."},
+			{Name: "transaction", ID: 1, Type: "string", Required: true, Default: "", Ref: "operation", Description: "The transaction to confirm, `<source>.<operation>` as apiCall names it: a mutating operation of a source that declares `transaction`. The runtime asks the server for its challenge."},
 			{Name: "amount", ID: 2, Type: "money", Required: true, Default: "", Ref: "", Description: "The amount shown to and confirmed by the user."},
 			{Name: "payee", ID: 3, Type: "string", Required: true, Default: "", Ref: "", Description: "The payee shown to and confirmed by the user."},
 		},

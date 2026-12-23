@@ -52,8 +52,12 @@ export interface EditSessionOptions {
   readonly onFirstEdit?: (path: string) => void;
   /** Pending edits now sit on a newer server revision; canvas and undo stack follow it. */
   readonly onRebased?: (doc: ServerDocument) => void;
-  /** The server rejected a save for its content; those edits, and any built on them, were undone (F4). */
-  readonly onRejected?: (path: string, error: unknown, undone: readonly string[]) => void;
+  /**
+   * The server rejected a save for its content; those edits, any built on them, and the rest of their undo steps in
+   * this document were undone (F4). `steps` names those steps, so their parts in other documents are undone too: an
+   * edit that spans documents applies as a whole or not at all.
+   */
+  readonly onRejected?: (path: string, error: unknown, undone: readonly string[], steps: readonly string[]) => void;
   /** Every edit with its forward and inverse Immer patches, for the S2.4 undo stack. */
   readonly onEdit?: (record: EditRecord) => void;
   /** The undo step an edit belongs to; a save never mixes steps, so the server can regroup them (STU-069). */
@@ -72,7 +76,7 @@ export interface CreateRecord {
 /** How a whole-document write ended; nothing is dropped silently (F4). */
 export type WholeWrite =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: "offline" | "pending" | "unknown" | SaveFailure };
+  | { readonly ok: false; readonly reason: "offline" | "pending" | "unknown" | "exists" | SaveFailure };
 
 /** A document as an edit recipe sees it: the mutable Immer draft of its root JSON object. */
 export type DocumentDraft = Record<string, unknown>;
@@ -138,6 +142,12 @@ const diffLimit = 50;
 const backoffStartMs = 1000;
 const backoffMaxMs = 30_000;
 
+/** How long to wait before retry number `retries` (from zero): the ceiling doubles, and the wait is its upper half. */
+function backoffMs(retries: number): number {
+  const ceiling = Math.min(backoffMaxMs, backoffStartMs * 2 ** retries);
+  return ceiling / 2 + Math.random() * (ceiling / 2);
+}
+
 const realScheduler: Scheduler = {
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
   clearTimeout: (h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -158,6 +168,17 @@ function fits(base: JsonValue, units: readonly Unit[]): { content: JsonValue; ke
   return { content, kept, dropped };
 }
 
+/** The undo steps of some units. */
+function stepsOf(units: readonly Unit[]): Set<string> {
+  const steps = new Set<string>();
+  for (const u of units) {
+    if (u.step !== undefined) {
+      steps.add(u.step);
+    }
+  }
+  return steps;
+}
+
 /**
  * The edit pipeline of one open plugin document set (SRV-030, decisions F2 and F4). Every edit is an
  * Immer recipe; its patches become JSON Patch guarded by `test` operations and are saved with the
@@ -170,6 +191,8 @@ export class EditSession {
   private readonly tracks = new Map<string, Track>();
   private readonly scheduler: Scheduler;
   private readonly online: () => boolean;
+  /** Creations waiting to be tried again, each with its backoff timer (none while offline); `flushAll` wakes them. */
+  private readonly creations = new Map<() => void, unknown>();
 
   constructor(private readonly options: EditSessionOptions) {
     enablePatches();
@@ -178,10 +201,14 @@ export class EditSession {
     this.store = createStore<EditState>(() => ({ docs: {}, conflict: null, selection: emptySelection }));
   }
 
-  /** Opens a document, or refreshes it from the server when nothing of it is pending. */
+  /**
+   * Opens a document, or refreshes it from the server when nothing of it is pending and the server's copy is not older
+   * than the one held: a document list fetched before a save landed but answered after it would otherwise put the
+   * saved change back (on the app canvas, a dropped box jumped back to where it was).
+   */
   open(doc: ServerDocument): void {
     const t = this.tracks.get(doc.path);
-    if (t !== undefined && (t.queue.length > 0 || t.inFlight !== null || t.paused)) {
+    if (t !== undefined && (t.queue.length > 0 || t.inFlight !== null || t.paused || doc.revision < t.base.revision)) {
       return;
     }
     this.tracks.set(doc.path, {
@@ -257,8 +284,72 @@ export class EditSession {
       }
       return { ok: true };
     } catch (error) {
-      return { ok: false, reason: this.options.transport.classify(error) };
+      const reason = this.options.transport.classify(error);
+      // A creation refused as a conflict means the document exists already (made by another tab, or by this one before
+      // a reload whose document list predates it). The server's copy is opened so the caller can edit it; creating it
+      // again would be refused forever, and every change would snap back (a dropped box returned to the centre).
+      if (reason === "conflict" && !this.tracks.has(path)) {
+        try {
+          this.open(await this.options.transport.get(path));
+          return { ok: false, reason: "exists" };
+        } catch {
+          return { ok: false, reason };
+        }
+      }
+      return { ok: false, reason };
     }
+  }
+
+  /**
+   * Edits a document with `recipe`, creating it from `whole` first when this session does not hold it. When the
+   * document turns out to exist on the server, its copy is opened and the recipe applies to it, so the change is never
+   * lost. A creation that fails as saves do when the server cannot take them now (an outage, the BFF's rate limit) is
+   * tried again with the saves' backoff, and one made offline waits for the connection, as saves do (F4); the caller
+   * keeps its change meanwhile. Resolves whether the change is held by the session (its save then follows the usual
+   * pipeline): false only when the server refuses the creation.
+   */
+  async upsert(
+    path: string,
+    whole: () => JsonValue,
+    recipe: (draft: DocumentDraft) => void,
+    options: { readonly group?: string; readonly step?: string } = {},
+  ): Promise<boolean> {
+    const editOptions = {
+      ...(options.group === undefined ? {} : { group: options.group }),
+      ...(options.step === undefined ? {} : { step: options.step }),
+    };
+    const createOptions = options.step === undefined ? {} : { step: options.step };
+    for (let retries = 0; ; retries++) {
+      const tried = await this.upsertOnce(path, whole, recipe, editOptions, createOptions);
+      if (tried !== "offline" && tried !== "transient") {
+        return tried;
+      }
+      await this.creationRetry(tried === "offline" ? undefined : backoffMs(retries));
+    }
+  }
+
+  /** One try of `upsert`: whether the change is held, or why the creation should be tried again. */
+  private async upsertOnce(
+    path: string,
+    whole: () => JsonValue,
+    recipe: (draft: DocumentDraft) => void,
+    editOptions: { readonly group?: string; readonly step?: string },
+    createOptions: { readonly step?: string },
+  ): Promise<boolean | "offline" | "transient"> {
+    // Checked on every try: another change may have created the document while this one waited.
+    if (this.tracks.has(path)) {
+      this.edit(path, recipe, editOptions);
+      return true;
+    }
+    const created = await this.create(path, whole(), createOptions);
+    if (created.ok) {
+      return true;
+    }
+    if (created.reason === "exists") {
+      this.edit(path, recipe, editOptions);
+      return true;
+    }
+    return created.reason === "offline" || created.reason === "transient" ? created.reason : false;
   }
 
   /**
@@ -301,11 +392,54 @@ export class EditSession {
     return { ok: true };
   }
 
-  /** Sends every pending document now; `keepalive` lets the request outlive a hidden tab. */
+  /**
+   * Sends every pending document now and tries every waiting creation again; `keepalive` lets the request outlive a
+   * hidden tab.
+   */
   flushAll(keepalive = false): void {
     for (const path of this.tracks.keys()) {
       void this.flush(path, keepalive);
     }
+    for (const wake of [...this.creations.keys()]) {
+      wake();
+    }
+  }
+
+  /**
+   * Settles once the document has no unconfirmed edits: with its content as the server confirmed it, or undefined
+   * when it is not open, its autosave is paused by a conflict, or it was closed meanwhile. A refused save undoes its
+   * edits before this settles, so a caller that needs an edit stored checks the content for it (an edit that spans
+   * documents writes its last part only once the others are stored).
+   */
+  whenSaved(path: string): Promise<JsonValue | undefined> {
+    const settled = (): { done: boolean; content?: JsonValue } => {
+      const t = this.tracks.get(path);
+      if (t === undefined || t.paused) {
+        return { done: true };
+      }
+      if (t.queue.length === 0 && t.inFlight === null) {
+        return { done: true, content: t.base.content };
+      }
+      if (t.inFlight === null && this.online()) {
+        // Sent now rather than after the autosave pause: the caller is waiting for it. Offline, the edits wait for
+        // the connection as any others do.
+        void this.flush(path, false);
+      }
+      return { done: false };
+    };
+    const now = settled();
+    if (now.done) {
+      return Promise.resolve(now.content);
+    }
+    return new Promise((resolve) => {
+      const unsubscribe = this.store.subscribe(() => {
+        const next = settled();
+        if (next.done) {
+          unsubscribe();
+          resolve(next.content);
+        }
+      });
+    });
   }
 
   /** Total edits not yet confirmed, for the "N changes waiting" chip (F4). */
@@ -362,11 +496,32 @@ export class EditSession {
     this.publish(c.path);
   }
 
-  /** Stops the timers; pending edits stay in memory (never on disk, F4). */
+  /** Stops the timers; pending edits and creations stay in memory (never on disk, F4) until `flushAll`. */
   dispose(): void {
     for (const t of this.tracks.values()) {
       this.clearTimer(t);
     }
+    for (const [wake, timer] of this.creations) {
+      if (timer !== undefined) {
+        this.scheduler.clearTimeout(timer);
+        this.creations.set(wake, undefined);
+      }
+    }
+  }
+
+  /** Settles when a waiting creation should be tried again: after `ms`, or on `flushAll` (reconnect, tab hidden). */
+  private creationRetry(ms: number | undefined): Promise<void> {
+    return new Promise((resolve) => {
+      const wake = () => {
+        const timer = this.creations.get(wake);
+        if (timer !== undefined) {
+          this.scheduler.clearTimeout(timer);
+        }
+        this.creations.delete(wake);
+        resolve();
+      };
+      this.creations.set(wake, ms === undefined ? undefined : this.scheduler.setTimeout(wake, ms));
+    });
   }
 
   private rebase(t: Track, server: ServerDocument, content: JsonValue, queue: Unit[]): void {
@@ -441,10 +596,17 @@ export class EditSession {
     }
     if (kind === "rejected") {
       t.inFlight = null;
-      const { content, kept, dropped } = fits(t.base.content, t.queue);
+      // The rest of a refused step goes with it: its later edits of this document are not sent on their own.
+      const refused = stepsOf(units);
+      const same = t.queue.filter((u) => u.step !== undefined && refused.has(u.step));
+      const { content, kept, dropped } = fits(
+        t.base.content,
+        t.queue.filter((u) => !same.includes(u)),
+      );
       t.local = content;
       t.queue = kept;
-      this.options.onRejected?.(path, error, changedPaths([...units, ...dropped].flatMap((u) => u.ops)));
+      const undone = [...units, ...same, ...dropped];
+      this.options.onRejected?.(path, error, changedPaths(undone.flatMap((u) => u.ops)), [...stepsOf(undone)]);
       this.publish(path);
       return;
     }
@@ -480,9 +642,8 @@ export class EditSession {
     t.queue = [...units, ...t.queue];
     t.inFlight = null;
     if (this.online()) {
-      const ceiling = Math.min(backoffMaxMs, backoffStartMs * 2 ** t.retries);
+      this.schedule(path, t, backoffMs(t.retries));
       t.retries += 1;
-      this.schedule(path, t, ceiling / 2 + Math.random() * (ceiling / 2));
     }
     this.publish(path);
   }

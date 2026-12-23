@@ -17,6 +17,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/archive"
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
+	"github.com/nightCode42/plux3/backend/internal/baseline"
 	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/codegen"
 	"github.com/nightCode42/plux3/backend/internal/document"
@@ -50,15 +51,18 @@ type fixture struct {
 	db       *storage.DB
 	tenancy  *tenancy.Service
 	archives *archive.Service
-	shells   *shellupdate.Service
-	queue    *queue
-	objects  *objects.Filesystem
-	gen      ids
-	log      *audit.Log
-	org      string
-	owner    auth.Principal
-	viewer   auth.Principal
-	other    auth.Principal // owner of a second organisation
+	docs     *document.Service
+	// release is the channel's release a generated project embeds.
+	release baseline.Release
+	shells  *shellupdate.Service
+	queue   *queue
+	objects *objects.Filesystem
+	gen     ids
+	log     *audit.Log
+	org     string
+	owner   auth.Principal
+	viewer  auth.Principal
+	other   auth.Principal // owner of a second organisation
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -87,6 +91,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.docs = docs
 	for kind, k := range docs.TrashKinds() {
 		f.tenancy.RegisterTrashKind(kind, k)
 	}
@@ -104,14 +109,22 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	sample := archive.Sample{ID: "loans", Key: "loans", Name: "Loans", Data: data}
-	f.archives, err = archive.New(archive.Options{DB: db, Audit: f.log, Tenancy: f.tenancy, Documents: docs, IDs: gen, Samples: []archive.Sample{sample}})
+	setup, err := archive.NewSetupReader(archive.SetupDeps{Tenancy: f.tenancy})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.archives, err = archive.New(archive.Options{DB: db, Audit: f.log, Tenancy: f.tenancy, Documents: docs, IDs: gen, Samples: []archive.Sample{sample}, Setup: setup})
 	if err != nil {
 		t.Fatal(err)
 	}
 	keys := func(context.Context, string, string) ([]codegen.RootKey, error) {
 		return []codegen.RootKey{{KeyID: "k1", Algorithm: "ed25519", Role: "targets", PublicKey: bytes.Repeat([]byte{7}, 32)}}, nil
 	}
-	f.shells, err = shellupdate.New(shellupdate.Options{DB: db, Audit: f.log, IDs: gen, Queue: f.queue, Keys: keys, Objects: files, Endpoint: "https://plux.example"})
+	// The channel's release a full project embeds: f.release, none until a test sets one.
+	channel := func(context.Context, string, string, string) (baseline.Release, error) { return f.release, nil }
+	f.shells, err = shellupdate.New(shellupdate.Options{
+		DB: db, Audit: f.log, IDs: gen, Queue: f.queue, Keys: keys, Release: channel, Objects: files, Endpoint: "https://plux.example",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +169,7 @@ func defaultLimits() limits.Set { return limits.Defaults() }
 
 func actions(t *testing.T, f *fixture, p auth.Principal) []audit.Action {
 	t.Helper()
-	entries, err := f.tenancy.AuditEntries(context.Background(), p, 0, 500)
+	entries, err := f.tenancy.AuditEntries(context.Background(), p, tenancy.AuditPage{Size: 500})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -447,5 +460,158 @@ func TestAppUsageInSummariesAndLimits_STU_025(t *testing.T) {
 	}
 	if _, err := f.tenancy.ListAppLimits(ctx, f.other, imp.App.ID); code(err) != plxerr.ResourceNotFound {
 		t.Errorf("another organisation reads the limits: %v", err)
+	}
+}
+
+// TestPluginExportImport_STU_023 exports one plugin of an app and imports
+// it into another: the archive is deterministic, the plugin arrives under
+// its key with its translation keys, both steps are audited, and an app
+// archive and a plugin archive are each refused where the other belongs
+// (build log row 264).
+func TestPluginExportImport_STU_023(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	src, err := f.archives.ImportSample(ctx, f.owner, "loans", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plugins, err := f.docs.ListPlugins(ctx, f.owner, src.App.ID, storage.Cursor{}, 10)
+	if err != nil || len(plugins) != 1 {
+		t.Fatalf("the sample's plugins: %+v %v", plugins, err)
+	}
+	exp, err := f.archives.ExportPlugin(ctx, f.owner, plugins[0].ID)
+	if err != nil || exp.Filename != "loans.plux" {
+		t.Fatalf("ExportPlugin: %+v %v", exp, err)
+	}
+	if again, err := f.archives.ExportPlugin(ctx, f.owner, plugins[0].ID); err != nil || !bytes.Equal(exp.Data, again.Data) {
+		t.Fatalf("an export of an unchanged plugin is not byte-identical: %v", err)
+	}
+	m, files, err := archive.Unpack(exp.Data, archive.LimitsOf(defaultLimits()))
+	if err != nil || m.Plugin == nil || m.Plugin.Key != "loans" || m.App.Key != "loans" {
+		t.Fatalf("the archive: %+v %v", m, err)
+	}
+	for _, file := range files {
+		if file.Path == "app.json" || file.Path == "theme.json" || strings.HasPrefix(file.Path, "templates/") {
+			t.Errorf("a plugin archive carries %s", file.Path)
+		}
+	}
+
+	target, err := f.tenancy.CreateApp(ctx, f.owner, "bank", "Bank")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.archives.ImportPlugin(ctx, f.viewer, target.ID, exp.Data, "", "", ""); code(err) != plxerr.PermissionDenied {
+		t.Errorf("a viewer imported a plugin: %v", err)
+	}
+	if _, err := f.archives.ImportPlugin(ctx, f.other, target.ID, exp.Data, "", "", ""); err == nil {
+		t.Error("another organisation imported a plugin into the app")
+	}
+	in, err := f.archives.ImportPlugin(ctx, f.owner, target.ID, exp.Data, "", "", "")
+	if err != nil || in.Plugin.Key != "loans" || in.Keys == 0 || in.Documents != 5 {
+		t.Fatalf("ImportPlugin: %+v %v", in, err)
+	}
+	// The target has none of the app-level documents the plugin needs, such
+	// as the app.json declaring its types, which the import counts.
+	if in.ErrorDiagnostics == 0 {
+		t.Error("the problems of the plugin in the target app are not counted")
+	}
+
+	appArchive, err := f.archives.Export(ctx, f.owner, src.App.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.archives.ImportPlugin(ctx, f.owner, target.ID, appArchive.Data, "", "", ""); code(err) != plxerr.InvalidProjectLayout {
+		t.Errorf("an app archive imported as a plugin: %v", err)
+	}
+	if _, err := f.archives.Import(ctx, f.owner, exp.Data, "plugin-as-app", ""); code(err) != plxerr.InvalidProjectLayout {
+		t.Errorf("a plugin archive imported as an app: %v", err)
+	}
+	got := actions(t, f, f.owner)
+	for _, want := range []audit.Action{audit.PluginExported, audit.PluginImported} {
+		if !slices.Contains(got, want) {
+			t.Errorf("no %s entry in the audit log", want)
+		}
+	}
+}
+
+// TestSetupTravelsByName_STU_024 exports an app with setup beyond the
+// defaults: the manifest names it without a value, a viewer's export names
+// the secrets it may not read as unread, and a duplicate lists exactly what
+// the copy lacks as still to do (build log row 178).
+func TestSetupTravelsByName_STU_024(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	src, err := f.archives.ImportSample(ctx, f.owner, "loans", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(src.SetupToDo) != 0 {
+		t.Errorf("a sample names setup: %+v", src.SetupToDo)
+	}
+	envs, err := f.tenancy.ListEnvironments(ctx, f.owner, src.App.ID, tenancy.Page{Size: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var production string
+	for _, e := range envs {
+		if e.Key == "production" {
+			production = e.ID
+		}
+	}
+	eu, err := f.tenancy.CreateEnvironment(ctx, f.owner, src.App.ID, "eu", "EU", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.tenancy.SetVariable(ctx, f.owner, eu.ID, "API_BASE", "https://internal-host.example"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.tenancy.SetSecret(ctx, f.owner, production, "PAYMENT_KEY", "value-of-the-secret"); err != nil {
+		t.Fatal(err)
+	}
+	exp, err := f.archives.Export(ctx, f.owner, src.App.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"internal-host", "value-of-the-secret"} {
+		if bytes.Contains(exp.Data, []byte(value)) {
+			t.Errorf("the archive carries %q", value)
+		}
+	}
+	m, _, err := archive.Unpack(exp.Data, archive.LimitsOf(defaultLimits()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []archive.SetupItem{
+		{Kind: archive.SetupSecret, Environment: "production", Name: "PAYMENT_KEY"},
+		{Kind: archive.SetupVariable, Environment: "eu", Name: "API_BASE"},
+		{Kind: archive.SetupEnvironment, Environment: "eu", Name: "eu"},
+	} {
+		if !slices.Contains(m.Setup, want) {
+			t.Errorf("the manifest does not name %+v: %+v", want, m.Setup)
+		}
+	}
+
+	viewed, err := f.archives.Export(ctx, f.viewer, src.App.ID)
+	if err != nil {
+		t.Fatalf("a viewer's export: %v", err)
+	}
+	vm, _, _ := archive.Unpack(viewed.Data, archive.LimitsOf(defaultLimits()))
+	if !slices.Contains(vm.Setup, archive.SetupItem{Kind: archive.SetupUnread, Environment: "production", Name: archive.SetupSecret}) ||
+		slices.ContainsFunc(vm.Setup, func(it archive.SetupItem) bool { return it.Kind == archive.SetupSecret }) {
+		t.Errorf("a viewer's export names secrets it may not read: %+v", vm.Setup)
+	}
+
+	dup, err := f.archives.Duplicate(ctx, f.owner, src.App.ID, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var todo []string
+	for _, it := range dup.SetupToDo {
+		todo = append(todo, it.Kind+":"+it.Environment+":"+it.Name)
+	}
+	slices.Sort(todo)
+	want := []string{"channel:eu:production", "environment:eu:eu", "secret:production:PAYMENT_KEY", "variable:eu:API_BASE"}
+	if !slices.Equal(todo, want) {
+		t.Errorf("still to do %v, want %v", todo, want)
 	}
 }

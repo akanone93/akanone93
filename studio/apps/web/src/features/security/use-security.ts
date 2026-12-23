@@ -2,19 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import {
-  AppService,
-  DeviceService,
-  DocumentService,
-  IdentityService,
-  ManifestService,
-  SecurityAdminService,
-} from "@plux/api";
+import { DeviceService, DocumentService, IdentityService, ManifestService, SecurityAdminService } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { loadUser } from "../../lib/guards.ts";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
+import { lockTransport } from "../editor/lock-transport.ts";
 import { defaultEnvironment } from "./security.schema.ts";
 import { assertionFields, requestOptions } from "./step-up.ts";
 
@@ -29,8 +24,7 @@ export function useScope() {
 
 /** The signed-in person's permissions (F14): actions the person lacks are disabled, never hidden mid-page. */
 export function usePermissions(): ReadonlySet<string> {
-  const { session } = useApp();
-  const user = useQuery({ queryKey: ["current-user"], queryFn: () => loadUser(session) });
+  const user = useCurrentUser();
   return useMemo(() => new Set(user.data?.permissions ?? []), [user.data]);
 }
 
@@ -38,8 +32,7 @@ export function usePermissions(): ReadonlySet<string> {
 export function useEnvironment(app: string, env: string) {
   const { session } = useApp();
   const list = useQuery({
-    queryKey: ["environments", app],
-    queryFn: () => createClient(AppService, session.transport).listEnvironments({ appId: app }),
+    ...environmentsQuery(session, app),
   });
   const found = list.data?.environments.find((e) => e.key === env);
   return {
@@ -151,16 +144,28 @@ export function useAppDocument(app: string) {
   });
 }
 
+/**
+ * Saves the grants into the app document under the app's editing lock, taken for this one write and released after
+ * it: the server refuses a document write without a lock session, so a save sent without one never landed.
+ */
 export function useSaveCapabilities() {
   const { session } = useApp();
   return async (app: string, json: Record<string, unknown>, revision: bigint) => {
-    await createClient(DocumentService, session.transport).putDocument({
-      appId: app,
-      pluginId: "",
-      path: appDocument,
-      content: new TextEncoder().encode(JSON.stringify(json)),
-      ifRevision: revision,
-    });
+    const lock = lockTransport(session.transport, { appId: app, pluginId: "" });
+    const editing = crypto.randomUUID();
+    await lock.acquire(editing, false);
+    try {
+      await createClient(DocumentService, session.transport).putDocument({
+        appId: app,
+        pluginId: "",
+        session: editing,
+        path: appDocument,
+        content: new TextEncoder().encode(JSON.stringify(json)),
+        ifRevision: revision,
+      });
+    } finally {
+      await lock.release(editing, { keepalive: false }).catch(() => undefined);
+    }
     await session.queryClient.invalidateQueries({ queryKey: ["app-document", app] });
   };
 }

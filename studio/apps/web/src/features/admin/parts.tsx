@@ -4,54 +4,22 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useLingui } from "@lingui/react";
-import { Button, Field, Input, Select } from "@plux/ui";
+import { Button, Field, Input, Select, Tooltip } from "@plux/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { type FormEvent, type ReactElement, type ReactNode, useState } from "react";
+import { type DataRow, DataTable, PageFrame } from "../../components/page.tsx";
 import { adminMessages } from "./admin.messages.ts";
 
-type Messages = ReturnType<typeof adminMessages>;
-
-/** The administration pages in navigation order; the path decides which page is current. */
-function navItems(m: Messages) {
-  return [
-    { to: "/o/$org/admin", label: m.navSettings },
-    { to: "/o/$org/admin/members", label: m.navMembers },
-    { to: "/o/$org/admin/teams", label: m.navTeams },
-    { to: "/o/$org/admin/roles", label: m.navRoles },
-    { to: "/o/$org/admin/restrictions", label: m.navRestrictions },
-    { to: "/o/$org/admin/access", label: m.navAccess },
-    { to: "/o/$org/admin/sso", label: m.navSso },
-    { to: "/o/$org/admin/tokens", label: m.navTokens },
-    { to: "/o/$org/admin/sessions", label: m.navSessions },
-    { to: "/o/$org/admin/audit", label: m.navAudit },
-    { to: "/o/$org/admin/compliance", label: m.navCompliance },
-    { to: "/o/$org/admin/retention", label: m.navRetention },
-    { to: "/o/$org/admin/license", label: m.navLicense },
-    { to: "/o/$org/admin/limits", label: m.navLimits },
-  ] as const;
-}
-
-function AdminNav({ m }: { readonly m: Messages }): ReactElement {
-  const org = (useParams({ strict: false }) as { org?: string }).org ?? "";
-  return (
-    <nav aria-label={m.navLabel} className="flex flex-wrap gap-3 text-body">
-      {navItems(m).map((item) => (
-        <Link key={item.to} to={item.to} params={{ org }} activeOptions={{ exact: true }}>
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-/** Heading, caption, the area's navigation and the loading and error states shared by every administration page. */
+/** Heading, caption and the loading and error states shared by every administration page; the sidebar lists the pages. */
 export function Frame({
   id,
   title,
   caption,
   loading = false,
   failed = false,
+  error,
   saveFailed = false,
+  saveError,
   children,
 }: {
   readonly id: string;
@@ -59,34 +27,27 @@ export function Frame({
   readonly caption?: string;
   readonly loading?: boolean;
   readonly failed?: boolean;
+  readonly error?: unknown;
   readonly saveFailed?: boolean;
+  /** The refused change, whose code and reason are shown under the failure. */
+  readonly saveError?: unknown;
   readonly children: ReactNode;
 }): ReactElement {
   const m = adminMessages(useLingui().i18n);
   return (
-    <section className="flex flex-col gap-4" aria-labelledby={id}>
-      <AdminNav m={m} />
-      <h1 id={id} className="text-screen">
-        {title}
-      </h1>
-      {caption !== undefined && <p className="text-body text-secondary">{caption}</p>}
-      {loading && !failed && (
-        <p role="status" className="text-body text-secondary">
-          {m.loading}
-        </p>
-      )}
-      {failed && (
-        <p role="alert" className="text-body text-danger">
-          {m.loadFailed}
-        </p>
-      )}
-      {saveFailed && (
-        <p role="alert" className="text-body text-danger">
-          {m.saveFailed}
-        </p>
-      )}
-      {!loading && !failed && children}
-    </section>
+    <PageFrame
+      id={id}
+      title={title}
+      caption={caption}
+      loading={loading}
+      failed={failed}
+      error={error}
+      saveFailed={saveFailed}
+      saveError={saveError}
+      labels={m}
+    >
+      {children}
+    </PageFrame>
   );
 }
 
@@ -98,38 +59,10 @@ export function Table({
 }: {
   readonly caption: string;
   readonly heads: readonly string[];
-  readonly rows: readonly { readonly key: string; readonly cells: readonly ReactNode[] }[];
+  readonly rows: readonly DataRow[];
   readonly empty: string;
 }): ReactElement {
-  if (rows.length === 0) {
-    return <p className="text-body text-secondary">{empty}</p>;
-  }
-  return (
-    <table className="w-full text-start text-body">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr>
-          {heads.map((h) => (
-            <th key={h} scope="col" className="p-2 text-caption text-secondary">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.key}>
-            {r.cells.map((c, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: cells have a fixed order
-              <td key={i} className="p-2">
-                {c}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <DataTable caption={caption} heads={heads} rows={rows} empty={empty} />;
 }
 
 export function fmt(time: Timestamp | undefined, never: string): string {
@@ -139,7 +72,7 @@ export function fmt(time: Timestamp | undefined, never: string): string {
 export interface FormField {
   readonly name: string;
   readonly label: string;
-  readonly type?: "text" | "date" | "number";
+  readonly type?: "text" | "date" | "number" | "password";
   readonly required?: boolean;
   readonly options?: readonly { readonly value: string; readonly label: string }[];
   readonly initial?: string;
@@ -149,19 +82,24 @@ function initialValues(fields: readonly FormField[]): Record<string, string> {
   return Object.fromEntries(fields.map((f) => [f.name, f.initial ?? f.options?.[0]?.value ?? ""]));
 }
 
-/** A small create form: text, date, number and single-choice fields; it clears itself after a successful change. */
+/**
+ * A small create form: text, date, number and single-choice fields, and `children` for fields whose choices depend on
+ * one another, which the page holds; it clears its own fields after a successful change.
+ */
 export function CreateForm({
   fields,
   submit,
   disabled,
   deniedReason,
   onSubmit,
+  children,
 }: {
   readonly fields: readonly FormField[];
   readonly submit: string;
   readonly disabled: boolean;
   readonly deniedReason: string;
   readonly onSubmit: (value: (name: string) => string) => Promise<boolean>;
+  readonly children?: ReactNode;
 }): ReactElement {
   const [values, setValues] = useState(() => initialValues(fields));
   // Options may arrive after the first render, so an unchosen field holds its first option.
@@ -193,9 +131,12 @@ export function CreateForm({
           )}
         </Field>
       ))}
-      <Button type="submit" disabled={disabled} title={disabled ? deniedReason : undefined}>
-        {submit}
-      </Button>
+      {children}
+      <Tooltip content={disabled ? deniedReason : undefined} disabledTrigger={disabled}>
+        <Button type="submit" disabled={disabled}>
+          {submit}
+        </Button>
+      </Tooltip>
     </form>
   );
 }
@@ -218,10 +159,32 @@ export function SecretPanel({
     <div role="status" className="flex flex-col gap-2 rounded-sm border border-hairline p-3">
       <h2 className="text-label font-medium">{heading}</h2>
       <output className="font-mono text-data break-all">{secret}</output>
-      <p className="text-caption text-secondary">{note}</p>
+      <p className="text-caption text-muted-foreground">{note}</p>
       <Button variant="secondary" size="sm" onClick={onDismiss}>
         {dismiss}
       </Button>
     </div>
+  );
+}
+
+/**
+ * Says that a feature needs an enterprise licence, in place of the form that would change it, so nothing is typed in
+ * vain (GOV-033); it links to the licence page, which the person can open since they could read the licence.
+ */
+export function LicenceNote({ text }: { readonly text: string }): ReactElement {
+  const m = adminMessages(useLingui().i18n);
+  const org = (useParams({ strict: false }) as { org?: string }).org ?? "";
+  return (
+    <p role="note" className="text-body text-muted-foreground">
+      {text}{" "}
+      {/* A link in running text is underlined, not told apart by colour alone, and takes the link colour of the theme. */}
+      <Link
+        to="/o/$org/admin/license"
+        params={{ org }}
+        className="font-medium text-(--link) underline underline-offset-4"
+      >
+        {m.licenceLink}
+      </Link>
+    </p>
   );
 }

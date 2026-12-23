@@ -19,6 +19,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // Review completes the post-hoc review of an emergency action. The reviewer
@@ -160,7 +161,7 @@ func (s *Service) alertOverdue(ctx context.Context, rec Record) {
 		Type: notify.BreakGlassOverdue, OrganizationID: rec.OrganizationID, AppID: rec.AppID,
 		Title: fmt.Sprintf("Break-glass review overdue: %s on %s", rec.Action, rec.Environment),
 		Body:  fmt.Sprintf("The review of %s by %s was due %s and is still open.", rec.Subject, rec.InvokedBy.Display, rec.ReviewDueAt.UTC().Format(time.RFC3339)),
-		Link:  "/breakglass/" + rec.ID,
+		Link:  studiolink.BreakGlass(rec.OrganizationID),
 		Attributes: map[string]string{
 			"invocation": rec.ID, "code": fmt.Sprintf("PLX-%d", plxerr.PostHocReviewOverdue), "reviewDueAt": rec.ReviewDueAt.UTC().Format(time.RFC3339),
 		},

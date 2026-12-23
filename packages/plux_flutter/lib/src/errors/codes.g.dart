@@ -148,6 +148,12 @@ enum PluxErrorCode {
   /// Invalid retry policy.
   invalidRetryPolicy(1130, 'INVALID_RETRY_POLICY', 'Invalid retry policy'),
 
+  /// Image asset not declared for expressions.
+  undeclaredDynamicAsset(1131, 'UNDECLARED_DYNAMIC_ASSET', 'Image asset not declared for expressions'),
+
+  /// Optional parameter without a default.
+  optionalParamWithoutDefault(1132, 'OPTIONAL_PARAM_WITHOUT_DEFAULT', 'Optional parameter without a default'),
+
   /// State entry written that cannot be.
   stateEntryReadOnly(1140, 'STATE_ENTRY_READ_ONLY', 'State entry written that cannot be'),
 
@@ -1024,6 +1030,9 @@ enum PluxErrorCode {
   /// Transaction requires the gateway.
   transactionRequiresGateway(6073, 'TRANSACTION_REQUIRES_GATEWAY', 'Transaction requires the gateway'),
 
+  /// Live configuration value has another type.
+  liveConfigTypeMismatch(6074, 'LIVE_CONFIG_TYPE_MISMATCH', 'Live configuration value has another type'),
+
   /// Fraud receipt unavailable.
   fraudReceiptUnavailable(6080, 'FRAUD_RECEIPT_UNAVAILABLE', 'Fraud receipt unavailable'),
 
@@ -1365,6 +1374,15 @@ enum PluxErrorCode {
 
   /// Event too large.
   devEventTooLarge(9209, 'DEV_EVENT_TOO_LARGE', 'Event too large'),
+
+  /// Number does not match.
+  numberMismatch(9210, 'NUMBER_MISMATCH', 'Number does not match'),
+
+  /// No live Studio session.
+  noLiveStudioSession(9211, 'NO_LIVE_STUDIO_SESSION', 'No live Studio session'),
+
+  /// Phone request closed.
+  phoneRequestClosed(9212, 'PHONE_REQUEST_CLOSED', 'Phone request closed'),
 
   /// Dev bundle signature invalid.
   devBundleSignatureInvalid(9230, 'DEV_BUNDLE_SIGNATURE_INVALID', 'Dev bundle signature invalid'),

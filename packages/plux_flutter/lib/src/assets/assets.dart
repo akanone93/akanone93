@@ -42,6 +42,15 @@ List<fbs.Asset> assetsOf(BundleContainer bundle) {
   return fbs.AssetIndex(sections.first.data).assets ?? const [];
 }
 
+/// Every file of [asset] this device may fetch when it is delivered on
+/// demand (AST-005): those [preferredFiles] names for any locale, so the
+/// store keeps a fetched one while its release is kept.
+List<String> onDemandFiles(fbs.Asset asset, AssetDevice device) => [
+  ...preferredFiles(asset, device),
+  for (final f in asset.localeFiles ?? const <fbs.AssetLocaleFile>[])
+    if (hexEncode(f.hash ?? const []) case final h when h.isNotEmpty) h,
+];
+
 /// The files of [asset] this device can use, best first, as lower-case
 /// hex SHA-256: for an SVG only its `vector_graphics` variant, since
 /// raw SVG is never parsed on the device (CMP-031); for a transcoded

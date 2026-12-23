@@ -4,6 +4,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/tls"
@@ -37,6 +38,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auditexport"
 	"github.com/nightCode42/plux3/backend/internal/auth"
+	"github.com/nightCode42/plux3/backend/internal/baseline"
 	"github.com/nightCode42/plux3/backend/internal/breakglass"
 	"github.com/nightCode42/plux3/backend/internal/buildinfo"
 	"github.com/nightCode42/plux3/backend/internal/cache"
@@ -384,6 +386,23 @@ func rootKeys(ctx context.Context, releases *release.Service, org, env string) (
 	return out, nil
 }
 
+// channelRelease is a channel's current release as a generated project
+// embeds it (GEN-001, build log row 294).
+func channelRelease(ctx context.Context, releases *release.Service, org, env, channel string) (baseline.Release, error) {
+	cr, err := releases.ChannelRelease(ctx, org, env, channel)
+	if err != nil {
+		return baseline.Release{}, err //nolint:wrapcheck // a domain error
+	}
+	out := baseline.Release{Sequence: cr.Sequence, Confidential: cr.Confidential, Root: cr.Root}
+	for _, v := range cr.Versions {
+		out.Versions = append(out.Versions, baseline.Version{
+			Plugin: v.PluginKey, Version: v.Version, SHA256: v.BundleSHA256, KeyID: v.KeyID, Algorithm: v.Algorithm,
+			Signature: v.Signature, RequiredFeatures: v.RequiredFeatures,
+		})
+	}
+	return out, nil
+}
+
 // publishQueue enqueues publish jobs (SRV-050).
 type publishQueue struct{ q *JobQueue }
 
@@ -715,8 +734,12 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		svc.Goldens = golden.New(golden.Options{DB: k.db, Audit: k.log, Objects: k.work.Objects, IDs: k.gen, Limits: k.set, Approvals: k.approvals})
 	}
 	svc.TestRuns = testrun.New(testrun.Options{DB: k.db, IDs: k.gen, Limits: k.set})
+	setup, err := archive.NewSetupReader(setupDeps(svc))
+	if err != nil {
+		return fmt.Errorf("server: %w", err)
+	}
 	if svc.Archives, err = archive.New(archive.Options{
-		DB: k.db, Audit: k.log, Tenancy: svc.Tenancy, Documents: svc.Documents, IDs: k.gen, Limits: k.set,
+		DB: k.db, Audit: k.log, Tenancy: svc.Tenancy, Documents: svc.Documents, IDs: k.gen, Limits: k.set, Setup: setup,
 	}); err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
@@ -724,6 +747,9 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		DB: k.db, Audit: k.log, IDs: k.gen, Limits: k.set, Queue: projectQueue{k.work.Queue}, Objects: k.work.Objects, Endpoint: k.cfg.Server.PublicBaseURL,
 		Keys: func(ctx context.Context, org, env string) ([]codegen.RootKey, error) {
 			return rootKeys(ctx, svc.Releases, org, env)
+		},
+		Release: func(ctx context.Context, org, env, channel string) (baseline.Release, error) {
+			return channelRelease(ctx, svc.Releases, org, env, channel)
 		},
 	}); err != nil {
 		return fmt.Errorf("server: %w", err)
@@ -767,7 +793,7 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
-	svc.DevSessions, err = buildDevSessions(k.cfg, k.db, k.log, k.gen, svc.Tenancy, svc.SecurityConfig, k.tokenSigner, svc.Documents, svc.Releases, k.shared) //nolint:contextcheck // the relay's followers live until DevSessions.Close
+	svc.DevSessions, err = buildDevSessions(k.cfg, k.db, k.log, k.gen, svc.Tenancy, svc.SecurityConfig, k.tokenSigner, svc.Documents, svc.Releases, k.shared, k.work.Log) //nolint:contextcheck // the relay's followers live until DevSessions.Close
 	return err
 }
 
@@ -979,7 +1005,7 @@ func buildReleases(cfg *config.Config, db *storage.DB, set limits.Set, work Work
 	}
 	releases, err := release.NewService(release.Options{
 		DB: db, Audit: deps.audit, Tenancy: deps.tenancy, Documents: deps.documents, Objects: work.Objects, IDs: deps.ids,
-		Metrics: publishMetrics(work.Metrics), Jobs: publishQueue{work.Queue}, Signer: work.Signer, ProductionSigning: work.ProductionSigning, Limits: set,
+		Metrics: publishMetrics(work.Metrics), Jobs: publishQueue{work.Queue}, Signer: work.Signer, ProductionSigning: work.ProductionSigning, DevelopmentRootPrefix: cfg.Signing.Keys.Targets, Limits: set,
 		Devices: deps.devices, Gateway: deps.gateway, SecurityConfig: deps.configs, PublicBaseURL: cfg.Server.PublicBaseURL,
 		Crypter: deps.crypter, Recipients: deps.devices, Functions: functionsOf(deps.functions),
 		CompilerVersion: buildinfo.Get().Version, DevelopmentDays: cfg.Retention.DevelopmentReleaseDays,
@@ -1021,13 +1047,19 @@ func metadataOptions(cfg *config.Config) release.MetadataOptions {
 	}
 }
 
+// studioURL is where people open Studio: server.studioBaseURL, else the
+// installation's public URL.
+func studioURL(cfg *config.Config) string {
+	return strings.TrimSuffix(cmp.Or(cfg.Server.StudioBaseURL, cfg.Server.PublicBaseURL), "/")
+}
+
 // verificationURI is where a person approves `plux login`: Studio's
-// device page, under the installation's public URL (CLI-002).
+// device page (CLI-002).
 func verificationURI(cfg *config.Config) string {
-	if cfg.Server.PublicBaseURL == "" {
+	if studioURL(cfg) == "" {
 		return ""
 	}
-	return strings.TrimSuffix(cfg.Server.PublicBaseURL, "/") + "/device"
+	return studioURL(cfg) + "/device"
 }
 
 // federationHTTP is the SSRF-safe client for identity providers (SEC-105),
@@ -1075,7 +1107,15 @@ func webAuthn(cfg *config.Config) auth.WebAuthnConfig {
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
 		return auth.WebAuthnConfig{}
 	}
-	return auth.WebAuthnConfig{RPID: u.Hostname(), RPName: "Plux", Origins: []string{u.Scheme + "://" + u.Host}}
+	origins := []string{u.Scheme + "://" + u.Host}
+	// Studio on an origin of its own (validated to be within the relying
+	// party): its sign-in, security keys and step-ups run there.
+	if s, err := url.Parse(cfg.Server.StudioBaseURL); err == nil && s.Host != "" {
+		if o := s.Scheme + "://" + s.Host; o != origins[0] {
+			origins = append(origins, o)
+		}
+	}
+	return auth.WebAuthnConfig{RPID: u.Hostname(), RPName: "Plux", Origins: origins}
 }
 
 // trustedIssuers builds a verifier for each configured CI provider
@@ -1148,7 +1188,7 @@ func (s *Server) RegisterAPI(svc *Services) error {
 		s.Register("GET "+devsession.SocketPath, svc.DevSessions.SocketHandler(deviceAuth.AuthenticateProofRequest))
 	}
 	if s.objects != nil {
-		s.Register("GET "+release.ObjectsPath, s.objectHandler())
+		s.Register("GET "+release.ObjectsPath, s.objectHandler(s.objectAccess(svc, h, deviceAuth)))
 	}
 	if svc.Releases != nil {
 		s.Register(MetadataRoute, s.metadataHandler(svc.Releases))
@@ -1156,6 +1196,22 @@ func (s *Server) RegisterAPI(svc *Services) error {
 	s.Register(api.BackChannelLogoutRoute, h.BackChannelLogout())
 	s.Register(api.SCIMRoute, h.SCIM(svc.Identity.OrDefault().SCIM))
 	return nil
+}
+
+// objectAccess decides who may download a stored object with what the
+// process runs: without a release service nobody may.
+func (s *Server) objectAccess(svc *Services, h *api.Handlers, devices api.DeviceAuth) objectAccess {
+	if svc.Releases == nil {
+		return nil
+	}
+	a := api.ObjectAccess{Devices: devices, Handlers: h, Releases: svc.Releases}
+	if s.cache != nil {
+		a.Address = s.addressLimit()
+	}
+	if svc.DevSessions != nil {
+		a.Drafts = svc.DevSessions
+	}
+	return a
 }
 
 // stepUpProofs verifies the DPoP proofs a person's CLI sends to prove it holds
@@ -1352,6 +1408,8 @@ func operationsRegistrations(svc *Services, h *api.Handlers, opts connect.Handle
 		h.DevSessions = svc.DevSessions
 		registrations = append(registrations, func() (string, http.Handler) {
 			return pluxv1connect.NewDevSessionServiceHandler(h.DevSession(), opts)
+		}, func() (string, http.Handler) {
+			return pluxv1connect.NewDevPhoneServiceHandler(h.DevPhone(), opts)
 		})
 	}
 	if svc.DataSubjects != nil {
@@ -1397,7 +1455,17 @@ func (s *Server) deviceAuth(svc *Services, limiter api.RateLimiter, people api.A
 		Devices: svc.Devices, Tokens: trust.Tokens, Proofs: trust.Proofs, Nonces: trust.Nonces, Replay: trust.Replay,
 		BaseURL: s.cfg.Server.PublicBaseURL, Window: trust.Window, FallbackWindow: trust.FallbackWindow, Windows: trust.Windows, ReplayPolicy: trust.ReplayPolicy,
 		Rejected: rejectionsOf(s.metrics), Limiter: limiter, PerDevice: s.limits.Get(limits.APIRequestsPerMinutePerDevice), People: people,
+		Phones: phonesOf(svc), Trusted: s.trusted,
 	}
+}
+
+// phonesOf is the authenticator of phone tokens: the identity service, on a
+// listener that serves dev sessions (ADR-0104).
+func phonesOf(svc *Services) api.PhoneAuthenticator {
+	if svc.Auth == nil || svc.DevSessions == nil {
+		return nil
+	}
+	return svc.Auth
 }
 
 // RegisterGateway mounts what the gateway role serves on its own: the
@@ -1549,6 +1617,23 @@ func MaintenanceJobs(workers *jobs.Workers, svc *Services, log *slog.Logger) []*
 }
 
 // gatewayRegistry returns the upstream registry of the gateway, if any.
+// setupDeps are the services an app's server-side setup is read from for
+// its archive (build log row 178); a part the process does not run stays a
+// nil interface, not a nil pointer in one.
+func setupDeps(svc *Services) archive.SetupDeps {
+	deps := archive.SetupDeps{Tenancy: svc.Tenancy}
+	if svc.Gateway != nil && svc.Gateway.Configs != nil {
+		deps.Configs = svc.Gateway.Configs
+	}
+	if svc.Gateway != nil && svc.Gateway.Upstreams != nil {
+		deps.Gateway = svc.Gateway.Upstreams
+	}
+	if svc.Functions != nil {
+		deps.Functions = svc.Functions
+	}
+	return deps
+}
+
 func gatewayRegistry(g *GatewayParts) *gateway.Registry {
 	if g == nil {
 		return nil

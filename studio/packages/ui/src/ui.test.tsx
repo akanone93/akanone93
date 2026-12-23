@@ -2,18 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
-import { parsePaths, render as renderIcons } from "../scripts/gen-icons.ts";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { cases as buttonCases } from "./button.cases.tsx";
 import { Button } from "./button.tsx";
 import { allCases } from "./cases.ts";
 import { cases as dialogCases } from "./dialog.cases.tsx";
 import { cases as fieldCases } from "./field.cases.tsx";
+import { FileDrop } from "./file-drop.tsx";
 import { cases as iconCases } from "./icon.cases.tsx";
 import { Icon } from "./icon.tsx";
 import { iconMirrors, mirroredIcons } from "./icon-mirrors.ts";
-import { iconNames, iconPaths } from "./icons.gen.ts";
+import { iconNames, icons } from "./icons.ts";
+import { type LayerNode, LayerTree, layerFolders, layerMatches, layerStep } from "./layer-tree.tsx";
 import { cases as menuCases } from "./menu.cases.tsx";
+import { Menu } from "./menu.tsx";
 import { cases as popoverCases } from "./popover.cases.tsx";
 import { cases as selectCases } from "./select.cases.tsx";
 import { cases as tabsCases } from "./tabs.cases.tsx";
@@ -23,12 +25,10 @@ import { Tooltip, tooltipDelayMs } from "./tooltip.tsx";
 
 afterEach(cleanup);
 
-describe("[STU-010] Icon component and generated set", () => {
-  test("every generated icon has a faded and a solid layer", () => {
+describe("[STU-010] Icon component and set", () => {
+  test("every icon name resolves to a lucide icon", () => {
     for (const name of iconNames) {
-      const paths = iconPaths[name];
-      expect(paths.some((p) => p.faded)).toBe(true);
-      expect(paths.some((p) => !p.faded)).toBe(true);
+      expect(icons[name]).toBeDefined();
     }
   });
 
@@ -65,17 +65,6 @@ describe("[STU-010] Icon component and generated set", () => {
     expect(play?.getAttribute("class")).not.toContain("rtl:");
   });
 
-  test("the generator is deterministic and rejects broken SVG", () => {
-    const svg = '<svg><path d="M0,0Z" opacity="0.2"/><path d="M1,1Z"/></svg>';
-    expect(parsePaths(svg)).toEqual([
-      { d: "M0,0Z", faded: true },
-      { d: "M1,1Z", faded: false },
-    ]);
-    expect(() => parsePaths("<svg></svg>")).toThrow();
-    expect(() => parsePaths('<svg><path fill="x"/></svg>')).toThrow();
-    expect(renderIcons(() => svg)).toBe(renderIcons(() => svg));
-  });
-
   test("icon cases render", () => {
     for (const c of iconCases) {
       const { container } = render(c.element);
@@ -103,6 +92,20 @@ describe("[STU-011] accessible components", () => {
     expect(loading.getAttribute("aria-disabled")).toBe("true");
     const close = screen.getByRole("button", { name: "Close" });
     expect(close.getAttribute("aria-busy")).toBeNull();
+  });
+
+  test("Button: a disabled button stays focusable and looks disabled", () => {
+    render(
+      <Button disabled className="extra">
+        Approve
+      </Button>,
+    );
+    const b = screen.getByRole("button", { name: "Approve" });
+    // Base UI keeps it focusable with aria-disabled, so the dimmed look must key on that, not on :disabled.
+    expect(b.getAttribute("aria-disabled")).toBe("true");
+    expect(b.hasAttribute("disabled")).toBe(false);
+    expect(b.className).toContain("aria-disabled:opacity-50");
+    expect(b.className).toContain("extra");
   });
 
   test("Button: variant is exposed and click works", () => {
@@ -157,6 +160,18 @@ describe("[STU-011] accessible components", () => {
     expect(screen.getByRole("menuitem", { name: "Duplicate" }).getAttribute("aria-disabled")).toBe("true");
   });
 
+  test("Menu: an item's icon is drawn before its label and leaves its name to the label", () => {
+    render(
+      <Menu
+        open
+        trigger={<button type="button">More</button>}
+        entries={[{ kind: "item", id: "copy", label: "Duplicate", icon: "copy", onSelect: () => {} }]}
+      />,
+    );
+    const item = screen.getByRole("menuitem", { name: "Duplicate" });
+    expect(item.querySelector("[data-icon-name='copy']")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   test("Tabs: tablist, selected tab and panel", () => {
     render(tabsCases[1]?.element ?? <div />);
     expect(screen.getByRole("tablist")).toBeTruthy();
@@ -180,5 +195,259 @@ describe("[STU-011] accessible components", () => {
     render(toastCases[0]?.element ?? <div />);
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+  });
+
+  test("FileDrop: the input is named, a change and a drop hand over the files, one unless multiple", () => {
+    const got: string[][] = [];
+    render(<FileDrop label="Archive file" hint=".plux" onFiles={(f) => got.push(f.map((x) => x.name))} />);
+    const input = screen.getByLabelText("Archive file");
+    fireEvent.change(input, { target: { files: [new File(["a"], "a.plux")] } });
+    const zone = input.closest("[data-slot='file-drop']");
+    if (zone === null) {
+      throw new Error("no zone");
+    }
+    const files = [new File(["b"], "b.plux"), new File(["c"], "c.plux")];
+    fireEvent.drop(zone, { dataTransfer: { files, types: ["Files"] } });
+    expect(got).toEqual([["a.plux"], ["b.plux"]]);
+  });
+});
+
+describe("[STU-061] layer tree", () => {
+  const nodes: Record<string, LayerNode> = {
+    root: { id: "root", name: "", type: "", children: ["s1"] },
+    s1: { id: "s1", name: "Home", type: "Scaffold", badge: "Entry", children: ["col"] },
+    col: { id: "col", name: "Column", type: "Column", children: ["t1", "b1"] },
+    t1: { id: "t1", name: "Text", type: "Text", preview: "Hello" },
+    b1: { id: "b1", name: "Button", type: "Button", preview: "Pay" },
+  };
+
+  test("a filter keeps the matches and their ancestors; folders are the rows with children", () => {
+    expect([...(layerMatches(nodes, "root", "pay") ?? [])].sort()).toEqual(["b1", "col", "s1"]);
+    expect(layerMatches(nodes, "root", " ")).toBeNull();
+    expect(layerFolders(nodes, "root").sort()).toEqual(["col", "s1"]);
+  });
+
+  test("rows show name, preview and mark; the caret folds without selecting, the row selects", () => {
+    const picked: string[] = [];
+    let open: readonly string[] = ["s1", "col"];
+    const view = (o: readonly string[]) => (
+      <LayerTree
+        nodes={nodes}
+        rootId="root"
+        label="Layers"
+        selected={["t1"]}
+        onSelect={(id) => picked.push(id)}
+        expanded={o}
+        onExpandedChange={(next) => (open = next)}
+      />
+    );
+    const { rerender } = render(view(open));
+    expect(screen.getByText("Hello")).toBeTruthy();
+    expect(screen.getByText("Entry")).toBeTruthy();
+    const row = (id: string) => document.querySelector(`[data-item-id="${id}"]`);
+    expect(row("t1")?.getAttribute("aria-selected")).toBe("true");
+    const caret = row("col")?.querySelector("[data-caret]");
+    if (caret === null || caret === undefined) {
+      throw new Error("no caret");
+    }
+    fireEvent.click(caret);
+    expect(open).toEqual(["s1"]);
+    expect(picked).toEqual([]);
+    rerender(view(open));
+    expect(row("t1")).toBeNull();
+    fireEvent.click(row("col") as Element);
+    expect(picked).toEqual(["col"]);
+  });
+
+  test("[STU-061] the arrow keys act on the row last chosen, not the one the tree first had in focus (#218)", () => {
+    let open: readonly string[] = ["s1"];
+    const view = (o: readonly string[]) => (
+      <LayerTree
+        nodes={nodes}
+        rootId="root"
+        label="Layers"
+        selected={[]}
+        onSelect={() => undefined}
+        expanded={o}
+        onExpandedChange={(next) => (open = next)}
+      />
+    );
+    const { rerender } = render(view(open));
+    const row = (id: string) => document.querySelector(`[data-item-id="${id}"]`) as HTMLElement;
+    fireEvent.click(row("col"));
+    fireEvent.keyDown(row("col"), { key: "ArrowRight", code: "ArrowRight" });
+    expect(open).toEqual(["s1", "col"]);
+    rerender(view(open));
+    expect(row("t1")).not.toBeNull();
+  });
+
+  test("[STU-061] a deep tree narrows its indent instead of running off the side (#218)", () => {
+    expect(layerStep(0)).toBe("20px");
+    expect(layerStep(12)).toBe("clamp(4px, calc(45cqi / 12), 20px)");
+    const deep: Record<string, LayerNode> = { root: { id: "root", name: "", type: "", children: ["n0"] } };
+    for (let i = 0; i < 13; i++) {
+      deep[`n${i}`] = { id: `n${i}`, name: `Node ${i}`, type: "Column", children: i < 12 ? [`n${i + 1}`] : [] };
+    }
+    const open = Array.from({ length: 12 }, (_, i) => `n${i}`);
+    render(
+      <LayerTree
+        nodes={deep}
+        rootId="root"
+        label="Layers"
+        selected={["n12"]}
+        onSelect={() => undefined}
+        expanded={open}
+      />,
+    );
+    const tree = document.querySelector("[role='tree']") as HTMLElement;
+    // One indent for every row, from the deepest row open; each row has a guide per ancestor.
+    expect(tree.style.getPropertyValue("--layer-step")).toBe(layerStep(12));
+    const guides = (id: string) => document.querySelector(`[data-item-id="${id}"] [data-guides]`)?.children.length ?? 0;
+    expect(guides("n0")).toBe(0);
+    expect(guides("n12")).toBe(12);
+  });
+
+  test("[STU-061] a tree of thousands of open rows draws only the rows in view, small trees every row (#218)", () => {
+    const wide: Record<string, LayerNode> = { root: { id: "root", name: "", type: "", children: ["s"] } };
+    const kids = Array.from({ length: 3000 }, (_, i) => `t${i}`);
+    wide["s"] = { id: "s", name: "Home", type: "Scaffold", children: kids };
+    for (const k of kids) {
+      wide[k] = { id: k, name: k, type: "Text" };
+    }
+    // The test document has no layout: the pane is given 400 pixels and each row 28.
+    const proto = HTMLElement.prototype;
+    const saved = ["clientHeight", "offsetHeight"].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)] as const);
+    Object.defineProperty(proto, "clientHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset["pane"] === undefined ? 0 : 400;
+      },
+    });
+    Object.defineProperty(proto, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.getAttribute("role") === "treeitem" ? 28 : 0;
+      },
+    });
+    try {
+      render(
+        <div data-pane="" style={{ overflowY: "auto", height: "400px" }}>
+          <LayerTree
+            nodes={wide}
+            rootId="root"
+            label="Layers"
+            selected={[]}
+            onSelect={() => undefined}
+            expanded={["s"]}
+          />
+        </div>,
+      );
+      const drawn = document.querySelectorAll("[role='treeitem']");
+      expect(drawn.length).toBeGreaterThan(10);
+      expect(drawn.length).toBeLessThan(100);
+      // Each drawn row still tells assistive technology where it stands in the whole list.
+      expect(drawn[1]?.getAttribute("aria-setsize")).toBe("3000");
+      cleanup();
+      render(
+        <div data-pane="" style={{ overflowY: "auto", height: "400px" }}>
+          <LayerTree
+            nodes={nodes}
+            rootId="root"
+            label="Layers"
+            selected={[]}
+            onSelect={() => undefined}
+            expanded={["s1", "col"]}
+          />
+        </div>,
+      );
+      expect(document.querySelectorAll("[role='treeitem']").length).toBe(4);
+    } finally {
+      for (const [k, d] of saved) {
+        if (d === undefined) {
+          delete (proto as unknown as Record<string, unknown>)[k];
+        } else {
+          Object.defineProperty(proto, k, d);
+        }
+      }
+    }
+  });
+
+  test("[STU-061] a row deleted or added with the same rows open is dropped or shown, never read when gone", () => {
+    const open: readonly string[] = ["s1", "col"];
+    const view = (n: Record<string, LayerNode>, selected: readonly string[]) => (
+      <LayerTree
+        nodes={n}
+        rootId="root"
+        label="Layers"
+        selected={selected}
+        onSelect={() => undefined}
+        expanded={open}
+      />
+    );
+    const { rerender } = render(view(nodes, ["b1"]));
+    const row = (id: string) => document.querySelector(`[data-item-id="${id}"]`);
+    expect(row("b1") === null).toBe(false);
+    // The selected button is deleted: its row goes, and nothing reads it ("sync dataLoader returned undefined").
+    const { b1: _gone, ...rest } = nodes;
+    const without = { ...rest, col: { ...nodes["col"], children: ["t1"] } } as Record<string, LayerNode>;
+    rerender(view(without, []));
+    expect(row("b1") === null).toBe(true);
+    expect(row("t1") === null).toBe(false);
+    // A widget inserted shows at once, with the same rows open.
+    const added = {
+      ...without,
+      col: { ...nodes["col"], children: ["t1", "t2"] },
+      t2: { id: "t2", name: "Text", type: "Text", preview: "New" },
+    } as Record<string, LayerNode>;
+    rerender(view(added, []));
+    expect(screen.getByText("New")).toBeTruthy();
+  });
+
+  test("a filter shows only the matching rows with their ancestors", () => {
+    render(
+      <LayerTree nodes={nodes} rootId="root" label="Layers" selected={[]} onSelect={() => undefined} filter="hello" />,
+    );
+    expect(screen.getByText("Hello")).toBeTruthy();
+    expect(screen.queryByText("Pay")).toBeNull();
+  });
+
+  test("a row renames on F2, and its eye and lock toggle through the caller", () => {
+    const calls: string[] = [];
+    const actions = {
+      labels: {
+        name: "Layer name",
+        hide: "Hide",
+        show: "Show",
+        lock: "Lock",
+        unlock: "Unlock",
+        hidden: "hidden",
+        locked: "locked",
+      },
+      onRename: (id: string, name: string) => calls.push(`rename ${id} ${name}`),
+      onHidden: (id: string, on: boolean) => calls.push(`hidden ${id} ${on}`),
+      onLocked: (id: string, on: boolean) => calls.push(`locked ${id} ${on}`),
+    };
+    const lockedNodes = { ...nodes, t1: { ...nodes["t1"], locked: true } as LayerNode };
+    render(
+      <LayerTree
+        nodes={lockedNodes}
+        rootId="root"
+        label="Layers"
+        selected={[]}
+        onSelect={() => undefined}
+        expanded={["s1", "col"]}
+        actions={actions}
+      />,
+    );
+    const row = document.querySelector('[data-item-id="t1"]') as HTMLElement;
+    expect(row.textContent).toContain("locked");
+    fireEvent.click(row.querySelector('[data-act="hide"]') as Element);
+    fireEvent.click(row.querySelector('[data-act="lock"]') as Element);
+    fireEvent.keyDown(row, { key: "h", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(row, { key: "F2" });
+    const field = screen.getByLabelText("Layer name");
+    fireEvent.change(field, { target: { value: "Greeting" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(calls).toEqual(["hidden t1 true", "locked t1 false", "hidden t1 true", "rename t1 Greeting"]);
   });
 });

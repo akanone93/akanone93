@@ -69,6 +69,15 @@ final class DecodeError implements Exception {
   String toString() => message;
 }
 
+/// A value of the right shape that the platform the app runs on cannot
+/// use, such as a keyboard action its keyboards lack, which Flutter would
+/// refuse (build log row 461): the node reports it once per node and prop
+/// (PLX-4002) rather than at every build, and uses the prop's default.
+final class UnsupportedOnPlatform extends DecodeError {
+  /// Creates the error.
+  const UnsupportedOnPlatform(super.message);
+}
+
 /// An object literal of a bundle, whose fields are resolved when read.
 abstract interface class PluxObject {
   /// The field with permanent ID [id], resolved; null when absent.

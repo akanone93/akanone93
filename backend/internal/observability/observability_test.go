@@ -230,6 +230,47 @@ func TestTracerExportsToACollector(t *testing.T) {
 	}
 }
 
+// Verifies: OBS-001.
+// otlpEndpoint is the collector's address (server.md): spans go to its
+// OTLP/HTTP traces path, /v1/traces, unless the URL names a path of its
+// own, which is kept (build log row 362: the collector answered 404 to /).
+func TestTracerExportsToTheCollectorsTracesPath(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ suffix, want string }{
+		{"", "/v1/traces"},
+		{"/", "/v1/traces"},
+		{"/otlp/v1/traces", "/otlp/v1/traces"},
+	} {
+		paths := make(chan string, 8)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			paths <- r.URL.Path
+			w.WriteHeader(http.StatusOK)
+		}))
+		tr, err := NewTracer(context.Background(), TraceOptions{
+			Endpoint: srv.URL + c.suffix, SampleRatio: 1, Service: "plux-server", Role: "api", Version: "test",
+		})
+		if err != nil {
+			srv.Close()
+			t.Fatalf("NewTracer(%q): %v", c.suffix, err)
+		}
+		_ = tr.Timed(context.Background(), "publish", func(context.Context) error { return nil })
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		if err := tr.Shutdown(ctx); err != nil {
+			t.Errorf("endpoint %q: Shutdown: %v", c.suffix, err)
+		}
+		cancel()
+		srv.Close()
+		close(paths)
+		got := []string{}
+		for p := range paths {
+			got = append(got, p)
+		}
+		if len(got) == 0 || got[0] != c.want {
+			t.Errorf("endpoint %q: spans went to %v, want %s", c.suffix, got, c.want)
+		}
+	}
+}
+
 // tracing reports whether the context carries a recording span.
 func tracing(ctx context.Context) bool {
 	return trace.SpanContextFromContext(ctx).IsValid()

@@ -20,13 +20,13 @@ How Plux is tested. The strategy and thresholds are specified in spec §28; this
 | Unit (TypeScript) | next to the code, `*.test.ts` | every change: `make studio-cover` |
 | Repository policy | `tools/internal/policy` | every change |
 | Integration, one package against real infrastructure | next to the code, `*_integration_test.go` | from P2, every pull request (`QA-005`) |
-| Integration, several components together | `test/integration/` | from P2, every pull request (`QA-005`) |
+| Integration, several components together | `*_integration_test.go` beside the package it exercises; the reference apps' API in `test/refapi/` | from P2, every pull request (`QA-005`) |
 | End-to-end (emulators, simulators, device farm) | `test/e2e/` | from P3 (`QA-006`) |
-| Compatibility, security, load, layout conformance | `test/compat/`, `test/security/`, `test/load/`, `test/layout-conformance/` | from the phase that introduces them |
+| Compatibility, security, load, layout conformance | `test/compat/`, `test/zap/` (security scan), `test/load/`, `test/layout-conformance/` | from the phase that introduces them |
 
 **Studio's test levels** (unit and component tests under `bun test` with happy-dom, layout conformance against Flutter, Playwright end-to-end flows with axe, and benchmarks) are defined in [studio-development.md](studio-development.md) §12.1.
 
-**Integration tests** run against real PostgreSQL, object storage and Valkey rather than fakes (`QA-005`). A test that exercises one package — migrations, row-level security, the job queue, the server's start-up — lives beside that package as `*_integration_test.go` and reaches its database through `internal/storage/storagetest`; a test that exercises several components together lives in `test/integration/`. Both read `PLUX_TEST_DATABASE_URL` and **skip** when it is unset, so `go test ./...` stays useful on a machine with no database, and CI always sets it. Each test gets its own PostgreSQL schema, migrated from scratch and dropped afterwards, so they are independent and run in parallel. Object storage is exercised through an in-process S3 stub for the common path, and against SeaweedFS and Valkey in the CI Compose job (`make compose-test`). Tests connect as a database role that row-level security binds, never a superuser: the server refuses one (`SRV-022`).
+**Integration tests** run against real PostgreSQL, object storage and Valkey rather than fakes (`QA-005`). A test that exercises one package — migrations, row-level security, the job queue, the server's start-up — lives beside that package as `*_integration_test.go` and reaches its database through `internal/storage/storagetest`; a test that exercises several components together lives beside the package that drives them, or in `test/refapi/` for the reference apps. Both read `PLUX_TEST_DATABASE_URL` and **skip** when it is unset, so `go test ./...` stays useful on a machine with no database, and CI always sets it. Each test gets its own PostgreSQL schema, migrated from scratch and dropped afterwards, so they are independent and run in parallel. Object storage is exercised through an in-process S3 stub for the common path, and against SeaweedFS and Valkey in the CI Compose job (`make compose-test`). Tests connect as a database role that row-level security binds, never a superuser: the server refuses one (`SRV-022`).
 **Locally and in cloud sessions.** `make test-db` starts a throwaway PostgreSQL container (the image the Compose stack pins) with `plux_test` owned by the role `plux` — not a superuser, not `BYPASSRLS` — and prints the `PLUX_TEST_DATABASE_URL` to export (port 55432, or `TEST_DB_PORT`); `make test-db-down` removes it. Any other PostgreSQL works the same way: a database owned by an ordinary role, created with `CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'` and `CREATE DATABASE plux_test OWNER plux`. Claude Code cloud sessions get this automatically: `scripts/session-start.sh` starts PostgreSQL, creates the role and database, and exports the variable. `make compose-test` needs Docker instead.
 
 **Device passes.** A device or accessibility-tree pass (UiAutomator, XCUITest) expects only widget states that the widget's own test pins, and names that test. A state the widget test does not pin is added there first, where it runs in seconds, not on a 30-minute simulator job. (A pass that waited for a full PIN pad to read "6 of 6 digits entered" failed CI over and over: the pad clears itself once the PIN is complete, so it reads "0 of 6"; `secure_widgets_test.dart` now pins that.)
@@ -72,7 +72,7 @@ Tests with no requirement (helpers, regressions) omit the ID but still describe 
 
 ## 5. Test doubles
 
-- Hand-written fakes of interfaces Plux owns, in a `<package>test` package (Go) or `test/fakes/` (Dart); no generated mocks.
+- Hand-written fakes of interfaces Plux owns, in a `<package>test` package (Go) or a `test/support/fake_*.dart` file (Dart); no generated mocks.
 - Every fake passes the same contract tests as the real implementation.
 - Third-party code is exercised for real (PostgreSQL in a container, HTTP on loopback), not mocked.
 

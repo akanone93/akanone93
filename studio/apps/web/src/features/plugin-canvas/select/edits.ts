@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { widget } from "@plux/schema";
+import { variantArms } from "../variants.ts";
 import { type ArrowKey, nudgeDelta } from "./geometry.ts";
 
 /** Document edits of canvas interactions (STU-067) as recipes for the injected `edit` function. */
@@ -40,25 +41,47 @@ export interface Place {
   readonly slot: string | null;
 }
 
-function searchIn(owner: Obj, id: string): Place | null {
-  const slots = isObj(owner.slots) ? owner.slots : {};
-  for (const [name, child] of Object.entries(slots)) {
+/** Node `id` among the nodes of `list` (a `children` array, or a list slot's when `slot` is set), at any depth. */
+function searchList(owner: Obj, list: unknown[], slot: string | null, id: string): Place | null {
+  for (const [i, child] of list.entries()) {
     if (isObj(child) && child.id === id) {
-      return { node: child, parent: owner, list: null, index: -1, slot: name };
+      return { node: child, parent: owner, list, index: i, slot };
     }
     const deeper = findNode(child, id, owner);
     if (deeper !== null) {
       return deeper;
     }
   }
-  const kids = Array.isArray(owner.children) ? owner.children : [];
-  for (const [i, child] of kids.entries()) {
-    if (isObj(child) && child.id === id) {
-      return { node: child, parent: owner, list: kids, index: i, slot: null };
+  return null;
+}
+
+function searchIn(owner: Obj, id: string): Place | null {
+  const slots = isObj(owner.slots) ? owner.slots : {};
+  for (const [name, child] of Object.entries(slots)) {
+    // A list slot (an app bar's `actions`, a scroll view's `slivers`) holds its nodes in an array.
+    const found = Array.isArray(child)
+      ? searchList(owner, child, name, id)
+      : isObj(child) && child.id === id
+        ? { node: child, parent: owner, list: null, index: -1, slot: name }
+        : findNode(child, id, owner);
+    if (found !== null) {
+      return found;
     }
-    const deeper = findNode(child, id, owner);
-    if (deeper !== null) {
-      return deeper;
+  }
+  const child = searchList(owner, Array.isArray(owner.children) ? owner.children : [], null, id);
+  return child ?? searchArms(owner, id);
+}
+
+/**
+ * Node `id` in a Variant's arms (row 304). An arm's own root is found with neither a list nor a slot, so a recipe can
+ * change its props but never removes, wraps or moves it: a Variant keeps its control and every variant it names.
+ */
+function searchArms(owner: Obj, id: string): Place | null {
+  for (const arm of variantArms(owner)) {
+    const found = arm.node["id"] === id ? { node: arm.node, parent: owner, list: null, index: -1, slot: null } : null;
+    const place = found ?? searchIn(arm.node, id);
+    if (place !== null) {
+      return place;
     }
   }
   return null;
@@ -299,5 +322,87 @@ export function duplicateRecipe(id: string, fresh: (oldId: string) => string): (
       return;
     }
     p.list.splice(p.index + 1, 0, cloneWithFreshIds(JSON.parse(JSON.stringify(p.node)), fresh).node);
+  };
+}
+
+/** Takes node `id` out of its list or slot and hands it to `taken` (a move to another page, PC-20). */
+export function takeOutRecipe(id: string, taken: (node: unknown) => void): (draft: unknown) => void {
+  return (draft) => {
+    const p = findNode(draft, id);
+    if (p === null || p.parent === null) {
+      return;
+    }
+    if (p.list !== null) {
+      p.list.splice(p.index, 1);
+    } else if (p.slot !== null && isObj(p.parent.slots)) {
+      delete p.parent.slots[p.slot];
+    } else {
+      return;
+    }
+    // A plain copy: the draft the recipe runs on is gone once the edit ends, and the node goes to another page.
+    taken(JSON.parse(JSON.stringify(p.node)) as unknown);
+  };
+}
+
+/** Where a dropped node goes: `parent`'s `children` at `index`, or its `slot` (at `index` when the slot is a list). */
+export interface Spot {
+  readonly parent: string;
+  readonly index: number;
+  readonly slot?: string | null;
+  readonly list?: boolean;
+}
+
+/** Inserts `node` into the array `list` at `index`, or at its end; returns the array. */
+function insertAt(list: unknown, index: number, node: unknown): unknown[] {
+  const out = Array.isArray(list) ? list : [];
+  out.splice(Math.min(index, out.length), 0, node);
+  return out;
+}
+
+/** The slot name of `spot`, or undefined for its parent's `children`. */
+const slotName = (spot: Spot): string | undefined => (spot.slot === null ? undefined : spot.slot);
+
+/** Whether `spot` is a single slot that already holds a node. */
+const slotTaken = (target: Place, spot: Spot): boolean => {
+  const name = slotName(spot);
+  return name !== undefined && spot.list !== true && isObj(target.node.slots) && target.node.slots[name] !== undefined;
+};
+
+/** Puts `node` at `spot`: into a list at its index, or into an empty single slot. */
+export function putRecipe(node: unknown, spot: Spot): (draft: unknown) => void {
+  return (draft) => {
+    const target = findNode(draft, spot.parent);
+    const name = slotName(spot);
+    if (target === null || slotTaken(target, spot)) {
+      return;
+    }
+    if (name === undefined) {
+      target.node.children = insertAt(target.node.children, spot.index, node);
+      return;
+    }
+    const slots = isObj(target.node.slots) ? target.node.slots : {};
+    slots[name] = spot.list === true ? insertAt(slots[name], spot.index, node) : node;
+    target.node.slots = slots;
+  };
+}
+
+/**
+ * Moves node `id` to `spot` in the same page (PC-20), first into the wrapper `wrap` makes of it when given; nothing when
+ * the spot is inside the node, or is a single slot that is taken. `spot.index` counts the list without the node.
+ */
+export function moveToRecipe(id: string, spot: Spot, wrap?: (node: unknown) => unknown): (draft: unknown) => void {
+  return (draft) => {
+    const at = findNode(draft, id);
+    const target = findNode(draft, spot.parent);
+    if (at === null || target === null || findNode(at.node, spot.parent) !== null || slotTaken(target, spot)) {
+      return;
+    }
+    let moved: unknown;
+    takeOutRecipe(id, (node) => {
+      moved = node;
+    })(draft);
+    if (moved !== undefined) {
+      putRecipe(wrap === undefined ? moved : wrap(moved), spot)(draft);
+    }
   };
 }

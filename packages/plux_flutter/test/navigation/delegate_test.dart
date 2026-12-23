@@ -98,6 +98,104 @@ void main() {
     await show(tester, PluxTransition.none);
     expect(find.text('next'), findsOneWidget);
     expect(find.text('home'), findsNothing, reason: 'the old page is covered');
+    expect(find.byType(SnapshotWidget), findsNothing);
+  });
+
+  // The phone's renderer (Impeller) keeps no raster cache: every frame of a
+  // transition drew both pages again in full, 6.5–18 ms of raster on the
+  // mid-tier phone against its 8.3 ms frame (ADR-0119). While a page moves
+  // it is drawn from a snapshot, as Flutter's zoom transition draws it.
+  SnapshotController? snapshotOf(WidgetTester tester, String text) {
+    final found = find.ancestor(
+      of: find.text(text, skipOffstage: false),
+      matching: find.byType(SnapshotWidget, skipOffstage: false),
+    );
+    if (found.evaluate().isEmpty) return null;
+    return tester.widget<SnapshotWidget>(found.first).controller;
+  }
+
+  testWidgets(
+    'a page moving in is drawn from a snapshot, and live once it stops [NAV-010] [NFR-002]',
+    (tester) async {
+      final cases = [
+        (PluxTransition.platform, TargetPlatform.android),
+        (PluxTransition.platform, TargetPlatform.iOS),
+        for (final t in [
+          PluxTransition.fade,
+          PluxTransition.slideLeft,
+          PluxTransition.slideRight,
+          PluxTransition.slideUp,
+          PluxTransition.slideDown,
+          PluxTransition.scale,
+          PluxTransition.sharedAxis,
+        ])
+          (t, TargetPlatform.iOS),
+      ];
+      for (final (t, platform) in cases) {
+        final name = '${t.name} on ${platform.name}';
+        await show(tester, t, platform: platform);
+        expect(
+          snapshotOf(tester, 'next')?.allowSnapshotting,
+          isTrue,
+          reason: name,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          snapshotOf(tester, 'next')?.allowSnapshotting,
+          isFalse,
+          reason: name,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'the page beneath is drawn from a snapshot while the next one moves over it [NAV-010] [NFR-002]',
+    (tester) async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(navigatorKey: nav, home: const Text('home')),
+      );
+      PluxPageRoute<void> page(String text) => PluxPageRoute<void>(
+        transition: PluxTransition.slideLeft,
+        builder: (_) => Text(text),
+      );
+      nav.currentState!.push(page('first'));
+      await tester.pumpAndSettle();
+      expect(snapshotOf(tester, 'first')?.allowSnapshotting, isFalse);
+      nav.currentState!.push(page('second'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(snapshotOf(tester, 'first')?.allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+      expect(snapshotOf(tester, 'first')?.allowSnapshotting, isFalse);
+      nav.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(snapshotOf(tester, 'first')?.allowSnapshotting, isTrue);
+      expect(snapshotOf(tester, 'second')?.allowSnapshotting, isTrue);
+      await tester.pumpAndSettle();
+      expect(snapshotOf(tester, 'first')?.allowSnapshotting, isFalse);
+    },
+  );
+
+  testWidgets('a route that allows no snapshot moves its page live [NAV-010]', (
+    tester,
+  ) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: nav, home: const Text('home')),
+    );
+    nav.currentState!.push(
+      PluxPageRoute<void>(
+        transition: PluxTransition.slideUp,
+        allowSnapshotting: false,
+        builder: (_) => const Text('next'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(snapshotOf(tester, 'next')?.allowSnapshotting ?? false, isFalse);
   });
 
   testWidgets(

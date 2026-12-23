@@ -43,6 +43,11 @@ type Plugin struct {
 // documents live under plugins/<key>/ (SCH-006). The app's plugin count
 // is bounded by app.plugins (LIM-001).
 func (s *Service) CreatePlugin(ctx context.Context, p auth.Principal, appID, key, name string) (Plugin, error) {
+	return s.createPlugin(ctx, p, appID, key, name, "")
+}
+
+// createPlugin is CreatePlugin; the new key is listed in app.json after `after` when that is listed, else last.
+func (s *Service) createPlugin(ctx context.Context, p auth.Principal, appID, key, name, after string) (Plugin, error) {
 	if err := authorize(p, auth.AppManage, appID); err != nil {
 		return Plugin{}, err
 	}
@@ -86,7 +91,10 @@ func (s *Service) CreatePlugin(ctx context.Context, p auth.Principal, appID, key
 			return err
 		}
 		out = pluginOf(row, pd.row)
-		return s.record(ctx, tx, p, audit.PluginCreated, "plugin", id, "", "")
+		if err := s.record(ctx, tx, p, audit.PluginCreated, "plugin", id, "", ""); err != nil {
+			return err
+		}
+		return s.syncAppPlugins(ctx, tx, p, appID, after)
 	})
 	return out, err
 }
@@ -177,15 +185,21 @@ func (s *Service) UpdatePlugin(ctx context.Context, p auth.Principal, pluginID, 
 }
 
 // DeletePlugin moves a plugin, with its draft and history, to the trash
-// for the retention period (GOV-031); its lock is released.
+// for the retention period (GOV-031); its lock is released. Once that is
+// stored, the follower is told the app's draft changed, so that the app's
+// live dev sessions are pushed the draft without the plugin (#251).
 func (s *Service) DeletePlugin(ctx context.Context, p auth.Principal, pluginID string) (tenancy.TrashItem, error) {
-	var out tenancy.TrashItem
+	var (
+		out   tenancy.TrashItem
+		appID string
+	)
 	err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		d, err := s.plugin(ctx, q, p, pluginID)
 		if err != nil {
 			return err
 		}
+		appID = d.app
 		if err := authorize(p, auth.AppManage, d.app); err != nil {
 			return err
 		}
@@ -198,8 +212,14 @@ func (s *Service) DeletePlugin(ctx context.Context, p auth.Principal, pluginID s
 		if out, err = s.o.Tenancy.Trash(ctx, tx, p, "plugin", pluginID, d.app, d.plugin.Name); err != nil {
 			return fmt.Errorf("document: %w", err)
 		}
-		return s.record(ctx, tx, p, audit.PluginDeleted, "plugin", pluginID, "", "")
+		if err := s.record(ctx, tx, p, audit.PluginDeleted, "plugin", pluginID, "", ""); err != nil {
+			return err
+		}
+		return s.syncAppPlugins(ctx, tx, p, d.app, "")
 	})
+	if err == nil && s.follower != nil {
+		s.follower.DraftWritten(ctx, p, appID, "", []string{appDocument})
+	}
 	return out, err
 }
 
@@ -207,17 +227,34 @@ func (s *Service) DeletePlugin(ctx context.Context, p auth.Principal, pluginID s
 // the server registers them with the tenancy service.
 func (s *Service) TrashKinds() map[string]tenancy.TrashKind {
 	return map[string]tenancy.TrashKind{
-		"plugin": {Restore: s.restorePlugin, Purge: s.purgePlugin},
-		"page":   {Restore: s.restorePage, Purge: s.purgePage},
+		"plugin": {Restore: s.restorePlugin, Purge: s.purgePlugin, Restored: s.restored},
+		"page":   {Restore: s.restorePage, Purge: s.purgePage, Restored: s.restored},
+	}
+}
+
+// restored tells the draft follower, once a plugin or a page is back from
+// the trash and the restore stored, that the app's draft changed: its live
+// dev sessions are pushed the draft with it, as after a delete (#251).
+func (s *Service) restored(ctx context.Context, p auth.Principal, item tenancy.TrashItem) {
+	if s.follower != nil {
+		s.follower.DraftWritten(ctx, p, item.AppID, "", []string{appDocument})
 	}
 }
 
 // restorePlugin undeletes a plugin, unless its key was reused meanwhile.
 func (s *Service) restorePlugin(ctx context.Context, tx pgx.Tx, p auth.Principal, item tenancy.TrashItem) error {
-	if _, err := dbgen.New(tx).RestorePlugin(ctx, storage.MustUUID(item.TargetID)); err != nil {
+	q := dbgen.New(tx)
+	if _, err := q.RestorePlugin(ctx, storage.MustUUID(item.TargetID)); err != nil {
 		return failure(err, "plugin")
 	}
-	return s.record(ctx, tx, p, audit.PluginRestored, "plugin", item.TargetID, "", "")
+	if err := s.record(ctx, tx, p, audit.PluginRestored, "plugin", item.TargetID, "", ""); err != nil {
+		return err
+	}
+	appID, err := appIDOfPlugin(ctx, q, item.TargetID)
+	if err != nil {
+		return err
+	}
+	return s.syncAppPlugins(ctx, tx, p, appID, "")
 }
 
 // purgePlugin deletes a plugin with its draft and history.

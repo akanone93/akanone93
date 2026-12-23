@@ -15,22 +15,28 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/l10n/l10n.dart';
+import 'package:plux_flutter/src/l10n/week.dart';
 
 /// The locale's strings and formatter the three localizations share.
 @immutable
 final class PluxFlutterStrings {
   /// Creates the strings of a locale: [map] holds Flutter's ARB keys,
   /// [data] the CLDR data to format with (null: Flutter's English
-  /// formatting), and [nativeDigits] says the app uses the locale's own
-  /// numbering system.
+  /// formatting), [nativeDigits] says the app uses the locale's own
+  /// numbering system, and [tag] is the locale as requested (such as
+  /// `en-GB`), whose region can change the first day of the week.
   const PluxFlutterStrings({
     this.map = const {},
     this.data,
     this.nativeDigits = false,
+    this.tag = '',
   });
 
   /// Flutter's ARB keys to the locale's strings.
   final Map<String, String> map;
+
+  /// The BCP 47 tag the locale was requested with; empty means the data's.
+  final String tag;
 
   /// The CLDR data of the locale.
   final PluxLocaleData? data;
@@ -48,6 +54,33 @@ final class PluxFlutterStrings {
     final pattern = map[key];
     if (pattern == null) return fallback;
     var s = pattern;
+    for (final e in args.entries) {
+      s = s.replaceAll('\$${e.key}', e.value).replaceAll('{${e.key}}', e.value);
+    }
+    return s;
+  }
+
+  /// The plural string of [n] from the keys [base] + `Zero`, `One`, `Two`,
+  /// `Few`, `Many` or `Other`, chosen as Flutter's own localizations choose
+  /// it (`Intl.pluralLogic`): an exact 0, 1 or 2 with a key of its own, else
+  /// the locale's plural category, else `Other`; each `$name` of [args]
+  /// replaced. [fallback] when the map has no `Other` key.
+  String plural(String base, int n, String fallback, Map<String, String> args) {
+    if (!map.containsKey('${base}Other')) return fallback;
+    String? exact() => switch (n) {
+      0 => map['${base}Zero'],
+      1 => map['${base}One'],
+      2 => map['${base}Two'],
+      _ => null,
+    };
+    String? byCategory() {
+      final data = this.data;
+      if (data == null) return null;
+      final c = data.pluralCardinal(PluxDecimal.parse('$n')).name;
+      return map['$base${c[0].toUpperCase()}${c.substring(1)}'];
+    }
+
+    var s = exact() ?? byCategory() ?? map['${base}Other']!;
     for (final e in args.entries) {
       s = s.replaceAll('\$${e.key}', e.value).replaceAll('{${e.key}}', e.value);
     }
@@ -98,10 +131,11 @@ final class PluxFlutterStrings {
       other is PluxFlutterStrings &&
       mapEquals(other.map, map) &&
       other.data == data &&
-      other.nativeDigits == nativeDigits;
+      other.nativeDigits == nativeDigits &&
+      other.tag == tag;
 
   @override
-  int get hashCode => Object.hash(map.length, data, nativeDigits);
+  int get hashCode => Object.hash(map.length, data, nativeDigits, tag);
 }
 
 /// `MaterialLocalizations` over a locale's strings. It extends Flutter's
@@ -158,10 +192,17 @@ class PluxMaterialLocalizations extends DefaultMaterialLocalizations {
     return days.contains('') ? super.narrowWeekdays : days;
   }
 
+  /// The map's value when it has one; else the locale's from its week data
+  /// (Monday in German, Sunday in English, Saturday in Arabic), as
+  /// Flutter's own localizations give it. Without data, Flutter's English.
   @override
-  int get firstDayOfWeekIndex =>
-      int.tryParse(strings.map['firstDayOfWeekIndex'] ?? '') ??
-      super.firstDayOfWeekIndex;
+  int get firstDayOfWeekIndex {
+    final fromMap = int.tryParse(strings.map['firstDayOfWeekIndex'] ?? '');
+    if (fromMap != null) return fromMap;
+    final data = strings.data;
+    if (data == null) return super.firstDayOfWeekIndex;
+    return firstDayOfWeek(strings.tag.isEmpty ? data.id : strings.tag);
+  }
 
   @override
   TimeOfDayFormat timeOfDayFormat({bool alwaysUse24HourFormat = false}) {
@@ -379,6 +420,46 @@ class PluxMaterialLocalizations extends DefaultMaterialLocalizations {
   String get scrimLabel => _s('scrimLabel', super.scrimLabel);
 
   @override
+  String get collapsedHint => _s('collapsedHint', super.collapsedHint);
+
+  @override
+  String get expandedHint => _s('expandedHint', super.expandedHint);
+
+  @override
+  String get collapsedIconTapHint =>
+      _s('collapsedIconTapHint', super.collapsedIconTapHint);
+
+  @override
+  String get expandedIconTapHint =>
+      _s('expandedIconTapHint', super.expandedIconTapHint);
+
+  @override
+  String get expansionTileCollapsedHint =>
+      _s('expansionTileCollapsedHint', super.expansionTileCollapsedHint);
+
+  @override
+  String get expansionTileCollapsedTapHint =>
+      _s('expansionTileCollapsedTapHint', super.expansionTileCollapsedTapHint);
+
+  @override
+  String get expansionTileExpandedHint =>
+      _s('expansionTileExpandedHint', super.expansionTileExpandedHint);
+
+  @override
+  String get expansionTileExpandedTapHint =>
+      _s('expansionTileExpandedTapHint', super.expansionTileExpandedTapHint);
+
+  /// The count in the locale's digits and grouping, as Flutter's own
+  /// localizations write it ("Noch 30.000 Zeichen").
+  @override
+  String remainingTextFieldCharacterCount(int remaining) => strings.plural(
+    'remainingTextFieldCharacterCount',
+    remaining,
+    super.remainingTextFieldCharacterCount(remaining),
+    {'remainingCount': formatDecimal(remaining)},
+  );
+
+  @override
   String get bottomSheetLabel => _s('bottomSheetLabel', super.bottomSheetLabel);
 
   @override
@@ -526,9 +607,56 @@ class PluxCupertinoLocalizations extends DefaultCupertinoLocalizations {
   String datePickerMediumDate(DateTime date) =>
       strings.date(date, 'MMMEd') ?? super.datePickerMediumDate(date);
 
+  /// The day of the month, after its weekday when [weekDay] is given, as
+  /// Flutter's own localizations write them (skeletons `d` and `E`): "Fr 11"
+  /// in German, where the wheel showed "Fri 11" (build log row 475).
+  @override
+  String datePickerDayOfMonth(int dayIndex, [int? weekDay]) {
+    final day = strings.date(DateTime(2024, 1, dayIndex), 'd');
+    if (day == null) return super.datePickerDayOfMonth(dayIndex, weekDay);
+    if (weekDay == null) return day;
+    // 1 January 2024 is a Monday, so day [weekDay] of it is that weekday.
+    final name = strings.date(DateTime(2024, 1, weekDay), 'E');
+    return name == null
+        ? super.datePickerDayOfMonth(dayIndex, weekDay)
+        : '$name $day';
+  }
+
+  /// The locale's order of the date wheel's columns: day, month, year in
+  /// German, where the wheel put the month first.
+  @override
+  DatePickerDateOrder get datePickerDateOrder =>
+      DatePickerDateOrder.values
+          .asNameMap()[strings.map['datePickerDateOrder']] ??
+      super.datePickerDateOrder;
+
+  @override
+  DatePickerDateTimeOrder get datePickerDateTimeOrder =>
+      DatePickerDateTimeOrder.values
+          .asNameMap()[strings.map['datePickerDateTimeOrder']] ??
+      super.datePickerDateTimeOrder;
+
+  @override
+  String datePickerHourSemanticsLabel(int hour) => strings.plural(
+    'datePickerHourSemanticsLabel',
+    hour,
+    super.datePickerHourSemanticsLabel(hour),
+    {'hour': strings.decimal(hour) ?? '$hour'},
+  );
+
+  @override
+  String datePickerMinuteSemanticsLabel(int minute) => strings.plural(
+    'datePickerMinuteSemanticsLabel',
+    minute,
+    super.datePickerMinuteSemanticsLabel(minute),
+    {'minute': strings.decimal(minute) ?? '$minute'},
+  );
+
+  /// The year as the locale writes a year (skeleton `y`): its digits, never
+  /// a grouping separator, as `MaterialLocalizations.formatYear` does.
   @override
   String datePickerYear(int yearIndex) =>
-      strings.decimal(yearIndex) ?? super.datePickerYear(yearIndex);
+      strings.date(DateTime(yearIndex), 'y') ?? super.datePickerYear(yearIndex);
 
   @override
   String get anteMeridiemAbbreviation =>
@@ -584,6 +712,60 @@ class PluxCupertinoLocalizations extends DefaultCupertinoLocalizations {
   @override
   String get modalBarrierDismissLabel =>
       _s('modalBarrierDismissLabel', super.modalBarrierDismissLabel);
+
+  @override
+  String tabSemanticsLabel({required int tabIndex, required int tabCount}) =>
+      strings.format(
+        'tabSemanticsLabel',
+        super.tabSemanticsLabel(tabIndex: tabIndex, tabCount: tabCount),
+        {'tabIndex': '$tabIndex', 'tabCount': '$tabCount'},
+      );
+
+  @override
+  String get collapsedHint => _s('collapsedHint', super.collapsedHint);
+
+  @override
+  String get expandedHint => _s('expandedHint', super.expandedHint);
+
+  @override
+  String get expansionTileCollapsedHint =>
+      _s('expansionTileCollapsedHint', super.expansionTileCollapsedHint);
+
+  @override
+  String get expansionTileCollapsedTapHint =>
+      _s('expansionTileCollapsedTapHint', super.expansionTileCollapsedTapHint);
+
+  @override
+  String get expansionTileExpandedHint =>
+      _s('expansionTileExpandedHint', super.expansionTileExpandedHint);
+
+  @override
+  String get expansionTileExpandedTapHint =>
+      _s('expansionTileExpandedTapHint', super.expansionTileExpandedTapHint);
+
+  @override
+  String timerPickerHourLabel(int hour) => strings.plural(
+    'timerPickerHourLabel',
+    hour,
+    super.timerPickerHourLabel(hour),
+    const {},
+  );
+
+  @override
+  String timerPickerMinuteLabel(int minute) => strings.plural(
+    'timerPickerMinuteLabel',
+    minute,
+    super.timerPickerMinuteLabel(minute),
+    const {},
+  );
+
+  @override
+  String timerPickerSecondLabel(int second) => strings.plural(
+    'timerPickerSecondLabel',
+    second,
+    super.timerPickerSecondLabel(second),
+    const {},
+  );
 
   @override
   String get menuDismissLabel => _s('menuDismissLabel', super.menuDismissLabel);

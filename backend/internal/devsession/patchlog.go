@@ -145,12 +145,13 @@ func (s *Service) load(ctx context.Context, tx pgx.Tx, st *draftState, plan push
 	if err != nil {
 		return err //nolint:wrapcheck // a domain error
 	}
-	st.files, st.revs, st.cache, st.sent, st.loaded, st.applied = files, map[string]int64{}, incremental.NewCache(plan.opts), map[string]bool{}, true, 0
+	st.files, st.revs, st.cache, st.sent, st.loaded, st.applied = files, map[string]int64{}, incremental.NewCache(plan.opts), map[string]heldBundles{}, true, 0
 	return nil
 }
 
 // reload replaces the cache's draft with the stored one, keeping the
-// compiler's cache, for a session that follows the stored draft.
+// compiler's cache (compileAndPush starts a new one when the compiler's
+// options changed), for a session that follows the stored draft.
 func (s *Service) reload(ctx context.Context, tx pgx.Tx, st *draftState, plan pushPlan) (fstest.MapFS, error) {
 	if !st.loaded {
 		if err := s.load(ctx, tx, st, plan); err != nil {

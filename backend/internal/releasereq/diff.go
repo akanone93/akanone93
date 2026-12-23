@@ -19,6 +19,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
+	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/plxgolden"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -133,7 +134,8 @@ func (s *Service) RequestDiff(ctx context.Context, p auth.Principal, appID, id s
 		return VisualDiff{}, err
 	}
 	if s.o.Jobs == nil {
-		return VisualDiff{}, plxerr.New(plxerr.PreconditionFailed, "this installation does not render visual diffs")
+		return VisualDiff{}, plxerr.New(plxerr.PreconditionFailed,
+			"this installation does not render visual diffs: set renderWorker.address and run the render worker (the compose stack's visual-diff profile)")
 	}
 	app, req, err := ids(appID, id)
 	if err != nil {
@@ -181,9 +183,26 @@ func reusableDiff(ctx context.Context, q *dbgen.Queries, req pgtype.UUID, conten
 		return VisualDiff{}, false, failure(err, "visual diff")
 	case job.State == DiffFailed:
 		return VisualDiff{}, false, nil
+	case abandoned(job):
+		// A job its last attempt left running is ended as failed, and asking again queues a new one.
+		err := q.FinishVisualDiffJob(ctx, dbgen.FinishVisualDiffJobParams{ID: job.ID, State: DiffFailed, Result: []byte("[]"), Error: abandonedReason})
+		if err != nil {
+			return VisualDiff{}, false, failure(err, "visual diff")
+		}
+		return VisualDiff{}, false, nil
 	}
 	out, err := diffOf(job)
 	return out, true, err
+}
+
+// abandonedReason is the error of a job that stopped without finishing.
+const abandonedReason = "the render stopped without finishing; render again"
+
+// abandoned reports whether a job is marked running although its last attempt
+// started longer ago than an attempt may run: its process died during it, and
+// no attempt runs it now.
+func abandoned(j dbgen.VisualDiffJob) bool {
+	return j.State == DiffRunning && j.StartedAt.Valid && time.Since(j.StartedAt.Time) > jobs.JobTimeout
 }
 
 // queueDiff records a job and queues it in the caller's transaction.
@@ -233,16 +252,30 @@ func (s *Service) Diff(ctx context.Context, p auth.Principal, appID, id string) 
 		}
 		found = true
 		out, err = diffOf(job)
+		if abandoned(job) {
+			// Shown as failed, so that the diffs step offers to render again.
+			out.State, out.Error = DiffFailed, abandonedReason
+		}
 		return err
 	})
 	return out, found, err
 }
 
-// diffDone completes the diffs step: the latest job for the content must have
-// succeeded (GOV-023).
+// diffsParked parks the visual diff (maintainer decision 2026-11-26,
+// ADR-0113, build log row 300): the diffs step is passed without a render and
+// approval does not wait for one, because the render fails a release with a
+// page the test runtime cannot render. The step still shows the JSON diff, and
+// a render can still be asked for. Set it to false to require the render
+// again (GOV-023).
+const diffsParked = true
+
+// diffDone completes the diffs step: unless the visual diff is parked, the
+// latest job for the content must have succeeded (GOV-023).
 func diffDone(ctx context.Context, q *dbgen.Queries, r *Request) error {
-	if err := finishedDiff(ctx, q, r); err != nil {
-		return err
+	if !diffsParked {
+		if err := finishedDiff(ctx, q, r); err != nil {
+			return err
+		}
 	}
 	r.moveOn()
 	return nil
@@ -381,7 +414,9 @@ func (s *Service) startRender(ctx context.Context, job RenderJob) (in RenderInpu
 		if err != nil {
 			return failure(err, "visual diff")
 		}
-		if row.State != DiffQueued {
+		// The queue runs one attempt of a job at a time: a job still running when an attempt starts was left so by
+		// an attempt that died with its process, and this one renders it again rather than leave it running for ever.
+		if row.State != DiffQueued && row.State != DiffRunning {
 			return nil
 		}
 		if err := s.withinLimit(ctx, tx, row); err != nil {
@@ -410,7 +445,9 @@ func (s *Service) withinLimit(ctx context.Context, tx pgx.Tx, row dbgen.VisualDi
 	if err != nil {
 		return err
 	}
-	running, err := dbgen.New(tx).CountRunningVisualDiffJobs(ctx, row.OrganizationID)
+	running, err := dbgen.New(tx).CountRunningVisualDiffJobs(ctx, dbgen.CountRunningVisualDiffJobsParams{
+		OrganizationID: row.OrganizationID, Starting: row.ID, WithinSeconds: jobs.JobTimeout.Seconds(),
+	})
 	if err != nil {
 		return failure(err, "visual diff")
 	}

@@ -40,18 +40,29 @@ export interface ScaffoldSlots {
   bottomNavigationBar: RenderBox | null;
   bottomSheet: RenderBox | null;
   floatingActionButton: RenderBox | null;
+  /** `_ScaffoldSlot.snackBar` with `SnackBarBehavior.fixed`: full width above the bottom bar; the FAB rises over it. */
+  snackBar?: RenderBox | null;
 }
 
 export interface ScaffoldOptions extends ScaffoldSlots {
   fabLocation: FabLocation;
   textDirection: TextDirection;
+  /** `minViewPadding.bottom`: the home indicator a floating button keeps clear of; 0 when absent. */
+  minViewPaddingBottom?: number;
 }
 
 /** `_ScaffoldLayout` in a `CustomMultiChildLayout`: as big as allowed. */
 export class RenderScaffold extends ContainerRenderBox<RenderBox> {
   constructor(private readonly o: ScaffoldOptions) {
     super();
-    for (const child of [o.body, o.appBar, o.bottomNavigationBar, o.bottomSheet, o.floatingActionButton]) {
+    for (const child of [
+      o.body,
+      o.appBar,
+      o.bottomNavigationBar,
+      o.bottomSheet,
+      o.snackBar ?? null,
+      o.floatingActionButton,
+    ]) {
       if (child !== null) {
         this.add(child);
       }
@@ -103,10 +114,23 @@ export class RenderScaffold extends ContainerRenderBox<RenderBox> {
         new Offset((size.width - o.bottomSheet.size.width) / 2, contentBottom - bottomSheetHeight),
       );
     }
+    let snackBarHeight = 0;
+    const snack = o.snackBar ?? null;
+    if (snack !== null) {
+      snack.layout(fullWidth, { parentUsesSize: true });
+      snackBarHeight = snack.size.height;
+      setChildOffset(snack, new Offset(0, contentBottom - snackBarHeight));
+    }
     const fab = o.floatingActionButton;
     if (fab !== null) {
       fab.layout(loose, { parentUsesSize: true });
-      setChildOffset(fab, this.fabOffset(fab.size, size, contentBottom, appBarHeight, bottomSheetHeight));
+      const at = this.fabOffset(fab.size, size, contentBottom, appBarHeight, bottomSheetHeight);
+      // `StandardFabLocation.getOffsetY`: a snackbar lifts the button above it by the margin.
+      const lifted =
+        snackBarHeight > 0
+          ? Math.min(at.dy, contentBottom - snackBarHeight - fab.size.height - kFloatingActionButtonMargin)
+          : at.dy;
+      setChildOffset(fab, new Offset(at.dx, lifted));
     }
   }
 
@@ -130,7 +154,9 @@ export class RenderScaffold extends ContainerRenderBox<RenderBox> {
     if (location.endsWith("Top")) {
       y = contentTop > 0 ? contentTop - fab.height / 2 : 0;
     } else if (location.endsWith("Float")) {
-      y = contentBottom - fab.height - kFloatingActionButtonMargin;
+      // `safeMargin`: the margin, or the view padding the bottom widgets leave uncovered plus the margin.
+      const uncovered = (this.o.minViewPaddingBottom ?? 0) - (size.height - contentBottom);
+      y = contentBottom - fab.height - Math.max(kFloatingActionButtonMargin, uncovered + kFloatingActionButtonMargin);
       if (sheet > 0) {
         y = Math.min(y, contentBottom - sheet - fab.height / 2);
       }

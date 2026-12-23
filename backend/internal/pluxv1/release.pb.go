@@ -147,8 +147,12 @@ type PluginVersion struct {
 	SourceSnapshotId string                 `protobuf:"bytes,14,opt,name=source_snapshot_id,json=sourceSnapshotId,proto3" json:"source_snapshot_id,omitempty"`
 	PublishedBy      *Actor                 `protobuf:"bytes,15,opt,name=published_by,json=publishedBy,proto3" json:"published_by,omitempty"`
 	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// released says whether a release holds this version; set by
+	// ListPluginVersions. A cancelled release request builds versions that no
+	// release holds, so the version before a build is the newest released one.
+	Released      bool `protobuf:"varint,17,opt,name=released,proto3" json:"released,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PluginVersion) Reset() {
@@ -291,6 +295,13 @@ func (x *PluginVersion) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *PluginVersion) GetReleased() bool {
+	if x != nil {
+		return x.Released
+	}
+	return false
 }
 
 // Release is an immutable set of plugin versions plus one app bundle
@@ -828,9 +839,12 @@ func (x *GetPluginVersionResponse) GetVersion() *PluginVersion {
 }
 
 type ListPluginVersionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PluginId      string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
-	Page          *Page                  `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PluginId string                 `protobuf:"bytes,1,opt,name=plugin_id,json=pluginId,proto3" json:"plugin_id,omitempty"`
+	Page     *Page                  `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	// app_id, with no plugin_id, lists the versions of that app's own bundle
+	// (the app bundle), which belongs to no plugin.
+	AppId         string `protobuf:"bytes,3,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -877,6 +891,13 @@ func (x *ListPluginVersionsRequest) GetPage() *Page {
 		return x.Page
 	}
 	return nil
+}
+
+func (x *ListPluginVersionsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
 }
 
 type ListPluginVersionsResponse struct {
@@ -1870,7 +1891,7 @@ var File_plux_v1_release_proto protoreflect.FileDescriptor
 
 const file_plux_v1_release_proto_rawDesc = "" +
 	"\n" +
-	"\x15plux/v1/release.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xa4\x04\n" +
+	"\x15plux/v1/release.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xc0\x04\n" +
 	"\rPluginVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\x12\x1d\n" +
@@ -1892,7 +1913,8 @@ const file_plux_v1_release_proto_rawDesc = "" +
 	"\x12source_snapshot_id\x18\x0e \x01(\tR\x10sourceSnapshotId\x121\n" +
 	"\fpublished_by\x18\x0f \x01(\v2\x0e.plux.v1.ActorR\vpublishedBy\x129\n" +
 	"\n" +
-	"created_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xcb\x03\n" +
+	"created_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1a\n" +
+	"\breleased\x18\x11 \x01(\bR\breleased\"\xcb\x03\n" +
 	"\aRelease\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1a\n" +
@@ -1938,10 +1960,11 @@ const file_plux_v1_release_proto_rawDesc = "" +
 	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\"L\n" +
 	"\x18GetPluginVersionResponse\x120\n" +
-	"\aversion\x18\x01 \x01(\v2\x16.plux.v1.PluginVersionR\aversion\"[\n" +
+	"\aversion\x18\x01 \x01(\v2\x16.plux.v1.PluginVersionR\aversion\"r\n" +
 	"\x19ListPluginVersionsRequest\x12\x1b\n" +
 	"\tplugin_id\x18\x01 \x01(\tR\bpluginId\x12!\n" +
-	"\x04page\x18\x02 \x01(\v2\r.plux.v1.PageR\x04page\"y\n" +
+	"\x04page\x18\x02 \x01(\v2\r.plux.v1.PageR\x04page\x12\x15\n" +
+	"\x06app_id\x18\x03 \x01(\tR\x05appId\"y\n" +
 	"\x1aListPluginVersionsResponse\x122\n" +
 	"\bversions\x18\x01 \x03(\v2\x16.plux.v1.PluginVersionR\bversions\x12'\n" +
 	"\x04page\x18\x02 \x01(\v2\x13.plux.v1.PageResultR\x04page\"\xad\x02\n" +

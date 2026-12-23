@@ -14,7 +14,7 @@ import (
 const cancelPublishJob = `-- name: CancelPublishJob :one
 UPDATE publish_jobs SET state = 'cancelled', finished_at = now()
  WHERE id = $1 AND state IN ('queued', 'running')
-RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at
+RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions
 `
 
 func (q *Queries) CancelPublishJob(ctx context.Context, id pgtype.UUID) (PublishJob, error) {
@@ -41,6 +41,7 @@ func (q *Queries) CancelPublishJob(ctx context.Context, id pgtype.UUID) (Publish
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
 }
@@ -64,9 +65,9 @@ func (q *Queries) CountPages(ctx context.Context, arg CountPagesParams) (int64, 
 
 const createPublishJob = `-- name: CreatePublishJob :one
 INSERT INTO publish_jobs (id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state,
-                          label, notes, acknowledge_warnings, actor_kind, actor_id, actor_display)
-VALUES ($1, $2, $3, $4, $5, $6, $7, 'queued', $8, $9, $10, $11, $12, $13)
-RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at
+                          label, notes, acknowledge_warnings, actor_kind, actor_id, actor_display, companions)
+VALUES ($1, $2, $3, $4, $5, $6, $7, 'queued', $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions
 `
 
 type CreatePublishJobParams struct {
@@ -83,6 +84,7 @@ type CreatePublishJobParams struct {
 	ActorKind           string
 	ActorID             string
 	ActorDisplay        string
+	Companions          []byte
 }
 
 func (q *Queries) CreatePublishJob(ctx context.Context, arg CreatePublishJobParams) (PublishJob, error) {
@@ -100,6 +102,7 @@ func (q *Queries) CreatePublishJob(ctx context.Context, arg CreatePublishJobPara
 		arg.ActorKind,
 		arg.ActorID,
 		arg.ActorDisplay,
+		arg.Companions,
 	)
 	var i PublishJob
 	err := row.Scan(
@@ -123,6 +126,7 @@ func (q *Queries) CreatePublishJob(ctx context.Context, arg CreatePublishJobPara
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
 }
@@ -172,7 +176,7 @@ const finishPublishJob = `-- name: FinishPublishJob :one
 UPDATE publish_jobs
    SET state = $2, stage = $3, percent = $4, diagnostics = $5, version = $6, finished_at = now()
  WHERE id = $1 AND state IN ('queued', 'running')
-RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at
+RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions
 `
 
 type FinishPublishJobParams struct {
@@ -215,6 +219,7 @@ func (q *Queries) FinishPublishJob(ctx context.Context, arg FinishPublishJobPara
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
 }
@@ -243,7 +248,7 @@ func (q *Queries) GetChannelForUpdate(ctx context.Context, arg GetChannelForUpda
 }
 
 const getPublishJob = `-- name: GetPublishJob :one
-SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at FROM publish_jobs WHERE id = $1
+SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions FROM publish_jobs WHERE id = $1
 `
 
 func (q *Queries) GetPublishJob(ctx context.Context, id pgtype.UUID) (PublishJob, error) {
@@ -270,12 +275,13 @@ func (q *Queries) GetPublishJob(ctx context.Context, id pgtype.UUID) (PublishJob
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
 }
 
 const getPublishJobForUpdate = `-- name: GetPublishJobForUpdate :one
-SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at FROM publish_jobs WHERE id = $1 FOR UPDATE
+SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions FROM publish_jobs WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPublishJobForUpdate(ctx context.Context, id pgtype.UUID) (PublishJob, error) {
@@ -302,6 +308,7 @@ func (q *Queries) GetPublishJobForUpdate(ctx context.Context, id pgtype.UUID) (P
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
 }
@@ -353,7 +360,7 @@ func (q *Queries) GetReleaseContentKey(ctx context.Context, releaseID pgtype.UUI
 }
 
 const getVersion = `-- name: GetVersion :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions
  WHERE app_id = $1 AND plugin_id IS NOT DISTINCT FROM $3::uuid AND version = $2
 `
 
@@ -391,12 +398,13 @@ func (q *Queries) GetVersion(ctx context.Context, arg GetVersionParams) (PluginV
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
 
 const getVersionByID = `-- name: GetVersionByID :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions WHERE id = $1
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions WHERE id = $1
 `
 
 func (q *Queries) GetVersionByID(ctx context.Context, id pgtype.UUID) (PluginVersion, error) {
@@ -427,6 +435,7 @@ func (q *Queries) GetVersionByID(ctx context.Context, id pgtype.UUID) (PluginVer
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -437,7 +446,7 @@ INSERT INTO plugin_versions (id, organization_id, app_id, plugin_id, plugin_key,
                              signature, key_id, algorithm, environment_id, source_snapshot_id, sources,
                              published_by_kind, published_by_id, published_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
-RETURNING id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses
+RETURNING id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at
 `
 
 type InsertPluginVersionParams struct {
@@ -516,6 +525,7 @@ func (q *Queries) InsertPluginVersion(ctx context.Context, arg InsertPluginVersi
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -687,8 +697,58 @@ func (q *Queries) LatestReleaseSize(ctx context.Context, appID pgtype.UUID) (int
 	return column_1, err
 }
 
+const latestReleasedVersion = `-- name: LatestReleasedVersion :one
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at FROM plugin_versions v
+ WHERE v.app_id = $1 AND v.plugin_id IS NOT DISTINCT FROM $2::uuid
+   AND EXISTS (SELECT 1 FROM release_versions rv WHERE rv.plugin_version_id = v.id)
+ ORDER BY v.version DESC
+ LIMIT 1
+`
+
+type LatestReleasedVersionParams struct {
+	AppID    pgtype.UUID
+	PluginID pgtype.UUID
+}
+
+// The newest version of a plugin, or with a null plugin of the app's own
+// bundle, that a release holds: what the app last published of it, however
+// many versions were built since (a cancelled request builds versions that
+// no release holds).
+func (q *Queries) LatestReleasedVersion(ctx context.Context, arg LatestReleasedVersionParams) (PluginVersion, error) {
+	row := q.db.QueryRow(ctx, latestReleasedVersion, arg.AppID, arg.PluginID)
+	var i PluginVersion
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AppID,
+		&i.PluginID,
+		&i.PluginKey,
+		&i.Version,
+		&i.Label,
+		&i.Notes,
+		&i.BundleSha256,
+		&i.BundleSize,
+		&i.SourceMapSha256,
+		&i.RequiredFeatures,
+		&i.MinRuntime,
+		&i.Signature,
+		&i.KeyID,
+		&i.Algorithm,
+		&i.EnvironmentID,
+		&i.SourceSnapshotID,
+		&i.Sources,
+		&i.PublishedByKind,
+		&i.PublishedByID,
+		&i.PublishedBy,
+		&i.CreatedAt,
+		&i.NativeUses,
+		&i.AssetsRecordedAt,
+	)
+	return i, err
+}
+
 const latestVersion = `-- name: LatestVersion :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions
  WHERE app_id = $1 AND plugin_id IS NOT DISTINCT FROM $2::uuid
  ORDER BY version DESC
  LIMIT 1
@@ -727,6 +787,7 @@ func (q *Queries) LatestVersion(ctx context.Context, arg LatestVersionParams) (P
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -775,7 +836,7 @@ func (q *Queries) ListAllReleases(ctx context.Context, appID pgtype.UUID) ([]Rel
 }
 
 const listPublishJobs = `-- name: ListPublishJobs :many
-SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at FROM publish_jobs
+SELECT id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions FROM publish_jobs
  WHERE app_id = $1
    AND ($2::uuid IS NULL OR plugin_id = $2::uuid)
    AND (created_at, id) < ($3::timestamptz, $4::uuid)
@@ -827,6 +888,7 @@ func (q *Queries) ListPublishJobs(ctx context.Context, arg ListPublishJobsParams
 			&i.ActorDisplay,
 			&i.CreatedAt,
 			&i.FinishedAt,
+			&i.Companions,
 		); err != nil {
 			return nil, err
 		}
@@ -931,7 +993,7 @@ func (q *Queries) ListReleaseConfidentialBundles(ctx context.Context, releaseID 
 }
 
 const listReleaseVersions = `-- name: ListReleaseVersions :many
-SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses FROM plugin_versions v
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at FROM plugin_versions v
   JOIN release_versions rv ON rv.plugin_version_id = v.id
  WHERE rv.release_id = $1
  ORDER BY v.plugin_key
@@ -971,6 +1033,7 @@ func (q *Queries) ListReleaseVersions(ctx context.Context, releaseID pgtype.UUID
 			&i.PublishedBy,
 			&i.CreatedAt,
 			&i.NativeUses,
+			&i.AssetsRecordedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -983,11 +1046,18 @@ func (q *Queries) ListReleaseVersions(ctx context.Context, releaseID pgtype.UUID
 }
 
 const listReleases = `-- name: ListReleases :many
-SELECT id, organization_id, app_id, environment_id, sequence, app_version_id, rollback_of, notes, min_runtime, required_features, size, production, created_by_kind, created_by_id, created_by, created_at, native_uses, confidential FROM releases
- WHERE app_id = $1
-   AND ($2::uuid IS NULL OR environment_id = $2::uuid)
-   AND sequence < $3::bigint
- ORDER BY sequence DESC
+SELECT r.id, r.organization_id, r.app_id, r.environment_id, r.sequence, r.app_version_id, r.rollback_of, r.notes, r.min_runtime, r.required_features, r.size, r.production, r.created_by_kind, r.created_by_id, r.created_by, r.created_at, r.native_uses, r.confidential FROM releases r
+ WHERE r.app_id = $1
+   AND ($2::uuid IS NULL
+        OR r.environment_id = $2::uuid
+        OR EXISTS (SELECT 1 FROM channel_promotions p
+                    WHERE p.environment_id = $2::uuid AND p.release_id = r.id)
+        OR EXISTS (SELECT 1 FROM channels c
+                    WHERE c.environment_id = $2::uuid AND c.release_sequence = r.sequence)
+        OR EXISTS (SELECT 1 FROM rollouts o
+                    WHERE o.environment_id = $2::uuid AND o.candidate_sequence = r.sequence))
+   AND r.sequence < $3::bigint
+ ORDER BY r.sequence DESC
  LIMIT $4
 `
 
@@ -998,6 +1068,9 @@ type ListReleasesParams struct {
 	PageSize       int32
 }
 
+// An app's releases, or an environment's: those made in it, those promoted
+// to one of its channels, the one a channel of it points at now and the
+// candidates of its rollouts (REL-004, build log row 322).
 func (q *Queries) ListReleases(ctx context.Context, arg ListReleasesParams) ([]Release, error) {
 	rows, err := q.db.Query(ctx, listReleases,
 		arg.AppID,
@@ -1043,10 +1116,12 @@ func (q *Queries) ListReleases(ctx context.Context, arg ListReleasesParams) ([]R
 }
 
 const listVersions = `-- name: ListVersions :many
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions
- WHERE app_id = $1 AND plugin_id IS NOT DISTINCT FROM $2::uuid
-   AND version < $3::bigint
- ORDER BY version DESC
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at,
+       EXISTS (SELECT 1 FROM release_versions rv WHERE rv.plugin_version_id = v.id)::bool AS released
+  FROM plugin_versions v
+ WHERE v.app_id = $1 AND v.plugin_id IS NOT DISTINCT FROM $2::uuid
+   AND v.version < $3::bigint
+ ORDER BY v.version DESC
  LIMIT $4
 `
 
@@ -1057,7 +1132,15 @@ type ListVersionsParams struct {
 	PageSize      int32
 }
 
-func (q *Queries) ListVersions(ctx context.Context, arg ListVersionsParams) ([]PluginVersion, error) {
+type ListVersionsRow struct {
+	PluginVersion PluginVersion
+	Released      bool
+}
+
+// The versions of a plugin, or with a null plugin of the app's own bundle,
+// newest first, each with whether a release holds it: a cancelled request
+// builds versions that no release holds.
+func (q *Queries) ListVersions(ctx context.Context, arg ListVersionsParams) ([]ListVersionsRow, error) {
 	rows, err := q.db.Query(ctx, listVersions,
 		arg.AppID,
 		arg.PluginID,
@@ -1068,34 +1151,36 @@ func (q *Queries) ListVersions(ctx context.Context, arg ListVersionsParams) ([]P
 		return nil, err
 	}
 	defer rows.Close()
-	items := []PluginVersion{}
+	items := []ListVersionsRow{}
 	for rows.Next() {
-		var i PluginVersion
+		var i ListVersionsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.OrganizationID,
-			&i.AppID,
-			&i.PluginID,
-			&i.PluginKey,
-			&i.Version,
-			&i.Label,
-			&i.Notes,
-			&i.BundleSha256,
-			&i.BundleSize,
-			&i.SourceMapSha256,
-			&i.RequiredFeatures,
-			&i.MinRuntime,
-			&i.Signature,
-			&i.KeyID,
-			&i.Algorithm,
-			&i.EnvironmentID,
-			&i.SourceSnapshotID,
-			&i.Sources,
-			&i.PublishedByKind,
-			&i.PublishedByID,
-			&i.PublishedBy,
-			&i.CreatedAt,
-			&i.NativeUses,
+			&i.PluginVersion.ID,
+			&i.PluginVersion.OrganizationID,
+			&i.PluginVersion.AppID,
+			&i.PluginVersion.PluginID,
+			&i.PluginVersion.PluginKey,
+			&i.PluginVersion.Version,
+			&i.PluginVersion.Label,
+			&i.PluginVersion.Notes,
+			&i.PluginVersion.BundleSha256,
+			&i.PluginVersion.BundleSize,
+			&i.PluginVersion.SourceMapSha256,
+			&i.PluginVersion.RequiredFeatures,
+			&i.PluginVersion.MinRuntime,
+			&i.PluginVersion.Signature,
+			&i.PluginVersion.KeyID,
+			&i.PluginVersion.Algorithm,
+			&i.PluginVersion.EnvironmentID,
+			&i.PluginVersion.SourceSnapshotID,
+			&i.PluginVersion.Sources,
+			&i.PluginVersion.PublishedByKind,
+			&i.PluginVersion.PublishedByID,
+			&i.PluginVersion.PublishedBy,
+			&i.PluginVersion.CreatedAt,
+			&i.PluginVersion.NativeUses,
+			&i.PluginVersion.AssetsRecordedAt,
+			&i.Released,
 		); err != nil {
 			return nil, err
 		}
@@ -1211,7 +1296,7 @@ func (q *Queries) PointChannel(ctx context.Context, arg PointChannelParams) (Cha
 const progressPublishJob = `-- name: ProgressPublishJob :one
 UPDATE publish_jobs SET state = 'running', stage = $2, percent = $3
  WHERE id = $1 AND state IN ('queued', 'running')
-RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at
+RETURNING id, organization_id, app_id, plugin_id, environment_id, revision, snapshot_id, state, stage, percent, label, notes, acknowledge_warnings, version, diagnostics, actor_kind, actor_id, actor_display, created_at, finished_at, companions
 `
 
 type ProgressPublishJobParams struct {
@@ -1244,8 +1329,35 @@ func (q *Queries) ProgressPublishJob(ctx context.Context, arg ProgressPublishJob
 		&i.ActorDisplay,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Companions,
 	)
 	return i, err
+}
+
+const recordChannelPromotion = `-- name: RecordChannelPromotion :exec
+INSERT INTO channel_promotions (organization_id, app_id, environment_id, channel_id, release_id)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (channel_id, release_id) DO NOTHING
+`
+
+type RecordChannelPromotionParams struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	ChannelID      pgtype.UUID
+	ReleaseID      pgtype.UUID
+}
+
+// Notes that a channel was pointed at a release; the first time is kept.
+func (q *Queries) RecordChannelPromotion(ctx context.Context, arg RecordChannelPromotionParams) error {
+	_, err := q.db.Exec(ctx, recordChannelPromotion,
+		arg.OrganizationID,
+		arg.AppID,
+		arg.EnvironmentID,
+		arg.ChannelID,
+		arg.ReleaseID,
+	)
+	return err
 }
 
 const releaseUnusedSnapshots = `-- name: ReleaseUnusedSnapshots :execrows

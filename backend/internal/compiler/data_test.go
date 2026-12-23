@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"testing/fstest"
 
@@ -267,6 +268,12 @@ func TestInvalidDataSources(t *testing.T) {
 			"GraphQL source without query", onSource("2", func(_ *testing.T, _, c map[string]any) { delete(c, "query") }),
 			nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/query",
 		},
+		{
+			// The gateway forwards the path to the source's upstream, and
+			// takes only a path that starts with / (SEC-031).
+			"GraphQL source through the gateway without a path", onSource("2", func(_ *testing.T, _, c map[string]any) { delete(c, "path") }),
+			nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/path",
+		},
 		{"GraphQL operation that is not a document", onSource("2", func(_ *testing.T, _, c map[string]any) {
 			at(t, c, "operations/rename")["query"] = "rename"
 		}), nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/operations/rename/query"},
@@ -301,6 +308,63 @@ func TestInvalidDataSources(t *testing.T) {
 	}
 }
 
+// TestTransformBuildsTheSourcesType checks that a source's transform is
+// compiled against the source's declared type, so a map literal of mixed
+// values builds an object of that type, alone or in a list (DAT-004,
+// PLX-1172; build log row 451: without it the literal failed PLX-2002 "a map
+// cannot hold both …").
+// Verifies: DAT-004.
+func TestTransformBuildsTheSourcesType(t *testing.T) {
+	t.Parallel()
+	task := map[string]any{"id": "count", "title": "3", "done": true}
+	for name, c := range map[string]struct {
+		typ, transform string
+		mock           any
+	}{
+		"an object": {"Task", `{"id": "count", "title": string(response.total), "done": response.total > 0}`, task},
+		"a list":    {"list<Task>", `[{"id": "count", "title": string(response.total), "done": response.total > 0}]`, []any{task}},
+	} {
+		withSummary(t, name, c.typ, "Count", c.transform, c.mock)
+	}
+	// A list response mapped item by item, as an API's shape is renamed.
+	withSummary(t, "a mapped list", "list<Task>", "list<Task>", `response.map(x, {"id": x.id, "title": x.title, "done": !x.done})`, []any{task})
+}
+
+// withSummary compiles the data project with one more source, of type typ,
+// that reads responseType and builds its value with transform; it must
+// compile with no problems.
+func withSummary(t *testing.T, name, typ, responseType, transform string, mock any) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		t.Parallel()
+		m := project(t, dataDir)
+		edit(t, m, shopFile, func(doc map[string]any) {
+			sources, _ := doc["dataSources"].([]any)
+			doc["dataSources"] = append(sources, map[string]any{
+				"id": "01d0c450-6c00-7000-8000-0000000000ff", "kind": "rest", "name": "summary", "type": typ, "mock": mock,
+				"config": map[string]any{
+					"baseUrl": "apiBaseUrl", "path": "/tasks/count", "responseType": responseType,
+					"transform": map[string]any{"$expr": transform},
+				},
+			})
+		})
+		onlyRaised(t, Compile(m, DefaultOptions()))
+	})
+}
+
+// TestDirectGraphQLSourceNeedsNoPath checks that a GraphQL source the
+// device calls directly may post its query to the base URL itself
+// (DAT-001, SEC-030).
+func TestDirectGraphQLSourceNeedsNoPath(t *testing.T) {
+	t.Parallel()
+	m := project(t, dataDir)
+	onSource("2", func(_ *testing.T, src, c map[string]any) {
+		delete(c, "path")
+		src["route"] = "direct"
+	})(t, m)
+	onlyRaised(t, Compile(m, DefaultOptions()))
+}
+
 // TestApiCallOutputIsTyped checks that a step's output is the operation's
 // declared output, so later steps read its fields (DAT-001, DAT-004).
 // Verifies: DAT-004.
@@ -319,6 +383,33 @@ func TestApiCallOutputIsTyped(t *testing.T) {
 	})
 	if !compileFS(m).Diagnostics.HasErrors() {
 		t.Error("a field the output type lacks was accepted")
+	}
+}
+
+// TestApiCallInputLiteralIsTheOperationInput checks that an object literal
+// given to an operation is typed as the operation's declared input, so its
+// fields are checked and a map of mixed values compiles (build log
+// row 141).
+// Verifies: DAT-004.
+func TestApiCallInputLiteralIsTheOperationInput(t *testing.T) {
+	t.Parallel()
+	compileOp := func(op, input string) *Result {
+		m := project(t, dataDir)
+		edit(t, m, "plugins/shop/pages/tasks.page.json", func(doc map[string]any) {
+			at(t, doc, "root/slots/body/children/2/events/onPressed")["steps"] = raw(t, `[
+				{"action": "apiCall", "id": "call", "input": {"operation": "`+op+`", "input": {"$expr": `+strconv.Quote(input)+`}}}]`)
+		})
+		return compileFS(m)
+	}
+	compile := func(input string) *Result { return compileOp("tasks.createTask", input) }
+	onlyRaised(t, compile(`{"title": "New"}`))
+	// A Task's fields are a string and a bool: a map of mixed values, typed by the input.
+	onlyRaised(t, compileOp("tasks.deleteTask", `{"id": "t1", "title": "Tea", "done": true}`))
+	if !compile(`{"title": "New", "colour": "red"}`).Diagnostics.HasErrors() {
+		t.Error("a field the operation's input type lacks was accepted")
+	}
+	if !compile(`{"title": 3}`).Diagnostics.HasErrors() {
+		t.Error("a field of the wrong type was accepted")
 	}
 }
 

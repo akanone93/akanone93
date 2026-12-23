@@ -14,6 +14,8 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/stream_transport.dart';
 
 /// What the engine needs to open a socket: the URL, the single-use ticket
@@ -50,6 +52,10 @@ abstract interface class DevEngineHost {
   /// The channel closed for good: [endedCode] is the session's error code
   /// when the server ended the session, null when the channel gave up.
   Future<void> closed({String? endedCode});
+
+  /// The socket opened ([open] true) or an open one was lost and the channel
+  /// tries again (false), so the host can show whether the device is live.
+  void connection({required bool open});
 }
 
 /// The limits and timings of an engine, plain numbers so they cross to the
@@ -95,6 +101,11 @@ abstract interface class DevEngineHandle {
 
   /// Closes the socket and stops reconnecting.
   Future<void> close();
+
+  /// Ends a wait between two connection attempts and tries again at once,
+  /// as when the app returns to the foreground or the network comes back;
+  /// an open socket is left as it is.
+  void reconnectNow();
 }
 
 final class _Buffered {
@@ -103,6 +114,10 @@ final class _Buffered {
   final Map<String, Object?> event;
   final int bytes;
 }
+
+/// How often the dev socket pings the server (DEV-021): a link that died
+/// without closing is found within twice this.
+const devSocketPingInterval = Duration(seconds: 10);
 
 /// The dev channel's socket, buffer and reconnect loop.
 final class DevEngine implements DevEngineHandle {
@@ -134,6 +149,8 @@ final class DevEngine implements DevEngineHandle {
 
   final Queue<_Buffered> _buffer = Queue();
   final Completer<void> _closing = Completer();
+  Completer<void> _wake = Completer();
+  var _attempt = 0;
   Future<void>? _loop;
   StreamConnection? _conn;
   var _bytes = 0;
@@ -143,6 +160,8 @@ final class DevEngine implements DevEngineHandle {
   var _tooLarge = 0;
   var _bufferFull = 0;
   var _closed = false;
+  // Whether the socket is open, as the host was last told.
+  var _open = false;
 
   /// The device sequence of the last event acknowledged.
   int get lastAcknowledgedEvent => _lastAcknowledged;
@@ -158,6 +177,13 @@ final class DevEngine implements DevEngineHandle {
     if (_closed) return;
     _add(payload, traceId);
     _reportDrops();
+  }
+
+  @override
+  void reconnectNow() {
+    if (_closed || _wake.isCompleted) return;
+    _attempt = 0;
+    _wake.complete();
   }
 
   @override
@@ -241,7 +267,6 @@ final class DevEngine implements DevEngineHandle {
   }
 
   Future<void> _run() async {
-    var attempt = 0;
     var first = true;
     while (!_closed) {
       try {
@@ -259,6 +284,9 @@ final class DevEngine implements DevEngineHandle {
             headers: {'Plux-Dev-Ticket': auth.ticket, 'DPoP': auth.proof},
             maxMessageBytes: config.maxFrameBytes,
             connectTimeout: Duration(milliseconds: config.connectTimeoutMs),
+            // The server pings every 30 s; the device pings too, so that a
+            // dead link is noticed on this side and the socket reconnects.
+            pingInterval: devSocketPingInterval,
           ),
         );
         if (_closed) {
@@ -266,10 +294,14 @@ final class DevEngine implements DevEngineHandle {
           break;
         }
         _conn = conn;
-        attempt = 0;
+        _attempt = 0;
+        _open = true;
+        host.connection(open: true);
         await _serve(conn);
-      } on Object {
-        // The attempt failed: wait, then try again.
+      } on Object catch (e) {
+        // The attempt failed: wait, then try again. Said once per distinct
+        // reason, so that a socket the server refuses is not silent.
+        _reportFailure(e);
       }
       final conn = _conn;
       _conn = null;
@@ -281,8 +313,44 @@ final class DevEngine implements DevEngineHandle {
         }
       }
       if (_closed) break;
-      await Future.any([_delay(_backoff(attempt++)), _closing.future]);
+      if (_open) {
+        _open = false;
+        host.connection(open: false);
+      }
+      if (_wake.isCompleted) _wake = Completer();
+      await Future.any([
+        _delay(_backoff(_attempt++)),
+        _closing.future,
+        _wake.future,
+      ]);
     }
+  }
+
+  String? _lastFailure;
+
+  void _reportFailure(Object e) {
+    final reason = e is DataFailure ? '${e.code.id}: ${e.message}' : '$e';
+    if (reason == _lastFailure) return;
+    _lastFailure = reason;
+    // debugPrint and not developer.log: it reaches `flutter run` and the
+    // platform log (logcat), where a developer pairing a device looks.
+    debugPrint(
+      'plux dev channel: the socket did not connect, retrying: $reason',
+    );
+  }
+
+  /// Says once per distinct reason why the server closed the socket, when it
+  /// was not a plain close: a socket the server keeps closing (a frame it
+  /// cannot read, a newer socket of this device) is not silent (#276).
+  void _reportClose(int? code, String? reason) {
+    if (code == null || code == 1000 || code == 1001) return;
+    final said = 'closed $code ${reason ?? ''}';
+    if (said == _lastFailure) return;
+    _lastFailure = said;
+    debugPrint(
+      'plux dev channel: the server closed the socket '
+      '($code: ${reason ?? ''}), reconnecting',
+    );
   }
 
   Duration _backoff(int attempt) {
@@ -302,7 +370,10 @@ final class DevEngine implements DevEngineHandle {
       conn.send({'event': b.event});
     }
     await for (final f in conn.frames) {
-      if (f.kind == StreamFrameKind.close) break;
+      if (f.kind == StreamFrameKind.close) {
+        _reportClose(f.closeCode, f.closeReason);
+        break;
+      }
       if (f.kind != StreamFrameKind.message) continue;
       final data = f.data;
       if (data is! Map<String, Object?>) continue;

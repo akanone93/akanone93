@@ -7,6 +7,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import { canvasSearchSchema } from "./plugin-canvas.schema.ts";
+import { withTextHidden } from "./plugin-canvas-page.tsx";
 import { flowOrder, readSavedPositions } from "./positions.ts";
 import { type CanvasSurface, canvasPoint } from "./surface.ts";
 
@@ -78,7 +79,14 @@ describe("[STU-069] undo on the plugin canvas", () => {
   test("an edit, then Ctrl+Z, sends the inverse patch through the pipeline", async () => {
     let edit: EditSession | undefined;
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(path, { documents, surface: stub().factory, sent, editor: (e) => (edit = e) });
+    // Undo writes the plugin's documents, so it needs plugin.edit (GOV-002).
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      sent,
+      editor: (e) => (edit = e),
+      permissions: ["plugin.read", "plugin.edit"],
+    });
     const entry = () =>
       (edit?.store.getState().docs["plugin.json"]?.content as { entryPage?: string } | undefined)?.entryPage;
     await waitFor(() => expect(entry()).toBe("home"));
@@ -99,12 +107,52 @@ describe("[STU-069] undo on the plugin canvas", () => {
 
   test("read-only: undo and redo are disabled with the reason and send nothing", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(path, { documents, surface: stub().factory, sent, lockHeldElsewhere: true });
+    // The person may edit; the lock held elsewhere is what makes the canvas read-only.
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      sent,
+      lockHeldElsewhere: true,
+      permissions: ["plugin.read", "plugin.edit"],
+    });
     const button = await screen.findByRole("button", { name: "Undo" });
     await waitFor(() => expect(button.matches(":disabled, [aria-disabled=true]")).toBe(true));
     fireEvent.keyDown(screen.getByRole("application"), { key: "z", code: "KeyZ", ctrlKey: true });
     expect(sent).toEqual([]);
   });
+});
+
+describe("[SRV-041] request edit from the read-only canvas", () => {
+  test("Request edit asks the holder and says so", async () => {
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      lockHeldElsewhere: true,
+      permissions: ["plugin.read", "plugin.edit"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Request edit" }, { timeout: 5000 }));
+    expect(await screen.findByText("Ana was asked to hand over the plugin.")).toBeTruthy();
+  });
+});
+
+describe("[GOV-002] plugin canvas without plugin.edit", () => {
+  test("the inspector's fields are read-only and nothing is sent (build log row 343)", async () => {
+    const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
+    renderApp(path, { documents, surface: stub().factory, sent, permissions: ["plugin.read"] });
+    fireEvent.click(await screen.findByRole("tab", { name: "Layers" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Expand all" }));
+    const item = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[role="treeitem"][data-item-id="b1-l"]');
+      expect(found === null).toBe(false);
+      return found as HTMLElement;
+    });
+    fireEvent.click(item);
+    const data = (await screen.findByRole("textbox", { name: "data" })) as HTMLInputElement;
+    await waitFor(() =>
+      expect(data.disabled || data.readOnly || data.getAttribute("aria-disabled") === "true").toBe(true),
+    );
+    expect(sent).toEqual([]);
+  }, 30_000);
 });
 
 describe("[STU-050] plugin canvas C2", () => {
@@ -115,7 +163,13 @@ describe("[STU-050] plugin canvas C2", () => {
     const fs = frames(s.patches[0]);
     expect(fs.map((f) => f.title)).toEqual(["Home", "Detail", "Tall"]);
     expect(fs[0]?.root?.slots?.["body"]?.children?.[0]?.id).toBe("b1");
-    expect(s.patches[0]?.style.theme.fontFamilies).toEqual(["Roboto", "Noto Sans"]);
+    expect(s.patches[0]?.style.theme.fontFamilies).toEqual([
+      "Roboto",
+      "Noto Sans",
+      "Noto Sans Arabic",
+      "Noto Sans Ethiopic",
+      "Noto Sans Symbols",
+    ]);
     const xs = fs.map((f) => f.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     expect(new Set(xs).size).toBe(3);
@@ -234,11 +288,38 @@ describe("[STU-058] an idle canvas under the preview switches", () => {
     const s = stub();
     renderApp(path, { documents, surface: s.factory });
     await waitFor(() => expect(s.patches.length).toBeGreaterThan(0));
-    // The editor's copies of the documents arrive once and may lay out the screens a second time.
+    // The editor's copies of the documents arrive once and may lay out the screens a second time; the screens without a
+    // saved place are arranged once with their laid-out heights ("tall" is taller than the device), which moves them
+    // in one more pass (#241). No other pass.
     await new Promise((resolve) => setTimeout(resolve, 600));
     const settled = s.patches.length;
-    expect(settled).toBeLessThanOrEqual(2);
+    const placeOf = (k: number) => JSON.stringify(frames(s.patches[k]).map((d) => [d.id, d.x, d.y]));
+    const moves = s.patches.filter((_, k) => k > 0 && placeOf(k) !== placeOf(k - 1)).length;
+    expect(moves).toBeLessThanOrEqual(1);
+    expect(settled).toBeLessThanOrEqual(2 + moves);
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(s.patches.length).toBe(settled);
+  });
+});
+
+describe("PC-17 the canvas while a text is edited in place (#242)", () => {
+  test("draws that text transparent, in its place, and leaves every other node and screen as it was", () => {
+    const text = { id: "t", type: "Text", props: { data: "Hi", style: { fontSize: 20 } } };
+    const other = { id: "o", type: "Text", props: { data: "Other" } };
+    const root = { id: "r", type: "Column", children: [text, other] };
+    const screens = [
+      { id: "s1", title: "One", at: { x: 0, y: 0 }, root },
+      { id: "s2", title: "Two", at: { x: 500, y: 0 }, root: { id: "r2", type: "Text" } },
+    ];
+    expect(withTextHidden(screens, null)).toBe(screens);
+    const drawn = withTextHidden(screens, { id: "t", screen: "s1" });
+    const children = drawn[0]?.root?.children ?? [];
+    expect((children[0]?.props as { style?: unknown } | undefined)?.style).toEqual({
+      fontSize: 20,
+      color: "#00000000",
+    });
+    expect(children[0]?.props?.data).toBe("Hi");
+    expect(children[1]).toBe(other);
+    expect(drawn[1]).toBe(screens[1]);
   });
 });

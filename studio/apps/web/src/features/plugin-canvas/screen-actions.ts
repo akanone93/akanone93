@@ -11,6 +11,7 @@ import {
   deleteBlockers,
   duplicatePage,
   type IdSource,
+  type NewPageKind,
   type PageDoc,
   slug,
   takenNames,
@@ -83,9 +84,10 @@ export async function createScreen(
   ctx: ScreenContext,
   title: string,
   newId: IdSource = uuidv7,
+  kind: NewPageKind = "screen",
 ): Promise<ScreenResult> {
   const c = context(ctx);
-  const page = blankPage(title, c.names, newId);
+  const page = blankPage(title, c.names, newId, kind);
   const written = await session.create(`${c.prefix}pages/${String(page["key"])}.page.json`, page as JsonValue);
   if (written.ok) {
     await register(session, c.pluginDoc?.path, String(page["id"]));
@@ -152,6 +154,20 @@ export function renamedRoute(ctx: ScreenContext, pageId: string, title: string):
   return !referenced && followsKey
     ? uniqueName(slug(title), new Set([...c.names.routes].filter((r) => r !== page.json["route"])))
     : undefined;
+}
+
+/** Makes `pageId` the plugin's entry screen (SCH-022, MR-2): the plugin opens on it from now on. */
+export function setEntryScreen(session: EditSession, ctx: ScreenContext, pageId: string): ScreenResult {
+  const c = context(ctx);
+  if (c.pluginDoc === undefined || !c.ownPages.some((p) => p.json["id"] === pageId)) {
+    return { ok: false, reason: "unknown" };
+  }
+  if (c.entry !== pageId) {
+    session.edit(c.pluginDoc.path, (d) => {
+      d["entryPage"] = pageId;
+    });
+  }
+  return { ok: true };
 }
 
 /** What stops a screen from being deleted; empty when it can go. */

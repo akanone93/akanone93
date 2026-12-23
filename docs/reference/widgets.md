@@ -146,6 +146,7 @@ Every widget type Plux documents can use, generated from the descriptors in `sch
 | [PieChart](#piechart) | 2 | display | P5 | A pie of labelled slices. Screen readers get a text summary per slice, and `showTable` adds a data table. |
 | [PopupMenuButton](#popupmenubutton) | 1 | navigation | P5 | A button that opens a menu of `items`; choosing one fires `onSelected` with its value. |
 | [Positioned](#positioned) | 1 | layout | P3 | Positions its child inside a Stack. |
+| [PositionedDirectional](#positioneddirectional) | 1 | layout | P11 | Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic. |
 | [PriceTag](#pricetag) | 2 | commerce | P5 | A price, with the original price struck through and announced as the former price. |
 | [ProductCard](#productcard) | 2 | commerce | P5 | A product tile: image, title, price, an optional struck-through original price and badge, and an add-to-cart button. Prices arrive as formatted strings. |
 | [ProfileHeader](#profileheader) | 2 | layout | P5 | A person's avatar, name and subtitle with an actions row. |
@@ -612,11 +613,11 @@ ID 14 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `AspectRatio` ·
 
 Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.
 
-ID 204 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1000 µs · role group · interactive
+ID 204 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1000 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the audio. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `title` | 2 | `string?` | — | The title shown, and spoken for the player. |
 | `autoplay` | 3 | `bool` | `false` | Whether it starts by itself; ignored under reduce motion. |
 | `loop` | 4 | `bool` | `false` | Whether it starts again when it ends. |
@@ -1299,7 +1300,7 @@ ID 95 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoActivi
 
 An iOS-style button.
 
-ID 91 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoButton` · android, ios · cost 25 µs · role button · interactive
+ID 91 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `CupertinoButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1314,6 +1315,7 @@ ID 91 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoButton
 | `alignment` | 9 | `Alignment` | `"center"` |  |
 | `focusColor` | 10 | `color` | — |  |
 | `autofocus` | 11 | `bool` | `false` |  |
+| `enabled` | 12 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -1791,13 +1793,14 @@ ID 52 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Divider` · and
 
 Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers.
 
-ID 135 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `DragTarget` · android, ios · cost 30 µs · role none · interactive · type parameters T
+ID 135 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `DragTarget` · android, ios · cost 30 µs · role none · interactive · type parameters T
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `accepts` | 1 | `T` | — | When set, only a `Draggable` whose `data` equals it is accepted. |
+| `accepts` | 1 | `T` | — | When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type. |
 | `highlightColor` | 2 | `color` | — | Tints the child while an acceptable candidate hovers over it. |
 | `hitTestBehavior` | 3 | `HitTestBehavior` | `"translucent"` |  |
+| `dataType` | 4 | `string` | — | The type of the `data` the target takes, such as `Preference`, when `accepts` is not set: it types the `onAccept` payload and filters nothing. Literal only. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -1924,13 +1927,14 @@ ID 207 · Layer 2 · P8 · revision 1 (runtime 0.5.0) · android, ios · cost 12
 
 A Material elevated button.
 
-ID 78 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ElevatedButton` · android, ios · cost 30 µs · role button · interactive
+ID 78 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `ElevatedButton` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2078,13 +2082,14 @@ ID 190 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 14
 
 A Material filled button; `tonal` selects the filled-tonal style.
 
-ID 79 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FilledButton`, `FilledButton.tonal` · android, ios · cost 30 µs · role button · interactive
+ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, `FilledButton.tonal`, `FilledButton.icon` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | `"none"` |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2096,6 +2101,7 @@ ID 79 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FilledButton`, 
 | Slot | ID | Holds | Description |
 |---|---|---|---|
 | `child` | 1 | one node |  |
+| `icon` | 2 | one node | The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end. |
 
 ### FilterBar
 
@@ -2213,7 +2219,7 @@ ID 32 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Flexible` · an
 
 A Material floating action button; `extended` shows an icon and a label.
 
-ID 83 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FloatingActionButton`, `FloatingActionButton.extended` · android, ios · cost 35 µs · role button · interactive
+ID 83 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FloatingActionButton`, `FloatingActionButton.extended` · android, ios · cost 35 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2238,6 +2244,7 @@ ID 83 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FloatingActionB
 | `extendedIconLabelSpacing` | 19 | `double` | — |  |
 | `extendedPadding` | 20 | `EdgeInsets` | — |  |
 | `extendedTextStyle` | 21 | `TextStyle` | — |  |
+| `enabled` | 22 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2247,7 +2254,7 @@ ID 83 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FloatingActionB
 |---|---|---|---|
 | `child` | 1 | one node |  |
 | `icon` | 2 | one node |  |
-| `label` | 3 | one node, required |  |
+| `label` | 3 | one node |  |
 
 ### ForEach
 
@@ -2474,7 +2481,7 @@ ID 49 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Icon` · androi
 
 A Material icon button.
 
-ID 82 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `IconButton` · android, ios · cost 25 µs · role button · interactive
+ID 82 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `IconButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2495,6 +2502,7 @@ ID 82 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `IconButton` · 
 | `constraints` | 15 | `BoxConstraints` | — |  |
 | `style` | 16 | `ButtonStyle` | — |  |
 | `isSelected` | 17 | `bool` | — |  |
+| `enabled` | 18 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2899,11 +2907,11 @@ ID 181 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 
 A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).
 
-ID 205 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1200 µs · role image
+ID 205 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1200 µs · role image
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the `.json` or `.lottie` file. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `animate` | 2 | `bool` | `true` | Whether it plays. |
 | `repeat` | 3 | `bool` | `true` | Whether it plays again when it ends. |
 | `reverse` | 4 | `bool` | `false` | Whether every second play runs backwards. |
@@ -3250,13 +3258,14 @@ ID 106 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 14
 
 A Material outlined button.
 
-ID 80 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `OutlinedButton` · android, ios · cost 30 µs · role button · interactive
+ID 80 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `OutlinedButton` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -3405,6 +3414,25 @@ ID 28 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Positioned` · 
 | `left` | 1 | `double` | — |  |
 | `top` | 2 | `double` | — |  |
 | `right` | 3 | `double` | — |  |
+| `bottom` | 4 | `double` | — |  |
+| `width` | 5 | `double` | — |  |
+| `height` | 6 | `double` | — |  |
+
+| Slot | ID | Holds | Description |
+|---|---|---|---|
+| `child` | 1 | one node, required |  |
+
+### PositionedDirectional
+
+Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic.
+
+ID 208 · Layer 1 · P11 · revision 1 (runtime 0.6.0) · Flutter `PositionedDirectional` · android, ios · cost 4 µs · role none
+
+| Prop | ID | Type | Default | Description |
+|---|---|---|---|---|
+| `start` | 1 | `double` | — |  |
+| `top` | 2 | `double` | — |  |
+| `end` | 3 | `double` | — |  |
 | `bottom` | 4 | `double` | — |  |
 | `width` | 5 | `double` | — |  |
 | `height` | 6 | `double` | — |  |
@@ -3772,11 +3800,11 @@ ID 47 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text.rich` · a
 
 A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).
 
-ID 206 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1500 µs · role image
+ID 206 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role image
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the `.riv` file. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `artboard` | 2 | `string?` | — | The artboard to show, or the file's default. |
 | `stateMachine` | 3 | `string?` | — | The state machine to run, or the artboard's default. |
 | `inputs` | 4 | `map<string,double>?` | — | Number inputs of the state machine by name. |
@@ -4444,7 +4472,7 @@ ID 180 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 70
 
 A sequence of steps; the child at each step's index is its content (WGT-020).
 
-ID 118 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Stepper` · android, ios · cost 60 µs · role group · interactive
+ID 118 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `Stepper` · android, ios · cost 60 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4462,6 +4490,7 @@ ID 118 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Stepper` · an
 | `clipBehavior` | 12 | `Clip` | `"none"` |  |
 | `headerPadding` | 13 | `EdgeInsets` | — |  |
 | `contentPadding` | 14 | `EdgeInsets` | — |  |
+| `controls` | 15 | `StepperControls` | `"default"` | The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -4661,7 +4690,7 @@ ID 46 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text` · androi
 
 A Material text button.
 
-ID 81 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextButton` · android, ios · cost 25 µs · role button · interactive
+ID 81 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `TextButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4669,6 +4698,7 @@ ID 81 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextButton` · 
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
 | `isSemanticButton` | 4 | `bool` | `true` |  |
+| `enabled` | 5 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -4927,11 +4957,11 @@ ID 53 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `VerticalDivider
 
 A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.
 
-ID 203 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1500 µs · role group · interactive
+ID 203 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the video. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `captions` | 2 | `string?` | — | Captions as WebVTT text. |
 | `autoplay` | 3 | `bool` | `false` | Whether it starts by itself; ignored under reduce motion. |
 | `loop` | 4 | `bool` | `false` | Whether it starts again when it ends. |
@@ -5375,7 +5405,7 @@ ID 15 · revision 1
 | Field | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `asset` | 1 | `asset` | — | A bundled asset. |
-| `url` | 2 | `string` | — | An HTTPS URL on a domain the plugin declares (SEC-080). |
+| `url` | 2 | `string` | — | An HTTPS URL on a domain the plugin declares (SEC-080), or `asset:<key>` for an image asset the plugin lists in `dynamicAssets` (AST-004). |
 | `thumbHash` | 3 | `string` | — | A ThumbHash of the image, base64-encoded, shown blurred until the image loads (RT-014). |
 
 ### IndexFlag
@@ -5706,7 +5736,7 @@ ID 25 · revision 1 · Flutter `TextSpan`
 
 The style of text.
 
-ID 26 · revision 1 · Flutter `TextStyle`
+ID 26 · revision 2 · Flutter `TextStyle`
 
 | Field | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -5730,6 +5760,7 @@ ID 26 · revision 1 · Flutter `TextStyle`
 | `fontFamily` | 18 | `string` | — |  |
 | `fontFamilyFallback` | 19 | `list<string>` | — |  |
 | `overflow` | 20 | `TextOverflow` | — |  |
+| `base` | 21 | `TextStyle` | — | A style this one starts from, usually a typography token; the fields set here replace the base's, as Flutter's `TextStyle.merge` does. A headline in another colour is `{"base": {"$token": "typography.headlineSmall"}, "color": {"$token": "color.onPrimary"}}`. |
 
 ### TimelineStep
 
@@ -6136,6 +6167,19 @@ ID 100 · revision 1
 | `fixed` | 2 |  |
 | `fraction` | 3 |  |
 | `intrinsic` | 4 |  |
+
+### ConfigValueType
+
+The type of a server-held configuration value a readConfig step reads (DAT-090): the step's output has this type, and a value of another type fails closed.
+
+ID 176 · revision 1
+
+| Value | ID | Description |
+|---|---|---|
+| `string` | 1 |  |
+| `int` | 2 |  |
+| `decimal` | 3 |  |
+| `bool` | 4 |  |
 
 ### CountdownFormat
 
@@ -6877,6 +6921,17 @@ ID 99 · revision 1 · Flutter `StepState`
 | `complete` | 3 |  |
 | `disabled` | 4 |  |
 | `error` | 5 |  |
+
+### StepperControls
+
+The buttons a Stepper shows below its open step.
+
+ID 177 · revision 1
+
+| Value | ID | Description |
+|---|---|---|
+| `default` | 1 | Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`. |
+| `none` | 2 | None: the page moves through the steps with its own buttons and `onStepTapped`. |
 
 ### StepperType
 

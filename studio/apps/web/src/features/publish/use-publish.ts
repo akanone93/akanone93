@@ -14,8 +14,8 @@ import {
 } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { loadUser } from "../../lib/guards.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 
 type StepPayload = NonNullable<MessageInitShape<typeof AdvanceReleaseRequestRequestSchema>["step"]>;
 
@@ -26,7 +26,19 @@ export function useSummaries(app: string) {
   const { session } = useApp();
   return useQuery({
     queryKey: ["plugin-summaries", app],
-    queryFn: () => createClient(PluginService, session.transport).listPluginSummaries({ appId: app }),
+    // The same key and shape as the app canvas and the panels: one cache entry, one shape.
+    queryFn: async () =>
+      (await createClient(PluginService, session.transport).listPluginSummaries({ appId: app })).summaries,
+  });
+}
+
+/** Whether the app's own documents (app.json, theme, translations) have changes no app bundle version holds (STU-100). */
+export function useAppChanges(app: string) {
+  const { session } = useApp();
+  return useQuery({
+    queryKey: ["app-unpublished-changes", app],
+    queryFn: async () =>
+      (await createClient(PluginService, session.transport).listPluginSummaries({ appId: app })).appUnpublishedChanges,
   });
 }
 
@@ -45,17 +57,26 @@ export function useReleaseRequest(app: string, id: string) {
   });
 }
 
-/** The state of the publish jobs the build step started; polls until each is finished. */
-export function useJobs(jobIds: readonly string[]) {
+/** The newest jobs of an app one poll reads; the build step's jobs are among them unless many were started since. */
+const jobsPage = 100;
+
+/**
+ * The state of the publish jobs the build step started; polls until each is finished. One poll is one listing of the
+ * app's newest jobs, whatever their number, not one call per job (an app's 18 jobs every 1.5 seconds took 720 calls a
+ * minute, past the per-person limit; #196); a job older than the listing is read on its own.
+ */
+export function useJobs(appId: string, jobIds: readonly string[]) {
   const { session } = useApp();
   return useQuery({
-    queryKey: ["publish-jobs", ...jobIds],
+    queryKey: ["publish-jobs", appId, ...jobIds],
     enabled: jobIds.length > 0,
     queryFn: async () => {
       const client = createClient(PublishService, session.transport);
-      return Promise.all(jobIds.map(async (jobId) => (await client.getPublishJob({ jobId })).job));
+      const listed = await client.listPublishJobs({ appId, page: { pageSize: jobsPage } });
+      const byId = new Map(listed.jobs.map((j) => [j.id, j]));
+      return Promise.all(jobIds.map(async (jobId) => byId.get(jobId) ?? (await client.getPublishJob({ jobId })).job));
     },
-    refetchInterval: (query) => (query.state.data?.every((j) => j && terminalJob.has(j.state)) ? false : 1500),
+    refetchInterval: (query) => (query.state.data?.every((j) => j && terminalJob.has(j.state)) ? false : 2000),
   });
 }
 
@@ -75,14 +96,33 @@ export function useReleaseApi(
     requestApproval: () => client.requestReleaseApproval(ids),
     complete: () => client.completeReleaseRequest(ids),
     cancel: () => client.cancelReleaseRequest(ids),
-    /** Starts, or re-attaches to, one publish job per plugin; the same key returns the original job. */
-    startBuilds: async (plugins: readonly SelectedPlugin[], pluginIds: ReadonlyMap<string, string>) => {
+    /**
+     * Starts, or re-attaches to, one publish job per plugin; the same key returns the original job. The key names the
+     * request's revision, or the one given: a refreeze starts a new revision, so its builds are new attempts (#192).
+     * Each part names the others as its companions (the app bundle by an empty id), so the server compiles them at their
+     * drafts, frozen with its own, and a change that spans the app and its plugins builds (build log row 309).
+     */
+    startBuilds: async (
+      plugins: readonly SelectedPlugin[],
+      pluginIds: ReadonlyMap<string, string>,
+      revision: bigint = request.revision,
+    ) => {
       const publish = createClient(PublishService, session.transport);
+      const ids = plugins.map((p) => pluginIds.get(p.pluginKey) ?? "");
       return Promise.all(
-        plugins.map(async (p) => {
+        plugins.map(async (p, i) => {
+          // Warnings do not stop a build of the release flow: the Reports step lists each build's warnings and the
+          // server moves the request on only once the publisher has acknowledged every one of them, before anything
+          // is released (SRV-051). Errors still fail the build.
           const { job } = await publish.publish(
-            { appId: app, pluginId: pluginIds.get(p.pluginKey) ?? "", environmentId: request.environmentId },
-            { headers: { "Idempotency-Key": `${request.id}:${p.pluginKey}:${request.revision}` } },
+            {
+              appId: app,
+              pluginId: ids[i] ?? "",
+              environmentId: request.environmentId,
+              acknowledgeWarnings: true,
+              companionPluginIds: ids.filter((_, j) => j !== i),
+            },
+            { headers: { "Idempotency-Key": `${request.id}:${p.pluginKey}:${revision}` } },
           );
           return { pluginKey: p.pluginKey, jobId: job?.id ?? "" };
         }),
@@ -93,18 +133,31 @@ export function useReleaseApi(
 
 export type ReleaseApi = ReturnType<typeof useReleaseApi>;
 
-/** A1: resumes the open release request of the app or opens one with the changed plugins (one open request per app and channel). */
+/**
+ * A1: resumes an open release request of the app or opens one with the changed plugins. With an environment in the
+ * address (`scoped`) it resumes that environment's open request; without one, the newest open request wherever its
+ * target step sent it, since the server resumes only a request of the same environment and a retargeted request would
+ * otherwise be left behind by a second one (build log row 310). A request is opened only when none is to be resumed.
+ * The server adds the app bundle when the app's own documents changed or it was never published, so a request also
+ * opens when only the app changed (`appChanged`, STU-100).
+ */
 export function useStartRequest() {
   const { session } = useApp();
   return async (
     appId: string,
     environmentId: string,
     plugins: MessageInitShape<typeof SelectedPluginSchema>[],
+    appChanged = false,
+    scoped = false,
   ): Promise<string | undefined> => {
     const client = createClient(ReleaseRequestService, session.transport);
-    if (plugins.length === 0) {
-      const { requests } = await client.listReleaseRequests({ appId, openOnly: true });
-      return requests[0]?.id;
+    const { requests } = await client.listReleaseRequests({ appId, openOnly: true });
+    const open = scoped ? requests.find((r) => r.environmentId === environmentId) : requests[0];
+    if (open !== undefined) {
+      return open.id;
+    }
+    if (plugins.length === 0 && !appChanged) {
+      return undefined;
     }
     return (await client.createReleaseRequest({ appId, environmentId, plugins })).request?.id;
   };
@@ -112,8 +165,7 @@ export function useStartRequest() {
 
 /** The id of the signed-in person, to tell their own request from someone else's. */
 export function useUserId(): string {
-  const { session } = useApp();
-  const user = useQuery({ queryKey: ["current-user"], queryFn: () => loadUser(session) });
+  const user = useCurrentUser();
   return user.data?.user?.id ?? "";
 }
 

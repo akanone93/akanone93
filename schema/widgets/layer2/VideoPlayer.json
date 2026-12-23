@@ -4,11 +4,15 @@
   "id": 203,
   "layer": 2,
   "phase": "P5",
-  "revision": 1,
+  "revision": 2,
   "revisions": [
     {
       "revision": 1,
       "runtime": "0.5.0"
+    },
+    {
+      "revision": 2,
+      "runtime": "0.6.0"
     }
   ],
   "category": "display",
@@ -32,9 +36,9 @@
       "type": "string",
       "required": true,
       "constraints": {
-        "pattern": "^https://"
+        "pattern": "^(https://|asset:)"
       },
-      "description": "The https address of the video."
+      "description": "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."
     },
     {
       "name": "captions",

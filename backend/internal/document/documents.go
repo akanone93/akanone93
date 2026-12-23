@@ -90,20 +90,29 @@ func (s *Service) prepare(d draft, lim limits.Set, path string, data []byte, ifR
 	c.searchText = searchText(place.Kind, src.Tree)
 	c.entityID, _ = src.Tree["id"].(string)
 	c.entityKey, _ = src.Tree["key"].(string)
-	name := c.entityKey
-	switch place.Kind {
-	case schema.KindTranslations:
-		name, _ = src.Tree["locale"].(string)
-	case schema.KindFunction:
-		name, _ = src.Tree["name"].(string)
-	}
-	if place.Key != "" && name != place.Key {
-		return change{}, diags, plxerr.New(plxerr.InvalidProjectLayout, "%s must be named after its key %q", path, name)
+	if err := namedAfterKey(path, place, src.Tree); err != nil {
+		return change{}, diags, err
 	}
 	if place.Kind == schema.KindPlugin && c.entityKey != d.plugin.Key {
 		return change{}, diags, plxerr.New(plxerr.InvalidProjectLayout, "plugin.json has key %q, but this is plugin %q", c.entityKey, d.plugin.Key)
 	}
 	return c, diags, nil
+}
+
+// namedAfterKey refuses a document whose file is not named after its key:
+// its key, a translations document's locale or a function's name.
+func namedAfterKey(path string, place schema.Place, tree map[string]any) error {
+	name, _ := tree["key"].(string)
+	switch place.Kind {
+	case schema.KindTranslations:
+		name, _ = tree["locale"].(string)
+	case schema.KindFunction:
+		name, _ = tree["name"].(string)
+	}
+	if place.Key != "" && name != place.Key {
+		return plxerr.New(plxerr.InvalidProjectLayout, "%s must be named after its key %q", path, name)
+	}
+	return nil
 }
 
 // refusal turns the first error of a document's diagnostics into the
@@ -647,6 +656,47 @@ func (s *Service) ListDocuments(ctx context.Context, p auth.Principal, appID, pl
 		}
 		for _, row := range rows {
 			doc := documentOf(row, d)
+			if content {
+				if doc.Content, err = s.blob(ctx, q, d.row.OrganizationID, row.Sha256); err != nil {
+					return err
+				}
+			}
+			out = append(out, doc)
+		}
+		return nil
+	})
+	return out, err
+}
+
+// ListAppDocuments returns a page of the whole project of an app: its own
+// documents and those of every plugin that is not deleted, in path order,
+// after afterPath. One listing replaces one per plugin (build log #195). It
+// needs what reading any of the app's drafts needs (plugin.read).
+func (s *Service) ListAppDocuments(ctx context.Context, p auth.Principal, appID, afterPath string, size int32, content bool) ([]Document, error) {
+	var out []Document
+	err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		d, err := s.resolve(ctx, q, p, appID, "")
+		if err != nil {
+			return err
+		}
+		if err := authorize(p, auth.PluginRead, appID); err != nil {
+			return err
+		}
+		rows, err := q.ListAppDocuments(ctx, dbgen.ListAppDocumentsParams{AppID: d.row.AppID, AfterPath: afterPath, PageSize: size})
+		if err != nil {
+			return failure(err, "document")
+		}
+		for _, row := range rows {
+			doc := Document{
+				ID: storage.ID(row.ID), AppID: d.app, Path: row.Path, Kind: row.Kind,
+				SHA256: hexHash(row.Sha256), Revision: row.Revision,
+				UpdatedBy: audit.Actor{Kind: row.UpdatedByKind, ID: row.UpdatedByID, Display: row.UpdatedBy},
+				UpdatedAt: storage.Time(row.UpdatedAt),
+			}
+			if row.PluginID.Valid {
+				doc.PluginID = storage.ID(row.PluginID)
+			}
 			if content {
 				if doc.Content, err = s.blob(ctx, q, d.row.OrganizationID, row.Sha256); err != nil {
 					return err

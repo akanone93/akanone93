@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing/fstest"
 	"time"
@@ -117,19 +118,84 @@ func resolveWasmOpt(ctx context.Context, stderr io.Writer) ([]string, error) {
 
 // runTool runs a developer tool in dir.
 func runTool(ctx context.Context, dir string, stdout, stderr io.Writer, tool string, args ...string) error {
+	return runToolEnv(ctx, dir, nil, stdout, stderr, tool, args...)
+}
+
+// runToolEnv runs a developer tool in dir with extra environment variables
+// added to the CLI's own.
+func runToolEnv(ctx context.Context, dir string, extra []string, stdout, stderr io.Writer, tool string, args ...string) error {
 	cmd := exec.CommandContext(ctx, tool, args...) //nolint:gosec // G204: the developer's own toolchain.
 	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, stdout, stderr
+	if len(extra) > 0 {
+		cmd.Env = append(os.Environ(), extra...)
+	}
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s %s: %w", tool, strings.Join(args, " "), err)
 	}
 	return nil
 }
 
-// sourceEntries are the parts of a crate the server builds from (FN-016).
-var sourceEntries = []string{"Cargo.toml", "Cargo.lock", builder.DeclarationFile, "src", "vendor"}
+// sharedTargetDir is the Cargo build directory that every function of a
+// project shares, so the native tests compile each dependency once per
+// project rather than once per function. It is a dot-directory, which the
+// project layout, plux push and plux dev all skip: every other directory
+// under functions/ is a function.
+func sharedTargetDir(project string) string { return filepath.Join(project, "functions", ".target") }
+
+// cargoTargetEnv points Cargo at the project's shared build directory and
+// makes sure version control ignores it. A CARGO_TARGET_DIR the developer
+// set is kept.
+func cargoTargetEnv(project string) ([]string, error) {
+	if os.Getenv("CARGO_TARGET_DIR") != "" {
+		return nil, nil
+	}
+	dir, err := filepath.Abs(sharedTargetDir(project))
+	if err != nil {
+		return nil, fmt.Errorf("find the shared build directory: %w", err)
+	}
+	if err := ignoreSharedTarget(project); err != nil {
+		return nil, err
+	}
+	return []string{"CARGO_TARGET_DIR=" + dir}, nil
+}
+
+// targetIgnoreLine is the functions/.gitignore line for the shared build
+// directory.
+const targetIgnoreLine = "/.target"
+
+// ignoreSharedTarget adds the shared build directory to functions/.gitignore,
+// creating the file when there is none.
+func ignoreSharedTarget(project string) error {
+	p := filepath.Join(project, "functions", ".gitignore")
+	data, err := os.ReadFile(p) //nolint:gosec // G304: the developer's own project.
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("read %s: %w", p, err)
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if l := strings.TrimSpace(line); l == targetIgnoreLine || l == targetIgnoreLine+"/" {
+			return nil
+		}
+	}
+	if len(data) > 0 && !bytes.HasSuffix(data, []byte("\n")) {
+		data = append(data, '\n')
+	}
+	data = append(data, targetIgnoreLine+"\n"...)
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		return fmt.Errorf("create %s: %w", filepath.Dir(p), err)
+	}
+	if err := os.WriteFile(p, data, 0o600); err != nil { //nolint:gosec // G703: the project directory the developer named.
+		return fmt.Errorf("write %s: %w", p, err)
+	}
+	return nil
+}
+
+// sourceEntries are the parts of a crate the server builds from (FN-016); the
+// dependencies travel as their published archives (crateSource).
+var sourceEntries = []string{"Cargo.toml", "Cargo.lock", builder.DeclarationFile, "src"}
 
 // collectSource reads the files of a crate that make up its source archive:
-// the manifest, the lock file, src/, vendor/ and function.json.
+// the manifest, the lock file, src/ and function.json. A vendor/ directory
+// in the crate is never read: the builder makes vendor/ itself.
 func collectSource(dir string) (fstest.MapFS, error) {
 	files := fstest.MapFS{}
 	for _, entry := range sourceEntries {
@@ -212,18 +278,112 @@ func packArchive(files fstest.MapFS) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// vendorCrate runs `cargo vendor` so that the source holds every dependency
-// (FN-003); Cargo.lock is written beside it.
-func (e env) vendorCrate(ctx context.Context, dir string) error {
-	if e.vendor != nil {
-		return e.vendor(ctx, dir)
+// cargoArgs puts before a Cargo command the patch that resolves the
+// unpublished SDK crate plux-fn to the pinned SDK, so that a function builds
+// wherever its project is checked out: the .cargo/config.toml that plux fn
+// new writes names this machine's path and is not committed. The command
+// line's patch wins over that file, so the CLI's own SDK is used. Without an
+// SDK on this machine a crate's own .cargo/config.toml is used as before; a
+// crate with neither gets the error that says how to name the SDK, not
+// Cargo's "no matching package named plux-fn".
+func cargoArgs(dir, sdkFlag string, args ...string) ([]string, error) {
+	sdk, err := resolveSDK(sdkFlag)
+	if err != nil {
+		if _, statErr := os.Stat(filepath.Join(dir, ".cargo", "config.toml")); statErr == nil {
+			return args, nil
+		}
+		return nil, err
+	}
+	return append([]string{"--config", "patch.crates-io.plux-fn.path=" + strconv.Quote(sdk)}, args...), nil
+}
+
+// fetchCrate runs `cargo fetch` in the crate dir, so that Cargo.lock exists
+// and Cargo's cache holds the archive of every dependency it names (FN-003).
+func (e env) fetchCrate(ctx context.Context, dir, sdkFlag string) error {
+	if e.fetch != nil {
+		return e.fetch(ctx, dir)
+	}
+	args, err := cargoArgs(dir, sdkFlag, "fetch", "--quiet")
+	if err != nil {
+		return err
 	}
 	var errOut bytes.Buffer
-	if err := runTool(ctx, dir, io.Discard, &errOut, "cargo", "vendor", "--quiet"); err != nil {
+	if err := runTool(ctx, dir, io.Discard, &errOut, "cargo", args...); err != nil {
 		_, _ = e.stderr.Write(errOut.Bytes())
 		return err
 	}
 	return nil
+}
+
+// cargoHomeDir is Cargo's home on this machine: $CARGO_HOME, or ~/.cargo.
+func (e env) cargoHomeDir() (string, error) {
+	if e.cargoHome != "" {
+		return e.cargoHome, nil
+	}
+	if h := os.Getenv("CARGO_HOME"); h != "" {
+		return h, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("find Cargo's home: %w", err)
+	}
+	return filepath.Join(home, ".cargo"), nil
+}
+
+// crateSource reads the source of the crate in dir and the published crate
+// archives of the dependencies its Cargo.lock names, from Cargo's cache,
+// which every function and project on the machine shares, so no function
+// keeps a copy of them (FN-003, ADR-0105). Each archive is the one whose
+// SHA-256 Cargo.lock records; the builder checks them again.
+func (e env) crateSource(ctx context.Context, dir, sdkFlag string) (fstest.MapFS, [][]byte, error) {
+	if err := e.fetchCrate(ctx, dir, sdkFlag); err != nil {
+		return nil, nil, err
+	}
+	files, err := collectSource(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	lock, ok := files["Cargo.lock"]
+	if !ok {
+		return nil, nil, fmt.Errorf("%s has no Cargo.lock after cargo fetch", dir)
+	}
+	home, err := e.cargoHomeDir()
+	if err != nil {
+		return nil, nil, err
+	}
+	crates, err := builder.LocalCrates(home, lock.Data)
+	if err != nil {
+		return nil, nil, err //nolint:wrapcheck // a Plux error that says what to do
+	}
+	e.dropOldVendor(dir)
+	return files, crates, nil
+}
+
+// dropOldVendor removes the vendor/ directory that earlier versions of plux
+// fn wrote into each crate and that `cargo vendor` rewrote on every run; the
+// builder now makes vendor/ itself from the published archives. It is removed
+// only when it holds nothing but crates written by `cargo vendor` (each with
+// a .cargo-checksum.json); anything else is left alone.
+func (e env) dropOldVendor(dir string) {
+	vendor := filepath.Join(dir, "vendor")
+	entries, err := os.ReadDir(vendor)
+	if err != nil || len(entries) == 0 {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			return
+		}
+		info, err := os.Lstat(filepath.Join(vendor, entry.Name(), ".cargo-checksum.json"))
+		if err != nil || !info.Mode().IsRegular() {
+			return
+		}
+	}
+	if err := os.RemoveAll(vendor); err != nil {
+		_, _ = fmt.Fprintf(e.stderr, "could not remove %s, which plux fn no longer uses: %v\n", vendor, err)
+		return
+	}
+	_, _ = fmt.Fprintf(e.stderr, "removed %s: the dependencies are now sent as their published archives from Cargo's cache, not copied into each function\n", vendor)
 }
 
 // builtFunction is the result of a development build.
@@ -252,6 +412,21 @@ func newEngine(ctx context.Context, set limits.Set, interpreter bool) (*fnhost.E
 	})
 }
 
+// devBuildCache is where development builds keep the dependencies they
+// compiled, so the next build of any function on this machine reuses them:
+// plux/fn-build in the user's cache directory, readable by the user alone.
+func devBuildCache() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("find the cache directory: %w", err)
+	}
+	dir = filepath.Join(dir, "plux", "fn-build")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create %s: %w", dir, err)
+	}
+	return dir, nil
+}
+
 // localBuilder sets up the unsandboxed builder of the development commands:
 // the SDK, the optimiser and the host that reads the schemas. closeFn
 // releases the host.
@@ -268,8 +443,14 @@ func (e env) localBuilder(ctx context.Context, sdkFlag string, set limits.Set) (
 	if err != nil {
 		return nil, nil, err
 	}
+	cache, err := devBuildCache()
+	if err != nil {
+		_ = engine.Close(context.WithoutCancel(ctx))
+		return nil, nil, err
+	}
 	b, err = builder.New(builder.Config{
 		Sandbox: builder.NoSandbox{}, Clock: time.Now, Identity: "plux-cli", SDKDir: sdk, WasmOpt: wasmOpt,
+		CacheDir: cache, CacheBytes: set.Get(limits.FunctionDevBuildCacheSize),
 		Schemas: builder.NewWasmSchemaReader(engine, fnhost.Limits{
 			Timeout: time.Duration(set.Get(limits.FunctionTimeout)) * time.Millisecond, MemoryBytes: uint64(set.Get(limits.FunctionMemory)), //nolint:gosec // G115: registry values are non-negative.
 			OutputBytes: int(set.Get(limits.FunctionOutputSize)), LogBytes: int(set.Get(limits.FunctionLogBytes)),
@@ -283,34 +464,32 @@ func (e env) localBuilder(ctx context.Context, sdkFlag string, set limits.Set) (
 	return b, func() { _ = engine.Close(context.WithoutCancel(ctx)) }, nil
 }
 
-// readCrate vendors the dependencies of a function's crate and reads its
-// source and validated declaration.
-func (e env) readCrate(ctx context.Context, project, name string, set limits.Set) (fstest.MapFS, *builder.Declaration, error) {
+// readCrate reads a function's source, the published archives of its
+// dependencies and its validated declaration, as one builder source.
+func (e env) readCrate(ctx context.Context, project, name, sdkFlag string, set limits.Set) (builder.FunctionSource, *builder.Declaration, error) {
 	if err := checkFunctionName(name); err != nil {
-		return nil, nil, err
+		return builder.FunctionSource{}, nil, err
 	}
-	dir := crateDir(project, name)
-	if err := e.vendorCrate(ctx, dir); err != nil {
-		return nil, nil, err
-	}
-	files, err := collectSource(dir)
+	files, crates, err := e.crateSource(ctx, crateDir(project, name), sdkFlag)
 	if err != nil {
-		return nil, nil, err
+		return builder.FunctionSource{}, nil, err
 	}
 	decl, diags, err := readDeclaration(files, name, set)
 	if err != nil {
-		return nil, nil, err
+		return builder.FunctionSource{}, nil, err
 	}
 	if decl == nil {
 		for _, d := range diags {
 			_, _ = fmt.Fprintln(e.stderr, d.String())
 		}
-		return nil, nil, errors.New("function.json is invalid")
+		return builder.FunctionSource{}, nil, errors.New("function.json is invalid")
 	}
-	return files, decl, nil
+	src := decl.Source(files)
+	src.Crates = crates
+	return src, decl, nil
 }
 
-// buildFunction vendors, validates and builds a function without a sandbox,
+// buildFunction fetches, validates and builds a function without a sandbox,
 // and writes the module, its schemas and the provenance to target/plux/.
 // It is for development only: the server rebuilds in its sandbox (FN-016).
 func (e env) buildFunction(ctx context.Context, project, name, sdkFlag string, verify bool) (*builtFunction, error) {
@@ -323,11 +502,11 @@ func (e env) buildFunction(ctx context.Context, project, name, sdkFlag string, v
 		return nil, err
 	}
 	defer closeBuilder()
-	files, decl, err := e.readCrate(ctx, project, name, set)
+	src, decl, err := e.readCrate(ctx, project, name, sdkFlag, set)
 	if err != nil {
 		return nil, err
 	}
-	artifact, err := b.Build(ctx, []builder.FunctionSource{decl.Source(files)}, builder.Options{Verify: verify})
+	artifact, err := b.Build(ctx, []builder.FunctionSource{src}, builder.Options{Verify: verify})
 	if err != nil {
 		return nil, fmt.Errorf("build %s: %w", name, err)
 	}

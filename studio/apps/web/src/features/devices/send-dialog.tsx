@@ -9,19 +9,25 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { devicesMessages } from "./devices.messages.ts";
+import { type ScreenMock, screenParams } from "./screen-params.ts";
 import { themes } from "./use-dev-session.ts";
 
 /**
  * D38: sends a screen of the stored draft to a paired device (STU-060, STU-130, DEV-011). The session
- * follows the draft (contract #17), so this sends only the command that opens the route with the parameters.
+ * follows the draft (contract #17), so this sends only the command that opens the route with the parameters, a JSON
+ * object in the Parameters field; one that is not sends nothing (build log row 373). The command carries the data states
+ * chosen in the action bar.
  */
 export function SendToDeviceDialog({
   sessionId,
   initialRoute = "",
+  mocks = [],
   onClose,
 }: {
   readonly sessionId: string;
   readonly initialRoute?: string;
+  /** The data states chosen in the action bar (STU-130); none leaves every source at its default. */
+  readonly mocks?: readonly ScreenMock[] | undefined;
   readonly onClose: () => void;
 }): ReactNode {
   const m = devicesMessages(useLingui().i18n);
@@ -36,14 +42,16 @@ export function SendToDeviceDialog({
   const [locale, setLocale] = useState("");
   const [theme, setTheme] = useState<keyof typeof themes>("system");
   const [scale, setScale] = useState("1");
+  const [paramsText, setParamsText] = useState("");
+  const [paramsInvalid, setParamsInvalid] = useState(false);
   const send = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (params: Record<string, string>) =>
       client.sendCommand({
         sessionId,
         deviceId,
         command: {
           case: "openScreen",
-          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params: {}, mocks: [] },
+          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [...mocks] },
         },
       }),
   });
@@ -51,14 +59,18 @@ export function SendToDeviceDialog({
   const chosen = deviceId === "" ? (list[0]?.id ?? "") : deviceId;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={m.sendTitle} labels={{ close: m.close }}>
-      {devices.isSuccess && list.length === 0 && <p className="text-body text-secondary">{m.noDevices}</p>}
+      {devices.isSuccess && list.length === 0 && <p className="text-body text-muted-foreground">{m.noDevices}</p>}
       {list.length > 0 && (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             setDeviceId(chosen);
-            send.mutate();
+            const params = screenParams(paramsText);
+            setParamsInvalid(params === null);
+            if (params !== null) {
+              send.mutate(params);
+            }
           }}
         >
           <Select
@@ -69,6 +81,9 @@ export function SendToDeviceDialog({
           />
           <Field label={m.route}>
             <Input value={route} onChange={(e) => setRoute(e.target.value)} />
+          </Field>
+          <Field label={m.params} description={m.paramsHint} error={paramsInvalid ? m.paramsInvalid : undefined}>
+            <Input value={paramsText} spellCheck={false} onChange={(e) => setParamsText(e.target.value)} />
           </Field>
           <Field label={m.locale}>
             <Input value={locale} onChange={(e) => setLocale(e.target.value)} />
@@ -90,7 +105,7 @@ export function SendToDeviceDialog({
             {m.send}
           </Button>
           {send.isSuccess && (
-            <p role="status" className="text-body text-secondary">
+            <p role="status" className="text-body text-muted-foreground">
               {m.sent}
             </p>
           )}

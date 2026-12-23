@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
-import { AppService, AssetService } from "@plux/api";
 import type { FontSource } from "@plux/canvas";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { appAssetsQuery, appQuery } from "../../lib/app-queries.ts";
+import { objectUrl } from "../../lib/object-url.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { storedFont } from "./device-fonts.ts";
 
 /** The slice of an app that names its host fonts. */
 export interface HostFontList {
@@ -27,7 +28,7 @@ export function hostFontSources(app: HostFontList, assets: readonly FontAsset[])
   const byId = new Map(assets.map((a) => [a.id, a]));
   return app.hostFonts.flatMap((font) => {
     const url = byId.get(font.assetId)?.variants[0]?.artifact?.urls[0];
-    return url === undefined ? [] : [{ family: font.family, url }];
+    return url === undefined ? [] : [{ family: font.family, url: objectUrl(url) }];
   });
 }
 
@@ -37,23 +38,24 @@ export function hostFontSources(app: HostFontList, assets: readonly FontAsset[])
  */
 export function useHostFonts(appId: string | undefined): () => Promise<readonly FontSource[]> {
   const { session } = useApp();
-  const apps = useMemo(() => createClient(AppService, session.transport), [session.transport]);
-  const assets = useMemo(() => createClient(AssetService, session.transport), [session.transport]);
-  const ref = useRef({ id: appId ?? "", apps, assets });
-  ref.current = { id: appId ?? "", apps, assets };
+  const ref = useRef({ id: appId ?? "", session });
+  ref.current = { id: appId ?? "", session };
   // Stable on purpose: the canvas surface is made once per canvas (its control moves to a worker only once), so
-  // the loader reads the current app and clients when it runs instead of changing identity with them.
+  // the loader reads the current app and session when it runs instead of changing identity with them.
   return useCallback(async () => {
-    const { id, apps, assets } = ref.current;
+    const { id, session } = ref.current;
     if (id === "") {
       return [];
     }
     try {
-      const { app } = await apps.getApp({ id });
+      // The app and its asset list as the rest of the canvas reads them, one cache entry each (AUD-API-08).
+      const app = await session.queryClient.fetchQuery(appQuery(session, id));
       if (app === undefined || app.hostFonts.length === 0) {
         return [];
       }
-      return hostFontSources(app, (await assets.listAssets({ appId: id })).assets);
+      const assets = await session.queryClient.fetchQuery(appAssetsQuery(session, id));
+      return hostFontSources(app, assets).map((font) => storedFont(session, font));
+      // refusal-ok: without the host fonts the canvas draws in the default ones; nothing is lost or refused.
     } catch {
       return [];
     }

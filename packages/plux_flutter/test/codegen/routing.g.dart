@@ -103,6 +103,10 @@ abstract final class PluxScreens {
   static PluxScreen<void> slots() =>
       PluxScreen<void>._('slots', {}, (_) {});
 
+  /// The page `tag`.
+  static PluxScreen<void> tag({String? note, String? slug}) =>
+      PluxScreen<void>._('tag', {'note': ?note, 'slug': ?slug}, (_) {});
+
   /// The page `trap`.
   static PluxScreen<void> trap() =>
       PluxScreen<void>._('trap', {}, (_) {});

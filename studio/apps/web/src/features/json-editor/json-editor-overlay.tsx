@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Dialog, Icon, Select, TypeTag } from "@plux/ui";
+import { Button, Dialog, Icon, type IconName, Tooltip, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactElement, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
+import type { EditSession } from "../editor/edit-session.ts";
 import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { type JsonEditorMessages, jsonEditorMessages } from "./json-editor.messages.ts";
 import { MonacoView } from "./lazy-view.tsx";
 import { lineColumn, locate } from "./locate.ts";
 import { mergeInto } from "./merge.ts";
-import type { EditorMarker } from "./monaco-view.types.ts";
+import type { EditorCommands, EditorMarker } from "./monaco-view.types.ts";
 import type { LoadPublished } from "./use-published.ts";
 
 /** Milliseconds after the last keystroke before the validator worker checks the text (the same as PXL fields, F9). */
@@ -99,6 +101,25 @@ export interface JsonEditorOverlayProps {
   readonly initialPath: string | undefined;
   readonly validatePage: ((file: string, data: string) => Promise<readonly Problem[]>) | undefined;
   readonly loadPublished: LoadPublished;
+  /**
+   * The app's own documents the app session holds (app.json, the theme, the translation keys), edited here beside the
+   * plugin's under the app lock; absent where the app session is not loaded.
+   */
+  readonly app?: {
+    readonly documents: readonly JsonDocument[];
+    readonly session: EditSession;
+    readonly canEdit: boolean;
+  };
+}
+
+const noDocs = {};
+const noSubscribe = () => () => undefined;
+
+/** The app session's edited documents, or none without an app session. */
+function useAppDocs(session: EditSession | undefined) {
+  return useSyncExternalStore(session === undefined ? noSubscribe : session.store.subscribe, () =>
+    session === undefined ? noDocs : session.store.getState().docs,
+  ) as Readonly<Record<string, { readonly content: JsonValue } | undefined>>;
 }
 
 type Published =
@@ -109,18 +130,26 @@ type Published =
 /** The buffer the user edits: seeded from the document each time the overlay opens or another document is chosen. */
 function useBuffer(props: JsonEditorOverlayProps) {
   const local = useEditor((st) => st.docs);
+  const appLocal = useAppDocs(props.app?.session);
   const paths = useMemo(() => props.documents.map((d) => d.path).sort(), [props.documents]);
+  const appPaths = useMemo(() => (props.app?.documents ?? []).map((d) => d.path).sort(), [props.app?.documents]);
   const [chosen, setPath] = useState<string | undefined>(undefined);
   const path = chosen ?? props.initialPath ?? paths[0] ?? "";
+  const isApp = appPaths.includes(path);
   const [text, setText] = useState("");
   const seeded = useRef("");
   const current = useMemo(
     () =>
-      documentText(
-        local[path]?.content,
-        props.documents.find((d) => d.path === path),
-      ),
-    [local, path, props.documents],
+      isApp
+        ? documentText(
+            appLocal[path]?.content,
+            props.app?.documents.find((d) => d.path === path),
+          )
+        : documentText(
+            local[path]?.content,
+            props.documents.find((d) => d.path === path),
+          ),
+    [isApp, appLocal, local, path, props.documents, props.app?.documents],
   );
   useEffect(() => {
     if (!props.open) {
@@ -135,7 +164,7 @@ function useBuffer(props: JsonEditorOverlayProps) {
       setPath(undefined);
     }
   }, [props.open]);
-  return { paths, path, setPath, text, setText, current };
+  return { paths, appPaths, isApp, path, setPath, text, setText, current };
 }
 
 /** The document as the editor shows it: the session's unsaved content over the server's. */
@@ -217,7 +246,7 @@ function PublishedNotes({ diff, published, m }: { diff: boolean; published: Publ
     return null;
   }
   if (published.state === "loading") {
-    return <p className="text-caption text-secondary">{m.loadingPublished}</p>;
+    return <p className="text-caption text-muted-foreground">{m.loadingPublished}</p>;
   }
   if (published.state === "failed") {
     return (
@@ -226,20 +255,36 @@ function PublishedNotes({ diff, published, m }: { diff: boolean; published: Publ
       </p>
     );
   }
-  return published.text === null ? <p className="text-caption text-secondary">{m.noPublished}</p> : null;
+  return published.text === null ? <p className="text-caption text-muted-foreground">{m.noPublished}</p> : null;
+}
+
+/** The tone of the status chip: checking, an error to fix, or a valid document. */
+function statusTone(verdict: { readonly state: string }, valid: boolean): string {
+  if (verdict.state !== "done") {
+    return "busy";
+  }
+  return valid ? "ok" : "error";
 }
 
 function ProblemList({ problems, empty, m }: { problems: readonly Problem[]; empty: string; m: JsonEditorMessages }) {
   return (
-    <section aria-label={m.problems} className="max-h-40 overflow-y-auto">
-      <h3 className="text-label font-medium">{m.problems}</h3>
+    <section aria-label={m.problems} className="flex flex-col gap-1.5">
+      <h3 className="flex items-center gap-2 text-xs font-semibold">
+        {m.problems}
+        <span className="sheet-count">{problems.length}</span>
+      </h3>
       {problems.length === 0 ? (
-        <p className="text-body text-secondary">{empty}</p>
+        <p className="text-body text-muted-foreground">{empty}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {problems.map((p) => (
-            <li key={`${p.code}${p.path}${p.message}`} className="text-body">
-              {p.code !== "" && <TypeTag>{p.code}</TypeTag>} {p.message}
+            <li key={`${p.code}${p.path}${p.message}`} className="sheet-problem" data-severity={p.severity}>
+              <Icon
+                name={p.severity === "error" ? "x-circle" : p.severity === "warning" ? "warning" : "info"}
+                size="pill"
+              />
+              {p.code !== "" && <TypeTag>{p.code}</TypeTag>}
+              <span className="min-w-0 flex-1">{p.message}</span>
             </li>
           ))}
         </ul>
@@ -248,16 +293,64 @@ function ProblemList({ problems, empty, m }: { problems: readonly Problem[]; emp
   );
 }
 
+/** One document of the list, by its file name; the whole path is its tooltip. */
+/** The buttons above the text: collapse and expand its sections, outline it, format it, find in it (row 285). */
+function EditorTools(props: {
+  readonly commands: { current: EditorCommands | null };
+  readonly readOnly: boolean;
+  readonly m: JsonEditorMessages;
+}): ReactElement {
+  const { commands, m } = props;
+  const tool = (icon: IconName, label: string, run: (c: EditorCommands) => void, disabled = false) => (
+    <Button variant="ghost" size="sm" disabled={disabled} onClick={() => commands.current && run(commands.current)}>
+      <Icon name={icon} />
+      {label}
+    </Button>
+  );
+  return (
+    <div role="toolbar" aria-label={m.tools} className="flex flex-wrap items-center gap-1">
+      {tool("collapse-all", m.foldAll, (c) => c.foldAll())}
+      {tool("expand-all", m.unfoldAll, (c) => c.unfoldAll())}
+      {tool("list", m.outline, (c) => c.foldToParts())}
+      {tool("rows", m.format, (c) => c.format(), props.readOnly)}
+      {tool("magnifying-glass", m.find, (c) => c.find())}
+    </div>
+  );
+}
+
+function DocumentButton(props: {
+  readonly path: string;
+  readonly chosen: boolean;
+  readonly onChoose: (p: string) => void;
+}) {
+  const { path } = props;
+  return (
+    <Tooltip content={path}>
+      <button type="button" className="sheet-item" aria-pressed={props.chosen} onClick={() => props.onChoose(path)}>
+        <Icon name={path.endsWith(".page.json") ? "device-mobile" : "file"} size="pill" />
+        <span className="min-w-0 flex-1 truncate font-mono text-xs" dir="ltr">
+          {path.split("/").at(-1)}
+        </span>
+      </button>
+    </Tooltip>
+  );
+}
+
 /** The JSON editor of S5.1 (STU-064): Monaco over the canvas, validated as you type, applied only when valid. */
 export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => jsonEditorMessages(i18n), [i18n]);
-  const canEdit = useCanEdit();
-  const session = useEditSession();
-  const { paths, path, setPath, text, setText, current } = useBuffer(props);
+  const pluginCanEdit = useCanEdit();
+  const pluginSession = useEditSession();
+  const { paths, appPaths, isApp, path, setPath, text, setText, current } = useBuffer(props);
+  // An app document is saved by the app session, under the app lock; a plugin document by the plugin's.
+  const session = isApp && props.app !== undefined ? props.app.session : pluginSession;
+  const canEdit = isApp ? props.app?.canEdit === true : pluginCanEdit;
   const [diff, setDiff] = useState(false);
   const [note, setNote] = useState("");
   const applied = useRef(0);
+  // The editor's commands for the buttons above it, filled while it is shown.
+  const commands = useRef<EditorCommands | null>(null);
   const published = usePublishedText(props.open, diff, path, props.loadPublished);
   const verdict = useVerdict(props.open, text, path, props.validatePage, m);
 
@@ -294,15 +387,14 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
       size="full"
       title={m.title}
       labels={{ close: m.close }}
-    >
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Select
-            label={m.document}
-            options={paths.map((p) => ({ value: p, label: p }))}
-            value={path}
-            onValueChange={setPath}
-          />
+      icon="braces"
+      flush
+      headerActions={
+        <>
+          <span role="status" aria-live="polite" className="sheet-status" data-tone={statusTone(verdict, valid)}>
+            <span className="sheet-status-dot" aria-hidden="true" />
+            {note === "" ? status : note}
+          </span>
           <Button variant="secondary" aria-pressed={diff} onClick={() => setDiff((d) => !d)}>
             <Icon name="eye" />
             {m.diff}
@@ -310,15 +402,31 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
           <Button onClick={apply} disabled={!canApply}>
             {m.apply}
           </Button>
-          <span role="status" aria-live="polite" className="text-body text-secondary">
-            {note === "" ? status : note}
-          </span>
-        </div>
-        {!canEdit && <p className="text-caption text-secondary">{m.readOnly}</p>}
+        </>
+      }
+    >
+      <SheetLayout
+        nav={
+          <nav aria-label={m.document} className="flex flex-col gap-1">
+            <SheetNavHead title={m.document} count={paths.length + appPaths.length} />
+            {appPaths.length > 0 && <p className="sheet-nav-group">{m.pluginGroup}</p>}
+            {paths.map((p) => (
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+            ))}
+            {appPaths.length > 0 && <p className="sheet-nav-group">{m.appGroup}</p>}
+            {appPaths.map((p) => (
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+            ))}
+          </nav>
+        }
+        foot={<ProblemList problems={problems} empty={verdict.state === "done" ? m.noProblems : status} m={m} />}
+      >
+        {!canEdit && <p className="text-caption text-muted-foreground">{m.readOnly}</p>}
         <PublishedNotes diff={diff} published={published} m={m} />
-        <div className="min-h-0 flex-1">
+        <EditorTools commands={commands} readOnly={!canEdit} m={m} />
+        <div className="sheet-code">
           {props.open && (
-            <Suspense fallback={<p className="text-body text-secondary">{m.checking}</p>}>
+            <Suspense fallback={<p className="text-body text-muted-foreground">{m.checking}</p>}>
               <MonacoView
                 value={text}
                 baseline={published.state === "ready" ? (published.text ?? "") : undefined}
@@ -327,12 +435,12 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
                 label={m.editorLabel}
                 markers={markers}
                 onChange={setText}
+                commands={commands}
               />
             </Suspense>
           )}
         </div>
-        <ProblemList problems={problems} empty={verdict.state === "done" ? m.noProblems : status} m={m} />
-      </div>
+      </SheetLayout>
     </Dialog>
   );
 }

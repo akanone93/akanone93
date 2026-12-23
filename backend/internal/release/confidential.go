@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/device"
@@ -64,13 +65,14 @@ func isConfidential(b SignedBundle) bool {
 }
 
 // confidentialSetting is the environment's confidentialBundles setting:
-// "off", "optional" or "required". Without a security configuration
-// service it is the standard profile's "off".
-func (s *Service) confidentialSetting(ctx context.Context, env dbgen.Environment) (string, error) {
+// "off", "optional" or "required", as the caller's transaction sees it.
+// Without a security configuration service it is the standard profile's
+// "off".
+func (s *Service) confidentialSetting(ctx context.Context, q *dbgen.Queries, env pgtype.UUID) (string, error) {
 	if s.o.SecurityConfig == nil {
 		return "off", nil
 	}
-	values, _, err := s.o.SecurityConfig.Effective(ctx, storage.ID(env.AppID), storage.ID(env.ID))
+	values, err := s.o.SecurityConfig.ValuesIn(ctx, q, env)
 	if err != nil {
 		return "", fmt.Errorf("release: %w", err)
 	}
@@ -82,8 +84,8 @@ func (s *Service) confidentialSetting(ctx context.Context, env dbgen.Environment
 // confidential under "optional", never under "off". A release is built
 // once and promoted between environments (REL-004), so the environment a
 // device belongs to decides, not the one the release was created in.
-func (s *Service) deliveredSealed(ctx context.Context, env dbgen.Environment, rel dbgen.Release) (bool, error) {
-	setting, err := s.confidentialSetting(ctx, env)
+func (s *Service) deliveredSealed(ctx context.Context, q *dbgen.Queries, env dbgen.Environment, rel dbgen.Release) (bool, error) {
+	setting, err := s.confidentialSetting(ctx, q, env.ID)
 	if err != nil {
 		return false, err
 	}
@@ -96,7 +98,7 @@ func (s *Service) deliveredSealed(ctx context.Context, env dbgen.Environment, re
 // confidential release needs the means to seal its key, and none of its
 // bundles may exceed confidential.bundleBytes.
 func (s *Service) confidentialFor(ctx context.Context, tx pgx.Tx, orgID string, env dbgen.Environment, versions []dbgen.PluginVersion, requested bool) (bool, error) {
-	setting, err := s.confidentialSetting(ctx, env)
+	setting, err := s.confidentialSetting(ctx, dbgen.New(tx), env.ID)
 	if err != nil {
 		return false, err
 	}

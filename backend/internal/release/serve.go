@@ -24,10 +24,12 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/delta"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/seccfg"
+	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
+	"github.com/nightCode42/plux3/backend/internal/updatemeta"
 )
 
 // Precomputation defaults (REL-022): deltas from the newest RecentDeltas
@@ -100,6 +102,9 @@ type SyncStep struct {
 // ServedManifest is a manifest with the plan for one device.
 type ServedManifest struct {
 	NotModified bool
+	// NoRelease says the channel exists and nothing has been published to
+	// it yet (SYN-016); every other field is unset.
+	NoRelease bool
 	// InstalledRequired asks a device that sent only InstalledDigest for
 	// its installed bundles: the manifest changed, and its plan needs them.
 	InstalledRequired bool
@@ -149,6 +154,9 @@ func (s *Service) GetManifest(ctx context.Context, r ManifestRequest) (ServedMan
 	base, err := s.manifestFor(ctx, r)
 	if err != nil {
 		return ServedManifest{}, err
+	}
+	if base.none {
+		return ServedManifest{NoRelease: true}, nil
 	}
 	out := ServedManifest{Document: base.doc, Signatures: base.signatures, Signed: base.signed, Metadata: base.metadata}
 	targets := map[string]SignedBundle{"": out.Document.AppBundle}
@@ -220,7 +228,11 @@ type cachedManifest struct {
 	metadata   MetadataRef
 	// incompatible is set on a rollout's manifest, see manifestRead.
 	incompatible map[string]bool
-	until        time.Time
+	// none marks a channel nothing has been published to yet: cached like
+	// a manifest, so devices that start before the first publish do not
+	// each read the database (SYN-016).
+	none  bool
+	until time.Time
 }
 
 // manifestCache holds each channel's newest manifest for manifestTTL.
@@ -253,6 +265,16 @@ func (s *Service) latestManifest(ctx context.Context, org, env, channel, build s
 		} else {
 			row, err = q.LatestManifestForBuild(ctx, dbgen.LatestManifestForBuildParams{ChannelID: ch.ID, HostBuild: build})
 		}
+		if errors.Is(err, pgx.ErrNoRows) && build != "" {
+			// Releases for other host builds only: still "no such manifest", so a
+			// device on a build no release supports is not told it is up to date.
+			if _, latest := q.LatestManifest(ctx, ch.ID); !errors.Is(latest, pgx.ErrNoRows) {
+				return manifestRead{}, failure(err, "manifest")
+			}
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return manifestRead{none: true}, nil
+		}
 		if err != nil {
 			return manifestRead{}, failure(err, "manifest")
 		}
@@ -269,6 +291,8 @@ type manifestRead struct {
 	// release; only a rollout's manifest has them, since the channel's own
 	// has a fallback manifest per such build (REL-080).
 	incompatible map[string]bool
+	// none: the channel exists and holds no manifest yet.
+	none bool
 }
 
 // metadataRef names the update-metadata versions current for an environment.
@@ -299,6 +323,11 @@ func (s *Service) cachedManifest(ctx context.Context, org, key string, read func
 	if err != nil {
 		return cachedManifest{}, fmt.Errorf("release: %w", err)
 	}
+	if got.none {
+		c = cachedManifest{none: true, until: now.Add(manifestTTL)}
+		s.storeManifest(key, c)
+		return c, nil
+	}
 	c = cachedManifest{id: got.row.ID.Bytes, signed: got.row.Signed, metadata: got.ref, incompatible: got.incompatible, until: now.Add(manifestTTL)}
 	if err := json.Unmarshal(got.row.Signed, &c.doc); err != nil {
 		return cachedManifest{}, fmt.Errorf("release: a stored manifest: %w", err)
@@ -306,12 +335,7 @@ func (s *Service) cachedManifest(ctx context.Context, org, key string, read func
 	if err := json.Unmarshal(got.row.Signatures, &c.signatures); err != nil {
 		return cachedManifest{}, fmt.Errorf("release: a stored manifest: %w", err)
 	}
-	s.manifests.mu.Lock()
-	if s.manifests.entries == nil || len(s.manifests.entries) >= maxCachedManifests {
-		s.manifests.entries = map[string]cachedManifest{}
-	}
-	s.manifests.entries[key] = c
-	s.manifests.mu.Unlock()
+	s.storeManifest(key, c)
 	return c, nil
 }
 
@@ -494,10 +518,18 @@ func (s *Service) computeDelta(ctx context.Context, org string, from, to []byte)
 		Size: int64(len(d)), FullSize: int64(len(compressed)),
 	}
 	err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
-		return dbgen.New(tx).InsertDelta(ctx, dbgen.InsertDeltaParams{ //nolint:wrapcheck // one statement
+		q := dbgen.New(tx)
+		if err := q.InsertDelta(ctx, dbgen.InsertDeltaParams{
 			OrganizationID: row.OrganizationID, FromSha256: from, ToSha256: to, DeltaSha256: row.DeltaSha256,
 			Size: row.Size, FullSize: row.FullSize,
-		})
+		}); err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		// Whoever may have the new bundle may have the delta to it.
+		if err := q.LockObjectAccess(ctx, row.OrganizationID); err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		return q.PublishDelta(ctx, dbgen.PublishDeltaParams{OrganizationID: row.OrganizationID, DeltaSha256: row.DeltaSha256, ToSha256: to}) //nolint:wrapcheck // wrapped below
 	})
 	if err != nil {
 		return dbgen.Delta{}, false, fmt.Errorf("release: %w", err)
@@ -560,6 +592,32 @@ func (s *Service) PrecomputeDeltas(ctx context.Context, job DeltaJob) error {
 	return errors.Join(errs...)
 }
 
+// firstKey records and returns the public half of an environment's manifest key before anything was signed with it,
+// as the first publish would (SignDocument): a host project generated for a new app embeds it, so the project builds
+// and verifies the app's first release without waiting for one. Nothing is signed. A role without a signer, and a
+// production environment on a backend that may not sign for production (SEC-056), record nothing: their key appears
+// with their first release.
+func (s *Service) firstKey(ctx context.Context, q *dbgen.Queries, env dbgen.Environment) ([]RootKey, error) {
+	if s.o.Signer == nil || (env.Production && !s.o.ProductionSigning) || env.SigningKeyRef == "" {
+		return nil, nil
+	}
+	pub, keyID, err := s.o.Signer.PublicKey(ctx, env.SigningKeyRef)
+	if err != nil {
+		return nil, fmt.Errorf("release: the manifest key: %w", err)
+	}
+	key := RootKey{
+		KeyID: keyID, Algorithm: signing.Algorithm, Role: updatemeta.RoleTargets, PublicKey: pub,
+		EnvironmentType: environmentType(env),
+	}
+	if err := q.UpsertEnvironmentKey(ctx, dbgen.UpsertEnvironmentKeyParams{
+		EnvironmentID: env.ID, OrganizationID: env.OrganizationID, KeyID: key.KeyID, Algorithm: key.Algorithm,
+		PublicKey: key.PublicKey, Role: key.Role, EnvironmentType: key.EnvironmentType,
+	}); err != nil {
+		return nil, failure(err, "environment key")
+	}
+	return []RootKey{key}, nil
+}
+
 // RootKey is a public key devices verify manifests and bundles with.
 type RootKey struct {
 	KeyID, Algorithm, Role string
@@ -585,6 +643,13 @@ func (s *Service) RootKeys(ctx context.Context, org, envID string) ([]RootKey, e
 		}
 		for _, r := range rows {
 			out = append(out, RootKey{KeyID: r.KeyID, Algorithm: r.Algorithm, Role: r.Role, PublicKey: r.PublicKey, EnvironmentType: r.EnvironmentType})
+		}
+		if len(rows) == 0 {
+			first, err := s.firstKey(ctx, q, env)
+			if err != nil {
+				return err
+			}
+			out = append(out, first...)
 		}
 		listed, err := rootKeys(ctx, q, env)
 		if err != nil {
@@ -643,4 +708,15 @@ func (g *flightGroup) do(key string, f func() (dbgen.Delta, bool, error)) (dbgen
 	g.mu.Unlock()
 	close(c.done)
 	return c.row, c.found, c.err
+}
+
+// storeManifest keeps a channel's newest manifest, or its absence, for
+// manifestTTL.
+func (s *Service) storeManifest(key string, c cachedManifest) {
+	s.manifests.mu.Lock()
+	defer s.manifests.mu.Unlock()
+	if s.manifests.entries == nil || len(s.manifests.entries) >= maxCachedManifests {
+		s.manifests.entries = map[string]cachedManifest{}
+	}
+	s.manifests.entries[key] = c
 }

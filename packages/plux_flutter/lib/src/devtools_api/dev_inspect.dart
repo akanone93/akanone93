@@ -16,16 +16,25 @@ import 'package:plux_flutter/src/devtools_api/dev_nodes.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 
 /// Builds the node lookup of the dev bundle's source map section
-/// (`SectionKind.sourceMap`), which names each node's location in the
-/// document by pointer.
+/// (`SectionKind.sourceMap`, CMP-041). The compiler writes each node's
+/// section (a page's section ID is the page's ID), its file and its JSON
+/// Pointer in that file; a node of a page is named as Studio names it
+/// (DEV-030): `/pages/<page ID>` and that pointer, such as
+/// `/pages/<id>/root/slots/body`. A node of a component has no such name
+/// (build log row 499); the tools place it at the component's instance on
+/// the page ([RenderDevNode.placed], row 500).
 DevSourceMapLookup sourceMapLookup(Uint8List sourceMap) {
-  final nodes = fbs.SourceMap(sourceMap).nodes ?? const <fbs.Location>[];
+  final map = fbs.SourceMap(sourceMap);
+  final files = map.files ?? const <String>[];
   final pointers = <String, String>{};
-  for (final l in nodes) {
+  for (final l in map.nodes ?? const <fbs.Location>[]) {
     final section = l.section;
     final pointer = l.pointer;
     if (section == null || pointer == null) continue;
-    pointers['${_uuid(section.hi, section.lo)}#${l.index}'] = pointer;
+    final file = l.file < files.length ? files[l.file] : '';
+    if (!file.endsWith('.page.json')) continue;
+    final id = _uuid(section.hi, section.lo);
+    pointers['$id#${l.index}'] = '/pages/$id$pointer';
   }
   return (section, index) => pointers['$section#$index'];
 }
@@ -104,7 +113,9 @@ RenderDevNode? devNodeAt(RenderBox root, Offset globalPosition) {
 }
 
 /// Catches taps over the app while inspect mode is on and selects the node
-/// under the finger in the app below, found through [appKey].
+/// under the finger in the app below, found through [appKey]: for a node
+/// of a component, the component's instance on the page
+/// ([RenderDevNode.placed]).
 final class DevInspectBarrier extends StatelessWidget {
   /// Creates the barrier.
   const DevInspectBarrier({
@@ -126,7 +137,7 @@ final class DevInspectBarrier extends StatelessWidget {
       final root = appKey.currentContext?.findRenderObject();
       if (root is! RenderBox) return;
       final marker = devNodeAt(root, details.globalPosition);
-      if (marker != null) host.onInspect?.call(marker.info);
+      if (marker != null) host.onInspect?.call(marker.placed.info);
     },
     child: const SizedBox.expand(),
   );

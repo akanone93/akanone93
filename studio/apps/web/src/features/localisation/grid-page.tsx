@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { AlertDialog, Button, Input, Select } from "@plux/ui";
+import { AlertDialog, Button, Field, Icon, Input, Select } from "@plux/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
+import { PageEmpty } from "../../components/page.tsx";
+import { localeNames } from "../new-app/locale-catalogue.ts";
 import { localisationAreaMessages } from "./area.messages.ts";
 import { type LocalisationSearch, setStates, writeMessages } from "./area-actions.ts";
 import { AreaFrame } from "./area-frame.tsx";
@@ -17,7 +19,10 @@ type Bulk = "approve" | "review" | "copy";
 function useSearchState(): [LocalisationSearch, (change: Partial<LocalisationSearch>) => void] {
   const search = useSearch({ strict: false }) as LocalisationSearch;
   const navigate = useNavigate();
-  return [search, (change) => void navigate({ to: ".", search: (prev: object) => ({ ...prev, ...change }) })];
+  return [
+    search,
+    (change) => void navigate({ to: ".", resetScroll: false, search: (prev: object) => ({ ...prev, ...change }) }),
+  ];
 }
 
 function useStatusLabels() {
@@ -35,42 +40,57 @@ function Filters(props: {
   readonly search: LocalisationSearch;
   readonly set: (c: Partial<LocalisationSearch>) => void;
 }) {
-  const m = localisationAreaMessages(useLingui().i18n);
+  const { i18n } = useLingui();
+  const m = localisationAreaMessages(i18n);
   const area = useArea();
   const labels = useStatusLabels();
   const { search, set } = props;
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <Select
-        label={m.pluginFilter}
-        options={[{ value: "", label: m.allPlugins }, ...area.plugins.map((p) => ({ value: p, label: p }))]}
-        value={area.plugin ?? ""}
-        onValueChange={(v) => set({ plugin: v === "" ? undefined : v })}
-      />
-      <Select
-        label={m.localeFilter}
-        options={area.sessions.locales.map((l) => ({ value: l, label: l }))}
-        value={area.sessions.locale}
-        onValueChange={(locale) => set({ locale })}
-      />
-      <Select
-        label={m.statusFilter}
-        options={[
-          { value: "all", label: m.statusAll },
-          ...(Object.keys(labels) as CellStatus[]).map((s) => ({ value: s, label: labels[s] })),
-        ]}
-        value={search.status ?? "all"}
-        onValueChange={(v) => set({ status: v as LocalisationSearch["status"] })}
-      />
-      <Input
-        aria-label={m.search}
-        placeholder={m.search}
-        value={search.q ?? ""}
-        onChange={(e) => set({ q: e.target.value === "" ? undefined : e.target.value })}
-      />
+    <div className="l10n-filters">
+      <Field label={m.pluginFilter}>
+        <Select
+          label={m.pluginFilter}
+          options={[
+            { value: "", label: m.allPlugins },
+            ...area.plugins.map((p) => ({ value: p, label: area.pluginNames.get(p) ?? p })),
+          ]}
+          value={area.plugin ?? ""}
+          onValueChange={(v) => set({ plugin: v === "" ? undefined : v })}
+        />
+      </Field>
+      <Field label={m.localeFilter}>
+        <Select
+          label={m.localeFilter}
+          options={area.sessions.locales.map((l) => ({ value: l, label: localeLabel(i18n.locale, l) }))}
+          value={area.sessions.locale}
+          onValueChange={(locale) => set({ locale })}
+        />
+      </Field>
+      <Field label={m.statusFilter}>
+        <Select
+          label={m.statusFilter}
+          options={[
+            { value: "all", label: m.statusAll },
+            ...(Object.keys(labels) as CellStatus[]).map((s) => ({ value: s, label: labels[s] })),
+          ]}
+          value={search.status ?? "all"}
+          onValueChange={(v) => set({ status: v as LocalisationSearch["status"] })}
+        />
+      </Field>
+      <Field label={m.search}>
+        <Input
+          type="search"
+          placeholder={m.search}
+          value={search.q ?? ""}
+          onChange={(e) => set({ q: e.target.value === "" ? undefined : e.target.value })}
+        />
+      </Field>
     </div>
   );
 }
+
+/** A locale as the grid names it: its name in the reader's language and its tag, `German (Germany) · de-DE`. */
+const localeLabel = (uiLocale: string, tag: string): string => `${localeNames(uiLocale, tag).name} · ${tag}`;
 
 function Toolbar() {
   const m = localisationAreaMessages(useLingui().i18n);
@@ -78,13 +98,18 @@ function Toolbar() {
   const area = useArea();
   return (
     <div className="flex flex-wrap gap-2">
-      <Button onClick={() => setOpen("locale")} disabled={!area.sessions.canEditKeys}>
+      <Button variant="secondary" onClick={() => setOpen("locale")} disabled={!area.sessions.canEditKeys}>
+        <Icon name="plus" />
         {m.addLocale}
       </Button>
-      <Button onClick={() => setOpen("import")} disabled={!area.canEdit}>
+      <Button variant="secondary" onClick={() => setOpen("import")} disabled={!area.canEdit}>
+        <Icon name="upload" />
         {m.importOpen}
       </Button>
-      <Button onClick={() => setOpen("export")}>{m.exportOpen}</Button>
+      <Button variant="secondary" onClick={() => setOpen("export")}>
+        <Icon name="download" />
+        {m.exportOpen}
+      </Button>
       <AddLocaleDialog open={open === "locale"} onClose={() => setOpen(null)} />
       <ImportDialog open={open === "import"} onClose={() => setOpen(null)} />
       <ExportDialog open={open === "export"} onClose={() => setOpen(null)} />
@@ -127,13 +152,17 @@ function BulkBar(props: { readonly ids: readonly string[]; readonly done: () => 
       <Button disabled={none || !area.canApprove} onClick={() => setPending("approve")}>
         {m.bulkApprove}
       </Button>
-      <Button disabled={none || !area.canEdit} onClick={() => setPending("review")}>
+      <Button variant="secondary" disabled={none || !area.canEdit} onClick={() => setPending("review")}>
         {m.bulkReview}
       </Button>
-      <Button disabled={none || !area.canEdit || locale === defaultLocale} onClick={() => setPending("copy")}>
+      <Button
+        variant="secondary"
+        disabled={none || !area.canEdit || locale === defaultLocale}
+        onClick={() => setPending("copy")}
+      >
         {m.bulkCopy}
       </Button>
-      {area.canEdit && !area.canApprove && <span className="text-caption text-secondary">{m.noApprove}</span>}
+      {area.canEdit && !area.canApprove && <span className="text-caption text-muted-foreground">{m.noApprove}</span>}
       <AlertDialog
         open={pending !== null}
         onOpenChange={(o) => !o && setPending(null)}
@@ -176,8 +205,15 @@ function Rows(props: {
               }
             />
           </th>
-          {[m.gridTitle, m.sourceColumn, m.targetColumn({ locale }), m.statusColumn, m.contextColumn].map((h) => (
-            <th key={h} scope="col" className="p-2 text-start text-label text-secondary">
+          {[
+            m.gridTitle,
+            m.sourceColumn,
+            m.targetColumn({ locale }),
+            m.statusColumn,
+            m.usedInColumn,
+            m.contextColumn,
+          ].map((h) => (
+            <th key={h} scope="col" className="p-2 text-start text-label text-muted-foreground">
               {h}
             </th>
           ))}
@@ -186,6 +222,7 @@ function Rows(props: {
       <tbody>
         {rows.map((k) => {
           const screens = (area.screens.get(k.id) ?? []).filter((s) => area.contextScreens.has(s));
+          const users = area.plugins.filter((p) => area.usedByPlugin.get(p)?.has(k.id) === true);
           return (
             <tr key={k.id} className="border-t border-hairline">
               <td className="p-2">
@@ -202,7 +239,14 @@ function Rows(props: {
               <td className="p-2 text-body">{source?.[k.id] ?? ""}</td>
               <td className="p-2 text-body">{mine?.[k.id] ?? ""}</td>
               <td className="p-2 text-body">{labels[statusOf(k.id, mine, area.states)]}</td>
-              <td className="p-2 text-caption text-secondary">
+              <td className="p-2 text-caption">
+                {users.length > 0 ? (
+                  users.map((p) => area.pluginNames.get(p) ?? p).join(", ")
+                ) : (
+                  <span className="text-muted-foreground">{m.notUsed}</span>
+                )}
+              </td>
+              <td className="p-2 text-caption text-muted-foreground">
                 {screens.length > 0 ? m.context({ screens: screens.join(", ") }) : m.noContext}
               </td>
             </tr>
@@ -251,10 +295,10 @@ function Grid(): ReactElement {
     <div className="flex flex-col gap-4">
       <Filters search={search} set={set} />
       <Toolbar />
-      {!area.canEdit && <p className="text-caption text-secondary">{m.readOnlyGrid}</p>}
+      {!area.canEdit && <p className="text-caption text-muted-foreground">{m.readOnlyGrid}</p>}
       <BulkBar ids={rows.filter((r) => selected.has(r.id)).map((r) => r.id)} done={() => setSelected(new Set())} />
       {rows.length === 0 ? (
-        <p className="text-body text-secondary">{m.emptyGrid}</p>
+        <PageEmpty icon="translate" text={m.emptyGrid} />
       ) : (
         <Rows rows={rows} area={area} selected={selected} toggle={toggle} />
       )}

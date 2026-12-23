@@ -154,6 +154,9 @@ func (e env) fnNew(args []string) int {
 			return e.fail("fn new", fmt.Errorf("write %s: %w", p, err))
 		}
 	}
+	if err := ignoreSharedTarget(l.project); err != nil {
+		return e.fail("fn new", err)
+	}
 	return e.emit(l.json, map[string]string{"directory": dir, "name": name, "placement": *placement, "id": id.String()},
 		fmt.Sprintf("created %s\nnext: plux fn test %s", dir, name))
 }
@@ -164,7 +167,7 @@ func (e env) fnBuild(args []string) int {
 	set := flag.NewFlagSet("fn build", flag.ContinueOnError)
 	l.register(set, true)
 	verify := set.Bool("verify", false, "build twice and fail unless the two modules are byte-identical (FN-019)")
-	pos, code, ok := parseFn(set, args, e.stderr, "Usage: plux fn build <name> [--verify] [--sdk dir] [-C dir] [--json]\n\nVendors the dependencies and builds the module without a sandbox, for development only: the server rebuilds in its sandbox on deploy. Writes the module, the schemas and the provenance to functions/<name>/"+outputDir+"/.", 1)
+	pos, code, ok := parseFn(set, args, e.stderr, "Usage: plux fn build <name> [--verify] [--sdk dir] [-C dir] [--json]\n\nFetches the dependencies with Cargo and builds the module without a sandbox, for development only: the server rebuilds in its sandbox on deploy. Writes the module, the schemas and the provenance to functions/<name>/"+outputDir+"/.", 1)
 	if !ok {
 		return code
 	}
@@ -205,7 +208,15 @@ func (e env) fnTest(args []string) int {
 		return e.fail("fn test", err)
 	}
 	if !*skipNative {
-		if err := runTool(ctx, crateDir(l.project, name), e.stderr, e.stderr, "cargo", "test", "--quiet"); err != nil {
+		target, err := cargoTargetEnv(l.project)
+		if err != nil {
+			return e.fail("fn test", err)
+		}
+		cargo, err := cargoArgs(crateDir(l.project, name), l.sdk, "test", "--quiet")
+		if err != nil {
+			return e.fail("fn test", err)
+		}
+		if err := runToolEnv(ctx, crateDir(l.project, name), target, e.stderr, e.stderr, "cargo", cargo...); err != nil {
 			return e.fail("fn test", fmt.Errorf("native tests failed: %w", err))
 		}
 	}

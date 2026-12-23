@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { I18n } from "@lingui/core";
+import type { PermissionName } from "@plux/schema";
 import { commandMessages } from "./commands.messages.ts";
 import type { Command } from "./registry.ts";
 
@@ -43,7 +44,12 @@ export function createUndoFocus(): UndoFocus {
  * Undo (mod+z) and redo (shift+mod+z, and mod+y) through the command registry. With no editor
  * focused they do nothing; an overlay code editor keeps its own undo while it has focus (F3).
  */
-export function undoCommands(i18n: I18n, focus: UndoFocus, readOnly = false): readonly Command[] {
+export function undoCommands(
+  i18n: I18n,
+  focus: UndoFocus,
+  readOnly = false,
+  permission: PermissionName | null = null,
+): readonly Command[] {
   const m = commandMessages(i18n);
   const blocked = readOnly ? { disabledReason: m.readOnly } : {};
   return [
@@ -52,7 +58,7 @@ export function undoCommands(i18n: I18n, focus: UndoFocus, readOnly = false): re
       title: m.undo,
       group: "edit",
       shortcut: "mod+z",
-      permission: null,
+      permission,
       ...blocked,
       run: () => focus.current?.undo(),
     },
@@ -61,7 +67,7 @@ export function undoCommands(i18n: I18n, focus: UndoFocus, readOnly = false): re
       title: m.redo,
       group: "edit",
       shortcut: "mod+shift+z",
-      permission: null,
+      permission,
       ...blocked,
       run: () => focus.current?.redo(),
     },
@@ -70,7 +76,7 @@ export function undoCommands(i18n: I18n, focus: UndoFocus, readOnly = false): re
       title: m.redoAlt,
       group: "edit",
       shortcut: "mod+y",
-      permission: null,
+      permission,
       ...blocked,
       run: () => focus.current?.redo(),
     },

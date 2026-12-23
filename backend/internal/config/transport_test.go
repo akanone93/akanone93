@@ -102,6 +102,8 @@ func TestTLSSettingsAreChecked(t *testing.T) {
 	mentions(t, []struct{ name, src, want string }{
 		{"certificate without key", withServer("  tls:\n    certFile: /c.crt\n"), "certFile and keyFile must be set together"},
 		{"key without certificate", withServer("  tls:\n    keyFile: /c.key\n"), "certFile and keyFile must be set together"},
+		{"name certificate without key", withServer("  tls:\n    certFile: /c.crt\n    keyFile: /c.key\n    nameCertFile: /n.crt\n"), "nameCertFile and nameKeyFile must be set together"},
+		{"name certificate alone", withServer("  tls:\n    nameCertFile: /n.crt\n    nameKeyFile: /n.key\n"), "needs server.tls.certFile"},
 		{"TLS 1.2 without TLS", withServer("  tls:\n    allowTLS12: true\n"), "server.tls.allowTLS12"},
 		{"preload without subdomains", withServer("  hsts:\n    preload: true\n    includeSubDomains: false\n"), "server.hsts.preload"},
 		{"preload with a short max-age", withServer("  hsts:\n    preload: true\n    maxAge: 24h\n"), "server.hsts.preload"},
@@ -174,5 +176,30 @@ func TestEgressLoopbackWarns(t *testing.T) {
 	w := parse(t, src).Warnings()
 	if len(w) != 1 || !strings.Contains(w[0], "egress.allowLoopback") {
 		t.Errorf("warnings = %v", w)
+	}
+}
+
+// Verifies: SRV-065, SEC-140.
+// Behind a TLS proxy with no trusted proxy, the server sees only the
+// proxy's address, so it says so at start-up; once the proxy is listed, or
+// when the server terminates TLS itself, it does not (systematic audit
+// AUD-API-12, ADR-0114).
+func TestAnUntrustedProxyIsWarnedAbout(t *testing.T) {
+	t.Parallel()
+	behind := strings.Replace(prod, "  tls:\n    certFile: /etc/plux/tls.crt\n    keyFile: /etc/plux/tls.key\n",
+		"  behindTLSProxy: true\n", 1)
+	warned := func(src string) bool {
+		return slices.ContainsFunc(parse(t, src).Warnings(), func(w string) bool {
+			return strings.Contains(w, "server.trustedProxies is empty")
+		})
+	}
+	if !warned(behind) {
+		t.Error("no warning behind a TLS proxy that no trusted proxy names")
+	}
+	if warned(strings.Replace(behind, "  behindTLSProxy: true\n", "  behindTLSProxy: true\n  trustedProxies: [\"10.0.0.0/8\"]\n", 1)) {
+		t.Error("a warning although the proxy is trusted")
+	}
+	if warned(prod) {
+		t.Error("a warning although the server terminates TLS itself")
 	}
 }

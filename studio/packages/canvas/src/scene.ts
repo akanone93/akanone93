@@ -11,10 +11,23 @@
  */
 
 import { copyRect, intersects, makeRect, type Rect, setRect } from "./geometry.ts";
-import type { ItemSpec, LinkSpec, Point, SceneOp, StrokeStyle } from "./protocol.ts";
+import type {
+  ClipSpec,
+  GradientSpec,
+  ItemSpec,
+  LinkDot,
+  LinkPiece,
+  LinkSpec,
+  Point,
+  SceneOp,
+  StrokeStyle,
+} from "./protocol.ts";
+import { MIN_ZOOM } from "./viewport.ts";
 
 /** Extra bounds around a shadowed frame for its pre-rendered shadow. */
 export const SHADOW_MARGIN = 24;
+/** Extra bounds around a box with a soft shadow (RectSpec `shadow`): the shadow's reach and its drop. */
+export const SOFT_SHADOW_MARGIN = 32;
 /** Text height as a multiple of its size, for bounds before layout. */
 export const TEXT_HEIGHT_FACTOR = 1.4;
 
@@ -38,15 +51,46 @@ export function fillKey(color: number): string {
 
 /** The batching key of a stroke style. */
 export function strokeKey(stroke: StrokeStyle): string {
-  return `s${stroke.color}:${stroke.width}`;
+  const dash = stroke.dash === undefined ? "" : `:${stroke.dash}`;
+  const least = stroke.minScreenWidth === undefined ? "" : `:m${stroke.minScreenWidth}`;
+  const glow = stroke.glow === undefined ? "" : `:g${stroke.glow.color}/${stroke.glow.width}`;
+  return `s${stroke.color}:${stroke.width}${dash}${least}${glow}`;
+}
+
+/** How many times its own radius a start dot may grow to keep its least size on screen (`LinkDot`). */
+export const DOT_GROWTH = 4;
+
+/** The radius a start dot is drawn at for `zoom`: its least screen radius there, within its own and `DOT_GROWTH` times it. */
+export function dotRadius(radius: number, minScreenRadius: number, zoom: number): number {
+  const least = zoom > 0 ? minScreenRadius / zoom : 0;
+  return Math.min(radius * DOT_GROWTH, Math.max(radius, least));
+}
+
+/** The largest radius a start dot takes, at the least zoom. */
+function dotReach(dot: LinkDot): number {
+  return dotRadius(dot.radius, dot.minScreenRadius ?? 0, MIN_ZOOM);
 }
 
 function linkBounds(spec: LinkSpec, out: Rect): Rect {
   setRect(out, spec.from.x, spec.from.y, spec.from.x, spec.from.y);
-  for (const p of [spec.to, spec.c1, spec.c2]) {
+  const grow = (p: Point | undefined): void => {
     if (p) {
       setRect(out, Math.min(out.l, p.x), Math.min(out.t, p.y), Math.max(out.r, p.x), Math.max(out.b, p.y));
     }
+  };
+  grow(spec.to);
+  grow(spec.c1);
+  grow(spec.c2);
+  for (const piece of spec.via ?? []) {
+    grow(piece.c1);
+    grow(piece.c2);
+    grow(piece.to);
+  }
+  if (spec.dot !== undefined) {
+    const { x, y } = spec.dot;
+    const reach = 2 * dotReach(spec.dot);
+    grow({ x: x - reach, y: y - reach });
+    grow({ x: x + reach, y: y + reach });
   }
   const half = spec.stroke.width / 2 + 1;
   return setRect(out, out.l - half, out.t - half, out.r + half, out.b + half);
@@ -106,6 +150,17 @@ export function liveDamageOf(spec: ItemSpec, bounds: Rect, out: Rect[]): void {
   if (spec.c1 && spec.c2) {
     pushPieces(spec.from, spec.c1, spec.c2, spec.to, pad, out);
   }
+  let at = spec.to;
+  for (const piece of spec.via ?? []) {
+    pushPieces(at, at, piece.to, piece.to, pad, out);
+    pushPieces(at, piece.c1, piece.c2, piece.to, pad, out);
+    at = piece.to;
+  }
+  if (spec.dot !== undefined) {
+    const { x, y } = spec.dot;
+    const reach = 2 * dotReach(spec.dot);
+    out.push(antialiased(makeRect(x - reach, y - reach, x + reach, y + reach)));
+  }
 }
 
 /**
@@ -154,8 +209,8 @@ export function boundsOf(spec: ItemSpec, out: Rect): Rect {
     case "text":
       return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + spec.size * TEXT_HEIGHT_FACTOR);
     default: {
-      const pad =
-        (spec.stroke ? spec.stroke.width / 2 : 0) + (spec.kind === "frame" && spec.shadow ? SHADOW_MARGIN : 0);
+      const shadow = spec.kind === "frame" ? (spec.shadow ? SHADOW_MARGIN : 0) : spec.shadow ? SOFT_SHADOW_MARGIN : 0;
+      const pad = (spec.stroke ? spec.stroke.width / 2 : 0) + shadow;
       return setRect(out, spec.x - pad, spec.y - pad, spec.x + spec.w + pad, spec.y + spec.h + pad);
     }
   }
@@ -176,11 +231,30 @@ function sameItem(a: ItemSpec, b: ItemSpec): boolean {
   for (const key of ka) {
     const va: unknown = a[key];
     const vb: unknown = (b as unknown as Record<string, unknown>)[key];
+    if (key === ("via" as keyof ItemSpec)) {
+      if (!samePieces(va as readonly LinkPiece[] | undefined, vb as readonly LinkPiece[] | undefined)) {
+        return false;
+      }
+      continue;
+    }
     if (va !== vb && !(typeof va === "object" && typeof vb === "object" && sameShallow(va, vb))) {
       return false;
     }
   }
   return true;
+}
+
+function samePieces(a: readonly LinkPiece[] | undefined, b: readonly LinkPiece[] | undefined): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (a === undefined || b === undefined || a.length !== b.length) {
+    return false;
+  }
+  return a.every((p, i) => {
+    const q = b[i] as LinkPiece;
+    return sameShallow(p.c1, q.c1) && sameShallow(p.c2, q.c2) && sameShallow(p.to, q.to);
+  });
 }
 
 function sameShallow(a: unknown, b: unknown): boolean {
@@ -201,12 +275,17 @@ function sameBoxStyle(a: ItemSpec, b: ItemSpec): boolean {
   if (a.kind === "frame" && b.kind === "frame" && (a.shadow || b.shadow || a.name !== b.name)) {
     return false;
   }
+  // A shadow reaches past the moved edge's strip: the old and new bounds are damaged whole.
+  if (a.kind === "rect" && b.kind === "rect" && (a.shadow === true || b.shadow === true)) {
+    return false;
+  }
   return (
     a.z === b.z &&
     a.radius === b.radius &&
     a.fill === b.fill &&
     a.stroke?.color === b.stroke?.color &&
     a.stroke?.width === b.stroke?.width &&
+    a.stroke?.dash === b.stroke?.dash &&
     (a.kind !== "rect" || b.kind !== "rect" || (a.frame === b.frame && a.label === b.label))
   );
 }
@@ -275,8 +354,32 @@ function area(rect: Rect): number {
   return Math.max(0, rect.r - rect.l) * Math.max(0, rect.b - rect.t);
 }
 
-/** `spec` moved by `dx`, `dy`. */
+/** Clip rectangles moved by `dx`, `dy`; none stays none. */
+function movedClips(clips: readonly ClipSpec[] | undefined, dx: number, dy: number): { clips?: readonly ClipSpec[] } {
+  return clips === undefined ? {} : { clips: clips.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })) };
+}
+
+/** A gradient's world points moved by `dx`, `dy`. */
+function movedGradient(g: GradientSpec | undefined, dx: number, dy: number): { gradient?: GradientSpec } {
+  return g === undefined
+    ? {}
+    : { gradient: { ...g, from: [g.from[0] + dx, g.from[1] + dy], to: [g.to[0] + dx, g.to[1] + dy] } };
+}
+
+/** `spec` moved by `dx`, `dy`, with the world points it paints by (its ancestors' clips, its gradient). */
 export function moveSpec(spec: ItemSpec, dx: number, dy: number): ItemSpec {
+  if (spec.kind === "rect") {
+    return {
+      ...spec,
+      x: spec.x + dx,
+      y: spec.y + dy,
+      ...movedClips(spec.clips, dx, dy),
+      ...movedGradient(spec.gradient, dx, dy),
+    };
+  }
+  if (spec.kind === "text") {
+    return { ...spec, x: spec.x + dx, y: spec.y + dy, ...movedClips(spec.clips, dx, dy) };
+  }
   if (spec.kind !== "link") {
     return { ...spec, x: spec.x + dx, y: spec.y + dy };
   }
@@ -286,6 +389,10 @@ export function moveSpec(spec: ItemSpec, dx: number, dy: number): ItemSpec {
     to: shift(spec.to, dx, dy),
     ...(spec.c1 ? { c1: shift(spec.c1, dx, dy) } : {}),
     ...(spec.c2 ? { c2: shift(spec.c2, dx, dy) } : {}),
+    ...(spec.via
+      ? { via: spec.via.map((p) => ({ c1: shift(p.c1, dx, dy), c2: shift(p.c2, dx, dy), to: shift(p.to, dx, dy) })) }
+      : {}),
+    ...(spec.dot ? { dot: { ...spec.dot, x: spec.dot.x + dx, y: spec.dot.y + dy } } : {}),
   };
 }
 

@@ -122,3 +122,13 @@ compile time is kept, and when a reference is dynamic the whole category is kept
 The runtime already falls back to the ISO code for a currency name and the region code for a
 territory name that the data lacks (`trimmed_data_test.dart`). Output stays sorted and
 deterministic (`CMP-002`).
+
+## Revision (2026-12-08)
+
+**`device.locale` is the effective locale above, a tag the release supports** (maintainer,
+2026-12-08, option A of build log row 370; spec Appendix E.2). Pages, guards and the app's and
+plugins' own action graphs read the `LocaleController`'s resolved tag: a host in `en-US` with an
+app in `en` gives `"en"`, and `Plux.setLocale` of `de-AT` in an app with `de` gives `"de"`. A
+page can compare it with the app's own tags, as a language picker does, and it agrees with
+`t()`, `format.*`, `device.textDirection` and `device.calendar`. The phone's own region is not
+exposed; a requirement that needs it adds its own field.

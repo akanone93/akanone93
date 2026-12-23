@@ -59,7 +59,10 @@ machines by more than 10%, so the gate never compares with committed numbers. A 
 that predates the benchmark has no runtime that can run it; then the change is measured
 alone and the report says there was no comparison.
 
-On a reference device, create the platform folder and run the app in profile mode:
+On a reference device, create the platform folder and run the app in profile mode. On Android,
+add `android.uniquePackageNames=false` and `kotlin.incremental=false` to
+`android/gradle.properties` first, as every host app does (see p3-runtime.md); a run that
+prints no `PLUX_BENCH` line failed, and Android drops the error it wrote to standard error.
 
 ```bash
 flutter create --platforms=android --project-name plux_bench_runtime --org dev.plux .

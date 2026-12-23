@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Code, ConnectError, createClient, type Transport } from "@connectrpc/connect";
-import { StudioEventsService, type StudioEventsServiceWatchResponse } from "@plux/api";
+import { type DocumentChanged, StudioEventsService, type StudioEventsServiceWatchResponse } from "@plux/api";
 
 /** Where the stream is: `ended` means the server closed it for good, i.e. the session was revoked (D6). */
 export type StreamState = "connecting" | "live" | "reconnecting" | "ended";
@@ -13,6 +13,8 @@ export interface WatchOptions {
   readonly onState: (state: StreamState) => void;
   readonly onInbox: (unread: bigint) => void;
   readonly onReset: () => void;
+  /** A document was saved, by anyone (systematic audit AUD-API-09). */
+  readonly onDocument?: (event: DocumentChanged) => void;
   /** Waits before a retry; tests pass a no-op. */
   readonly sleep?: (ms: number) => Promise<void>;
 }
@@ -32,6 +34,8 @@ function dispatch(event: StudioEventsServiceWatchResponse, options: WatchOptions
     options.onInbox(event.event.value.unread);
   } else if (event.event.case === "reset") {
     options.onReset();
+  } else if (event.event.case === "document") {
+    options.onDocument?.(event.event.value);
   }
 }
 

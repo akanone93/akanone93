@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Dialog, Field, Input, Select } from "@plux/ui";
-import { useMemo, useState } from "react";
+import { AlertDialog, Button, Dialog, Field, Icon, Input, Select, Textarea, Tooltip } from "@plux/ui";
+import { type CSSProperties, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import { SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
 import type { EditSession, JsonValue } from "../editor/index.ts";
+import { AddLocaleForm } from "./dialogs.tsx";
 import {
   addKeyRecipe,
+  dropKeyRecipe,
   KEYS_PATH,
   keyProblem,
   localePath,
@@ -15,9 +18,12 @@ import {
   newLocaleDocument,
   readKeys,
   readMessages,
+  removeKeyRecipe,
+  renameKeyRecipe,
   setMessageRecipe,
 } from "./l10n-model.ts";
 import { localisationMessages } from "./localisation.messages.ts";
+import "./localisation-area.css";
 
 export type KeyScope = "plugin" | "selection" | "all";
 
@@ -37,8 +43,12 @@ export interface LocalisationOverlayProps {
   /** Key identifiers the plugin's pages use, and those the selection uses. */
   readonly pluginKeys: ReadonlySet<string>;
   readonly selectionKeys: ReadonlySet<string>;
+  /** The documents of the whole app that use each key, by key identifier: a key in use is not deleted (STU-072). */
+  readonly usage: ReadonlyMap<string, readonly string[]>;
   readonly schemaVersion: JsonValue;
   readonly newId: () => string;
+  /** Adds a locale and its column (#246); absent where locales are not added here. */
+  readonly onAddLocale?: (code: string) => void;
 }
 
 const filtered = (scope: KeyScope, id: string, p: LocalisationOverlayProps): boolean =>
@@ -52,8 +62,33 @@ export function LocalisationOverlay(props: LocalisationOverlayProps) {
   const keysDoc = useStore(props.keysSession.store, (st) => st.docs[KEYS_PATH]?.content);
   const messagesDoc = useStore(props.messagesSession.store, (st) => st.docs[localePath(props.locale)]?.content);
   const keys = useMemo(() => readKeys(keysDoc), [keysDoc]);
+  // Every key's name, once: each row's rename checks against it (its own name is never a clash, as an unchanged name
+  // is no rename). A list of the other names built per row made each render quadratic in the keys (#214).
+  const names = useMemo(() => new Set(keys.map((k) => k.key)), [keys]);
   const mine = useMemo(() => readMessages(messagesDoc), [messagesDoc]);
   const rows = keys.filter((k) => filtered(scope, k.id, props));
+  const [deleting, setDeleting] = useState<{ readonly id: string; readonly key: string } | null>(null);
+  const [addingLocale, setAddingLocale] = useState(false);
+  // One undo step across the keys and every locale's messages, as an extraction is: the key goes with its message and
+  // review state in every locale, so no document keeps text for a key that is gone, and undo brings them all back. The
+  // other locales are written under the draft's lock, which lets an app manager write every locale (I18N-008).
+  const remove = (id: string) => {
+    const step = props.newId();
+    props.keysSession.edit(KEYS_PATH, removeKeyRecipe(id), { step });
+    if (props.canEditMessages && mine[id] !== undefined) {
+      props.messagesSession.edit(localePath(props.locale), dropKeyRecipe(id), { step });
+    }
+    for (const [locale, messages] of props.otherMessages) {
+      if (locale !== props.locale && messages[id] !== undefined) {
+        void props.keysSession.upsert(
+          localePath(locale),
+          () => newLocaleDocument(props.schemaVersion, props.newId(), locale, {}),
+          dropKeyRecipe(id),
+          { step },
+        );
+      }
+    }
+  };
   const shown = props.locales.map((l) => ({
     locale: l,
     messages: l === props.locale ? mine : props.otherMessages.get(l),
@@ -70,81 +105,257 @@ export function LocalisationOverlay(props: LocalisationOverlayProps) {
       size="full"
       title={m.title}
       labels={{ close: m.close }}
+      icon="translate"
+      flush
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <Select
-            label={m.scope}
-            options={[
-              { value: "plugin", label: m.scopePlugin },
-              { value: "selection", label: m.scopeSelection },
-              { value: "all", label: m.scopeAll },
-            ]}
-            value={scope}
-            onValueChange={(v) => setScope(v as KeyScope)}
-          />
-          <Select
-            label={m.editLocale}
-            options={props.locales.map((l) => ({ value: l, label: l }))}
-            value={props.locale}
-            onValueChange={props.onLocale}
-          />
-          <AddKey {...props} keys={keys} keysDoc={keysDoc} />
-        </div>
-        {!props.canEditMessages && <p className="text-caption text-secondary">{m.readOnly}</p>}
-        <div className="min-h-0 flex-1 overflow-auto">
+      <SheetLayout
+        nav={
+          <div className="flex flex-col gap-4">
+            <SheetNavHead title={m.table} count={rows.length} />
+            <Field label={m.scope}>
+              <Select
+                label={m.scope}
+                options={[
+                  { value: "plugin", label: m.scopePlugin },
+                  { value: "selection", label: m.scopeSelection },
+                  { value: "all", label: m.scopeAll },
+                ]}
+                value={scope}
+                onValueChange={(v) => setScope(v as KeyScope)}
+              />
+            </Field>
+            <Field label={m.editLocale}>
+              <Select
+                label={m.editLocale}
+                options={props.locales.map((l) => ({ value: l, label: l }))}
+                value={props.locale}
+                onValueChange={props.onLocale}
+              />
+            </Field>
+            <AddKey {...props} keys={keys} keysDoc={keysDoc} />
+            {props.onAddLocale !== undefined && (
+              <>
+                <Button variant="secondary" disabled={!props.canEditKeys} onClick={() => setAddingLocale(true)}>
+                  <Icon name="plus" />
+                  {m.addLocale}
+                </Button>
+                <AddLocaleForm
+                  open={addingLocale}
+                  onClose={() => setAddingLocale(false)}
+                  locales={props.locales}
+                  canAdd={props.canEditKeys}
+                  onAdd={props.onAddLocale}
+                />
+              </>
+            )}
+          </div>
+        }
+      >
+        {!props.canEditMessages && <p className="text-caption text-muted-foreground">{m.readOnly}</p>}
+        <SheetSection title={m.table} icon="translate" wide>
           {rows.length === 0 ? (
-            <p className="text-body text-secondary">{m.empty}</p>
+            <SheetEmpty icon="translate" title={m.empty} />
           ) : (
-            <table aria-label={m.table} className="w-full border-collapse text-start">
-              <thead>
-                <tr>
-                  <th scope="col" className="p-2 text-start text-label text-secondary">
-                    {m.keyColumn}
-                  </th>
+            <div className="l10n-keys-scroll">
+              <table
+                aria-label={m.table}
+                className="sheet-grid-table l10n-keys"
+                style={{ "--locales": shown.length } as CSSProperties}
+              >
+                <colgroup>
+                  <col className="l10n-col-key" />
                   {shown.map((c) => (
-                    <th
-                      key={c.locale}
-                      scope="col"
-                      className="p-2 text-start font-mono text-tag text-secondary"
-                      dir="ltr"
-                    >
-                      {c.locale}
-                    </th>
+                    <col key={c.locale} />
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((k) => (
-                  <tr key={k.id} className="border-t border-hairline">
-                    <th scope="row" className="p-2 text-start font-mono text-data font-normal" dir="ltr">
-                      {k.key}
-                    </th>
+                  <col className="l10n-col-use" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">{m.keyColumn}</th>
                     {shown.map((c) => (
-                      <td key={c.locale} className="p-2">
-                        {c.locale === props.locale ? (
-                          <Input
-                            aria-label={m.messageOf(k.key, c.locale)}
-                            value={mine[k.id] ?? ""}
-                            placeholder={m.missing}
-                            readOnly={!props.canEditMessages}
-                            onChange={(e) => writeMessage(props, messagesDoc, k.id, e.target.value)}
-                          />
-                        ) : (
-                          <span className="text-body">
-                            {c.messages?.[k.id] ?? <span className="text-secondary">{m.missing}</span>}
-                          </span>
-                        )}
-                      </td>
+                      <th key={c.locale} scope="col" className="font-mono" dir="ltr">
+                        {c.locale}
+                      </th>
                     ))}
+                    <th scope="col">{m.usageColumn}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((k) => (
+                    <tr key={k.id}>
+                      <th scope="row" className="font-mono text-xs font-normal" dir="ltr">
+                        <KeyName
+                          name={k.key}
+                          taken={names}
+                          canRename={props.canEditKeys}
+                          onRename={(key) => props.keysSession.edit(KEYS_PATH, renameKeyRecipe(k.id, key))}
+                        />
+                      </th>
+                      {shown.map((c) => (
+                        <td key={c.locale}>
+                          {/*
+                           * Every locale's message is a field, as tall as its text (#221). Focusing another locale's
+                           * makes it the locale to edit, which takes that locale's lock (I18N-008), so all
+                           * translations are seen and edited in one place (#245).
+                           */}
+                          <Textarea
+                            aria-label={m.messageOf(k.key, c.locale)}
+                            value={c.messages?.[k.id] ?? ""}
+                            placeholder={m.missing}
+                            readOnly={c.locale !== props.locale || !props.canEditMessages}
+                            onFocus={() => c.locale !== props.locale && props.onLocale(c.locale)}
+                            onChange={(e) =>
+                              c.locale === props.locale && writeMessage(props, messagesDoc, k.id, e.target.value)
+                            }
+                          />
+                        </td>
+                      ))}
+                      <td>
+                        <KeyUse
+                          files={props.usage.get(k.id) ?? []}
+                          canDelete={props.canEditKeys}
+                          label={m.deleteKey(k.key)}
+                          usedIn={m.usedIn}
+                          showAll={m.showAllUses}
+                          onDelete={() => setDeleting({ id: k.id, key: k.key })}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
-      </div>
+        </SheetSection>
+      </SheetLayout>
+      <AlertDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleting(null);
+          }
+        }}
+        title={m.deleteKeyTitle}
+        description={m.deleteKeyBody}
+        labels={{ cancel: m.deleteKeyCancel, confirm: m.deleteKeyConfirm }}
+        onConfirm={() => {
+          const target = deleting;
+          setDeleting(null);
+          // Checked again at the moment of deleting: a key used since the dialog opened stays.
+          if (target !== null && (props.usage.get(target.id) ?? []).length === 0) {
+            remove(target.id);
+          }
+        }}
+      />
     </Dialog>
+  );
+}
+
+/**
+ * A key's name, and the way to rename it: a key is referred to by its identifier everywhere (I18N-007), so a rename
+ * changes the name alone. Enter or leaving the field keeps a valid name, Escape puts the old one back.
+ */
+function KeyName(p: {
+  readonly name: string;
+  /** Every key's name; the key's own is ignored, as keeping it is no rename. */
+  readonly taken: ReadonlySet<string>;
+  readonly canRename: boolean;
+  readonly onRename: (key: string) => void;
+}) {
+  const m = localisationMessages(useLingui().i18n);
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span>{p.name}</span>
+        {p.canRename && (
+          <Tooltip content={m.renameKey(p.name)}>
+            <Button variant="ghost" size="sm" aria-label={m.renameKey(p.name)} onClick={() => setDraft(p.name)}>
+              <Icon name="pencil-simple" />
+            </Button>
+          </Tooltip>
+        )}
+      </span>
+    );
+  }
+  const problem = draft === p.name ? undefined : keyProblem(draft, p.taken);
+  const finish = () => {
+    if (problem === undefined && draft !== p.name) {
+      p.onRename(draft);
+    }
+    setDraft(null);
+  };
+  return (
+    <Field label={m.renameKeyField} error={problem === undefined ? undefined : m.problem(problem)}>
+      <Input
+        value={draft}
+        dir="ltr"
+        autoFocus
+        onChange={(e) => setDraft(e.target.value.trim())}
+        onBlur={finish}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            finish();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            setDraft(null);
+          }
+        }}
+      />
+    </Field>
+  );
+}
+
+/** How many of a key's documents its row names; the rest are a click away (#221). */
+const SHOWN_USES = 2;
+
+/** A document's path, short: the plugin and the file's name without its extensions (`account › ac-offline`). */
+export function shortPath(path: string): string {
+  const parts = path.split("/");
+  const file = (parts[parts.length - 1] ?? path).replace(/(\.page)?\.json$/, "");
+  return parts[0] === "plugins" && parts.length >= 3 ? `${parts[1]} › ${file}` : file;
+}
+
+/**
+ * Where a key is used — how many documents and the first two, the rest under "Show all" — or, for a key nothing uses,
+ * the button that deletes it (STU-072).
+ */
+function KeyUse(p: {
+  readonly files: readonly string[];
+  readonly canDelete: boolean;
+  readonly label: string;
+  readonly usedIn: (count: number) => string;
+  readonly showAll: (count: number) => string;
+  readonly onDelete: () => void;
+}) {
+  if (p.files.length > 0) {
+    const list = (files: readonly string[]) => (
+      <ul dir="ltr" className="l10n-uses">
+        {files.map((f) => (
+          <li key={f}>{shortPath(f)}</li>
+        ))}
+      </ul>
+    );
+    return (
+      <div className="flex flex-col gap-0.5 text-caption text-muted-foreground">
+        <span>{p.usedIn(p.files.length)}</span>
+        {list(p.files.slice(0, SHOWN_USES))}
+        {p.files.length > SHOWN_USES && (
+          <details>
+            <summary className="cursor-pointer text-foreground">{p.showAll(p.files.length)}</summary>
+            {list(p.files.slice(SHOWN_USES))}
+          </details>
+        )}
+      </div>
+    );
+  }
+  return (
+    <Tooltip content={p.label} disabledTrigger={!p.canDelete}>
+      <Button variant="ghost" size="sm" aria-label={p.label} disabled={!p.canDelete} onClick={p.onDelete}>
+        <Icon name="trash" />
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -184,7 +395,7 @@ function AddKey(props: LocalisationOverlayProps & { keys: ReturnType<typeof read
     setShown(false);
   };
   return (
-    <div className="flex items-end gap-2">
+    <div className="flex flex-col gap-2 border-t pt-4">
       <Field label={m.newKey} error={shown && problem !== undefined ? m.problem(problem) : undefined}>
         <Input
           value={name}
@@ -197,9 +408,10 @@ function AddKey(props: LocalisationOverlayProps & { keys: ReturnType<typeof read
         />
       </Field>
       <Button onClick={add} disabled={!props.canEditKeys}>
+        <Icon name="plus" />
         {m.addKey}
       </Button>
-      {!props.canEditKeys && <span className="text-caption text-secondary">{m.keysReadOnly}</span>}
+      {!props.canEditKeys && <span className="text-caption text-muted-foreground">{m.keysReadOnly}</span>}
     </div>
   );
 }

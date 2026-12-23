@@ -16,7 +16,7 @@ function Rows(): ReactElement {
   const locales = area.sessions.locales;
   const rows = missingByPlugin(area.usedByPlugin, locales, area.messages);
   if (rows.length === 0) {
-    return <p className="text-body text-secondary">{m.heatEmpty}</p>;
+    return <p className="text-body text-muted-foreground">{m.heatEmpty}</p>;
   }
   return (
     <Table
@@ -25,7 +25,7 @@ function Rows(): ReactElement {
       rows={rows.map((r) => ({
         key: r.plugin,
         cells: [
-          r.plugin,
+          area.pluginNames.get(r.plugin) ?? r.plugin,
           ...locales.map((l) => {
             const missing = r.missing[l] ?? 0;
             const text = m.heatCell({ missing, total: r.total });
@@ -34,7 +34,7 @@ function Rows(): ReactElement {
                 key={l}
                 value={r.total - missing}
                 max={Math.max(r.total, 1)}
-                label={`${r.plugin} ${l}`}
+                label={`${area.pluginNames.get(r.plugin) ?? r.plugin} ${l}`}
                 valueText={text}
               />
             );

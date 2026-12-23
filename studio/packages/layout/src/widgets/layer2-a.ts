@@ -25,7 +25,9 @@ import { RenderSingleChildScroll } from "../flutter/single-child-scroll.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { RenderWrap, WrapAlignment } from "../flutter/wrap.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
+import { chartDrawing, pickerBox } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
+import { withNextPage } from "./structural.ts";
 
 function text(node: WidgetNode, name: string): string | undefined {
   const value = node.props?.[name];
@@ -192,18 +194,24 @@ const filterBar: WidgetBuilder = (node, ctx) => {
 const imageGallery: WidgetBuilder = (node, ctx) => named(node, sized(ctx.available(), (ctx.available() * 3) / 4));
 
 /** `CountryPicker` and `CurrencyPicker`: a search field over a list, in a box 360 high. */
-const picker: WidgetBuilder = (node, ctx) => named(node, sized(ctx.available(), 360));
+const picker: WidgetBuilder = (node, ctx) => named(node, pickerBox(node, ctx));
 
-/** A `TextField` with a label: one line of `bodyLarge` under the default underline decoration. */
-function labelledField(node: WidgetNode, ctx: WidgetContext, prefix: string | null): RenderBox {
+/**
+ * A `TextField` with a label: one line of `bodyLarge` under the default underline decoration, drawn empty, as the
+ * canvas has no value to put in it. An empty field shows its label where the text goes, and no prefix — Flutter shows
+ * an `AmountInput`'s currency only once the label floats — so the input line is the label: the line's own stand-in
+ * text was drawn as a stray "A" beside the currency, and the label not at all (build log #122).
+ */
+function labelledField(node: WidgetNode, ctx: WidgetContext): RenderBox {
   const label = text(node, "label");
   return named(
     node,
     buildInputDecorator({
-      input: new RenderEditableLine(line(ctx, "A", "bodyLarge")),
+      // A space keeps one line's height where there is no label, and draws nothing.
+      input: new RenderEditableLine(line(ctx, label ?? " ", "bodyLarge")),
       prefixIcon: null,
       suffixIcon: null,
-      prefix: prefix === null ? null : line(ctx, prefix, "bodyLarge"),
+      prefix: null,
       isEmpty: true,
       subtext: null,
       outline: false,
@@ -219,10 +227,10 @@ function labelledField(node: WidgetNode, ctx: WidgetContext, prefix: string | nu
 }
 
 /** `IbanInput`: a labelled text field. */
-const ibanInput: WidgetBuilder = (node, ctx) => labelledField(node, ctx, null);
+const ibanInput: WidgetBuilder = (node, ctx) => labelledField(node, ctx);
 
-/** `AmountInput`: a labelled text field whose prefix is the currency. */
-const amountInput: WidgetBuilder = (node, ctx) => labelledField(node, ctx, `${text(node, "currency") ?? ""} `);
+/** `AmountInput`: a labelled text field whose prefix, the currency, shows once it holds an amount. */
+const amountInput: WidgetBuilder = (node, ctx) => labelledField(node, ctx);
 
 /** The money of a `{label, amount}` line, as the runtime writes it. */
 function moneyText(value: unknown): string {
@@ -419,7 +427,7 @@ const barChart: WidgetBuilder = (node, ctx) => {
       new RenderPadding({ padding: EdgeInsets.only({ bottom: 8 }), child: line(ctx, title, "titleMedium") }),
     );
   }
-  children.push(sized(0, 220));
+  children.push(chartDrawing(node, ctx));
   return named(
     node,
     new RenderFlex({
@@ -432,15 +440,18 @@ const barChart: WidgetBuilder = (node, ctx) => {
   );
 };
 
-/** `Carousel`: a `PageView` as wide as the space and 16:9 of it high, its first page filling it; indicators float over it. */
+/**
+ * `Carousel`: a `PageView` as wide as the space and 16:9 of it high, its first page filling it, the next past its end;
+ * indicators float over it.
+ */
 const carousel: WidgetBuilder = (node, ctx) => {
   const width = ctx.available();
-  const page = node.children?.[0];
+  const height = (width * 9) / 16;
   return named(
     node,
     new RenderConstrainedBox({
-      additionalConstraints: BoxConstraints.tightFor({ width, height: (width * 9) / 16 }),
-      ...(page === undefined ? {} : { child: ctx.build(page) }),
+      additionalConstraints: BoxConstraints.tightFor({ width, height }),
+      child: withNextPage(ctx, node.children?.[0], node.children?.[1], height),
     }),
   );
 };
@@ -454,15 +465,20 @@ const infiniteList: WidgetBuilder = (node, ctx) => {
   const items = node.props?.["items"];
   const count = Array.isArray(items) ? items.length : 0;
   const item = node.slots?.["item"];
-  if (count === 0 || item === undefined) {
+  // Studio's canvas lays the list out from its copies of the item template, one per item, as its children (row 138).
+  const copies = node.children ?? [];
+  if (copies.length === 0 && (count === 0 || item === undefined)) {
     return named(node, slotted(node, ctx, "empty")[0] ?? sized(0, 0));
   }
   const status = text(node, "status");
-  const rows = Array.from({ length: count }, (_, index) => {
-    const row = ctx.build(item);
-    row.debugId = index === 0 ? item.id : null;
-    return row;
-  });
+  const rows =
+    copies.length > 0
+      ? copies.map((copy) => ctx.build(copy))
+      : Array.from({ length: count }, (_, index) => {
+          const row = ctx.build(item as WidgetNode);
+          row.debugId = index === 0 ? (item as WidgetNode).id : null;
+          return row;
+        });
   const footer = status === "loading" || status === "error" ? slotted(node, ctx, status) : [];
   return named(
     node,

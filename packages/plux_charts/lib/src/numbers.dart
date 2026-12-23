@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
-/// Number formatting and axis maths of the charts. Numbers appear as plain
-/// digits, with a point as the decimal separator and no grouping: chart
-/// labels are not localized money or measures.
+/// Number formatting and axis maths of the charts. Numbers are written as
+/// the locale in scope writes them, its digits, grouping and decimal
+/// separator ("30.000", "38,9" in German, build log row 480), with up to two
+/// fraction digits; plain digits with a point where there is no locale data.
 library;
 
 import 'dart:math' as math;
+
+import 'package:plux_flutter/plux_flutter.dart';
 
 /// [v] as plain digits: whole numbers without a fraction, others with up to
 /// two fraction digits and no trailing zeros. Non-finite values read as 0.
@@ -18,6 +21,21 @@ String formatNumber(double v) {
     s = s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
   }
   return s == '-0' ? '0' : s;
+}
+
+/// [v] as the locale of [data] writes it, with up to two fraction digits;
+/// [formatNumber]'s plain digits without data.
+String formatLocalNumber(double v, PluxLocaleData? data) {
+  final plain = formatNumber(v);
+  if (data == null) return plain;
+  try {
+    return data.formatNumber(
+      PluxDecimal.parse(plain),
+      const NumberOptions(fraction: FractionDigits(0, 2)),
+    );
+  } on L10nException {
+    return plain;
+  }
 }
 
 /// [v] with non-finite values replaced by 0.

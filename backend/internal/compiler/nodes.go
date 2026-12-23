@@ -22,6 +22,7 @@ type member struct {
 	id         uint32
 	typ        string
 	required   bool
+	with       string // the prop whose presence makes this one required
 	bindable   bool
 	list       bool
 	revision   uint16
@@ -61,7 +62,7 @@ func widgetShape(w *registry.Widget) *shape {
 	for i := range w.Props {
 		p := &w.Props[i]
 		s.props = append(s.props, member{
-			name: p.Name, id: p.ID, typ: p.Type, required: p.Required, bindable: p.Bindable,
+			name: p.Name, id: p.ID, typ: p.Type, required: p.Required, with: p.RequiredWith, bindable: p.Bindable,
 			revision: p.Revision, deprecated: p.Deprecated, def: p.Default, cons: &p.Constraints,
 		})
 	}
@@ -190,19 +191,38 @@ func (u *unit) checkProps(n *node, sh *shape, raw map[string]json.RawMessage, c 
 		if te == nil {
 			continue
 		}
-		if v := u.checkRaw(pc, raw[name], te); v != nil {
+		if v := u.checkRaw(pc, raw[name], boundType(sh, m, raw[name], te)); v != nil {
+			if sh.widget != nil && name == "url" {
+				u.useMediaURL(pc, sh.widget, v)
+			}
 			out = append(out, &prop{name: name, id: m.id, ptr: ptr, value: v})
 		}
 	}
 	if base {
-		for _, m := range sh.props {
-			if _, set := raw[m.name]; m.required && !set {
-				u.report(plxerr.MissingRequiredProp, c.file, n.ptr, "%s needs prop %q", sh.what, m.name)
-			}
-		}
+		u.missingProps(n, sh, raw, c.file)
 	}
 	slices.SortFunc(out, func(a, b *prop) int { return int(a.id) - int(b.id) })
 	return out
+}
+
+// missingProps reports the required props a node does not set, and those
+// required with another prop that it sets (requiredWith).
+func (u *unit) missingProps(n *node, sh *shape, raw map[string]json.RawMessage, file string) {
+	for _, m := range sh.props {
+		if _, set := raw[m.name]; m.required && !set {
+			u.report(plxerr.MissingRequiredProp, file, n.ptr, "%s needs prop %q", sh.what, m.name)
+		}
+		if m.with != "" && givenRaw(raw, m.with) && !givenRaw(raw, m.name) {
+			u.report(plxerr.MissingRequiredProp, file, n.ptr, "%s: %s is required when %s is set", sh.what, m.name, m.with)
+		}
+	}
+}
+
+// givenRaw reports whether a prop is set to a literal or a binding; a null
+// literal leaves it unset, as the runtime reads it.
+func givenRaw(raw map[string]json.RawMessage, name string) bool {
+	v, set := raw[name]
+	return set && strings.TrimSpace(string(v)) != "null"
 }
 
 // memberType is a member's type with the node's type arguments bound.
@@ -227,6 +247,27 @@ func typeBindings(n *node) map[string]*texpr {
 		}
 	}
 	return bind
+}
+
+// boundType is the type a prop's value is checked against. An optional
+// widget prop bound to an expression may be null, which leaves it unset:
+// the runtime then gives the widget its default, as Flutter does for a
+// parameter that is not passed (forceErrorText is null while a field has no
+// error). A component's props keep their declared nullability, since its
+// own bindings read them typed.
+func boundType(sh *shape, m member, raw json.RawMessage, te *texpr) *texpr {
+	if sh.widget == nil || m.required || !isExprRaw(raw) {
+		return te
+	}
+	nullable := *te
+	nullable.nullable = true
+	return &nullable
+}
+
+// isExprRaw reports whether a raw value is a `$expr` binding.
+func isExprRaw(raw json.RawMessage) bool {
+	_, ok := bareExpr(raw)
+	return ok
 }
 
 // isBindingRaw reports whether a raw value is a binding.

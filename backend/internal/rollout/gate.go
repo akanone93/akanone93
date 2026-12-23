@@ -18,6 +18,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // Signals counts the events of one release, as the analytics rollups hold
@@ -194,7 +195,7 @@ func (s *Service) notifyStopped(ctx context.Context, row dbgen.Rollout, outcome 
 	id := storage.ID(row.ID)
 	err := s.o.Notify.Publish(ctx, notify.Event{
 		Type: notify.RolloutPaused, OrganizationID: storage.ID(row.OrganizationID), AppID: storage.ID(row.AppID),
-		Title: title, Body: row.StateReason, Link: "/apps/" + storage.ID(row.AppID) + "/rollouts/" + id,
+		Title: title, Body: row.StateReason, Link: studiolink.Release(storage.ID(row.OrganizationID), storage.ID(row.AppID), row.CandidateSequence, row.EnvironmentKey),
 		Attributes: map[string]string{
 			"rollout": id, "release": strconv.FormatInt(row.CandidateSequence, 10), "channel": row.ChannelKey, "outcome": outcome,
 		},

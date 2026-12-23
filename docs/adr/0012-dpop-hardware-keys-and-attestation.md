@@ -249,6 +249,19 @@ Simple, but Play Integrity's quota and latency rule it out, and tokens stay repl
   `sca_jkt`), so a fresh verdict vouches for the same set.
 - Development evidence carries no platform proof and is covered by nothing beyond the
   challenge; it is refused in production (`SEC-008`).
+- **Debug and profile builds always offer it (maintainer, 2026-12-08; build log row 409).**
+  A debug or profile build registers and enrols its SCA key with development evidence and
+  asks the platform nothing; it no longer tries Play Integrity or App Attest first and falls
+  back only where the platform has no service. `SEC-008` asks for "an explicit development
+  attestation provider" in such builds, and the fallback let a Play Integrity outage or
+  throttle stop the Dev app from joining (PLX-6009) on a phone that has the service. What the
+  server accepts is unchanged: development evidence only where the development provider is
+  enabled, never in production. Such a build gives no per-request evidence either (a Play
+  Integrity token or App Attest assertion answers null), so its re-attestation also uses
+  development evidence — on Android it asked Play Integrity for the re-attestation token on
+  every build and failed with PLX-6009 where no project was set (build log row 409) — and a
+  function that requires per-request evidence (`FN-020`) refuses a debug build, as it already
+  refused emulators and simulators.
 - **Runtime.** A registered device that lacks an SCA key (none yet, or the platform
   invalidated it) enrols a new one with `EnrolScaKey` as above instead of registering again;
   only a device with no registration registers. Each registration, re-attestation and SCA

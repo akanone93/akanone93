@@ -31,10 +31,17 @@ import (
 type stub struct {
 	pluxv1connect.UnimplementedAppServiceHandler
 	create func() error
+	// createIn, when set, is create given the call's context.
+	createIn func(context.Context) error
 }
 
 // CreateApp returns the stub's error, or an empty response.
-func (s stub) CreateApp(context.Context, *connect.Request[pluxv1.CreateAppRequest]) (*connect.Response[pluxv1.CreateAppResponse], error) {
+func (s stub) CreateApp(ctx context.Context, _ *connect.Request[pluxv1.CreateAppRequest]) (*connect.Response[pluxv1.CreateAppResponse], error) {
+	if s.createIn != nil {
+		if err := s.createIn(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if s.create != nil {
 		if err := s.create(); err != nil {
 			return nil, err
@@ -76,6 +83,8 @@ func TestErrorsCarryTheirReasonAndCode(t *testing.T) {
 		{"not found", plxerr.New(plxerr.ResourceNotFound, "no such app"), connect.CodeNotFound, "RESOURCE_NOT_FOUND", "PLX-8031"},
 		{"limit", plxerr.New(plxerr.LimitExceeded, "too many plugins"), connect.CodeResourceExhausted, "LIMIT_EXCEEDED", "PLX-1320"},
 		{"invalid", plxerr.New(plxerr.InvalidPageToken, "stale token"), connect.CodeInvalidArgument, "INVALID_PAGE_TOKEN", "PLX-1032"},
+		// A release that cannot be made says why to its publisher (build log row 301).
+		{"release", plxerr.New(plxerr.ReleaseInconsistent, "the environment has no upstream \"orgs\" registered"), connect.CodeFailedPrecondition, "RELEASE_INCONSISTENT", "PLX-8050"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -148,6 +157,110 @@ func TestUnrecognisedFailuresRevealNothing(t *testing.T) {
 	if !strings.Contains(logs.String(), "unhandled failure") || !strings.Contains(logs.String(), "connection refused") {
 		t.Errorf("the failure was not logged: %s", logs.String())
 	}
+}
+
+// Verifies: SRV-006.
+// A call its caller cut off did not fail in the server (build log row 340).
+// When the deadline the caller sent passes while the server is still at
+// work, the work fails with the context's error, as a database call does;
+// the call ends with deadline_exceeded, not internal, and no incident is
+// logged. A caller that went away ends its call with canceled, also not an
+// incident. A timeout of the server's own, in a call whose caller still
+// waits, stays an internal error.
+func TestCallsTheirCallerCutOffAreNotInternalErrors(t *testing.T) {
+	t.Parallel()
+	// cutOff waits for the call's context to end and fails as a database
+	// call does then.
+	cutOff := func(started chan<- struct{}) stub {
+		return stub{createIn: func(ctx context.Context) error {
+			close(started)
+			<-ctx.Done()
+			return fmt.Errorf("telemetry: begin: %w", ctx.Err())
+		}}
+	}
+	// serve serves s behind the chain and reports when each request is
+	// done, its error translated and logged.
+	serve := func(t *testing.T, s stub, logs *bytes.Buffer) (*httptest.Server, string, <-chan struct{}) {
+		t.Helper()
+		log := observability.NewLogger(logs, observability.LogOptions{Level: "debug", Format: "json"})
+		path, handler := pluxv1connect.NewAppServiceHandler(s, connect.WithInterceptors(api.Interceptors(api.Deps{Log: log})...))
+		served := make(chan struct{})
+		mux := http.NewServeMux()
+		mux.Handle(path, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer close(served)
+			handler.ServeHTTP(w, r)
+		}))
+		srv := httptest.NewServer(mux)
+		t.Cleanup(srv.Close)
+		return srv, path, served
+	}
+
+	t.Run("deadline", func(t *testing.T) {
+		t.Parallel()
+		var logs bytes.Buffer
+		srv, path, served := serve(t, cutOff(make(chan struct{})), &logs)
+		// A raw request waits for the answer however late it comes. A
+		// Connect client gives up at its own deadline, which falls up to a
+		// millisecond after the server's, because the header carries whole
+		// milliseconds: the answer of row 340 arrived inside that window.
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+			srv.URL+path+"CreateApp", strings.NewReader(`{"key":"demo","name":"Demo"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Connect-Timeout-Ms", "20")
+		resp, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var body map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		<-served
+		if body["code"] != connect.CodeDeadlineExceeded.String() {
+			t.Errorf("body = %v, want the code %s", body, connect.CodeDeadlineExceeded)
+		}
+		if strings.Contains(logs.String(), "unhandled failure") {
+			t.Errorf("the caller's deadline was logged as an incident: %s", logs.String())
+		}
+	})
+
+	t.Run("canceled", func(t *testing.T) {
+		t.Parallel()
+		var logs bytes.Buffer
+		started := make(chan struct{})
+		srv, _, served := serve(t, cutOff(started), &logs)
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() {
+			<-started
+			cancel()
+		}()
+		if _, err := call(ctx, pluxv1connect.NewAppServiceClient(srv.Client(), srv.URL)); connect.CodeOf(err) != connect.CodeCanceled {
+			t.Errorf("code = %s, want %s", connect.CodeOf(err), connect.CodeCanceled)
+		}
+		<-served
+		if strings.Contains(logs.String(), "unhandled failure") {
+			t.Errorf("a caller that went away was logged as an incident: %s", logs.String())
+		}
+	})
+
+	t.Run("own timeout", func(t *testing.T) {
+		t.Parallel()
+		var logs bytes.Buffer
+		log := observability.NewLogger(&logs, observability.LogOptions{Level: "debug", Format: "json"})
+		c := harness(t, stub{create: func() error {
+			return fmt.Errorf("storage: begin: %w", context.DeadlineExceeded)
+		}}, api.Deps{Log: log})
+		if _, err := call(t.Context(), c); connect.CodeOf(err) != connect.CodeInternal {
+			t.Errorf("code = %s, want %s", connect.CodeOf(err), connect.CodeInternal)
+		}
+		if !strings.Contains(logs.String(), "unhandled failure") {
+			t.Errorf("the server's own timeout was not logged: %s", logs.String())
+		}
+	})
 }
 
 // Verifies: SRV-007.

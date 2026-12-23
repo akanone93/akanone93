@@ -22,7 +22,8 @@ import io.flutter.plugin.common.MethodChannel
  * main thread, as `MethodChannel.Result` requires. A device without the API
  * or without Play services answers `UNSUPPORTED`, which a development build
  * may turn into development evidence (SEC-008); every other failure is
- * `PLUX_PLATFORM`. Neither a token nor a request hash appears in an error.
+ * `PLUX_PLATFORM`, with Play Integrity's own integer error code as the
+ * error's details. Neither a token nor a request hash appears in an error.
  */
 class PluxAttestation(private val context: Context) {
     private var provider: StandardIntegrityTokenProvider? = null
@@ -92,8 +93,13 @@ class PluxAttestation(private val context: Context) {
             .addOnFailureListener { e -> onError(e) }
     }
 
+    /** Play Integrity's own error code goes in the details, for diagnosis (build log row 409). */
     private fun fail(e: Exception, result: MethodChannel.Result) {
-        result.error(if (isUnsupported(e)) UNSUPPORTED else PLATFORM, e.javaClass.simpleName, null)
+        result.error(
+            if (isUnsupported(e)) UNSUPPORTED else PLATFORM,
+            e.javaClass.simpleName,
+            (e as? StandardIntegrityException)?.errorCode,
+        )
     }
 
     /** The API or Google Play services are absent or too old. */

@@ -348,7 +348,8 @@ final class ReleaseStore {
           n += _size(objectPath(ObjectKind.bundles, b.hash));
         }
       }
-      for (final a in r.assets) {
+      // A file delivered on demand counts once this device has fetched it.
+      for (final a in [...r.assets, ...r.onDemand]) {
         if (seen.add('a$a')) n += _size(objectPath(ObjectKind.assets, a));
       }
     }
@@ -365,7 +366,9 @@ final class ReleaseStore {
       final r = record(seq);
       if (r == null) continue;
       bundles.addAll(r.bundles.map((b) => b.hash));
-      assets.addAll(r.assets);
+      assets
+        ..addAll(r.assets)
+        ..addAll(r.onDemand);
     }
     for (final f in Directory('$root/releases').listSync().whereType<File>()) {
       final name = f.uri.pathSegments.last;

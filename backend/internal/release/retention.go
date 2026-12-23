@@ -177,7 +177,15 @@ func (s *Service) PurgeReleases(ctx context.Context, organizationID string) (int
 		if n == 0 {
 			return nil
 		}
-		return s.record(ctx, tx, system, audit.Entry{Action: audit.ReleasesPurged, TargetKind: "organization", TargetID: organizationID, Detail: fmt.Sprintf("%d releases", n)})
+		if err := s.record(ctx, tx, system, audit.Entry{Action: audit.ReleasesPurged, TargetKind: "organization", TargetID: organizationID, Detail: fmt.Sprintf("%d releases", n)}); err != nil {
+			return err
+		}
+		// A version whose last plain release is gone is not public any more.
+		org := storage.MustUUID(organizationID)
+		if err := q.LockObjectAccess(ctx, org); err != nil {
+			return failure(err, "object access")
+		}
+		return settle(ctx, q, org, nil)
 	})
 	return n, err
 }

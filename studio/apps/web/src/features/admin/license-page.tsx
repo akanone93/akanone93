@@ -3,11 +3,9 @@
 
 import { useLingui } from "@lingui/react";
 import { LicenseService } from "@plux/api";
-import { Button, Field, Input } from "@plux/ui";
-import { useQuery } from "@tanstack/react-query";
+import { Button, FileDrop, Tooltip } from "@plux/ui";
 import { type ReactElement, useState } from "react";
-import { loadUser } from "../../lib/guards.ts";
-import { useApp } from "../../lib/use-app.tsx";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { adminMessages } from "./admin.messages.ts";
 import { Frame, fmt } from "./parts.tsx";
 import { useAdminQuery, useRpc, useRun } from "./use-admin.ts";
@@ -15,10 +13,9 @@ import { useAdminQuery, useRpc, useRun } from "./use-admin.ts";
 /** O30: the enterprise licence (GOV-030); only an installation administrator uploads one (§4.3 #23). */
 export function LicensePage(): ReactElement {
   const m = adminMessages(useLingui().i18n);
-  const { session } = useApp();
   const license = useRpc(LicenseService);
-  const { run, failed } = useRun();
-  const user = useQuery({ queryKey: ["current-user"], queryFn: () => loadUser(session) });
+  const { run, failed, error: saveError } = useRun();
+  const user = useCurrentUser();
   const state = useAdminQuery(["license"], () => license.getLicenseState({}));
   const [file, setFile] = useState<File>();
   const s = state.data;
@@ -39,20 +36,22 @@ export function LicensePage(): ReactElement {
       caption={m.licenseCaption}
       loading={state.isPending}
       failed={state.isError}
+      error={state.error}
       saveFailed={failed}
+      saveError={saveError}
     >
       <dl className="flex flex-col gap-1 text-body">
         {rows.map(([k, v]) => (
           <div key={k} className="flex gap-4">
-            <dt className="w-48 text-secondary">{k}</dt>
+            <dt className="w-48 text-muted-foreground">{k}</dt>
             <dd className="font-mono">{v}</dd>
           </div>
         ))}
       </dl>
-      {s?.message !== undefined && s.message !== "" && <p className="text-body text-secondary">{s.message}</p>}
-      <p className="text-body text-secondary">{m.licenseNote}</p>
+      {s?.message !== undefined && s.message !== "" && <p className="text-body text-muted-foreground">{s.message}</p>}
+      <p className="text-body text-muted-foreground">{m.licenseNote}</p>
       <form
-        className="flex items-end gap-3"
+        className="flex max-w-xl flex-col items-start gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
           if (file !== undefined) {
@@ -61,16 +60,21 @@ export function LicensePage(): ReactElement {
           }
         }}
       >
-        <Field label={m.licenseFile}>
-          <Input type="file" onChange={(e) => setFile(e.target.files?.[0])} />
-        </Field>
-        <Button
-          type="submit"
-          disabled={user.data?.installationAdmin !== true || file === undefined}
-          title={user.data?.installationAdmin === true ? undefined : m.noPermission}
+        <FileDrop
+          label={m.licenseFile}
+          chosen={file?.name}
+          icon="key"
+          className="w-full"
+          onFiles={(files) => setFile(files[0])}
+        />
+        <Tooltip
+          content={user.data?.installationAdmin === true ? undefined : m.noPermission}
+          disabledTrigger={user.data?.installationAdmin !== true || file === undefined}
         >
-          {m.licenseUpload}
-        </Button>
+          <Button type="submit" disabled={user.data?.installationAdmin !== true || file === undefined}>
+            {m.licenseUpload}
+          </Button>
+        </Tooltip>
       </form>
     </Frame>
   );

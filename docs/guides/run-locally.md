@@ -42,7 +42,11 @@ Also: `make dev-starter` points the app at the stack again and pulls a fresh bas
 - Addresses: API <http://localhost:8080>, Grafana <http://localhost:3000>, Prometheus
   <http://localhost:9090>; object storage (SeaweedFS) is reachable only inside the Compose
   network.
-- Seeded credentials: `deploy/compose/.secrets/dev.env`. More:
+- Seeded credentials: `deploy/compose/.secrets/dev.env`. Seeding publishes the sample apps with a short-lived
+  seed token, because a fresh installation has no security key for the step-up a publish needs
+  ([sessions and step-up](sessions-and-step-up.md)); if seeding fails, `make dev` says so, removes `dev.env`
+  and stops, so the next run seeds again. An older `deploy/compose/.secrets/` gets any credential added since
+  (`PLUX_ANALYTICS_READER_PASSWORD`); recreate the PostgreSQL volume if it was first made without it. More:
   [deploy/compose](../../deploy/compose/README.md).
 
 ## 4. The whole stack with Studio
@@ -70,13 +74,20 @@ running. Each step names the file the command comes from.
    calculator, promoted to `staging`) and `starter`, and writes the IDs, the password and a
    command-line token to `deploy/compose/.secrets/dev.env` (`PLUX_DEV_ORGANIZATION`,
    `PLUX_DEV_APP`, `PLUX_DEV_STARTER`, `PLUX_DEV_PASSWORD`, `PLUX_DEV_TOKEN`).
-   `make compose-up` starts the same stack without seeding; `make dev` does both and adds hot
-   reload (§2).
+   `make compose-up` starts the same stack without seeding; `make dev` does both, adds hot
+   reload (§2) and starts the render worker of visual diffs (the `visual-diff` profile), which a
+   publish from Studio needs (`DEV_PROFILES=` leaves it out; its image bundles Flutter, so the
+   first build takes a while).
 3. **Open Studio and sign in.** Browse to <http://localhost:8081>, sign in with
    `dev@plux.localhost` and the password from `dev.env`. The BFF serves the web app and
    forwards `/api` to the server; the session cookie and CSRF token are the server's. Probe
    it with `curl http://localhost:8081/livez` (the process) and `/readyz` (also asks the
    server); the [BFF runbook](../operations/studio-bff.md) lists every setting and failure.
+   Then add a security key: **Profile › Security keys › Add security key** (a hardware key, or
+   a passkey such as Windows Hello or Touch ID). Publishing, promoting and approving `plux login`
+   ask for it ([sessions and step-up](sessions-and-step-up.md)); without one they are refused.
+   The stack's `server.studioBaseURL` (`http://localhost:8081`) is what lets the key ceremony
+   run on Studio's port.
 4. **Work on Studio itself (optional).** For development with hot reload, stop the container
    that holds port 8081 and start the dev servers:
 
@@ -106,16 +117,31 @@ running. Each step names the file the command comes from.
      pulls the `staging` baseline and runs it with hot reload. On an Android emulator or a
      phone on USB it runs `adb reverse tcp:8080 tcp:8080` first.
    - The **Plux Dev app** (`apps/plux_dev`), which previews unpublished drafts: build it with
-     `make dev-app-build DEV_APP_TARGET=apk DEV_APP_KEYS=<keys.json>`, where `keys.json` is the
-     development root keys of the installation as `plux pull` writes them
-     ([Dev app README](../../apps/plux_dev/README.md)). In the app, sign in with a device
-     code, choose the app, and pair.
-7. **The device loop.** In Studio, open **Devices** of the app and choose **Pair a device**:
-   scan the QR code with the Dev app, or paste the link or the short code. Then every saved
-   edit reaches the device (the canvas shows the autosave-to-device time), **Send to device**
+     `make dev-app-build DEV_APP_TARGET=apk`; it takes no key — the phone pins its
+     organisation's development root when it is connected and trusts each app's certified
+     development key ([ADR-0109](../adr/0109-organisation-development-root-for-the-dev-app.md)) —
+     and trusts the stack's certificate authority (`deploy/compose/.secrets/ca/ca.crt`)
+     ([Dev app README](../../apps/plux_dev/README.md)). `make dev` keeps `adb reverse tcp:8080
+     tcp:8080` applied to every phone adb sees, over USB or wireless debugging
+     (`DEV_ADB_REVERSE=0` turns that off; then run it yourself). Connect the phone once: in
+     Studio, **Profile › Phones › Connect a phone** (your security key first), scan the code
+     with the Dev app and pick the number Studio shows ([ADR-0104](../adr/0104-dev-app-phone-sign-in.md)).
+7. **The device loop.** Open a plugin of the app in Studio, then tap the app in the Dev app: the
+   first time in that Studio session, pick on the phone the number Studio shows; the app opens
+   at its entry screen, live. A phone without the Dev app's sign-in, or a host app, pairs with
+   **Devices › Pair a device** instead (scan the QR code, or paste the link or the short code).
+   Then every saved edit reaches the device (the canvas shows the autosave-to-device time), **Send to device**
    opens a screen with a chosen language, theme and text scale, and the device drawer shows
    logs, state, network and sync ([devices guide](../guides/studio/security-and-admin.md)). The
-   command-line equivalent is `plux dev` ([quick start](quick-start.md)).
+   command-line equivalent is `plux dev` ([quick start](quick-start.md)). The Dev app keeps
+   what Studio sent last, per app: once Studio is closed, the phone is offline or the Dev app
+   was restarted, the list still shows the app with when it was last updated, and a tap opens
+   that version without Studio — its state and data kept, its data sources calling the
+   environment's API — marked **Offline**; **Join again** on its status button continues live
+   once Studio has the app open. Signing the phone out deletes every kept app
+   ([ADR-0118](../adr/0118-dev-app-keeps-the-last-dev-bundles.md)). Pages behind a sign-in
+   guard open in a debug build of the Dev app once **Stand in a signed-in user** is on in its
+   sheet, for the session alone; it supplies no token ([ADR-0121](../adr/0121-dev-session-stand-in-signed-in-user.md)).
 8. **Publish a release.** In Studio, **Publish** walks the steps *Select plugins*, *Freeze and
    build*, *Reports*, *Visual diffs*, *Changelog*, *Target*, *Approval*, *Rollout plan* and
    *Release* ([publishing guide](../guides/studio/publishing.md)). From the command line:
@@ -145,6 +171,11 @@ go run ./cmd/plux publish …                 # also: keys, pull, release
 ```
 
 `make build` puts the `plux` and `plux-server` binaries in `bin/`.
+
+`plux login --server https://localhost:8080` prints a code and a link to Studio's **Approve a
+command-line sign-in** page (`http://localhost:8081/device`). Open it signed in to Studio, check that
+the code matches your terminal, tick the confirmation, choose the organisation and approve. Approving
+needs a session that presented a security key (above).
 
 ## 6. Tests and quality gates
 

@@ -204,16 +204,20 @@ final class DevEventBridge {
   /// Whether a sink receives the events.
   bool get attached => _sink != null;
 
-  /// Starts sending events to [sink]; replaces an earlier sink. Only what
-  /// happens from now on is sent. Does nothing without [kPluxDevtools].
+  /// Starts sending events to [sink]; replaces an earlier sink. The
+  /// problems the runtime still holds and its last sync stage are sent
+  /// first, so the session's console shows what the device's own log shows
+  /// (DEV-020); action runs, frames and the rest are what happens from now
+  /// on. Does nothing without [kPluxDevtools].
   void attach(DevEventSink sink) {
     if (!kPluxDevtools) return;
     if (_sink != null) detach();
     _sink = sink;
     final traces = diagnostics.actionTraces.value;
     _lastRun = traces.isEmpty ? 0 : traces.last.runId;
-    final log = diagnostics.log.value;
-    _lastProblem = log.isEmpty ? null : log.last;
+    _lastProblem = null;
+    _onProblems();
+    _onSync();
     diagnostics.actionTraces.addListener(_onTraces);
     diagnostics.log.addListener(_onProblems);
     diagnostics.syncStatus.addListener(_onSync);
@@ -298,8 +302,11 @@ final class DevEventBridge {
       _emit({
         'error': {
           'error': _error(e),
-          if ((e.details['node'] ?? '').isNotEmpty)
-            'nodePath': e.details['node'],
+          // The node's document path when a dev bundle's source map names
+          // it, which Studio places on the canvas; else the runtime's path
+          // (CMP-041, build log row 423).
+          if ((e.details['docPath'] ?? e.details['node'] ?? '').isNotEmpty)
+            'nodePath': e.details['docPath'] ?? e.details['node'],
           'severity': 'SEVERITY_ERROR',
         },
       });

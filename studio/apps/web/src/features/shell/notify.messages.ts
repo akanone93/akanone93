@@ -6,6 +6,12 @@ import type { I18n } from "@lingui/core";
 /** Messages of the notifications, status chips, update banner, help menu and unsupported page (STU-012). */
 export function notifyMessages(i18n: I18n) {
   return {
+    toasts: i18n._({
+      id: "notify.toasts",
+      message: "Messages",
+      comment:
+        "Accessible name of the region where short messages (toasts) appear, such as a change that was not saved.",
+    }),
     bell: i18n._({
       id: "notify.bell",
       message: "Notifications",
@@ -72,7 +78,18 @@ export function notifyMessages(i18n: I18n) {
       message: "Always on",
       comment: "Shown next to approval and security types that cannot be muted.",
     }),
-    muteLabel: i18n._({ id: "notify.mute.label", message: "Mute", comment: "Label of the per-type mute checkbox." }),
+    muteCaption: i18n._({
+      id: "notify.mute.caption",
+      message: "Choose what reaches your inbox. Approval and security notifications are always on.",
+      comment: "Description of the notification settings in the profile.",
+    }),
+    notifyAbout: (name: string) =>
+      i18n._({
+        id: "notify.mute.switch",
+        message: "Notify me: {name}",
+        comment: "Accessible name of the switch that turns one notification type on or off; name is the type's name.",
+        values: { name },
+      }),
     inboxTitle: i18n._({
       id: "notify.inbox.title",
       message: "Notifications",

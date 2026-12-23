@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Button, Dialog } from "@plux/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { PageEmpty } from "../../components/page.tsx";
 import { draftDocument, type ImportAnswer, ImportSection, withVariables } from "../designers/data-source-overlay.tsx";
 import { objects } from "../designers/db-schema-overlay.tsx";
 import { designerMessages } from "../designers/designers.messages.ts";
@@ -51,8 +52,8 @@ function ImportDialog(props: { readonly open: boolean; readonly onClose: () => v
     >
       <div className="flex flex-col gap-3">
         <ImportSection tool={ctx.tool} canEdit={state.canEdit} m={d} onAdd={setStaged} />
-        {staged !== undefined && <p className="text-body text-secondary">{m.importStaged}</p>}
-        {blocked && <p className="text-caption text-secondary">{m.importLocked}</p>}
+        {staged !== undefined && <p className="text-body text-muted-foreground">{m.importStaged}</p>}
+        {blocked && <p className="text-caption text-muted-foreground">{m.importLocked}</p>}
         <CommitBar
           state={{
             ...state,
@@ -79,7 +80,7 @@ function Rows(): ReactElement {
   const { value } = usePluginJson();
   const sources = objects(value?.["dataSources"]);
   if (sources.length === 0) {
-    return <p className="text-body text-secondary">{m.noSources}</p>;
+    return <PageEmpty icon="database" text={m.noSources} />;
   }
   return (
     <Table

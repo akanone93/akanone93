@@ -24,6 +24,8 @@ type AccessToken struct {
 	RevokedAt      pgtype.Timestamptz
 	LastIpPrefix   string
 	LastUserAgent  string
+	DpopThumbprint string
+	Platform       string
 }
 
 type AlertRule struct {
@@ -376,6 +378,15 @@ type ChannelControl struct {
 	UpdatedAt         pgtype.Timestamptz
 }
 
+type ChannelPromotion struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	ChannelID      pgtype.UUID
+	ReleaseID      pgtype.UUID
+	FirstAt        pgtype.Timestamptz
+}
+
 type ComplianceReport struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
@@ -461,6 +472,19 @@ type Delta struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type DevJoinRequest struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	SessionID      pgtype.UUID
+	TokenID        pgtype.UUID
+	State          string
+	Number         int16
+	PhoneName      string
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
 type DevPairingAttempt struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
@@ -475,6 +499,22 @@ type DevPairingToken struct {
 	ExpiresAt      pgtype.Timestamptz
 	ConsumedAt     pgtype.Timestamptz
 	Code           *string
+}
+
+type DevPhoneSignIn struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	UserID         pgtype.UUID
+	GrantHash      []byte
+	State          string
+	DpopThumbprint string
+	Number         int16
+	PhoneName      string
+	Platform       string
+	TokenID        pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	ClaimedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
 }
 
 type DevSession struct {
@@ -493,6 +533,12 @@ type DevSession struct {
 	EndedAt        pgtype.Timestamptz
 	Kind           string
 	BundleSequence int64
+}
+
+type DevSessionAsset struct {
+	SessionID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	Sha256         []byte
 }
 
 type DevSessionDevice struct {
@@ -875,6 +921,16 @@ type FunctionBuild struct {
 	FinishedAt        pgtype.Timestamptz
 }
 
+type FunctionCrate struct {
+	OrganizationID pgtype.UUID
+	Sha256         []byte
+	ObjectKey      string
+	SizeBytes      int64
+	CreatedBy      pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	LastUsedAt     pgtype.Timestamptz
+}
+
 type FunctionDeclaration struct {
 	BuildID        pgtype.UUID
 	OrganizationID pgtype.UUID
@@ -951,6 +1007,12 @@ type FunctionSource struct {
 	SizeBytes      int64
 	CreatedBy      pgtype.UUID
 	CreatedAt      pgtype.Timestamptz
+}
+
+type FunctionSourceCrate struct {
+	SourceID       pgtype.UUID
+	OrganizationID pgtype.UUID
+	Sha256         []byte
 }
 
 type FunctionTrigger struct {
@@ -1333,6 +1395,11 @@ type NotificationSubscription struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type ObjectAccess struct {
+	Singleton  bool
+	EnforcedAt pgtype.Timestamptz
+}
+
 type OidcLogin struct {
 	StateHash  []byte
 	Nonce      string
@@ -1394,6 +1461,13 @@ type PluginVersion struct {
 	PublishedBy      string
 	CreatedAt        pgtype.Timestamptz
 	NativeUses       []byte
+	AssetsRecordedAt pgtype.Timestamptz
+}
+
+type PluginVersionAsset struct {
+	PluginVersionID pgtype.UUID
+	OrganizationID  pgtype.UUID
+	Sha256          []byte
 }
 
 type ProductionChange struct {
@@ -1440,6 +1514,19 @@ type ProjectJobResult struct {
 	Data           []byte
 }
 
+type PublicGrant struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	PluginVersionID pgtype.UUID
+	ReleaseID       pgtype.UUID
+}
+
+type PublicObject struct {
+	Kind    string
+	Sha256  []byte
+	GrantID pgtype.UUID
+}
+
 type PublishJob struct {
 	ID                  pgtype.UUID
 	OrganizationID      pgtype.UUID
@@ -1461,6 +1548,7 @@ type PublishJob struct {
 	ActorDisplay        string
 	CreatedAt           pgtype.Timestamptz
 	FinishedAt          pgtype.Timestamptz
+	Companions          []byte
 }
 
 type Reconstruction struct {
@@ -1518,6 +1606,14 @@ type ReleaseContentKey struct {
 	OrganizationID pgtype.UUID
 	Sealed         []byte
 	CreatedAt      pgtype.Timestamptz
+}
+
+type ReleaseEnvironment struct {
+	ReleaseID      pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	Delivered      bool
+	Sealed         bool
 }
 
 type ReleaseFunction struct {

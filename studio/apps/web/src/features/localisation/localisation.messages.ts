@@ -16,6 +16,12 @@ export function localisationMessages(i18n: I18n) {
       message: "Localisation",
       comment: "Title of the full-screen overlay in which translation keys are edited for every locale.",
     }),
+    notReady: i18n._({
+      id: "l10n.notReady",
+      message:
+        "The app's languages are not available yet. Choose them in the app's settings, then open translations again.",
+      comment: "Shown in the translations editor when the app document with its languages is not loaded.",
+    }),
     close: i18n._({
       id: "l10n.close",
       message: "Close the localisation table",
@@ -40,6 +46,11 @@ export function localisationMessages(i18n: I18n) {
       id: "l10n.scope.all",
       message: "All keys of the app",
       comment: "Option: every translation key of the app.",
+    }),
+    addLocale: i18n._({
+      id: "l10n.addLocale",
+      message: "Add a locale",
+      comment: "Button above the localisation table: add a language to the app and its column to the table.",
     }),
     editLocale: i18n._({
       id: "l10n.editLocale",
@@ -154,6 +165,59 @@ export function localisationMessages(i18n: I18n) {
       id: "l10n.extract.unavailable",
       message: "Keys can be created once the draft lock and the default locale's lock are yours.",
       comment: "Notice in the key extraction dialog when a lock the extraction needs is held by someone else.",
+    }),
+    renameKey: (key: string) =>
+      i18n._({
+        id: "l10n.renameKey",
+        message: "Rename {key}",
+        values: { key },
+        comment: "Button beside a translation key that turns its name into a field to rename it; key is its name.",
+      }),
+    renameKeyField: i18n._({
+      id: "l10n.renameKeyField",
+      message: "New name of the key",
+      comment:
+        "Label of the field that renames a translation key. Only the name changes: everything refers to the key by its identifier.",
+    }),
+    deleteKey: (key: string) =>
+      i18n._({
+        id: "localisation.delete-key",
+        message: "Delete {key}",
+        values: { key },
+        comment: "Accessible label of the button that deletes an unused translation key.",
+      }),
+    deleteKeyTitle: i18n._({
+      id: "localisation.delete-key.title",
+      message: "Delete this translation key?",
+      comment: "Title of the confirmation before deleting a translation key.",
+    }),
+    deleteKeyBody: i18n._({
+      id: "localisation.delete-key.body",
+      message:
+        "Nothing in the app uses it. The key and its message in the locale you are editing are removed; this is one undo step.",
+      comment: "Body of the confirmation before deleting an unused translation key.",
+    }),
+    deleteKeyConfirm: i18n._({ id: "localisation.delete-key.confirm", message: "Delete", comment: "Confirm button." }),
+    deleteKeyCancel: i18n._({ id: "localisation.delete-key.cancel", message: "Cancel", comment: "Cancel button." }),
+    usedIn: (count: number) =>
+      i18n._({
+        id: "localisation.used-in-count",
+        message: "{count, plural, one {Used in # document} other {Used in # documents}}",
+        values: { count },
+        comment:
+          "Where a translation key is used, so it cannot be deleted (STU-072); the first documents follow, the rest under Show all.",
+      }),
+    showAllUses: (count: number) =>
+      i18n._({
+        id: "localisation.show-all-uses",
+        message: "Show all {count}",
+        values: { count },
+        comment: "Opens the full list of the documents that use a translation key; count is how many there are.",
+      }),
+    usageColumn: i18n._({
+      id: "localisation.usage-column",
+      message: "Used",
+      comment: "Heading of the column that says where each key is used or offers to delete an unused one.",
     }),
   };
 }

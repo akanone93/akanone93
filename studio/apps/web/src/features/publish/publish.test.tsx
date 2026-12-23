@@ -36,7 +36,15 @@ const plugins = [
 ];
 
 function fixture(state: string, extra: Partial<ReleaseFixture["request"]> = {}, rest: Partial<ReleaseFixture> = {}) {
-  return { request: { id: "r1", state, plugins, ...extra }, calls: [], keys: [], ...rest } satisfies ReleaseFixture;
+  return {
+    request: { id: "r1", state, plugins, ...extra },
+    calls: [],
+    keys: [],
+    jobReads: [],
+    acknowledgeWarnings: [],
+    companions: [],
+    ...rest,
+  } satisfies ReleaseFixture;
 }
 
 const open = (path: string, release: ReleaseFixture, more: Upstream = {}) =>
@@ -48,7 +56,8 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 describe("[STU-100] publish flow", () => {
   test("A2 walks the request from selection to release, with a step-up before the release", async () => {
     const credential = stubAssertion();
-    const release = fixture("select");
+    // The jobs run a while: the build step records them on the request and waits for them (build log row 190).
+    const release = fixture("select", {}, { jobState: "running" });
     const stepUps: string[] = [];
     open("/publish/r1", release, {
       summaries: [
@@ -63,18 +72,39 @@ describe("[STU-100] publish flow", () => {
     await step("Freeze and build");
     press("Freeze and build");
     await waitFor(() => expect(release.keys).toEqual(["r1:home:1", "r1:shared:1"]));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy());
+    // The jobs are read with one listing a poll, not one call per job (#196).
+    await waitFor(() => expect(release.jobReads?.length ?? 0).toBeGreaterThan(0));
+    expect(release.jobReads?.every((r) => r === "list")).toBe(true);
+    // Warnings do not stop the builds; the Reports step is where they are acknowledged (SRV-051).
+    expect(release.acknowledgeWarnings).toEqual([true, true]);
+    // Each part names the others, so a change spanning them builds against their frozen drafts (build log row 309).
+    expect(release.companions).toEqual(["p1:p2", "p2:p1"]);
+    expect(release.request.recorded?.map((b) => b.pluginKey)).toEqual(["home", "shared"]);
+    release.jobState = "succeeded";
+    await waitFor(() => expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy(), { timeout: 5000 });
     press("Continue");
     await step("Reports");
     await screen.findByText("No findings", {}, { timeout: 3000 }).catch(() => undefined);
     press("Continue");
     await step("Visual diffs");
-    press("Render visual diff");
-    await screen.findByText("Rendered");
+    // The visual diff is parked (ADR-0113): the step says so, offers no render and moves on without one.
+    await screen.findByText(/Visual diff: coming soon\./);
+    expect(screen.queryByRole("button", { name: "Render visual diff" })).toBeNull();
     press("Continue");
     await step("Changelog");
     press("Continue");
     await step("Target");
+    // The environment is named, not shown as its ID (build log row 301), and can be chosen (row 305).
+    const env = await screen.findByRole("combobox", { name: "Environment" });
+    expect(env.textContent).toContain("development");
+    fireEvent.click(env);
+    const production = await screen.findByRole("option", { name: "production" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    fireEvent.pointerDown(production);
+    fireEvent.mouseDown(production);
+    fireEvent.pointerUp(production);
+    fireEvent.mouseUp(production);
+    fireEvent.click(production);
     press("Continue");
     await step("Approval");
     press("Request approval");
@@ -84,13 +114,14 @@ describe("[STU-100] publish flow", () => {
     press("Release");
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await screen.findByText("Released as release 7.");
+    expect(release.target).toEqual({ environmentId: "env-prod", channel: "production" });
     expect(credential.get).toHaveBeenCalledTimes(1);
     expect(stepUps).toEqual(["begin", "complete:su-1"]);
     expect(release.calls).toEqual([
       "advance:select",
       "advance:build",
+      "advance:build",
       "advance:reports",
-      "diff",
       "advance:diffs",
       "advance:changelog",
       "advance:target",
@@ -98,7 +129,7 @@ describe("[STU-100] publish flow", () => {
       "advance:rollout",
       "complete",
     ]);
-  });
+  }, 15_000);
 
   test("A2 resumes at the server state after a reload and shows earlier steps read-only", async () => {
     const release = fixture("approval", {}, { diff: { state: "succeeded" } });
@@ -113,16 +144,31 @@ describe("[STU-100] publish flow", () => {
   });
 
   test("A2 shows an approval that was rejected and the code of a step that cannot run (PLX-8062)", async () => {
-    const release = fixture("approval", {}, { rejectApproval: true });
+    // A server that requires the visual diff (once it is no longer parked, ADR-0113) refuses with PLX-8062.
+    const release = fixture("approval", {}, { rejectApproval: true, refuseApproval: "PLX-8062" });
     open("/publish/r1", release);
     await step("Approval");
     press("Request approval");
     await screen.findByText("The visual diff has not finished for this content. Request it and wait.");
     cleanup();
-    open("/publish/r1", fixture("approval", {}, { rejectApproval: true, diff: { state: "succeeded" } }));
+    open("/publish/r1", fixture("approval", {}, { rejectApproval: true }));
     await step("Approval");
     press("Request approval");
     await screen.findByText("Rejected");
+  });
+
+  test("a reload during the builds shows the running jobs instead of offering to start again (build log row 190)", async () => {
+    const release = fixture("build", {}, { jobState: "running" });
+    open("/publish/r1", release);
+    await step("Freeze and build");
+    press("Freeze and build");
+    await waitFor(() => expect(release.request.recorded?.length).toBe(2));
+    cleanup();
+    open("/publish/r1", release);
+    await step("Freeze and build");
+    await waitFor(() => expect(release.jobReads?.length ?? 0).toBeGreaterThan(0));
+    expect(screen.queryByRole("button", { name: "Freeze and build" })).toBeNull();
+    expect(screen.getByText("home")).toBeTruthy();
   });
 
   test("A2 refuses a stale step with PLX-8060 and reloads the request", async () => {
@@ -164,6 +210,38 @@ describe("[STU-100] publish flow", () => {
     expect(stepUps).toEqual(["begin"]);
   });
 
+  test("a failed build says why, with the job's own diagnostics [SRV-050]", async () => {
+    const release = fixture(
+      "build",
+      {},
+      {
+        jobState: "failed",
+        evidence: {
+          versions: {},
+          diagnostics: {
+            "job-p1": [
+              { code: "PLX-1001", message: "the page is not valid", severity: 3 },
+              { code: "PLX-2013", message: "the expression needs the runtime feature pxl.format.v1", severity: 1 },
+            ],
+          },
+        },
+      },
+    );
+    open("/publish/r1", release, { summaries });
+    await step("Freeze and build");
+    press("Freeze and build");
+    const reasons = await screen.findByRole("list", { name: "Failed" });
+    within(reasons).getByText("PLX-1001");
+    within(reasons).getByText(/the page is not valid/);
+    // One press of Freeze again tries again: new builds keyed on the new revision, not the failed ones (#192).
+    press("Freeze again");
+    await waitFor(() => expect(release.keys).toContain("r1:home:2"));
+    expect(release.calls).toContain("refreeze");
+    // Only what stopped the build: a note (info) did not (build log #186).
+    expect(within(reasons).queryByText("PLX-2013")).toBeNull();
+    screen.getByRole("button", { name: "Freeze again" });
+  });
+
   test("D43 cancels the request after confirming", async () => {
     const release = fixture("build");
     open("/publish/r1", release);
@@ -192,6 +270,53 @@ describe("[STU-100] publish flow", () => {
     });
     await step("Select plugins");
     expect(release.calls).toEqual(["create:home"]);
+  });
+
+  test("A1 asks for the security key when opening the request needs a step-up, then opens it [SEC-103]", async () => {
+    const credential = stubAssertion();
+    const stepUps: string[] = [];
+    const release = fixture("select", {}, { stepUp: { done: false } });
+    open("/publish", release, {
+      summaries: [{ id: "p1", key: "home", name: "Home", unpublishedChanges: true }],
+      security: { stepUps },
+    });
+    // The refused change opens the step-up dialog by itself (the session's step-up host) and is sent again after it.
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    await step("Select plugins");
+    expect(credential.get).toHaveBeenCalledTimes(1);
+    expect(stepUps).toEqual(["begin", "complete:su-1"]);
+    expect(release.calls).toEqual(["create:refused", "create:home"]);
+  });
+
+  test("a step the server refuses says why, with the server's code and words [SRV-006]", async () => {
+    const release = fixture("select", {}, { refuseAdvance: "PLX-8052: the project to render is incomplete" });
+    open("/publish/r1", release, { summaries });
+    await step("Select plugins");
+    press("Continue");
+    await screen.findByText("The step failed: PLX-8052: the project to render is incomplete");
+  });
+
+  test("A1 resumes the open request wherever its target step sent it, instead of opening a second (build log row 310)", async () => {
+    const release = fixture("select", { open: true, environmentId: "env-prod" });
+    const { router } = open("/publish", release, {
+      summaries: [{ id: "p1", key: "home", name: "Home", unpublishedChanges: true }],
+    });
+    await step("Select plugins");
+    expect(router.state.location.pathname).toBe(`${base}/publish/r1`);
+    expect(release.calls).toEqual([]);
+  });
+
+  test("A1 with ?env resumes that environment's request and opens one where none is open (build log row 310)", async () => {
+    const changed = [{ id: "p1", key: "home", name: "Home", unpublishedChanges: true }];
+    const production = fixture("select", { open: true, environmentId: "env-prod" });
+    open("/publish?env=production", production, { summaries: changed });
+    await step("Select plugins");
+    expect(production.calls).toEqual([]);
+    cleanup();
+    const development = fixture("select", { open: true, environmentId: "env-prod" });
+    open("/publish?env=development", development, { summaries: changed });
+    await step("Select plugins");
+    expect(development.calls).toEqual(["create:home"]);
   });
 
   test("A1 says so when nothing changed and nothing is open", async () => {
@@ -346,8 +471,43 @@ describe("[STU-100] build evidence and diffs", () => {
     expect(screen.getByText("First version")).toBeTruthy();
     expect(screen.getByText("1 accessibility findings")).toBeTruthy();
     expect(screen.getByText("PLX-1403")).toBeTruthy();
-    expect(screen.queryByText("Unrelated finding")).toBeNull();
+    // Another warning is not an accessibility finding: it is listed apart, with the server's words (SRV-051).
+    const warnings = screen.getByRole("list", { name: "Warnings" });
+    expect(within(warnings).getByText(/Unrelated finding/)).toBeTruthy();
+    expect(screen.getByText("1 accessibility findings")).toBeTruthy();
     expect(screen.getByText("No accessibility findings")).toBeTruthy();
+  });
+
+  test("a build after a cancelled request compares with the last release, not the last build (build log row 296)", async () => {
+    const cancelled = {
+      ...evidence,
+      versions: {
+        ...evidence.versions,
+        p1: [{ version: 0, size: 1024, snapshot: "s0", released: false }, ...(evidence.versions["p1"] ?? []).slice(1)],
+      },
+    };
+    open("/publish/r1", fixture("reports", {}, { evidence: cancelled }), { summaries });
+    await step("Reports");
+    await screen.findByText("3.0 KiB");
+    expect(screen.queryByText("+2.0 KiB against the version before")).toBeNull();
+    expect(screen.getAllByText("First version").length).toBe(2);
+  });
+
+  test("the app bundle's row shows its size, from the app's own versions (#197)", async () => {
+    const withApp = {
+      ...evidence,
+      versions: { ...evidence.versions, "app:app1": [{ version: 1, size: 2048, snapshot: "sa" }] },
+    };
+    open(
+      "/publish/r1",
+      fixture("reports", { plugins: [...plugins, { pluginKey: "", reason: "changed" }] }, { evidence: withApp }),
+      {
+        summaries,
+      },
+    );
+    await step("Reports");
+    await screen.findByText("2.0 KiB");
+    expect(screen.queryByText("Size not reported")).toBeNull();
   });
 
   test("the diffs step shows the before and after of each screen and the JSON diff of the changed documents", async () => {
@@ -387,11 +547,25 @@ describe("[STU-100] build evidence and diffs", () => {
     expect(screen.queryByRole("img", { name: /Rendered screen: / })).toBeNull();
   });
 
-  test("a render that is still queued says that the thumbnails follow", async () => {
-    open("/publish/r1", fixture("diffs", {}, { evidence, diff: { state: "queued" } }), { summaries });
+  test("while the visual diff is parked, a queued or failed render is not shown and the step moves on (ADR-0113)", async () => {
+    open("/publish/r1", fixture("diffs", {}, { evidence, diff: { state: "queued", error: "the renderer failed" } }), {
+      summaries,
+    });
     await step("Visual diffs");
-    await screen.findByText("Thumbnails follow when the render finishes.");
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    await screen.findByText(/Visual diff: coming soon\./);
+    expect(screen.queryByText("Thumbnails follow when the render finishes.")).toBeNull();
+    expect(screen.queryByText(/the render is tried again/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    cleanup();
+    open(
+      "/publish/r1",
+      fixture("diffs", {}, { evidence, diff: { state: "failed", error: "the renderer failed after 5 attempts" } }),
+      { summaries },
+    );
+    await step("Visual diffs");
+    await screen.findByText(/Visual diff: coming soon\./);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Render visual diff" })).toBeNull();
   });
 
   test("a failure to read the document changes is reported and does not hide the screens", async () => {

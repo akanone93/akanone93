@@ -609,7 +609,11 @@ final class DataClient {
   }) async {
     final limits = this.limits();
     final watch = Stopwatch()..start();
-    final startedAt = devTap == null ? null : DateTime.now();
+    // The tap is read once: the Dev tools may attach or detach it while the
+    // request is on its way. The call is reported only to the tap it began
+    // with, while that one is still attached (build log row 435).
+    final tap = devTap;
+    final startedAt = tap == null ? null : DateTime.now();
     var status = 0, bytes = 0, sent = 0;
     PluxException? failure;
     var viaPlux = false;
@@ -767,11 +771,14 @@ final class DataClient {
       onSuccess?.call();
       return json;
     } on DataFailure catch (f) {
-      if (devTap != null) failure = f.toException(const {});
+      if (tap != null) failure = f.toException(const {});
       rethrow;
     } finally {
-      if (kPluxDevtools && devTap != null) {
-        devTap!(
+      if (kPluxDevtools &&
+          tap != null &&
+          startedAt != null &&
+          identical(tap, devTap)) {
+        tap(
           DevNetworkCall(
             method: method,
             urlTemplate: _urlTemplate(
@@ -780,7 +787,7 @@ final class DataClient {
               query.keys,
             ),
             status: status,
-            startedAt: startedAt!,
+            startedAt: startedAt,
             total: watch.elapsed,
             requestBytes: sent,
             responseBytes: bytes,

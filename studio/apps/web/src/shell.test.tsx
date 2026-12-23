@@ -7,7 +7,7 @@ import { createClient } from "@connectrpc/connect";
 import { GetCurrentUserResponseSchema, PreferencesService } from "@plux/api";
 import { createStudioI18n } from "@plux/i18n";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ForbiddenPage } from "./features/shell/error-pages.tsx";
 import { I18nProvider } from "./i18n-provider.tsx";
 import { AccessError, requireInstallationAdmin, requireUser } from "./lib/guards.ts";
@@ -31,9 +31,50 @@ describe("[STU-013] guards", () => {
     expect(r.router.state.location.search).toEqual({ next: `/o/${orgA}` });
   });
 
+  test("a server that does not answer is said plainly, and Try again loads the page once it answers", async () => {
+    renderApp(`/o/${orgA}`, { unreachable: 1 });
+    await screen.findByRole("heading", { name: "Studio can't reach the Plux Server" });
+    expect(screen.queryByText("Show Error")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Studio can't reach the Plux Server" }) === null).toBe(true),
+    );
+  });
+
   test("an unknown organisation is a 404 page, not a 403", async () => {
     renderApp("/o/0192f000-0000-7000-8000-0000000000ff", {});
     await screen.findByRole("heading", { name: "Page not found" });
+  });
+
+  test("an unknown address inside the app keeps the shell and offers the way home", async () => {
+    renderApp(`/o/${orgA}/admin/no-such-page`, {});
+    await screen.findByRole("heading", { name: "Page not found" });
+    expect((await screen.findAllByRole("link", { name: "Go to the home page" })).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("navigation").length).toBeGreaterThan(0);
+  });
+
+  test("a page opened directly checks the person's permissions in its organisation", async () => {
+    // The server returns permissions only when the call names the organisation; the shell's own user names none.
+    renderApp(`/o/${orgA}/approvals`, { permissions: ["app.read"] });
+    await screen.findByRole("heading", { name: "Approvals" });
+    expect(screen.queryByRole("heading", { name: "You do not have access" })).toBeNull();
+  });
+
+  test("the 403 page renders inside the shell, with its navigation", async () => {
+    renderApp(`/o/${orgA}/approvals`, { permissions: [] });
+    await screen.findByRole("heading", { name: "You do not have access" });
+    expect(screen.getByRole("navigation", { name: "Studio navigation" })).toBeTruthy();
+  });
+
+  test("a refetch of the current user while the person navigates does not hold the page", async () => {
+    const r = renderApp(`/o/${orgA}`, { permissions: ["app.read"] });
+    await screen.findByRole("heading", { name: /Welcome to/ });
+    // A refocused window refetches the shell's user query; the next page's guard reads the same entry.
+    void r.session.queryClient.invalidateQueries({ queryKey: ["current-user"] });
+    await act(() => r.router.navigate({ to: "/me" }));
+    await screen.findByRole("heading", { name: "Profile" });
+    await act(() => r.router.navigate({ to: "/o/$org", params: { org: orgA } }));
+    await screen.findByRole("heading", { name: /Welcome to/ });
   });
 
   test("a missing permission throws the 403 error and Explain access calls the server", async () => {
@@ -134,8 +175,22 @@ describe("[STU-014] preferences", () => {
     expect(document.documentElement.getAttribute("lang")).toBe("ar");
   });
 
-  test("the profile page offers the three fields that exist", async () => {
-    renderApp("/me", {});
+  test("a toggled theme holds on the next page", async () => {
+    renderApp(`/o/${orgA}`, { stored: { theme: "dark", language: "", density: "" } });
+    await screen.findByRole("heading", { name: /Welcome to/ });
+    await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("dark"));
+    // The shortcut listener is installed by an effect: press until it toggles the theme.
+    await waitFor(() => {
+      fireEvent.keyDown(document.body, { key: "t", code: "KeyT", altKey: true });
+      expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    });
+    fireEvent.keyDown(document.body, { key: "p", code: "KeyP", altKey: true });
+    await screen.findByRole("heading", { name: "Profile" });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  test("the appearance page offers the three fields that exist", async () => {
+    renderApp("/me/appearance", {});
     await screen.findByRole("heading", { name: "Profile" });
     for (const label of ["Theme", "Language", "Density"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
@@ -148,11 +203,18 @@ describe("[STU-013] sign-in form", () => {
     renderApp("/signin", { signedIn: false });
     const email = await screen.findByLabelText("Email");
     fireEvent.change(email, { target: { value: "nope" } });
+    // Nothing is shown while the field is first typed into (STU-011).
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
     fireEvent.blur(email);
     await screen.findByText("Enter a valid email address.");
+    // Once shown, the error follows the value and goes away when it is valid.
+    fireEvent.change(email, { target: { value: "ada@example.org" } });
+    await waitFor(() => expect(screen.queryByText("Enter a valid email address.") === null).toBe(true));
     const password = screen.getByLabelText("Password");
     fireEvent.change(password, { target: { value: "x" } });
     fireEvent.change(password, { target: { value: "" } });
+    expect(screen.queryByText("Enter your password.")).toBeNull();
+    fireEvent.blur(password);
     await screen.findByText("Enter your password.");
   });
 });

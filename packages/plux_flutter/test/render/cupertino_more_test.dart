@@ -61,16 +61,9 @@ void main() {
     for (final t in ['Back', 'Title', 'Edit', 'Home', 'Search', 'Profile']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    // The gallery's static source is a kind the test runtime does not load
-    // (PLX-5108): DataScope then shows its error state.
-    expect(
-      h.errors.where(
-        (e) =>
-            e.code != PluxErrorCode.syncFailed &&
-            e.code != PluxErrorCode.dataSourceUnavailable,
-      ),
-      isEmpty,
-    );
+    // The gallery's static source loads its config.value (build log row
+    // 360), so nothing but the harness's own sync is reported.
+    expect(h.errors.where((e) => e.code != PluxErrorCode.syncFailed), isEmpty);
   });
 
   testWidgets('tapping a tab fires onTap with its index, which the page '
@@ -127,7 +120,9 @@ void main() {
   ) async {
     await open(tester);
     expect(find.textContaining('scope '), findsOneWidget);
-    expect(find.text('scope error'), findsOneWidget);
+    // The gallery's scope source is static: its config.value is there on
+    // the first frame, with no request (build log row 360).
+    expect(find.text('scope ready'), findsOneWidget);
   });
 
   testWidgets('the group reads correctly to a screen reader '

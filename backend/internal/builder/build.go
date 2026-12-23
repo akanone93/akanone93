@@ -12,6 +12,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -76,6 +78,28 @@ type Config struct {
 	Limits Limits
 	// SourceBytes bounds the sources of one build (function.sourceArchiveSize).
 	SourceBytes int64
+	// CacheDir, when set, keeps the workspace, Cargo home and target
+	// directory of builds there, at paths that do not change, so a build
+	// reuses the crates.io dependencies an earlier one compiled; empty
+	// builds each time from scratch. A sandboxed builder keeps one cache per
+	// Options.CacheKey below CacheDir, which only that key's builds can see
+	// or change (ADR-0106, ADR-0107); an unsandboxed development build with
+	// no key uses CacheDir itself. Builds take a cache in turn; one that
+	// finds it in use builds from scratch. The crates of the build's own
+	// workspace — the functions, the module wrapper and the SDK — are
+	// compiled again in every build, so a module is always compiled from its
+	// own sources, and it is the same with or without the cache (FN-019);
+	// Options.Verify builds its second copy from scratch to prove it.
+	CacheDir string
+	// CacheBytes bounds one cache: after a build that leaves its target
+	// directory larger, the target directory is emptied
+	// (function.buildCacheSize on a server, function.devBuildCacheSize on a
+	// developer's machine).
+	CacheBytes int64
+	// CacheTotalBytes bounds the keyed caches together: after a build, the
+	// caches used least recently are removed until the rest fit. A
+	// sandboxed builder with a cache needs it.
+	CacheTotalBytes int64
 	// Getenv reads the builder's own environment; nil means os.Getenv.
 	Getenv func(string) string
 }
@@ -85,6 +109,9 @@ type Config struct {
 type Builder struct {
 	cfg Config
 	sdk fs.FS
+	// readable are the directories a sandboxed tool may read and run from:
+	// the toolchain and the tools (Command.Readable).
+	readable []string
 }
 
 // New validates the configuration and returns a Builder.
@@ -102,6 +129,11 @@ func New(cfg Config) (*Builder, error) {
 		return nil, errors.New("builder.New: the wasm-opt command is required")
 	case cfg.Limits.Wall <= 0 || cfg.Limits.OutputBytes <= 0 || cfg.SourceBytes <= 0:
 		return nil, errors.New("builder.New: the wall time, output and source limits are required (LIM-001)")
+	case cfg.CacheDir != "" && cfg.CacheBytes <= 0:
+		return nil, errors.New("builder.New: a cache needs its size limit (function.buildCacheSize)")
+	}
+	if _, unsandboxed := cfg.Sandbox.(NoSandbox); cfg.CacheDir != "" && !unsandboxed && cfg.CacheTotalBytes < cfg.CacheBytes {
+		return nil, errors.New("builder.New: a sandboxed builder's caches need a total size limit of at least one cache's")
 	}
 	if cfg.Getenv == nil {
 		cfg.Getenv = os.Getenv
@@ -122,7 +154,29 @@ func New(cfg Config) (*Builder, error) {
 	if cfg.WasmOpt[0], err = resolveTool(cfg.WasmOpt[0], ""); err != nil {
 		return nil, err
 	}
-	return &Builder{cfg: cfg, sdk: os.DirFS(cfg.SDKDir)}, nil
+	return &Builder{cfg: cfg, sdk: os.DirFS(cfg.SDKDir), readable: toolDirs(cfg)}, nil
+}
+
+// toolDirs are the directories the tools of a build live in: those of cargo
+// and rustc, of each part of the wasm-opt command and its parent (the Bun
+// binary and the Binaryen package), and the toolchain directory.
+func toolDirs(cfg Config) []string {
+	var out []string
+	add := func(p string) {
+		if p != "" && filepath.IsAbs(p) && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	add(filepath.Dir(cfg.Cargo))
+	add(filepath.Dir(cfg.Rustc))
+	for _, part := range cfg.WasmOpt {
+		if filepath.IsAbs(part) {
+			add(filepath.Dir(part))
+			add(filepath.Dir(filepath.Dir(part)))
+		}
+	}
+	add(rustupHome(cfg.Getenv))
+	return out
 }
 
 // resolveTool returns the absolute path of a tool, looked up on PATH when it
@@ -144,6 +198,14 @@ type run struct {
 	scratch string
 	paths   envPaths
 	env     []string
+	// cachedTarget is the target directory in the cache when this build
+	// holds the cache, and "" otherwise.
+	cachedTarget string
+	// cache is the cache directory this build holds, writable to its tools
+	// beside the scratch directory, and "" otherwise.
+	cache string
+	// keyed is set when the cache is one organisation's (Options.CacheKey).
+	keyed bool
 }
 
 // Build compiles the functions into one module and returns it with its
@@ -151,11 +213,11 @@ type run struct {
 // links the functions in the order of their names. Failures carry the codes
 // PLX-7200 to PLX-7206; a sandbox the kernel refuses is [ErrSandboxUnavailable].
 func (b *Builder) Build(ctx context.Context, srcs []FunctionSource, opts Options) (*Artifact, error) {
-	funcs, err := prepareSources(srcs)
+	funcs, err := prepareSources(srcs, b.cfg.SourceBytes)
 	if err != nil {
 		return nil, err
 	}
-	r, cleanup, err := b.newRun()
+	r, cleanup, err := b.newRun(opts.CacheKey, true)
 	if err != nil {
 		return nil, err
 	}
@@ -168,15 +230,27 @@ func (b *Builder) Build(ctx context.Context, srcs []FunctionSource, opts Options
 	if err := r.checkWasmOpt(ctx); err != nil {
 		return nil, err
 	}
-	staged, err := stageWorkspace(r.paths.Workspace, b.sdk, funcs, b.cfg.SourceBytes)
+	stageRoot := r.paths.Workspace
+	if r.cachedTarget != "" {
+		stageRoot = filepath.Join(r.scratch, "ws")
+	}
+	staged, err := stageWorkspace(stageRoot, b.sdk, funcs, b.cfg.SourceBytes)
 	if err != nil {
 		return nil, err
 	}
-	deps, err := r.resolve(ctx, funcs)
+	if r.cachedTarget != "" {
+		if err := syncTree(stageRoot, r.paths.Workspace); err != nil {
+			return nil, fmt.Errorf("builder.Build: update the cached workspace: %w", err)
+		}
+	}
+	deps, local, err := r.resolve(ctx, funcs)
 	if err != nil {
 		return nil, err
 	}
-	if err := r.checkBuildCode(ctx); err != nil {
+	if err := r.checkBuildCode(ctx, deps); err != nil {
+		return nil, err
+	}
+	if err := r.forgetLocalCrates(ctx, local); err != nil {
 		return nil, err
 	}
 	schemas, err := r.deriveSchemas(ctx, funcs)
@@ -186,6 +260,9 @@ func (b *Builder) Build(ctx context.Context, srcs []FunctionSource, opts Options
 	module, err := r.artifact(ctx, opts.Verify)
 	if err != nil {
 		return nil, err
+	}
+	if r.cachedTarget != "" {
+		pruneCache(r.cachedTarget, b.cfg.CacheBytes)
 	}
 	return &Artifact{
 		Module:       module,
@@ -216,8 +293,80 @@ func describe(funcs []preparedFunction, schemas []FunctionSchemas) []Function {
 	return out
 }
 
-// newRun creates the scratch directory and the environment of a build.
-func (b *Builder) newRun() (*run, func(), error) {
+// newRun creates the scratch directory and the environment of a build. With
+// cached, and a cache for key that is free, the workspace, Cargo home and home
+// are the cache's, at paths that do not change between builds, so Cargo's
+// fingerprints match and compiled dependencies are reused; the cache is held
+// until the returned function runs, which also keeps the caches within
+// CacheTotalBytes.
+func (b *Builder) newRun(key string, cached bool) (*run, func(), error) {
+	r, cleanup, err := b.newScratchRun()
+	if err != nil || !cached {
+		return r, cleanup, err
+	}
+	dir, keyed := b.cacheDir(key)
+	if dir == "" {
+		return r, cleanup, nil
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return r, cleanup, nil //nolint:nilerr // the cache is an optimisation; the build goes on without it
+	}
+	unlock, held := tryLock(filepath.Join(dir, "lock"))
+	if !held {
+		return r, cleanup, nil
+	}
+	p := r.paths
+	p.Workspace, p.CargoHome, p.Home = filepath.Join(dir, "ws"), filepath.Join(dir, "cargo"), filepath.Join(dir, "home")
+	for _, d := range []string{p.Workspace, p.CargoHome, p.Home} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			unlock()
+			return r, cleanup, nil //nolint:nilerr // as above
+		}
+	}
+	// The lock file's time says when the cache was last used; the least
+	// recently used caches are removed first.
+	now := time.Now()
+	_ = os.Chtimes(filepath.Join(dir, "lock"), now, now)
+	r.paths, r.env, r.cachedTarget, r.cache, r.keyed = p, buildEnv(b.cfg.Getenv, p), filepath.Join(dir, sharedTarget), dir, keyed
+	return r, func() {
+		unlock()
+		cleanup()
+		if keyed {
+			pruneCaches(filepath.Dir(dir), b.cfg.CacheTotalBytes)
+		}
+	}, nil
+}
+
+// cacheKeyPattern is what a cache key may be: it names a directory below
+// CacheDir, so it can never name another one.
+var cacheKeyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+
+// cacheDir returns the cache directory of key and whether it is one of
+// several keyed caches; "" means the build has no cache.
+func (b *Builder) cacheDir(key string) (string, bool) {
+	if b.cfg.CacheDir == "" {
+		return "", false
+	}
+	root, err := filepath.Abs(b.cfg.CacheDir)
+	if err != nil || strings.IndexFunc(root, unicode.IsSpace) >= 0 {
+		// A path RUSTFLAGS cannot carry builds from scratch.
+		return "", false
+	}
+	if key == "" {
+		if _, unsandboxed := b.cfg.Sandbox.(NoSandbox); unsandboxed {
+			return root, false
+		}
+		return "", false
+	}
+	if !cacheKeyPattern.MatchString(key) {
+		return "", false
+	}
+	return filepath.Join(root, key), true
+}
+
+// newScratchRun creates a run whose directories are all in a new scratch
+// directory.
+func (b *Builder) newScratchRun() (*run, func(), error) {
 	scratch, err := os.MkdirTemp(b.cfg.TempDir, "plux-build-")
 	if err != nil {
 		return nil, nil, fmt.Errorf("builder.Build: scratch directory: %w", err)
@@ -253,11 +402,22 @@ func (r *run) exec(ctx context.Context, path string, args []string) (Result, err
 
 // execIn runs one tool in dir.
 func (r *run) execIn(ctx context.Context, dir, path string, args []string, lim Limits) (Result, error) {
-	res, err := r.b.cfg.Sandbox.Run(ctx, Command{Path: path, Args: args, Dir: dir, Env: r.env, Limits: lim})
+	res, err := r.b.cfg.Sandbox.Run(ctx, Command{
+		Path: path, Args: args, Dir: dir, Env: r.env, Limits: lim, Writable: r.writable(), Readable: r.b.readable,
+	})
 	if err != nil {
 		return res, fmt.Errorf("builder: run %s: %w", filepath.Base(path), err)
 	}
 	return res, nil
+}
+
+// writable are the directories the build's tools may change: its scratch
+// directory, first, and the cache it holds.
+func (r *run) writable() []string {
+	if r.cache == "" {
+		return []string{r.scratch}
+	}
+	return []string{r.scratch, r.cache}
 }
 
 // cargo runs cargo in the workspace and turns a failure into a Plux error.
@@ -346,27 +506,53 @@ func containsAny(text string, markers []string) bool {
 
 // resolve generates the workspace lock file offline and checks it against the
 // functions' own lock files (FN-003).
-func (r *run) resolve(ctx context.Context, funcs []preparedFunction) ([]Dependency, error) {
+func (r *run) resolve(ctx context.Context, funcs []preparedFunction) ([]Dependency, []lockPackage, error) {
 	if _, err := r.cargo(ctx, "cargo generate-lockfile", r.b.cfg.Limits, "generate-lockfile", "--offline"); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	data, err := os.ReadFile(filepath.Join(r.paths.Workspace, "Cargo.lock"))
 	if err != nil {
-		return nil, fmt.Errorf("builder.resolve: %w", err)
+		return nil, nil, fmt.Errorf("builder.resolve: %w", err)
 	}
 	resolved, err := parseLock(data)
 	if err != nil {
-		return nil, plxerr.Wrap(plxerr.FunctionBuildFailed, err, "reading the generated lock file")
+		return nil, nil, plxerr.Wrap(plxerr.FunctionBuildFailed, err, "reading the generated lock file")
 	}
 	if err := checkLockAgainst(funcs, resolved); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return dependenciesOf(resolved), nil
+	var local []lockPackage
+	for _, p := range resolved {
+		if !p.registry() {
+			local = append(local, p)
+		}
+	}
+	return dependenciesOf(resolved), local, nil
+}
+
+// forgetLocalCrates removes from an organisation's cached target directory
+// what earlier builds compiled of the workspace's own crates — the
+// functions, the module wrapper and the SDK — so this build compiles them
+// from its own sources whatever their files' times say, and the module the
+// server signs is made from the source its provenance names. Only crates.io
+// dependencies, made from archives verified against their checksums, are
+// reused (ADR-0107). A developer's own cache (no key) keeps them, as Cargo
+// does, for speed: its modules are not signed.
+func (r *run) forgetLocalCrates(ctx context.Context, local []lockPackage) error {
+	if r.cachedTarget == "" || !r.keyed || len(local) == 0 {
+		return nil
+	}
+	args := []string{"clean", "--offline", "--locked", "--release", "--target", wasmTarget, "--target-dir", r.cachedTarget}
+	for _, p := range local {
+		args = append(args, "-p", p.Name+"@"+p.Version)
+	}
+	_, err := r.cargo(ctx, "cargo clean", r.b.cfg.Limits, args...)
+	return err
 }
 
 // checkBuildCode applies the allowlist to the crates the build compiles
-// (FN-016).
-func (r *run) checkBuildCode(ctx context.Context) error {
+// (FN-016), with the checksums of the resolved dependencies.
+func (r *run) checkBuildCode(ctx context.Context, deps []Dependency) error {
 	lim := r.b.cfg.Limits
 	lim.OutputBytes *= metadataOutputFactor
 	meta, err := r.cargo(ctx, "cargo metadata", lim, "metadata", "--offline", "--locked", "--format-version", "1")
@@ -382,13 +568,26 @@ func (r *run) checkBuildCode(ctx context.Context) error {
 	if err != nil {
 		return plxerr.Wrap(plxerr.FunctionBuildFailed, err, "reading the dependency tree")
 	}
-	return checkAllowlist(meta.Stdout, built, r.b.cfg.Allowlist)
+	checksums := make(map[string]string, len(deps))
+	for _, d := range deps {
+		checksums[d.Name+" "+d.Version] = d.Checksum
+	}
+	return checkAllowlist(meta.Stdout, built, checksums, r.b.cfg.Allowlist)
 }
+
+// sharedTarget is the target directory the schema build and the artefact
+// build of one Build share: the dependencies compiled for the schema build
+// are reused by the artefact build, which recompiles only what the feature
+// plux-schema changes. Nothing is shared between Build calls.
+const sharedTarget = "target"
 
 // compile builds the wrapper into a target directory and returns the raw
 // module; with schema it enables the feature plux-schema (FN-004).
 func (r *run) compile(ctx context.Context, name string, schema bool) ([]byte, error) {
 	target := filepath.Join(r.scratch, name)
+	if name == sharedTarget && r.cachedTarget != "" {
+		target = r.cachedTarget
+	}
 	args := []string{
 		"build", "--release", "--locked", "--offline", "--frozen",
 		"--target", wasmTarget, "-p", moduleName, "--target-dir", target,
@@ -409,7 +608,7 @@ func (r *run) compile(ctx context.Context, name string, schema bool) ([]byte, er
 // deriveSchemas builds the module with plux-schema, runs it through the
 // SchemaReader and returns the canonical schema of every function (FN-004).
 func (r *run) deriveSchemas(ctx context.Context, funcs []preparedFunction) ([]FunctionSchemas, error) {
-	raw, err := r.compile(ctx, "target-schema", true)
+	raw, err := r.compile(ctx, sharedTarget, true)
 	if err != nil {
 		return nil, err
 	}
@@ -440,11 +639,13 @@ func (r *run) deriveSchemas(ctx context.Context, funcs []preparedFunction) ([]Fu
 // verify it does so twice into separate target directories and compares the
 // bytes (FN-019, PLX-7206).
 func (r *run) artifact(ctx context.Context, verify bool) ([]byte, error) {
-	first, err := r.compileAndOptimise(ctx, "target-a")
+	first, err := r.compileAndOptimise(ctx, sharedTarget)
 	if err != nil || !verify {
 		return first, err
 	}
-	second, err := r.compileAndOptimise(ctx, "target-b")
+	// The second build starts from an empty target directory, so Verify also
+	// proves that reusing the schema build's dependencies changed nothing.
+	second, err := r.compileAndOptimise(ctx, "target-fresh")
 	if err != nil {
 		return nil, err
 	}
@@ -488,4 +689,184 @@ func (r *run) optimise(ctx context.Context, name string, raw []byte) ([]byte, er
 		return nil, plxerr.Wrap(plxerr.FunctionBuildFailed, err, "wasm-opt produced no module")
 	}
 	return opt, nil
+}
+
+// pruneCaches removes the keyed caches below root that were used least
+// recently, until those left take at most total bytes. A cache in use is
+// never removed.
+func pruneCaches(root string, total int64) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	type cache struct {
+		dir  string
+		used time.Time
+		size int64
+	}
+	var caches []cache
+	var sum int64
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".removed-") {
+			_ = os.RemoveAll(filepath.Join(root, e.Name())) // left by a process that stopped
+			continue
+		}
+		if !e.IsDir() || !cacheKeyPattern.MatchString(e.Name()) {
+			continue
+		}
+		dir := filepath.Join(root, e.Name())
+		info, err := os.Stat(filepath.Join(dir, "lock"))
+		if err != nil {
+			continue
+		}
+		size := dirSize(dir)
+		caches = append(caches, cache{dir: dir, used: info.ModTime(), size: size})
+		sum += size
+	}
+	slices.SortFunc(caches, func(a, b cache) int { return a.used.Compare(b.used) })
+	for _, c := range caches {
+		if sum <= total {
+			return
+		}
+		unlock, held := tryLock(filepath.Join(c.dir, "lock"))
+		if !held {
+			continue
+		}
+		// Renamed first, under its lock, so a build that starts now finds
+		// no cache and makes a new one rather than one being removed.
+		trash := filepath.Join(root, ".removed-"+filepath.Base(c.dir))
+		err := os.Rename(c.dir, trash)
+		unlock()
+		if err == nil {
+			_ = os.RemoveAll(trash)
+			sum -= c.size
+		}
+	}
+}
+
+// dirSize is the size of the regular files below dir; a file that vanishes
+// meanwhile counts as nothing.
+func dirSize(dir string) int64 {
+	var size int64
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			if info, err := d.Info(); err == nil {
+				size += info.Size()
+			}
+		}
+		return nil
+	})
+	return size
+}
+
+// pruneCache empties a cached target directory that has grown beyond most
+// bytes, so the cache stays bounded (function.devBuildCacheSize); the next
+// build fills it again with what it needs.
+func pruneCache(target string, most int64) {
+	if dirSize(target) > most {
+		_ = os.RemoveAll(target)
+	}
+}
+
+// syncTree makes dst hold exactly the files of src. A file whose bytes are
+// already in dst is left as it is, so its modification time, which Cargo
+// compares for path and vendored packages, does not change and what was
+// compiled from it is reused; a changed file is written; everything dst holds
+// beyond src is removed, so no crate of an earlier build is left in vendor/.
+// Both trees are opened as roots, so no symbolic link can lead a write or a
+// removal outside them.
+func syncTree(src, dst string) error {
+	from, err := os.OpenRoot(src)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", src, err)
+	}
+	defer func() { _ = from.Close() }()
+	to, err := os.OpenRoot(dst)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", dst, err)
+	}
+	defer func() { _ = to.Close() }()
+	want, err := copyChanged(from, to)
+	if err != nil {
+		return err
+	}
+	return removeExtra(to, want)
+}
+
+// copyChanged writes into to every file of from that to does not already
+// hold with the same bytes, and returns the paths of from.
+func copyChanged(from, to *os.Root) (map[string]bool, error) {
+	want := map[string]bool{".": true}
+	err := fs.WalkDir(from.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		want[rel] = true
+		if d.IsDir() {
+			return ensureDir(to, rel)
+		}
+		data, err := from.ReadFile(rel)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		return writeIfChanged(to, rel, data)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("copy the workspace: %w", err)
+	}
+	return want, nil
+}
+
+// ensureDir makes rel a directory in root, replacing a file of that name.
+func ensureDir(root *os.Root, rel string) error {
+	if info, err := root.Lstat(rel); err == nil && !info.IsDir() {
+		if err := root.RemoveAll(rel); err != nil {
+			return err //nolint:wrapcheck // wrapped by the caller
+		}
+	}
+	return root.MkdirAll(rel, 0o750) //nolint:wrapcheck // wrapped by the caller
+}
+
+// writeIfChanged writes data to rel in root unless a regular file with the
+// same bytes is already there.
+func writeIfChanged(root *os.Root, rel string, data []byte) error {
+	if info, err := root.Lstat(rel); err == nil {
+		if info.Mode().IsRegular() {
+			if old, err := root.ReadFile(rel); err == nil && bytes.Equal(old, data) {
+				return nil
+			}
+		}
+		if err := root.RemoveAll(rel); err != nil {
+			return err //nolint:wrapcheck // wrapped by the caller
+		}
+	}
+	return root.WriteFile(rel, data, 0o600) //nolint:wrapcheck // wrapped by the caller
+}
+
+// removeExtra removes from root every path not in want.
+func removeExtra(root *os.Root, want map[string]bool) error {
+	var extra []string
+	err := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case want[rel]:
+			return nil
+		case d.IsDir():
+			extra = append(extra, rel)
+			return fs.SkipDir
+		default:
+			extra = append(extra, rel)
+			return nil
+		}
+	})
+	if err != nil {
+		return fmt.Errorf("list the cached workspace: %w", err)
+	}
+	for _, rel := range extra {
+		if err := root.RemoveAll(rel); err != nil {
+			return fmt.Errorf("remove %s from the cached workspace: %w", rel, err)
+		}
+	}
+	return nil
 }

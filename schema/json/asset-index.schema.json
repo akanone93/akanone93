@@ -66,6 +66,10 @@
               "maxLength": 255,
               "description": "Path under `assets/`."
             }
+          },
+          "delivery": {
+            "$ref": "common.schema.json#/$defs/assetDelivery",
+            "description": "How devices get the file; `bundled` when absent. Video and audio are always delivered on demand."
           }
         },
         "patternProperties": {

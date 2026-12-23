@@ -144,6 +144,9 @@ final class BundleView {
   /// The asset with ID [id] (a UUID string), or null.
   fbs.Asset? asset(String id) => _assetIndex()[id];
 
+  /// Every asset of the bundle's assets-index.
+  Iterable<fbs.Asset> get assets => _assetIndex().values;
+
   /// The asset with key [key], or null.
   fbs.Asset? assetByKey(String key) {
     for (final a in _assetIndex().values) {
@@ -332,6 +335,10 @@ final class BundleView {
   /// The data sources the bundle's schemas section declares (ADR-0048).
   List<fbs.DataSource> get dataSources =>
       _schemas?.dataSources ?? const <fbs.DataSource>[];
+
+  /// The app's variables with their values per environment (GOV-010,
+  /// ADR-0061; app bundles only).
+  List<fbs.Param> get variables => _schemas?.variables ?? const <fbs.Param>[];
 
   /// The local collections the bundle's schemas section declares (DB-004).
   List<fbs.Collection> get collections =>

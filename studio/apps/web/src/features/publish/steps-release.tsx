@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Field, Input, StatusPill, Textarea } from "@plux/ui";
+import type { VisualDiffJob } from "@plux/api";
+import { Button, Field, Input, Select, StatusPill, Textarea } from "@plux/ui";
 import { type ReactElement, useState } from "react";
 import { StepUpDialog } from "../../components/dialogs/index.ts";
+import { useEnvironments } from "../functions/use-functions.ts";
 import { useStepUp } from "../security/use-security.ts";
 import { evidenceMessages } from "./evidence.messages.ts";
 import { JsonDiff, ScreenTiles } from "./evidence.tsx";
-import type { PanelProps } from "./panel.ts";
+import { type PanelProps, visualDiffParked } from "./panel.ts";
 import { publishMessages } from "./publish.messages.ts";
 import { RolloutForm } from "./rollout-form.tsx";
 import { planFromJson, planToJson, validatePlan } from "./rollout-plan.ts";
@@ -30,26 +32,53 @@ function diffLabel(m: Messages, state: string): string {
   return labels[state] ?? state;
 }
 
-/** Step 4: the server-side visual diff of the changed screens and the JSON diff of the changed documents; approvers need it finished (GOV-023). */
+/** Where a render of the visual diff is: its state, and why it is waiting or failed. */
+function RenderStatus({ diff, current }: { diff: VisualDiffJob; current: boolean }): ReactElement {
+  const m = publishMessages(useLingui().i18n);
+  const e = evidenceMessages(useLingui().i18n);
+  const waiting = current && (diff.state === "queued" || diff.state === "running");
+  return (
+    <>
+      <StatusPill status={diffTone(diff.state)} label={diffLabel(m, diff.state)} />
+      {waiting && <p className="text-body text-muted-foreground">{e.thumbQueued}</p>}
+      {current && diff.state === "queued" && diff.error !== "" && (
+        <p className="text-body text-muted-foreground">{m.diffRetrying(diff.error)}</p>
+      )}
+      {current && diff.state === "failed" && diff.error !== "" && (
+        <p role="alert" className="text-body text-danger">
+          {m.diffReason(diff.error)}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Step 4: the server-side visual diff of the changed screens and the JSON diff of the changed documents; approvers need
+ * the visual diff finished (GOV-023). While it is parked (`visualDiffParked`) the step says it is coming soon, offers no
+ * render, and moves on without one; a finished render a request already has is still shown, one that is queued or
+ * failed is not.
+ */
 export function DiffsPanel({ request, diff, editable, busy, api, run, pluginIds }: PanelProps): ReactElement {
   const m = publishMessages(useLingui().i18n);
   const e = evidenceMessages(useLingui().i18n);
   const evidence = useEvidence(request, pluginIds);
   const current = diff !== undefined && diff.contentHash === request.contentHash;
-  const finished = current && diff.state === "succeeded";
-  const again = !current || diff.state === "failed";
-  const waiting = current && (diff.state === "queued" || diff.state === "running");
+  const finished = visualDiffParked || (current && diff.state === "succeeded");
+  const again = !visualDiffParked && (!current || diff.state === "failed");
   return (
     <div className="flex flex-col gap-3">
-      {diff === undefined && <p className="text-body text-secondary">{m.diffNone}</p>}
-      {diff !== undefined && <StatusPill status={diffTone(diff.state)} label={diffLabel(m, diff.state)} />}
-      {waiting && <p className="text-body text-secondary">{e.thumbQueued}</p>}
+      {visualDiffParked && <p className="text-body text-muted-foreground">{m.diffComingSoon}</p>}
+      {!visualDiffParked && diff === undefined && <p className="text-body text-muted-foreground">{m.diffNone}</p>}
+      {diff !== undefined && (!visualDiffParked || diff.state === "succeeded") && (
+        <RenderStatus diff={diff} current={current} />
+      )}
       <ul className="flex flex-col gap-3">
         {diff?.screens.map((s) => (
           <li key={`${s.pluginKey}/${s.screen}/${s.device}`} className="flex flex-col gap-1">
             <div className="flex items-center gap-3 text-body">
               <span>{m.diffScreen(s.pluginKey, s.screen, s.device)}</span>
-              <span className="text-secondary">
+              <span className="text-muted-foreground">
                 {s.beforeSha256 === "" ? m.diffNew : s.changed ? m.diffChanged : m.diffSame}
               </span>
             </div>
@@ -108,19 +137,37 @@ export function ChangelogPanel({ request, editable, busy, api, run }: PanelProps
   );
 }
 
-/** Step 6: the environment and channel; the build is promoted unchanged (REL-004). */
+/**
+ * Step 6: the environment, picked by its name, and the channel; the build is promoted unchanged (REL-004). The
+ * server checks the release against the chosen environment when the step completes (STU-100).
+ */
 export function TargetPanel({ request, editable, busy, api, run }: PanelProps): ReactElement {
   const m = publishMessages(useLingui().i18n);
   const [channel, setChannel] = useState(request.channel);
+  const [target, setTarget] = useState(request.environmentId);
+  const environments = useEnvironments(request.appId);
+  const list = environments.data?.environments ?? [];
+  const environment = list.find((e) => e.id === request.environmentId);
+  const named = environment?.name || environment?.key;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body">
-        {m.environment}: <span className="font-mono">{request.environmentId}</span>
-      </p>
+      {editable && list.length > 0 ? (
+        <Field label={m.environment}>
+          <Select
+            options={list.map((e) => ({ value: e.id, label: e.name || e.key }))}
+            value={target}
+            onValueChange={setTarget}
+          />
+        </Field>
+      ) : (
+        <p className="text-body">
+          {m.environment}: {named ?? <span className="font-mono">{request.environmentId}</span>}
+        </p>
+      )}
       <Field label={m.channel}>
         <Input value={channel} readOnly={!editable} onChange={(e) => setChannel(e.target.value)} />
       </Field>
-      <p className="font-mono text-body text-secondary">{m.hash(request.contentHash.slice(0, 12))}</p>
+      <p className="font-mono text-body text-muted-foreground">{m.hash(request.contentHash.slice(0, 12))}</p>
       {editable && (
         <div>
           <Button
@@ -129,7 +176,7 @@ export function TargetPanel({ request, editable, busy, api, run }: PanelProps): 
               run(() =>
                 api.advance({
                   case: "target",
-                  value: { environmentId: request.environmentId, channel: channel.trim() },
+                  value: { environmentId: target, channel: channel.trim() },
                 }),
               )
             }
@@ -152,7 +199,7 @@ export function ApprovalPanel({ request, editable, busy, api, run }: PanelProps)
   return (
     <div className="flex flex-col gap-3">
       {waiting && <StatusPill status="warning" label={m.holdAwaiting} />}
-      {waiting && <p className="text-body text-secondary">{m.approvalWaiting}</p>}
+      {waiting && <p className="text-body text-muted-foreground">{m.approvalWaiting}</p>}
       {approved && <p className="text-body">{m.approvalDone(request.approvedHash.slice(0, 12))}</p>}
       {note !== undefined && (
         <p role="alert" className="text-body text-danger">

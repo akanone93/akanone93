@@ -72,6 +72,11 @@ func encode(u *unit) {
 		if icon := pl.doc.Icon.Asset; icon != "" {
 			o.assets[icon] = true
 		}
+		// The images its expressions may name (AST-004), as the icon font
+		// carries the glyphs of its dynamicIcons.
+		for _, a := range u.declaredAssets(pl) {
+			o.assets[a.ID] = true
+		}
 		for _, pg := range pl.pages {
 			o.add(bundle.SectionPage, uuidBytes(pg.doc.ID), u.pageBytes(o, pg))
 		}
@@ -595,6 +600,19 @@ func (u *unit) localeSections(o *out) {
 	}
 }
 
+// declaredOnly drops the messages whose key the translation keys document
+// does not declare. Deleting a key leaves its messages in the documents of
+// the locales the deleting person did not hold (each locale has its own lock,
+// I18N-008); nothing can reach them, since pages refer to keys by ID and
+// expressions by a declared name, so they are not shipped. Without a keys
+// document every message is kept.
+func (u *unit) declaredOnly(keys []string) []string {
+	if tk := u.project.TranslationKeys; tk == nil || tk.Doc == nil {
+		return keys
+	}
+	return slices.DeleteFunc(keys, func(k string) bool { return u.tkeys[k] == nil })
+}
+
 // translationSection encodes the l10n section of one translation file,
 // keeping only the messages the release includes.
 func (u *unit) translationSection(o *out, app *schema.AppDocument, t *schema.Loaded[schema.TranslationsDocument], blob *localeBlob) {
@@ -608,7 +626,7 @@ func (u *unit) translationSection(o *out, app *schema.AppDocument, t *schema.Loa
 		loc = nil // the plural categories cannot be checked
 	}
 	b := flatbuffers.NewBuilder(1024)
-	keys := sortedKeys(t.Doc.Messages)
+	keys := u.declaredOnly(sortedKeys(t.Doc.Messages))
 	slices.SortFunc(keys, func(a, c string) int {
 		x, y := uuidBytes(a), uuidBytes(c)
 		return bytes.Compare(x[:], y[:])
@@ -674,7 +692,7 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 	}
 	cv := offsetVector(b, colOffs)
 	dropV := droppedVector(b, dropped)
-	vv := e.params(fieldParams(vars))
+	vv := e.params(u.variableParams(vars))
 	uv := e.params(fieldParams(userContext))
 	var natives nativeDecls
 	if o.pl == nil {
@@ -695,6 +713,16 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 }
 
 // fieldParams converts declared fields.
+// variableParams returns the app's variables with their values per
+// environment (GOV-010, ADR-0061, build log row 364).
+func (u *unit) variableParams(fs []schema.Field) []*param {
+	out := fieldParams(fs)
+	for _, p := range out {
+		p.envValues = u.varValues[p.name]
+	}
+	return out
+}
+
 func fieldParams(fs []schema.Field) []*param {
 	out := make([]*param, len(fs))
 	for i, f := range fs {
@@ -825,6 +853,9 @@ type indexedAsset struct {
 	// locales are the per-locale files of the asset, sorted by tag
 	// (I18N-012).
 	locales []localeFile
+	// onDemand marks a file the runtime fetches when a widget shows it
+	// rather than at sync (AST-005, ADR-0122).
+	onDemand bool
 }
 
 // localeFile is the file an asset has for one locale.
@@ -858,7 +889,8 @@ func (u *unit) assetsSection(o *out) {
 }
 
 // documentAssets lists the assets of the assets index a bundle carries: all
-// of them for the app bundle, the plugin's own for a plugin.
+// of them for the app bundle except the ones Studio keeps for itself
+// (schema.EditorOnlyAsset), the plugin's own for a plugin.
 func (u *unit) documentAssets(o *out) []indexedAsset {
 	idx := u.project.Assets
 	if idx == nil || idx.Doc == nil {
@@ -867,14 +899,14 @@ func (u *unit) documentAssets(o *out) []indexedAsset {
 	var entries []indexedAsset
 	for i := range idx.Doc.Assets {
 		a := &idx.Doc.Assets[i]
-		if o.pl != nil && !o.assets[a.ID] {
+		if (o.pl != nil && !o.assets[a.ID]) || (o.pl == nil && schema.EditorOnlyAsset(a.File)) {
 			continue
 		}
 		data := u.project.AssetFiles[a.File]
 		if a.MediaType == schema.MediaTypeFontTtf {
 			data = u.textFont(data)
 		}
-		entries = append(entries, indexedAsset{uuidBytes(a.ID), a.Key, string(a.MediaType), data, u.localeFiles(a)})
+		entries = append(entries, indexedAsset{uuidBytes(a.ID), a.Key, string(a.MediaType), data, u.localeFiles(a), onDemand(a)})
 	}
 	return entries
 }
@@ -911,7 +943,21 @@ func (u *unit) assetTable(b *flatbuffers.Builder, a indexedAsset) flatbuffers.UO
 		fbs.AssetAddVariants(b, variants)
 	}
 	addOptional(b, locales, fbs.AssetAddLocaleFiles)
+	if a.onDemand {
+		fbs.AssetAddOnDemand(b, true)
+	}
 	return fbs.AssetEnd(b)
+}
+
+// onDemand reports whether an asset is delivered on demand (AST-005,
+// ADR-0122): video and audio always, any other asset when its index entry
+// says so.
+func onDemand(a *schema.AssetEntry) bool {
+	switch a.MediaType {
+	case schema.MediaTypeVideoMp4, schema.MediaTypeAudioMp4, schema.MediaTypeAudioMpeg:
+		return true
+	}
+	return a.Delivery == schema.AssetDeliveryOnDemand
 }
 
 // iconFonts builds the icon fonts of a bundle: one per set its documents
@@ -979,8 +1025,9 @@ func (u *unit) pluginAssetBytes(o *out) {
 	if idx == nil || idx.Doc == nil {
 		idx = &schema.Loaded[schema.AssetIndexDocument]{Doc: &schema.AssetIndexDocument{}}
 	}
-	for _, a := range idx.Doc.Assets {
-		if o.assets[a.ID] {
+	for i, a := range idx.Doc.Assets {
+		// A file delivered on demand is no part of a sync (ADR-0122).
+		if o.assets[a.ID] && !onDemand(&idx.Doc.Assets[i]) {
 			total += int64(len(u.project.AssetFiles[a.File]))
 		}
 	}
@@ -1259,12 +1306,13 @@ func (u *unit) metaSection(o *out) {
 	e := &valueEnc{u: u, o: o, b: b, strs: o.shared}
 	features := stringVector(b, featureList(o.features))
 	lv := u.runtimeLimits(b)
-	var pages, exported, plugins, locales, flags, sampling, hostEvents, experiments flatbuffers.UOffsetT
+	var pages, exported, dynamic, plugins, locales, flags, sampling, hostEvents, experiments flatbuffers.UOffsetT
 	name, key := app.Name, app.Key
 	if o.pl != nil {
 		name, key = o.pl.doc.Name, o.pl.key
 		pages = pageEntries(b, o.pl)
 		exported = componentEntries(b, o.pl)
+		dynamic = u.dynamicAssetTables(b, o.pl)
 	} else {
 		plugins = u.pluginIDs(b)
 		locales = stringVector(b, append(slices.Clone(app.SupportedLocales), u.generatedPseudo()...))
@@ -1307,6 +1355,7 @@ func (u *unit) metaSection(o *out) {
 			fbs.MetaAddFallbackPage(b, createUUID(b, o.pl.doc.FallbackPage))
 		}
 		addOptional(b, exported, fbs.MetaAddComponents)
+		addOptional(b, dynamic, fbs.MetaAddDynamicAssets)
 	} else {
 		fbs.MetaAddPlugins(b, plugins)
 		fbs.MetaAddDefaultLocale(b, defLocale)

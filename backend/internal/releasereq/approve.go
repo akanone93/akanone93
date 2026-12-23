@@ -14,6 +14,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/approval"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -36,7 +37,7 @@ func approvalHash(r Request) string {
 // request, which this request links, and this one is held as awaiting
 // approval; calling again after the decision moves it on, ends it as
 // rejected, or as expired. Approvers need a finished visual diff first
-// (GOV-023). It needs release.publish.
+// (GOV-023), unless it is parked (diffsParked). It needs release.publish.
 func (s *Service) RequestApproval(ctx context.Context, p auth.Principal, appID, id string) (Request, error) {
 	if err := authorize(p, auth.ReleasePublish, appID); err != nil {
 		return Request{}, err
@@ -51,8 +52,10 @@ func (s *Service) RequestApproval(ctx context.Context, p auth.Principal, appID, 
 			return plxerr.New(plxerr.ReleaseRequestState, "approval is requested at the approval step; the request is at the %s step", r.State)
 		}
 		q := dbgen.New(tx)
-		if err := finishedDiff(ctx, q, r); err != nil {
-			return err
+		if !diffsParked {
+			if err := finishedDiff(ctx, q, r); err != nil {
+				return err
+			}
 		}
 		if done, err := decidedElsewhere(ctx, q, r); done || err != nil {
 			return err
@@ -108,7 +111,7 @@ func (s *Service) askEngine(ctx context.Context, tx pgx.Tx, p auth.Principal, r 
 	err = approval.Require(ctx, s.o.Approvals, tx, approval.Artifact{
 		Resource: schema.PolicyResourceRelease, OrganizationID: p.OrganizationID, AppID: r.AppID,
 		Environment: approval.Environment{ID: r.EnvironmentID, Key: e.Key, Production: e.Production},
-		Action:      ActionRelease, Subject: "releaseRequest:" + r.ID, Hash: approvalHash(*r),
+		Action:      ActionRelease, Subject: release.RequestSubjectPrefix + r.ID, Hash: approvalHash(*r),
 		Summary: fmt.Sprintf("Release %d plugin(s) to %s/%s", len(r.Plugins), e.Key, r.Channel),
 		Author:  r.CreatedBy, Requester: p.Actor(), RequesterUser: p.UserID,
 	})
@@ -179,7 +182,7 @@ func (s *Service) Complete(ctx context.Context, p auth.Principal, appID, id stri
 		if r.State != StateRelease || r.ReleaseSequence == 0 {
 			return nil
 		}
-		if err := s.o.Releaser.Promote(ctx, p, r.AppID, r.ReleaseSequence, r.EnvironmentID, r.Channel); err != nil {
+		if err := s.o.Releaser.Promote(ctx, p, r.AppID, r.ReleaseSequence, r.EnvironmentID, r.Channel, r.ApprovalRequestID); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 		r.end(StateReleased)

@@ -6,6 +6,7 @@
 /// the descriptor in `schema/widgets/layer2`; a test compares them.
 library;
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -40,14 +41,19 @@ Map<String, Object?> _map(Object? v) => switch (v) {
 
 Widget _riveView(NodeContext c) {
   final url = c.decode(1, asString) ?? c.missing('RiveView.url');
-  // Fetched through the pinned client, from an HTTPS domain the plugin
-  // declares only (SEC-080, SEC-041, AST-002).
+  // An asset of the release, `asset:<key>` (AST-005), or fetched through
+  // the pinned client, from an HTTPS domain the plugin declares only
+  // (SEC-080, SEC-041, AST-002).
   final label = c.decode(9, asString);
   final view = PluxRiveView(
     // The Rive renderer draws the animation; the loader decodes the bytes
     // the pinned client fetched, once, and caches the file for the widget's
     // life.
-    loader: () => _FetchedFileLoader(() => c.remoteBytes(url)),
+    loader: () => _FetchedFileLoader(
+      () => url.startsWith(_assetScheme)
+          ? _storedBytes(c, url)
+          : c.remoteBytes(url),
+    ),
     cacheKey: url,
     artboard: c.decode(2, asString),
     stateMachine: c.decode(3, asString),
@@ -66,6 +72,16 @@ Widget _riveView(NodeContext c) {
           excludeSemantics: true,
           child: view,
         );
+}
+
+/// The scheme of a media asset of the release (AST-004, AST-005).
+const String _assetScheme = 'asset:';
+
+/// The bytes of the stored asset file `asset:<key>` names, fetched and
+/// checked by the host (AST-005); null, reported, when it cannot be had.
+Future<Uint8List?> _storedBytes(NodeContext c, String url) async {
+  final path = await c.assetFile(url);
+  return path == null ? null : File(path).readAsBytes();
 }
 
 /// A Rive file decoded from the bytes the pinned client fetched; the load

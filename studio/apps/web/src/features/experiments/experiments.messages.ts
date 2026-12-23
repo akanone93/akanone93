@@ -6,6 +6,11 @@ import type { I18n } from "@lingui/core";
 /** Messages of the Experiments and flags area (STU-103, ABT-001, ABT-003). */
 export function experimentsMessages(i18n: I18n) {
   return {
+    areaNav: i18n._({
+      id: "experiments.areaNav",
+      message: "Pages of the experiments area",
+      comment: "Accessible name of the tabs between the experiments pages.",
+    }),
     listTitle: i18n._({
       id: "experiments.listTitle",
       message: "Experiments",
@@ -55,6 +60,16 @@ export function experimentsMessages(i18n: I18n) {
       id: "experiments.actionFailed",
       message: "The action failed. Nothing was changed.",
       comment: "Shown when an action fails.",
+    }),
+    startAwaitsApproval: i18n._({
+      id: "experiments.startAwaitsApproval",
+      message: "The start needs approval. A request was opened in Approvals; start again once it is approved.",
+      comment: "Shown when an approval policy holds the start of an experiment (for example one on a money flow).",
+    }),
+    authorFailed: i18n._({
+      id: "experiments.authorFailed",
+      message: "The experiment is registered, but its document and variants could not be written to the draft.",
+      comment: "Shown when the wizard registered an experiment but could not write its project files.",
     }),
     stateDraft: i18n._({ id: "experiments.stateDraft", message: "Draft", comment: "State of an experiment." }),
     stateRunning: i18n._({ id: "experiments.stateRunning", message: "Running", comment: "State of an experiment." }),
@@ -122,6 +137,37 @@ export function experimentsMessages(i18n: I18n) {
       id: "experiments.removeVariant",
       message: "Remove variant",
       comment: "Button that removes a variant.",
+    }),
+    variantValue: (prop: string) =>
+      i18n._({
+        id: "experiments.variantValue",
+        message: "Value of {prop}",
+        comment: "Label of the field that gives a variant's value of the property a prop experiment varies.",
+        values: { prop },
+      }),
+    layerLabel: i18n._({
+      id: "experiments.layerLabel",
+      message: "Layer",
+      comment: "Label of the field naming the layer an experiment shares with others (ABT-004).",
+    }),
+    layerHelp: i18n._({
+      id: "experiments.layerHelp",
+      message:
+        "Experiments in one layer are mutually exclusive: a device takes part in at most one of them. Leave empty for none.",
+      comment: "Help under the layer field.",
+    }),
+    invalidValues: (type: string) =>
+      i18n._({
+        id: "experiments.invalidValues",
+        message: "Each variant needs a value of the property's type ({type}).",
+        comment:
+          "Shown when a prop experiment's variant has no valid value. {type} is the property's type, such as int.",
+        values: { type },
+      }),
+    invalidLayer: i18n._({
+      id: "experiments.invalidLayer",
+      message: "A layer name starts with a lower-case letter and has only letters and digits.",
+      comment: "Shown when the layer is not a valid name.",
     }),
     weightLabel: i18n._({
       id: "experiments.weightLabel",
@@ -375,6 +421,148 @@ export function experimentsMessages(i18n: I18n) {
       comment: "Button that loads a flag into the form.",
     }),
     deleteFlag: i18n._({ id: "experiments.deleteFlag", message: "Delete", comment: "Button that deletes a flag." }),
+    segmentsLink: i18n._({
+      id: "experiments.segmentsLink",
+      message: "Segments",
+      comment: "Tab of the Experiments area that lists the app's segments.",
+    }),
+    segmentsTitle: i18n._({
+      id: "experiments.segmentsTitle",
+      message: "Segments",
+      comment: "Title of the page that lists the app's segments.",
+    }),
+    segmentsCaption: i18n._({
+      id: "experiments.segmentsCaption",
+      message: "Named audiences of the app. Flags, experiments and rollouts name a segment by its key.",
+      comment: "Caption of the segments page.",
+    }),
+    noSegments: i18n._({
+      id: "experiments.noSegments",
+      message: "No segments yet.",
+      comment: "Shown when the app has no segment.",
+    }),
+    segmentKeyField: i18n._({
+      id: "experiments.segmentKeyField",
+      message: "Segment key",
+      comment: "Label of the key of a segment, and the heading of its column.",
+    }),
+    segmentNameField: i18n._({
+      id: "experiments.segmentNameField",
+      message: "Name",
+      comment: "Label of the name of a segment, and the heading of its column.",
+    }),
+    segmentDescriptionField: i18n._({
+      id: "experiments.segmentDescriptionField",
+      message: "Description",
+      comment: "Label of the description of a segment.",
+    }),
+    segmentConditionsField: i18n._({
+      id: "experiments.segmentConditionsField",
+      message: "Conditions",
+      comment: "Label of the conditions of a segment, one per line.",
+    }),
+    segmentConditionsHelp: i18n._({
+      id: "experiments.segmentConditionsHelp",
+      message:
+        "One condition per line, all of which must hold: an attribute, an operator and a value, such as user.segment eq beta or region in DE, AT.",
+      comment: "Help under the conditions of a segment. Do not translate the example attributes, operators and values.",
+    }),
+    badSegmentKey: i18n._({
+      id: "experiments.badSegmentKey",
+      message: "A segment key is lower case letters, digits and hyphens, and starts with a letter.",
+      comment: "Shown when a segment key is not valid.",
+    }),
+    badSegmentConditions: i18n._({
+      id: "experiments.badSegmentConditions",
+      message:
+        "Each line must be an attribute (build, runtimeVersion, os, osVersion, deviceClass, locale, region, channel or user.<name>), one of eq, neq, in, notIn, lt, lte, gt, gte, and a value.",
+      comment:
+        "Shown when a line of the conditions is not a condition. Do not translate the attributes or the operators.",
+    }),
+    undeclaredUserAttributes: (names: string, declared: string) =>
+      i18n._({
+        id: "experiments.undeclaredUserAttributes",
+        message:
+          "The app's user context does not declare {names}, so no build can target it. Declare it in the app's settings or use one the app declares: {declared}.",
+        comment:
+          "Shown when a condition names a user attribute the app does not declare. {names} and {declared} are lists of user.<name> attributes; {declared} may be the word for none.",
+        values: { names, declared },
+      }),
+    noUserAttributes: i18n._({
+      id: "experiments.noUserAttributes",
+      message: "none",
+      comment: "Stands for an empty list of declared user attributes in the message about an undeclared one.",
+    }),
+    segmentRuleHead: i18n._({
+      id: "experiments.segmentRuleHead",
+      message: "Conditions",
+      comment: "Heading of the column with the conditions of each segment.",
+    }),
+    segmentRuleComplex: i18n._({
+      id: "experiments.segmentRuleComplex",
+      message: "A rule with groups: edit it in the app's JSON editor.",
+      comment: "Shown instead of the conditions of a segment whose rule has any-of or nested groups.",
+    }),
+    newSegmentHeading: i18n._({
+      id: "experiments.newSegmentHeading",
+      message: "New segment",
+      comment: "Heading of the form that creates a segment.",
+    }),
+    editSegmentHeading: (key: string) =>
+      i18n._({
+        id: "experiments.editSegmentHeading",
+        message: "Edit segment {key}",
+        comment: "Heading of the form that edits a segment.",
+        values: { key },
+      }),
+    saveSegment: i18n._({
+      id: "experiments.saveSegment",
+      message: "Save segment",
+      comment: "Button that saves a segment to the app's draft.",
+    }),
+    cancelEdit: i18n._({
+      id: "experiments.cancelEdit",
+      message: "Cancel",
+      comment: "Button that leaves the edit of a segment without saving.",
+    }),
+    declaredHeading: i18n._({
+      id: "experiments.declaredHeading",
+      message: "Flags the app declares",
+      comment: "Heading of the list of flags the app document declares that have no values in this environment yet.",
+    }),
+    declaredHelp: i18n._({
+      id: "experiments.declaredHelp",
+      message:
+        "Devices use the app's default until a flag has values here. Set values to change one without a release.",
+      comment: "Explains the list of flags the app declares.",
+    }),
+    setValues: i18n._({
+      id: "experiments.setValues",
+      message: "Set values",
+      comment: "Button that fills the flag form from a flag the app declares.",
+    }),
+    setValuesNamed: (key: string) =>
+      i18n._({
+        id: "experiments.setValuesNamed",
+        message: "Set values of {key}",
+        comment: "Accessible name of the button that fills the flag form from a declared flag.",
+        values: { key },
+      }),
+    undeclaredFlag: (key: string) =>
+      i18n._({
+        id: "experiments.undeclaredFlag",
+        message: "The app declares no flag {key}: devices ignore its values.",
+        comment: "Warning under the flag key when the app document does not declare that flag.",
+        values: { key },
+      }),
+    flagTypeDiffers: (key: string, type: string) =>
+      i18n._({
+        id: "experiments.flagTypeDiffers",
+        message: "The app declares {key} as {type}: devices ignore values of another type.",
+        comment:
+          "Warning under the flag type when it does not fit the type the app document declares. {type} is a PXL type such as int.",
+        values: { key, type },
+      }),
     noFlags: i18n._({
       id: "experiments.noFlags",
       message: "No flags yet.",

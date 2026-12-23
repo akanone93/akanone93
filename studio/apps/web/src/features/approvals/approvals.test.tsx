@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 
 afterEach(cleanup);
@@ -63,6 +63,38 @@ describe("[STU-102] inbox and history", () => {
     expect(screen.queryByRole("link", { name: "Promote release 12" })).toBeNull();
   });
 
+  test("O7's All apps lists the organisation's requests and every app's, newest first (build log row 308)", async () => {
+    open("", {
+      approvals: {
+        requests: [
+          { id: "o1", appId: "", status: "open", requestedBy: "u2", summary: "Change the policy", createdAt: 3_000 },
+          {
+            id: "a1",
+            appId: "app1",
+            status: "open",
+            requestedBy: "u2",
+            summary: "Promote release 2",
+            createdAt: 4_000,
+          },
+          {
+            id: "a2",
+            appId: "app1",
+            status: "open",
+            requestedBy: "u2",
+            summary: "Promote release 1",
+            createdAt: 2_000,
+          },
+        ],
+      },
+    });
+    await screen.findByRole("link", { name: "Promote release 2" });
+    const names = screen
+      .getAllByRole("link")
+      .map((l) => l.textContent ?? "")
+      .filter((t) => ["Change the policy", "Promote release 2", "Promote release 1"].includes(t));
+    expect(names).toEqual(["Promote release 2", "Change the policy", "Promote release 1"]);
+  });
+
   test("O7 limits the list to the requests I made with ?mine", async () => {
     open("?mine=true", { approvals: { requests } });
     await screen.findByRole("link", { name: "Promote release 13" });
@@ -92,6 +124,34 @@ describe("[STU-102] request and decision", () => {
     cleanup();
     open("/r1?app=app1", { approvals: { requests } });
     await screen.findByText('{"op":"add"}');
+  });
+
+  test("O8 shows a promotion's changes and a release request's parts as tables, not JSON (build log row 313)", async () => {
+    const changes = JSON.stringify([
+      { Kind: "page", Change: "added", PluginKey: "explore", Name: "category" },
+      { Kind: "translation", Change: "changed", PluginKey: "", Name: "en" },
+    ]);
+    const parts = JSON.stringify([
+      { pluginKey: "", version: 5, bundleSha256: "ab12", warnings: [] },
+      { pluginKey: "explore", version: 4, bundleSha256: "cd34", warnings: ["PLX-4001 no label"] },
+    ]);
+    const shaped = [
+      { id: "p1", appId: "app1", status: "open", requestedBy: "u2", summary: "Promote release 2", diff: changes },
+      { id: "q1", appId: "app1", status: "open", requestedBy: "u2", summary: "Release 2 plugin(s)", diff: parts },
+    ];
+    open("/p1?app=app1", { approvals: { requests: shaped } });
+    const table = await screen.findByRole("table", { name: "Changes" });
+    expect(within(table).getByRole("columnheader", { name: "Change" })).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "Added" })).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "category" })).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "Translation" })).toBeTruthy();
+    expect(screen.queryByText(changes)).toBeNull();
+    cleanup();
+    open("/q1?app=app1", { approvals: { requests: shaped } });
+    const partsTable = await screen.findByRole("table", { name: "Changes" });
+    expect(within(partsTable).getByRole("cell", { name: "App bundle" })).toBeTruthy();
+    expect(within(partsTable).getByRole("cell", { name: "cd34" })).toBeTruthy();
+    expect(within(partsTable).getByRole("cell", { name: "PLX-4001 no label" })).toBeTruthy();
   });
 
   test("D47 sends the decision with its comment only after the step-up [SEC-103]", async () => {
@@ -174,7 +234,11 @@ describe("[GOV-024] break-glass reviews", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "Review comment" }), {
       target: { value: "Justified" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Review" }).at(-1) as HTMLElement);
+    // The dialog's close button is not a second "Review": only the submit goes by that name.
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getAllByRole("button", { name: "Review" })).toHaveLength(1);
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await waitFor(() => expect(reviewed).toEqual([{ id: "b1", comment: "Justified" }]));
   });
@@ -187,6 +251,12 @@ describe("[GOV-024] break-glass reviews", () => {
 
 describe("[GOV-020] policies and the simulator", () => {
   const policies = [{ key: "mine", name: "My policy", approvers: 2 }];
+
+  test("O11 without an app shows the organisation-wide policies and says so when there are none", async () => {
+    open("/policies", { approvals: { policies: [] } });
+    expect(await screen.findByText(/No organisation-wide policies/)).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /App/ }).textContent).toContain("Organisation-wide");
+  });
 
   test("O11 lists the policies in force", async () => {
     open("/policies?app=app1", { approvals: { policies } });

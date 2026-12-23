@@ -72,11 +72,13 @@ Widget _picture(NodeContext c, ImageProvider<Object> image) => Image(
   excludeFromSemantics: true,
   errorBuilder: (context, error, _) {
     c.imageFailed(error);
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.broken_image_outlined)),
-    );
+    return _brokenImage(context);
   },
+);
+
+Widget _brokenImage(BuildContext context) => ColoredBox(
+  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+  child: const Center(child: Icon(Icons.broken_image_outlined)),
 );
 
 // ── LiveEtaCard ────────────────────────────────────────────────────────────
@@ -552,26 +554,41 @@ Widget buildCountdownTimer(NodeContext c) {
   );
 }
 
-/// The remaining time written in [format]: `hms`, `dhms` or `compact`.
-String formatCountdown(Duration remaining, String format) {
+/// The remaining time written in [format]: `hms`, `dhms` or `compact`, the
+/// `CountdownFormat` values, or [daysWhenLong], which `PromoBanner` uses.
+/// The units come from [strings], the locale's runtime strings ("135 T" in
+/// German, build log row 481).
+String formatCountdown(
+  Duration remaining,
+  String format, {
+  RuntimeStrings strings = RuntimeStrings.english,
+}) {
   final total = remaining.isNegative
       ? 0
       : (remaining.inMilliseconds + 999) ~/ 1000;
   final d = total ~/ 86400, m = total % 3600 ~/ 60, s = total % 60;
   String two(int n) => n.toString().padLeft(2, '0');
-  return switch (format) {
-    'dhms' => '${d}d ${two(total % 86400 ~/ 3600)}:${two(m)}:${two(s)}',
+  String unit(String name, int n) =>
+      strings['plux.countdown.$name'].replaceAll('{n}', '$n');
+  return switch (format == daysWhenLong ? (d > 0 ? 'dhms' : 'hms') : format) {
+    'dhms' =>
+      '${unit('days', d)} ${two(total % 86400 ~/ 3600)}:${two(m)}:${two(s)}',
     'compact' =>
       d > 0
-          ? '${d}d ${total % 86400 ~/ 3600}h'
+          ? '${unit('days', d)} ${unit('hours', total % 86400 ~/ 3600)}'
           : total >= 3600
-          ? '${total ~/ 3600}h ${m}m'
+          ? '${unit('hours', total ~/ 3600)} ${unit('minutes', m)}'
           : m > 0
-          ? '${m}m ${s}s'
-          : '${s}s',
+          ? '${unit('minutes', m)} ${unit('seconds', s)}'
+          : unit('seconds', s),
     _ => '${two(total ~/ 3600)}:${two(m)}:${two(s)}',
   };
 }
+
+/// The countdown format that writes `dhms` from a day left and `hms` below
+/// it, so a long offer does not read as thousands of hours. It is not a
+/// `CountdownFormat` value, so no document can set it.
+const daysWhenLong = 'hms+d';
 
 /// A countdown to [endsAt] that rebuilds once a second and calls
 /// [onFinished] once when it reaches zero. The timer is cancelled with the
@@ -589,7 +606,7 @@ final class CountdownView extends StatefulWidget {
   /// The instant the countdown ends.
   final DateTime endsAt;
 
-  /// `hms`, `dhms` or `compact`.
+  /// `hms`, `dhms`, `compact` or [daysWhenLong]; see [formatCountdown].
   final String format;
 
   /// Called once at zero.
@@ -650,7 +667,11 @@ final class _CountdownViewState extends State<CountdownView> {
 
   @override
   Widget build(BuildContext context) {
-    final text = formatCountdown(_remaining, widget.format);
+    final text = formatCountdown(
+      _remaining,
+      widget.format,
+      strings: RuntimeStrings.of(context),
+    );
     return Semantics(
       label: text,
       excludeSemantics: true,
@@ -747,6 +768,7 @@ final class _Promo extends StatelessWidget {
                       const SizedBox(height: 8),
                       CountdownView(
                         endsAt: endsAt,
+                        format: daysWhenLong,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: onColor,
                         ),
@@ -830,7 +852,9 @@ Widget buildRatingBar(NodeContext c) {
 Widget buildRatingInput(NodeContext c) {
   final max = (c.decode(_ratingInput.p('max'), asInt) ?? 5).clamp(1, 10);
   final value = (c.decode(_ratingInput.p('value'), asInt) ?? 0).clamp(0, max);
-  final noun = c.decode(_ratingInput.p('starLabel'), asString) ?? 'star';
+  final noun = c.decode(_ratingInput.p('starLabel'), asString);
+  final strings = RuntimeStrings.of(c.context);
+  final data = PluxLocaleScope.dataOf(c.context);
   final scheme = Theme.of(c.context).colorScheme;
   return c.controlled<int>(_ratingInput.e('onChanged'), value, (v, onChanged) {
     return Row(
@@ -841,7 +865,9 @@ Widget buildRatingInput(NodeContext c) {
             button: true,
             selected: i == v,
             enabled: onChanged != null,
-            label: '$i $noun',
+            label: noun == null
+                ? strings.plural('plux.rating.stars', i, data: data)
+                : '$i $noun',
             onTap: onChanged == null ? null : () => onChanged(i),
             excludeSemantics: true,
             child: IconButton(
@@ -861,15 +887,31 @@ Widget buildRatingInput(NodeContext c) {
 
 /// `ImageGallery`: swipeable images, each pinch-zoomable, with indicators.
 Widget buildImageGallery(NodeContext c) {
+  // An item that does not decode is a broken-image page, as one that fails
+  // to load is, so the page count stays right; only a non-list is missing.
   final images =
       c.decode(
         _gallery.p('images'),
-        (d, v) => asList(d, v, decodeImageSource),
+        (d, v) => v is List<Object?>
+            ? [for (final x in v) decodeImageSource(d, x)]
+            : null,
       ) ??
       c.missing('ImageGallery.images');
+  final invalid = [
+    for (var i = 0; i < images.length; i++)
+      if (images[i] == null) i,
+  ];
+  if (invalid.isNotEmpty) {
+    c.imageFailed(
+      DecodeError('ImageGallery.images items $invalid are not valid sources'),
+    );
+  }
   final onPage = _gallery.e('onPageChanged');
   return _GalleryView(
-    images: [for (final i in images) _picture(c, i)],
+    images: [
+      for (final i in images)
+        i == null ? Builder(builder: _brokenImage) : _picture(c, i),
+    ],
     initialPage: c.decode(_gallery.p('initialPage'), asInt) ?? 0,
     indicators: c.decode(_gallery.p('indicators'), asBool) ?? true,
     label: c.decode(_gallery.p('semanticLabel'), asString),

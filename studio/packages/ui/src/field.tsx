@@ -3,7 +3,12 @@
 
 import { Field as BaseField } from "@base-ui/react/field";
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from "react";
-import { cx, focusRing } from "./cx.ts";
+import { FieldDescription, FieldError, FieldLabel, Field as ShadcnField } from "./components/field";
+import { Input as ShadcnInput } from "./components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./components/input-group";
+import { Textarea as ShadcnTextarea } from "./components/textarea";
+import { Icon } from "./icon.tsx";
+import type { IconName } from "./icons.ts";
 
 export interface FieldProps {
   readonly label: ReactNode;
@@ -13,17 +18,21 @@ export interface FieldProps {
   readonly children: ReactNode;
 }
 
-/** Label, control, description and error wired together by Base UI Field (STU-011). */
+/**
+ * shadcn's Field (ADR-0103), with Base UI's Field underneath so the label, description and error are wired to the
+ * control without ids (STU-011).
+ */
 export function Field({ label, description, error, children }: FieldProps): ReactElement {
+  const invalid = error !== undefined;
   return (
-    <BaseField.Root invalid={error !== undefined} className="flex flex-col gap-1">
-      <BaseField.Label className="text-label font-medium text-primary">{label}</BaseField.Label>
+    <BaseField.Root invalid={invalid} render={<ShadcnField {...(invalid && { "data-invalid": true })} />}>
+      <BaseField.Label render={<FieldLabel />}>{label}</BaseField.Label>
       {children}
       {description !== undefined && (
-        <BaseField.Description className="text-caption text-tertiary">{description}</BaseField.Description>
+        <BaseField.Description render={<FieldDescription />}>{description}</BaseField.Description>
       )}
-      {error !== undefined && (
-        <BaseField.Error match className="text-caption text-danger">
+      {invalid && (
+        <BaseField.Error match render={<FieldError />}>
           {error}
         </BaseField.Error>
       )}
@@ -31,22 +40,39 @@ export function Field({ label, description, error, children }: FieldProps): Reac
   );
 }
 
-const controlClass = cx(
-  "w-full rounded-sm bg-raised px-3 text-body text-primary",
-  "border border-hairline hover:border-strong",
-  "data-invalid:border-danger-fill",
-  "disabled:opacity-50",
-  focusRing,
-);
+/** `lg` is the taller control of the public pages. */
+export type InputSize = "md" | "lg";
 
-export type InputProps = Omit<ComponentPropsWithoutRef<"input">, "className">;
+export type InputProps = Omit<ComponentPropsWithoutRef<"input">, "className" | "size"> & {
+  readonly size?: InputSize;
+  /** An icon at the start of the field, decorative. */
+  readonly leading?: IconName;
+  /** A control at the end of the field, such as a button that shows a password. */
+  readonly trailing?: ReactNode;
+};
 
-export function Input(props: InputProps): ReactElement {
-  return <BaseField.Control {...props} className={cx(controlClass, "h-(--density-field)")} />;
+/** shadcn's Input, or its InputGroup when the field carries an icon or a trailing control (ADR-0103). */
+export function Input({ size = "md", leading, trailing, ...props }: InputProps): ReactElement {
+  const height = size === "lg" ? "h-9" : undefined;
+  if (leading === undefined && trailing === undefined) {
+    return <ShadcnInput {...props} {...(height !== undefined && { className: height })} />;
+  }
+  return (
+    <InputGroup {...(height !== undefined && { className: height })}>
+      <InputGroupInput {...props} />
+      {leading !== undefined && (
+        <InputGroupAddon>
+          <Icon name={leading} />
+        </InputGroupAddon>
+      )}
+      {trailing !== undefined && <InputGroupAddon align="inline-end">{trailing}</InputGroupAddon>}
+    </InputGroup>
+  );
 }
 
 export type TextareaProps = Omit<ComponentPropsWithoutRef<"textarea">, "className">;
 
+/** shadcn's Textarea, registered with the surrounding Field. */
 export function Textarea(props: TextareaProps): ReactElement {
-  return <BaseField.Control render={<textarea {...props} />} className={cx(controlClass, "py-2")} />;
+  return <BaseField.Control render={<ShadcnTextarea {...props} />} />;
 }

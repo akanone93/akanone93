@@ -29,6 +29,7 @@ var catalogue = []PermissionInfo{
 	{Name: "function.deploy", Description: "Upload, build and deploy functions outside production.", Area: "function", Feature: "function", Action: "deploy", Risk: RiskMedium, StepUp: false, Scope: ScopeEnvironment, ReadOnly: false},
 	{Name: "function.deploy.production", Description: "Deploy a function to a production environment.", Area: "function", Feature: "function", Action: "deploy.production", Risk: RiskHigh, StepUp: true, Scope: ScopeEnvironment, ReadOnly: false},
 	{Name: "function.read", Description: "Read functions, their versions and builds.", Area: "function", Feature: "function", Action: "read", Risk: RiskLow, StepUp: false, Scope: ScopeApp, ReadOnly: true},
+	{Name: "gateway.manage", Description: "Register and change gateway upstreams, the identity provider whose user tokens an environment trusts, and server-held configuration values.", Area: "gateway", Feature: "gateway", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeEnvironment, ReadOnly: false},
 	{Name: "git.export", Description: "Export an app to a Git repository.", Area: "git", Feature: "git", Action: "export", Risk: RiskMedium, StepUp: false, Scope: ScopeApp, ReadOnly: false},
 	{Name: "goldens.approve", Description: "Approve a golden-image change.", Area: "goldens", Feature: "goldens", Action: "approve", Risk: RiskHigh, StepUp: true, Scope: ScopeApp, ReadOnly: false},
 	{Name: "keys.manage", Description: "Manage signing keys.", Area: "keys", Feature: "keys", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeOrganization, ReadOnly: false},
@@ -51,7 +52,7 @@ var catalogue = []PermissionInfo{
 	{Name: "restrictions.manage", Description: "Create, list and delete restriction policies that remove permissions from the organisation, a team or a person.", Area: "restrictions", Feature: "restrictions", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeOrganization, ReadOnly: false},
 	{Name: "retention.manage", Description: "Change how long events and rollups are kept, and schedule or cancel retention changes.", Area: "retention", Feature: "retention", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeOrganization, ReadOnly: false},
 	{Name: "roles.manage", Description: "Create, change and delete custom roles.", Area: "roles", Feature: "roles", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeOrganization, ReadOnly: false},
-	{Name: "rollout.manage", Description: "Create, pause, resume and roll back rollouts.", Area: "rollout", Feature: "rollout", Action: "manage", Risk: RiskHigh, StepUp: false, Scope: ScopeEnvironment, ReadOnly: false},
+	{Name: "rollout.manage", Description: "Create, pause, resume and roll back rollouts. Creating one also needs release.promote, with its step-up, and the approval a promotion to that channel would need.", Area: "rollout", Feature: "rollout", Action: "manage", Risk: RiskHigh, StepUp: false, Scope: ScopeEnvironment, ReadOnly: false},
 	{Name: "search.read", Description: "Search across the apps the caller can read.", Area: "search", Feature: "search", Action: "read", Risk: RiskLow, StepUp: false, Scope: ScopeApp, ReadOnly: true},
 	{Name: "secrets.manage", Description: "Create, change and delete secrets.", Area: "secrets", Feature: "secrets", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeEnvironment, ReadOnly: false},
 	{Name: "sessions.manage", Description: "List and revoke the sessions of other members.", Area: "sessions", Feature: "sessions", Action: "manage", Risk: RiskHigh, StepUp: true, Scope: ScopeOrganization, ReadOnly: false},
@@ -66,23 +67,23 @@ var catalogue = []PermissionInfo{
 
 // predefined are the predefined roles, in the order the specification lists them.
 var predefined = []RoleInfo{
-	{Name: "owner", Description: "May do everything, including managing members, roles, identity providers, keys and the licence."},
-	{Name: "admin", Description: "May do everything except manage members and keys."},
-	{Name: "release-manager", Description: "May publish, promote and roll back releases, run rollouts and flags, and use the kill switch and break-glass; may not edit code."},
-	{Name: "developer", Description: "May edit plugins, deploy functions outside production and publish."},
-	{Name: "designer", Description: "May edit plugins, pages and translations; may not publish."},
-	{Name: "translator", Description: "May read and edit translations, and nothing else."},
-	{Name: "reviewer", Description: "May read everything an approver needs and approve or reject changes."},
-	{Name: "compliance-officer", Description: "May read the audit log and reconstructions, manage approval policies and change freezes, handle data-subject requests and produce compliance reports."},
-	{Name: "auditor", Description: "Read-only access to everything, including the audit log, reconstructions and compliance reports."},
-	{Name: "viewer", Description: "May read."},
+	{Name: "owner", Title: "Owner", Description: "May do everything, including managing members, roles, identity providers, keys and the licence."},
+	{Name: "admin", Title: "Admin", Description: "May do everything except manage members and keys."},
+	{Name: "release-manager", Title: "Release manager", Description: "May publish, promote and roll back releases, run rollouts and flags, and use the kill switch and break-glass; may not edit code."},
+	{Name: "developer", Title: "Developer", Description: "May edit plugins, deploy functions outside production and publish."},
+	{Name: "designer", Title: "Designer", Description: "May edit plugins, pages and translations; may not publish."},
+	{Name: "translator", Title: "Translator", Description: "May read and edit translations, and nothing else."},
+	{Name: "reviewer", Title: "Reviewer", Description: "May read everything an approver needs and approve or reject changes."},
+	{Name: "compliance-officer", Title: "Compliance officer", Description: "May read the audit log and reconstructions, manage approval policies and change freezes, handle data-subject requests and produce compliance reports."},
+	{Name: "auditor", Title: "Auditor", Description: "Read-only access to everything, including the audit log, reconstructions and compliance reports."},
+	{Name: "viewer", Title: "Viewer", Description: "May read."},
 }
 
 // grants maps each predefined role to the permissions it holds. A role holds
 // exactly what is listed: there is no inheritance to reason about.
 var grants = map[Role][]Permission{
-	"owner":              {"a11y.waive", "alerts.manage", "analytics.manage", "analytics.read", "app.manage", "app.read", "approvals.decide", "audit.export", "audit.read", "backup.manage", "breakglass.invoke", "compliance.report", "devsession.create", "devsession.observe", "dsr.manage", "environment.manage", "experiments.manage", "flags.manage", "freezes.manage", "function.deploy", "function.deploy.production", "function.read", "git.export", "goldens.approve", "keys.manage", "killswitch.manage", "library.manage", "library.publish", "license.manage", "limits.manage", "members.manage", "notifications.manage", "organization.manage", "organization.read", "plugin.edit", "plugin.lock.override", "plugin.read", "policies.manage", "reconstruction.view", "release.promote", "release.publish", "restrictions.manage", "retention.manage", "roles.manage", "rollout.manage", "search.read", "secrets.manage", "sessions.manage", "sso.manage", "teams.manage", "tokens.manage", "translations.approve", "translations.edit", "trash.manage", "webhooks.manage"},
-	"admin":              {"a11y.waive", "analytics.manage", "app.manage", "app.read", "audit.read", "devsession.create", "devsession.observe", "environment.manage", "function.deploy", "function.deploy.production", "function.read", "goldens.approve", "library.manage", "library.publish", "limits.manage", "organization.manage", "organization.read", "plugin.edit", "plugin.lock.override", "plugin.read", "release.promote", "release.publish", "restrictions.manage", "secrets.manage", "tokens.manage", "translations.approve", "translations.edit", "trash.manage"},
+	"owner":              {"a11y.waive", "alerts.manage", "analytics.manage", "analytics.read", "app.manage", "app.read", "approvals.decide", "audit.export", "audit.read", "backup.manage", "breakglass.invoke", "compliance.report", "devsession.create", "devsession.observe", "dsr.manage", "environment.manage", "experiments.manage", "flags.manage", "freezes.manage", "function.deploy", "function.deploy.production", "function.read", "gateway.manage", "git.export", "goldens.approve", "keys.manage", "killswitch.manage", "library.manage", "library.publish", "license.manage", "limits.manage", "members.manage", "notifications.manage", "organization.manage", "organization.read", "plugin.edit", "plugin.lock.override", "plugin.read", "policies.manage", "reconstruction.view", "release.promote", "release.publish", "restrictions.manage", "retention.manage", "roles.manage", "rollout.manage", "search.read", "secrets.manage", "sessions.manage", "sso.manage", "teams.manage", "tokens.manage", "translations.approve", "translations.edit", "trash.manage", "webhooks.manage"},
+	"admin":              {"a11y.waive", "analytics.manage", "app.manage", "app.read", "audit.read", "devsession.create", "devsession.observe", "environment.manage", "function.deploy", "function.deploy.production", "function.read", "gateway.manage", "goldens.approve", "library.manage", "library.publish", "limits.manage", "organization.manage", "organization.read", "plugin.edit", "plugin.lock.override", "plugin.read", "release.promote", "release.publish", "restrictions.manage", "secrets.manage", "tokens.manage", "translations.approve", "translations.edit", "trash.manage"},
 	"release-manager":    {"analytics.manage", "analytics.read", "app.read", "approvals.decide", "breakglass.invoke", "experiments.manage", "flags.manage", "function.deploy", "function.deploy.production", "function.read", "killswitch.manage", "organization.read", "plugin.read", "release.promote", "release.publish", "rollout.manage", "search.read"},
 	"developer":          {"app.read", "devsession.create", "devsession.observe", "function.deploy", "function.read", "organization.read", "plugin.edit", "plugin.read", "release.publish", "translations.edit"},
 	"designer":           {"app.read", "function.read", "organization.read", "plugin.edit", "plugin.read", "search.read", "translations.edit"},

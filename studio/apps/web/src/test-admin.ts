@@ -5,6 +5,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ServiceImpl } from "@connectrpc/connect";
 import type {
   AnalyticsService,
+  AppService,
   AuditService,
   ComplianceService,
   FederationService,
@@ -22,7 +23,15 @@ export interface AdminData {
   roles?: { key: string; name: string; predefined?: boolean; permissions: string[] }[];
   permissions?: { name: string; description?: string; stepUp?: boolean }[];
   grants?: { id: string; userId?: string; teamId?: string; role: string; scope: string; appId?: string }[];
-  restrictions?: { id: string; subjectKind: string; subjectId: string; patterns: string[]; reason: string }[];
+  restrictions?: {
+    id: string;
+    subjectKind: string;
+    subjectId: string;
+    patterns: string[];
+    reason: string;
+    appId?: string;
+    environment?: string;
+  }[];
   explain?: { decision: string; allowingGrantIds?: string[]; removingRestrictionIds?: string[]; ownerFloor?: boolean };
   tokens?: { id: string; name: string; prefix: string; revoked?: boolean }[];
   workloads?: { id: string; issuer: string; audience: string; subjectPattern: string; scopes: string[] }[];
@@ -33,8 +42,12 @@ export interface AdminData {
   destinations?: { id: string; name: string; kind: string; enabled: boolean }[];
   reports?: { id: string; changes: number; signed: boolean }[];
   retention?: { dataClass: string; days: number }[];
-  license?: { state: string; licenseId?: string; organization?: string };
+  license?: { state: string; licenseId?: string; organization?: string; features?: string[] };
   limits?: { key: string; unit: string; value: bigint; effective: bigint; hardMax: bigint }[];
+  /** The organisation's apps (O32); when set, they answer ListApps. */
+  apps?: { id: string; name: string }[];
+  /** Each environment's secrets (O32), by environment id: what ListSecrets returns. */
+  secrets?: Record<string, { key: string; hint: string }[]>;
   /** The secret the server returns once when a token or invitation is created. */
   secret?: string;
   installation?: {
@@ -48,6 +61,8 @@ export interface AdminData {
   calls?: string[];
   /** Every read fails. */
   failing?: boolean;
+  /** Reads the server refuses, by method name, with the Connect code and the Plux message (SRV-006). */
+  refused?: Readonly<Record<string, readonly [Code, string]>>;
 }
 
 function recorder(a: AdminData) {
@@ -59,6 +74,14 @@ function recorder(a: AdminData) {
 function guard(a: AdminData) {
   if (a.failing === true) {
     throw new ConnectError("unavailable", Code.Unavailable);
+  }
+}
+
+/** A read the server refuses, as `refused` names it. */
+export function refuse(a: AdminData, method: string) {
+  const refusal = a.refused?.[method];
+  if (refusal !== undefined) {
+    throw new ConnectError(refusal[1], refusal[0]);
   }
 }
 
@@ -86,6 +109,7 @@ export function orgAdmin(a: AdminData): Partial<ServiceImpl<typeof OrgService>> 
     },
     listTeams: () => ({ teams: a.teams ?? [] }),
     createTeam: (req) => {
+      refuse(a, "createTeam");
       rec("createTeam", { key: req.key, name: req.name });
       return { team: { key: req.key, name: req.name } };
     },
@@ -153,11 +177,38 @@ export function governanceAdmin(a: AdminData): Partial<ServiceImpl<typeof Govern
         subject: req.subjectId,
         patterns: req.patterns,
         reason: req.reason,
+        ...(req.appId !== "" && { app: req.appId }),
+        ...(req.environment !== "" && { environment: req.environment }),
       });
       return {};
     },
     deleteRestriction: (req) => {
       rec("deleteRestriction", { id: req.id });
+      return {};
+    },
+  };
+}
+
+/** O32: environments and their secrets; a value is recorded only as its length, as the server keeps no readable copy. */
+export function appAdmin(a: AdminData): Partial<ServiceImpl<typeof AppService>> {
+  const rec = recorder(a);
+  return {
+    ...(a.apps !== undefined && { listApps: () => ({ apps: a.apps ?? [] }) }),
+    createEnvironment: (req) => {
+      rec("createEnvironment", { appId: req.appId, key: req.key, name: req.name, production: req.production });
+      return { environment: { id: `env-${req.key}`, appId: req.appId, key: req.key, name: req.name } };
+    },
+    listSecrets: (req) => {
+      guard(a);
+      return { secrets: a.secrets?.[req.environmentId] ?? [] };
+    },
+    setSecret: (req) => {
+      refuse(a, "setSecret");
+      rec("setSecret", { environmentId: req.environmentId, key: req.key, valueLength: req.value.length });
+      return { secret: { key: req.key, hint: req.value.length < 8 ? "" : `…${req.value.slice(-4)}` } };
+    },
+    deleteSecret: (req) => {
+      rec("deleteSecret", { environmentId: req.environmentId, key: req.key });
       return {};
     },
   };
@@ -189,6 +240,7 @@ export function identityAdmin(a: AdminData): Partial<ServiceImpl<typeof Identity
     },
     listSessions: () => {
       guard(a);
+      refuse(a, "listSessions");
       return { sessions: a.sessions ?? [] };
     },
     revokeSession: (req) => {
@@ -197,9 +249,10 @@ export function identityAdmin(a: AdminData): Partial<ServiceImpl<typeof Identity
     },
     listAuditEntries: (req) => {
       guard(a);
-      rec("listAuditEntries", { filter: req.page?.filter ?? "" });
+      rec("listAuditEntries", { filter: req.page?.filter ?? "", orderBy: req.page?.orderBy ?? "" });
+      const entries = req.page?.orderBy === "sequence desc" ? [...(a.audit ?? [])].reverse() : (a.audit ?? []);
       return {
-        entries: (a.audit ?? []).map((e) => ({
+        entries: entries.map((e) => ({
           id: e.id,
           action: e.action,
           actor: { display: e.actor },
@@ -219,7 +272,10 @@ export function federationAdmin(a: AdminData): Partial<ServiceImpl<typeof Federa
       guard(a);
       return { providers: a.providers ?? [] };
     },
-    listScimTokens: () => ({ tokens: a.scimTokens ?? [] }),
+    listScimTokens: () => {
+      refuse(a, "listScimTokens");
+      return { tokens: a.scimTokens ?? [] };
+    },
     createScimToken: (req) => {
       rec("createScimToken", { name: req.name });
       return { token: { id: "s-new", name: req.name }, secret: a.secret ?? "" };
@@ -240,6 +296,7 @@ export function complianceAdmin(a: AdminData): Partial<ServiceImpl<typeof Compli
   return {
     listComplianceReports: () => {
       guard(a);
+      refuse(a, "listComplianceReports");
       return { reports: a.reports ?? [] };
     },
     createComplianceReport: (req) => {
@@ -250,7 +307,29 @@ export function complianceAdmin(a: AdminData): Partial<ServiceImpl<typeof Compli
 }
 
 export function auditAdmin(a: AdminData): Partial<ServiceImpl<typeof AuditService>> {
-  return { listExportDestinations: () => ({ destinations: a.destinations ?? [] }) };
+  const rec = recorder(a);
+  return {
+    listExportDestinations: () => {
+      refuse(a, "listExportDestinations");
+      return { destinations: a.destinations ?? [] };
+    },
+    createExportDestination: (req) => {
+      // What the server is sent, with the credentials reduced to whether they were sent at all.
+      rec("createExportDestination", {
+        name: req.name,
+        kind: req.kind,
+        address: req.address,
+        allowPrivate: req.allowPrivate,
+        clientKey: req.clientKeyPem !== "",
+        signingSecret: req.signingSecret !== "",
+      });
+      a.destinations = [
+        ...(a.destinations ?? []),
+        { id: `d${(a.destinations?.length ?? 0) + 1}`, name: req.name, kind: req.kind, enabled: true },
+      ];
+      return {};
+    },
+  };
 }
 
 export function analyticsAdmin(a: AdminData): Partial<ServiceImpl<typeof AnalyticsService>> {

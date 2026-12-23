@@ -4,11 +4,14 @@
 import { useLingui } from "@lingui/react";
 import { Button, StatusPill } from "@plux/ui";
 import type { ReactElement } from "react";
-import { ProjectDownload } from "../shell-settings/index.ts";
+import { SetupToDo } from "../../components/setup-to-do.tsx";
 import { newAppMessages } from "./new-app.messages.ts";
 import type { CreatedApp } from "./use-new-app.ts";
 
-/** The last step (`step=done`): the app exists; open it or download its generated Flutter project (GEN-001). */
+/**
+ * The last step (`step=done`): the app exists; open it. Its generated Flutter project (GEN-001) is downloaded from the
+ * app's Native shell page once a release gives it signing keys; this step says how (build log row 234).
+ */
 export function DoneStep({
   created,
   onOpen,
@@ -22,19 +25,19 @@ export function DoneStep({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h3 className="font-serif text-title text-primary">{m.doneTitle(created.name)}</h3>
+        <h3 className="font-serif text-title text-foreground">{m.doneTitle(created.name)}</h3>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-data text-secondary">{created.key}</span>
-          <span className="text-caption text-secondary">{m.doneDocuments(created.documents)}</span>
+          <span className="font-mono text-data text-muted-foreground">{created.key}</span>
+          <span className="text-caption text-muted-foreground">{m.doneDocuments(created.documents)}</span>
           {created.errors > 0 && <StatusPill status="warning" label={m.doneErrors(created.errors)} />}
         </div>
       </div>
+      <SetupToDo steps={created.setupToDo} />
       <section aria-labelledby="new-app-project" className="flex flex-col gap-2">
         <h3 id="new-app-project" className="text-section">
           {m.projectTitle}
         </h3>
-        <p className="text-body text-secondary">{m.projectCaption}</p>
-        <ProjectDownload appId={created.id} label={m.projectDownload} />
+        <p className="text-body text-muted-foreground">{m.projectHowTo}</p>
       </section>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>

@@ -30,7 +30,8 @@ test("keyboard only: open a plugin, select a widget, edit a property, undo, open
 }) => {
   await p.setViewportSize({ width: 1280, height: 800 });
   await mockUpstream(p, {
-    permissions: ["app.read", "release.publish"],
+    // Undo writes the plugin's documents, so it needs plugin.edit (GOV-002).
+    permissions: ["app.read", "plugin.edit", "release.publish"],
     summaries: [{ id: "pl", key: "pl", name: "Loans" }],
     documents: [plugin, home],
   });

@@ -18,6 +18,7 @@ mixin AllowsEveryGuard {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   }) => Future.value(const GuardAllows());
 
   /// None.
@@ -27,6 +28,7 @@ mixin AllowsEveryGuard {
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  ) => params;
+    Map<String, String> params, {
+    bool json = false,
+  }) => params;
 }

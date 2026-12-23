@@ -48,6 +48,10 @@ func fixture() map[string]obj {
 			"type":    "Panel", "id": 3, "layer": 2, "phase": "P3", "revision": 1, "revisions": rev,
 			"category": "feedback", "icon": "panel", "description": "A panel.", "platforms": []any{"ios"},
 			"cost": 9, "accessibility": obj{"role": "text", "interactive": false},
+			"props": []any{
+				obj{"name": "source", "id": 1, "type": "string?"},
+				obj{"name": "credit", "id": 2, "type": "string?", "requiredWith": "source"},
+			},
 			"children": obj{"min": 1, "max": 3},
 		},
 		"schema/widgets/types/Insets.json": {
@@ -154,6 +158,9 @@ func TestLoadValidFixture(t *testing.T) {
 	if !r.Widgets[0].Props[0].IsBindable() {
 		t.Error("props are bindable by default")
 	}
+	if got := r.Widgets[2].Props[1].RequiredWith; got != "source" {
+		t.Errorf("credit is required with %q, want source", got)
+	}
 }
 
 // TestLoadRejects mutates the valid fixture and expects one problem.
@@ -230,6 +237,23 @@ func TestLoadRejects(t *testing.T) {
 		{"constructor not mirrored", func(f map[string]obj) {
 			f[box]["props"] = append(f[box]["props"].([]any), obj{"name": "adaptive", "id": 4, "type": "bool", "bindable": false, "constructor": "adaptive"})
 		}, `constructor "adaptive" is not among the widget's Flutter constructors`},
+		{"type argument of no parameter", func(f map[string]obj) {
+			f[box]["props"] = append(f[box]["props"].([]any), obj{"name": "dataType", "id": 4, "type": "string", "bindable": false, "typeArgument": "T"})
+		}, "type argument T is not a type parameter of the widget"},
+		{"bindable type argument", func(f map[string]obj) {
+			f[each]["props"] = append(f[each]["props"].([]any), obj{"name": "dataType", "id": 2, "type": "string", "typeArgument": "T"})
+		}, "a prop naming type argument T is a string that is not bindable and has no default"},
+		{"type argument of another type", func(f map[string]obj) {
+			f[each]["props"] = append(f[each]["props"].([]any), obj{"name": "dataType", "id": 2, "type": "double", "bindable": false, "typeArgument": "T"})
+		}, "a prop naming type argument T is a string"},
+		{"unused parameter despite a type argument prop", func(f map[string]obj) {
+			f[each]["typeParameters"] = []any{"T", "U"}
+			f[each]["props"] = append(f[each]["props"].([]any), obj{"name": "dataType", "id": 2, "type": "string", "bindable": false, "typeArgument": "T"})
+		}, "type parameter U is never used"},
+		{"required with no prop", func(f map[string]obj) { member(f[panel], "props", 1)["requiredWith"] = "origin" }, "prop credit: requiredWith names no prop origin of the widget"},
+		{"required with itself", func(f map[string]obj) { member(f[panel], "props", 1)["requiredWith"] = "credit" }, "prop credit: requiredWith names the prop itself"},
+		{"required with on a required prop", func(f map[string]obj) { member(f[panel], "props", 1)["required"] = true }, "prop credit: a required prop takes no requiredWith"},
+		{"required with and a default", func(f map[string]obj) { member(f[panel], "props", 1)["default"] = "Maps" }, "prop credit: a prop with a default takes no requiredWith"},
 		{"missing class", func(f map[string]obj) { delete(f[api]["classes"].(obj), "package:flutter/widgets.dart#Box") }, "run 'make widgets-api'"},
 		{"missing constructor", func(f map[string]obj) { f[box]["flutter"].(obj)["constructors"] = []any{"", "tight"} }, `constructor "tight"`},
 		{"uncovered enum value", func(f map[string]obj) { f[axis]["values"] = []any{obj{"name": "vertical", "id": 2}} }, "Axis.horizontal is neither supported nor excluded"},
@@ -484,5 +508,25 @@ func TestVocabularies(t *testing.T) {
 	r[0] = "changed"
 	if Reasons()[0] == "changed" {
 		t.Error("Reasons shares its backing array")
+	}
+}
+
+// A literal string prop may name a type parameter as a type; it uses the
+// parameter, so a widget whose only use of T is such a prop is valid
+// (DragTarget's dataType, build log row 149).
+//
+// Verifies: WGT-001.
+func TestLoadAcceptsATypeArgumentProp(t *testing.T) {
+	t.Parallel()
+	f := fixture()
+	const each = "schema/widgets/layer1/Each.json"
+	f[each]["typeParameters"] = []any{"T", "U"}
+	f[each]["props"] = append(f[each]["props"].([]any), obj{"name": "dataType", "id": 2, "type": "string", "bindable": false, "typeArgument": "U"})
+	r, err := Load(writeFixture(t, f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := r.Widgets[1].Props[1]; p.TypeArgument != "U" || p.IsBindable() {
+		t.Errorf("prop = %+v", p)
 	}
 }

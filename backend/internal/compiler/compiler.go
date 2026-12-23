@@ -47,11 +47,27 @@ type Options struct {
 	IconFont func(set icons.Set, names []string) ([]byte, error)
 	// Functions describes the functions of the app and environment being
 	// compiled (FN-004, FN-008); nil checks only that an invokeFunction
-	// step names a function its plugin grants.
+	// step names a function its plugin grants. The step's output then has
+	// no type: validating a page, or a Draft compilation, leaves an
+	// expression that reads it unjudged, and any other compilation refuses
+	// it.
 	Functions FunctionCatalogue
+	// Draft marks a compilation of drafts that builds nothing to ship: the
+	// app canvas's per-plugin counts and ValidateDraft, which have no
+	// environment and so no function catalogue. It judges a read of a
+	// function step's output as validating a page does, so Studio's counts
+	// agree with its Problems; the release's compilation, which has the
+	// catalogue, checks the read in full.
+	Draft bool
 	// DeviceModules supplies the linked device module of a plugin that
 	// grants device-placed functions (FN-051); nil packs none.
 	DeviceModules DeviceModules
+	// ValidateOnly marks a compilation that only judges its input and ships
+	// nothing, such as Studio's validator: the device module is not built,
+	// so a plugin with device-placed functions needs no DeviceModules. Every
+	// other function check stays. A server build leaves it false and fails
+	// without a supplier.
+	ValidateOnly bool
 	// Production is true when the build is for a production environment:
 	// pseudo-locales are refused there (PLX-1614).
 	Production bool
@@ -146,6 +162,9 @@ type stage struct {
 
 // pipeline lists the stages after loading, in the order of CMP-003.
 var pipeline = []stage{
+	// A page experiment's variant pages are folded into its page before
+	// anything reads the pages (build log row 329).
+	{"pageExperiments", foldPageExperiments, true},
 	{"resolve", resolve, true},
 	{"typecheck", typecheck, true},
 	{"semantic", semantic, true},

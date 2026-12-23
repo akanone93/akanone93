@@ -66,6 +66,16 @@ export function previewMessages(i18n: I18n) {
       comment: "Accessible name of the close button of the custom frame dialog.",
     }),
     theme: i18n._({ id: "preview.theme", message: "Theme", comment: "Label of the preview theme select." }),
+    brand: i18n._({
+      id: "preview.brand",
+      message: "Brand",
+      comment: "Label of the preview select of the theme's brand overlay (THM-003).",
+    }),
+    brandNone: i18n._({
+      id: "preview.brandNone",
+      message: "No overlay",
+      comment: "Option of the brand select: the theme without a brand overlay.",
+    }),
     themeLight: i18n._({ id: "preview.themeLight", message: "Light", comment: "Preview theme option." }),
     themeDark: i18n._({ id: "preview.themeDark", message: "Dark", comment: "Preview theme option." }),
     locale: i18n._({ id: "preview.locale", message: "Locale", comment: "Label of the preview locale select." }),
@@ -91,15 +101,83 @@ export function previewMessages(i18n: I18n) {
       message: "Data state",
       comment: "Label of the select that sets the mock state of the data sources.",
     }),
+    mockOf: (source: string) =>
+      i18n._({
+        id: "preview.mockOf",
+        message: "Data: {source}",
+        values: { source },
+        comment: "Label of one data source's mock state select; {source} is the source's name.",
+      }),
+    mockDefault: i18n._({
+      id: "preview.mockDefault",
+      message: "Live on device",
+      comment:
+        "Mock data state option: the canvas shows the success mock, the joined device loads the source's real data.",
+    }),
     mockSuccess: i18n._({ id: "preview.mockSuccess", message: "Success", comment: "Mock data state option." }),
     mockLoading: i18n._({ id: "preview.mockLoading", message: "Loading", comment: "Mock data state option." }),
     mockEmpty: i18n._({ id: "preview.mockEmpty", message: "Empty", comment: "Mock data state option." }),
     mockError: i18n._({ id: "preview.mockError", message: "Error", comment: "Mock data state option." }),
+    orientation: i18n._({
+      id: "preview.orientation",
+      message: "Orientation",
+      comment: "Label of the select that turns the device frame between portrait and landscape.",
+    }),
+    portrait: i18n._({ id: "preview.portrait", message: "Portrait", comment: "Device orientation option." }),
+    landscape: i18n._({ id: "preview.landscape", message: "Landscape", comment: "Device orientation option." }),
+    chrome: i18n._({
+      id: "preview.chrome",
+      message: "Device chrome",
+      comment:
+        "Label of the select that shows or hides the device's status bar, camera cutout and home indicator on the screens.",
+    }),
+    chromeShown: i18n._({
+      id: "preview.chromeShown",
+      message: "Shown",
+      comment: "Option: the status bar, camera cutout and home indicator are drawn on the screens.",
+    }),
+    chromeHidden: i18n._({
+      id: "preview.chromeHidden",
+      message: "Hidden",
+      comment: "Option: the status bar, camera cutout and home indicator are not drawn (their space stays).",
+    }),
     matrix: i18n._({
       id: "preview.matrix",
       message: "Device matrix",
       comment: "Label of the view that shows one screen in several device frames side by side.",
     }),
+    matrixTitle: (screen: string) =>
+      i18n._({
+        id: "preview.matrixTitle",
+        message: "{screen} on every device",
+        values: { screen },
+        comment: "Heading of the device matrix: the screen shown in every device frame.",
+      }),
+    matrixHelp: i18n._({
+      id: "preview.matrixHelp",
+      message:
+        "One screen in every device frame at one scale, to see how it adapts to each size and size class. The preview switches apply to all of them.",
+      comment: "Explains what the device matrix is for.",
+    }),
+    matrixClose: i18n._({
+      id: "preview.matrixClose",
+      message: "Back to the canvas",
+      comment: "Button that closes the device matrix.",
+    }),
+    matrixSize: (width: number, height: number) =>
+      i18n._({
+        id: "preview.matrixSize",
+        message: "{width} × {height}",
+        values: { width, height },
+        comment: "A device frame's size in logical pixels.",
+      }),
+    sizeClass: (sizeClass: string) =>
+      i18n._({
+        id: "preview.sizeClass",
+        message: "{sizeClass, select, compact {Compact} medium {Medium} other {Expanded}}",
+        values: { sizeClass },
+        comment: "A window size class (WGT-010).",
+      }),
     matrixCell: (name: string, width: number, height: number) =>
       i18n._({
         id: "preview.matrixCell",

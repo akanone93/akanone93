@@ -59,6 +59,8 @@ const (
 	UndeclaredComponentEvent     Code = 1128
 	EmitEventOutsideComponent    Code = 1129
 	InvalidRetryPolicy           Code = 1130
+	UndeclaredDynamicAsset       Code = 1131
+	OptionalParamWithoutDefault  Code = 1132
 
 	// Schema and validation: data sources (PLX-1170–1189, P5 R4).
 
@@ -406,6 +408,7 @@ const (
 	SCAChallengeInvalid          Code = 6071
 	SCADynamicLinkingMismatch    Code = 6072
 	TransactionRequiresGateway   Code = 6073
+	LiveConfigTypeMismatch       Code = 6074
 	FraudReceiptUnavailable      Code = 6080
 	ImportedKeyInvalid           Code = 6081
 	RASPDetection                Code = 6100
@@ -488,6 +491,9 @@ const (
 	DevPatchRejected      Code = 9207
 	DevSessionDeviceLimit Code = 9208
 	DevEventTooLarge      Code = 9209
+	NumberMismatch        Code = 9210
+	NoLiveStudioSession   Code = 9211
+	PhoneRequestClosed    Code = 9212
 
 	// Device-side devtools (PLX-9230–9249, P10).
 

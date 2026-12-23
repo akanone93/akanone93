@@ -5016,6 +5016,88 @@
             "named": true
           }
         ],
+        "icon": [
+          {
+            "name": "key",
+            "type": "Key?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "onPressed",
+            "type": "void Function()?",
+            "required": true,
+            "named": true
+          },
+          {
+            "name": "onLongPress",
+            "type": "void Function()?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "onHover",
+            "type": "void Function(bool)?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "onFocusChange",
+            "type": "void Function(bool)?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "style",
+            "type": "ButtonStyle?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "focusNode",
+            "type": "FocusNode?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "autofocus",
+            "type": "bool",
+            "required": false,
+            "named": true,
+            "default": "false"
+          },
+          {
+            "name": "clipBehavior",
+            "type": "Clip?",
+            "required": false,
+            "named": true,
+            "default": "Clip.none"
+          },
+          {
+            "name": "statesController",
+            "type": "WidgetStatesController?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "icon",
+            "type": "Widget?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "label",
+            "type": "Widget",
+            "required": true,
+            "named": true
+          },
+          {
+            "name": "iconAlignment",
+            "type": "IconAlignment?",
+            "required": false,
+            "named": true
+          }
+        ],
         "tonal": [
           {
             "name": "key",
@@ -17609,6 +17691,60 @@
           },
           {
             "name": "right",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "bottom",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "width",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "height",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "child",
+            "type": "Widget",
+            "required": true,
+            "named": true
+          }
+        ]
+      }
+    },
+    "package:flutter/widgets.dart#PositionedDirectional": {
+      "constructors": {
+        "": [
+          {
+            "name": "key",
+            "type": "Key?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "start",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "top",
+            "type": "double?",
+            "required": false,
+            "named": true
+          },
+          {
+            "name": "end",
             "type": "double?",
             "required": false,
             "named": true

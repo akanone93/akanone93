@@ -69,7 +69,9 @@ CNF
     renew=1
     echo "Generated the development CA .secrets/ca/ca.crt (valid 1 year): trust it as described in README.md."
   fi
-  if [ "$renew" = 0 ] && [ -s .secrets/tls/server.crt ] && openssl x509 -checkend "$month" -noout -in .secrets/tls/server.crt >/dev/null; then
+  if [ "$renew" = 0 ] && [ -s .secrets/tls/server.crt ] && [ -s .secrets/tls/server-names.crt ] &&
+    openssl x509 -checkend "$month" -noout -in .secrets/tls/server.crt >/dev/null &&
+    openssl x509 -checkend "$month" -noout -in .secrets/tls/server-names.crt >/dev/null; then
     return 0
   fi
   cat > "$tmp/leaf.cnf" <<'CNF'
@@ -96,12 +98,18 @@ CNF
   openssl req -new -key .secrets/tls/server.key -config "$tmp/leaf.cnf" -out "$tmp/leaf.csr"
   openssl x509 -req -sha256 -days 90 -in "$tmp/leaf.csr" -CA .secrets/ca/ca.crt -CAkey .secrets/ca/ca.key \
     -CAcreateserial -extfile "$tmp/leaf.cnf" -extensions ext -out .secrets/tls/server.crt 2>/dev/null
+  # The same key under a certificate naming only DNS names, which the server
+  # gives a client that sends a server name (server.tls.nameCertFile): Bun
+  # refuses the CA's IP constraints when the certificate names IP addresses.
+  sed -e '/^IP\./d' "$tmp/leaf.cnf" > "$tmp/names.cnf"
+  openssl x509 -req -sha256 -days 90 -in "$tmp/leaf.csr" -CA .secrets/ca/ca.crt -CAkey .secrets/ca/ca.key \
+    -CAcreateserial -extfile "$tmp/names.cnf" -extensions ext -out .secrets/tls/server-names.crt 2>/dev/null
   cp .secrets/ca/ca.crt .secrets/tls/ca.crt
   # The server runs as another user (65532) than the one who ran this
   # script, so, like s3.json, its files must be world-readable; the
   # directory above them (.secrets, mode 0700) keeps other users out.
   chmod 755 .secrets/tls
-  chmod 644 .secrets/tls/server.key .secrets/tls/server.crt .secrets/tls/ca.crt
+  chmod 644 .secrets/tls/server.key .secrets/tls/server.crt .secrets/tls/server-names.crt .secrets/tls/ca.crt
   echo "Issued the development server certificate .secrets/tls/server.crt (valid 90 days; restart plux-server to load a renewed one)."
 }
 
@@ -213,6 +221,18 @@ studio_env() {
 }
 
 [ -d .secrets ] || credentials
+# Credentials added after a .secrets/ was first made: an older one lacks them, and postgres-init.sh stops on a
+# missing variable before it creates the server's role (the seed then fails with "password authentication failed").
+reader_password() {
+  for f in postgres grafana; do
+    if [ -s ".secrets/$f.env" ] && ! grep -q '^PLUX_ANALYTICS_READER_PASSWORD=' ".secrets/$f.env"; then
+      [ -n "${analytics:-}" ] || analytics=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+      printf 'PLUX_ANALYTICS_READER_PASSWORD=%s\n' "$analytics" >> ".secrets/$f.env"
+      echo "Added PLUX_ANALYTICS_READER_PASSWORD to .secrets/$f.env; recreate the postgres volume if it was made without it."
+    fi
+  done
+}
+reader_password
 [ -s .secrets/studio.env ] || studio_env
 dev_tls
 internal_tls

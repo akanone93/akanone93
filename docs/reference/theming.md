@@ -21,7 +21,9 @@ A token that names a role (§2) reads the role from the page's Material theme, s
 | `color.<role>` | the `ColorScheme` role of that name: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `primaryFixed`, `primaryFixedDim`, `onPrimaryFixed`, `onPrimaryFixedVariant`, the same eight for `secondary` and `tertiary`, `error`, `onError`, `errorContainer`, `onErrorContainer`, `surface`, `onSurface`, `surfaceDim`, `surfaceBright`, `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `onSurfaceVariant`, `outline`, `outlineVariant`, `shadow`, `scrim`, `inverseSurface`, `onInverseSurface`, `inversePrimary`, `surfaceTint` |
 | `typography.<style>` | the `TextTheme` style of that name: `displayLarge`, `displayMedium`, `displaySmall`, `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge`, `titleMedium`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`, `labelSmall` |
 
-Any other path — `color.brandAccent`, `spacing.md`, `radius.card`, `elevation.*`, `motion.duration.*`, `motion.easing.*`, `breakpoint.*` — has no role and is read by the props bound to it. A `typography` token sets `fontFamily` (a list gives the fallbacks), `fontSize`, `fontWeight`, `letterSpacing` and `lineHeight`.
+Any other path — `color.brandAccent`, `spacing.md`, `radius.card`, `elevation.*`, `motion.duration.*`, `motion.easing.*`, `breakpoint.*` — has no role and is read by the props bound to it. A `typography` token sets `fontFamily` (a list gives the fallbacks), `fontSize`, `fontWeight`, `letterSpacing` and `lineHeight`. It sets no colour: a text whose style names a typography role takes the colour around it, such as a filled button's onPrimary or the page's onSurface, unless the style sets one (build log row 465). A `cubicBezier` token (`[x1, y1, x2, y2]`, x from 0 to 1) binds a `Curve` prop, such as an `AnimatedContainer`'s `curve`, which the device draws as Flutter's `Cubic` (`anim.v2`, runtime 0.6.0; build log row 48).
+
+A text style that changes some fields of a typography token starts from it: `{"base": {"$token": "typography.headlineSmall"}, "color": {"$token": "color.onPrimary"}}` is the headline in another colour, still following the theme's type scale (TextStyle revision 2, runtime 0.6.0, `WGT-004`). The fields it sets replace the base's, as Flutter's `TextStyle.merge` does; the compiler's contrast check and Studio's canvas read the base the same way. Studio's style editor writes this form when a field of a token-bound style is changed and the app's `minRuntimeVersion` is 0.6.0 or later; for an older app it starts a custom style from what the token resolves to.
 
 ## 3. Modes, contrast and brands
 
@@ -32,6 +34,12 @@ A token is read, first match wins, from:
 1. `brands.<brand>.<path>` when the host selected a brand with `Plux.setBrand` (`THM-003`);
 2. `contrast.high.<path>` when the platform asks for high contrast (`MediaQuery.highContrast`);
 3. `<path>`.
+
+A value may be a W3C alias, `{color.primary}`: the device reads the token it names in the same way (brand, contrast
+and mode), and so for an alias inside a composite value such as a `typography` or `shadow` token. A token without a
+`$type` takes the type of the token it names. Aliases are followed at most 8 deep and 64 tokens per read; one that
+names no token or loops reads as no token, and the compiler reports it when the app is published (`PLX-1102`).
+Studio's canvas follows aliases the same way.
 
 ## 4. Cupertino
 

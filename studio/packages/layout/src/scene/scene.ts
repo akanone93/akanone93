@@ -23,6 +23,7 @@ import {
   buildSizeTransition,
   ClipShape,
   CrossAxisAlignment,
+  decorationInsets,
   EdgeInsets,
   EdgeInsetsDirectional,
   type EdgeInsetsGeometry,
@@ -31,6 +32,7 @@ import {
   FlexColumnWidth,
   FlexFit,
   FlexParentData,
+  FontStyle,
   FractionColumnWidth,
   flipAxisDirection,
   IntrinsicColumnWidth,
@@ -88,6 +90,7 @@ import {
   RenderStack,
   RenderTable,
   RenderTransform,
+  RenderUnconstrainedBox,
   RenderView,
   RenderViewport,
   RenderWrap,
@@ -140,8 +143,25 @@ export interface SceneText {
   devicePixelRatio?: number;
   /** The frame's size, for widgets that size themselves to the screen. */
   screen?: { width: number; height: number };
+  /**
+   * `MediaQuery.viewPadding` where the node sits: the parts of the device the system covers (status bar, cutout, home
+   * indicator). A primary app bar and `SafeArea` pad by it; absent, nothing is covered (the conformance goldens).
+   */
+  viewPadding?: ViewPadding;
   /** The render objects of [hostType] nodes, by node id: widgets the host built itself. */
   hosts?: ReadonlyMap<string, RenderBox>;
+  /** Whether a composite reports the rects of the texts and icons it makes up itself, as `<id>#<part>`. */
+  parts?: boolean;
+  /** Told the style each `Text` node is laid out in, its component's merged with its own (the canvas draws it so). */
+  onText?: (id: string, style: TextStyle) => void;
+}
+
+/** Insets of the device's system areas, in logical pixels. */
+export interface ViewPadding {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
 }
 
 /** The type of a node standing for a render object its host built (the screen builder's own widgets). */
@@ -196,6 +216,7 @@ export const boxTypes: ReadonlySet<string> = new Set([
   "FittedBox",
   "AspectRatio",
   "FractionallySizedBox",
+  "UnconstrainedBox",
   "Baseline",
   "IntrinsicWidth",
   "IntrinsicHeight",
@@ -393,13 +414,20 @@ const directionalPresets: Readonly<Record<string, readonly [number, number]>> = 
   bottomEnd: [1, 1],
 };
 
-/** An alignment as a scene (`[x, y]`, `{start, y}`) or a document (`{x, y}`, `{start, y}`, a named preset) spells it. */
+/**
+ * An alignment as a scene (`[x, y]`, `{start, y}`) or a document (`{x, y}`, `{start, y}`, a named preset, or the
+ * preset's name) spells it.
+ */
 export function alignment(value: unknown): AlignmentGeometry {
   if (value === undefined) {
     return Alignment.center;
   }
   if (Array.isArray(value)) {
     return new Alignment(num(value[0], "x"), num(value[1], "y"));
+  }
+  // A document names an alignment by its constant (`"center"`, `"topEnd"`), as the inspector writes it.
+  if (typeof value === "string") {
+    return namedAlignment(value) ?? Alignment.center;
   }
   const parts = value as Record<string, unknown>;
   if ("start" in parts) {
@@ -409,16 +437,22 @@ export function alignment(value: unknown): AlignmentGeometry {
     return new Alignment(num(field(parts, "x"), "x"), num(field(parts, "y") ?? 0, "y"));
   }
   for (const name of Object.keys(parts)) {
-    const flat = alignmentPresets[name];
-    if (flat !== undefined) {
-      return new Alignment(flat[0], flat[1]);
-    }
-    const directional = directionalPresets[name];
-    if (directional !== undefined) {
-      return new AlignmentDirectional(directional[0], directional[1]);
+    const named = namedAlignment(name);
+    if (named !== undefined) {
+      return named;
     }
   }
   return Alignment.center;
+}
+
+/** The alignment a preset names (`center`, `topEnd`), if it is one. */
+function namedAlignment(name: string): AlignmentGeometry | undefined {
+  const flat = alignmentPresets[name];
+  if (flat !== undefined) {
+    return new Alignment(flat[0], flat[1]);
+  }
+  const directional = directionalPresets[name];
+  return directional === undefined ? undefined : new AlignmentDirectional(directional[0], directional[1]);
 }
 
 function singleChild(node: SceneNode, children: RenderBox[]): RenderBox | null {
@@ -487,7 +521,11 @@ function buildText(node: SceneNode, textDirection: TextDirection, text: SceneTex
   if (distribution !== undefined) {
     textStyle.leadingDistribution = distribution as TextLeadingDistribution;
   }
+  if (field(style, "fontStyle") === "italic") {
+    textStyle.fontStyle = FontStyle.italic;
+  }
   const maxLines = optionalNum(props, "maxLines") ?? text.defaults?.maxLines ?? null;
+  text.onText?.(node.id, textStyle);
   return new RenderParagraph({
     strutStyle: buildStrut(field(props, "strutStyle") as Record<string, unknown> | undefined),
     text: { text: String(field(props, "text") ?? field(props, "data")), style: textStyle },
@@ -525,6 +563,7 @@ function buildFlex(node: SceneNode, children: RenderBox[], textDirection: TextDi
     crossAxisAlignment: (field(props, "crossAxisAlignment") ?? CrossAxisAlignment.center) as CrossAxisAlignment,
     textDirection,
     verticalDirection: (field(props, "verticalDirection") ?? VerticalDirection.down) as VerticalDirection,
+    textBaseline: (field(props, "textBaseline") ?? null) as TextBaseline | null,
     spacing: optionalNum(props, "spacing") ?? 0,
   });
 }
@@ -624,9 +663,18 @@ function animatedProperty<T>(
   return lerpProperty(name in from ? parse(from[name]) : null, name in to ? parse(to[name]) : null, t, lerp);
 }
 
-/** A Table column width spec: `{type: fixed|fraction|flex|intrinsic|max|min, value, flex, a, b}`. */
+/**
+ * A Table column width spec: `{type: fixed|fraction|flex|intrinsic|max|min, value, flex, a, b}`, or a document's
+ * `ColumnWidth`, `{kind: flex|fixed|fraction|intrinsic, value}` with `kind` flex and `value` 1 by default (build log
+ * row 138).
+ */
 function columnWidth(spec: unknown): TableColumnWidth {
   const props = record(spec);
+  if (!("type" in props)) {
+    const kind = props["kind"] ?? "flex";
+    const value = optionalNum(props, "value") ?? 1;
+    return kind === "intrinsic" ? new IntrinsicColumnWidth(null) : columnWidth({ type: kind, value });
+  }
   switch (field(props, "type")) {
     case "fixed":
       return new FixedColumnWidth(num(field(props, "value"), "value"));
@@ -646,14 +694,14 @@ function columnWidth(spec: unknown): TableColumnWidth {
 }
 
 /** Table: a [RenderTable] over the node's children, row-major, `columns` per row. */
-function buildTable(node: SceneNode, children: RenderBox[], textDirection: TextDirection): RenderBox {
+function buildTable(node: SceneNode, children: RenderBox[], textDirection: TextDirection, parts: boolean): RenderBox {
   const props = node.props;
   const columns = num(field(props, "columns"), "columns");
   const specs = record(field(props, "columnWidths"));
   const columnWidths = new Map<number, TableColumnWidth>(
     Object.entries(specs).map(([index, spec]) => [Number(index), columnWidth(spec)]),
   );
-  return new RenderTable({
+  const table = new RenderTable({
     columns,
     rows: columns === 0 ? 0 : children.length / columns,
     children,
@@ -665,6 +713,9 @@ function buildTable(node: SceneNode, children: RenderBox[], textDirection: TextD
       TableCellVerticalAlignment.top) as TableCellVerticalAlignment,
     textBaseline: (field(props, "textBaseline") ?? null) as TextBaseline | null,
   });
+  // A painted screen draws the table's border, between the cells too (build log row 295).
+  table.borderParts = parts && field(props, "border") !== undefined ? node.id : null;
+  return table;
 }
 
 /** TableCell: table cell parent data on the child's render object. */
@@ -730,18 +781,30 @@ function buildAnimated(node: SceneNode, child: RenderBox | null, textDirection: 
         "width" in props || "height" in props
           ? BoxConstraints.tightFor({ width: optionalNum(props, "width"), height: optionalNum(props, "height") })
           : null;
+      // `Container` pads by its decoration's border too (`BoxDecoration.padding`, build log row 295).
+      const border = decorationInsets(to["decoration"]);
+      const own = insets("padding");
       const box = buildContainer({
         alignment: prop("alignment", alignment, lerpAlignment),
-        padding: insets("padding"),
+        padding:
+          border === undefined
+            ? own
+            : EdgeInsets.fromLTRB(
+                (own?.left ?? 0) + border[0],
+                (own?.top ?? 0) + border[1],
+                (own?.right ?? 0) + border[2],
+                (own?.bottom ?? 0) + border[3],
+              ),
         constraints: lerpProperty(constraintsOf(from), constraintsOf(to), t, lerpBoxConstraints),
         margin: insets("margin"),
         textDirection,
         child,
       });
-      if (box === null || box === child) {
-        throw new Error(`node "${node.id}": AnimatedContainer needs at least one layout property`);
-      }
-      return box;
+      // One that only decorates (a border, a colour) lays out as its child, in a box of its own so that it keeps its
+      // rect, as a `Container` does (build log row 138).
+      return box === null || box === child
+        ? new RenderPadding({ padding: EdgeInsets.zero, textDirection, child })
+        : box;
     }
     case "AnimatedPadding":
       return new RenderPadding({
@@ -823,6 +886,15 @@ function buildOtherBox(node: SceneNode, child: RenderBox | null, textDirection: 
       });
     case "AspectRatio":
       return new RenderAspectRatio({ aspectRatio: num(field(props, "aspectRatio"), "aspectRatio"), child });
+    case "UnconstrainedBox": {
+      const axis = field(props, "constrainedAxis");
+      return new RenderUnconstrainedBox({
+        alignment: alignment(field(props, "alignment")),
+        textDirection,
+        constrainedAxis: axis === Axis.horizontal || axis === Axis.vertical ? axis : null,
+        child,
+      });
+    }
     case "FractionallySizedBox":
       return new RenderFractionallySizedOverflowBox({
         alignment: alignment(field(props, "alignment")),
@@ -1309,7 +1381,7 @@ export function buildNode(
     case "AnimatedPositioned":
       return applyAnimatedPositioned(node, child, t);
     case "Table":
-      box = buildTable(node, children, textDirection);
+      box = buildTable(node, children, textDirection, text?.parts === true);
       break;
     case "Transform":
       box = buildTransform(node, textDirection, child);

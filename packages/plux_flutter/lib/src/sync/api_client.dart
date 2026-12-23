@@ -19,6 +19,7 @@ import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/dpop.dart';
 import 'package:plux_flutter/src/security/sca.dart';
+import 'package:plux_flutter/src/store/release_store.dart' show ObjectKind;
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 
 /// A failed call: the HTTP status, the Connect error code and the server's
@@ -332,6 +333,7 @@ final class ManifestResponse {
     required this.notModified,
     required this.etag,
     this.installedRequired = false,
+    this.noRelease = false,
     this.signed,
     this.signatures = const [],
     this.bundles = const [],
@@ -350,6 +352,10 @@ final class ManifestResponse {
   /// Whether the server asks for the installed bundles a request sent
   /// only the digest of: the manifest changed, and its plan needs them.
   final bool installedRequired;
+
+  /// Whether the channel exists and nothing has been published to it yet
+  /// (SYN-016). Unsigned: it can only ever say "nothing to install".
+  final bool noRelease;
 
   /// The signed document's canonical bytes.
   final Uint8List? signed;
@@ -449,6 +455,18 @@ final class PluxApiClient {
   /// The latest `DPoP-Nonce` the server sent; every proof carries it
   /// (RFC 9449 §8).
   String? _nonce;
+
+  /// A DPoP proof of [token]'s device key for a request that carries no
+  /// access token, such as the dev socket's upgrade (ADR-0087): [method] and
+  /// [uri] are the request's, and the latest server nonce goes in, as the
+  /// server requires of every device proof (SEC-024, RFC 9449 §8). The
+  /// server sends a nonce with every answer, so one call to it before the
+  /// request (the pairing, a ticket renewal) leaves a current one here.
+  Future<String> tokenlessProof(
+    DeviceToken token, {
+    required String method,
+    required Uri uri,
+  }) => token.proofs.proof(method: method, uri: uri, nonce: _nonce);
 
   /// Asks for a registration challenge (SEC-002): bytes the evidence and
   /// the DPoP key are bound to, valid once and briefly.
@@ -637,6 +655,13 @@ final class PluxApiClient {
     final etag = r['etag'] as String? ?? '';
     if (r['notModified'] == true) {
       return ManifestResponse._(notModified: true, etag: etag);
+    }
+    if (r['noRelease'] == true) {
+      return ManifestResponse._(
+        notModified: false,
+        etag: etag,
+        noRelease: true,
+      );
     }
     if (r['installedRequired'] == true) {
       return ManifestResponse._(
@@ -1108,6 +1133,39 @@ final class PluxApiClient {
     );
   }
 
+  /// The address of a stored object on this server's object route
+  /// (DEP-041): its [kind] and its SHA-256 [hash], in lower-case hex.
+  Uri objectUrl(ObjectKind kind, String hash) =>
+      endpoint.resolve('v1/objects/${kind.name}/${hash.substring(0, 2)}/$hash');
+
+  /// The URL and headers of one `GET` of a stored object with the device's
+  /// credentials (DEP-041, ADR-0117): `Authorization: DPoP` with [token] and
+  /// a proof of `GET` and [objectUrl]. The address is always this server's,
+  /// so no token or proof can be made for another.
+  Future<({Uri url, Map<String, String> headers})> objectRoute({
+    required DeviceToken token,
+    required ObjectKind kind,
+    required String hash,
+  }) async {
+    final url = objectUrl(kind, hash);
+    final proof = await token.proofs.proof(
+      method: 'GET',
+      uri: url,
+      accessToken: token.value,
+      nonce: _nonce,
+    );
+    return (
+      url: url,
+      headers: {'Authorization': 'DPoP ${token.value}', 'DPoP': proof},
+    );
+  }
+
+  /// Keeps the `DPoP-Nonce` of an answer that did not pass through this
+  /// client, for the next proof (RFC 9449 §8.2); null when it had none.
+  void noteNonce(String? nonce) {
+    if (nonce != null && nonce.isNotEmpty) _nonce = nonce;
+  }
+
   /// Asks for a single-use challenge bound to the hash of the canonical
   /// summary [summaryJcs] (SEC-027, `ScaService.CreateTransactionChallenge`).
   Future<TransactionChallenge> transactionChallenge({
@@ -1245,6 +1303,38 @@ final class PluxApiClient {
     return (claims as Map<String, Object?>)['jti']! as String;
   }
 
+  /// Claims the phone sign-in of [grant] with the key of [proofs], the
+  /// phone's (DEV-002, ADR-0104): the answer holds the numbers to offer.
+  Future<Map<String, Object?>> phoneClaimSignIn(
+    DpopProofs proofs, {
+    required String grant,
+    required String name,
+    required String platform,
+  }) => _call('plux.v1.DevPhoneService/ClaimPhoneSignIn', {
+    'grant': grant,
+    'name': name,
+    'platform': platform,
+  }, proofs: proofs);
+
+  /// Completes the phone sign-in of [grant] with the [number] picked; the
+  /// answer holds the phone token, once.
+  Future<Map<String, Object?>> phoneCompleteSignIn(
+    DpopProofs proofs, {
+    required String grant,
+    required int number,
+  }) => _call('plux.v1.DevPhoneService/CompletePhoneSignIn', {
+    'grant': grant,
+    'number': number,
+  }, proofs: proofs);
+
+  /// Calls a procedure of a signed-in phone with its [token], bound to the
+  /// key of the token's proofs (ADR-0104).
+  Future<Map<String, Object?>> phoneCall(
+    DeviceToken token,
+    String method,
+    Map<String, Object?> body,
+  ) => _call('plux.v1.DevPhoneService/$method', body, token: token);
+
   /// Posts one call. With [proofs] the request carries a DPoP proof (with
   /// the [token], when there is one, as `Authorization: DPoP`); [extend]
   /// adds body members that depend on the proof; [onHeaders] sees the
@@ -1296,8 +1386,7 @@ final class PluxApiClient {
         throw ApiError(0, 'unavailable', '$e');
       }
       onHeaders?.call(res.headers);
-      final nonce = res.headers['dpop-nonce'];
-      if (nonce != null && nonce.isNotEmpty) _nonce = nonce;
+      noteNonce(res.headers['dpop-nonce']);
       if (res.statusCode == 401 &&
           attempt == 0 &&
           signer != null &&

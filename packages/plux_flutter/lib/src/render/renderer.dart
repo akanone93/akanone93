@@ -8,10 +8,12 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:http/http.dart' as http;
@@ -27,15 +29,20 @@ import 'package:plux_flutter/src/assets/icon_fonts.dart';
 import 'package:plux_flutter/src/assets/image_providers.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
+import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
 import 'package:plux_flutter/src/core/config.dart';
 import 'package:plux_flutter/src/core/fallback.dart';
+import 'package:plux_flutter/src/core/plux_view.dart' show pluxViewOf;
 import 'package:plux_flutter/src/data/client.dart' show DataCaller;
 import 'package:plux_flutter/src/data/services.dart';
 import 'package:plux_flutter/src/data/source.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/device/guard.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart';
+import 'package:plux_flutter/src/devtools_api/dev_session.dart'
+    show kPluxDevtools;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/experiment_service.dart';
 import 'package:plux_flutter/src/forms/form_state.dart';
@@ -70,11 +77,13 @@ import 'package:plux_flutter/src/render/values.dart';
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/schema/registry.g.dart';
+import 'package:plux_flutter/src/schema/registry_types.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
 import 'package:plux_flutter/src/state/access.dart';
 import 'package:plux_flutter/src/state/persistence.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/state/scope_state.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
 /// The builders by permanent widget ID: generated ones and hand-written
@@ -100,6 +109,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     required this.failure,
     required this.imageCacheDirectory,
     this.httpClient,
+    this.objects,
     this.assets = AssetDevice.plain,
     this.actions,
     this.data,
@@ -109,6 +119,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     StatePersistence? statePersistence,
     VerifiedAssets? verified,
     this.devStateTap,
+    this.devPages,
     this.replayStateTap,
     int? cacheEntries,
     int? cacheBytes,
@@ -154,9 +165,37 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   @override
   bool firstMissingReport(int id) => _missingReported.add(id);
 
+  final Set<String> _platformReported = {};
+
+  @override
+  bool firstPlatformReport(String key) => _platformReported.add(key);
+
+  final Expando<bool> _imageFailuresReported = Expando();
+
+  @override
+  bool firstImageFailure(Object error) {
+    // An Expando holds no number, string, boolean or record; a load does
+    // not fail with one, and one that did is reported each time.
+    if (error is num || error is String || error is bool || error is Record) {
+      return true;
+    }
+    if (_imageFailuresReported[error] ?? false) return false;
+    _imageFailuresReported[error] = true;
+    return true;
+  }
+
+  /// The remote images whose fetch failed (build log row 470); the runtime
+  /// clears it when the network is back and when the app resumes.
+  final RemoteImageFailures imageFailures = RemoteImageFailures();
+
   /// Creates the HTTP client images are fetched with; the platform's, or
   /// the configuration's, when null.
   final http.Client Function()? httpClient;
+
+  /// Asks for on-demand asset files that are not public as this device
+  /// (AST-005, DEP-041); null where the runtime is no device of its app, in
+  /// a reconstruction, and only public files are fetched.
+  final ObjectAccess? objects;
 
   /// Reports a problem.
   final void Function(PluxException error) report;
@@ -269,6 +308,10 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// listens (DEV-020); null otherwise.
   final DevStateTap? devStateTap;
 
+  /// Holds what a page shows from one hot-applied dev bundle to the next
+  /// (DEV-010); null in a build without devtools.
+  final DevPageState? devPages;
+
   /// Receives the changes of every scope's values for the session replay
   /// recorder (ANL-050).
   final DevStateTap? replayStateTap;
@@ -335,24 +378,59 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     ),
   );
 
-  /// An input resolver over [bundle] of [release], without tokens or
-  /// translations: for the runs of the app's and the plugins' triggers.
-  Resolve resolverIn(ActiveRelease release, BundleView bundle) {
+  /// An input resolver over [bundle] of [release], without tokens: for the
+  /// runs of the app's and the plugins' triggers. A translation is looked
+  /// up as a page looks it up (I18N-006): along the chain of the locale
+  /// [locale] gives when the input is resolved, then the release's default
+  /// locale, in [bundle]'s messages before the app's.
+  Resolve resolverIn(
+    ActiveRelease release,
+    BundleView bundle, {
+    PluxLocaleState Function()? locale,
+  }) {
     final limits = _pxlLimits(release.limits);
-    return (v, roots) => toPxl(
-      ValueResolver(
-        plugin: bundle,
-        roots: () => roots,
-        token: (_) => null,
-        translation: (_) => null,
-        limits: limits,
-      ).resolve(v, bundle.string),
-    );
+    final app = view(release, '');
+    return (v, roots) {
+      final locales = locale?.call();
+      final tags = [
+        ...?locales?.chain,
+        release.meta('').defaultLocale ?? '',
+      ].where((t) => t.isNotEmpty);
+      ({BundleView from, String tag})? find(UuidKey key) {
+        for (final tag in tags) {
+          for (final b in [bundle, app]) {
+            if (b.message(tag, key) != null) return (from: b, tag: tag);
+          }
+        }
+        return null;
+      }
+
+      return toPxl(
+        ValueResolver(
+          plugin: bundle,
+          roots: () => roots,
+          token: (_) => null,
+          translation: (key) => switch (find(key)) {
+            (:final from, :final tag) => from.message(tag, key),
+            null => null,
+          },
+          translationAst: (key) => switch (find(key)) {
+            (:final from, :final tag) => from.messageAst(tag, key),
+            null => null,
+          },
+          localeContext: locales?.pxl ?? localeContext,
+          onMessageError: (problem) =>
+              report(PluxException(PluxErrorCode.messageFormatFailed, problem)),
+          limits: limits,
+        ).resolve(v, bundle.string),
+      );
+    };
   }
 
   /// The state model of a scope instance of plugin [plugin] ('' for the
   /// app) in [release] (STA-001): its [entries], decoded from [strings];
-  /// computed entries read [parents] and [extraRoots].
+  /// computed entries read [parents], [extraRoots], evaluated again when
+  /// [extraRootsChanged] notifies, and the data [sources].
   ScopeModel scopeModel(
     ActiveRelease release,
     String plugin,
@@ -361,6 +439,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     StringTable? strings,
     Map<String, ProviderListenable<Map<String, Object?>>> parents = const {},
     Map<String, Object?> Function()? extraRoots,
+    Listenable? extraRootsChanged,
+    Map<String, ProviderListenable<Object?>> Function()? sources,
     List<fbs.Form>? forms,
     FormGraphRunner? runForm,
     FormTexts formTexts = const FormTexts(),
@@ -424,15 +504,20 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       report: report,
       parents: parents,
       extraRoots: extraRoots,
+      extraRootsChanged: extraRootsChanged,
+      sources: sources,
     );
   }
 
-  /// The named types the pages of plugin [plugin] may use: the app's and
-  /// the plugin's (SCH-010).
+  /// The registry's value types and enums, built once.
+  late final Map<String, NamedType> registry = registryTypes();
+
+  /// The named types the pages of plugin [plugin] may use: the registry's,
+  /// the app's and the plugin's (SCH-010).
   Map<String, NamedType> typesOf(ActiveRelease release, String plugin) {
     final app = view(release, '');
     final pl = view(release, plugin);
-    final all = {...app.types, ...pl.types};
+    final all = {...registry, ...app.types, ...pl.types};
     app.resolveFields(all);
     pl.resolveFields(all);
     return all;
@@ -519,6 +604,140 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// experiment the control document does not name (ABT-002).
   Map<String, Object?> experimentRoot(ActiveRelease release) => experiments
       .root(_experimentDefaults[release] ??= _defaultExperiments(release));
+
+  /// Whether dark values apply: the mode the host sets with
+  /// `Plux.setThemeMode`; otherwise the host theme's under a host-based
+  /// source, the [platform]'s brightness under the Plux theme (THM-002,
+  /// ADR-0032).
+  bool darkIn(PluxEnvironment env, ThemeData host, Brightness? platform) =>
+      switch (env.themeMode) {
+        ThemeMode.light => false,
+        ThemeMode.dark => true,
+        ThemeMode.system when config.themeSource == PluxThemeSource.plux =>
+          platform == Brightness.dark,
+        ThemeMode.system => host.brightness == Brightness.dark,
+      };
+
+  /// The app's theme over [host] for what Plux builds outside its pages,
+  /// such as a shell's tab bar (THM-002, build log row 384), from the app
+  /// bundle's tokens as a page resolves them. The last one per release is
+  /// kept, so a rebuild with the same inputs resolves nothing.
+  PluxTheme appTheme(
+    ActiveRelease release, {
+    required ThemeData host,
+    required bool dark,
+    required String? brand,
+    required bool highContrast,
+    required bool boldText,
+  }) {
+    final key = (
+      host: host,
+      dark: dark,
+      brand: brand,
+      highContrast: highContrast,
+      boldText: boldText,
+    );
+    final have = _appThemes[release];
+    if (have != null &&
+        _sameTheme(have.key.host, host) &&
+        have.key.dark == dark &&
+        have.key.brand == brand &&
+        have.key.highContrast == highContrast &&
+        have.key.boldText == boldText) {
+      return have.theme;
+    }
+    final app = view(release, '');
+    final tokens = TokenReader(
+      app: app,
+      dark: dark,
+      brand: brand,
+      highContrast: highContrast,
+    );
+    final resolver = ValueResolver(
+      plugin: app,
+      roots: () => const {},
+      token: (_) => null,
+      translation: (_) => null,
+      limits: _pxlLimits(release.limits),
+    );
+    final theme = PluxTheme.resolve(
+      host: host,
+      source: config.themeSource,
+      dark: dark,
+      boldText: boldText,
+      tokens: (
+        token: (path) => tokens.read(path, resolver),
+        raw: (path) => tokens.raw(path, resolver),
+        paths: app.tokenPaths,
+      ),
+    );
+    _appThemes[release] = (key: key, theme: theme);
+    return theme;
+  }
+
+  final Expando<
+    ({
+      ({
+        ThemeData host,
+        bool dark,
+        String? brand,
+        bool highContrast,
+        bool boldText,
+      })
+      key,
+      PluxTheme theme,
+    })
+  >
+  _appThemes = Expando();
+
+  /// The roots the computed entries of every scope read at the moment of
+  /// use besides the scopes' own (STA-004): `flags`, `experiment`
+  /// and `env`.
+  /// `user`, which follows the host, is the parent [appUserRootProvider],
+  /// so the entries reading it are evaluated again when it changes.
+  Map<String, Object?> useRoots(ActiveRelease release) => {
+    'flags': flagsRoot(release),
+    'experiment': experimentRoot(release),
+    'env': envRoot(release),
+  };
+
+  /// PXL's `env` root: the app variables' values in this runtime's
+  /// environment (`PluxConfig.environment`), as the signed app bundle
+  /// carries them (GOV-010, ADR-0061, build log row 364). A variable the
+  /// environment gives no value is null; another environment's value is
+  /// never used. Bundles carry no secret (DAT-003).
+  Map<String, Object?> envRoot(ActiveRelease release) =>
+      _envValues[release] ??= _environmentValues(release);
+
+  final Expando<Map<String, Object?>> _envValues = Expando();
+
+  Map<String, Object?> _environmentValues(ActiveRelease release) {
+    final literal = _metaValues(release);
+    final app = view(release, '');
+    final strings = app.string;
+    final environment = config.environment;
+    final out = <String, Object?>{};
+    for (final p in app.variables) {
+      final name = strings(p.name);
+      Object? value;
+      for (final ev in p.environmentValues ?? const <fbs.EnvironmentValue>[]) {
+        if (strings(ev.environment) != environment) continue;
+        try {
+          value = toPxl(literal.resolve(ev.value, strings));
+        } on BindingError catch (e) {
+          report(
+            PluxException(
+              PluxErrorCode.propValueInvalid,
+              'variable $name: ${e.message}',
+            ),
+          );
+        }
+        break;
+      }
+      out[name] = value;
+    }
+    return Map.unmodifiable(out);
+  }
 
   /// Resolves the literal values of the app bundle's meta section (a
   /// flag's default, an experiment prop's control value).
@@ -622,6 +841,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   }) async {
     final services = actions;
     if (services == null) {
@@ -649,7 +869,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           ).resolve(v, pluginView.string),
         ),
       );
-      roots = _guardRoots(release, page, params, env, limits, state);
+      roots = _guardRoots(release, page, params, env, limits, state, locale);
     } on PluxException catch (e) {
       report(e);
       return GuardFallsBack(e.message);
@@ -699,6 +919,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     PluxEnvironment? env,
     PxlLimits limits,
     Map<String, Object?> Function(String plugin)? state,
+    String? effective,
   ) {
     final p = fbs.Page(page.section.data);
     final strings = p.strings ?? const <String>[];
@@ -752,7 +973,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           width: view0 == null
               ? 0
               : view0.physicalSize.width / view0.devicePixelRatio,
-          locale: locale,
+          locale: effective ?? locale.toLanguageTag(),
           textScale: dispatcher.textScaleFactor,
           dark: switch (env?.themeMode ?? ThemeMode.system) {
             ThemeMode.light => false,
@@ -769,6 +990,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
         'user': userRoot(release, env),
         'flags': flagsRoot(release),
         'experiment': experimentRoot(release),
+        'env': envRoot(release),
       };
     } on FormatException {
       return null;
@@ -842,8 +1064,9 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  ) {
+    Map<String, String> params, {
+    bool json = false,
+  }) {
     release.gate.check(page.section);
     final p = fbs.Page(page.section.data);
     final strings = p.strings ?? const <String>[];
@@ -853,32 +1076,69 @@ final class PluxRenderer implements PageRenderer, RenderServices {
         if (d.name < strings.length && d.type < strings.length)
           strings[d.name]: strings[d.type],
     };
+    Object? convert(String key, String value) {
+      final type = PxlType.parse(
+        declared[key] ??
+            (throw FormatException('${page.route} has no parameter $key')),
+        (n) => types[n],
+      );
+      // Text cannot carry a composite value; a dev command's is JSON
+      // (build log row 434). jsonDecode throws a FormatException too.
+      if (json && _composite.contains(type.kind)) {
+        return fromJson(type, jsonDecode(value));
+      }
+      return fromText(type, value);
+    }
+
     return {
       for (final MapEntry(:key, :value) in params.entries)
-        key: toJson(
-          fromText(
-            PxlType.parse(
-              declared[key] ??
-                  (throw FormatException(
-                    '${page.route} has no parameter $key',
-                  )),
-              (n) => types[n],
-            ),
-            value,
-          ),
-        ),
+        key: toJson(convert(key, value)),
     };
   }
+
+  /// The kinds whose values text cannot carry, written as JSON by a dev
+  /// command's parameters.
+  static const Set<PxlKind> _composite = {
+    PxlKind.object,
+    PxlKind.list,
+    PxlKind.map,
+    PxlKind.money,
+  };
 
   /// A shell tab's label, evaluated over the app scope (NAV-006); null,
   /// reported, when it cannot be.
   String? shellLabel(
     ActiveRelease release,
     fbs.ShellTab tab,
-    PluxEnvironment env,
-  ) {
-    final v = _appValue(release, tab.label, env);
-    return v is String ? v : null;
+    PluxEnvironment env, {
+    PluxLocaleState? locale,
+  }) {
+    // A label may be a translation: looked up along the locale's chain, as
+    // the app's trigger runs look them up (build log row 385). While the
+    // locale's messages load there is nothing to look up yet, and no miss
+    // to report: the label follows once they are in.
+    if (locale?.loading ?? false) return null;
+    try {
+      final v =
+          resolverIn(
+            release,
+            view(release, ''),
+            locale: locale == null ? null : () => locale,
+          )(tab.label, {
+            'flags': flagsRoot(release),
+            'user': userRoot(release, env),
+            'env': envRoot(release),
+          });
+      return v is String ? v : null;
+    } on BindingError catch (e) {
+      report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'shell tab: ${e.message}',
+        ),
+      );
+      return null;
+    }
   }
 
   /// A shell tab's icon from the app's icon fonts (THM-005), or null.
@@ -897,6 +1157,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           roots: () => {
             'flags': flagsRoot(release),
             'user': userRoot(release, env),
+            'env': envRoot(release),
           },
           token: (_) => null,
           translation: (_) => null,
@@ -939,6 +1200,51 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// The icon fonts loaded, shared by every page (THM-005).
   late final IconFonts iconFonts = IconFonts(_verified, report: report);
 
+  /// Starts loading the icon fonts of the bundles a start shows first — the
+  /// app's, the entry route's plugin's and each shell tab's — so that the
+  /// first pages and the tab bar draw their icons with their first frames
+  /// rather than after them (THM-005, NFR-002). The other plugins' fonts
+  /// load when a page of theirs first needs one, which keeps a release of
+  /// many plugins from holding every font (NFR-008). Sections above 64 KiB
+  /// are checked off the UI isolate first, as a page's are (ADR-0029, L-6);
+  /// a bundle or font that cannot be read is left to the page that needs
+  /// it, which reports it.
+  Future<void> preloadIconFonts(ActiveRelease release) async {
+    final keys = <String>{''};
+    try {
+      final app = release.meta('');
+      final routes = [
+        app.entryRoute,
+        for (final s in app.shells ?? const <fbs.Shell>[])
+          for (final t in s.tabs ?? const <fbs.ShellTab>[]) t.initialRoute,
+      ];
+      for (final route in routes) {
+        if (route == null || route.isEmpty) continue;
+        if (release.page(route) case final page?) keys.add(page.plugin);
+      }
+    } on PluxException {
+      // The pages report what cannot be read.
+    }
+    for (final key in keys) {
+      try {
+        final index = release
+            .bundle(key)
+            .container
+            .ofKind(SectionKind.assetsIndex);
+        await release.gate.prepare(index);
+        final bundle = view(release, key);
+        for (final a in bundle.assets) {
+          if (!isIconFontKey(a.key ?? '')) continue;
+          final hash = hexEncode(a.hash ?? const []);
+          final path = release.assetPath(hash);
+          if (path != null) unawaited(iconFonts.load(hash, path));
+        }
+      } on PluxException {
+        // As above: the page that needs the bundle reports it.
+      }
+    }
+  }
+
   /// Icons come from the font the bundle of the node indexes for the set,
   /// else the app bundle's (THM-005).
   @override
@@ -969,9 +1275,122 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     String? url,
   }) => asset != null
       ? _asset(scope, asset)
-      : url != null
-      ? _remote(scope, url)
-      : null;
+      : url == null
+      ? null
+      : url.startsWith(dynamicAssetScheme)
+      ? _dynamicAsset(scope, url)
+      : _remote(scope, url);
+
+  /// The keys of the image assets each plugin's expressions may choose, by
+  /// the plugin's meta (AST-004), read once per bundle.
+  final Expando<Map<String, String>> _dynamicAssets = Expando();
+
+  /// An image named by data, `asset:<key>` (AST-004, build log row 456):
+  /// the asset its plugin lists under that key in `dynamicAssets`. Any other
+  /// key shows the image's error state and is reported; it is never taken
+  /// for a request and never reaches another asset of the release.
+  ImageProvider<Object>? _dynamicAsset(RenderScope scope, String url) {
+    final id = _listedAsset(scope, url);
+    if (id != null) return _asset(scope, id);
+    scope.report(
+      PluxException(
+        PluxErrorCode.propValueInvalid,
+        'the image $url is not one of the assets the plugin lists in '
+        'dynamicAssets',
+      ),
+      path: scope.path,
+    );
+    return null;
+  }
+
+  /// The ID of the asset `asset:<key>` names among those the plugin of
+  /// [scope] lists in `dynamicAssets` (AST-004), or null.
+  String? _listedAsset(RenderScope scope, String url) {
+    final meta = scope.release.meta(scope.pluginKey);
+    final listed = _dynamicAssets[meta] ??= {
+      for (final d in meta.dynamicAssets ?? const <fbs.DynamicAsset>[])
+        if (d.key case final key? when d.asset != null)
+          key: uuidString(uuidOf(d.asset!)),
+    };
+    return listed[url.substring(dynamicAssetScheme.length)];
+  }
+
+  @override
+  Future<String?> assetFile(RenderScope scope, String url) async {
+    final id = url.startsWith(dynamicAssetScheme)
+        ? _listedAsset(scope, url)
+        : null;
+    final a = id == null ? null : scope.plugin.asset(id) ?? scope.app.asset(id);
+    if (a == null) {
+      scope.report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'the media $url is not one of the assets the plugin lists in '
+          'dynamicAssets',
+        ),
+        path: scope.path,
+      );
+      return null;
+    }
+    final files = preferredFiles(a, assets, locales: scope.localeChain);
+    for (final hash in files) {
+      final path =
+          scope.release.assetPath(hash) ??
+          (a.onDemand ? scope.release.onDemandPath(hash) : null);
+      if (path != null) return _checked(scope, path, hash);
+    }
+    if (!a.onDemand || files.isEmpty) {
+      scope.report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'the media $url has no file this device can play',
+        ),
+        path: scope.path,
+      );
+      return null;
+    }
+    try {
+      final path = await _fetchOnDemand(scope, a, files.first);
+      return await _checked(scope, path, files.first);
+    } on PluxException {
+      return null; // reported by _fetchOnDemand
+    }
+  }
+
+  /// [path] once its file matches [hash] (once per process, off the UI
+  /// isolate); null, reported, when it does not (SEC-052).
+  Future<String?> _checked(RenderScope scope, String path, String hash) async {
+    try {
+      await _verified.checkFile(path, hash);
+      return path;
+    } on PluxException catch (e) {
+      scope.report(e, path: scope.path);
+      return null;
+    }
+  }
+
+  /// Fetches the on-demand file [hash] of asset [a] for a node of [scope]
+  /// (AST-005, ADR-0122); a failure is reported and rethrown.
+  Future<String> _fetchOnDemand(RenderScope scope, fbs.Asset a, String hash) =>
+      scope.release
+          .fetchOnDemand(
+            hash,
+            fileSize(a, hash),
+            endpoint: config.endpoint,
+            client: _pinned,
+            cap: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
+            device: objects,
+          )
+          .catchError((Object e) {
+            final error = e is PluxException
+                ? e
+                : PluxException(
+                    PluxErrorCode.propValueInvalid,
+                    'asset file $hash could not be fetched: ${e.runtimeType}',
+                  );
+            scope.report(error, path: scope.path);
+            throw error;
+          });
 
   @override
   PluxVectorSource? vector(RenderScope scope, String asset) {
@@ -1009,13 +1428,20 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       return null;
     }
     if (a != null) {
-      for (final hash in preferredFiles(
-        a,
-        assets,
-        locales: scope.localeChain,
-      )) {
-        final path = scope.release.assetPath(hash);
+      final files = preferredFiles(a, assets, locales: scope.localeChain);
+      for (final hash in files) {
+        final path =
+            scope.release.assetPath(hash) ??
+            (a.onDemand ? scope.release.onDemandPath(hash) : null);
         if (path != null) return PluxAssetImage(path, hash, _verified);
+      }
+      // Delivered on demand (AST-005): fetched when the image first shows.
+      if (a.onDemand && files.isNotEmpty) {
+        return PluxOnDemandImage(
+          files.first,
+          () => _fetchOnDemand(scope, a, files.first),
+          _verified,
+        );
       }
     }
     scope.report(
@@ -1086,6 +1512,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       ),
       client: _pinned,
       maxBytes: limits.valueOf(PluxLimit.runtimeImageSize),
+      failures: imageFailures,
     );
   }
 
@@ -1366,6 +1793,12 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   /// for runs that triggers start outside a build.
   Map<String, Object?> Function() _roots = () => const {};
 
+  /// The page's `device` root (Appendix E.2), which its bindings, its
+  /// computed entries and its components' read: set by each build before
+  /// the page's state is read, it keeps its map while the values are the
+  /// same and notifies when they change (build log row 436).
+  final ValueNotifier<Map<String, Object?>> _device = ValueNotifier(const {});
+
   /// The page's data (ADR-0048).
   late final DataScope? _data = () {
     final page = _section.page;
@@ -1381,13 +1814,8 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       () => _roots(),
       widget.page.route,
     );
-    scope?.addListener(_dataChanged);
     return scope;
   }();
-
-  void _dataChanged() {
-    if (mounted) setState(() {});
-  }
 
   void _report(PluxException e, {required String path}) {
     // A failed node counts against the release's trial, which reports it.
@@ -1449,7 +1877,10 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         }
       } else if (p.$default != null) {
         _params[name] = read(literal, p.$default, _section.string);
-      } else if (p.$required) {
+      } else if (p.$required || !_nullable(_section.string(p.type))) {
+        // An absent parameter with no default can only be null, which a
+        // non-nullable type does not allow: the page's bindings are typed
+        // without it (build log row 375).
         problems.add('$name is missing');
       } else {
         _params[name] = null;
@@ -1469,44 +1900,98 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       );
       widget.renderer.report(_paramError!);
     }
+    final model = widget.renderer.scopeModel(
+      widget.release,
+      widget.page.plugin,
+      _component ? StateScopeKind.component : StateScopeKind.page,
+      page?.state ?? component?.state,
+      strings: _section.string,
+      parents: {
+        'app': appStateProvider,
+        'plugin': pluginStateProvider(widget.page.plugin),
+        'user': appUserRootProvider,
+      },
+      // The roots the page's bindings read (build log row 436): its
+      // data sources, watched as its nodes watch them, and the device.
+      extraRoots: () => {
+        ...widget.renderer.useRoots(widget.release),
+        _component ? 'props' : 'params': _params,
+        'data': _data?.root ?? const <String, Object?>{},
+        'device': _device.value,
+      },
+      extraRootsChanged: _device,
+      sources: () {
+        final data = _data;
+        if (data == null) return const {};
+        return {
+          for (final name in data.root.keys)
+            name: dataSourceRevisionProvider(data[name]!),
+        };
+      },
+      forms: page?.forms ?? component?.forms,
+      runForm: _runForm,
+      formTexts: FormTexts(
+        reference: (v) {
+          try {
+            final text = _resolver?.resolve(v, _section.string);
+            return text is String ? text : null;
+          } on Object {
+            return null;
+          }
+        },
+        strings: () => ref.read(localeControllerProvider).strings,
+      ),
+    );
+    final view = _view;
     _instance = PageInstance(
       const {},
-      model: widget.renderer.scopeModel(
-        widget.release,
-        widget.page.plugin,
-        _component ? StateScopeKind.component : StateScopeKind.page,
-        page?.state ?? component?.state,
-        strings: _section.string,
-        parents: {
-          'app': appStateProvider,
-          'plugin': pluginStateProvider(widget.page.plugin),
-        },
-        extraRoots: () => {_component ? 'props' : 'params': _params},
-        forms: page?.forms ?? component?.forms,
-        runForm: _runForm,
-        formTexts: FormTexts(
-          reference: (v) {
-            try {
-              final text = _resolver?.resolve(v, _section.string);
-              return text is String ? text : null;
-            } on Object {
-              return null;
-            }
-          },
-          strings: () => ref.read(localeControllerProvider).strings,
-        ),
-      ),
+      model: model,
+      keep: view == null
+          ? const {}
+          : widget.renderer.devPages!.take(
+              view,
+              widget.release,
+              widget.page.id,
+              model,
+            ),
     );
   }
 
-  /// The declared types the page's values may have: the app's and the
-  /// plugin's.
+  /// The view this page shows in, where a page a dev bundle replaces leaves
+  /// its state for the next (DEV-010); null outside a dev build.
+  late final Object? _view = kPluxDevtools && widget.renderer.devPages != null
+      ? pluxViewOf(context)
+      : null;
+
+  @override
+  void deactivate() {
+    final view = _view;
+    final state = pageStateProvider(_instance);
+    if (view != null &&
+        widget.renderer.devPages!.live &&
+        _container.exists(state)) {
+      widget.renderer.devPages!.leave(
+        view,
+        widget.release,
+        widget.page.id,
+        _instance.model!,
+        _container.read(state),
+      );
+    }
+    super.deactivate();
+  }
+
+  /// The types the page's values may have: the registry's, the app's and
+  /// the plugin's.
   late final Map<String, NamedType> _types = () {
-    final all = {..._app.types, ..._plugin.types};
+    final all = {...widget.renderer.registry, ..._app.types, ..._plugin.types};
     _app.resolveFields(all);
     _plugin.resolveFields(all);
     return all;
   }();
+
+  /// Whether a parameter of the declared [type] may be null.
+  bool _nullable(String type) => PxlType.parse(type, (n) => _types[n]).nullable;
 
   /// A route parameter in the host's or the literal form of its declared
   /// type (document-model.md §3), converted to its PXL value; throws
@@ -1532,7 +2017,14 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       }
       return;
     }
-    _pageActions?.routeCurrent(current);
+    // The route's change reaches the page while the tree builds: onResume
+    // and onLeave run after the frame, as onInit and onEnter do, so a step
+    // that changes state or the environment (setThemeMode) never does so
+    // mid-build. Callbacks run in the order they were added, and
+    // routeCurrent runs a handler only on a change (build log row 450).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pageActions?.routeCurrent(current);
+    });
   }
 
   @override
@@ -1543,8 +2035,8 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     } else {
       _actions?.dispose();
     }
-    _data?.removeListener(_dataChanged);
     _data?.dispose();
+    _device.dispose();
     _animations?.dispose();
     super.dispose();
   }
@@ -1555,16 +2047,17 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (failed != null) {
       return widget.renderer.fallback(context, failed, widget.page.plugin);
     }
-    // Keep the page's state alive while the page is shown.
-    ref.listen(pageStateProvider(_instance), (_, _) {});
     final env = ref.watch(environmentProvider);
-    final media = MediaQuery.maybeOf(context);
-    _reduceMotion = media?.disableAnimations ?? false;
+    // Flags and experiments are read when a node builds: a new control
+    // document builds the page again (ABT-006).
+    final control = ref.watch(liveControlProvider);
+    // Only the parts of the MediaQuery the page reads: the keyboard's insets
+    // and the system bars' padding change on every frame of their
+    // animations and must not build the page (RT-012, NFR-003).
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _reduceMotion = reduceMotion;
     final locales = ref.watch(localeControllerProvider);
     final haveRelease = ref.watch(localeReleaseProvider) != null;
-    // Not before the release's locale is decoded: a page never shows in the
-    // wrong formats and is never built twice for it (I18N-005).
-    if (haveRelease && locales.loading) return const SizedBox.shrink();
     // A locale set with Plux.setLocale or PluxConfig sets the direction; one
     // that follows the host leaves the host's direction in force.
     final ownDirection = haveRelease && env.locale != null;
@@ -1574,41 +2067,68 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         (haveRelease ? locales.locale : const Locale('en'));
     final source = widget.renderer.config.themeSource;
     final host = Theme.of(context);
-    // The mode the host sets with Plux.setThemeMode; otherwise the host
-    // theme's under a host-based source, the platform's under the Plux
-    // theme (THM-002, ADR-0032).
-    final dark = switch (env.themeMode) {
-      ThemeMode.light => false,
-      ThemeMode.dark => true,
-      ThemeMode.system when source == PluxThemeSource.plux =>
-        media?.platformBrightness == Brightness.dark,
-      ThemeMode.system => host.brightness == Brightness.dark,
-    };
-    final device = deviceRoot(
-      width: media?.size.width ?? 0,
+    final dark = widget.renderer.darkIn(
+      env,
+      host,
+      MediaQuery.maybePlatformBrightnessOf(context),
+    );
+    final inputs = _PageInputs(
+      env: env,
+      control: control,
+      locales: locales,
+      haveRelease: haveRelease,
       locale: locale,
-      textScale: media?.textScaler.scale(1) ?? 1.0,
+      host: host,
       dark: dark,
-      reduceMotion: media?.disableAnimations ?? false,
-      boldText: media?.boldText ?? false,
-      highContrast: media?.highContrast ?? false,
-      screenReader: media?.accessibleNavigation ?? false,
-      textDirection: ownDirection
+      width: MediaQuery.maybeWidthOf(context) ?? 0,
+      textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
+      reduceMotion: reduceMotion,
+      boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
+      highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
+      screenReader: MediaQuery.maybeAccessibleNavigationOf(context) ?? false,
+      direction: ownDirection
           ? locales.direction
           : Directionality.maybeOf(context) ?? TextDirection.ltr,
+      route: ModalRoute.of(context),
+    );
+    final device = deviceRoot(
+      width: inputs.width,
+      locale: haveRelease ? locales.tag : locale.toLanguageTag(),
+      textScale: inputs.textScaler.scale(1),
+      dark: dark,
+      reduceMotion: reduceMotion,
+      boldText: inputs.boldText,
+      highContrast: inputs.highContrast,
+      screenReader: inputs.screenReader,
+      textDirection: inputs.direction,
       calendar: locales.calendar,
     );
+    // Before the page's state is read: its computed entries read the device
+    // too, and those reading it are evaluated again after a build changed it.
+    if (!sameValue(device, _device.value)) _device.value = device;
+    // Keep the page's state alive while the page is shown.
+    ref.listen(pageStateProvider(_instance), (_, _) {});
+    // Not before the release's locale is decoded: a page never shows in the
+    // wrong formats and is never built twice for it (I18N-005).
+    if (haveRelease && locales.loading) return const SizedBox.shrink();
+    // Built again with the same inputs — a route above it pushed or popped,
+    // its navigator or shell rebuilt, a dependency it does not show — the
+    // page returns the very widget it built, so none of its nodes builds
+    // again; a node still rebuilds for the state it reads (RT-012).
+    final previous = _built;
+    if (previous != null && _builtFrom!.same(inputs)) return previous;
     Map<String, Object?> roots() => {
       _component ? 'props' : 'params': _params,
       _component ? 'component' : 'page': ref.read(pageStateProvider(_instance)),
       'app': ref.read(appStateProvider),
       'plugin': ref.read(pluginStateProvider(widget.page.plugin)),
-      'device': device,
+      'device': _device.value,
       // Read on every evaluation: user.authenticated is the host's answer
       // at that moment (ADR-0040).
       'user': widget.renderer.userRoot(widget.release, env),
       'flags': widget.renderer.flagsRoot(widget.release),
       'experiment': widget.renderer.experimentRoot(widget.release),
+      'env': widget.renderer.envRoot(widget.release),
       'data': _data?.root ?? const <String, Object?>{},
     };
     _roots = roots;
@@ -1616,7 +2136,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       app: _app,
       dark: dark,
       brand: env.brand,
-      highContrast: media?.highContrast ?? false,
+      highContrast: inputs.highContrast,
     );
     final appResolver = ValueResolver(
       plugin: _app,
@@ -1632,7 +2152,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         dark: dark,
         brand: env.brand,
         highContrast: tokens.highContrast,
-        boldText: media?.boldText ?? false,
+        boldText: inputs.boldText,
       ),
       tokens,
       appResolver,
@@ -1745,15 +2265,77 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         child: page,
       );
     }
+    // A page shown as a sheet or a dialog paints the surface of its app's
+    // theme there, whose route draws none of the host's (THM-002,
+    // PluxRouteSpec.ownSurface); a component is part of its page.
+    if (!_component) {
+      if (_routeSurface(inputs.route, theme.material) case (
+        final color,
+        final shape,
+        final elevation,
+        final handle,
+      )) {
+        if (handle != null) {
+          // A sheet's drag handle sits on the surface the page paints, as
+          // Material 3 draws it: centred in a 48 dp band above the content.
+          // The route draws none of the host's, which would float above
+          // this surface (build log row 393).
+          page = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: kMinInteractiveDimension,
+                child: Center(
+                  child: SizedBox.fromSize(
+                    size: handle.size,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: handle.color,
+                        borderRadius: BorderRadius.circular(
+                          handle.size.height / 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(child: page),
+            ],
+          );
+        }
+        page = Material(
+          color: color,
+          shape: shape,
+          elevation: elevation,
+          clipBehavior: Clip.antiAlias,
+          child: page,
+        );
+      } else {
+        // A screen tells the system bars over it which icons read on its
+        // theme, so a page without an app bar keeps a readable clock and
+        // battery in dark and light mode; an app bar inside sets its own
+        // over this (build log row 378).
+        page = AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemBars(theme.material.brightness),
+          child: page,
+        );
+      }
+    }
     if (theme.cupertino case final cupertino?) {
       page = CupertinoTheme(data: cupertino, child: page);
     }
-    return PluxLocaleHost(
+    _builtFrom = inputs;
+    return _built = PluxLocaleHost(
       state: locales,
       ownDirection: ownDirection,
       child: Theme(data: theme.material, child: page),
     );
   }
+
+  /// What the latest build read, and what it built (RT-012).
+  _PageInputs? _builtFrom;
+  Widget? _built;
 
   ({
     ThemeData host,
@@ -1784,7 +2366,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     final old = _themeKey;
     if (have != null &&
         old != null &&
-        identical(old.host, key.host) &&
+        _sameTheme(old.host, key.host) &&
         old.source == key.source &&
         old.dark == key.dark &&
         old.brand == key.brand &&
@@ -1805,6 +2387,72 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       ),
     );
   }
+}
+
+/// Whether host themes [a] and [b] are the same. `Theme.of` returns a
+/// localized copy from a cache of five, so with more themes on screen — the
+/// host's, a shell's, each page's — the same theme comes back as a new
+/// object; comparing by identity alone resolved every theme again on every
+/// tab switch and keyboard frame (RT-012).
+bool _sameTheme(ThemeData a, ThemeData b) => identical(a, b) || a == b;
+
+/// Everything a page's build reads besides its own fields: a build with the
+/// same inputs as the one before builds the same widget (RT-012). Objects
+/// that the runtime keeps while they are unchanged — the environment, the
+/// live control, the locale state, the route — are compared by identity, the host theme by
+/// value ([_sameTheme]).
+final class _PageInputs {
+  const _PageInputs({
+    required this.env,
+    required this.control,
+    required this.locales,
+    required this.haveRelease,
+    required this.locale,
+    required this.host,
+    required this.dark,
+    required this.width,
+    required this.textScaler,
+    required this.reduceMotion,
+    required this.boldText,
+    required this.highContrast,
+    required this.screenReader,
+    required this.direction,
+    required this.route,
+  });
+
+  final PluxEnvironment env;
+  final LiveControl control;
+  final PluxLocaleState locales;
+  final bool haveRelease;
+  final Locale locale;
+  final ThemeData host;
+  final bool dark;
+  final double width;
+  final TextScaler textScaler;
+  final bool reduceMotion;
+  final bool boldText;
+  final bool highContrast;
+  final bool screenReader;
+  final TextDirection direction;
+  final ModalRoute<Object?>? route;
+
+  /// Whether [o] would build the same page.
+  bool same(_PageInputs o) =>
+      identical(env, o.env) &&
+      identical(control, o.control) &&
+      identical(locales, o.locales) &&
+      haveRelease == o.haveRelease &&
+      locale == o.locale &&
+      _sameTheme(host, o.host) &&
+      dark == o.dark &&
+      width == o.width &&
+      textScaler == o.textScaler &&
+      reduceMotion == o.reduceMotion &&
+      boldText == o.boldText &&
+      highContrast == o.highContrast &&
+      screenReader == o.screenReader &&
+      direction == o.direction &&
+      identical(route, o.route);
 }
 
 PxlLimits _pxlLimits(Map<String, int> app) => PxlLimits(
@@ -1835,11 +2483,53 @@ TextDirection directionOfLocale(Locale locale) =>
     ? TextDirection.rtl
     : TextDirection.ltr;
 
+/// The surface a page paints in [route] when it is a sheet's or a dialog's,
+/// from its app's theme [m] with Material 3's defaults, and the drag handle
+/// it draws on a sheet whose app theme asks for one (`showDragHandle`) and
+/// that can be dragged away; null elsewhere.
+(Color, ShapeBorder, double, ({Color color, Size size})?)? _routeSurface(
+  ModalRoute<Object?>? route,
+  ThemeData m,
+) {
+  if (route is ModalBottomSheetRoute) {
+    final t = m.bottomSheetTheme;
+    return (
+      t.modalBackgroundColor ??
+          t.backgroundColor ??
+          m.colorScheme.surfaceContainerLow,
+      t.shape ??
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+      t.modalElevation ?? t.elevation ?? 1,
+      route.enableDrag && (t.showDragHandle ?? false)
+          ? (
+              color: t.dragHandleColor ?? m.colorScheme.onSurfaceVariant,
+              size: t.dragHandleSize ?? const Size(32, 4),
+            )
+          : null,
+    );
+  }
+  if (route is DialogRoute) {
+    final t = m.dialogTheme;
+    return (
+      t.backgroundColor ?? m.colorScheme.surfaceContainerHigh,
+      t.shape ??
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(28)),
+          ),
+      t.elevation ?? 6,
+      null,
+    );
+  }
+  return null;
+}
+
 /// PXL's `device` root (Appendix E.2) for a window [width] logical pixels
-/// wide.
+/// wide. [locale] is the app's effective locale, a tag the release supports.
 Map<String, Object?> deviceRoot({
   required double width,
-  required Locale locale,
+  required String locale,
   required double textScale,
   required bool dark,
   bool reduceMotion = false,
@@ -1851,7 +2541,7 @@ Map<String, Object?> deviceRoot({
 }) => {
   'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
   'osVersion': '',
-  'locale': locale.toLanguageTag(),
+  'locale': locale,
   'textScale': textScale,
   'darkMode': dark,
   'sizeClass': width >= 840
@@ -1939,4 +2629,16 @@ final class _AppDecoding implements Decoding {
 
   @override
   PluxVectorSource? vector(String asset) => null;
+}
+
+/// The system bars' style over a screen of [brightness]: a transparent
+/// status bar with icons that read on it (light icons on a dark screen),
+/// for Android, and the matching status bar brightness, for iOS.
+SystemUiOverlayStyle _systemBars(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+  );
 }

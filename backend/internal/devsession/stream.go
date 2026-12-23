@@ -165,8 +165,20 @@ func commandKind(req *pluxv1.DevSessionServiceSendCommandRequest) string {
 // event as it is relayed, until the session ends or ctx is done. It needs
 // devsession.observe on the session's environment. A watcher that falls
 // behind loses its oldest events and is told how many with a drop event;
-// the devices are never held up.
+// the devices are never held up. send is also called with nil, a
+// heartbeat: once the backlog is out, so the watcher knows the stream is
+// open before any event, and every ping interval while it is quiet, so no
+// proxy on the way closes it as idle.
 func (s *Service) Watch(ctx context.Context, p auth.Principal, sessionID string, deviceIDs []string, after uint64, send func(*pluxv1.DevEvent) error) error {
+	return s.WatchFor(ctx, p, sessionID, deviceIDs, after, 0, send)
+}
+
+// WatchFor is [Service.Watch] as a long poll when wait is positive: the
+// stream ends once the backlog and the heartbeat are out and wait more has
+// passed, at most the ping interval. A watcher whose network holds a
+// streamed response back until it ends sees each window's events this
+// way, and calls again after the last sequence it saw.
+func (s *Service) WatchFor(ctx context.Context, p auth.Principal, sessionID string, deviceIDs []string, after uint64, wait time.Duration, send func(*pluxv1.DevEvent) error) error {
 	session, lim, err := s.observed(ctx, p, sessionID)
 	if err != nil {
 		return err
@@ -178,14 +190,23 @@ func (s *Service) Watch(ctx context.Context, p auth.Principal, sessionID string,
 	if live, err := s.live(ctx, session.OrganizationID, session.ID); err != nil {
 		return err
 	} else if !live {
-		s.hub.End(session.ID, plxerr.DevSessionExpired)
+		s.expire(ctx, session.OrganizationID, session.ID)
 	}
+	after = room.resumePoint(after)
 	w, backlog := room.subscribe(after, filterOf(deviceIDs))
 	defer room.unsubscribe(w)
 	for _, ev := range backlog {
 		if err := send(ev); err != nil {
 			return err
 		}
+	}
+	if err := send(nil); err != nil {
+		return err
+	}
+	if wait > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, min(wait, s.pingInterval()))
+		defer cancel()
 	}
 	return s.follow(ctx, session, room, w, after, send)
 }
@@ -207,18 +228,34 @@ func (s *Service) follow(ctx context.Context, session Session, room *room, w *wa
 			}
 		}
 		if ended {
-			return nil
+			// The relay may have learnt the end from its log alone (an
+			// end record, or a log that is gone): the stored session ends
+			// with it, so that no join or Studio opens it again. The
+			// watcher has what the session held, and is told it ended
+			// (PLX-9200), so that Studio opens a new session rather than
+			// watching this one again (#269).
+			s.retire(ctx, session.OrganizationID, session.ID)
+			return expired()
 		}
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-w.wake:
 		case <-tick.C:
-			if live, err := s.live(ctx, session.OrganizationID, session.ID); err == nil && !live {
-				s.hub.End(session.ID, plxerr.DevSessionExpired)
+			if err := s.tick(ctx, session, send); err != nil {
+				return err
 			}
 		}
 	}
+}
+
+// tick is a quiet watcher's ping interval: the relay ends when the session
+// is no longer live, and the watcher is sent a heartbeat.
+func (s *Service) tick(ctx context.Context, session Session, send func(*pluxv1.DevEvent) error) error {
+	if live, err := s.live(ctx, session.OrganizationID, session.ID); err == nil && !live {
+		s.expire(ctx, session.OrganizationID, session.ID)
+	}
+	return send(nil)
 }
 
 // Trace is an exported trace file.
@@ -408,5 +445,46 @@ func (s *Service) mergeFunctionLogs(ctx context.Context, b DeviceBinding, ev *pl
 			break
 		}
 		merged++
+	}
+}
+
+// retireTimeout bounds the database write that ends a session its relay
+// ended.
+const retireTimeout = 5 * time.Second
+
+// expire ends a session found no longer live (DEV-002) everywhere: in the
+// database, so that no join, pairing or Studio opens it again, and on every
+// replica's relay, which tells its devices and ends its watches.
+func (s *Service) expire(ctx context.Context, organizationID, sessionID string) {
+	s.retire(ctx, organizationID, sessionID)
+	s.hub.End(sessionID, plxerr.DevSessionExpired)
+}
+
+// retire ends, as the server, the stored session of a relay that has ended,
+// with its devices unpaired and the end audited; a session already ended is
+// left as it is. The relay's end and the database never disagree for long:
+// a session the database kept live after its relay ended was offered to
+// phones, which joined, were told it ended, and joined again, without end.
+func (s *Service) retire(ctx context.Context, organizationID, sessionID string) {
+	id, err := storage.UUID(sessionID)
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), retireTimeout)
+	defer cancel()
+	err = s.inTenant(ctx, storage.Tenant{OrganizationID: organizationID}, func(ctx context.Context, tx pgx.Tx) error {
+		row, err := dbgen.New(tx).GetDevSessionForUpdate(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.EndedAt.Valid) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("devsession: find the session: %w", err)
+		}
+		_, err = s.end(ctx, tx, auth.System(organizationID), id)
+		return err
+	})
+	if err != nil {
+		s.o.Log.Warn("devsession: the ended session could not be ended in the database; the next end tries again",
+			"session", sessionID, "error", err)
 	}
 }

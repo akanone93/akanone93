@@ -141,7 +141,7 @@ Widget _reorderableListView(NodeContext c) {
     onReorderStart: c.handles(2) ? (i) => c.fire(2, i) : null,
     onReorderEnd: c.handles(3) ? (i) => c.fire(3, i) : null,
   );
-  return _OverlayHost(child: list);
+  return ReorderOverlayHost(child: list);
 }
 
 // ── NestedScrollView ───────────────────────────────────────────────────────
@@ -303,23 +303,38 @@ Widget _stepper(NodeContext c) {
     clipBehavior: c.decode(12, decodeClip) ?? Clip.none,
     headerPadding: c.decode(13, decodeEdgeInsets),
     contentPadding: c.decode(14, decodeEdgeInsets),
+    // `controls: none` builds no Continue and Cancel; the page moves through
+    // the steps with its own buttons (build log row 489).
+    controlsBuilder: nameStepperControls(c, c.prop(15)) == 'none'
+        ? (_, _) => const SizedBox.shrink()
+        : null,
   );
 }
 
-final class _OverlayHost extends StatefulWidget {
-  const _OverlayHost({required this.child});
+/// The overlay a reorderable list's dragged item is drawn in, kept inside
+/// the page so the item keeps the page's scope; the list is its only entry.
+final class ReorderOverlayHost extends StatefulWidget {
+  /// Hosts [child], a reorderable list.
+  const ReorderOverlayHost({required this.child, super.key});
 
+  /// The reorderable list.
   final Widget child;
 
   @override
-  State<_OverlayHost> createState() => _OverlayHostState();
+  State<ReorderOverlayHost> createState() => _ReorderOverlayHostState();
 }
 
-final class _OverlayHostState extends State<_OverlayHost> {
-  late final OverlayEntry _entry = OverlayEntry(builder: (_) => widget.child);
+final class _ReorderOverlayHostState extends State<ReorderOverlayHost> {
+  // The list sizes the overlay where its height is not limited (a
+  // shrink-wrapped list in a page's scroll view): an overlay sizes itself
+  // to the space it is given and failed there (build log row 418).
+  late final OverlayEntry _entry = OverlayEntry(
+    builder: (_) => widget.child,
+    canSizeOverlay: true,
+  );
 
   @override
-  void didUpdateWidget(_OverlayHost old) {
+  void didUpdateWidget(ReorderOverlayHost old) {
     super.didUpdateWidget(old);
     _entry.markNeedsBuild();
   }

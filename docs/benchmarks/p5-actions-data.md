@@ -78,6 +78,24 @@ software rasterizer, so the janky share says nothing about a phone's GPU; the bu
 which is Plux's part, is a fifth of the frame budget. No frame passed 32 ms. The scenario
 also runs in CI's "list" shard, A/B against the base.
 
+**On the reference phone** (2026-12-09): Samsung Galaxy A34 5G (SM-A346E), the mid-tier class,
+Android 16, a 120 Hz display; profile build of `f3d9dfb3` with the frame recorder's fix; five
+runs ([p3-runtime.md § Reference devices](p3-runtime.md#reference-devices)).
+
+| Metric | Value |
+|---|---:|
+| Build, p95 | 7.0 ms |
+| Raster, p95 | 9.8 ms |
+| Slowest frame, per run | 16.1–19.2 ms |
+| Janky frames at 60 Hz (over 16.7 ms), per run | 0–0.23% |
+| Janky frames at the display's 120 Hz (`list_janky_pct`), per run | 5.7–12.5% |
+| Frames, per run | 854–856 |
+
+`NFR-004`'s budget is met as it is written: at most 1% of frames janky at 60 Hz, none over
+32 ms. `list_janky_pct` counts against the display's own rate, which is 120 Hz on this phone,
+and L1-RUN-501 expects that share at most 1%: by that check the phone fails. Which one decides
+is open for the maintainer.
+
 ## Watched query (`DB-007`)
 
 **Method.** `make bench-db` runs `packages/plux_db_drift/test/watch_bench_test.dart`. It
@@ -93,5 +111,6 @@ Within the 16 ms target at p95 on this machine.
 
 ## Not measured here
 
-The reference-device run (D3) for all four targets, and an A/B comparison of the `list`
-scenario against `main`, which CI's benchmark shards run on the pull request.
+The reference-device run (D3) of the other three targets, and of `NFR-004` on the low-end
+phone; an A/B comparison of the `list` scenario against `main`, which CI's benchmark shards run
+on the pull request.

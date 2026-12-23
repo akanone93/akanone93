@@ -28,9 +28,9 @@ import {
   type LayerBox,
   layerBox,
   needsRender,
-  overscanMargin,
+  presentMargin,
 } from "./compositor.ts";
-import { intersectInto, makeRect, unionInto } from "./geometry.ts";
+import { intersectInto, makeRect, type Rect, unionInto } from "./geometry.ts";
 import { BaseJobQueue } from "./progressive.ts";
 import {
   type CanvasOptions,
@@ -40,8 +40,10 @@ import {
   PROTOCOL_VERSION,
   type RendererInfo,
   readHostMessage,
+  type SceneOp,
   type WorkerMessage,
 } from "./protocol.ts";
+import { RangeChecker } from "./range.ts";
 import { type LiveLayer, SceneRenderer } from "./renderer.ts";
 import { Scene, type SceneItem } from "./scene.ts";
 import { buildSceneModel } from "./scene-model.ts";
@@ -76,6 +78,12 @@ export interface WorkerDeps {
 
 /** A paragraph engine the worker releases on dispose. */
 export type DisposableEngine = ParagraphEngine & { dispose(): void };
+
+/** What a thumbnail renders: an item's bounds, or for a frame asked for its content, the screen alone (PC-38). */
+export function thumbnailRect(item: SceneItem, content: boolean | undefined): Rect {
+  const s = item.spec;
+  return content === true && s.kind === "frame" ? { l: s.x, t: s.y, r: s.x + s.w, b: s.y + s.h } : item.bounds;
+}
 
 /** SkParagraph on `ck` with the canvas fonts registered under their families. */
 export function canvasParagraphEngine(ck: CanvasKit, options: CanvasOptions): CanvasKitParagraphEngine {
@@ -113,6 +121,8 @@ interface Running {
   layoutEngine: DisposableEngine | null;
   /** The laid-out screens, kept so an update lays out only what changed (STU-121). */
   readonly screens: ScreenLayouts;
+  /** The device range check's layouts, kept so a check after an edit lays out only what changed (build log row 453). */
+  readonly range: RangeChecker;
   /** The surface is lost: frames are skipped until it is rebuilt. */
   lost: boolean;
   readonly layerCanvas: OffscreenCanvasLike | null;
@@ -133,7 +143,17 @@ interface Running {
 }
 
 type InitMessage = Extract<HostMessage, { type: "init" }>;
+type RangeMessage = Extract<HostMessage, { type: "range" }>;
 type InteractionMessage = Extract<HostMessage, { type: "interaction" }>;
+
+/**
+ * The device pixels per CSS pixel the canvas draws at: the screen's, except for a directly presented view on the CPU
+ * raster path, which draws at one. A whole-view redraw there costs in proportion to its pixels (a 2x screen four
+ * times as many) and would not keep up with a gesture; the browser scales the canvas up instead.
+ */
+export function drawRatio(present: CanvasOptions["present"], kind: "webgl" | "raster", dpr: number): number {
+  return present === "direct" && kind === "raster" ? Math.min(1, dpr) : dpr;
+}
 
 function sizeCanvas(canvas: OffscreenCanvasLike, width: number, height: number, dpr: number): void {
   canvas.width = Math.max(1, Math.round(width * dpr));
@@ -158,6 +178,8 @@ export class CanvasWorkerCore {
   private readonly shown = makeRect(0, 0, 0, 0);
   private readonly focus = makeRect(0, 0, 0, 0);
   private readonly jobs: BaseJobQueue;
+  /** The device range check that is current; an older one stops at its next layout. */
+  private rangeRequest = -1;
 
   constructor(
     private readonly post: (message: WorkerMessage) => void,
@@ -200,14 +222,26 @@ export class CanvasWorkerCore {
     try {
       const ck = await this.deps.loadCanvasKit();
       const { canvas, options } = message;
-      const margin = overscanMargin(options.tileSize, message.dpr);
+      const margin = presentMargin(options.present, options.tileSize, message.dpr);
       const size = baseSize(message.width, message.height, margin);
       sizeCanvas(canvas, size.width, size.height, message.dpr);
-      const { surface, info } = this.start(ck, canvas, options);
+      const started = this.start(ck, canvas, options);
+      const { info } = started;
+      let { surface } = started;
+      const dpr = drawRatio(options.present, info.kind, message.dpr);
+      if (dpr !== message.dpr) {
+        surface.delete();
+        sizeCanvas(canvas, size.width, size.height, dpr);
+        const resized = this.deps.makeSurface(ck, canvas, info.kind);
+        if (!resized) {
+          throw new Error("no CanvasKit surface for the canvas");
+        }
+        surface = resized;
+      }
       const scene = new Scene();
       const viewport = new Viewport(message.width, message.height);
       const render = new Viewport(size.width, size.height);
-      const renderer = this.makeRenderer(ck, scene, render, surface, message.dpr, info, options);
+      const renderer = this.makeRenderer(ck, scene, render, surface, dpr, info, options);
       const running: Running = {
         ck,
         canvas,
@@ -218,12 +252,13 @@ export class CanvasWorkerCore {
         renderer,
         options,
         layoutEngine: null,
-        screens: new ScreenLayouts(),
+        screens: new ScreenLayouts(options.icons),
+        range: new RangeChecker(),
         lost: false,
         layerCanvas: message.layer ?? null,
         margin,
-        dpr: message.dpr,
-        origin: centredOrigin(viewport, margin, message.dpr),
+        dpr,
+        origin: centredOrigin(viewport, margin, dpr),
         baseDirty: true,
         gesture: null,
         dragging: false,
@@ -267,8 +302,11 @@ export class CanvasWorkerCore {
         tiles: info.tiles,
         tileSize: options.tileSize,
         background: options.background,
+        ...(options.grid === undefined ? {} : { grid: options.grid }),
         fontFamily: options.fontFamily,
         fallbackFamilies: fallbackFamilies(options),
+        ...(options.detail === undefined ? {} : { detail: options.detail }),
+        backend: info.kind,
         measureFrames: options.measureFrames,
       },
       () => this.deps.now(),
@@ -348,7 +386,8 @@ export class CanvasWorkerCore {
       glRenderer: probe.renderer,
       software: probe.software,
       majorPerformanceCaveat: probe.majorPerformanceCaveat,
-      tiles: options.tiles ?? true,
+      // A view drawn directly is drawn whole: tiles would fill it in over later frames.
+      tiles: options.present === "direct" ? false : (options.tiles ?? true),
     };
     return { surface, info };
   }
@@ -384,15 +423,31 @@ export class CanvasWorkerCore {
           model: buildSceneModel(running.scene, running.viewport),
         });
         return;
-      case "images":
+      case "images": {
+        const keys = new Set<string>();
         for (const image of message.images) {
-          running.renderer.setImage(image.key, image.bytes);
+          if (running.renderer.setImage(image.key, image.bytes)) {
+            keys.add(image.key);
+          }
+        }
+        // The boxes that show an image now loaded are drawn again, their tiles too.
+        const ops = running.scene
+          .items()
+          .flatMap((it): SceneOp[] =>
+            it.spec.kind === "rect" && it.spec.image !== undefined && keys.has(it.spec.image)
+              ? [{ op: "replace", item: it.spec }]
+              : [],
+          );
+        if (ops.length > 0) {
+          running.scene.apply(ops);
         }
         this.markBase(running);
         break;
+      }
       case "thumbnail": {
         const item = running.scene.get(message.id);
-        const png = item === undefined ? null : running.renderer.thumbnail(item.bounds, message.width);
+        const png =
+          item === undefined ? null : running.renderer.thumbnail(thumbnailRect(item, message.content), message.width);
         this.post({ v: PROTOCOL_VERSION, type: "thumbnail", requestId: message.requestId, png });
         return;
       }
@@ -402,12 +457,21 @@ export class CanvasWorkerCore {
         const { ops, heights } =
           message.type === "screens"
             ? running.screens.replaceAll(message.screens, message.style, running.layoutEngine)
-            : running.screens.update(message.screens, message.removed, message.style, running.layoutEngine);
+            : running.screens.update(
+                message.screens,
+                message.removed,
+                message.style,
+                running.layoutEngine,
+                message.moved,
+              );
         running.scene.apply(ops);
         this.markBase(running);
         this.post({ v: PROTOCOL_VERSION, type: "screens", requestId: message.requestId, ops, heights });
         break;
       }
+      case "range":
+        void this.range(running, message);
+        return;
       case "pause":
         this.setPaused(message.paused);
         return;
@@ -458,6 +522,11 @@ export class CanvasWorkerCore {
    * gesture nears its edge or the view settles off-centre.
    */
   private place(running: Running): void {
+    if (running.options.present === "direct") {
+      // The whole view is drawn on the next animation frame, at this view; the host does not move the element.
+      this.recentre(running);
+      return;
+    }
     const zooming = running.gesture === "zoom";
     const gesturing = running.gesture !== null;
     if (needsRender(running.viewport, running.origin, running.margin, zooming)) {
@@ -536,10 +605,11 @@ export class CanvasWorkerCore {
     }
   }
 
-  private resize(running: Running, width: number, height: number, dpr: number): void {
+  private resize(running: Running, width: number, height: number, screenDpr: number): void {
+    const dpr = drawRatio(running.options.present, running.info.kind, screenDpr);
     running.viewport.width = width;
     running.viewport.height = height;
-    running.margin = overscanMargin(running.renderer.tileCache.tileSize, dpr);
+    running.margin = presentMargin(running.options.present, running.renderer.tileCache.tileSize, dpr);
     running.dpr = dpr;
     const size = baseSize(width, height, running.margin);
     running.render.width = size.width;
@@ -716,6 +786,36 @@ export class CanvasWorkerCore {
         this.requestIdle();
       }
     });
+  }
+
+  /**
+   * The device range check (build log row 453): one layout per idle slice, never while a frame that changes what is
+   * shown waits, a pan, zoom or drag runs or drawing is paused, so the check does not slow the canvas (STU-120). Only
+   * the newest request is answered.
+   */
+  private async range(running: Running, message: RangeMessage): Promise<void> {
+    const id = message.requestId;
+    this.rangeRequest = id;
+    running.layoutEngine ??= (this.deps.paragraphEngine ?? canvasParagraphEngine)(running.ck, running.options);
+    const engine = running.layoutEngine;
+    const current = () => this.running === running && this.rangeRequest === id;
+    const next = (): Promise<boolean> =>
+      new Promise((resolve) => {
+        const slice = () => {
+          if (!current()) {
+            resolve(false);
+          } else if (this.paused || running.gesture !== null || running.dragging || this.frameWaits(running)) {
+            this.deps.requestFrame(() => this.deps.requestIdle(slice));
+          } else {
+            resolve(true);
+          }
+        };
+        this.deps.requestIdle(slice);
+      });
+    const findings = await running.range.check(message.screens, message.style, message.configs, engine, { next });
+    if (findings !== undefined && current()) {
+      this.post({ v: PROTOCOL_VERSION, type: "range", requestId: id, findings });
+    }
   }
 
   private requestIdle(): void {

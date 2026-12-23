@@ -80,6 +80,11 @@ route. The starter's account page lets signed-in users in and sends the others t
 context it sets (`HST-010`, `HST-011`). Guards fail closed: one that fails, or ends without a
 result, shows the page's fallback.
 
+The Plux Dev app has no auth delegate and cannot open an app's native sign-in. To walk guarded
+pages there, a debug build of it can stand in a signed-in user for the dev session: `user.authenticated`
+reads true, no token exists, and sources that need one fail with `PLX-5107` unless mocked
+(`DEV-005`, [Dev app README](../../apps/plux_dev/README.md#pages-behind-a-sign-in-guard)).
+
 ## 5. Links and notifications
 
 The app document maps links to routes. Links of the form `https://<host>/p/<route>?…` always
@@ -102,6 +107,11 @@ one that maps nothing is reported and left to the host.
 A name no page has shows the app's `navigation.notFound` page, the host's builder or Plux's
 own, and is reported (`PLX-4100`, `NAV-011`); parameters that do not match are refused on
 entry (`PLX-4101`). Neither reaches the host as an exception.
+
+An optional parameter whose type is not nullable and which has no default is refused on entry
+whenever a link leaves it out: no value its type allows exists then. The compiler warns about
+such a parameter (`PLX-1132`); give it a default, mark it required, or make its type nullable
+(`string?`), where an absent value reads `null`.
 
 ## 7. Shells and tabs
 

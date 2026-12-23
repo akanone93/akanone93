@@ -5,17 +5,34 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
+import type { MonacoViewProps } from "../json-editor/monaco-view.types.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { budgetStatus, compactJson, functionsIn, nodeBudget, stringsIn, subtreeOf } from "./tab-model.ts";
 
-/** Monaco needs a real browser and leaves its globals behind; the Code tab test opens the editor on a stand-in. */
+/**
+ * Monaco needs a real browser and leaves its globals behind — its clipboard listener on the document made later test
+ * files fail when the folder ran alone (build log #291) — so the Code and JSON tabs open their editors on stand-ins.
+ */
 mock.module("../rust-editor/rust-monaco-view.tsx", () => ({
   default: (props: { label: string; value: string }) => (
     <textarea aria-label={props.label} readOnly value={props.value} />
   ),
 }));
+mock.module("../json-editor/monaco-view.tsx", () => ({
+  default: (props: MonacoViewProps) => (
+    <textarea
+      aria-label={props.label}
+      readOnly={props.readOnly}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+    />
+  ),
+}));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const pay = { id: "t2", type: "Text", props: { data: "Pay" } };
 const button = {
@@ -73,12 +90,17 @@ const pick = (canvas: HTMLElement) => {
 };
 
 describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
-  test("[STU-061] the left State and Data tabs summarise the plugin and open the designers", async () => {
-    renderApp(path, { documents, surface: surface("b1") });
-    fireEvent.click(await screen.findByRole("tab", { name: "State" }, { timeout: 5000 }));
+  test("[STU-061] the left Data tab summarises the state and the data sources and opens the designers", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
+    fireEvent.click(await screen.findByRole("tab", { name: "Data" }, { timeout: 5000 }));
     expect(await screen.findByText("2 state entries, 1 computed value")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open the state designer" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    // Only the first section, State, is open at first (MR-3): the data sources open from their head.
+    const head = [...document.querySelectorAll<HTMLElement>(".dock-section-trigger")].find((b) =>
+      (b.textContent ?? "").startsWith("Data sources"),
+    );
+    expect(head?.hasAttribute("data-panel-open")).toBe(false);
+    fireEvent.click(head as HTMLElement);
     expect(await screen.findByText("1 data source, 1 mock, 0 collections")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open the data source designer" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
@@ -86,8 +108,8 @@ describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
 
   test("[STU-061] the State tab adds, renames and sets the initial value of an entry through the edit pipeline", async () => {
     let edit: EditSession | undefined;
-    renderApp(path, { documents, surface: surface("b1"), editor: (e) => (edit = e) });
-    fireEvent.click(await screen.findByRole("tab", { name: "State" }, { timeout: 5000 }));
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1"), editor: (e) => (edit = e) });
+    fireEvent.click(await screen.findByRole("tab", { name: "Data" }, { timeout: 5000 }));
     const state = () =>
       ((edit?.store.getState().docs["plugin.json"]?.content ?? {}) as { state?: Record<string, unknown>[] }).state ??
       [];
@@ -107,8 +129,17 @@ describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
     await waitFor(() => expect(state()[0]?.["default"]).toBe(5));
   });
 
+  test("[STU-062] with nothing selected the JSON tab says so and opens the JSON editor (#73)", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
+    fireEvent.click(await screen.findByRole("tab", { name: "JSON" }, { timeout: 5000 }));
+    expect(await screen.findByText(/Nothing is selected/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open in the JSON editor" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
   test("[STU-062] the right JSON, Code, Localisation and Performance tabs describe the selection", async () => {
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       surface: surface("b1"),
       summaries: [
@@ -164,7 +195,7 @@ describe("tab model", () => {
 
 describe("Code tab functions [FN-033] [FN-034]", () => {
   test("a listed function opens the Rust editor on its source and offers its tests", async () => {
-    renderApp(path, { documents, surface: surface("b1") });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
     pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 5000 }));
     fireEvent.click(await screen.findByRole("tab", { name: "Code" }));
     const used = await screen.findByRole("list", { name: "Functions used by the selection" });

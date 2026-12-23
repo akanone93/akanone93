@@ -22,6 +22,11 @@
 export interface FontSource {
   readonly family: string;
   readonly url: string;
+  /**
+   * Reads the bytes of a file that `fetchFont(url)` alone cannot, such as one the server gives to a signed-in caller
+   * only; they are the canvas's to transfer. It rejects when they are unavailable.
+   */
+  readonly read?: () => Promise<ArrayBuffer>;
 }
 
 /** The fonts a canvas asks for. */
@@ -41,6 +46,8 @@ export interface FontRequest {
   readonly noto: readonly FontSource[];
   /** Whether the canvas shows iOS frames, which use SF Pro. */
   readonly sfPro: boolean;
+  /** The icon fonts (THM-005), loaded last: their glyphs are in the private use area, never a text's fallback. */
+  readonly icons?: readonly FontSource[];
 }
 
 /** A font returned by Local Font Access (`FontData` in the browser). */
@@ -97,7 +104,7 @@ async function fetchAll(
   out: { family: string; bytes: ArrayBuffer }[],
   notices: CanvasNotice[],
 ): Promise<void> {
-  const results = await Promise.allSettled(sources.map((source) => deps.fetchFont(source.url)));
+  const results = await Promise.allSettled(sources.map((source) => source.read?.() ?? deps.fetchFont(source.url)));
   results.forEach((result, i) => {
     const family = sources[i]?.family ?? "";
     if (result.status === "fulfilled") {
@@ -141,6 +148,7 @@ export async function loadCanvasFonts(
     loaded.push(...sf);
   }
   await fetchAll([...(request.roboto ? [request.roboto] : []), ...request.noto], deps, loaded, notices);
+  await fetchAll(request.icons ?? [], deps, loaded, notices);
   const families = [...new Set(loaded.map((font) => font.family))];
   return {
     buffers: loaded.map((font) => font.bytes),

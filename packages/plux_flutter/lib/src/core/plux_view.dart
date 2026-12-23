@@ -298,11 +298,30 @@ PluxView routedPluxView(
   bool guarded = false,
 }) => PluxView._routed(route, inputs: params, guarded: guarded);
 
+/// The view that shows the page at [context], which stays on screen when a
+/// new release builds its page anew: of a page its guards entered, the view
+/// that ran them. Null outside a [PluxView].
+Object? pluxViewOf(BuildContext context) {
+  Element? view;
+  var last = false;
+  context.visitAncestorElements((e) {
+    // The guards' gate goes with the release; the view above it stays.
+    if (last && e.widget is! _GuardGate) return false;
+    last = e.widget is PluxView;
+    if (last) view = e;
+    return true;
+  });
+  return view;
+}
+
 /// Runs the guards of [view]'s route, then shows the page they enter in
 /// its place, which may be a redirect's target, or the fallback of the
 /// route they refuse (NAV-009). Nothing of the guarded page builds before
-/// they decide.
-final class _GuardGate extends StatefulWidget {
+/// they decide. They decide again when the sign-in state changes — a new
+/// auth delegate, user context or `Plux.notifyAuthChanged` — so a tab sent
+/// to a sign-in page shows its page once the user is signed in (build log
+/// row 495).
+final class _GuardGate extends ConsumerStatefulWidget {
   const _GuardGate({
     super.key,
     required this.view,
@@ -315,19 +334,34 @@ final class _GuardGate extends StatefulWidget {
   final Widget Function(PluxException e, [String? plugin]) fallback;
 
   @override
-  State<_GuardGate> createState() => _GuardGateState();
+  ConsumerState<_GuardGate> createState() => _GuardGateState();
 }
 
-final class _GuardGateState extends State<_GuardGate> {
+final class _GuardGateState extends ConsumerState<_GuardGate> {
   GuardVerdict? _verdict;
+
+  /// The latest decision asked for; an older one that ends later is
+  /// dropped.
+  int _asked = 0;
 
   @override
   void initState() {
     super.initState();
+    _decide();
+    ref.listenManual(
+      environmentProvider.select(
+        (e) => (e.authDelegate, e.user, e.authRevision),
+      ),
+      (_, _) => _decide(),
+    );
+  }
+
+  void _decide() {
     final v = widget.view;
+    final asked = ++_asked;
     unawaited(
       widget.guards.decide(v.name, v.inputs).then((verdict) {
-        if (mounted) setState(() => _verdict = verdict);
+        if (mounted && asked == _asked) setState(() => _verdict = verdict);
       }),
     );
   }
@@ -469,6 +503,9 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   bool _reportedFrame = false;
   bool _captured = false;
 
+  /// The route on screen before this page, shown again when it closes.
+  String _covered = '';
+
   /// True while large sections are checked off the UI isolate.
   bool _preparing = false;
 
@@ -493,7 +530,11 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   void initState() {
     super.initState();
     _source = widget.runtime.lastRoute;
-    if (!widget._component) widget.runtime.lastRoute = widget.page.route;
+    if (!widget._component) {
+      widget.runtime.lastRoute = widget.page.route;
+      _covered = widget.runtime.routeOnScreen;
+      widget.runtime.routeOnScreen = widget.page.route;
+    }
     // Whether this page is part of a session replay is decided once, so
     // that the page's subtree is never rebuilt under another parent
     // (ANL-050).
@@ -549,6 +590,10 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   @override
   void dispose() {
     SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    if (!widget._component &&
+        widget.runtime.routeOnScreen == widget.page.route) {
+      widget.runtime.routeOnScreen = _covered;
+    }
     _recordView();
     final r = _release;
     if (r != null) widget.runtime.unmount(r);

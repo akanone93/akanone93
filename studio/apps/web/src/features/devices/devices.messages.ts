@@ -16,6 +16,14 @@ export function devicesMessages(i18n: I18n) {
       message: "The request failed. Try again.",
       comment: "Shown when a device request fails.",
     }),
+    highlightFailed: (reason: string) =>
+      i18n._({
+        id: "devices.highlightFailed",
+        message: "The device could not highlight the selected widget: {reason}",
+        values: { reason },
+        comment:
+          "Shown when the device cannot highlight the widget selected in Studio. {reason} is the device's reason.",
+      }),
     pairTitle: i18n._({
       id: "devices.pairTitle",
       message: "Pair a device",
@@ -77,6 +85,21 @@ export function devicesMessages(i18n: I18n) {
       id: "devices.route",
       message: "Screen route",
       comment: "Label of the route to open on the device.",
+    }),
+    params: i18n._({
+      id: "devices.params",
+      message: "Parameters",
+      comment: 'Label of the page parameters to open the screen with, a JSON object such as {"id": "42"}.',
+    }),
+    paramsHint: i18n._({
+      id: "devices.paramsHint",
+      message: 'A JSON object, such as {"id": "42"}. Leave it empty for a page without parameters.',
+      comment: "Help under the Parameters field. Keep the JSON example as it is.",
+    }),
+    paramsInvalid: i18n._({
+      id: "devices.paramsInvalid",
+      message: "Enter the parameters as a JSON object, or leave them empty.",
+      comment: "Error under the Parameters field when it is not a JSON object; nothing was sent.",
     }),
     locale: i18n._({
       id: "devices.locale",
@@ -243,9 +266,77 @@ export function devicesMessages(i18n: I18n) {
         comment: "Shown while the drawer is paused: how many events arrived since.",
       }),
     bayToggle: i18n._({
-      id: "devices.bayToggle",
-      message: "Devices",
-      comment: "Button that shows or hides the device drawer under the canvas.",
+      id: "devices.consoleToggle",
+      message: "Developer console",
+      comment:
+        "Button at the bottom of the plugin canvas that opens or closes the developer console: problems, device logs, state, network and the rest.",
+    }),
+    consoleLive: i18n._({
+      id: "devices.consoleLive",
+      message: "Live",
+      comment: "The developer console's state while it streams the paired devices' events.",
+    }),
+    consoleIdle: i18n._({
+      id: "devices.consoleIdle",
+      message: "Not connected",
+      comment: "The developer console's state while it is closed or has no dev session.",
+    }),
+    consoleConnecting: i18n._({
+      id: "devices.consoleConnecting",
+      message: "Connecting…",
+      comment: "The developer console's state while it opens the stream of the paired devices' events.",
+    }),
+    consoleReconnecting: i18n._({
+      id: "devices.consoleReconnecting",
+      message: "Reconnecting…",
+      comment: "The developer console's state while it opens the stream again after it dropped (a server restart).",
+    }),
+    consoleNoDevice: i18n._({
+      id: "devices.consoleNoDevice",
+      message: "No device connected",
+      comment: "The developer console's state while it streams but no paired device has its connection open.",
+    }),
+    consoleLiveDevices: (count: number) =>
+      i18n._({
+        id: "devices.consoleLiveDevices",
+        message: "{count, plural, one {Live · # device} other {Live · # devices}}",
+        values: { count },
+        comment: "The developer console's state while devices are connected: how many.",
+      }),
+    consoleEnded: i18n._({
+      id: "devices.consoleEnded",
+      message: "Session ended. Reload the page.",
+      comment: "The developer console's state once the server ended the dev session for good.",
+    }),
+    consoleResize: i18n._({
+      id: "devices.consoleResize",
+      message: "Resize the developer console",
+      comment: "Accessible name of the handle on the top edge of the open console; arrow keys change its height.",
+    }),
+    tabDevice: i18n._({
+      id: "devices.tabDevice",
+      message: "Device",
+      comment: "Console tab: the controls of the paired device (open a screen, language, theme, text scale).",
+    }),
+    tabScreenshot: i18n._({
+      id: "devices.tabScreenshot",
+      message: "Screenshot",
+      comment: "Console tab: the device's last screenshot, to save or compare with the canvas.",
+    }),
+    linkBar: i18n._({
+      id: "devices.linkBar",
+      message: "Device connection",
+      comment: "Accessible name of the app canvas's bar that shows whether a phone is connected to the dev session.",
+    }),
+    consoleDevice: i18n._({
+      id: "devices.consoleDevice",
+      message: "On the device",
+      comment: "Heading of the console's row of device controls: highlight, open a screen, screenshot.",
+    }),
+    consoleProblemsOnly: i18n._({
+      id: "devices.consoleProblemsOnly",
+      message: "Device tabs need a dev session; pair a device or check your access.",
+      comment: "Shown in the open console when no dev session could be started: only Problems is available.",
     }),
     pairAction: i18n._({
       id: "devices.pairAction",

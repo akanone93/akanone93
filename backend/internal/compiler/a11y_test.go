@@ -355,6 +355,23 @@ func TestLiveRegion_A11Y_006(t *testing.T) {
 	}
 }
 
+// Verifies: A11Y-002.
+// A list of value-type objects names its node when an item sets a text
+// field, as a TabBar's labelled tabs do; icons alone do not.
+func TestListItemsGiveAccessibleNames_A11Y_002(t *testing.T) {
+	t.Parallel()
+	for segments, want := range map[string]int{
+		`[{"value": "a", "label": "List"}, {"value": "b", "icon": {"name": "map"}}]`:          0,
+		`[{"value": "a", "icon": {"name": "list"}}, {"value": "b", "icon": {"name": "map"}}]`: 1,
+	} {
+		node := `{"id": "%ID%", "type": "SegmentedButton", "props": {"segments": ` + segments + `, "selected": ["a"]}}`
+		res := compileFS(a11yProject(t, "standard", "#000000", "#FFFFFF", "["+node+"]"))
+		if got := findings(res, plxerr.AccessibleNameMissing); len(got) != want {
+			t.Errorf("%s: %d PLX-1401, want %d:\n%s", segments, len(got), want, list(res.Diagnostics))
+		}
+	}
+}
+
 // Verifies: A11Y-002, A11Y-003, A11Y-004.
 func TestSeverityFollowsTheProfile_A11Y_002(t *testing.T) {
 	t.Parallel()
@@ -526,5 +543,52 @@ func TestNotCheckedIsAnInfoOrCountedOnly_A11Y_003(t *testing.T) {
 	}
 	if u.a11y.notChecked != 2 {
 		t.Errorf("notChecked = %d, want both counted", u.a11y.notChecked)
+	}
+}
+
+// Verifies: A11Y-003.
+// An app bar paints its own background behind its title and actions: an
+// icon in the bar's foreground passes against the bar, not against the
+// page's surface, and unstyled text takes the bar's foregroundColor.
+func TestAppBarIsTheBackgroundOfItsSlots_A11Y_003(t *testing.T) {
+	t.Parallel()
+	contrast := func(bar string) []plxerr.Diagnostic {
+		m := a11yProject(t, "standard", "#000000", "#FFFFFF", "[]")
+		edit(t, m, calculatorPage, func(doc map[string]any) {
+			at(t, doc, "root/slots")["appBar"] = raw(t, bar)
+		})
+		var out []plxerr.Diagnostic
+		for _, d := range compileFS(m).Diagnostics {
+			if d.Code == plxerr.ContrastInsufficient && strings.HasPrefix(d.Path, "/root/slots/appBar/") {
+				out = append(out, d)
+			}
+		}
+		return out
+	}
+	const id = `"id": "01a0c450-6c00-7fff-8000-0000000000b`
+	bar := func(props, title string) string {
+		return `{` + id + `1", "type": "AppBar", "props": {"backgroundColor": "#202020"` + props + `}, "slots": {"title": ` + title + `}}`
+	}
+	icon := func(colour string) string {
+		return `{` + id + `2", "type": "Icon", "props": {"icon": {"name": "home"}, "color": "` + colour + `"}, "semantics": {"label": "Home"}}`
+	}
+	plain := `{` + id + `3", "type": "Text", "props": {"data": "Nordvia"}}`
+	if got := contrast(bar("", icon("#FFFFFF"))); len(got) != 0 {
+		t.Errorf("a white icon on a dark bar: %v", got)
+	}
+	if got := contrast(bar("", icon("#303030"))); len(got) != 1 {
+		t.Errorf("a dark icon on a dark bar: want one finding, got %v", got)
+	}
+	if got := contrast(bar(`, "foregroundColor": "#FFFFFF"`, plain)); len(got) != 0 {
+		t.Errorf("text in the bar's white foreground: %v", got)
+	}
+	if got := contrast(bar("", plain)); len(got) != 1 {
+		t.Errorf("onSurface text on a dark bar: want one finding, got %v", got)
+	}
+	// An action without its own colour takes the bar's foreground, as on a device.
+	action := `{` + id + `4", "type": "IconButton", "props": {"tooltip": "Inbox"}, "slots": {"icon": ` +
+		`{` + id + `5", "type": "Icon", "props": {"icon": {"name": "home"}}, "semantics": {"decorative": true}}}}`
+	if got := contrast(bar(`, "foregroundColor": "#FFFFFF"`, action)); len(got) != 0 {
+		t.Errorf("an action in the bar's white foreground: %v", got)
 	}
 }

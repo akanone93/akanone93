@@ -11,7 +11,7 @@ Every Plux document is JSON validated by the JSON Schema 2020-12 files in `schem
 | `actionGraph` | [ActionGraphDocument](#actiongraphdocument) | `schema/json/action-graph.schema.json` | A named action graph: page-scoped when `page` is set, otherwise a plugin flow callable with typed inputs (§14.1, ACT-061). File: `plugins/<plugin>/actions/<key>.graph.json`. |
 | `app` | [AppDocument](#appdocument) | `schema/json/app.schema.json` | An app: its plugins, theme, locales, environments, shared data and policies (SCH-020). File: `app.json`. |
 | `assetIndex` | [AssetIndexDocument](#assetindexdocument) | `schema/json/asset-index.schema.json` | The assets of an app, stored under `assets/` and referenced by identifier (§14.8). File: `assets/index.json`. |
-| `canvas` | [CanvasDocument](#canvasdocument) | `schema/json/canvas.schema.json` | Editor-only layout of the Studio canvas: where plugin boxes and frames sit in an app, or where screens sit in a plugin (STU-032, STU-035, STU-050). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin). |
+| `canvas` | [CanvasDocument](#canvasdocument) | `schema/json/canvas.schema.json` | Editor-only layout of the Studio canvas: where plugin boxes, native routes and frames sit in an app, or where screens and the screens and routes they link to sit in a plugin (STU-032, STU-035, STU-050, STU-052). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin). |
 | `component` | [ComponentDocument](#componentdocument) | `schema/json/component.schema.json` | A reusable component with typed props, slots, events and internal state (SCH-030). File: `components/<key>.component.json` (app-shared) or `plugins/<plugin>/components/<key>.component.json`. |
 | `experiment` | [ExperimentDocument](#experimentdocument) | `schema/json/experiment.schema.json` | An experiment: a control and variants with their allocation, audience, schedule and metrics (ABT-001). Its `key` is the PXL name in `experiment.<key>` and the `experiment` of a `Variant` node. File: `experiments/<key>.experiment.json`. |
 | `flag` | [FlagDocument](#flagdocument) | `schema/json/flag.schema.json` | A typed feature flag with its default and its value per segment, read in PXL as `flags.<key>` and through generated host accessors (ABT-006). File: `flags/<key>.flag.json`. |
@@ -62,6 +62,7 @@ An enter or exit transition of a node (ANI-003).
 | `kind` | [AnimTransitionKind](#animtransitionkind) | yes | How a node moves in or out (ANI-003). |
 | `durationMs` | integer |  |  |
 | `curve` | [Curve](#curve) |  | An animation curve (ANI-001, ANI-002). |
+| `cubic` | list of number |  | A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. |
 
 ### AnimTransitionKind
 
@@ -143,6 +144,12 @@ The capabilities the app approves for its plugins (SEC-080, ADR-0051); a release
 | `networkPins` | map of list of string |  | Optional certificate pins for customer API domains the runtime calls directly (SEC-042): a domain from `networkDomains`, without a wildcard, and at least two distinct pins, each the base64 of the SHA-256 of a certificate's SubjectPublicKeyInfo (RFC 7469), one of them a backup key. A connection to the domain is accepted only when a certificate of its chain has a pinned key, and fails closed otherwise (`PLX-6020`). |
 | `functions` | list of string |  |  |
 
+### AssetDelivery
+
+How devices get an asset's file (AST-005, ADR-0122): `bundled` with the release at sync, or `onDemand`, downloaded from Plux storage the first time a widget shows it.
+
+One of `bundled`, `onDemand`.
+
 ### AssetEntry
 
 An asset file.
@@ -155,6 +162,7 @@ An asset file.
 | `mediaType` | [MediaType](#mediatype) | yes | Media type of an asset. |
 | `description` | string |  | Human-readable description. |
 | `locales` | map of string |  | Per-locale variants of the file (I18N-012). |
+| `delivery` | [AssetDelivery](#assetdelivery) |  | How devices get the file; `bundled` when absent. Video and audio are always delivered on demand. |
 
 ### AssetIndexDocument
 
@@ -187,14 +195,15 @@ One of `gregorian`, `ethiopic`, `islamicUmalqura`, `persian`.
 
 ### CanvasDocument
 
-Editor-only layout of the Studio canvas: where plugin boxes and frames sit in an app, or where screens sit in a plugin (STU-032, STU-035, STU-050). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin).
+Editor-only layout of the Studio canvas: where plugin boxes, native routes and frames sit in an app, or where screens and the screens and routes they link to sit in a plugin (STU-032, STU-035, STU-050, STU-052). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin).
 
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `schemaVersion` | string | yes | Version of the document schema (SCH-000). Older documents are migrated before validation. |
 | `kind` | `"canvas"` | yes |  |
 | `id` | string | yes | Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). |
-| `positions` | list of [CanvasPosition](#canvasposition) |  | The top-left corner of each box: a plugin in an app canvas, a screen (page) in a plugin canvas. The number of entries is bounded by the limit canvas.positions. |
+| `positions` | list of [CanvasPosition](#canvasposition) |  | The top-left corner of each box: a plugin in an app canvas; a screen (page) in a plugin canvas, its own or another plugin's it links to. The number of entries, with routes, is bounded by the limit canvas.positions. |
+| `routes` | list of [CanvasRoutePosition](#canvasrouteposition) |  | The top-left corner of each box of a native route the canvas's plugins or screens navigate to (STU-033, STU-054), by route name: a native route has no document id. The number of entries, with positions, is bounded by the limit canvas.positions. |
 | `frames` | list of [CanvasFrame](#canvasframe) |  | Labelled groups of plugins (STU-035), for example "Onboarding" or "Payments". Only app canvases carry frames. The number of entries is bounded by the limit canvas.frames. |
 
 ### CanvasFrame
@@ -214,6 +223,14 @@ Editor-only layout of the Studio canvas: where plugin boxes and frames sit in an
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `id` | string | yes | The id of the plugin or page the box shows. |
+| `x` | number | yes | A coordinate in canvas world units. |
+| `y` | number | yes | A coordinate in canvas world units. |
+
+### CanvasRoutePosition
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `route` | string | yes | The native route the box shows. |
 | `x` | number | yes | A coordinate in canvas world units. |
 | `y` | number | yes | A coordinate in canvas world units. |
 
@@ -401,6 +418,19 @@ A device API a plugin may request (SEC-080).
 
 One of `camera`, `photos`, `files`, `location`, `contacts`, `biometrics`, `notifications`, `clipboard`, `share`, `haptics`.
 
+### DynamicAsset
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `key` | string | yes | The key of a raster image in `assets/index.json`. |
+
+### DynamicIcon
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | yes |  |
+| `set` | string |  | The icon set, material when absent. |
+
 ### Environment
 
 An environment with values for the declared variables (DAT-003).
@@ -439,6 +469,7 @@ An experiment: a control and variants with their allocation, audience, schedule 
 | `name` | string |  |  |
 | `description` | string |  | Human-readable description. |
 | `scope` | [ExperimentScope](#experimentscope) | yes | What varies: a whole page, a component subtree (a `Variant` node), a prop value, a flow, or the version of a plugin. |
+| `page` | string |  | The page a `page` experiment varies: the control shows it, and each other variant shows the page its `page` names, at this page's route. Variant pages have no route of their own, and keep this page's title, parameters, state, data sources and forms (build log row 329). |
 | `props` | list of [Field](#field) |  | The props a `prop` experiment varies, read in PXL as `experiment.<key>.<name>`; every variant gives each a value. |
 | `variants` | list of [ExperimentVariant](#experimentvariant) | yes | The control and the variants. Exactly one is the control and the weights sum to 100 (PLX-1702, PLX-1703). |
 | `layer` | string |  | Identifier used in PXL and generated code: lowerCamelCase. |
@@ -486,6 +517,7 @@ One of `page`, `subtree`, `prop`, `flow`, `pluginVersion`.
 | `control` | boolean |  | Marks the control. |
 | `weight` | number | yes | The share of subjects, in percent. |
 | `props` | map of JSON value |  | The value of each declared prop for this variant. |
+| `page` | string |  | A `page` experiment's page for this variant: a page of the same plugin with no route, shown in place of the experiment's page to the devices of this variant. The control names none. |
 | `description` | string |  | Human-readable description. |
 
 ### Expr
@@ -625,6 +657,7 @@ A Plux Function: its name, placement, capabilities, limits, required assurance a
 | `assurance` | [AssuranceLevel](#assurancelevel) |  | The assurance level a device must hold to invoke the function; the `defaultFunctionAssurance` setting applies when absent (SEC-007). |
 | `attestation` | boolean |  | Whether the invocation requires a fresh attestation of the device. |
 | `sca` | boolean |  | Whether the invocation requires strong customer authentication (SEC-027). |
+| `outputType` | string |  | The app or plugin type an `invokeFunction` step's output has, instead of a type of its own; the compiler checks that the function's output has the same shape (FN-004). |
 | `pure` | boolean |  | Whether the function is free of side effects, so its results may be cached by input hash (FN-014). |
 | `cacheTtlSeconds` | integer |  | How long the result of a pure function may be cached (FN-014). |
 | `tests` | list of [FunctionTestCase](#functiontestcase) |  | Stored test cases, run by `plux fn test` and in CI; a failing case blocks deployment to production (FN-031). |
@@ -658,6 +691,8 @@ Per-function limits that tighten the registry values (FN-011, LIM-002).
 | `name` | string | yes |  |
 | `input` | JSON value | yes | The JSON input passed to the function. |
 | `claims` | JSON value |  | The verified user claims the case is invoked with (server placement, `SEC-026`); none when absent. |
+| `env` | map of string |  | Values of the function's `env` variables the case runs with (server placement, `FN-031`); every name must be one the function declares in `env`. These are configuration values, never secrets: a case cannot set a secret. |
+| `http` | map of [FunctionTestResponse](#functiontestresponse) |  | Scripted responses of `http_request`, keyed by the exact URL, as the SDK's mock host scripts them (`FN-031`). The capability, the domain allowlist and the call limit still apply; a URL with no scripted response is refused as egress. |
 | `output` | JSON value |  | The JSON output the function must return. |
 | `error` | [FunctionTestError](#functiontesterror) |  | The business error the function must return. |
 
@@ -668,6 +703,16 @@ The business error the function must return.
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `code` | string | yes |  |
+
+### FunctionTestResponse
+
+A scripted response of `http_request`.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `status` | integer | yes |  |
+| `headers` | map of string |  |  |
+| `body` | string |  | The response body, as UTF-8 text. |
 
 ### GoldenMatrix
 
@@ -740,6 +785,7 @@ A value of a track at a time (ANI-002).
 | `atMs` | integer | yes |  |
 | `value` | JSON value | yes | A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. |
 | `curve` | [Curve](#curve) |  | The curve into this keyframe. |
+| `cubic` | list of number |  | A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. |
 
 ### Lifecycle
 
@@ -769,7 +815,7 @@ Calendars, numbering systems and translation policy (I18N-010, I18N-011, I18N-00
 
 Media type of an asset.
 
-One of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `font/ttf`, `font/otf`, `application/lottie+zip`, `application/riv`.
+One of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `font/ttf`, `font/otf`, `application/lottie+zip`, `application/riv`, `video/mp4`, `audio/mp4`, `audio/mpeg`.
 
 ### MetricDirection
 
@@ -892,6 +938,7 @@ The animations of a node (ANI-001, ANI-003, ANI-004): `durationMs` animates the 
 |---|---|---|---|
 | `durationMs` | integer |  |  |
 | `curve` | [Curve](#curve) |  | An animation curve (ANI-001, ANI-002). |
+| `cubic` | list of number |  | A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. |
 | `delayMs` | integer |  |  |
 | `props` | list of string |  | The props to animate; all that can be, when absent. |
 | `enter` | [AnimTransition](#animtransition) |  | An enter or exit transition of a node (ANI-003). |
@@ -991,6 +1038,8 @@ A plugin: its pages, state, collections and requested capabilities (SCH-021). Fi
 | `fallbackPage` | string |  | Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). |
 | `capabilities` | [Capabilities](#capabilities) |  | Capabilities the plugin requests; everything else is denied (SEC-080). |
 | `tags` | list of string |  |  |
+| `dynamicIcons` | list of [DynamicIcon](#dynamicicon) |  | The icons an expression bound to an icon may choose at run time, such as a category's icon read from data (THM-005). The plugin's icon font carries exactly these glyphs besides the literal ones, so a computed icon always has its glyph and the font grows only by what is declared. |
+| `dynamicAssets` | list of [DynamicAsset](#dynamicasset) |  | The image assets an expression may choose at run time, such as a listing's photo named by data (AST-004): an image source whose `url` is `asset:<key>` shows the asset of that key in `assets/index.json` when the plugin lists it here. The plugin bundle carries exactly these besides the ones it names with `$asset`, and any other `asset:` key shows the image's error state; it is never fetched. |
 | `types` | list of [TypeDecl](#typedecl) |  |  |
 | `state` | list of [StateEntry](#stateentry) |  |  |
 | `collections` | list of [Collection](#collection) |  |  |

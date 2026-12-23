@@ -39,6 +39,48 @@ export function chromeMessages(i18n: I18n) {
       message: "This page does not exist or you cannot see it.",
       comment: "Body of the 404 page.",
     }),
+    notFoundHint: i18n._({
+      id: "chrome.notFound.hint",
+      message: "Check the address, or start again from the home page.",
+      comment: "What to do on the page shown for an address no page answers; the heading's caption already says why.",
+    }),
+    notFoundHome: i18n._({
+      id: "chrome.notFound.home",
+      message: "Go to the home page",
+      comment: "Link on the page shown for an address no page answers.",
+    }),
+    unreachableTitle: i18n._({
+      id: "chrome.unreachable.title",
+      message: "Studio can't reach the Plux Server",
+      comment: "Heading of the page shown when the server does not answer at all (network failure, server down).",
+    }),
+    unreachableBody: i18n._({
+      id: "chrome.unreachable.body",
+      message: "The server did not answer. Check that it is running and reachable, then try again.",
+      comment: "Body of the page shown when the server does not answer.",
+    }),
+    failedTitle: i18n._({
+      id: "chrome.failed.title",
+      message: "This page could not be loaded",
+      comment: "Heading of the page shown when loading a page failed for a reason other than access.",
+    }),
+    failedBody: i18n._({
+      id: "chrome.failed.body",
+      message: "Something went wrong while loading it. Try again; if it keeps failing, give support the error code.",
+      comment: "Body of the page shown when loading a page failed; the error code follows when the server gave one.",
+    }),
+    tryAgain: i18n._({
+      id: "chrome.failed.retry",
+      message: "Try again",
+      comment: "Button on a page that failed to load: loads it again.",
+    }),
+    errorCode: (code: string) =>
+      i18n._({
+        id: "chrome.failed.code",
+        message: "Error {code}",
+        values: { code },
+        comment: "The stable error code of a failed page, for support (for example PLX-1005).",
+      }),
     forbiddenTitle: i18n._({
       id: "chrome.forbidden.title",
       message: "You do not have access",
@@ -112,5 +154,52 @@ export function chromeMessages(i18n: I18n) {
       comment: "Link from the signed-out page to the sign-in page.",
     }),
     loading: i18n._({ id: "chrome.loading", message: "Loading", comment: "Shown while a page loads." }),
+    themeToLight: i18n._({
+      id: "chrome.theme.to-light",
+      message: "Switch to the light theme",
+      comment: "Accessible name of the top bar button that switches the dark page to the light theme.",
+    }),
+    themeToDark: i18n._({
+      id: "chrome.theme.to-dark",
+      message: "Switch to the dark theme",
+      comment: "Accessible name of the top bar button that switches the light page to the dark theme.",
+    }),
+    organisations: i18n._({
+      id: "chrome.org.list",
+      message: "Organisations",
+      comment: "Heading of the list of organisations in the organisation switcher of the sidebar.",
+    }),
+    workspace: i18n._({
+      id: "chrome.sidebar.organisation",
+      message: "Organisation",
+      comment: "Heading of the organisation's pages in the sidebar.",
+    }),
+    approvals: i18n._({
+      id: "chrome.sidebar.approvals",
+      message: "Approvals",
+      comment: "Sidebar link to the organisation's approvals inbox.",
+    }),
+    library: i18n._({
+      id: "chrome.sidebar.library",
+      message: "Library",
+      comment: "Sidebar link to the organisation's library of shared components and templates.",
+    }),
+    version: (version: string) =>
+      i18n._({
+        id: "chrome.footer.version",
+        message: "Version {version}",
+        comment: "Footer of every page: the Studio version loaded in this tab.",
+        values: { version },
+      }),
+    footer: i18n._({
+      id: "chrome.footer.label",
+      message: "Help links",
+      comment: "Accessible name of the links in the page footer.",
+    }),
+    toggleSidebar: i18n._({
+      id: "chrome.sidebar.toggle",
+      message: "Show or hide the sidebar",
+      comment: "Accessible name of the button that collapses and expands the sidebar.",
+    }),
   };
 }

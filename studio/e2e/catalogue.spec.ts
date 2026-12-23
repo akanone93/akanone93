@@ -27,7 +27,11 @@ for (const only of ["dialog", "menu", "popover"]) {
     await page.goto(`/__catalogue?only=${only}`);
     await expect(page.locator(`[data-case^="${only}/"]`).first()).toBeAttached();
     await page.waitForTimeout(500);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    // Base UI's focus guards (aria-hidden, tabindex 0) pass focus on when Tab reaches them (build log row 347).
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .exclude("[data-base-ui-focus-guard]")
+      .analyze();
     expect(results.violations).toEqual([]);
   });
 }
@@ -43,4 +47,16 @@ test("the Tooltip opens on hover and on keyboard focus [STU-011]", async ({ page
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByText("Add a page", { exact: true })).toBeVisible();
+});
+
+test("Tab leaves an open menu past its focus guards [STU-011]", async ({ page }) => {
+  await page.goto("/__catalogue?only=menu");
+  const item = page.getByRole("menuitem").first();
+  await expect(item).toBeVisible();
+  await item.focus();
+  await page.keyboard.press("Tab");
+  // Focus lands on a real control, never on a guard.
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.hasAttribute("data-base-ui-focus-guard") ?? false))
+    .toBe(false);
 });

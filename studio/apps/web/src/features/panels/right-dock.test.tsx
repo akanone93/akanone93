@@ -50,7 +50,7 @@ function pick(canvas: HTMLElement, shift: boolean) {
 describe("S2.6 right dock on the plugin canvas", () => {
   test("[STU-121] the selected node's property is generated from its descriptor and edits through the pipeline", async () => {
     const hits = { current: ["t1"] };
-    renderApp(path, { documents, surface: surface(hits) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface(hits) });
     const canvas = await screen.findByLabelText("Plugin canvas");
     expect(await screen.findByText("Select a widget on the canvas to edit it.")).toBeTruthy();
     pick(canvas, false);
@@ -62,7 +62,7 @@ describe("S2.6 right dock on the plugin canvas", () => {
 
   test("a multi-selection with different values shows Mixed", async () => {
     const hits = { current: ["t1"] };
-    renderApp(path, { documents, surface: surface(hits) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface(hits) });
     const canvas = await screen.findByLabelText("Plugin canvas");
     pick(canvas, false);
     await screen.findByRole("textbox", { name: "data" });
@@ -73,9 +73,28 @@ describe("S2.6 right dock on the plugin canvas", () => {
     );
   });
 
+  test("a widget's plain property opens the experiment wizard on it (STU-103, build log row 329)", async () => {
+    const hits = { current: ["t1"] };
+    renderApp(path, { documents, surface: surface(hits), permissions: ["app.read", "plugin.read", "plugin.edit"] });
+    pick(await screen.findByLabelText("Plugin canvas"), false);
+    fireEvent.click(await screen.findByRole("button", { name: "Experiment on data" }));
+    expect(await screen.findByDisplayValue("prop:t1/data")).toBeTruthy();
+  });
+
+  test("the screen menu opens the experiment wizard on the screen as a page experiment (STU-103, build log row 329)", async () => {
+    renderApp(path, {
+      documents,
+      surface: surface({ current: [] }),
+      permissions: ["app.read", "plugin.read", "plugin.edit"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Screen menu" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Create experiment on this screen" }));
+    expect(await screen.findByDisplayValue("page:home")).toBeTruthy();
+  });
+
   test("the Docs tab documents the widget", async () => {
     const hits = { current: ["t1"] };
-    renderApp(path, { documents, surface: surface(hits) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface(hits) });
     pick(await screen.findByLabelText("Plugin canvas"), false);
     fireEvent.click(await screen.findByRole("tab", { name: "Docs" }));
     expect(await screen.findByRole("heading", { name: "Text" })).toBeTruthy();

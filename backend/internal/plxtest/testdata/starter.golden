@@ -8,11 +8,11 @@
     {
       "plugin": "",
       "version": 1,
-      "sha256": "ae4a3896fcca48ef387ed51d32cae1f0668b06e58bed0af9976891a670463302",
+      "sha256": "2252c30bfb7bb448fc643a4f49f809b12f8de5fb758f947a8cd63249dfd183e0",
       "file": "bundles/_app.pxb",
       "keyId": "6f2f732c84351d4da8d053c8f7e4e1de",
       "algorithm": "ed25519",
-      "signature": "FWZwebX7eTiGfo4DHKVRlMaBOzGbPSqFpdGK1l1R1j3eW/MZVHJUeE17vWbp9c7MzPXrmnwMzR7Yk8iZFUR+AA=="
+      "signature": "bdgoSWQGqr4K+/QgX2goy1IPfLFSJQpAKVExN1aVxucXySihpF7kyDquGWeg5sUzANuJU7mIeZDcqAlhaPsSBw=="
     },
     {
       "plugin": "welcome",
@@ -93,6 +93,7 @@ void main() {
 //
 // ignore_for_file: implementation_imports, avoid_print
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -236,11 +237,14 @@ final class ScenarioSession {
   }
 
   /// Starts the runtime on the test release, applies the given state and
-  /// data source states, and shows [page] with [params]. Call [finish]
-  /// when the scenario is over, whatever its outcome.
+  /// data source states, and shows [page] with [params]; a page of [kind]
+  /// `dialog`, `bottomSheet` or `fullscreenDialog` opens as the runtime
+  /// presents it. Call [finish] when the scenario is over, whatever its
+  /// outcome.
   static Future<ScenarioSession> start(
     WidgetTester tester, {
     required String page,
+    String kind = 'screen',
     Map<String, Object?> params = const {},
     Map<String, Object?> state = const {},
     Map<String, String> dataSources = const {},
@@ -296,7 +300,9 @@ final class ScenarioSession {
     final session = ScenarioSession._(tester, routes, errors, semantics, dir);
     try {
       if (startup == null || !startup.ready) {
-        throw TestFailure('the runtime has no release to show: $startup');
+        throw TestFailure(
+          'the runtime has no release to show: $startup${session._problems()}',
+        );
       }
       for (final MapEntry(:key, :value) in state.entries) {
         final written = await tester.runAsync(
@@ -319,18 +325,38 @@ final class ScenarioSession {
           ),
         );
       }
+      final screen = kind == 'screen';
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: navigatorKey,
           theme: theme,
           darkTheme: theme,
           debugShowCheckedModeBanner: false,
-          home: RepaintBoundary(
-            key: session._shot,
-            child: PluxScope(child: PluxView(page, inputs: params)),
-          ),
+          // A dialog or a sheet shows over the screen it opens from, so
+          // the whole navigator is captured.
+          builder: screen
+              ? null
+              : (context, child) =>
+                    RepaintBoundary(key: session._shot, child: child),
+          home: screen
+              ? RepaintBoundary(
+                  key: session._shot,
+                  child: PluxScope(child: PluxView(page, inputs: params)),
+                )
+              : const Scaffold(),
         ),
       );
+      if (!screen) {
+        final route = PluxRouteSpec(
+          name: page,
+          arguments: params,
+          presentation: PluxPresentation.values.byName(kind),
+          builder: (_) => PluxScope(child: PluxView(page, inputs: params)),
+        ).toRoute<Object?>(navigatorKey.currentContext!);
+        unawaited(navigatorKey.currentState!.push(route));
+        // Lets the dialog or sheet finish coming in.
+        await tester.pump(const Duration(seconds: 1));
+      }
       await _settle(tester);
     } on Object {
       await session.finish();
@@ -341,6 +367,9 @@ final class ScenarioSession {
 
   /// Stops the runtime and removes what the scenario stored.
   Future<void> finish() async {
+    // What the page started with a delay, such as a toast that closes
+    // after two seconds, runs out first, as it does in an app.
+    await tester.pump(const Duration(seconds: 30));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(Plux.dispose);
     _semantics.dispose();

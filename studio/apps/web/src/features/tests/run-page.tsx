@@ -3,7 +3,8 @@
 
 import { useLingui } from "@lingui/react";
 import type { TestScenarioResult } from "@plux/api";
-import { StatusPill } from "@plux/ui";
+import { Icon, StatusPill } from "@plux/ui";
+import { buttonVariants } from "@plux/ui/components/button";
 import { Link, useParams } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { Frame } from "../releases/frame.tsx";
@@ -24,10 +25,10 @@ function Scenario({ m, scenario }: { readonly m: TestsMessages; readonly scenari
       <summary className="flex items-center gap-3 text-body">
         <span>{scenario.name}</span>
         <StatusPill status={pillOf(scenario.status)} label={statusName(m, scenario.status)} />
-        <span className="text-secondary">{`${scenario.durationMs} ms`}</span>
+        <span className="text-muted-foreground">{`${scenario.durationMs} ms`}</span>
       </summary>
       {scenario.steps.length === 0 ? (
-        <p className="text-body text-secondary">{m.noSteps}</p>
+        <p className="text-body text-muted-foreground">{m.noSteps}</p>
       ) : (
         <Table
           caption={scenario.name}
@@ -60,8 +61,15 @@ export function TestRunPage(): ReactElement {
       caption={m.runCaption}
       loading={query.isPending}
       failed={query.isError || run === undefined}
+      error={query.error}
     >
-      <Link className="text-body" to="/o/$org/apps/$app/tests" params={{ org, app }} search={{ env }}>
+      <Link
+        to="/o/$org/apps/$app/tests"
+        params={{ org, app }}
+        search={{ env }}
+        className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
+      >
+        <Icon name="arrow-left" data-icon="inline-start" />
         {m.back}
       </Link>
       <p className="text-body">

@@ -76,6 +76,101 @@ export function adminMessages(i18n: I18n) {
       message: "Licence",
       comment: "Text in the organisation administration area.",
     }),
+    navEnvironments: i18n._({
+      id: "admin.navEnvironments",
+      message: "Environments and secrets",
+      comment: "Text in the organisation administration area.",
+    }),
+    environmentsTitle: i18n._({
+      id: "admin.environmentsTitle",
+      message: "Environments and secrets",
+      comment: "Heading of the administration page for each app's environments and their secrets.",
+    }),
+    environmentsCaption: i18n._({
+      id: "admin.environmentsCaption",
+      message:
+        "Each app's environments, and the secrets the server holds for each: functions and gateway upstreams name them, devices never receive them.",
+      comment: "Caption under the environments heading.",
+    }),
+    environmentsApp: i18n._({
+      id: "admin.environmentsApp",
+      message: "App",
+      comment: "Label of the app chooser on the environments page.",
+    }),
+    environmentsProduction: i18n._({
+      id: "admin.environmentsProduction",
+      message: "Production",
+      comment: "Column heading and field label: whether an environment is a production environment.",
+    }),
+    environmentsShowSecrets: i18n._({
+      id: "admin.environmentsShowSecrets",
+      message: "Show secrets",
+      comment: "Button that shows the secrets of an environment below the list.",
+    }),
+    environmentsShowing: i18n._({
+      id: "admin.environmentsShowing",
+      message: "Shown below",
+      comment: "Button of the environment whose secrets are listed below the list, which it shows.",
+    }),
+    environmentsNew: i18n._({
+      id: "admin.environmentsNew",
+      message: "New environment",
+      comment: "Button that opens the fields that create an environment of the chosen app.",
+    }),
+    secretDeleteTitle: (key: string) =>
+      i18n._({
+        id: "admin.secretDeleteTitle",
+        message: "Delete the secret {key}?",
+        values: { key },
+        comment: "Title of the dialog that confirms deleting a secret; {key} is its key, e.g. AR_GATEWAY_KEY.",
+      }),
+    secretDeleteText: (environment: string) =>
+      i18n._({
+        id: "admin.secretDeleteText",
+        message:
+          "Functions and gateway upstreams of {environment} that name it stop getting a value. Its value cannot be shown or restored; setting it again needs the value.",
+        values: { environment },
+        comment: "Text of the dialog that confirms deleting a secret; {environment} is the environment's name.",
+      }),
+    cancel: i18n._({ id: "admin.cancel", message: "Cancel", comment: "Button that closes a dialog without a change." }),
+    environmentsCreate: i18n._({
+      id: "admin.environmentsCreate",
+      message: "Create environment",
+      comment: "Button that creates an environment of the chosen app.",
+    }),
+    secretsOf: (environment: string) =>
+      i18n._({
+        id: "admin.secretsOf",
+        message: "Secrets of {environment}",
+        values: { environment },
+        comment: "Heading of the secrets of one environment; {environment} is its name.",
+      }),
+    secretsNote: i18n._({
+      id: "admin.secretsNote",
+      message:
+        "A value is stored encrypted and never shown again: only its last characters, to tell values apart. Setting or deleting a secret asks for your security key.",
+      comment: "Note under the secrets heading.",
+    }),
+    secretsHint: i18n._({
+      id: "admin.secretsHint",
+      message: "Ends with",
+      comment: "Column heading: the last characters of a secret's value.",
+    }),
+    secretsUpdated: i18n._({
+      id: "admin.secretsUpdated",
+      message: "Changed",
+      comment: "Column heading: when a secret was last set.",
+    }),
+    secretsValue: i18n._({
+      id: "admin.secretsValue",
+      message: "Value",
+      comment: "Label of the write-only field for a secret's value.",
+    }),
+    secretsSet: i18n._({
+      id: "admin.secretsSet",
+      message: "Set secret",
+      comment: "Button that stores a secret, or replaces the value of one with the same key.",
+    }),
     navLimits: i18n._({
       id: "admin.navLimits",
       message: "Limits",
@@ -128,6 +223,11 @@ export function adminMessages(i18n: I18n) {
     }),
     colRole: i18n._({ id: "admin.colRole", message: "Role", comment: "Text in the organisation administration area." }),
     colUser: i18n._({ id: "admin.colUser", message: "User", comment: "Text in the organisation administration area." }),
+    colApp: i18n._({
+      id: "admin.colApp",
+      message: "App",
+      comment: "Column heading: the app a grant is limited to, empty for the whole organisation.",
+    }),
     colAdded: i18n._({
       id: "admin.colAdded",
       message: "Added",
@@ -370,20 +470,124 @@ export function adminMessages(i18n: I18n) {
       message: "Organisation",
       comment: "Text in the organisation administration area.",
     }),
-    kindTeam: i18n._({
-      id: "admin.kindTeam",
-      message: "Team",
-      comment: "Text in the organisation administration area.",
+    subjectTeam: (name: string) =>
+      i18n._({
+        id: "admin.restrictions.subjectTeam",
+        message: "Team · {name}",
+        values: { name },
+        comment: "An option of what a restriction applies to: a team, by its name.",
+      }),
+    subjectPerson: (name: string) =>
+      i18n._({
+        id: "admin.restrictions.subjectPerson",
+        message: "Person · {name}",
+        values: { name },
+        comment: "An option of what a restriction applies to: a member of the organisation, by name or email.",
+      }),
+    destinationNew: i18n._({
+      id: "admin.destinations.new",
+      message: "New export destination",
+      comment: "Accessible name of the form that adds a destination the audit log is exported to.",
     }),
-    kindUser: i18n._({
-      id: "admin.kindUser",
-      message: "Person",
-      comment: "Text in the organisation administration area.",
+    destinationKind: (kind: string) =>
+      i18n._({
+        id: "admin.destinations.kind",
+        message:
+          "{kind, select, syslog {Syslog (RFC 5424)} cef {CEF} otlp {OTLP logs} webhook {Signed webhook} other {{kind}}}",
+        values: { kind },
+        comment: "The kind of an audit export destination; the protocol names stay as they are.",
+      }),
+    destinationAddress: i18n._({
+      id: "admin.destinations.address",
+      message: "Address",
+      comment:
+        "Where an audit export destination receives entries: host:port for syslog and CEF, an https URL otherwise.",
     }),
-    subjectId: i18n._({
-      id: "admin.subjectId",
-      message: "Team or person ID",
-      comment: "Text in the organisation administration area.",
+    destinationCa: i18n._({
+      id: "admin.destinations.ca",
+      message: "Trusted CA certificate (PEM, optional)",
+      comment:
+        "The certificate authority that must have signed the destination's certificate; empty uses the system's.",
+    }),
+    destinationClientCertificate: i18n._({
+      id: "admin.destinations.clientCertificate",
+      message: "Client certificate (PEM, optional)",
+      comment: "The certificate this installation presents to the destination (mutual TLS).",
+    }),
+    destinationClientKey: i18n._({
+      id: "admin.destinations.clientKey",
+      message: "Client private key (PEM, optional)",
+      comment: "The private key of the client certificate; it is stored sealed and never shown again.",
+    }),
+    destinationSigningSecret: i18n._({
+      id: "admin.destinations.signingSecret",
+      message: "Signing secret (whsec_…)",
+      comment: "The secret a signed webhook destination verifies deliveries with; stored sealed, never shown again.",
+    }),
+    destinationAllowPrivate: i18n._({
+      id: "admin.destinations.allowPrivate",
+      message: "Allow a private or local address (development only)",
+      comment: "Lets a destination be on a private, loopback or local address, which is refused otherwise.",
+    }),
+    destinationAdd: i18n._({
+      id: "admin.destinations.add",
+      message: "Add destination",
+      comment: "Button that adds an audit export destination.",
+    }),
+    destinationsNeedLicence: i18n._({
+      id: "admin.licence.siem",
+      message:
+        "CEF, OTLP logs and signed webhooks need an enterprise licence that includes them; syslog is always available.",
+      comment: "Shown under the destination form when the licence does not include the extended SIEM export.",
+    }),
+    licenceLink: i18n._({
+      id: "admin.licence.link",
+      message: "See the licence",
+      comment: "Link from a feature that needs an enterprise licence to the licence page.",
+    }),
+    customRolesNeedLicence: i18n._({
+      id: "admin.licence.customRoles",
+      message:
+        "Custom roles need an enterprise licence that includes them; the predefined roles can be granted as they are.",
+      comment: "Shown on the roles page in place of New role when the licence does not include custom roles.",
+    }),
+    complianceNeedsLicence: i18n._({
+      id: "admin.licence.complianceReports",
+      message:
+        "Compliance reports need an enterprise licence that includes them; reports made earlier can still be downloaded.",
+      comment: "Shown on the compliance page in place of the report form when the licence does not include reports.",
+    }),
+    restrictionApp: i18n._({
+      id: "admin.restrictions.app",
+      message: "In app",
+      comment: "Label of the chooser that limits a restriction to one app, or none for every app.",
+    }),
+    restrictionEnvironment: i18n._({
+      id: "admin.restrictions.environment",
+      message: "In environment",
+      comment: "Label of the chooser that limits a restriction to one environment of the chosen app.",
+    }),
+    everyApp: i18n._({
+      id: "admin.restrictions.everyApp",
+      message: "Every app",
+      comment: "A restriction that applies in every app of the organisation.",
+    }),
+    everyEnvironment: i18n._({
+      id: "admin.restrictions.everyEnvironment",
+      message: "Every environment",
+      comment: "A restriction that applies in every environment of its app.",
+    }),
+    restrictionWhere: (app: string, environment: string) =>
+      i18n._({
+        id: "admin.restrictions.where",
+        message: "{app} › {environment}",
+        values: { app, environment },
+        comment: "Where a restriction applies: an app, then one of its environments by key.",
+      }),
+    colWhere: i18n._({
+      id: "admin.colWhere",
+      message: "Where",
+      comment: "Column of the restriction table: the app and environment a restriction is limited to.",
     }),
     patterns: i18n._({
       id: "admin.patterns",
@@ -422,23 +626,48 @@ export function adminMessages(i18n: I18n) {
       comment: "Text in the organisation administration area.",
     }),
     accessUser: i18n._({
-      id: "admin.accessUser",
-      message: "User ID",
-      comment: "Text in the organisation administration area.",
+      id: "admin.accessPerson",
+      message: "Person",
+      comment: "Label of the chooser of the member whose access is explained.",
     }),
+    accessChoose: i18n._({
+      id: "admin.accessChoose",
+      message: "Choose…",
+      comment: "Placeholder of a chooser on the explain access page before anything is chosen.",
+    }),
+    grantText: (role: string, where: string) =>
+      i18n._({
+        id: "admin.access.grant",
+        message: "{role} in {where}",
+        values: { role, where },
+        comment: "A grant an access decision rests on: the role, then the organisation or app it is granted in.",
+      }),
+    grantTeamText: (role: string, where: string, team: string) =>
+      i18n._({
+        id: "admin.access.grantTeam",
+        message: "{role} in {where}, through team {team}",
+        values: { role, where, team },
+        comment:
+          "A grant an access decision rests on, made to a team the person belongs to: role, organisation or app, team name.",
+      }),
+    restrictionTextBare: (where: string, patterns: string) =>
+      i18n._({
+        id: "admin.access.restrictionBare",
+        message: "{patterns} in {where}",
+        values: { where, patterns },
+        comment:
+          "A restriction with no reason an access decision rests on: its permission patterns and where it applies.",
+      }),
+    restrictionText: (where: string, patterns: string, reason: string) =>
+      i18n._({
+        id: "admin.access.restriction",
+        message: "{patterns} in {where} ({reason})",
+        values: { where, patterns, reason },
+        comment: "A restriction an access decision rests on: its permission patterns, where it applies and its reason.",
+      }),
     accessPermission: i18n._({
       id: "admin.accessPermission",
       message: "Permission",
-      comment: "Text in the organisation administration area.",
-    }),
-    accessApp: i18n._({
-      id: "admin.accessApp",
-      message: "App ID",
-      comment: "Text in the organisation administration area.",
-    }),
-    accessEnv: i18n._({
-      id: "admin.accessEnv",
-      message: "Environment",
       comment: "Text in the organisation administration area.",
     }),
     explain: i18n._({

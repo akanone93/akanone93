@@ -50,12 +50,15 @@ server:
   roles: [api, worker]          # api | worker | gateway  (fnrunner arrives in P7)
   listen: ":8080"
   publicBaseURL: "https://plux.acme.example"
+  studioBaseURL: ""             # Studio's origin when it is not served under publicBaseURL; https (http on localhost outside production), within publicBaseURL's host
   shutdownGrace: "30s"
   trustedProxies: ["10.0.0.0/8"] # whose X-Forwarded-For is believed
   production: false             # true refuses unencrypted database and Valkey links and a missing TLS setup (SEC-043)
   tls:                          # optional: the server terminates TLS itself (SEC-040)
     certFile: "/etc/plux/tls/server.crt"
     keyFile: "/etc/plux/tls/server.key"
+    nameCertFile: ""            # optional: a certificate naming DNS names only, for clients that send a server name (SNI)
+    nameKeyFile: ""             # its key; a client that connects to an IP address gets certFile
     allowTLS12: false           # TLS 1.3 only; true adds TLS 1.2 with AEAD ECDHE suites, with a warning
   behindTLSProxy: false         # true when a proxy in front terminates TLS (required in production without tls)
   hsts:                         # on every response (SEC-040)
@@ -114,7 +117,7 @@ auth:
 observability:
   logLevel: "info"              # debug | info | warn | error
   logFormat: "json"             # json | text
-  otlpEndpoint: ""              # empty disables trace export
+  otlpEndpoint: ""              # the collector's OTLP/HTTP address; spans go to its /v1/traces unless the URL names a path; empty disables trace export
   traceSampleRatio: 1.0
 telemetry:
   store: "postgres"             # clickhouse arrives in P9
@@ -179,16 +182,25 @@ variable is treated as unset:
 | `GET /livez` | That the process is running. It checks no dependency, so a database outage never restarts a healthy replica. |
 | `GET /readyz` | That the process has finished starting **and** every dependency answers: PostgreSQL, the cache, object storage, and the key management service when one is configured (Vault Transit now, the cloud KMS backends from P6) (`SRV-007`). A failing check is reported as `unavailable` and nothing more, because its message may quote a connection string. |
 | `GET /metrics` | The Prometheus metrics of [Appendix G.1](../requirements.md#appendix-g--metrics-and-telemetry-events) (`OBS-002`). |
-| `GET /v1/objects/{bundles,deltas}/…` | Bundles and deltas by content address, when object storage has no CDN in front of it (`storage.objects.cdnBaseURL` unset): `Cache-Control: public, max-age=31536000, immutable`, an `ETag` of the hash and range requests (`REL-024`, `DEP-041`). |
+| `GET /v1/objects/{bundles,deltas,assets}/…` | Bundles, deltas and asset files by content address, with an `ETag` of the hash and range requests (`REL-024`, `DEP-041`, `AST-001`), to those who may have them; see [Who may download an object](#who-may-download-an-object). Whoever may not gets the 404 of an object that does not exist. |
 
 Every request body is bounded by the registry limit `api.requestSize`
 before a handler sees it (`SEC-104`), and every call — unary or
-streaming — is counted against its client's address
-(`api.requestsPerMinutePerAddress`, `SRV-065`). The client address is the
+streaming — made without a verified credential is counted against its
+client's address (`api.requestsPerMinutePerAddress`, `SRV-065`): public
+calls, and calls refused for their credential, so an address can neither
+flood the API nor guess credentials. A call whose credential is verified
+counts against its principal (`api.requestsPerMinute`), device or phone
+(`api.requestsPerMinutePerDevice`) instead, so the people behind one
+address do not share its allowance (ADR-0114). The client address is the
 immediate peer, unless that peer is listed in `server.trustedProxies`, in
 which case `X-Forwarded-For` is read from the right, skipping trusted
 hops; a client therefore cannot choose its own address by sending the
-header. The same address is recorded in the audit log (`SEC-140`).
+header. The same address is recorded in the audit log (`SEC-140`). Studio's
+BFF sets `X-Forwarded-For` to the browser's address, replacing any the
+browser sent, so an installation lists the BFF in `server.trustedProxies`
+and Studio's users are limited and audited by their own addresses, not the
+BFF's (build log row 194; the compose stack trusts its BFF's fixed address).
 
 ## 5. Starting and stopping
 
@@ -233,6 +245,40 @@ Bundles, deltas, assets and exports are content-addressed objects under
 them: `s3` for deployments, and `filesystem` for development. With a CDN
 configured the server hands out the CDN URL; otherwise it signs a short
 URL, or serves the bytes itself with range support (`DEP-041`, `REL-024`).
+
+### Who may download an object
+
+An object's hash names it and permits nothing
+([ADR-0117](../adr/0117-dev-session-assets-by-hash.md)). `GET
+/v1/objects/…` serves:
+
+| To | What | Kept by caches |
+|---|---|---|
+| Anyone | The bundles, deltas and asset files that a release sealed in no environment names, and the sealed copies of confidential bundles, which are ciphertext | `public, max-age=31536000, immutable` |
+| A device, with its access token and a DPoP proof for this `GET` | The asset files the current draft of a live dev session it is paired with names (`DEV-010`). The objects of a release delivered in its own environment; where that environment seals the release, only its asset files, and only if the device would be given its content key (`SEC-053`) | `private, no-store` |
+| A person, with their session and its `X-CSRF-Token`, or an access token | The files of the assets of an app they may read; the files and bundles an app's published versions name, with `plugin.read`; an app's bundles, with `reconstruction.view` | `private, no-store` |
+
+A release is sealed in an environment as
+[ADR-0055](../adr/0055-confidential-bundles.md) decides: always where
+`confidentialBundles` is `required`, by the release's own flag where it is
+`optional`. What a public object is asked for with is neither checked nor
+counted. A download that needs its credentials counts against the device's
+or person's own allowance (`SRV-065`). When the database does not answer,
+nothing is served (503).
+
+What each version names and where each release goes is recorded with the
+publish, the release, the promotion, the signature and the change of the
+setting, in the same transaction, so every replica answers alike. An
+installation upgraded from a version without this record serves every
+object as before until the worker has made it from the stored bundles: the
+job `objects.access` runs at start and every ten minutes, logs a version
+whose bundle it cannot read, and then turns the enforcement on for good. A
+new installation enforces from its first start.
+
+A CDN must take its objects from `/v1/objects` of the server, not from the
+bucket, and must respect `Cache-Control`: one that reads the bucket serves
+whatever it is asked for. An object that was public may stay in a cache
+after it stops being so.
 
 ## 7. Observability
 
@@ -279,8 +325,9 @@ together, and stored by the hash of its bytes
 ([ADR-0003](../adr/0003-section-level-deltas.md)).
 
 The worker role transcodes uploaded raster images on the `asset` queue:
-each upload's job, enqueued in the upload's transaction, makes WebP and
-AVIF variants at 1×, 2× and 3× with WebAssembly codecs, stores them by
+each upload's job, enqueued in the upload's transaction, makes WebP
+variants at 1×, 2× and 3× — lossless for a PNG, a GIF or a lossless WebP,
+with AVIF beside them for a photograph — with WebAssembly codecs, stores them by
 hash and marks the asset ready; content transcoded before is reused, and
 an image the codecs refuse is marked failed with a diagnostic
 ([ADR-0027](../adr/0027-asset-pipeline.md)). Only the worker role compiles
@@ -309,7 +356,11 @@ factor ([ADR-0026](../adr/0026-identity-tenancy-and-access.md)). A provider
 identity is linked, on its first sign-in, to the invited account with the
 address the provider verified. Security keys are registered for the host
 of `server.publicBaseURL` as the WebAuthn relying party, and are off when
-that is not an https URL. SAML, provisioning and group mapping arrive with
+that is not an https URL. The browser's origin must be exactly the public
+URL's or, when Studio is served on an origin of its own, `server.studioBaseURL`'s
+(on that host or a subdomain of it; https, or http on localhost outside
+production); that URL is also where `plux login`'s device page and the links
+in notifications point. SAML, provisioning and group mapping arrive with
 `GOV-004`, and WebAuthn step-up with `SEC-103`, in P9.
 The first administrator is created with `plux-server bootstrap`; everyone
 else is invited by an organisation's owner. The API's credentials, the

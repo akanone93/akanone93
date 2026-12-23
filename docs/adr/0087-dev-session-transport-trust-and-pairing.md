@@ -139,3 +139,44 @@ No dev-session state may stay only in one process's memory (M-8, O-20). P10 keep
 - session end and expiry reach every replica through the frame stream.
 
 Until S0.9 merges, dev sessions need exactly one `api` replica, and the deployment documents say so. Pairing, trust and the frame format are unchanged. The 500 ms budget of `NFR-030` is re-measured with two replicas.
+
+## Revision (2026-11-23: the Dev app's trust, ADR-0109)
+
+The Dev app no longer pins development root keys supplied at build time. It pins its organisation's development root when its phone is connected, and trusts, for each app, the environment's development key that root certifies when the phone joins a session ([ADR-0109](0109-organisation-development-root-for-the-dev-app.md)). Host apps' debug builds still pin their environment's keys at build time. Dev bundles, their signing with the environment's development key, verify-before-load and the session overlay are unchanged.
+
+## Revision (2026-12-08: the Dev app keeps the last dev bundles, ADR-0118)
+
+The session overlay is still discarded when the session ends in a host app's debug build. The Dev app keeps it instead: per app, the last dev bundle set the phone applied stays on the phone, sealed under a key the phone holds, and opens without Studio after its signature and hashes are verified again under the app's trusted development key ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md), `DEV-004`). The overlay still never writes the production store and keeps its own sequence space.
+
+## Revision (2026-12-10: server functions from a dev session, build log row 430)
+
+A device in a dev session could call no server function unless a release of the app was active in the session's
+environment: `FunctionService.Invoke` accepted only versions an active release pins (`FN-006`), while a dev session runs
+dev bundles and the relay above already expects its devices' function calls. Decided by the maintainer (2026-12-10,
+option A, and "we need to be able to run the function on the server without pairing every time … this action does not
+need Studio"): when no release pins the version, the server also accepts it for a device that has paired with a dev
+session of the device's app and environment, live or ended, if that environment deploys the version and is not a
+production one (`DEV-003`). The dev bundles such a device runs, live or kept after the session (ADR-0118, no time
+limit), are compiled against exactly those deployed versions, so this is what they pin; a kept app therefore calls its
+functions with Studio closed, as long as the server is reachable. Everything after the pin still applies unchanged: the
+device's own authentication (a revoked device is refused before this), a server placement, the deployed version's
+module, and the assurance, attestation, idempotency and SCA checks as for a release. A release's pin is still asked
+first. Option B, rejected: require a Development release before a device can call a function.
+
+## Revision (2026-12-22: what a push leaves out, build log row 519)
+
+A push leaves out the bundles a device has from the push before. The server counted them as held once the frame was on
+its way, so after one refused frame (a file that did not arrive, a lost network) every later push named bundles the
+device never took, and the device refused each one until the app started again. Now what a device holds follows from the
+session's logs, on every `api` replica:
+
+- the replica that pushes reads the logs first and leaves out only what it sent in the device's newest frame, and nothing
+  once the device refused a frame, started afresh or had events dropped, when log entries were lost unread, or when its
+  frame did not go out. In doubt the frame carries every bundle, which costs bandwidth only;
+- a device refuses a frame by answering it with a `hotApply` event that names no page and no scope and an `error` event
+  right after it. `PLX-9231` names the scopes it reset and is no refusal. The frame format is unchanged;
+- the refused frame is sent again, with every bundle, when it was the device's newest, had left bundles out, and failed
+  for a reason that can pass (`PLX-9230`, `PLX-3045`, `PLX-3050`). What is sent again is complete, so it is sent once,
+  and a device that lacks a feature is not sent the same set for ever. The replica that signed the frame sends the signed
+  bundle again; another one compiles the Studio session's stored draft. A CLI session refused on a replica that did not
+  push waits for the next push.

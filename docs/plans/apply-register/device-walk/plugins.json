@@ -1,0 +1,19 @@
+{
+ "account": "01a2478e-d711-762e-abde-671e45503261",
+ "arena": "01a2478e-d832-74dd-b509-855089ef8e51",
+ "bank": "01a2478e-d8d2-7261-906a-2f58b2480b91",
+ "campus": "01a2478e-d987-77ab-b804-21be338c78fb",
+ "cityrun": "01a2478e-d9cf-75c9-9ec9-b7ff99d8cdcd",
+ "clinic": "01a2478e-da0d-7290-a7dd-03717b201bc1",
+ "console": "01a2478e-da5f-774f-ab13-620f0042ca0a",
+ "devconf": "01a2478e-da90-752f-88cc-039d6b561b80",
+ "explore": "01a2478e-dad2-70b6-8153-03914c8cb2c9",
+ "homes": "01a2478e-db11-716b-80d9-8f418e12d607",
+ "launch": "01a2478e-db4c-74ed-a035-2c24136bd14e",
+ "maintainers": "01a2478e-db8b-7796-9fb6-10a189b9bfc5",
+ "partner": "01a2478e-dc6e-77a4-bca2-ad6d3fe82e04",
+ "passes": "01a2478e-dc9d-713d-a565-782b2b87851b",
+ "pay": "01a2478e-dcd3-72be-8aec-2dd1d1582176",
+ "relief": "01a2478e-dd01-7171-8d85-a73cbaced025",
+ "verify": "01a2478e-dd44-70c6-a66e-7b78c5b91b3c"
+}

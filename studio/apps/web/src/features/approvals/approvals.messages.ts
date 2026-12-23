@@ -12,6 +12,24 @@ export function approvalsMessages(i18n: I18n) {
       message: "This could not be loaded.",
       comment: "Shown when a read fails.",
     }),
+    orgWidePolicies: i18n._({
+      id: "approvals.policies.orgWide",
+      message: "Organisation-wide",
+      comment:
+        "The app filter's choice on the policies page that shows the policies governing every app of the organisation.",
+    }),
+    noOrgWidePolicies: i18n._({
+      id: "approvals.policies.noneOrgWide",
+      message:
+        "No organisation-wide policies. Each app's own policies, its default production-release policy among them, are listed when you choose the app.",
+      comment:
+        "Empty state of the policies page when no app is chosen and the organisation has no policy for every app.",
+    }),
+    noPolicies: i18n._({
+      id: "approvals.policies.none",
+      message: "This app has no policies in force.",
+      comment: "Empty state of the policies page for an app without policies.",
+    }),
     allApps: i18n._({
       id: "approvals.allApps",
       message: "All apps",
@@ -225,6 +243,11 @@ export function approvalsMessages(i18n: I18n) {
     reviewReviewed: i18n._({ id: "approvals.reviewReviewed", message: "Reviewed", comment: "Review state." }),
     overdue: i18n._({ id: "approvals.overdue", message: "Overdue", comment: "Flag on a review past its due time." }),
     review: i18n._({ id: "approvals.review", message: "Review", comment: "Button that starts a review." }),
+    reviewClose: i18n._({
+      id: "approvals.reviewClose",
+      message: "Close",
+      comment: "Accessible name of the button that closes the break-glass review dialog without reviewing.",
+    }),
     reviewComment: i18n._({
       id: "approvals.reviewComment",
       message: "Review comment",
@@ -409,5 +432,42 @@ export function approvalsMessages(i18n: I18n) {
       comment: "Risk attribute.",
     }),
     never: i18n._({ id: "approvals.never", message: "never", comment: "Shown for a missing time." }),
+    colChange: i18n._({
+      id: "approvals.colChange",
+      message: "Change",
+      comment: "Column heading: added, removed or changed.",
+    }),
+    colKind: i18n._({
+      id: "approvals.colKind",
+      message: "Kind",
+      comment: "Column heading: page, action or translation.",
+    }),
+    colPlugin: i18n._({ id: "approvals.colPlugin", message: "Plugin", comment: "Column heading." }),
+    colPart: i18n._({
+      id: "approvals.colPart",
+      message: "Part",
+      comment: "Column heading: a plugin or the app bundle of a release request.",
+    }),
+    colBundle: i18n._({ id: "approvals.colBundle", message: "Bundle SHA-256", comment: "Column heading." }),
+    colWarnings: i18n._({
+      id: "approvals.colWarnings",
+      message: "Acknowledged warnings",
+      comment: "Column heading: the warnings the publisher acknowledged for a part.",
+    }),
+    appBundle: i18n._({
+      id: "approvals.appBundle",
+      message: "App bundle",
+      comment: "The app's own bundle (theme, translations, settings) among a release request's parts.",
+    }),
+    changeAdded: i18n._({ id: "approvals.changeAdded", message: "Added", comment: "A change in a release." }),
+    changeRemoved: i18n._({ id: "approvals.changeRemoved", message: "Removed", comment: "A change in a release." }),
+    changeChanged: i18n._({ id: "approvals.changeChanged", message: "Changed", comment: "A change in a release." }),
+    kindPage: i18n._({ id: "approvals.kindPage", message: "Page", comment: "The kind of a changed document." }),
+    kindAction: i18n._({ id: "approvals.kindAction", message: "Action", comment: "The kind of a changed document." }),
+    kindTranslation: i18n._({
+      id: "approvals.kindTranslation",
+      message: "Translation",
+      comment: "The kind of a changed document.",
+    }),
   };
 }

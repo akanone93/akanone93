@@ -114,6 +114,10 @@ message CreatePluginRequest {
   string app_id = 1;
   string key = 2;
   string name = 3;
+  // starter writes the plugin's manifest and a first blank screen, its entry
+  // page, with a route no page uses, so the app stays valid (STU-034). Without
+  // it the plugin has no documents until the caller writes them.
+  bool starter = 4;
 }
 message CreatePluginResponse {
   Plugin plugin = 1;
@@ -250,4 +254,9 @@ message ListPluginSummariesRequest {
 }
 message ListPluginSummariesResponse {
   repeated PluginSummary summaries = 1;
+  // app_unpublished_changes is true when the app's own documents (app.json,
+  // the theme, the translations) changed after the newest app bundle
+  // version, or none was published yet: a release then includes the app
+  // bundle (STU-100).
+  bool app_unpublished_changes = 2;
 }

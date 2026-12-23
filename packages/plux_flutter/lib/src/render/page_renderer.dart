@@ -35,6 +35,8 @@ abstract interface class PageRenderer {
   /// environment [env], and decides with the GuardResult it returns
   /// (NAV-009). [state] gives the roots `app` and `plugin` of a plugin
   /// ('' for the app) a guard may read; without it a guard sees neither.
+  /// [locale] is the app's effective locale, which `device.locale` holds
+  /// (Appendix E.2); without it, the environment's or the platform's.
   Future<GuardOutcome> runGuard(
     ActiveRelease release,
     PageRef page,
@@ -42,6 +44,7 @@ abstract interface class PageRenderer {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   });
 
   /// The parameter names [page] declares.
@@ -50,10 +53,14 @@ abstract interface class PageRenderer {
   /// Text [params], a deep link's or a guard redirect's, converted by the
   /// parameter types of [page] into the form entering it accepts; throws
   /// [FormatException] for a name it does not declare or text that does
-  /// not convert.
+  /// not convert. With [json], the text of a parameter of a composite type
+  /// (an object, list, map or money) is JSON, converted strictly by the
+  /// type, as Studio's open-screen sends it (DEV-011); a deep link's text
+  /// never is.
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  );
+    Map<String, String> params, {
+    bool json = false,
+  });
 }

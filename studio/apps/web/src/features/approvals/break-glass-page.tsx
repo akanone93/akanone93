@@ -6,6 +6,7 @@ import { useLingui } from "@lingui/react";
 import type { BreakGlassInvocation } from "@plux/api";
 import { Button, Dialog, Field, StatusPill, Textarea } from "@plux/ui";
 import { type ReactElement, useState } from "react";
+import { PageEmpty } from "../../components/page.tsx";
 import { fmt, Table } from "../security/parts.tsx";
 import { approvalsMessages } from "./approvals.messages.ts";
 import { Frame } from "./parts.tsx";
@@ -38,7 +39,7 @@ function ReviewDialog({
       size="sm"
       title={m.review}
       description={`${invocation.action}: ${invocation.subject}`}
-      labels={{ close: m.review }}
+      labels={{ close: m.reviewClose }}
     >
       <Field label={m.reviewComment}>
         <Textarea value={comment} onChange={(e) => setComment(e.target.value)} />
@@ -72,9 +73,10 @@ export function BreakGlassPage(): ReactElement {
       caption={m.breakGlassCaption}
       loading={list.isPending}
       failed={list.isError}
+      error={list.error}
     >
       {items.length === 0 ? (
-        <p className="text-body text-secondary">{m.empty}</p>
+        <PageEmpty icon="check-circle" text={m.empty} />
       ) : (
         <Table
           caption={m.breakGlassTitle}

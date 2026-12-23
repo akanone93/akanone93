@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { createStudioI18n } from "@plux/i18n";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { I18nProvider } from "../../i18n-provider.tsx";
 import { fetchServerVersion } from "../../lib/server-version.ts";
 import { createSession } from "../../lib/session.ts";
@@ -119,6 +119,42 @@ describe("[STU-075] O14 inbox filter", () => {
     expect((screen.getByRole("button", { name: "Mark all as read" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  test("mark all read sends the unread items and the list follows", async () => {
+    const state = { inbox: inbox.map((i) => ({ ...i })) };
+    renderApp(`/o/${orgA}/notifications`, state);
+    const button = (await screen.findByRole("button", { name: "Mark all as read" })) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(state.inbox.every((i) => i.read)).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Mark all as read" }).matches(":disabled, [aria-disabled=true]")).toBe(
+        true,
+      ),
+    );
+  });
+
+  test("E9 the bell shows the latest with the unread count and leads to all of them", async () => {
+    const r = renderApp(`/o/${orgA}`, { inbox });
+    const bell = await screen.findByRole("button", { name: "Notifications" });
+    await waitFor(() => expect(within(bell).getByText("1")).toBeTruthy());
+    fireEvent.click(bell);
+    await screen.findByText("Release one");
+    expect(screen.getByText("Member two")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Open all notifications" }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/notifications`));
+  });
+
+  test("a notification in the bell opens its page, with the environment its link names", async () => {
+    const link = `/o/${orgA}/apps/app1/releases/7?env=production`;
+    const r = renderApp(`/o/${orgA}`, {
+      inbox: [{ id: "r1", eventType: "rollout.paused", title: "Paused", link, read: false }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByRole("link", { name: /Paused/ }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/apps/app1/releases/7`));
+    expect(r.router.state.location.search).toEqual({ env: "production" });
+  });
+
   test("F16 approvals link to their audited record and sit under their own heading", async () => {
     const approvals = [{ id: "a1", eventType: "approval.requested", read: false, link: "/o/x/audit/1" }];
     renderApp(`/o/${orgA}/notifications`, { inbox: approvals });
@@ -137,25 +173,29 @@ describe("F16 kinds and mutes", () => {
     expect(kindOf("rollout.paused")).toBe("operations");
   });
 
-  test("the profile lists every type, locking the approval ones", async () => {
-    renderApp("/me");
-    const approval = (await screen.findAllByRole("checkbox")).find((c) => (c as HTMLInputElement).disabled);
-    expect(approval).toBeTruthy();
-    const publish = screen.getAllByRole("checkbox").find((c) => !(c as HTMLInputElement).disabled) as HTMLInputElement;
+  test("the notifications page lists every type, locking the approval ones", async () => {
+    renderApp("/me/notifications");
+    // A switch is on while its type reaches the inbox; the approval and security ones stay on.
+    const approval = await screen.findByRole("switch", { name: "Notify me: Approval requested" });
+    expect(approval.getAttribute("aria-checked")).toBe("true");
+    expect(approval.hasAttribute("data-disabled")).toBe(true);
+    const publish = screen.getByRole("switch", { name: "Notify me: Publish finished" });
+    expect(publish.hasAttribute("data-disabled")).toBe(false);
+    await waitFor(() => expect(publish.getAttribute("aria-checked")).toBe("true"));
     fireEvent.click(publish);
-    await waitFor(() => expect(publish.checked).toBe(true));
+    await waitFor(() => expect(publish.getAttribute("aria-checked")).toBe("false"));
     fireEvent.click(publish);
-    await waitFor(() => expect(publish.checked).toBe(false));
+    await waitFor(() => expect(publish.getAttribute("aria-checked")).toBe("true"));
   });
 
   test("a mute is stored in the server preferences under its own mask path [STU-013]", async () => {
     const updates: NonNullable<Parameters<typeof renderApp>[1]>["updates"] = [];
-    renderApp("/me", { updates });
-    const publish = (await screen.findAllByRole("checkbox")).find((c) => !(c as HTMLInputElement).disabled);
-    fireEvent.click(publish as HTMLElement);
+    renderApp("/me/notifications", { updates });
+    const publish = await screen.findByRole("switch", { name: "Notify me: Publish finished" });
+    fireEvent.click(publish);
     await waitFor(() => expect(updates?.length).toBe(1));
     expect(updates?.[0]?.paths).toEqual(["muted_notification_types"]);
-    expect(updates?.[0]?.mutedNotificationTypes?.length).toBe(1);
+    expect(updates?.[0]?.mutedNotificationTypes).toEqual(["release.published"]);
     expect(localStorage.getItem("plux.notifications.muted")).toBeNull();
   });
 });

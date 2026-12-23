@@ -6,6 +6,7 @@ import { ArrowCanvas } from "./arrow-layer.ts";
 import {
   type ArrowBox,
   ArrowRouter,
+  attachAlong,
   type Bundle,
   type Cubic,
   chooseSides,
@@ -14,7 +15,9 @@ import {
   deriveBundles,
   derivePluginBundles,
   type NavigateEdge,
+  placeAnchors,
   type Route,
+  type Side,
 } from "./arrows.ts";
 import { HitIndex } from "./hit.ts";
 import {
@@ -197,11 +200,28 @@ describe("[STU-043] perpendicular Béziers routed around boxes", () => {
   });
 
   test("a box in the way is avoided (sampled)", () => {
-    const boxes = [box("a", 0, 0), box("o", 300, 0), box("b", 600, 0)];
+    // Boxes above and below wall off the arcs over and under `o`, so only a detour gets past it.
+    const boxes = [
+      box("a", 0, 0),
+      box("o", 300, 0),
+      box("b", 600, 0),
+      box("u", 150, -200, 400, 60),
+      box("d", 150, 200, 400, 60),
+    ];
     const router = new ArrowRouter(boxes, deriveBundles([edge("x", "a", "b")]));
     const route = router.routes.get("a→b") as Route;
     expect(route.clear).toBe(true);
     expect(route.segments.length).toBeGreaterThan(1);
+    expect(crosses(route, boxes)).toEqual([]);
+  });
+
+  test("[STU-042] a side pair that connects straight and clear is preferred to a detour", () => {
+    const boxes = [box("a", 0, 0), box("o", 300, 0), box("b", 600, 0)];
+    const router = new ArrowRouter(boxes, deriveBundles([edge("x", "a", "b")]));
+    const route = router.routes.get("a→b") as Route;
+    expect(route.clear).toBe(true);
+    expect(route.segments.length).toBe(1);
+    expect(route.sourceSide).toBe(route.targetSide);
     expect(crosses(route, boxes)).toEqual([]);
   });
 
@@ -216,6 +236,186 @@ describe("[STU-043] perpendicular Béziers routed around boxes", () => {
       }
     }
     expect(clear / router.routes.size).toBeGreaterThan(0.9);
+  });
+});
+
+/** The point on `side` of `b` at `along` on the side's axis. */
+function onSide(b: ArrowBox, side: Side, along: number): { x: number; y: number } {
+  if (side === 0 || side === 2) {
+    return { x: along, y: side === 0 ? b.y : b.y + b.h };
+  }
+  return { x: side === 1 ? b.x + b.w : b.x, y: along };
+}
+
+/** The length of the connection between the nearest anchors of side pair (`sa`, `sb`). */
+function connection(a: ArrowBox, sa: Side, b: ArrowBox, sb: Side): number {
+  const p = onSide(a, sa, attachAlong(a, sa, b, sb));
+  const q = onSide(b, sb, attachAlong(b, sb, a, sa));
+  return Math.hypot(q.x - p.x, q.y - p.y);
+}
+
+describe("[STU-042] [STU-045] anchors follow the shortest connection while a box moves", () => {
+  test("an end attaches where its side is nearest the other box; overlapping sides connect straight", () => {
+    const a = box("a", 0, 0, 100, 400);
+    const router = new ArrowRouter([a, box("b", 300, 0)], deriveBundles([edge("x", "a", "b")]));
+    router.beginDrag("b");
+    for (const y of [0, 100, 200, 300, 340]) {
+      router.moveBox("b", 300, y);
+      const route = router.routes.get("a→b") as Route;
+      const first = route.segments[0] as Cubic;
+      const last = route.segments.at(-1) as Cubic;
+      expect(route.sourceSide).toBe(1);
+      // b spans y … y + 60 and a 0 … 400: they overlap, so the arrow is straight across the overlap.
+      expect(first.from.y).toBeCloseTo(last.to.y, 9);
+      expect(first.from.y).toBeCloseTo(attachAlong(a, 1, box("b", 300, y), 3), 9);
+    }
+    router.endDrag();
+  });
+
+  test("dragging a box round another re-picks the closest side pair live, without flicker", () => {
+    const a = box("a", 0, 0, 200, 120);
+    const router = new ArrowRouter([a, box("b", 500, 30, 200, 120)], deriveBundles([edge("x", "a", "b")]));
+    router.beginDrag("b");
+    const seen: number[] = [];
+    for (let deg = 0; deg <= 360; deg += 3) {
+      const t = (deg * Math.PI) / 180;
+      const b = box("b", 500 * Math.cos(t), 30 + 400 * Math.sin(t), 200, 120);
+      router.moveBox("b", b.x, b.y);
+      const route = router.routes.get("a→b") as Route;
+      // The pair in use is never more than the hysteresis margin longer than the shortest one.
+      const [sa, sb] = chooseSides(a, b, undefined, 0, 0);
+      expect(connection(a, route.sourceSide, b, route.targetSide)).toBeLessThanOrEqual(
+        connection(a, sa, b, sb) * 1.03 + 12 + 1e-9,
+      );
+      seen.push(route.sourceSide * 4 + route.targetSide);
+    }
+    router.endDrag();
+    // Every side of a is used on the way round, and each switch happens once per crossing (no flicker).
+    expect(new Set(seen.map((p) => p >> 2))).toEqual(new Set([0, 1, 2, 3]));
+    const switches = seen.filter((p, i) => i > 0 && p !== seen[i - 1]).length;
+    expect(switches).toBeLessThanOrEqual(12);
+  });
+
+  test("anchors sharing a side sit where they want, kept apart in order", () => {
+    expect(placeAnchors([50, 200, 300], 0, 400, 20)).toEqual([50, 200, 300]);
+    expect(placeAnchors([100, 100, 100], 0, 400, 20)).toEqual([80, 100, 120]);
+    expect(placeAnchors([0, 0], 10, 400, 20)).toEqual([10, 30]);
+    expect(placeAnchors([400, 400], 0, 400, 20)).toEqual([380, 400]);
+    // Too short for the gaps: spaced evenly.
+    expect(placeAnchors([5, 6, 7], 0, 20, 20)).toEqual([0, 10, 20]);
+  });
+});
+
+describe("[STU-042] [STU-043] routes stay off their own boxes and keep smooth", () => {
+  /** Whether a sampled point of `route` lies inside one of its own end boxes, a little in from the edges. */
+  function entersEnds(route: Route, boxes: readonly ArrowBox[]): boolean {
+    const ends = boxes.filter((b) => b.id === route.bundle.source || b.id === route.bundle.target);
+    return route.segments.some((seg) =>
+      Array.from({ length: 201 }, (_, i) => cubicAt(seg, i / 200)).some((p) =>
+        ends.some((b) => p.x > b.x + 2 && p.x < b.x + b.w - 2 && p.y > b.y + 2 && p.y < b.y + b.h - 2),
+      ),
+    );
+  }
+
+  test("a remembered side pair that no longer routes clear gives way to the shortest", () => {
+    // Apply Register's canvas: Account → Launch first leaves from Account's top; once Console moves above
+    // Account and the boxes close up, that side is under Console and its detour would dip back into Account.
+    const edges = [edge("x", "account", "launch"), edge("y", "account", "launch")];
+    const before = [
+      box("account", 0, 800, 260, 152),
+      box("console", -600, 600, 260, 152),
+      box("launch", 356, 400, 260, 152),
+    ];
+    const after = [
+      box("account", 0, 600, 260, 152),
+      box("console", 0, 400, 260, 152),
+      box("launch", 356, 300, 260, 152),
+    ];
+    const router = new ArrowRouter(before, deriveBundles(edges));
+    expect(router.routes.get("account→launch")?.sourceSide).toBe(0);
+    router.setGraph(after, deriveBundles(edges));
+    const route = router.routes.get("account→launch") as Route;
+    expect(route.clear).toBe(true);
+    expect(route.sourceSide).toBe(1);
+    expect(entersEnds(route, after)).toBe(false);
+    expect(crosses(route, after)).toEqual([]);
+  });
+
+  test("no route of a grid scene dips into its own boxes, and no arm is longer than half its piece", () => {
+    const { boxes, edges } = grid(24, 80);
+    const router = new ArrowRouter(boxes, deriveBundles(edges));
+    for (const route of router.routes.values()) {
+      if (route.clear) {
+        expect(entersEnds(route, boxes)).toBe(false);
+      }
+      for (const s of route.segments) {
+        const chord = Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y);
+        expect(Math.hypot(s.c1.x - s.from.x, s.c1.y - s.from.y)).toBeLessThanOrEqual(chord / 2 + 1e-9);
+        expect(Math.hypot(s.to.x - s.c2.x, s.to.y - s.c2.y)).toBeLessThanOrEqual(chord / 2 + 1e-9);
+      }
+    }
+  });
+
+  /** The largest change of heading between neighbouring samples of a route, in degrees: a kink is large. */
+  function sharpest(route: Route): number {
+    const points = route.segments.flatMap((s) => Array.from({ length: 400 }, (_, i) => cubicAt(s, i / 399)));
+    let worst = 0;
+    let previous: number | undefined;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1] as { x: number; y: number };
+      const b = points[i] as { x: number; y: number };
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 0.05) {
+        continue;
+      }
+      const heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      if (previous !== undefined) {
+        worst = Math.max(worst, Math.abs(((heading - previous + 540) % 360) - 180));
+      }
+      previous = heading;
+    }
+    return worst;
+  }
+
+  test("detours around neighbouring corners bend smoothly, without a kink", () => {
+    // Apply Register's app canvas as laid out: Explore → Launch detoured through two waypoints 22 units
+    // apart, and the short piece between them overshot its arms into a notch beside the "10" badge.
+    const at: Record<string, [number, number]> = {
+      verify: [0, 0],
+      pay: [0, 200],
+      console: [0, 400],
+      account: [0, 600],
+      launch: [356, 300],
+      partner: [712, 190],
+      passes: [712, 520],
+      explore: [1068, 465],
+    };
+    const boxes = Object.entries(at).map(([id, [x, y]]) => box(id, x, y, 260, 152));
+    const links: [string, string, number][] = [
+      ["verify", "launch", 1],
+      ["pay", "launch", 1],
+      ["console", "launch", 1],
+      ["account", "launch", 2],
+      ["account", "passes", 1],
+      ["launch", "partner", 1],
+      ["partner", "launch", 2],
+      ["launch", "explore", 10],
+      ["explore", "launch", 1],
+      ["launch", "passes", 1],
+      ["passes", "launch", 1],
+      ["passes", "explore", 2],
+    ];
+    const edges = links.flatMap(([a, b, n]) => Array.from({ length: n }, (_, i) => edge(`${a}-${b}-${i}`, a, b)));
+    const router = new ArrowRouter(boxes, deriveBundles(edges));
+    for (const route of router.routes.values()) {
+      expect(route.clear).toBe(true);
+      expect(entersEnds(route, boxes)).toBe(false);
+      expect(sharpest(route)).toBeLessThan(3);
+      for (const s of route.segments) {
+        const chord = Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y);
+        expect(Math.hypot(s.c1.x - s.from.x, s.c1.y - s.from.y)).toBeLessThanOrEqual(chord / 2 + 1e-9);
+      }
+    }
+    expect((router.routes.get("explore→launch") as Route).segments.length).toBeLessThanOrEqual(2);
   });
 });
 
@@ -351,9 +551,9 @@ describe("[STU-044] [STU-046] [STU-048] lanes, picking and level of detail", () 
     expect(focused?.z).toBe(10);
   });
 
-  test("low zoom: straight lines, no labels, lanes merged; moves patch only re-routed bundles", () => {
-    expect(arrowLodForZoom(ARROW_DETAIL_BELOW - 0.01)).toEqual({ straight: true, labels: false, lanes: false });
-    expect(arrowLodForZoom(1)).toEqual({ straight: false, labels: true, lanes: true });
+  test("low zoom: routed curves kept, no labels, lanes merged; moves patch only re-routed bundles", () => {
+    expect(arrowLodForZoom(ARROW_DETAIL_BELOW - 0.01)).toEqual({ labels: false, lanes: false });
+    expect(arrowLodForZoom(1)).toEqual({ labels: true, lanes: true });
     const router = new ArrowRouter(boxes, bundles);
     const arrows = new ArrowCanvas(router);
     const index = new HitIndex();
@@ -361,7 +561,7 @@ describe("[STU-044] [STU-046] [STU-048] lanes, picking and level of detail", () 
     expect(arrows.setZoom(1)).toEqual([]);
     index.apply(arrows.setZoom(0.3));
     const line = index.spec("arrow:a→b:s0");
-    expect(line?.kind === "link" && line.c1).toBeUndefined();
+    expect(line?.kind === "link" && line.c1).toBeDefined();
     expect(index.spec("arrow:a→b:badge")).toBeUndefined();
     index.apply(arrows.setFocus("a→b", 0));
     index.apply(arrows.frame(EXPAND_MS));
@@ -369,12 +569,11 @@ describe("[STU-044] [STU-046] [STU-048] lanes, picking and level of detail", () 
     const ops = arrows.moveBox("b", 520, 10);
     expect(ops.every((op) => op.op !== "replace" || op.item.id.startsWith("arrow:a→b:"))).toBe(true);
     expect(arrows.moveBox("missing", 0, 0)).toEqual([]);
+    // One item per route, whatever its pieces (#206).
     expect(arrows.itemsAt("b")).toEqual([
       "arrow:a→b:s0",
       "arrow:a→b:h0",
       "arrow:a→b:h1",
-      "arrow:a→b:s1",
-      "arrow:a→b:s2",
       "arrow:a→b:badge",
       "arrow:a→b:count",
     ]);

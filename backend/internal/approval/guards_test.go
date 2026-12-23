@@ -157,13 +157,3 @@ func TestAuthorizeScope_DeniesWithoutPermission_GOV_001(t *testing.T) {
 		t.Error("a decision was allowed without the permission")
 	}
 }
-
-// Verifies: GOV-020.
-func TestStudioLink_GOV_020(t *testing.T) {
-	if got := studioLink("", "r1"); got != "/approvals/r1" {
-		t.Errorf("organisation link %q", got)
-	}
-	if got := studioLink("a1", "r1"); got != "/apps/a1/approvals/r1" {
-		t.Errorf("app link %q", got)
-	}
-}

@@ -7,6 +7,9 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -77,12 +80,64 @@ type FunctionLister interface {
 	FunctionEntries() []FunctionEntry
 }
 
+// FunctionListEntry is one function of a catalogue sent as JSON, as Studio
+// sends the latest versions of an environment's functions (FunctionAdmin
+// ListFunctions) to the validator it runs in the browser: its name, where it
+// runs, its version and the JSON Schemas of its input and output, each as
+// the text the server returns (build log rows 133, 184).
+type FunctionListEntry struct {
+	Name         string `json:"name"`
+	Placement    string `json:"placement"`
+	Version      uint32 `json:"version"`
+	InputSchema  string `json:"inputSchema"`
+	OutputSchema string `json:"outputSchema"`
+}
+
+// ParseFunctionList reads a JSON list of FunctionListEntry as a catalogue
+// for checking drafts: device functions count as enabled, since whether an
+// environment allows them is the release build's to check (FN-055), and an
+// editor only needs their types (FN-004). The list names each function's
+// latest version and no aliases, so an alias is answered with that version;
+// the release build resolves aliases in full (build log row 427).
+func ParseFunctionList(data []byte) (*FunctionSet, error) {
+	var list []FunctionListEntry
+	if err := json.Unmarshal(data, &list); err != nil {
+		return nil, fmt.Errorf("compiler: the function list: %w", err)
+	}
+	entries := make([]FunctionEntry, 0, len(list))
+	for _, e := range list {
+		if e.Name == "" {
+			return nil, errors.New("compiler: the function list has an entry without a name")
+		}
+		entries = append(entries, FunctionEntry{Name: e.Name, Info: FunctionInfo{
+			Placement:    schema.Placement(e.Placement),
+			Version:      e.Version,
+			InputSchema:  rawSchema(e.InputSchema),
+			OutputSchema: rawSchema(e.OutputSchema),
+		}})
+	}
+	set := NewFunctionSet(entries, true)
+	set.anyAlias = true
+	return set, nil
+}
+
+// rawSchema is a schema's text as JSON, or nil when it is empty (unknown).
+func rawSchema(text string) json.RawMessage {
+	if text == "" {
+		return nil
+	}
+	return json.RawMessage(text)
+}
+
 // FunctionSet is a FunctionCatalogue over a fixed list of entries. It is
 // immutable and safe for concurrent use.
 type FunctionSet struct {
 	deviceFunctions bool
-	byKey           map[[2]string]FunctionInfo
-	entries         []FunctionEntry
+	// anyAlias answers an alias the set has no entry for with the name's
+	// entry without an alias (ParseFunctionList).
+	anyAlias bool
+	byKey    map[[2]string]FunctionInfo
+	entries  []FunctionEntry
 }
 
 var (
@@ -109,6 +164,9 @@ func NewFunctionSet(entries []FunctionEntry, deviceFunctions bool) *FunctionSet 
 // Function implements FunctionCatalogue.
 func (s *FunctionSet) Function(name, alias string) (FunctionInfo, bool) {
 	info, ok := s.byKey[[2]string{name, alias}]
+	if !ok && s.anyAlias && alias != "" {
+		info, ok = s.byKey[[2]string{name, ""}]
+	}
 	return info, ok
 }
 
@@ -348,33 +406,60 @@ func (u *unit) matchFunctionObject(c vctx, v any, t *fnType) {
 // its schema is unknown. The step may not have run, so the type is
 // nullable.
 func (t *typer) functionOutput(g *graph, st schema.Step, synth map[string]pxl.TypeSpec) string {
+	name := literalString(st.Input["function"])
 	info := t.u.stepFunction(g, st)
+	declared := t.u.declaredOutput(name, g.plugin)
+	if declared != "" && grantOf(g.plugin, name) != nil {
+		// The function names the app type of its output (row 136): the step's output has that type, once its
+		// output is known to have the same shape.
+		if info != nil && len(info.OutputSchema) > 0 {
+			t.u.checkDeclaredOutput(g, st, name, declared, info.OutputSchema)
+		}
+		t.u.fnSteps = noteStep(t.u.fnSteps, g.file, st.ID)
+		return declared + "?"
+	}
 	if info == nil || len(info.OutputSchema) == 0 {
+		if t.u.opts.Functions == nil && grantOf(g.plugin, name) != nil {
+			t.u.fnUntyped = noteStep(t.u.fnUntyped, g.file, st.ID)
+		}
 		return ""
 	}
 	out := parseFnSchema(info.OutputSchema)
 	out.nullable = true
 	expr := out.typeExpr("PluxFn"+upperFirst(st.ID)+"Out", synth)
 	if expr != "" {
-		t.u.noteFunctionStep(g.file, st.ID)
+		t.u.fnSteps = noteStep(t.u.fnSteps, g.file, st.ID)
 	}
 	return expr
 }
 
-// noteFunctionStep records a step whose output the function schema types,
-// so that a mismatch on its use is reported as PLX-7032.
-func (u *unit) noteFunctionStep(file, id string) {
-	if u.fnSteps == nil {
-		u.fnSteps = map[string]map[string]bool{}
+// noteStep records step id of file in steps, creating the maps it needs,
+// and returns steps.
+func noteStep(steps map[string]map[string]bool, file, id string) map[string]map[string]bool {
+	if steps == nil {
+		steps = map[string]map[string]bool{}
 	}
-	if u.fnSteps[file] == nil {
-		u.fnSteps[file] = map[string]bool{}
+	if steps[file] == nil {
+		steps[file] = map[string]bool{}
 	}
-	u.fnSteps[file][id] = true
+	steps[file][id] = true
+	return steps
 }
 
 // functionOutputUse matches a read of a step's output.
 var functionOutputUse = regexp.MustCompile(`\bsteps\.([A-Za-z][A-Za-z0-9]*)\.output\b`)
+
+// readsUntypedOutput reports whether an expression of file reads the
+// output of an invokeFunction step that has no type because there is no
+// function catalogue.
+func (u *unit) readsUntypedOutput(file, src string) bool {
+	for _, m := range functionOutputUse.FindAllStringSubmatch(src, -1) {
+		if u.fnUntyped[file][m[1]] {
+			return true
+		}
+	}
+	return false
+}
 
 // mismatchCode is the code of a type mismatch of an expression: PLX-7032
 // when the expression reads the output of an invokeFunction step, whose
@@ -511,6 +596,9 @@ func (u *unit) wasmSection(o *out, pl *plugin) {
 	if len(refs) == 0 {
 		return
 	}
+	if u.opts.ValidateOnly {
+		return
+	}
 	if u.opts.DeviceModules == nil {
 		u.report(plxerr.FunctionModuleInvalid, pl.file, "/capabilities/functions", "plugin %q grants device-placed functions, but no device module source is available", pl.key)
 		return
@@ -579,4 +667,82 @@ func optionalU32(v *int64) uint32 {
 func createUUIDBytes(b *flatbuffers.Builder, id [16]byte) flatbuffers.UOffsetT {
 	hi, lo := uuidHalves(id)
 	return fbs.CreateUuid(b, hi, lo)
+}
+
+// declaredOutput is the type a function's document names for its output
+// (`outputType`), when the project has the document and the plugin's scope
+// declares the type; "" otherwise.
+func (u *unit) declaredOutput(name string, pl *plugin) string {
+	for _, fn := range u.project.Functions {
+		if fn.Doc == nil || fn.Doc.Name != name || fn.Doc.OutputType == "" {
+			continue
+		}
+		if _, ok := u.scopeTypes(pl)[fn.Doc.OutputType]; ok {
+			return fn.Doc.OutputType
+		}
+	}
+	return ""
+}
+
+// scopeTypes are the types a plugin's expressions may name: the registry's,
+// the app's and the plugin's own.
+func (u *unit) scopeTypes(pl *plugin) map[string]pxl.TypeSpec {
+	out := map[string]pxl.TypeSpec{}
+	for _, m := range []map[string]pxl.TypeSpec{u.types.base, u.types.app, u.types.plugin[pl]} {
+		maps.Copy(out, m)
+	}
+	return out
+}
+
+// checkDeclaredOutput reports a function whose output does not have the
+// shape of the type its document names (FN-004).
+func (u *unit) checkDeclaredOutput(g *graph, st schema.Step, name, declared string, schemaText json.RawMessage) {
+	fnTypes := map[string]pxl.TypeSpec{}
+	out := parseFnSchema(schemaText)
+	expr := out.typeExpr("PluxFnOut", fnTypes)
+	if expr == "" || !sameShape(expr, fnTypes, declared, u.scopeTypes(g.plugin)) {
+		u.report(plxerr.FunctionDeclarationMismatch, g.file, stepPointer(g, st.ID)+plxerr.Pointer("input", "function"),
+			"function %q declares its output as %s, but its output has another shape", name, declared)
+	}
+}
+
+// stepPointer is the JSON pointer of the step with id in its graph.
+func stepPointer(g *graph, id string) string {
+	i := slices.IndexFunc(g.steps, func(s schema.Step) bool { return s.ID == id })
+	return g.ptr + plxerr.Pointer("steps", strconv.Itoa(i))
+}
+
+// sameShape reports whether type expression a, with its object and enum
+// types in as, has the shape of b with its types in bs: the same fields of
+// the same shapes, the same enumeration members, the same nullability.
+func sameShape(a string, as map[string]pxl.TypeSpec, b string, bs map[string]pxl.TypeSpec) bool {
+	if strings.HasSuffix(a, "?") != strings.HasSuffix(b, "?") {
+		return false
+	}
+	a, b = strings.TrimSuffix(a, "?"), strings.TrimSuffix(b, "?")
+	for _, wrap := range [][2]string{{"list<", ">"}, {"map<string,", ">"}} {
+		ina, oka := strings.CutPrefix(a, wrap[0])
+		inb, okb := strings.CutPrefix(b, wrap[0])
+		if oka || okb {
+			return oka && okb && sameShape(strings.TrimSuffix(ina, wrap[1]), as, strings.TrimSuffix(inb, wrap[1]), bs)
+		}
+	}
+	sa, namedA := as[a]
+	sb, namedB := bs[b]
+	if !namedA || !namedB {
+		return !namedA && !namedB && a == b
+	}
+	if len(sa.Enum) > 0 || len(sb.Enum) > 0 {
+		return slices.Equal(slices.Sorted(slices.Values(sa.Enum)), slices.Sorted(slices.Values(sb.Enum)))
+	}
+	if len(sa.Fields) != len(sb.Fields) {
+		return false
+	}
+	for f, ta := range sa.Fields {
+		tb, ok := sb.Fields[f]
+		if !ok || !sameShape(ta, as, tb, bs) {
+			return false
+		}
+	}
+	return true
 }

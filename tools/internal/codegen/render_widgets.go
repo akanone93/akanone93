@@ -23,6 +23,12 @@ var controlledPairs = [][2]string{
 	{"initialSelection", "onSelected"},
 }
 
+// handBuilders are the widgets whose builders are written by hand although
+// their props map onto one Flutter constructor, with the reason.
+var handBuilders = map[string]string{
+	"Scrollbar": "owns the ScrollController it shares with the scroll view it wraps, without which Flutter shows no thumb (build log row 463)",
+}
+
 // widgetBuild collects the arguments of one widget's constructor call.
 type widgetBuild struct {
 	g       *renderGen
@@ -34,6 +40,7 @@ type widgetBuild struct {
 	value   *registry.Prop  // a controlled input's value, kept locally
 	changed *registry.Event // and the event that changes it
 	text    *registry.Prop  // a text field's text, kept in a controller
+	enabled *registry.Prop  // a button's enabled, which gates its events
 	// choice selects the named constructor alt, with parameters altPs,
 	// when true (WGT-011).
 	choice *registry.Prop
@@ -47,13 +54,15 @@ type widgetBuild struct {
 // the class of String; one with several constructors is built with the
 // first when every member maps onto it, or, when a bool prop selects a
 // named constructor (WGT-011), with that one while the prop is true,
-// each call taking the arguments its constructor declares.
+// each call taking the arguments its constructor declares. A bool prop
+// `enabled` that no Flutter parameter takes gates every event: while it
+// is false no callback is passed, so Flutter draws the widget disabled.
 func (g *renderGen) builder(w *registry.Widget) (string, string) {
 	b, reason := g.newWidgetBuild(w)
 	if reason != "" {
 		return "", reason
 	}
-	for _, step := range []func() string{b.props, b.events, b.children, b.slots, b.required} {
+	for _, step := range []func() string{b.props, b.events, b.children, b.slots, b.percentSemantics, b.required} {
 		if reason := step(); reason != "" {
 			return "", reason
 		}
@@ -71,6 +80,8 @@ func (g *renderGen) newWidgetBuild(w *registry.Widget) (*widgetBuild, string) {
 		return nil, "a structural primitive with no Flutter counterpart"
 	case len(w.TypeParameters) > 0:
 		return nil, "type parameters " + strings.Join(w.TypeParameters, ", ")
+	case handBuilders[w.Type] != "":
+		return nil, handBuilders[w.Type]
 	}
 	c, ok := g.api.Classes[w.Flutter.Key()]
 	if !ok {
@@ -88,6 +99,10 @@ func (g *renderGen) newWidgetBuild(w *registry.Widget) (*widgetBuild, string) {
 		b.byName[p.Name] = p
 	}
 	if reason := b.choose(c, class); reason != "" {
+		return nil, reason
+	}
+	var reason string
+	if b.enabled, reason = enabledGate(w); reason != "" {
 		return nil, reason
 	}
 	g.class = w.Flutter.Class
@@ -134,6 +149,52 @@ func (b *widgetBuild) choose(c registry.FlutterClassAPI, class string) string {
 	return ""
 }
 
+// enabledGate finds a widget's `enabled` prop that no Flutter parameter
+// takes, which passes the widget's callbacks only while it is true: a
+// button's, which Flutter disables when its callbacks are null (build log
+// row 396). It returns the reason when the prop cannot gate the events.
+func enabledGate(w *registry.Widget) (*registry.Prop, string) {
+	for i, p := range w.Props {
+		if p.Name != "enabled" || len(p.Flutter) > 0 || p.Constructor != "" {
+			continue
+		}
+		switch {
+		case p.Type != "bool":
+			return nil, "prop enabled is a " + p.Type + ", which cannot gate events"
+		case len(w.Events) == 0:
+			return nil, "prop enabled gates no event"
+		}
+		return &w.Props[i], ""
+	}
+	return nil, ""
+}
+
+// gated passes a callback only while the node is enabled, when its
+// `enabled` gates the events.
+func (b *widgetBuild) gated(expr string) string {
+	switch {
+	case b.enabled == nil:
+		return expr
+	case strings.HasPrefix(expr, "c.handles("):
+		return "enabled && " + expr
+	}
+	return "enabled ? " + expr + " : null"
+}
+
+// enabledLocal declares the node's enabled, the descriptor's default when
+// unset.
+func (b *widgetBuild) enabledLocal() (string, string) {
+	def := "true"
+	if b.enabled.Default != nil {
+		d, reason := b.g.defaultValue("bool", "asBool", b.enabled.Default)
+		if reason != "" {
+			return "", "prop enabled: " + reason
+		}
+		def = d
+	}
+	return fmt.Sprintf("final enabled = c.decode(%d, asBool) ?? %s;", b.enabled.ID, def), ""
+}
+
 // constructorName is a constructor of class as called in Dart.
 func constructorName(class, ctor string) string {
 	if ctor == "" {
@@ -159,7 +220,7 @@ func (b *widgetBuild) set(p registry.Parameter, expr string) {
 // props passes each prop to its parameter.
 func (b *widgetBuild) props() string {
 	for _, p := range b.w.Props {
-		if b.choice != nil && p.Name == b.choice.Name {
+		if (b.choice != nil && p.Name == b.choice.Name) || (b.enabled != nil && p.Name == b.enabled.Name) {
 			continue
 		}
 		if len(p.Flutter) != 1 {
@@ -180,9 +241,36 @@ func (b *widgetBuild) props() string {
 		if reason != "" {
 			return "prop " + p.Name + ": " + reason
 		}
+		expr = b.nullWhenExpanding(p, expr)
 		b.args[fp.Name] = argument{param: fp, expr: expr, omit: omit}
 	}
 	return ""
+}
+
+// linesOfExpanding are the Flutter parameters that must be null while a
+// text field expands: Flutter asserts `!expands || (maxLines == null &&
+// minLines == null)`.
+var linesOfExpanding = map[string]bool{"maxLines": true, "minLines": true}
+
+// nullWhenExpanding keeps a line-count prop's descriptor default (expr is
+// `<decode> ?? <default>`) from reaching a node that expands: the default
+// applies only while the node's expands prop is not true, and the
+// document's own value passes either way (build log row 419: an expanding
+// TextField with no maxLines got the default 1 and failed Flutter's
+// assertion).
+func (b *widgetBuild) nullWhenExpanding(p registry.Prop, expr string) string {
+	if p.Default == nil || !linesOfExpanding[p.Flutter[0]] {
+		return expr
+	}
+	e, ok := findPropByParam(b.w.Props, "expands")
+	if !ok {
+		return expr
+	}
+	call, def, found := strings.Cut(expr, " ?? ")
+	if !found {
+		return expr
+	}
+	return fmt.Sprintf("%s ?? (c.decode(%d, asBool) == true ? null : %s)", call, e.ID, def)
 }
 
 // events wires each event.
@@ -196,14 +284,14 @@ func (b *widgetBuild) events() string {
 		case !ok:
 			return "event " + e.Name + ": no parameter " + e.Flutter[0]
 		case b.changed != nil && e.Name == b.changed.Name:
-			b.set(fp, "onChanged")
+			b.set(fp, b.gated("onChanged"))
 			continue
 		}
 		expr, reason := eventArg(e, fp)
 		if reason != "" {
 			return "event " + e.Name + ": " + reason
 		}
-		b.set(fp, expr)
+		b.set(fp, b.gated(expr))
 	}
 	return ""
 }
@@ -247,10 +335,38 @@ func (b *widgetBuild) slots() string {
 	return ""
 }
 
+// percentSemantics gives the sliders and the progress indicators the
+// percent text of the locale in scope for screen readers, where Flutter
+// writes "27%" for every locale (build log row 483). A value the document
+// sets itself (a progress indicator's semanticsValue) is kept.
+func (b *widgetBuild) percentSemantics() string {
+	switch b.w.Flutter.Class {
+	case "Slider", "RangeSlider":
+		fp, ok := b.byName["semanticFormatterCallback"]
+		lo, hi := b.args["min"], b.args["max"]
+		if !ok || lo.expr == "" || hi.expr == "" {
+			return "no semanticFormatterCallback, min or max to give the locale's percent"
+		}
+		b.set(fp, fmt.Sprintf("sliderSemanticFormatter(c.context, %s, %s)", lo.expr, hi.expr))
+	case "LinearProgressIndicator", "CircularProgressIndicator":
+		fp, ok := b.byName["semanticsValue"]
+		val, doc := b.args["value"], b.args["semanticsValue"]
+		if !ok || val.expr == "" || doc.expr == "" {
+			return "no semanticsValue or value to give the locale's percent"
+		}
+		b.set(fp, fmt.Sprintf("progressSemanticsValue(c.context, %s, %s)", val.expr, doc.expr))
+	}
+	return ""
+}
+
 // slotArg passes a slot as a widget, a preferred-size widget or a list.
 func slotArg(s registry.Slot, fp registry.Parameter) (string, string) {
 	typ := strings.TrimSuffix(fp.Type, "?")
 	switch {
+	case s.List && typ == "List<Widget>" && strings.HasSuffix(fp.Type, "?"):
+		// An optional list gets null when the slot is empty: Flutter treats an empty list as present (a
+		// Scaffold draws its footer bar for empty persistentFooterButtons), and Studio's canvas does not.
+		return fmt.Sprintf("c.slotListOrNull(%d)", s.ID), ""
 	case s.List && typ == "List<Widget>":
 		return fmt.Sprintf("c.slotList(%d)", s.ID), ""
 	case s.List || (typ != "Widget" && typ != "PreferredSizeWidget"):
@@ -307,6 +423,13 @@ func (b *widgetBuild) render() (string, string) {
 	locals, call, reason := b.call(indent)
 	if reason != "" {
 		return "", reason
+	}
+	if b.enabled != nil {
+		l, reason := b.enabledLocal()
+		if reason != "" {
+			return "", reason
+		}
+		locals = append([]string{l}, locals...)
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "/// Builds a %s node.\nWidget _build%s(NodeContext c) {\n", b.w.Type, b.w.Type)

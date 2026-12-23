@@ -15,6 +15,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Theme, kToolbarHeight;
+import 'package:flutter/rendering.dart'
+    show
+        ContainerParentDataMixin,
+        ContainerRenderObjectMixin,
+        RenderObjectWithChildMixin,
+        RenderSliver;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -73,6 +79,7 @@ final Set<int> _unwrapped = {
       'Flexible',
       'Spacer',
       'Positioned',
+      'PositionedDirectional',
       'AnimatedPositioned',
     }.contains(d.type))
       d.id,
@@ -88,10 +95,27 @@ final Set<int> _slivers = {
       'SliverGrid',
       'SliverList',
       'SliverPadding',
+      'SliverPersistentHeader',
       'SliverToBoxAdapter',
     }.contains(d.type))
       d.id,
 };
+
+/// Whether the widget built at [context] takes a sliver's place: its
+/// nearest render object lays out slivers, as a viewport does, or a sliver
+/// around one such as `SliverPadding` or `SliverSemantics`. What Plux
+/// builds there is a sliver: a box fails as it is attached, the
+/// `ErrorWidget` that replaces it is a box too, and the error climbs until
+/// it covers the page, with no Plux report (build log row 432).
+bool inSliverPlace(BuildContext context) {
+  final parent = context.findAncestorRenderObjectOfType<RenderObject>();
+  return parent
+          is ContainerRenderObjectMixin<
+            RenderSliver,
+            ContainerParentDataMixin<RenderSliver>
+          > ||
+      parent is RenderObjectWithChildMixin<RenderSliver>;
+}
 
 /// Widget type names by descriptor identifier, for session replays.
 final Map<int, String> _widgetNames = {
@@ -117,6 +141,9 @@ final class PluxNode extends ConsumerWidget {
     final path = nodePath(scope, index);
     host.built(path);
     if (node.widget != 0 && _unwrapped.contains(node.widget)) return built;
+    // The marker is a box: a node in a sliver's place, such as a component
+    // whose root is a sliver, is not marked.
+    if (inSliverPlace(context)) return built;
     return DevNodeMarker(
       host: host,
       info: DevNodeInfo(
@@ -246,15 +273,26 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   /// Builds the node's widget, wrapped in its semantics; hidden nodes build
   /// nothing unless [force] is set, as while an exit transition plays.
   Widget build({bool force = false}) {
-    if (!force && !_visible(node)) return const SizedBox.shrink();
+    if (!force && !_visible(node)) return _nothing;
     final w = _content();
-    if (node.widget != 0 && _slivers.contains(node.widget)) {
+    // A component, variant or native slot takes the place it is in.
+    if (node.widget == 0 ? _inSliverPlace : _slivers.contains(node.widget)) {
       return _decorateSliver(w);
     }
     return node.widget != 0 && _unwrapped.contains(node.widget)
         ? w
         : _decorate(w);
   }
+
+  /// Whether the node takes a sliver's place: a sliver widget, or any node
+  /// whose parent lays out slivers (build log row 432).
+  late final bool _inSliverPlace =
+      _slivers.contains(node.widget) || inSliverPlace(context);
+
+  /// What a hidden or failed node shows: nothing, as a sliver in a
+  /// sliver's place.
+  Widget get _nothing =>
+      _inSliverPlace ? const SliverToBoxAdapter() : const SizedBox.shrink();
 
   /// A sliver's semantics and test ID, in `SliverSemantics`.
   Widget _decorateSliver(Widget w) => wrapSliverSemantics(
@@ -352,6 +390,23 @@ final class NodeContextImpl implements NodeContext, MotionSource {
         pageStateProvider(component).select((s) => _Selected(mine, s)),
       );
     }
+    // The data sources it reads, likewise: a load, a refresh or a failure
+    // rebuilds the nodes that show the source, not the page (ADR-0119). A
+    // read of the whole `data` root, or of a source by a computed name,
+    // watches every source the node can read.
+    final data = under('data');
+    if (data.isNotEmpty) {
+      if (scope.roots()['data'] case final DataRoot root) {
+        final names = data.any((p) => p.isEmpty)
+            ? root.keys
+            : {for (final p in data) p.first};
+        for (final name in names) {
+          if (root.scope[name] case final source?) {
+            _ref.watch(dataSourceRevisionProvider(source));
+          }
+        }
+      }
+    }
   }
 
   /// Reports a failed build and renders nothing; the enclosing boundary
@@ -367,7 +422,7 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     developer.log('$error', name: 'plux', error: e, stackTrace: stack);
     scope.report(error, path: _path);
     PluxBoundary.fail(context, error);
-    return const SizedBox.shrink();
+    return _nothing;
   }
 
   Widget _packageMissing(String package) {
@@ -523,6 +578,10 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       final decoded = decoder(this, v);
       if (decoded == null) _bad('prop $id is not a valid value');
       return decoded;
+    } on UnsupportedOnPlatform catch (e) {
+      final message = 'prop $id: ${e.message}';
+      if (scope.services.firstPlatformReport('$_path $message')) _bad(message);
+      return null;
     } on DecodeError catch (e) {
       _bad('prop $id: ${e.message}');
       return null;
@@ -578,6 +637,9 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       return null;
     }
   }
+
+  @override
+  Future<String?> assetFile(String url) => scope.services.assetFile(scope, url);
 
   @override
   Future<Uri?> mediaSource(String url) async {
@@ -724,14 +786,17 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     return null;
   }
 
-  Widget _child(int i) {
-    final n = scope.section.node(i);
-    final id = n.id;
+  /// The widget of child node [i]: the one made before in this scope, so
+  /// that a rebuild of this node does not rebuild the child (RT-012).
+  Widget _child(int i) => scope.nodeWidgets[i] ??= () {
+    final id = scope.section.node(i).id;
     return PluxNode(i, key: id == null ? ValueKey(i) : ValueKey(uuidOf(id)));
-  }
+  }();
 
   @override
   Map<String, Object?>? dataSource(String name) {
+    // Read like a binding's `data.<name>`: the node rebuilds with the source.
+    reads.add('data.$name');
     final data = scope.roots()['data'];
     final snapshot = data is Map<String, Object?> ? data[name] : null;
     return snapshot is Map<String, Object?> ? snapshot : null;
@@ -744,7 +809,13 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   Widget? slot(int id) {
     final nodes = _fill(id)?.nodes;
     if (nodes == null || nodes.isEmpty) return null;
-    return _child(nodes.first);
+    final child = _child(nodes.first);
+    // A tap wrapper's explicit label replaces what its content reads; the
+    // wrapper keeps its tap action (A11Y-001, build log row 382).
+    return node.semantics?.label != null &&
+            tapWrapperWidgets.contains(node.widget)
+        ? ExcludeSemantics(child: child)
+        : child;
   }
 
   @override
@@ -764,6 +835,12 @@ final class NodeContextImpl implements NodeContext, MotionSource {
 
   @override
   List<Widget> slotList(int id) => expandAll(_fill(id)?.nodes ?? const []);
+
+  @override
+  List<Widget>? slotListOrNull(int id) {
+    final list = slotList(id);
+    return list.isEmpty ? null : list;
+  }
 
   @override
   List<Widget> children() => expandAll(node.children ?? const []);
@@ -873,7 +950,7 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       scope.actions,
       scope.section,
       Theme.of(context),
-      MediaQuery.maybeOf(context)?.highContrast,
+      MediaQuery.maybeHighContrastOf(context),
       Localizations.maybeLocaleOf(context),
       for (final k in roots.keys.toList()..sort())
         if (k != 'data') ...[k, roots[k]],
@@ -896,7 +973,11 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   }
 
   @override
-  void imageFailed(Object error) => _bad('an image failed to load: $error');
+  void imageFailed(Object error) {
+    if (scope.services.firstImageFailure(error)) {
+      _bad('an image failed to load: $error');
+    }
+  }
 
   // ── Events and inputs ────────────────────────────────────────────────────
 
@@ -1032,13 +1113,15 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     }
   }
 
-  Widget _placeholder(String what) => kReleaseMode
-      ? const SizedBox.shrink()
-      : Text(
-          '⟨$what⟩',
-          textDirection: TextDirection.ltr,
-          style: const TextStyle(fontSize: 10),
-        );
+  Widget _placeholder(String what) {
+    if (kReleaseMode) return _nothing;
+    final label = Text(
+      '⟨$what⟩',
+      textDirection: TextDirection.ltr,
+      style: const TextStyle(fontSize: 10),
+    );
+    return _inSliverPlace ? SliverToBoxAdapter(child: label) : label;
+  }
 
   // ── Experiments ──────────────────────────────────────────────────────────
 
@@ -1154,8 +1237,27 @@ final class NodeContextImpl implements NodeContext, MotionSource {
               parents: {
                 'app': appStateProvider,
                 'plugin': pluginStateProvider(plugin),
+                'user': appUserRootProvider,
               },
-              extraRoots: () => {'props': props},
+              // The page's data sources and device, as the component's
+              // nodes read them (build log row 436).
+              extraRoots: () {
+                final page = parentRoots();
+                return {
+                  ...renderer.useRoots(outer.release),
+                  'props': props,
+                  'data': page['data'] ?? const <String, Object?>{},
+                  'device': page['device'],
+                };
+              },
+              extraRootsChanged: outer.state?.model?.extraRootsChanged,
+              sources: () => switch (parentRoots()['data']) {
+                final DataRoot root => {
+                  for (final name in root.keys)
+                    name: dataSourceRevisionProvider(root.scope[name]!),
+                },
+                _ => const {},
+              },
               forms: component.forms,
               runForm: (graph, value, key, debounce) async {
                 final host = outer.actions;
@@ -1385,7 +1487,8 @@ final class PluxBoundary extends StatefulWidget {
   /// What the boundary contains.
   final Widget child;
 
-  /// Builds the fallback; an empty box when null.
+  /// Builds the fallback; an empty box when null. In a sliver's place the
+  /// fallback is shown in a `SliverToBoxAdapter`.
   final Widget Function(BuildContext context, PluxException error)? fallback;
 
   /// Tells the nearest boundary above [context] that a node failed.
@@ -1414,7 +1517,10 @@ final class _PluxBoundaryState extends State<PluxBoundary> {
   Widget build(BuildContext context) {
     final e = _error;
     if (e == null) return widget.child;
-    return widget.fallback?.call(context, e) ?? const SizedBox.shrink();
+    final shown = widget.fallback?.call(context, e) ?? const SizedBox.shrink();
+    // A component in a sliver's place shows its fallback as a sliver
+    // (build log row 432).
+    return inSliverPlace(context) ? SliverToBoxAdapter(child: shown) : shown;
   }
 }
 

@@ -416,6 +416,22 @@
       "fix": "Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries."
     },
     {
+      "code": "PLX-1131",
+      "reason": "UNDECLARED_DYNAMIC_ASSET",
+      "severity": "error",
+      "title": "Image asset not declared for expressions",
+      "cause": "An image source names asset:\u003ckey\u003e for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).",
+      "fix": "Add the asset's key to the plugin's dynamicAssets, name a fixed image with {\"$asset\": \"\u003casset-id\u003e\"}, or list only PNG, JPEG, WebP or GIF assets."
+    },
+    {
+      "code": "PLX-1132",
+      "reason": "OPTIONAL_PARAM_WITHOUT_DEFAULT",
+      "severity": "warning",
+      "title": "Optional parameter without a default",
+      "cause": "A page parameter is optional, its type is not nullable and it has no default: a link without it finds no value the type allows, so the page shows its fallback with PLX-4101 on entry (NAV-007).",
+      "fix": "Give the parameter a default, mark it required, or make its type nullable (for example string?)."
+    },
+    {
       "code": "PLX-1140",
       "reason": "STATE_ENTRY_READ_ONLY",
       "severity": "error",
@@ -524,15 +540,15 @@
       "reason": "FORM_WRITE_INVALID",
       "severity": "error",
       "title": "Form state written that cannot be",
-      "cause": "A state action writes form state other than a field's value (`\u003cform\u003e.values.\u003cfield\u003e`, with setState) or touched flag (`\u003cform\u003e.touched.\u003cfield\u003e`, with setState): errors, dirty flags and the status follow from the validators, and the whole form changes only through resetForm (STA-020).",
-      "fix": "Write the field's value or touched flag with setState, or use validateForm, submitForm or resetForm."
+      "cause": "A state action writes form state other than a field's value (`\u003cform\u003e.values.\u003cfield\u003e`, with setState), its touched flag (`\u003cform\u003e.touched.\u003cfield\u003e`, with setState) or the form's values whole (`\u003cform\u003e.values`, with setState, from runtime 0.6.0): errors, dirty flags and the status follow from the validators, and the whole form resets only through resetForm (STA-020).",
+      "fix": "Write a field's value or touched flag, or the form's values, with setState, or use validateForm, submitForm or resetForm."
     },
     {
       "code": "PLX-1170",
       "reason": "DATA_SOURCE_CONFIG_INVALID",
       "severity": "error",
       "title": "Invalid data source configuration",
-      "cause": "The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown (DAT-001, DAT-003, DAT-010, ADR-0048).",
+      "cause": "The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown; or a static source has no config.value, or a property besides it (DAT-001, DAT-003, DAT-010, ADR-0048).",
       "fix": "Correct the configuration as the data sources reference describes; the message names the property."
     },
     {
@@ -1004,7 +1020,7 @@
       "reason": "CONTRAST_NOT_CHECKED",
       "severity": "info",
       "title": "Contrast not checked",
-      "cause": "A colour or background depends on an expression, a gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003).",
+      "cause": "A colour or background depends on an expression, a translucent colour or gradient, an image or a theme the compiler cannot see, so its contrast was not checked (A11Y-003). A gradient of known colours is checked against every colour it blends through.",
       "fix": "Check the contrast at run time, or use literal colours or theme tokens."
     },
     {
@@ -2752,6 +2768,14 @@
       "fix": "Send the request through the gateway."
     },
     {
+      "code": "PLX-6074",
+      "reason": "LIVE_CONFIG_TYPE_MISMATCH",
+      "severity": "error",
+      "title": "Live configuration value has another type",
+      "cause": "A readConfig step names the type the value must have, and the server holds the value with another type, or a decimal that does not read as one; the step fails instead of passing on a value of the wrong type (DAT-090).",
+      "fix": "Change the value's type on the server, or the step's type, so that they agree."
+    },
+    {
       "code": "PLX-6080",
       "reason": "FRAUD_RECEIPT_UNAVAILABLE",
       "severity": "error",
@@ -3092,15 +3116,15 @@
       "reason": "FUNCTION_DEPENDENCY_NOT_VENDORED",
       "severity": "error",
       "title": "Function dependency not vendored",
-      "cause": "The source archive lacks a dependency under `vendor/`, and builds are offline and locked (FN-016).",
-      "fix": "Run `cargo vendor` and include the result in the archive."
+      "cause": "A dependency the lock file names was not sent as its published crate archive, an archive does not match its checksum or is malformed, or the source holds a `vendor/` directory; builds are offline and locked (FN-003, FN-016, ADR-0105).",
+      "fix": "Deploy with `plux fn deploy`, which runs `cargo fetch` and sends the published archive of every crates.io dependency; remove any `vendor/` directory from the source."
     },
     {
       "code": "PLX-7202",
       "reason": "FUNCTION_BUILD_SCRIPT_REFUSED",
       "severity": "error",
       "title": "Function build script refused",
-      "cause": "A dependency uses a build script or procedural macro that is not on the builder's allowlist (FN-016).",
+      "cause": "A dependency uses a build script or procedural macro that is not on the builder's allowlist, does not come from crates.io, or is not the published archive the allowlist pins (FN-016, ADR-0105).",
       "fix": "Remove the dependency, or ask the operator to review and allowlist it."
     },
     {
@@ -3124,8 +3148,8 @@
       "reason": "FUNCTION_DECLARATION_MISMATCH",
       "severity": "error",
       "title": "Function declaration mismatch",
-      "cause": "The placement or name that the crate asserts differs from the function document (FN-008, FN-016).",
-      "fix": "Make the crate and `function.json` agree on the name and placement."
+      "cause": "The placement or name that the crate asserts differs from the function document (FN-008, FN-016), or the function's output does not have the shape of the type its document names as `outputType` (FN-004).",
+      "fix": "Make the crate and `function.json` agree on the name and placement, and the output type on the fields of the type `outputType` names."
     },
     {
       "code": "PLX-7206",
@@ -3316,7 +3340,7 @@
       "reason": "VISUAL_DIFF_REQUIRED",
       "severity": "error",
       "title": "Visual diff not finished",
-      "cause": "Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content.",
+      "cause": "Approvers need a finished visual diff of the exact content before the request can ask for approval (GOV-023, STU-100). The diff is missing, still queued or running, failed, or was rendered for other content. While the visual diff is parked (ADR-0113) the server does not return this error.",
       "fix": "Request the visual diff and wait for it to finish; request it again if it failed or the content changed."
     },
     {
@@ -3662,6 +3686,30 @@
       "title": "Event too large",
       "cause": "A device event exceeds the limit `devtools.eventBytes` and was dropped; the stream records the drop (DEV-021).",
       "fix": "Nothing to change: reduce what the event carries, such as the size of a state value."
+    },
+    {
+      "code": "PLX-9210",
+      "reason": "NUMBER_MISMATCH",
+      "severity": "error",
+      "title": "Number does not match",
+      "cause": "The number picked on the phone is not the one Studio showed, so the phone's sign-in or its request to join the dev session was cancelled (DEV-002).",
+      "fix": "Start again on the phone and pick the number Studio shows."
+    },
+    {
+      "code": "PLX-9211",
+      "reason": "NO_LIVE_STUDIO_SESSION",
+      "severity": "error",
+      "title": "No live Studio session",
+      "cause": "A phone joins the dev session Studio opens for an app, and this person has none open for the app (DEV-002).",
+      "fix": "Open the app in Studio, then choose it on the phone again."
+    },
+    {
+      "code": "PLX-9212",
+      "reason": "PHONE_REQUEST_CLOSED",
+      "severity": "error",
+      "title": "Phone request closed",
+      "cause": "The phone's sign-in or join request expired, was already used, or was cancelled or denied in Studio (DEV-002).",
+      "fix": "Start again on the phone."
     },
     {
       "code": "PLX-9230",

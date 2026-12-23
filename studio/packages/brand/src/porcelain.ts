@@ -230,6 +230,19 @@ export const semanticColors: readonly SemanticColor[] = [
     dark: violet.dark,
     contrast: primitives["violet.700"],
   },
+  // U16.2 the colours of the sample screens on the sign-in page: violet, sky and rose, deeper in the
+  // dark theme; decorative, never under text, so they carry no contrast pair. The contrast theme has none.
+  { name: "hero.liquidA", key: "hero-liquid-a", light: "#7B5CFF", dark: "#5B3DF5", contrast: "transparent" },
+  { name: "hero.liquidB", key: "hero-liquid-b", light: "#62B6FF", dark: "#2D6BFF", contrast: "transparent" },
+  { name: "hero.liquidC", key: "hero-liquid-c", light: "#FF9AD0", dark: "#B83E8C", contrast: "transparent" },
+  // U16.2 the brand colours of the five sample apps on the sign-in page; white text on each meets
+  // 4.5:1 (sample-colours test). They never stand for Studio itself.
+  { name: "sample.loan", key: "sample-loan", light: "#0F7B6C", dark: "#0F7B6C", contrast: "#0B5E52" },
+  { name: "sample.shop", key: "sample-shop", light: "#C8432B", dark: "#C8432B", contrast: "#A03420" },
+  { name: "sample.bank", key: "sample-bank", light: "#2B2D8F", dark: "#3B3EB8", contrast: "#2B2D8F" },
+  { name: "sample.delivery", key: "sample-delivery", light: "#B45F00", dark: "#B45F00", contrast: "#8A4800" },
+  { name: "sample.fresh", key: "sample-fresh", light: "#217A45", dark: "#217A45", contrast: "#185C34" },
+  { name: "sample.onApp", key: "sample-on-app", light: "#FFFFFF", dark: "#FFFFFF", contrast: "#FFFFFF" },
 ];
 
 /** A scalar token with a theme-dependent value (shadows, glass, strokes). */
@@ -245,6 +258,8 @@ export const radii: Readonly<Record<string, { readonly name: string; readonly va
   md: { name: "radius.md", value: "12px" },
   lg: { name: "radius.lg", value: "18px" },
   xl: { name: "radius.xl", value: "24px" },
+  "2xl": { name: "radius.2xl", value: "32px" },
+  "3xl": { name: "radius.3xl", value: "44px" },
   full: { name: "radius.full", value: "9999px" },
 };
 
@@ -287,6 +302,20 @@ export const elevations: readonly ThemedScalar[] = [
     light: "0 6px 16px -6px rgba(91,61,245,.60)",
     dark: "0 6px 16px -6px rgba(139,116,255,.60)",
     contrast: "0 0 0 2px #11142A",
+  },
+  {
+    name: "elevation.soft",
+    key: "soft",
+    light: "0 1px 2px rgba(17,20,42,.04), 0 12px 32px -16px rgba(48,34,150,.16)",
+    dark: `0 1px 2px rgba(0,0,0,.20), 0 12px 32px -16px rgba(0,0,0,.50), ${darkEdge}`,
+    contrast: "0 0 0 2px rgb(17,20,42)",
+  },
+  {
+    name: "elevation.float",
+    key: "float",
+    light: "0 2px 6px rgba(17,20,42,.04), 0 32px 80px -32px rgba(48,34,150,.28)",
+    dark: `0 2px 6px rgba(0,0,0,.24), 0 32px 80px -32px rgba(0,0,0,.70), ${darkEdge}`,
+    contrast: "0 0 0 2px rgb(17,20,42)",
   },
   {
     name: "elevation.4",
@@ -335,6 +364,20 @@ export const surfaceScalars: readonly ThemedScalar[] = [
     contrast: "#11142A",
   },
   {
+    name: "glass.deepBackdrop",
+    key: "glass-deep-backdrop",
+    light: "blur(40px) saturate(190%)",
+    dark: "blur(40px) saturate(150%)",
+    contrast: "none",
+  },
+  {
+    name: "glass.sheen",
+    key: "glass-sheen",
+    light: "linear-gradient(160deg, rgba(255,255,255,.70), rgba(255,255,255,.20) 40%, rgba(255,255,255,.04))",
+    dark: "linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 40%, rgba(255,255,255,0))",
+    contrast: "none",
+  },
+  {
     name: "scrim.fill",
     key: "scrim-fill",
     light: "rgba(17,20,42,.24)",
@@ -361,6 +404,8 @@ export const space: Readonly<Record<string, string>> = {
   "10": "40px",
   "12": "48px",
   "16": "64px",
+  "20": "80px",
+  "24": "96px",
 };
 
 /** U8 icon sizes (12 px in pills, 14 px in tabs, fields and tables, 17 px in capsules), keyed `icon-<size>`. */
@@ -375,6 +420,18 @@ export const dialogWidths: Readonly<Record<string, string>> = {
   "dialog-sm": "400px",
   "dialog-md": "560px",
   "dialog-lg": "800px",
+  // The public pages (U9.4): the sign-in column and the width of the whole page.
+  "auth-form": "400px",
+  page: "1280px",
+};
+
+/** U9.5 viewport breakpoints, keyed by the Tailwind variant (`md:`, `lg:`); the theme resets Tailwind's own. */
+export const breakpoints: Readonly<Record<string, string>> = {
+  sm: "640px",
+  md: "768px",
+  lg: "1024px",
+  xl: "1280px",
+  "2xl": "1536px",
 };
 
 /** U6 density sets. */
@@ -401,8 +458,8 @@ export const densityTokens: readonly DensityToken[] = [
 
 /** U13 motion; `ease.standard` is the only easing. */
 export const motion = {
-  durations: { fast: "140ms", base: "180ms", enter: "420ms", bundle: "220ms" },
-  easings: { standard: "cubic-bezier(0.2, 0, 0, 1)" },
+  durations: { fast: "140ms", base: "180ms", enter: "420ms", bundle: "220ms", slow: "720ms" },
+  easings: { standard: "cubic-bezier(0.2, 0, 0, 1)", emphasized: "cubic-bezier(0.16, 1, 0.3, 1)" },
 } as const;
 
 /** U7 font families; the Arabic faces follow the Latin ones so each script falls through (M-1). */
@@ -413,6 +470,13 @@ export const fontFamilies = {
   wordmark: '"Sora", system-ui, sans-serif',
 } as const;
 
+/** U7 font weights, keyed by the Tailwind suffix (`font-medium`); the theme resets Tailwind's own. */
+export const fontWeights: Readonly<Record<string, string>> = {
+  normal: "400",
+  medium: "500",
+  semibold: "600",
+};
+
 /** A U7 type role. */
 export interface TypeRole {
   /** The Tailwind key: `text-<key>` sets size, line height and weight. */
@@ -422,19 +486,27 @@ export interface TypeRole {
   readonly size: number;
   readonly line: number;
   readonly weight: number;
+  /** Letter spacing in em, for the display roles and the headings. */
+  readonly tracking?: number;
 }
 
 /**
- * U7 roles. Ranges in the UI language take these defaults: label 12 / 16 at
- * 500, caption 12 / 16 at 400, tag 10 / 12 at 500 (the data role uses 400).
+ * U7 roles. Since ADR-0103 the headings, body and label follow shadcn's type scale; caption 12 / 16 at 400 and tag
+ * 10 / 12 at 500 keep their sizes (the data role uses 400).
  */
 export const typeRoles: readonly TypeRole[] = [
-  { key: "screen", name: "type.screen", family: "serif", size: 26, line: 28, weight: 400 },
-  { key: "title", name: "type.title", family: "serif", size: 24, line: 26, weight: 400 },
-  { key: "plugin", name: "type.plugin", family: "serif", size: 19, line: 22, weight: 400 },
-  { key: "section", name: "type.section", family: "serif", size: 17, line: 20, weight: 400 },
-  { key: "body", name: "type.body", family: "sans", size: 13, line: 18, weight: 400 },
-  { key: "label", name: "type.label", family: "sans", size: 12, line: 16, weight: 500 },
+  // U7.3 the public pages: one very large sans headline and its lead sentence.
+  { key: "display", name: "type.display", family: "sans", size: 64, line: 66, weight: 600, tracking: -0.04 },
+  { key: "lead", name: "type.lead", family: "sans", size: 19, line: 28, weight: 400, tracking: -0.01 },
+  { key: "display-sm", name: "type.displaySmall", family: "sans", size: 44, line: 46, weight: 600, tracking: -0.035 },
+  { key: "control", name: "type.control", family: "sans", size: 16, line: 22, weight: 400 },
+  // ADR-0103: the headings and body follow shadcn's scale (text-2xl, text-xl, text-lg, text-base, text-sm).
+  { key: "screen", name: "type.screen", family: "sans", size: 24, line: 32, weight: 600, tracking: -0.025 },
+  { key: "title", name: "type.title", family: "sans", size: 20, line: 28, weight: 600, tracking: -0.025 },
+  { key: "plugin", name: "type.plugin", family: "sans", size: 18, line: 28, weight: 600, tracking: -0.025 },
+  { key: "section", name: "type.section", family: "sans", size: 16, line: 24, weight: 600 },
+  { key: "body", name: "type.body", family: "sans", size: 14, line: 20, weight: 400 },
+  { key: "label", name: "type.label", family: "sans", size: 14, line: 20, weight: 500 },
   { key: "caption", name: "type.caption", family: "sans", size: 12, line: 16, weight: 400 },
   { key: "data", name: "type.data", family: "mono", size: 11, line: 16, weight: 400 },
   { key: "tag", name: "type.tag", family: "mono", size: 10, line: 12, weight: 500 },
@@ -456,10 +528,12 @@ export function tokenCount(): number {
     Object.keys(space).length +
     Object.keys(iconSizes).length +
     Object.keys(dialogWidths).length +
+    Object.keys(breakpoints).length +
     densityTokens.length +
     Object.keys(motion.durations).length +
     Object.keys(motion.easings).length +
     typeRoles.length +
-    Object.keys(fontFamilies).length
+    Object.keys(fontFamilies).length +
+    Object.keys(fontWeights).length
   );
 }

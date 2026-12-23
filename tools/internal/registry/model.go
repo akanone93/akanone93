@@ -98,7 +98,13 @@ type Prop struct {
 	// Constructor is the named Flutter constructor a bool prop selects
 	// when true (WGT-011).
 	Constructor string `json:"constructor,omitempty"`
-	Description string `json:"description,omitempty"`
+	// TypeArgument is the type parameter a literal string prop names as a
+	// type; the prop binds it and is not written to bundles.
+	TypeArgument string `json:"typeArgument,omitempty"`
+	// RequiredWith names another prop of the widget: a node that sets that
+	// prop must set this one too, as the runtime demands. Empty for none.
+	RequiredWith string `json:"requiredWith,omitempty"`
+	Description  string `json:"description,omitempty"`
 }
 
 // IsBindable reports whether the prop accepts bindings; the default is true.

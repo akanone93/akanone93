@@ -302,7 +302,7 @@ func (x *InboxItem) GetGroupCount() int32 {
 type ListInboxRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	UnreadOnly bool                   `protobuf:"varint,1,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
-	// limit is at most 200; zero is 50.
+	// limit is at most api.pageSize; zero is api.pageSize.
 	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

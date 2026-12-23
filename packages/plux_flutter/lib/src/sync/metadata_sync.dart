@@ -15,6 +15,11 @@
 ///
 /// It runs on the sync isolate (L-6); the engine calls it between receiving
 /// the manifest and verifying it (SEC-052).
+///
+/// A control check runs beside a sync, and both keep what they accept in one
+/// state. Each change is therefore one step without a wait in it, made on
+/// the state as it is then: a version, a root or a pin the other has
+/// accepted meanwhile is never put back.
 library;
 
 import 'dart:typed_data';
@@ -28,7 +33,7 @@ import 'package:plux_flutter/src/verify/update_metadata.dart';
 
 /// What a verified chain yields.
 final class MetadataTrust {
-  const MetadataTrust._(this.targetsKeys, this._floor);
+  const MetadataTrust._(this.targetsKeys, this._floor, this._rootVersion);
 
   /// The keys the verified root lists for the targets role, in the form the
   /// manifest verifier takes: after a rotation they replace the embedded
@@ -36,6 +41,7 @@ final class MetadataTrust {
   final List<TrustedKey> targetsKeys;
 
   final MetadataFloor _floor;
+  final int _rootVersion;
 }
 
 /// Verifies the update metadata of a sync against the state kept on the
@@ -143,7 +149,11 @@ final class MetadataSync {
           targets: targets.version,
         );
       });
-      return MetadataTrust._(targetsKeysOf(trusted.root), floor);
+      return MetadataTrust._(
+        targetsKeysOf(trusted.root),
+        floor,
+        trusted.root.version,
+      );
     });
   }
 
@@ -206,6 +216,16 @@ final class MetadataSync {
       ),
     );
   }
+
+  /// Whether the root [trust] was verified under is still the newest one the
+  /// device knows. A control check may have followed the root chain since,
+  /// and a newer root may no longer vouch for the keys (SEC-051).
+  bool holds(MetadataTrust trust) =>
+      _versionOf(store.read().root) <= trust._rootVersion;
+
+  /// The version of a root file kept after it was verified; 0 for none.
+  static int _versionOf(Uint8List? root) =>
+      root == null ? 0 : parseRoot(parseMetadataDocument(root)).version;
 
   /// Records the versions of a chain whose manifest has been accepted, so
   /// that nothing older is accepted later (SEC-050). The state is read
@@ -285,7 +305,12 @@ final class MetadataSync {
       );
     }
     final root = await rootChain(from.root, answer.roots, now);
-    final next = from.state.copyWith(
+    final latest = store.read();
+    if (_versionOf(latest.root) > root.version) {
+      // The chain was followed further while this answer was on its way.
+      return _Trusted(await loadRoot(latest.root!), latest);
+    }
+    final next = latest.copyWith(
       root: answer.roots.isEmpty ? null : answer.roots.last,
       keyEnvironments: {
         for (final k in answer.keys) k.keyId: k.environmentType,
@@ -301,12 +326,14 @@ final class MetadataSync {
   /// than [minPins].
   _Trusted _withPins(_Trusted t) {
     final list = t.root.pins[host];
-    if (list == null || t.root.version <= t.state.pinsVersion) return t;
+    if (list == null) return t;
+    final latest = store.read();
+    if (t.root.version <= latest.pinsVersion) return t;
     final set = pins;
     if (set != null && t.root.version > set.version) {
       set.replace(list, version: t.root.version);
     }
-    final next = t.state.copyWith(pins: list, pinsVersion: t.root.version);
+    final next = latest.copyWith(pins: list, pinsVersion: t.root.version);
     store.write(next);
     return _Trusted(t.root, next);
   }

@@ -1,13 +1,27 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { orgA, renderApp } from "../../test-harness.tsx";
+import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 import type { LibraryFixture } from "../../test-upstream.ts";
-import { flattenTokens, parseDtcg, putToken, scriptCoverage, setMode, validName } from "./design-model.ts";
+import { showEverything } from "../../test-visible.ts";
+import {
+  contrastOf,
+  dropBaseToken,
+  flattenTokens,
+  importChanges,
+  parseDtcg,
+  putToken,
+  scriptCoverage,
+  setMode,
+  tokenText,
+  typedValue,
+  validName,
+} from "./design-model.ts";
 
 setDefaultTimeout(30000);
+beforeAll(showEverything);
 afterEach(cleanup);
 
 const theme = {
@@ -22,9 +36,11 @@ const theme = {
       primary: { $value: "#0055ff", $extensions: { "dev.plux.dark": "#88aaff" } },
       surface: { $value: "#ffffff" },
     },
-    typography: {
-      latin: { $type: "fontFamily", $value: ["Inter", "sans-serif"] },
-      arabic: { $type: "fontFamily", $value: "Noto Naskh" },
+    font: {
+      script: {
+        Latn: { $type: "fontFamily", $value: ["Inter", "sans-serif"] },
+        Arab: { $type: "fontFamily", $value: "Noto Naskh" },
+      },
     },
     icons: { core: { home: { $value: "e001" } } },
   },
@@ -41,12 +57,94 @@ describe("pure helpers", () => {
     expect(validName("a.b-c")).toBe(true);
     expect(validName("__proto__")).toBe(false);
     const tokens: Record<string, unknown> = {};
-    putToken(tokens, ["a", "b"], "1", "number");
-    setMode(tokens, ["a", "b"], "contrast", "2");
+    putToken(tokens, ["a", "b"], 1, "number");
     expect(flattenTokens(tokens)[0]?.type).toBe("number");
     setMode(tokens, ["a", "b"], "contrast", undefined);
-    expect(JSON.stringify(tokens)).toBe('{"a":{"b":{"$value":"1","$type":"number"}}}');
+    expect(JSON.stringify(tokens)).toBe('{"a":{"b":{"$value":1,"$type":"number"}}}');
     expect(scriptCoverage(flattenTokens(theme.tokens)).latin).toBe(2);
+    expect(scriptCoverage(flattenTokens(theme.tokens)).arabic).toBe(1);
+  });
+
+  test("[THM-002] [THM-003] high contrast and brands are the token groups the compiler and the device read", () => {
+    const tokens: Record<string, unknown> = { color: { $type: "color", primary: { $value: "#4f46e5" } } };
+    setMode(tokens, ["color", "primary"], "contrast", "#3730a3");
+    // ADR-0032: `contrast.high.<path>`, typed as the token (inherited from its group), so A11Y-003 checks it.
+    expect(tokens["contrast"]).toEqual({ high: { color: { primary: { $value: "#3730a3", $type: "color" } } } });
+    expect(contrastOf(tokens, ["color", "primary"])).toBe("#3730a3");
+    putToken(tokens, ["brands", "acme", "color", "primary"], "#ff0000", "color");
+    dropBaseToken(tokens, ["color", "primary"]);
+    // The token goes with its high-contrast and brand values, and the groups they leave empty.
+    expect(tokens).toEqual({});
+  });
+
+  test("an import is measured against the theme: new, changed and unchanged tokens", () => {
+    const current = { color: { $type: "color", a: { $value: "#000" }, b: { $value: "#111" } } };
+    const file = {
+      color: { a: { $value: "#000", $type: "color" }, b: { $value: "#222" }, c: { $value: "#333" } },
+    };
+    // `a` repeats the theme's token: its type written out equals the one its group gives it.
+    expect(importChanges(current, file)).toEqual({ added: 1, changed: 1, same: 1 });
+    expect(importChanges(undefined, file)).toEqual({ added: 3, changed: 0, same: 0 });
+    // The server sorts a document's keys; the same value in another key order is unchanged.
+    const sized = { space: { m: { $type: "dimension", $value: { unit: "px", value: 8 } } } };
+    expect(importChanges(sized, { space: { m: { $type: "dimension", $value: { value: 8, unit: "px" } } } })).toEqual({
+      added: 0,
+      changed: 0,
+      same: 1,
+    });
+  });
+
+  test("a token's value reads as a person writes it, by its type", () => {
+    expect(tokenText("dimension", { value: 16, unit: "px" })).toBe("16px");
+    expect(tokenText("duration", { value: 150, unit: "ms" })).toBe("150ms");
+    expect(tokenText("fontFamily", ["Inter", "Roboto"])).toBe("Inter, Roboto");
+    expect(tokenText("cubicBezier", [0.4, 0, 0.2, 1])).toBe("cubic-bezier(0.4, 0, 0.2, 1)");
+    expect(
+      tokenText("typography", {
+        fontFamily: "{font.base}",
+        fontSize: { value: 57, unit: "px" },
+        fontWeight: 400,
+        lineHeight: 1.12,
+      }),
+    ).toBe("{font.base} · 57px · 400 · ×1.12");
+    expect(tokenText("number", 3)).toBe("3");
+    expect(tokenText("color", "{color.primary}")).toBe("{color.primary}");
+    expect(tokenText("gradient", [1])).toBe("[1]");
+  });
+
+  test("a typed value is stored as its type keeps it", () => {
+    expect(typedValue("number", "1.5")).toBe(1.5);
+    expect(typedValue("fontWeight", "600")).toBe(600);
+    expect(typedValue("fontWeight", "bold")).toBe("bold");
+    expect(typedValue("fontFamily", "Inter, Noto Sans")).toEqual(["Inter", "Noto Sans"]);
+    expect(typedValue("number", "{size.base}")).toBe("{size.base}");
+    expect(typedValue("shadow", '{"blur": 4}')).toEqual({ blur: 4 });
+    expect(typedValue("color", "#fff")).toBe("#fff");
+  });
+
+  test("a dimension, duration or curve is stored as the compiler and runtime read it, and shown back as typed", () => {
+    expect(typedValue("dimension", "16")).toEqual({ value: 16, unit: "px" });
+    expect(typedValue("dimension", "4px")).toEqual({ value: 4, unit: "px" });
+    expect(typedValue("dimension", "1.5 REM")).toEqual({ value: 1.5, unit: "rem" });
+    expect(typedValue("dimension", "-2px")).toEqual({ value: -2, unit: "px" });
+    expect(typedValue("duration", "250ms")).toEqual({ value: 250, unit: "ms" });
+    expect(typedValue("duration", "0.3s")).toEqual({ value: 0.3, unit: "s" });
+    expect(typedValue("duration", "200")).toEqual({ value: 200, unit: "ms" });
+    expect(typedValue("cubicBezier", "cubic-bezier(0.4, 0, 0.2, 1)")).toEqual([0.4, 0, 0.2, 1]);
+    expect(typedValue("cubicBezier", "0.4,0,0.2,1")).toEqual([0.4, 0, 0.2, 1]);
+    // What is not a value of the type stays as written, for validation to report; aliases and JSON keep working.
+    expect(typedValue("dimension", "4em")).toBe("4em");
+    expect(typedValue("duration", "-1s")).toBe("-1s");
+    expect(typedValue("cubicBezier", "cubic-bezier(2, 0, 0.2, 1)")).toBe("cubic-bezier(2, 0, 0.2, 1)");
+    expect(typedValue("dimension", "{size.base}")).toBe("{size.base}");
+    expect(typedValue("dimension", '{"value": 2, "unit": "rem"}')).toEqual({ value: 2, unit: "rem" });
+    for (const [type, text] of [
+      ["dimension", "16px"],
+      ["duration", "150ms"],
+      ["cubicBezier", "cubic-bezier(0.4, 0, 0.2, 1)"],
+    ] as const) {
+      expect(tokenText(type, typedValue(type, text))).toBe(text);
+    }
   });
 
   test("a DTCG file is data: types and names are checked and what is left out is reported", () => {
@@ -57,7 +155,10 @@ describe("pure helpers", () => {
           a: { $value: "#fff" },
           b: { $value: 5, $type: "number" },
           bad: { $value: 1, $type: "color" },
+          alias: { $value: "{c.a}", $type: "number" },
+          darkBad: { $value: "#000", $extensions: { "dev.plux.dark": 3 } },
         },
+        contrast: { high: { c: { a: { $value: "#000", $type: "color" } } } },
         __proto__: { x: { $value: "1", $type: "number" } },
         "bad name": { y: { $value: "1", $type: "number" } },
         u: { z: { $value: "1", $type: "magic" } },
@@ -65,8 +166,10 @@ describe("pure helpers", () => {
     );
     expect(ok.ok).toBe(true);
     if (ok.ok) {
-      expect(ok.imported).toBe(2);
-      expect(ok.skipped.map((s) => s.reason).sort()).toEqual(["name", "type", "value"]);
+      // An alias is a value of any type; a dark value must fit the type as the light one does; the high-contrast
+      // group is imported as the tokens it is.
+      expect(ok.imported).toBe(4);
+      expect(ok.skipped.map((s) => s.reason).sort()).toEqual(["name", "type", "value", "value"]);
       expect(Object.getPrototypeOf(ok.tokens)).toBe(Object.prototype);
     }
     expect(parseDtcg("{")).toEqual({ ok: false, error: "notJson" });
@@ -95,7 +198,7 @@ describe("[STU-112] A15 tokens and D57, D58", () => {
       },
     });
     fireEvent.click(screen.getByRole("button", { name: "Read the file" }));
-    expect(await screen.findByText("1 tokens can be added, 1 are skipped.")).toBeTruthy();
+    expect(await screen.findByText("New: 1 · Changed: 0 · Unchanged: 0 · Skipped: 1")).toBeTruthy();
     expect(screen.getByText("space.x")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add to the theme" }));
     expect(await screen.findByText("The tokens were added to the theme.")).toBeTruthy();
@@ -103,10 +206,34 @@ describe("[STU-112] A15 tokens and D57, D58", () => {
 });
 
 describe("[STU-112] A16 to A18", () => {
-  test("themes count the colours of each mode", async () => {
-    renderApp(`${base}/themes`, state);
-    expect(await screen.findByText("Light: 2 colours", {}, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByText("Dark: 1 colours")).toBeTruthy();
+  test("[A11Y-003] each mode is previewed on its surface, every pair with its contrast", async () => {
+    const roles = {
+      ...theme,
+      tokens: {
+        color: {
+          $type: "color",
+          primary: { $value: "#4f46e5", $extensions: { "dev.plux.dark": "#a5b4fc" } },
+          onPrimary: { $value: "#ffffff", $extensions: { "dev.plux.dark": "#1e1b4b" } },
+          tertiary: { $value: "#f59e0b" },
+          onTertiary: { $value: "#ffffff" },
+          surface: { $value: "#ffffff", $extensions: { "dev.plux.dark": "#0b0b12" } },
+          success: { $value: "#16a34a" },
+        },
+        contrast: { high: { color: { primary: { $value: "#3730a3", $type: "color" } } } },
+      },
+    };
+    renderApp(`${base}/themes`, {
+      ...state,
+      appDocuments: [{ kind: "theme", path: "theme.json", json: roles }, appDocuments[1]],
+    } as typeof state);
+    const light = await screen.findByRole("region", { name: "Light" }, { timeout: 10000 });
+    expect(within(light).getByText("6.3:1 AA")).toBeTruthy();
+    // White on amber is below WCAG AA, and says so.
+    expect(within(light).getByText("2.1:1 below AA")).toBeTruthy();
+    expect(within(light).getByText("success")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Dark" })).getByText("8.0:1 AA")).toBeTruthy();
+    // High contrast takes `contrast.high.color.primary` over the light value (ADR-0032).
+    expect(within(screen.getByRole("region", { name: "High contrast" })).getByText("9.9:1 AA")).toBeTruthy();
     expect(screen.getByText("No brand overlays yet.")).toBeTruthy();
   });
 
@@ -118,7 +245,15 @@ describe("[STU-112] A16 to A18", () => {
     fireEvent.change(await screen.findByLabelText("Brand name"), { target: { value: "acme" } });
     fireEvent.change(screen.getByLabelText("Value for the brand"), { target: { value: "#ff0000" } });
     fireEvent.click(screen.getByRole("button", { name: "Create overlay" }));
-    expect(await screen.findByText("acme: 1 overrides")).toBeTruthy();
+    // The overlay is a card listing what it replaces, at `brands.acme` where the device reads it (THM-003).
+    const card = await screen.findByRole("region", { name: "acme" });
+    expect(within(card).getByRole("heading", { name: "acme: 1 override" })).toBeTruthy();
+    expect(within(card).getByText("#ff0000")).toBeTruthy();
+    // A colour is a swatch, light over dark, named for both (row 58).
+    expect(within(card).getByRole("img", { name: /: #ff0000 in light mode, #ff0000 in dark mode$/ })).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Remove the acme overlay" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove overlay" }));
+    expect(await screen.findByText("No brand overlays yet.")).toBeTruthy();
   });
 
   test("the brand overlay dialog asks for a name without dots, a token and a value before it creates anything", async () => {
@@ -143,24 +278,6 @@ describe("[STU-112] A16 to A18", () => {
     expect(screen.getByText("No brand overlays yet.")).toBeTruthy();
   });
 
-  test("an icon is not added without a valid set and name and a source", async () => {
-    renderApp(`${base}/icons`, state);
-    await screen.findByText("home", {}, { timeout: 10000 });
-    const set = screen.getByLabelText("Icon set");
-    await waitFor(() => expect((set as HTMLInputElement).disabled).toBe(false));
-    const add = () => screen.getByRole("button", { name: "Add icon" }) as HTMLButtonElement;
-    const disabled = () => add().disabled || add().getAttribute("aria-disabled") === "true";
-    fireEvent.change(set, { target: { value: "core" } });
-    fireEvent.change(screen.getByLabelText("Icon name"), { target: { value: "bad name" } });
-    fireEvent.change(screen.getByLabelText(/Icon source/), { target: { value: "e002" } });
-    expect(disabled()).toBe(true);
-    fireEvent.change(screen.getByLabelText("Icon name"), { target: { value: "search" } });
-    fireEvent.change(screen.getByLabelText(/Icon source/), { target: { value: "" } });
-    expect(disabled()).toBe(true);
-    fireEvent.change(screen.getByLabelText(/Icon source/), { target: { value: "e002" } });
-    expect(disabled()).toBe(false);
-  });
-
   test("the server refusing the autosave of a brand overlay is reported and the overlay is undone", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     renderApp(`${base}/themes`, { ...state, sent, patchRefusal: { message: "not allowed", paths: ["theme.json"] } });
@@ -173,7 +290,7 @@ describe("[STU-112] A16 to A18", () => {
     const alert = await screen.findByRole("alert", {}, { timeout: 10000 });
     expect(alert.textContent).toBe("The server refused this change. It was undone.");
     expect(sent?.some((s) => s.path === "theme.json")).toBe(true);
-    await waitFor(() => expect(screen.queryByText("acme: 1 overrides") === null).toBe(true));
+    await waitFor(() => expect(screen.queryByText("acme: 1 override") === null).toBe(true));
     expect(screen.getByText("No brand overlays yet.")).toBeTruthy();
   });
 
@@ -181,38 +298,108 @@ describe("[STU-112] A16 to A18", () => {
     renderApp(`${base}/typography`, state);
     expect(await screen.findByText("Latin: 2 fonts", {}, { timeout: 10000 })).toBeTruthy();
     expect(screen.getByText("Arabic has no fallback font.")).toBeTruthy();
-    expect(screen.getByText("Cyrillic has no fallback font.")).toBeTruthy();
+    expect(screen.getByText("Cyrillic text uses the device's fonts. Name a family to choose one.")).toBeTruthy();
   });
 
-  test("icons lists the sets and adds an icon", async () => {
-    renderApp(`${base}/icons`, state);
-    expect(await screen.findByText("home", {}, { timeout: 10000 })).toBeTruthy();
-    const set = screen.getByLabelText("Icon set");
-    await waitFor(() => expect((set as HTMLInputElement).disabled).toBe(false));
-    fireEvent.change(set, { target: { value: "core" } });
-    fireEvent.change(screen.getByLabelText("Icon name"), { target: { value: "search" } });
-    fireEvent.change(screen.getByLabelText(/Icon source/), { target: { value: "e002" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add icon" }));
-    expect(await screen.findByText("search")).toBeTruthy();
+  test("a script's families are typed as a list and saved when the field is left [THM-004]", async () => {
+    renderApp(`${base}/typography`, state);
+    const field = await screen.findByLabelText(/Font families for Ethiopic/, {}, { timeout: 10000 });
+    await waitFor(() => expect((field as HTMLInputElement).disabled).toBe(false));
+    // The comma stays while typing, so a fallback can follow it.
+    fireEvent.change(field, { target: { value: "Noto Sans Ethiopic," } });
+    expect((field as HTMLInputElement).value).toBe("Noto Sans Ethiopic,");
+    fireEvent.change(field, { target: { value: "Noto Sans Ethiopic, Abyssinica SIL" } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("Ethiopic: 2 fonts")).toBeTruthy();
   });
 });
 
-describe("[STU-112] A18 icon form: server refusal", () => {
-  test("the server refusing the autosave of an icon is reported and the icon is undone", async () => {
+describe("[THM-005] A18 icons: custom icons are SVG assets (build log rows 25, 39)", () => {
+  test("lists the app's SVG assets by folder, drawn from their stored file, and says which devices cannot draw", async () => {
+    const objectReads: NonNullable<Upstream["objectReads"]> = [];
+    renderApp(`${base}/icons`, {
+      ...state,
+      csrfToken: "csrf-1",
+      objects: { "assets/s0": { type: "image/svg+xml", body: "<svg/>" } },
+      objectReads,
+      assets: ["images/photo.png"],
+      svgAssets: [
+        { name: "icons/star.svg" },
+        { name: "icons/brand/logo.svg", processing: "failed", problem: "the SVG uses a filter" },
+        { name: "images/wave.svg", processing: "pending" },
+      ],
+    });
+    const icons = await screen.findByRole("region", { name: "icons" }, { timeout: 10000 });
+    const star = within(icons).getByTitle("icons/star.svg");
+    // The picture is a blob: URL of the bytes read with the session's headers (DEP-041); one that cannot be read says so.
+    await waitFor(() => expect(star.querySelector("img")?.getAttribute("src")).toStartWith("blob:"));
+    expect(objectReads.find((r) => r.path === "assets/s0")).toEqual({
+      path: "assets/s0",
+      csrf: "csrf-1",
+      organization: orgA,
+    });
+    const logo = within(screen.getByRole("region", { name: "icons/brand" })).getByTitle("icons/brand/logo.svg");
+    await waitFor(() => expect(within(logo).getByTitle("This could not be loaded")).toBeTruthy());
+    expect(logo.querySelector("img") === null).toBe(true);
+    const brand = screen.getByRole("region", { name: "icons/brand" });
+    expect(within(brand).getByText("Devices cannot draw it").getAttribute("title")).toBe("the SVG uses a filter");
+    expect(within(screen.getByRole("region", { name: "images" })).getByText("Compiling…")).toBeTruthy();
+    // A raster image is not an icon.
+    expect(screen.queryByText("photo.png")).toBeNull();
+  });
+
+  test("uploads SVG files under icons/ and refuses another kind of file before sending it", async () => {
+    const uploaded: string[] = [];
+    renderApp(`${base}/icons`, { ...state, permissions: ["app.read", "app.edit"], svgAssets: [], uploaded });
+    expect(await screen.findByText("No custom icons yet.", {}, { timeout: 10000 })).toBeTruthy();
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (input === null) {
+      throw new Error("no file input");
+    }
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], "Home Star.svg", { type: "image/svg+xml" });
+    const png = new File([new Uint8Array([137, 80])], "photo.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [svg, png] } });
+    expect((await screen.findByRole("alert")).textContent).toContain("photo.png is not an SVG file.");
+    await waitFor(() => expect(uploaded).toEqual(["icons/home-star.svg"]));
+    expect(await screen.findByTitle("icons/home-star.svg")).toBeTruthy();
+  });
+
+  test("names Material Symbols and Cupertino as the built-in sets", async () => {
+    renderApp(`${base}/icons`, state);
+    expect(
+      await screen.findByText(/Material Symbols and Cupertino icons are chosen by name/, {}, { timeout: 10000 }),
+    ).toBeTruthy();
+  });
+
+  test("icon tokens an earlier Studio saved are listed as unread, and removed", async () => {
+    renderApp(`${base}/icons`, { ...state, permissions: ["app.read", "app.edit"] });
+    const tokens = await screen.findByRole("region", { name: "Icon tokens nothing reads" }, { timeout: 10000 });
+    expect(within(tokens).getByText("core.home")).toBeTruthy();
+    const remove = within(tokens).getByRole("button", { name: /icons\.core\.home/ });
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Icon tokens nothing reads" }) === null).toBe(true),
+    );
+  });
+
+  test("the server refusing the removal of an icon token is reported and the token stays", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(`${base}/icons`, { ...state, sent, patchRefusal: { message: "not allowed" } });
-    await screen.findByText("home", {}, { timeout: 10000 });
-    const set = screen.getByLabelText("Icon set");
-    await waitFor(() => expect((set as HTMLInputElement).disabled).toBe(false));
-    fireEvent.change(set, { target: { value: "core" } });
-    fireEvent.change(screen.getByLabelText("Icon name"), { target: { value: "search" } });
-    fireEvent.change(screen.getByLabelText(/Icon source/), { target: { value: "e002" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add icon" }));
+    renderApp(`${base}/icons`, {
+      ...state,
+      permissions: ["app.read", "app.edit"],
+      sent,
+      patchRefusal: { message: "not allowed" },
+    });
+    const tokens = await screen.findByRole("region", { name: "Icon tokens nothing reads" }, { timeout: 10000 });
+    const remove = within(tokens).getByRole("button", { name: /icons\.core\.home/ });
+    await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(remove);
     const alert = await screen.findByRole("alert", {}, { timeout: 10000 });
     expect(alert.textContent).toBe("The server refused this change. It was undone.");
     expect(sent?.length).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.queryByText("search") === null).toBe(true));
-    expect(screen.getByText("home")).toBeTruthy();
+    expect(await screen.findByText("core.home")).toBeTruthy();
   });
 });
 
@@ -336,6 +523,21 @@ describe("[STU-006] host app fonts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove Brand Serif" }));
     await waitFor(() => expect(data.hostFonts).toEqual([]));
     expect(await screen.findByText("No host fonts are listed.")).toBeTruthy();
+  });
+
+  test("a font file uploaded beside the picker becomes an asset and is chosen at once (#203)", async () => {
+    const uploaded: string[] = [];
+    const data = withFonts({ uploaded }) as typeof state & { hostFonts?: { family: string; assetId: string }[] };
+    renderApp(`${base}/typography`, data);
+    fireEvent.change(await screen.findByLabelText("Font family", {}, { timeout: 10000 }), {
+      target: { value: "Brand Display" },
+    });
+    const input = await screen.findByLabelText("Upload a new file", { selector: "input" });
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array([0, 1, 0, 0])], "Display.ttf")] } });
+    await waitFor(() => expect(uploaded).toEqual(["fonts/display.ttf"]));
+    await waitFor(() => expect(screen.getAllByRole("combobox").at(-1)?.textContent).toBe("fonts/display.ttf"));
+    fireEvent.click(screen.getByRole("button", { name: "Add font" }));
+    await waitFor(() => expect(data.hostFonts).toEqual([{ family: "Brand Display", assetId: "font-2" }]));
   });
 
   test("without permission to manage the app the list is read-only", async () => {

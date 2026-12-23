@@ -4,9 +4,11 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useLingui } from "@lingui/react";
 import type { Replay, ReplayEvent } from "@plux/api";
-import { Button } from "@plux/ui";
+import { Button, Icon } from "@plux/ui";
+import { buttonVariants } from "@plux/ui/components/button";
 import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
+import { PageEmpty } from "../../components/page.tsx";
 import { Frame } from "../releases/frame.tsx";
 import { Table } from "../security/parts.tsx";
 import { analyticsMessages } from "./analytics.messages.ts";
@@ -32,9 +34,10 @@ export function AnalyticsReplaysPage(): ReactElement {
       caption={m.replaysCaption}
       loading={replays.isPending}
       failed={replays.isError}
+      error={replays.error}
+      nav={<AreaNav />}
     >
-      <AreaNav />
-      {rows.length === 0 && <p className="text-body text-secondary">{m.noReplays}</p>}
+      {rows.length === 0 && <PageEmpty icon="pulse" text={m.noReplays} />}
       <Table
         caption={m.replaysTitle}
         heads={[m.replayStarted, m.replayRoute, m.replayDuration, m.replayEvents, m.replayTruncated]}
@@ -142,12 +145,17 @@ export function AnalyticsReplayPage(): ReactElement {
   const { at, setAt, playing, toggle } = usePlayback(end);
   const frame = useMemo(() => frameAt(events ?? [], at), [events, at]);
   return (
-    <Frame id="replay-title" title={m.replayTitle} loading={q.isPending} failed={q.isError}>
-      <AreaNav />
-      <Link to="/o/$org/apps/$app/analytics/replays" params={{ org, app }} search={search}>
+    <Frame id="replay-title" title={m.replayTitle} loading={q.isPending} failed={q.isError} nav={<AreaNav />}>
+      <Link
+        to="/o/$org/apps/$app/analytics/replays"
+        params={{ org, app }}
+        search={search}
+        className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
+      >
+        <Icon name="arrow-left" data-icon="inline-start" />
         {m.backReplays}
       </Link>
-      <p className="text-body text-secondary">{frame.route}</p>
+      <p className="text-body text-muted-foreground">{frame.route}</p>
       <ReplayCanvas frame={frame} label={m.replayCanvas} hidden={m.replayMasked} />
       <div className="flex items-center gap-3">
         <Button onClick={toggle}>{playing ? m.replayPause : m.replayPlay}</Button>

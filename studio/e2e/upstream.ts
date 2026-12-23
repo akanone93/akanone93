@@ -5,6 +5,7 @@ import { type DescMethodUnary, fromBinary, toBinary } from "@bufbuild/protobuf";
 import type { Page } from "@playwright/test";
 import {
   AnalyticsService,
+  AppProjectService,
   ApprovalService,
   AppService,
   AssetService,
@@ -44,6 +45,7 @@ import { createUpstream, type UpstreamData } from "../apps/web/src/test-upstream
 const services = [
   AnalyticsService,
   ApprovalService,
+  AppProjectService,
   AppService,
   AssetService,
   AuditService,
@@ -96,7 +98,13 @@ export async function mockUpstream(p: Page, data: UpstreamData): Promise<void> {
     }
     try {
       const input = fromBinary(desc.input, route.request().postDataBuffer() ?? new Uint8Array());
-      const res = await transport.unary(desc as DescMethodUnary, undefined, undefined, undefined, input as never);
+      const res = await transport.unary(
+        desc as DescMethodUnary,
+        undefined,
+        undefined,
+        new Headers(route.request().headers()),
+        input as never,
+      );
       return route.fulfill({
         status: 200,
         contentType: "application/proto",

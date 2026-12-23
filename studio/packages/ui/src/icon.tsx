@@ -4,7 +4,7 @@
 import type { ReactElement } from "react";
 import { cx } from "./cx.ts";
 import { iconMirrors } from "./icon-mirrors.ts";
-import { type IconName, iconPaths } from "./icons.gen.ts";
+import { type IconName, icons } from "./icons.ts";
 
 /** U8 sizes: pill (inside pills), tab (tabs, fields, tables), capsule (capsules). */
 export type IconSize = "pill" | "tab" | "capsule";
@@ -21,26 +21,23 @@ export interface IconProps {
   /** Accessible name from the message catalogue. Without it the icon is decorative and hidden from assistive technology. */
   readonly label?: string;
   readonly className?: string;
+  /** shadcn's placement inside a button or badge, which spaces the icon from the text. */
+  readonly "data-icon"?: "inline-start" | "inline-end";
 }
 
-/** Phosphor duotone icon with its paths inlined as data (U8). Mirrors under RTL when the icon has a direction. */
-export function Icon({ name, size = "tab", label, className }: IconProps): ReactElement {
+/** A lucide icon by its Studio name (ADR-0103). Mirrors under RTL when the icon has a direction. */
+export function Icon({ name, size = "tab", label, className, "data-icon": placement }: IconProps): ReactElement {
   const mirrors = iconMirrors(name);
   const labelled = label !== undefined && label !== "";
+  const Glyph = icons[name];
   return (
-    // biome-ignore lint/a11y/noSvgWithoutTitle: the name is aria-label when labelled; otherwise the icon is aria-hidden
-    <svg
-      viewBox="0 0 256 256"
-      fill="currentColor"
+    <Glyph
       focusable="false"
-      data-icon={name}
+      data-icon-name={name}
+      {...(placement !== undefined && { "data-icon": placement })}
       data-mirrors={mirrors}
       {...(labelled ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
       className={cx("shrink-0", sizeClass[size], mirrors && "rtl:-scale-x-100", className)}
-    >
-      {iconPaths[name].map((p) => (
-        <path key={p.d} d={p.d} {...(p.faded ? { opacity: 0.2 } : {})} />
-      ))}
-    </svg>
+    />
   );
 }

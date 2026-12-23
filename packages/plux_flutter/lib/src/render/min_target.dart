@@ -33,6 +33,18 @@ final Set<int> iconOnlyButtonWidgets = {
     if (iconOnlyButtonTypes.contains(d.type)) d.id,
 };
 
+/// The widgets that only make their content tappable. With an explicit
+/// semantics label, the label names the control and replaces what its
+/// content reads, so a screen reader does not read it twice (A11Y-001,
+/// build log row 382); the control keeps its tap action.
+const Set<String> tapWrapperTypes = {'GestureDetector', 'InkWell'};
+
+/// The permanent IDs of the widgets in [tapWrapperTypes].
+final Set<int> tapWrapperWidgets = {
+  for (final d in widgetDescriptors)
+    if (tapWrapperTypes.contains(d.type)) d.id,
+};
+
 /// A segmented [control] whose segments keep their look and size but whose
 /// semantics reach [minTargetSize] in height (A11Y-004): the control's own
 /// segment nodes are 28 points high, so they are hidden from the

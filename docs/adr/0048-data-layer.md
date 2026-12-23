@@ -71,6 +71,12 @@ request; the token is held in memory only.
   the host's auth delegate (`DAT-003`).
 - **Local database and static sources** read the adapter ([ADR-0049](0049-local-persistence.md))
   and the bundle's data, through the same source interface.
+- **A static source's data is its `config.value`** (Revision 2026-12-07, build log row 360,
+  the maintainer's option C): a literal of the source's type, checked against the type,
+  linted for secrets like any bundled literal (`PLX-1500`) and signed with the bundle. It is
+  the only property of a static source's `config`. The runtime loads it with no request, so
+  it is there on the first frame. The `mock` stays a design-time fixture that release
+  bundles never carry (`DAT-080`), so shipped data and previews stay apart.
 
 ### Auth (`HST-010`)
 

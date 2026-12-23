@@ -48,6 +48,9 @@ type Version struct {
 	SourceSnapshotID string
 	PublishedBy      audit.Actor
 	CreatedAt        time.Time
+	// Released says whether a release holds the version; set by
+	// ListVersions only.
+	Released bool
 }
 
 // Release is an immutable set of one version per active plugin and one
@@ -130,13 +133,52 @@ func (s *Service) CreateRelease(ctx context.Context, p auth.Principal, appID, en
 		if err != nil {
 			return failure(err, "release")
 		}
-		if err := storeReports(ctx, q, row, reports); err != nil {
-			return err
-		}
-		out.Functions, err = s.pinFunctions(ctx, tx, env, storage.MustUUID(out.ID), grants)
+		out.Functions, err = s.completeRelease(ctx, tx, env, row, reports, grants)
 		return err
 	})
 	return out, diags, err
+}
+
+// completeRelease stores what belongs to a release just made: its reports,
+// the functions it pins, which it returns, and last who may download its
+// objects (place).
+func (s *Service) completeRelease(ctx context.Context, tx pgx.Tx, env dbgen.Environment, row dbgen.Release, reports map[ReportKind][]byte, grants []functionGrant) ([]Function, error) {
+	q := dbgen.New(tx)
+	if err := storeReports(ctx, q, row, reports); err != nil {
+		return nil, err
+	}
+	functions, err := s.pinFunctions(ctx, tx, env, row.ID, grants)
+	if err != nil {
+		return nil, err
+	}
+	return functions, s.place(ctx, q, env.OrganizationID, placement{release: row, env: env})
+}
+
+// CheckRelease runs the checks CreateRelease makes of a set of versions in an
+// environment — the versions exist, the set is consistent, the environment
+// serves what it reaches (its gateway upstreams, its functions) — and makes
+// nothing: the publish flow asks it when a request is targeted, so that a
+// release that cannot be made says so before approval (build log row 301).
+func (s *Service) CheckRelease(ctx context.Context, p auth.Principal, appID, envID string, chosen map[string]int64) (plxerr.Diagnostics, error) {
+	if err := authorize(p, auth.ReleasePublish, appID); err != nil {
+		return nil, err
+	}
+	var diags plxerr.Diagnostics
+	err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		app, env, err := s.environment(ctx, q, appID, envID)
+		if err != nil {
+			return err
+		}
+		versions, missing, err := s.chooseVersions(ctx, q, app, env, chosen)
+		if err != nil || len(missing) > 0 {
+			diags = missing
+			return err
+		}
+		diags, _, _, err = s.validateSet(ctx, tx, p, appID, env.ID, versions)
+		return err
+	})
+	return diags, err
 }
 
 // chooseVersions picks the version of the app bundle and of every active
@@ -392,8 +434,10 @@ func (*Service) releaseRow(ctx context.Context, q *dbgen.Queries, appID string, 
 	return row, vs, nil
 }
 
-// ListReleases lists an app's releases newest first, or those created
-// in one environment; before is the sequence to continue before.
+// ListReleases lists an app's releases newest first, or one environment's:
+// those made in it, promoted to one of its channels, pointed at by one of
+// them now or rolled out on one (build log row 322); before is the sequence
+// to continue before.
 func (s *Service) ListReleases(ctx context.Context, p auth.Principal, appID, envID string, before int64, size int32) ([]Release, error) {
 	if err := authorize(p, auth.PluginRead, appID); err != nil {
 		return nil, err
@@ -458,29 +502,70 @@ func (s *Service) GetVersion(ctx context.Context, p auth.Principal, pluginID str
 	return out, err
 }
 
+// GetAppVersion returns a version of an app's bundle (plugin key ""), the
+// app-level documents a release carries beside its plugins.
+func (s *Service) GetAppVersion(ctx context.Context, p auth.Principal, appID string, version int64) (Version, error) {
+	if err := authorize(p, auth.PluginRead, appID); err != nil {
+		return Version{}, plxerr.New(plxerr.ResourceNotFound, "no such app bundle version")
+	}
+	app, err := parseID(appID, "app")
+	if err != nil {
+		return Version{}, err
+	}
+	var out Version
+	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		v, err := dbgen.New(tx).GetVersion(ctx, dbgen.GetVersionParams{AppID: app, PluginID: pgtype.UUID{}, Version: version})
+		if err != nil {
+			return failure(err, "app bundle version")
+		}
+		out = versionOf(v)
+		return nil
+	})
+	return out, err
+}
+
 // ListVersions lists a plugin's versions, newest first; before is the
 // version to continue before.
-func (s *Service) ListVersions(ctx context.Context, p auth.Principal, pluginID string, before int64, size int32) ([]Version, error) {
+func (s *Service) ListVersions(ctx context.Context, p auth.Principal, pluginID, appID string, before int64, size int32) ([]Version, error) {
 	if before <= 0 {
 		before = 1 << 62
 	}
 	var out []Version
 	err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		plugin, err := s.pluginRow(ctx, q, p, pluginID)
+		owner, err := s.versionsOwner(ctx, q, p, pluginID, appID)
 		if err != nil {
 			return err
 		}
-		rows, err := q.ListVersions(ctx, dbgen.ListVersionsParams{AppID: plugin.AppID, PluginID: plugin.ID, BeforeVersion: before, PageSize: size})
+		rows, err := q.ListVersions(ctx, dbgen.ListVersionsParams{AppID: owner.AppID, PluginID: owner.ID, BeforeVersion: before, PageSize: size})
 		if err != nil {
 			return failure(err, "version")
 		}
 		for _, r := range rows {
-			out = append(out, versionOf(r))
+			v := versionOf(r.PluginVersion)
+			v.Released = r.Released
+			out = append(out, v)
 		}
 		return nil
 	})
 	return out, err
+}
+
+// versionsOwner is whose versions a listing reads: the plugin pluginID, or
+// with none, the app bundle of appID — the versions of no plugin (#197). Both
+// are read with plugin.read on the app, as every version is.
+func (s *Service) versionsOwner(ctx context.Context, q *dbgen.Queries, p auth.Principal, pluginID, appID string) (dbgen.Plugin, error) {
+	if pluginID != "" || appID == "" {
+		return s.pluginRow(ctx, q, p, pluginID)
+	}
+	app, err := parseID(appID, "app")
+	if err != nil {
+		return dbgen.Plugin{}, err
+	}
+	if err := authorize(p, auth.PluginRead, appID); err != nil {
+		return dbgen.Plugin{}, plxerr.New(plxerr.ResourceNotFound, "no such app")
+	}
+	return dbgen.Plugin{AppID: app}, nil
 }
 
 // pluginRow reads a plugin the principal may read.
@@ -504,7 +589,11 @@ func (*Service) pluginRow(ctx context.Context, q *dbgen.Queries, p auth.Principa
 // promoted to a production environment is kept for ever (REL-007). Every
 // function version the release pins must have been promoted to the
 // environment first (FN-006).
-func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID string, sequence int64, envID, channelKey string) (Release, error) {
+func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID string, sequence int64, envID, channelKey string, opts ...PromoteOption) (Release, error) {
+	var o promoteOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
 	if err := authorizeSomeEnvironment(p, auth.ReleasePromote, appID); err != nil {
 		return Release{}, err
 	}
@@ -528,8 +617,14 @@ func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID st
 		if err := s.gatePromotion(ctx, appID, env, row, vs); err != nil {
 			return err
 		}
-		if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs); err != nil {
-			return err
+		// The server promotes only when it completes a rollout, whose creation
+		// asked the approval engine about exactly this release and channel
+		// (PrepareRollout); like its revert of a failing rollout (gateRollback)
+		// it is not asked again.
+		if p.Kind != auth.KindSystem {
+			if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs, o.coveredBy); err != nil {
+				return err
+			}
 		}
 		if err := s.point(ctx, tx, p, env, channelKey, row); err != nil {
 			return err
@@ -540,7 +635,22 @@ func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID st
 	return out, err
 }
 
-// point sets a channel to a release.
+// PromoteOption changes how PromoteRelease decides a promotion.
+type PromoteOption func(*promoteOptions)
+
+type promoteOptions struct{ coveredBy string }
+
+// CoveredBy has a promotion carried out by a release request count the
+// request's approval (build log row 331): the request was approved for the
+// builds, environment and channel the release is made of, so when its
+// decisions satisfy every policy that matches the promotion the engine does
+// not ask again. Any policy they do not satisfy is still asked.
+func CoveredBy(approvalRequestID string) PromoteOption {
+	return func(o *promoteOptions) { o.coveredBy = approvalRequestID }
+}
+
+// point sets a channel to a release. It is the last thing its transaction
+// changes (place).
 func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env dbgen.Environment, channelKey string, row dbgen.Release) error {
 	q := dbgen.New(tx)
 	if channelKey == "" {
@@ -553,6 +663,13 @@ func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env db
 	if _, err := q.PointChannel(ctx, dbgen.PointChannelParams{ID: ch.ID, ReleaseSequence: row.Sequence}); err != nil {
 		return failure(err, "channel")
 	}
+	// The environment's timeline lists the release from now on, whatever the
+	// channel points at later (build log row 322).
+	if err := q.RecordChannelPromotion(ctx, dbgen.RecordChannelPromotionParams{
+		OrganizationID: env.OrganizationID, AppID: env.AppID, EnvironmentID: env.ID, ChannelID: ch.ID, ReleaseID: row.ID,
+	}); err != nil {
+		return failure(err, "channel")
+	}
 	if err := s.enqueueManifest(ctx, tx, ch); err != nil {
 		return err
 	}
@@ -561,10 +678,13 @@ func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env db
 			return failure(err, "release")
 		}
 	}
-	return s.record(ctx, tx, p, audit.Entry{
+	if err := s.record(ctx, tx, p, audit.Entry{
 		Action: audit.ReleasePromoted, TargetKind: "release", TargetID: storage.ID(row.ID),
 		Detail: fmt.Sprintf("sequence %d to %s/%s", row.Sequence, env.Key, channelKey),
-	})
+	}); err != nil {
+		return err
+	}
+	return s.place(ctx, q, env.OrganizationID, placement{release: row, env: env, delivered: true})
 }
 
 // RollbackRelease creates a release whose content equals an earlier one,
@@ -659,7 +779,7 @@ func (s *Service) gateRollback(ctx context.Context, tx pgx.Tx, p auth.Principal,
 	if p.Kind == auth.KindSystem {
 		return nil, nil
 	}
-	return nil, s.requirePromotion(ctx, tx, p, appID, env, channelKey, earlier, vs)
+	return nil, s.requirePromotion(ctx, tx, p, appID, env, channelKey, earlier, vs, "")
 }
 
 // requireRollbackTarget checks that the release is promoted in the

@@ -9,9 +9,11 @@
 /// recently used entries; a store that fails degrades to no cache.
 library;
 
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -128,8 +130,13 @@ final class FileCacheStore implements CacheStore {
   @override
   Future<CachedEntry?> read(String key) async {
     final f = _file(key);
-    if (!f.existsSync()) return null;
-    final data = await f.readAsBytes();
+    final Uint8List data;
+    try {
+      data = await f.readAsBytes();
+    } on PathNotFoundException {
+      // Never written, or removed meanwhile (build log row 392).
+      return null;
+    }
     if (data.length < 8) return null;
     final at = ByteData.sublistView(data, 0, 8).getInt64(0);
     var payload = Uint8List.sublistView(data, 8);
@@ -141,7 +148,7 @@ final class FileCacheStore implements CacheStore {
       final clear = c.open(_raw!, storeName, key, payload);
       if (clear == null) {
         // Another key or tampered: never readable, so forget it.
-        await f.delete();
+        await _delete(f);
         return null;
       }
       payload = clear;
@@ -157,14 +164,14 @@ final class FileCacheStore implements CacheStore {
         );
       } on SecretBoxAuthenticationError {
         // Another key or tampered: never readable, so forget it.
-        await f.delete();
+        await _delete(f);
         return null;
       }
     }
     try {
       return CachedEntry(jsonDecode(utf8.decode(payload)), at, data.length);
     } on FormatException {
-      await f.delete();
+      await _delete(f);
       return null;
     }
   }
@@ -182,7 +189,7 @@ final class FileCacheStore implements CacheStore {
     try {
       json = jsonDecode(utf8.decode(plain));
     } on FormatException {
-      await f.delete();
+      await _delete(f);
       return null;
     }
     final bytes = await write(key, json, at);
@@ -237,25 +244,83 @@ final class FileCacheStore implements CacheStore {
       ..add((ByteData(8)..setInt64(0, storedAtMs)).buffer.asUint8List())
       ..add(payload);
     final bytes = out.takeBytes();
-    Directory(directory).createSync(recursive: true);
-    // Written aside, then renamed: a reader never sees half an entry.
-    final tmp = File('$directory/.$key.tmp');
-    await tmp.writeAsBytes(bytes, flush: true);
-    await tmp.rename(_file(key).path);
+    // Written aside, then renamed: a reader never sees half an entry. Each
+    // write has a temporary file of its own, so two writes of one key at
+    // once never move each other's (build log row 392).
+    final tmp = File('$directory/.$key.${_writes++}.tmp');
+    try {
+      await _writeAside(tmp, bytes, key);
+    } on PathNotFoundException {
+      // A clear removed the directory meanwhile: write into a new one.
+      await _writeAside(tmp, bytes, key);
+    }
     if (_cipher != null) syncDirectory(directory);
     return bytes.length;
   }
 
-  @override
-  Future<void> remove(String key) async {
-    final f = _file(key);
-    if (f.existsSync()) await f.delete();
+  /// How many writes this store has started: it names their temporary
+  /// files.
+  int _writes = 0;
+
+  Future<void> _writeAside(File tmp, Uint8List bytes, String key) async {
+    Directory(directory).createSync(recursive: true);
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(_file(key).path);
+  }
+
+  /// Deletes [f]; one already gone is not an error (build log row 392).
+  Future<void> _delete(File f) async {
+    try {
+      await f.delete();
+    } on PathNotFoundException {
+      // Removed meanwhile.
+    }
   }
 
   @override
+  Future<void> remove(String key) => _delete(_file(key));
+
+  /// Moves the directory aside in one rename, to a sibling
+  /// `<directory>.clearing-<random>` (random, so no other store of the
+  /// directory picks the same name), then deletes every directory moved
+  /// aside: this one and any an earlier clear could not delete. A recursive
+  /// delete in place failed with "Directory not empty" when a write created
+  /// a file between its removal of the entries and of the directory; after
+  /// the rename a write makes a new directory instead, and no entry written
+  /// before is readable. A directory moved aside that cannot be deleted now
+  /// is left for the next clear (build log row 413).
+  @override
   Future<void> clear() async {
     final d = Directory(directory);
-    if (d.existsSync()) await d.delete(recursive: true);
+    final aside = '${Uri.file(directory).pathSegments.last}.clearing-';
+    final suffix = math.Random().nextInt(1 << 32).toRadixString(16);
+    try {
+      await _deleteAside(await d.rename('$directory.clearing-$suffix'));
+    } on PathNotFoundException {
+      // Never written, or cleared meanwhile.
+    }
+    try {
+      await for (final e in d.parent.list()) {
+        if (e is Directory &&
+            Uri.file(e.path).pathSegments.last.startsWith(aside)) {
+          await _deleteAside(e);
+        }
+      }
+    } on FileSystemException {
+      // The parent cannot be listed: what was moved aside waits for the
+      // next clear.
+    }
+  }
+
+  /// Deletes [d], a directory a clear moved aside; one that cannot be
+  /// deleted now is left for the next clear, as nothing reads or writes it
+  /// any more.
+  Future<void> _deleteAside(Directory d) async {
+    try {
+      await d.delete(recursive: true);
+    } on FileSystemException {
+      // Left for the next clear.
+    }
   }
 
   @override
@@ -263,21 +328,32 @@ final class FileCacheStore implements CacheStore {
     final d = Directory(directory);
     if (!d.existsSync()) return const [];
     final out = <CacheIndexEntry>[];
-    await for (final f in d.list()) {
-      final name = f.uri.pathSegments.last;
-      if (f is! File || !RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) continue;
-      final raf = await f.open();
-      try {
-        final head = await raf.read(8);
-        if (head.length < 8) continue;
-        out.add((
-          key: name,
-          bytes: await raf.length(),
-          storedAtMs: ByteData.sublistView(head).getInt64(0),
-        ));
-      } finally {
-        await raf.close();
+    // An entry or the directory removed while they are listed is left out
+    // (build log row 392).
+    try {
+      await for (final f in d.list()) {
+        final name = f.uri.pathSegments.last;
+        if (f is! File || !RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) continue;
+        final RandomAccessFile raf;
+        try {
+          raf = await f.open();
+        } on PathNotFoundException {
+          continue;
+        }
+        try {
+          final head = await raf.read(8);
+          if (head.length < 8) continue;
+          out.add((
+            key: name,
+            bytes: await raf.length(),
+            storedAtMs: ByteData.sublistView(head).getInt64(0),
+          ));
+        } finally {
+          await raf.close();
+        }
       }
+    } on PathNotFoundException {
+      return out;
     }
     return out;
   }
@@ -315,15 +391,42 @@ final class ResponseCache {
   int _bytes = 0;
   Future<void>? _loaded;
 
-  Future<void> _load() => _loaded ??= () async {
-    final all = await store.entries()
-      ..sort((a, b) => a.storedAtMs.compareTo(b.storedAtMs));
-    for (final e in all) {
-      _sizes[e.key] = e.bytes;
-      _bytes += e.bytes;
+  /// Reads the index once; a load that fails is not kept, so the next use
+  /// of the cache reads it again instead of one transient error disabling
+  /// the cache for the rest of the session.
+  Future<void> _load() {
+    if (_loaded case final pending?) return pending;
+    final load = _readIndex();
+    _loaded = load;
+    unawaited(
+      load.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_loaded, load)) _loaded = null;
+        },
+      ),
+    );
+    return load;
+  }
+
+  Future<void> _readIndex() async {
+    try {
+      // Sorted in a copy: a store may answer with an unmodifiable list, as
+      // the file store does while its directory does not exist yet.
+      final all = [...await store.entries()]
+        ..sort((a, b) => a.storedAtMs.compareTo(b.storedAtMs));
+      for (final e in all) {
+        _sizes[e.key] = e.bytes;
+        _bytes += e.bytes;
+      }
+      await _evict();
+    } on Object {
+      // Nothing half-read is counted twice when the next use reads again.
+      _sizes.clear();
+      _bytes = 0;
+      rethrow;
     }
-    await _evict();
-  }();
+  }
 
   /// The entry at [key] stored less than [ttl] ago, or null; a stale entry
   /// is kept for [read] with a longer TTL. Fails with a [DataFailure] when

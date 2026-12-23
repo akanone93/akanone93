@@ -42,11 +42,9 @@ import (
 const DefaultRetention = 396 * 24 * time.Hour
 
 // Bounds of one event's fields.
-const (
-	maxFieldsBytes = 4096
-	maxFields      = 32
-	maxText        = 256
-)
+// The size and count of fields come from the registry
+// (telemetry.fieldBytes, telemetry.fieldsPerEvent).
+const maxText = 256
 
 // The consent categories of events (SEC-161, Appendix G.2).
 const (
@@ -471,7 +469,7 @@ func (s *Service) check(src Source, e Event) ([]byte, string, error) {
 	case !src.Consent.allows(category):
 		return nil, "", fmt.Errorf("%s events need the user's consent to %s, which the runtime did not declare", e.Name, category)
 	}
-	fields, err := checkFields(e.Fields)
+	fields, err := checkFields(e.Fields, s.o.Limits.Get(limits.TelemetryFieldBytes), s.o.Limits.Get(limits.TelemetryFieldsPerEvent))
 	if err != nil {
 		return nil, "", err
 	}
@@ -512,14 +510,14 @@ func withoutLocale(fields []byte) []byte {
 	return out
 }
 
-// checkFields accepts a flat object of at most maxFields scalar values
-// with well-formed, non-sensitive names.
-func checkFields(raw []byte) ([]byte, error) {
+// checkFields accepts a flat object of at most maxFields scalar values,
+// at most maxBytes long encoded, with well-formed, non-sensitive names.
+func checkFields(raw []byte, maxBytes, maxFields int64) ([]byte, error) {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return []byte("{}"), nil
 	}
-	if len(raw) > maxFieldsBytes {
-		return nil, fmt.Errorf("the fields exceed %d bytes", maxFieldsBytes)
+	if int64(len(raw)) > maxBytes {
+		return nil, fmt.Errorf("the fields exceed %d bytes", maxBytes)
 	}
 	var fields map[string]any
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -527,7 +525,7 @@ func checkFields(raw []byte) ([]byte, error) {
 	if err := dec.Decode(&fields); err != nil || fields == nil {
 		return nil, errors.New("the fields are not a JSON object")
 	}
-	if len(fields) > maxFields {
+	if int64(len(fields)) > maxFields {
 		return nil, fmt.Errorf("more than %d fields", maxFields)
 	}
 	for k, v := range fields {

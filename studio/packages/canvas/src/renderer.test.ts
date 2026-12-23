@@ -84,6 +84,16 @@ describe("[STU-120] level of detail in the renderer (M-12)", () => {
     renderer.dispose();
   });
 
+  test("with full detail, text stays text and shadows stay at every zoom, as in design tools", () => {
+    const { scene, viewport, renderer } = setup({ detail: "full" });
+    scene.apply(Array.from({ length: 5 }, (_, i) => ({ op: "add" as const, item: text(`t${i}`, 10, i * 30) })));
+    viewport.apply({ op: "set", x: 0, y: 0, zoom: 0.12 });
+    expect(renderer.frame().drawCalls).toBe(1 + 5);
+    scene.apply([{ op: "add", item: { ...screen, stroke: { color: 0xddddddff, width: 1 } } }]);
+    expect(renderer.frame().drawCalls).toBe(1 + 1 + 2 + 5);
+    renderer.dispose();
+  });
+
   test("frame shadows are pre-rendered nine-patch images, dropped when small", () => {
     const { scene, viewport, renderer } = setup();
     scene.apply([{ op: "add", item: { ...screen, stroke: { color: 0xddddddff, width: 1 } } }]);
@@ -297,6 +307,35 @@ describe("[STU-121] damage-rect redraw", () => {
     expect(renderer.partialTileRenders - before).toBeGreaterThan(0);
     expect(renderer.idleChangedView).toBe(false);
     expect(renderer.hasIdleWork()).toBe(false);
+    renderer.dispose();
+    whole.renderer.dispose();
+  });
+
+  // Build log row 293: the presentation both of Studio's canvases use draws an edit's damage, not the whole view.
+  test("without tiles, an edit redraws only its damage over the kept pixels and matches a whole redraw", () => {
+    const { scene, viewport, renderer, target } = render(false, [
+      { op: "add", item: column },
+      ...rows.map((item) => ({ op: "add" as const, item })),
+    ]);
+    const first = renderer.frame();
+    expect(first.regions).toBe(0);
+    scene.apply([
+      { op: "replace", item: { ...column, w: 150 } },
+      { op: "replace", item: text("r1", 50, 80, "Row 1 edited") },
+    ]);
+    const damaged = renderer.frame();
+    expect(damaged.regions).toBe(3);
+    const whole = render(false, [
+      { op: "add", item: { ...column, w: 150 } },
+      { op: "add", item: rows[0] ?? column },
+      { op: "add", item: text("r1", 50, 80, "Row 1 edited") },
+    ]);
+    whole.renderer.frame();
+    expect(differing(pixels(target), pixels(whole.target))).toBe(0);
+    // A frame with nothing changed draws nothing; a moved view is drawn whole again.
+    expect(renderer.frame().drawCalls).toBe(0);
+    viewport.pan(-7, 0);
+    expect(renderer.frame().regions).toBe(0);
     renderer.dispose();
     whole.renderer.dispose();
   });

@@ -27,6 +27,7 @@ export type PermissionName =
   | "function.deploy"
   | "function.deploy.production"
   | "function.read"
+  | "gateway.manage"
   | "git.export"
   | "goldens.approve"
   | "keys.manage"
@@ -325,6 +326,17 @@ export const permissions = [
     readOnly: true,
   },
   {
+    name: "gateway.manage",
+    description: "Register and change gateway upstreams, the identity provider whose user tokens an environment trusts, and server-held configuration values.",
+    area: "gateway",
+    feature: "gateway",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
     name: "git.export",
     description: "Export an app to a Git repository.",
     area: "git",
@@ -568,7 +580,7 @@ export const permissions = [
   },
   {
     name: "rollout.manage",
-    description: "Create, pause, resume and roll back rollouts.",
+    description: "Create, pause, resume and roll back rollouts. Creating one also needs release.promote, with its step-up, and the approval a promotion to that channel would need.",
     area: "rollout",
     feature: "rollout",
     action: "manage",
@@ -705,6 +717,8 @@ export type RoleName =
 /** One predefined role and the permissions it holds. */
 export interface RoleDefinition {
   readonly name: RoleName;
+  /** The role's display name, as people read it in pickers. */
+  readonly title: string;
   readonly description: string;
   readonly permissions: readonly PermissionName[];
 }
@@ -713,6 +727,7 @@ export interface RoleDefinition {
 export const roles = [
   {
     name: "owner",
+    title: "Owner",
     description: "May do everything, including managing members, roles, identity providers, keys and the licence.",
     permissions: [
       "a11y.waive",
@@ -737,6 +752,7 @@ export const roles = [
       "function.deploy",
       "function.deploy.production",
       "function.read",
+      "gateway.manage",
       "git.export",
       "goldens.approve",
       "keys.manage",
@@ -774,6 +790,7 @@ export const roles = [
   },
   {
     name: "admin",
+    title: "Admin",
     description: "May do everything except manage members and keys.",
     permissions: [
       "a11y.waive",
@@ -787,6 +804,7 @@ export const roles = [
       "function.deploy",
       "function.deploy.production",
       "function.read",
+      "gateway.manage",
       "goldens.approve",
       "library.manage",
       "library.publish",
@@ -808,6 +826,7 @@ export const roles = [
   },
   {
     name: "release-manager",
+    title: "Release manager",
     description: "May publish, promote and roll back releases, run rollouts and flags, and use the kill switch and break-glass; may not edit code.",
     permissions: [
       "analytics.manage",
@@ -831,6 +850,7 @@ export const roles = [
   },
   {
     name: "developer",
+    title: "Developer",
     description: "May edit plugins, deploy functions outside production and publish.",
     permissions: [
       "app.read",
@@ -847,6 +867,7 @@ export const roles = [
   },
   {
     name: "designer",
+    title: "Designer",
     description: "May edit plugins, pages and translations; may not publish.",
     permissions: [
       "app.read",
@@ -860,16 +881,19 @@ export const roles = [
   },
   {
     name: "translator",
+    title: "Translator",
     description: "May read and edit translations, and nothing else.",
     permissions: ["app.read", "organization.read", "plugin.read", "translations.edit"],
   },
   {
     name: "reviewer",
+    title: "Reviewer",
     description: "May read everything an approver needs and approve or reject changes.",
     permissions: ["app.read", "approvals.decide", "function.read", "organization.read", "plugin.read", "search.read"],
   },
   {
     name: "compliance-officer",
+    title: "Compliance officer",
     description: "May read the audit log and reconstructions, manage approval policies and change freezes, handle data-subject requests and produce compliance reports.",
     permissions: [
       "analytics.read",
@@ -889,6 +913,7 @@ export const roles = [
   },
   {
     name: "auditor",
+    title: "Auditor",
     description: "Read-only access to everything, including the audit log, reconstructions and compliance reports.",
     permissions: [
       "analytics.read",
@@ -906,6 +931,7 @@ export const roles = [
   },
   {
     name: "viewer",
+    title: "Viewer",
     description: "May read.",
     permissions: ["app.read", "devsession.observe", "function.read", "organization.read", "plugin.read"],
   },

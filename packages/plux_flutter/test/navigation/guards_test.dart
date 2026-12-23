@@ -109,6 +109,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a page its guards sent to login shows itself once the user signs in, '
+    'and login again once they sign out: a new delegate, a new user context '
+    'or notifyAuthChanged runs the guards again [NAV-013] [NAV-009] [HST-010] '
+    '(build '
+    'log row 495)',
+    (tester) async {
+      final auth = _Auth(false);
+      await start(tester, auth: auth, home: const PluxView('account'));
+      expect(find.text('Login from account'), findsOneWidget);
+
+      // The same delegate signs in: the host says so.
+      auth.isAuthenticated = true;
+      Plux.notifyAuthChanged();
+      await settle(tester);
+      expect(find.text('Account'), findsWidgets);
+      expect(find.textContaining('Login from'), findsNothing);
+
+      // A delegate that is signed out replaces it.
+      Plux.setAuthDelegate(_Auth(false));
+      await settle(tester);
+      expect(find.text('Login from account'), findsOneWidget);
+
+      // A signed-in delegate.
+      Plux.setAuthDelegate(_Auth(true));
+      await settle(tester);
+      expect(find.text('Account'), findsWidgets);
+
+      // A new user context runs them again too (a guard may read it).
+      auth.isAuthenticated = false;
+      Plux.setAuthDelegate(auth);
+      Plux.setUserContext(const PluxUser(id: 'u1'));
+      await settle(tester);
+      expect(find.text('Login from account'), findsOneWidget);
+      expect(refusals(), isEmpty);
+    },
+  );
+
   Iterable<PluxException> assuranceRefusals() =>
       h.errors.where((e) => e.code == PluxErrorCode.assuranceInsufficient);
 
@@ -268,6 +306,43 @@ void main() {
       final entered = ok! as GuardEnter;
       expect(entered.route, 'count');
       expect(entered.params, {'n': 3});
+    },
+  );
+
+  testWidgets(
+    'a page whose bundle cannot be checked is refused, never entered past '
+    'its guards [NAV-009] [SEC-052] (build log row 496)',
+    (tester) async {
+      await start(tester, auth: _Auth(true));
+      final rt = h.runtime;
+      var guardsRun = 0;
+      RouteGuards checkFails(Object error) => RouteGuards(
+        release: () => rt.active.value,
+        run: (_, _, _, _) async {
+          guardsRun++;
+          return const GuardAllows();
+        },
+        convert: rt.renderer!.textParams,
+        report: h.errors.add,
+        assurance: () => 0,
+        prepare: (_, _) => Future<void>.error(error),
+      );
+      // The check could not run (an isolate that did not start).
+      final failed = await tester.runAsync(
+        () => checkFails(StateError('no isolate')).decide('account', {}),
+      );
+      final refused = failed! as GuardRefused;
+      expect(refused.route, 'account');
+      expect(refused.reason.code, PluxErrorCode.navigationRefused);
+      expect(refused.reason.message, contains('could not be checked'));
+      // The check ran and failed: its own error is the reason.
+      final bad = await tester.runAsync(
+        () => checkFails(
+          const PluxException(PluxErrorCode.bundleMalformed, 'a section hash'),
+        ).decide('account', {}),
+      );
+      expect((bad! as GuardRefused).reason.code, PluxErrorCode.bundleMalformed);
+      expect(guardsRun, 0, reason: 'no guard ran, and no page was entered');
     },
   );
 

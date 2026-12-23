@@ -18,6 +18,7 @@ import {
   targetIssues,
 } from "../plugin-canvas/links.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
+import { QuickActions } from "./quick-actions-panel.tsx";
 
 export interface ActionsTabProps {
   readonly nodeId: string;
@@ -28,6 +29,8 @@ export interface ActionsTabProps {
   /** Writes a recipe over the page's root through the edit pipeline (JSON Patch, one undo step). */
   readonly apply: (recipe: (root: unknown) => void) => void;
   readonly newId?: () => string;
+  /** The forms of the widget's page, for Submit a form (PC-27). */
+  readonly forms?: readonly string[];
 }
 
 /** F6 primary path: add a navigate action to an event of the selected widget, and fix links that broke. */
@@ -51,7 +54,7 @@ export function ActionsTab(props: ActionsTabProps) {
   const label = (r: RouteOption) => m.targetOption(r.title, r.own ? m.thisPlugin : m.otherPlugin);
 
   if (events.length === 0) {
-    return <p className="text-body text-secondary">{m.noEvents}</p>;
+    return <p className="text-body text-muted-foreground">{m.noEvents}</p>;
   }
   return (
     <div className="flex flex-col gap-3">
@@ -65,7 +68,7 @@ export function ActionsTab(props: ActionsTabProps) {
           onValueChange={setEvent}
         />
         {props.routes.length === 0 ? (
-          <p className="text-body text-secondary">{m.noTarget}</p>
+          <p className="text-body text-muted-foreground">{m.noTarget}</p>
         ) : (
           <Select
             label={m.target}
@@ -77,7 +80,7 @@ export function ActionsTab(props: ActionsTabProps) {
         )}
         {issue?.kind === "event-bound" && event !== undefined && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="text-body text-secondary">{m.bound(event)}</legend>
+            <legend className="text-body text-muted-foreground">{m.bound(event)}</legend>
             {(["replace", "append"] as const).map((value) => (
               <label key={value} className="flex items-center gap-2 text-body">
                 <input type="radio" name="link-mode" checked={mode === value} onChange={() => setMode(value)} />
@@ -90,7 +93,10 @@ export function ActionsTab(props: ActionsTabProps) {
           disabled={!props.canEdit || event === undefined || target === undefined}
           onClick={() => {
             if (event !== undefined && target !== undefined) {
-              props.apply(linkRecipe(props.nodeId, event, target, newId(), issue === undefined ? "replace" : mode));
+              const kind = props.routes.find((r) => r.route === target)?.kind;
+              props.apply(
+                linkRecipe(props.nodeId, event, target, newId(), issue === undefined ? "replace" : mode, kind),
+              );
             }
           }}
         >
@@ -100,7 +106,7 @@ export function ActionsTab(props: ActionsTabProps) {
       <section className="flex flex-col gap-2">
         <h3 className="text-label font-medium">{m.existing}</h3>
         {links.length === 0 ? (
-          <p className="text-body text-secondary">{m.none}</p>
+          <p className="text-body text-muted-foreground">{m.none}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {links.map((l) => (
@@ -134,6 +140,16 @@ export function ActionsTab(props: ActionsTabProps) {
           </ul>
         )}
       </section>
+      <QuickActions
+        nodeId={props.nodeId}
+        node={props.node}
+        events={events}
+        routes={props.routes}
+        forms={props.forms}
+        canEdit={props.canEdit}
+        apply={props.apply}
+        newId={newId}
+      />
     </div>
   );
 }

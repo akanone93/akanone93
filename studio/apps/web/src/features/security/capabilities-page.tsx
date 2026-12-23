@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Dialog, Field, Textarea } from "@plux/ui";
+import { Button, Dialog, Field, Textarea, Tooltip } from "@plux/ui";
 import { type ReactElement, useState } from "react";
-import { Frame } from "./parts.tsx";
+import { Frame, SecurityTabs } from "./parts.tsx";
 import { securityMessages } from "./security.messages.ts";
 import { useAppDocument, usePermissions, useSaveCapabilities, useScope } from "./use-security.ts";
 
@@ -60,19 +60,28 @@ export function CapabilitiesPage(): ReactElement {
     );
   };
   return (
-    <Frame id="caps-title" title={m.capsTitle} caption={m.capsCaption} loading={doc.isPending} failed={doc.isError}>
+    <Frame
+      id="caps-title"
+      nav={<SecurityTabs />}
+      title={m.capsTitle}
+      caption={m.capsCaption}
+      loading={doc.isPending}
+      failed={doc.isError}
+    >
       <dl className="flex flex-col gap-1 text-body">
         {lists.map((k) => (
           <div key={k} className="flex gap-4">
-            <dt className="w-48 text-secondary">{labels[k]}</dt>
+            <dt className="w-48 text-muted-foreground">{labels[k]}</dt>
             <dd className="font-mono">{(grants[k] ?? []).join(", ") || m.none}</dd>
           </div>
         ))}
       </dl>
       <div>
-        <Button disabled={!can} title={can ? undefined : m.revokeNoPermission} onClick={edit}>
-          {m.editGrants}
-        </Button>
+        <Tooltip content={can ? undefined : m.revokeNoPermission} disabledTrigger={!can}>
+          <Button disabled={!can} onClick={edit}>
+            {m.editGrants}
+          </Button>
+        </Tooltip>
       </div>
       {failed && (
         <p role="alert" className="text-body text-danger">

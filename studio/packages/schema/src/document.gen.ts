@@ -44,6 +44,8 @@ export interface AnimTransition {
   readonly durationMs?: number;
   /** An animation curve (ANI-001, ANI-002). */
   readonly curve?: Curve;
+  /** A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. */
+  readonly cubic?: readonly number[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -150,6 +152,9 @@ export interface ApprovedCapabilities {
   readonly [extension: `x-${string}`]: unknown;
 }
 
+/** How devices get an asset's file (AST-005, ADR-0122): `bundled` with the release at sync, or `onDemand`, downloaded from Plux storage the first time a widget shows it. */
+export type AssetDelivery = "bundled" | "onDemand";
+
 /** An asset file. */
 export interface AssetEntry {
   /** Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). */
@@ -164,6 +169,8 @@ export interface AssetEntry {
   readonly description?: string;
   /** Per-locale variants of the file (I18N-012). */
   readonly locales?: { readonly [key: string]: string };
+  /** How devices get the file; `bundled` when absent. Video and audio are always delivered on demand. */
+  readonly delivery?: AssetDelivery;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -193,15 +200,17 @@ export type AssuranceLevel = "AL0" | "AL1" | "AL2" | "AL3";
 /** A calendar system (I18N-010). */
 export type Calendar = "gregorian" | "ethiopic" | "islamicUmalqura" | "persian";
 
-/** Editor-only layout of the Studio canvas: where plugin boxes and frames sit in an app, or where screens sit in a plugin (STU-032, STU-035, STU-050). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin). */
+/** Editor-only layout of the Studio canvas: where plugin boxes, native routes and frames sit in an app, or where screens and the screens and routes they link to sit in a plugin (STU-032, STU-035, STU-050, STU-052). It is versioned and snapshotted like any document and is never compiled into a bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin). */
 export interface CanvasDocument {
   /** Version of the document schema (SCH-000). Older documents are migrated before validation. */
   readonly schemaVersion: string;
   readonly kind: "canvas";
   /** Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). */
   readonly id: string;
-  /** The top-left corner of each box: a plugin in an app canvas, a screen (page) in a plugin canvas. The number of entries is bounded by the limit canvas.positions. */
+  /** The top-left corner of each box: a plugin in an app canvas; a screen (page) in a plugin canvas, its own or another plugin's it links to. The number of entries, with routes, is bounded by the limit canvas.positions. */
   readonly positions?: readonly CanvasPosition[];
+  /** The top-left corner of each box of a native route the canvas's plugins or screens navigate to (STU-033, STU-054), by route name: a native route has no document id. The number of entries, with positions, is bounded by the limit canvas.positions. */
+  readonly routes?: readonly CanvasRoutePosition[];
   /** Labelled groups of plugins (STU-035), for example "Onboarding" or "Payments". Only app canvases carry frames. The number of entries is bounded by the limit canvas.frames. */
   readonly frames?: readonly CanvasFrame[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
@@ -227,6 +236,17 @@ export interface CanvasFrame {
 export interface CanvasPosition {
   /** The id of the plugin or page the box shows. */
   readonly id: string;
+  /** A coordinate in canvas world units. */
+  readonly x: number;
+  /** A coordinate in canvas world units. */
+  readonly y: number;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+export interface CanvasRoutePosition {
+  /** The native route the box shows. */
+  readonly route: string;
   /** A coordinate in canvas world units. */
   readonly x: number;
   /** A coordinate in canvas world units. */
@@ -441,6 +461,21 @@ export interface DeepLinkRoute {
 /** A device API a plugin may request (SEC-080). */
 export type DeviceAPI = "camera" | "photos" | "files" | "location" | "contacts" | "biometrics" | "notifications" | "clipboard" | "share" | "haptics";
 
+export interface DynamicAsset {
+  /** The key of a raster image in `assets/index.json`. */
+  readonly key: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+export interface DynamicIcon {
+  readonly name: string;
+  /** The icon set, material when absent. */
+  readonly set?: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 /** An environment with values for the declared variables (DAT-003). */
 export interface Environment {
   /** Human-readable lower-kebab slug, unique within its parent (SCH-002). Files in the Git layout are named after it. */
@@ -480,6 +515,8 @@ export interface ExperimentDocument {
   readonly description?: string;
   /** What varies: a whole page, a component subtree (a `Variant` node), a prop value, a flow, or the version of a plugin. */
   readonly scope: ExperimentScope;
+  /** The page a `page` experiment varies: the control shows it, and each other variant shows the page its `page` names, at this page's route. Variant pages have no route of their own, and keep this page's title, parameters, state, data sources and forms (build log row 329). */
+  readonly page?: string;
   /** The props a `prop` experiment varies, read in PXL as `experiment.<key>.<name>`; every variant gives each a value. */
   readonly props?: readonly Field[];
   /** The control and the variants. Exactly one is the control and the weights sum to 100 (PLX-1702, PLX-1703). */
@@ -544,6 +581,8 @@ export interface ExperimentVariant {
   readonly weight: number;
   /** The value of each declared prop for this variant. */
   readonly props?: { readonly [key: string]: JsonValue };
+  /** A `page` experiment's page for this variant: a page of the same plugin with no route, shown in place of the experiment's page to the devices of this variant. The control names none. */
+  readonly page?: string;
   /** Human-readable description. */
   readonly description?: string;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
@@ -722,6 +761,8 @@ export interface FunctionDocument {
   readonly attestation?: boolean;
   /** Whether the invocation requires strong customer authentication (SEC-027). */
   readonly sca?: boolean;
+  /** The app or plugin type an `invokeFunction` step's output has, instead of a type of its own; the compiler checks that the function's output has the same shape (FN-004). */
+  readonly outputType?: string;
   /** Whether the function is free of side effects, so its results may be cached by input hash (FN-014). */
   readonly pure?: boolean;
   /** How long the result of a pure function may be cached (FN-014). */
@@ -759,6 +800,10 @@ export interface FunctionTestCase {
   readonly input: JsonValue;
   /** The verified user claims the case is invoked with (server placement, `SEC-026`); none when absent. */
   readonly claims?: JsonValue;
+  /** Values of the function's `env` variables the case runs with (server placement, `FN-031`); every name must be one the function declares in `env`. These are configuration values, never secrets: a case cannot set a secret. */
+  readonly env?: { readonly [key: string]: string };
+  /** Scripted responses of `http_request`, keyed by the exact URL, as the SDK's mock host scripts them (`FN-031`). The capability, the domain allowlist and the call limit still apply; a URL with no scripted response is refused as egress. */
+  readonly http?: { readonly [key: string]: FunctionTestResponse };
   /** The JSON output the function must return. */
   readonly output?: JsonValue;
   /** The business error the function must return. */
@@ -770,6 +815,16 @@ export interface FunctionTestCase {
 /** The business error the function must return. */
 export interface FunctionTestError {
   readonly code: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** A scripted response of `http_request`. */
+export interface FunctionTestResponse {
+  readonly status: number;
+  readonly headers?: { readonly [key: string]: string };
+  /** The response body, as UTF-8 text. */
+  readonly body?: string;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -839,6 +894,8 @@ export interface Keyframe {
   readonly value: JsonValue;
   /** The curve into this keyframe. */
   readonly curve?: Curve;
+  /** A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. */
+  readonly cubic?: readonly number[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -876,7 +933,7 @@ export interface LocalisationSettings {
 }
 
 /** Media type of an asset. */
-export type MediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "font/ttf" | "font/otf" | "application/lottie+zip" | "application/riv";
+export type MediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "font/ttf" | "font/otf" | "application/lottie+zip" | "application/riv" | "video/mp4" | "audio/mp4" | "audio/mpeg";
 
 /** Which change of the metric is an improvement. */
 export type MetricDirection = "increase" | "decrease";
@@ -1012,6 +1069,8 @@ export interface NodeAnimation {
   readonly durationMs?: number;
   /** An animation curve (ANI-001, ANI-002). */
   readonly curve?: Curve;
+  /** A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`. */
+  readonly cubic?: readonly number[];
   readonly delayMs?: number;
   /** The props to animate; all that can be, when absent. */
   readonly props?: readonly string[];
@@ -1133,6 +1192,10 @@ export interface PluginDocument {
   /** Capabilities the plugin requests; everything else is denied (SEC-080). */
   readonly capabilities?: Capabilities;
   readonly tags?: readonly string[];
+  /** The icons an expression bound to an icon may choose at run time, such as a category's icon read from data (THM-005). The plugin's icon font carries exactly these glyphs besides the literal ones, so a computed icon always has its glyph and the font grows only by what is declared. */
+  readonly dynamicIcons?: readonly DynamicIcon[];
+  /** The image assets an expression may choose at run time, such as a listing's photo named by data (AST-004): an image source whose `url` is `asset:<key>` shows the asset of that key in `assets/index.json` when the plugin lists it here. The plugin bundle carries exactly these besides the ones it names with `$asset`, and any other `asset:` key shows the image's error state; it is never fetched. */
+  readonly dynamicAssets?: readonly DynamicAsset[];
   readonly types?: readonly TypeDecl[];
   readonly state?: readonly StateEntry[];
   readonly collections?: readonly Collection[];

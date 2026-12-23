@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type DevEvent, DevLogLevel } from "@plux/api";
+import { DevConnectionState, type DevEvent, DevJoinState, DevLogLevel, DevSyncPhase } from "@plux/api";
 import { limitDefault } from "@plux/schema";
 
 /** The nine tabs of the bottom drawer, in display order (STU-066). */
@@ -28,6 +28,8 @@ const tabByCase: Readonly<Record<string, DrawerTab>> = {
   log: "logs",
   error: "logs",
   drop: "logs",
+  connection: "logs",
+  joinRequest: "logs",
   actionTrace: "flow",
   stateDiff: "state",
   networkCall: "network",
@@ -65,13 +67,37 @@ const summaries: Summaries = {
   log: (v: { source: string; message: string }) => `${v.source} ${v.message}`,
   error: (v: { error?: { code: string; message: string } }) => `${v.error?.code ?? ""} ${v.error?.message ?? ""}`,
   drop: (v: { dropped: bigint }) => `dropped ${v.dropped}`,
+  connection: (v: { state: DevConnectionState; reason: string }) =>
+    v.state === DevConnectionState.CONNECTED
+      ? "connected"
+      : v.reason === ""
+        ? "disconnected"
+        : `disconnected: ${v.reason}`,
+  // The number to pick is never in the event: Studio shows it in the join prompt only (ADR-0104).
+  joinRequest: (v: { phoneName: string; state: DevJoinState }) =>
+    `phone "${v.phoneName}" asks to join: ${(DevJoinState[v.state] ?? "").toLowerCase().replace("_", " ")}`,
   actionTrace: (v: { graph: string; trigger: string }) => `${v.graph} ${v.trigger}`,
   stateDiff: (v: { scope: string; changes: { path: string }[] }) =>
     `${v.scope} ${v.changes.map((c) => c.path).join(", ")}`,
   networkCall: (v: { method: string; urlTemplate: string; status: number }) =>
     `${v.method} ${v.urlTemplate} ${v.status}`,
   functionCall: (v: { function: string; placement: string }) => `${v.function} ${v.placement}`,
-  sync: (v: { plugin: string; releaseSequence: bigint }) => `${v.plugin} #${v.releaseSequence}`,
+  // By its phase, with only what it carries: a sync of the whole app with no release yet has no plugin and no release
+  // sequence, and read "#0" (build log #254).
+  sync: (v: {
+    phase: DevSyncPhase;
+    plugin: string;
+    releaseSequence: bigint;
+    error?: { code: string; message: string };
+  }) =>
+    [
+      `sync ${(DevSyncPhase[v.phase] ?? "").toLowerCase()}`,
+      v.plugin,
+      v.releaseSequence > 0n ? `#${v.releaseSequence}` : "",
+      v.error === undefined ? "" : `${v.error.code} ${v.error.message}`,
+    ]
+      .filter((part) => part !== "")
+      .join(" "),
   hotApply: (v: { pagesApplied: string[] }) => v.pagesApplied.join(", "),
   frameTiming: (v: { route: string; frames: unknown[] }) => `${v.route} ${v.frames.length} frames`,
   commandResult: (v: { commandId: string; status: number }) => `${v.commandId} status ${v.status}`,

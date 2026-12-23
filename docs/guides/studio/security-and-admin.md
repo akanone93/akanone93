@@ -12,15 +12,46 @@ page and action needs the matching permission; Studio says so when you lack it.
 
 ## Pair a device
 
-1. Open **Devices** and choose **Pair a device**. Studio shows a QR code, the pairing link and a
-   **Short code**, with the time left. **New code** replaces an expired one.
-2. In the Plux Dev app scan the code, or paste the link or type the code
-   ([run it locally](../run-locally.md) §4 step 6).
-3. **Send to device** opens a screen with a **Screen route**, **Language**, **Theme** and **Text
+1. **Connect your phone once:** under **Profile › Phones** choose **Connect a phone**. Studio asks
+   for your security key, then shows a QR code that works once, for a minute. Scan it with the
+   Plux Dev app: Studio then shows a two-digit number and the phone offers three; pick Studio's.
+   The phone stays signed in, bound to a key in its keystore, until you sign it out there or it
+   goes unused for 30 days ([ADR-0104](../../adr/0104-dev-app-phone-sign-in.md)).
+2. **Open the app:** with the app open in Studio — its app canvas or any of its plugins — tap
+   the app in the Dev app. The first time in your Studio session, a card shows a number and the
+   phone asks you to pick it: on the app canvas above the connection pill at the bottom, in a
+   plugin above the console; **Deny** refuses the phone. After a wrong pick the phone stays out
+   until you choose **Let it try again**. The app opens at its entry screen, and the pill turns
+   **Live**. The connection belongs to the app, not to a plugin: moving between the app canvas
+   and its plugins keeps it, and reloading Studio keeps the same session, so the phone stays in
+   it. On the phone, the pill at the top of the screen says the same and opens the dev sheet: the
+   link's state, **Reconnect** (**Join again** once the session is over) and **Leave**, then the
+   diagnostics in tabs — **Connection**, **Sync** (with **Sync now**), **Release** and
+   **Problems**. When the session ends (Studio was closed or reloaded into a new session, or it
+   expired), the phone joins again by itself: at once, every 15 seconds while Studio is not open,
+   and when the app comes back to the foreground, showing the number to pick when Studio asks for
+   one.
+3. Any other device — a host app in a debug build, or a phone without the Dev app's sign-in —
+   pairs with **Pair a device** in a plugin's top bar: a QR code, the pairing link and a **Short
+   code**, with the time left (**New code** replaces an expired one). Scan the code, or paste the
+   link or type the code ([run it locally](../run-locally.md) §4 step 6).
+4. **Send to device** opens a screen with a **Screen route**, **Language**, **Theme** and **Text
    scale**. **Highlight selection on device** and **Capture screenshot** work on the paired device.
-4. The device drawer has tabs for **Problems**, **Logs**, **Process flow**, **State**, **Network**,
-   **Functions**, **Sync**, **Performance** and **Console**. Filter by level, **Pause**, and **Export
-   trace**. The pairing token is single-use: show it only to the device you are pairing.
+5. The **Developer console** under the plugin canvas has its tabs in a rail down its side:
+   **Problems**, **Logs**, **Process flow**, **State**, **Network**, **Functions**, **Sync**,
+   **Performance** and **Console**, then **Device** (open a screen with a language, theme and text
+   scale) and, once one is captured, **Screenshot**. Each tab scrolls on its own. Above a device
+   tab's rows, filter by device and level, search, **Pause**, and **Export trace**. When a
+   phone joins, it first sends the problems its runtime already reported, so the console shows
+   what the Dev app's debug panel shows. The pairing token is single-use: show it only to the device you are pairing.
+   The console's state, a pill beside its name, says where it is: **Connecting…** and **Reconnecting…** in amber
+   (after the server restarted, for example; it carries on by itself), **No device connected** in grey, or
+   **Live** in green with the number of connected devices. A network that holds a streamed response back
+   until it ends (some proxies and security scanners do) shows **Reconnecting…** for a few seconds; Studio
+   then reads the events in short polls instead, a second or two behind.
+   The device list marks each device *connected* or *offline*, and the **Logs** tab shows a line when a device
+   connects or drops, with the reason. A device that pairs, or whose app restarted, is sent the current draft at
+   once; a device that dropped resumes where it stopped and receives the edits it missed.
 
 ## Devices and security profile
 
@@ -37,16 +68,41 @@ page and action needs the matching permission; Studio says so when you lack it.
   grants** changes them, one entry per line, and a release is published only when every plugin
   requests a subset.
 
+## Gateway
+
+The **Gateway** area of an app holds, for the environment chosen at the top right, what its gateway
+needs; reading it needs *app.read*, and every change needs *gateway.manage* and asks for your security
+key (step-up).
+
+- **Upstreams** lists the APIs the gateway may call for the environment's devices: each one's name (which
+  data sources refer to), base URL, how the gateway signs in (none, an API key in a header, OAuth client
+  credentials or a client certificate), the HTTP methods it forwards and its named operations. **Add
+  upstream** and **Edit** open one form: credentials are named after the environment's secrets, never
+  typed here; **Allow private and loopback addresses** is off by default and warns when turned on, because
+  the gateway could then reach the server's own network; the operations are a JSON list, empty to allow
+  any path.
+- **Configuration values** lists the values the gateway binds into requests (*Gateway, server-bound*) or
+  devices read (*Devices, live*), with their type and version. A sensitive value is sealed when saved and
+  only ever shown as *Sealed*; to change it, type it again. A change is refused when someone changed the
+  value since you opened it.
+- **User sign-in** is the identity provider whose user tokens the environment's devices may exchange: its
+  issuer, its JWKS address (HTTPS), the audiences accepted and the claims passed on to upstreams.
+
 ## Approvals
 
 **Approvals** has an **Inbox** of requests waiting for a decision, **History**, **Break-glass
-reviews** and **Policies**. Open a request for its summary, the policies that apply, its risk, the
-changes, the reports, the golden-image differences and the audit records, then **Approve** or
+reviews** and **Policies**. The **App** filter's **All apps** shows the organisation's own requests
+and those of every app you can read, newest first. Open a request for its summary, the policies that apply, its risk, the
+changes (for a promotion, each page, action or translation added, removed or changed; for a release
+request, each part with its version, bundle hash and acknowledged warnings), the reports, the golden-image differences and the audit records, then **Approve** or
 **Reject** with a comment. You need the permission to decide approvals, and a policy can exclude the
 author's own approval. A **Policy** names the resources, environments, actions and approvers and
 lets you try it against a sample change before saving. **Break-glass reviews** list emergency
 actions taken without prior approval, each with its justification and review due date; review them
 before they become overdue ([Approval deadlock and break-glass](../../runbooks/approval-deadlock-and-break-glass.md)).
+Reviewing needs both `audit.read` and `approvals.decide` — an Admin or Owner, or a person granted
+both, such as a Release manager who also holds the Auditor role — and nobody reviews their own
+action.
 
 ## Administration
 
@@ -56,12 +112,26 @@ before they become overdue ([Approval deadlock and break-glass](../../runbooks/a
 |---|---|
 | Settings, Members, Teams | Rename the organisation, invite people (the invitation is shown once), group them |
 | Roles, Restrictions | Define roles; add restrictions that remove permissions whatever the grants (the last owner always keeps the ability to manage members and policies) |
-| Explain access | See why a person holds or lacks a permission, naming the grant or restriction |
+| Explain access | Choose a person, a permission and, optionally, an app and one of its environments, and see why the person holds or lacks the permission: the grants it rests on (role, where, and the team it comes through) and the restrictions that remove it (patterns, where, reason) |
 | SSO and SCIM | Identity providers and SCIM tokens |
 | Tokens, Sessions | API and CI tokens, workload identities, and active sessions you can revoke |
-| Audit log | Search by date, actor, action and resource; **Export CSV**; export destinations |
+| Audit log | Search by date, actor, action and resource; **Export CSV**; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
 | Compliance, Retention | Signed reports of changes in a period; how long each data class is kept |
 | Licence, Limits | The enterprise licence (verified offline) and the organisation's limits and usage |
+
+When the server refuses a page, the page says why and how to get past it, with the error code for
+support:
+
+- **Confirm it's you**: the page shows sensitive settings (SSO and SCIM, Sessions); choose
+  **Confirm with passkey**, and the page opens for the next five minutes.
+- **A second factor is required**: the session was signed in with a password only; sign out and
+  sign in with a passkey or your second factor.
+- **Not included in your licence**: the feature (SCIM, compliance reports) belongs to the enterprise
+  edition; **View licence** opens the licence page. Pages whose forms need a licence say so before
+  anything is typed: without custom roles in the licence, **Roles** offers no **New role** and a
+  custom role opens read-only; without compliance reports, **Compliance** offers no report form, and
+  reports made earlier can still be downloaded. Change freezes are set with the CLI (`plux freeze`).
+- **You don't have access**: ask an administrator for the permission.
 
 Installation administrators also have **Installation**: health, organisations, storage use, job
 queues, backups, trusted CI issuers and the audit chain.

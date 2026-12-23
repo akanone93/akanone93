@@ -38,16 +38,37 @@ const Map<int, NodeBuilder> manualBuilders = {
   WidgetIds.pageView: _pageView,
   WidgetIds.sliverList: _sliverList,
   WidgetIds.sliverGrid: _sliverGrid,
+  WidgetIds.scrollbar: _scrollbar,
   WidgetIds.transform: _transform,
+  positionedDirectionalWidgetId: _positionedDirectional,
   WidgetIds.icon: _icon,
   WidgetIds.image: _image,
   WidgetIds.floatingActionButton: _floatingActionButton,
+  WidgetIds.filledButton: _filledButton,
   WidgetIds.cupertinoSlidingSegmentedControl: _slidingSegmentedControl,
   WidgetIds.emptyState: buildEmptyState,
   WidgetIds.errorState: buildErrorState,
   WidgetIds.offlineBanner: buildOfflineBanner,
   WidgetIds.skeletonLoader: buildSkeletonLoader,
 };
+
+/// The permanent ID of `PositionedDirectional` (P11, so not among the
+/// generated `WidgetIds`; build log #148).
+const int positionedDirectionalWidgetId = 208;
+
+/// A child of a Stack placed by its start and end edges, which follow the
+/// reading direction, so an overlay stays on the same side as the text in
+/// Arabic. Its props are those of `Positioned` with start and end for left
+/// and right.
+Widget _positionedDirectional(NodeContext c) => PositionedDirectional(
+  start: c.decode(1, asDouble),
+  top: c.decode(2, asDouble),
+  end: c.decode(3, asDouble),
+  bottom: c.decode(4, asDouble),
+  width: c.decode(5, asDouble),
+  height: c.decode(6, asDouble),
+  child: c.slot(1) ?? c.missing('child'),
+);
 
 // ── Structural primitives ──────────────────────────────────────────────────
 
@@ -239,6 +260,61 @@ SliverGridDelegate _gridDelegate(
   );
 }
 
+/// The permanent IDs of the scroll props a box scroll view shares.
+typedef _ScrollProps = ({
+  int scrollDirection,
+  int reverse,
+  int primary,
+  int physics,
+  int shrinkWrap,
+  int padding,
+  int dragStartBehavior,
+  int keyboardDismissBehavior,
+  int clipBehavior,
+  int hitTestBehavior,
+});
+
+/// A box scroll view's status [slot] in place of its items: a scroll view
+/// with the list's own scroll props [p] whose one sliver fills the viewport
+/// inside the list's padding. Flutter's own list stays a scrollable when it
+/// has no items (a primary vertical one always scrolls), so a
+/// `RefreshIndicator` above it still fires, and the slot sits in the list's
+/// viewport (build log #394).
+Widget _slotScrollView(NodeContext c, _ScrollProps p, Widget slot) {
+  final shrinkWrap = c.decode(p.shrinkWrap, asBool) ?? false;
+  final padded = Padding(
+    padding: c.decode(p.padding, decodeEdgeInsets) ?? EdgeInsets.zero,
+    child: slot,
+  );
+  return CustomScrollView(
+    scrollDirection: c.decode(p.scrollDirection, decodeAxis) ?? Axis.vertical,
+    reverse: c.decode(p.reverse, asBool) ?? false,
+    primary: c.decode(p.primary, asBool),
+    physics: c.decode(p.physics, decodeScrollPhysics),
+    shrinkWrap: shrinkWrap,
+    dragStartBehavior:
+        c.decode(p.dragStartBehavior, decodeDragStartBehavior) ??
+        DragStartBehavior.start,
+    keyboardDismissBehavior: c.decode(
+      p.keyboardDismissBehavior,
+      decodeScrollViewKeyboardDismissBehavior,
+    ),
+    clipBehavior: c.decode(p.clipBehavior, decodeClip) ?? Clip.hardEdge,
+    hitTestBehavior:
+        c.decode(p.hitTestBehavior, decodeHitTestBehavior) ??
+        HitTestBehavior.opaque,
+    // The slot is given the viewport, never measured: a slot that holds a
+    // scroll view of its own has no intrinsic size. A list that shrink-wraps
+    // has no viewport to fill and takes the slot's own size.
+    slivers: [
+      if (shrinkWrap)
+        SliverToBoxAdapter(child: padded)
+      else
+        SliverFillRemaining(child: padded),
+    ],
+  );
+}
+
 Widget _listView(NodeContext c) {
   final l = ItemCollection(
     c,
@@ -252,7 +328,20 @@ Widget _listView(NodeContext c) {
     error: ListViewSlots.error,
   );
   final other = l.replacement;
-  if (other != null) return other;
+  if (other != null) {
+    return _slotScrollView(c, (
+      scrollDirection: ListViewProps.scrollDirection,
+      reverse: ListViewProps.reverse,
+      primary: ListViewProps.primary,
+      physics: ListViewProps.physics,
+      shrinkWrap: ListViewProps.shrinkWrap,
+      padding: ListViewProps.padding,
+      dragStartBehavior: ListViewProps.dragStartBehavior,
+      keyboardDismissBehavior: ListViewProps.keyboardDismissBehavior,
+      clipBehavior: ListViewProps.clipBehavior,
+      hitTestBehavior: ListViewProps.hitTestBehavior,
+    ), other);
+  }
   return ListView.builder(
     scrollDirection:
         c.decode(ListViewProps.scrollDirection, decodeAxis) ?? Axis.vertical,
@@ -300,7 +389,20 @@ Widget _gridView(NodeContext c) {
     error: GridViewSlots.error,
   );
   final other = l.replacement;
-  if (other != null) return other;
+  if (other != null) {
+    return _slotScrollView(c, (
+      scrollDirection: GridViewProps.scrollDirection,
+      reverse: GridViewProps.reverse,
+      primary: GridViewProps.primary,
+      physics: GridViewProps.physics,
+      shrinkWrap: GridViewProps.shrinkWrap,
+      padding: GridViewProps.padding,
+      dragStartBehavior: GridViewProps.dragStartBehavior,
+      keyboardDismissBehavior: GridViewProps.keyboardDismissBehavior,
+      clipBehavior: GridViewProps.clipBehavior,
+      hitTestBehavior: GridViewProps.hitTestBehavior,
+    ), other);
+  }
   return GridView.builder(
     scrollDirection:
         c.decode(GridViewProps.scrollDirection, decodeAxis) ?? Axis.vertical,
@@ -444,6 +546,87 @@ Widget _sliverGrid(NodeContext c) {
     semanticIndexOffset:
         c.decode(SliverGridProps.semanticIndexOffset, asInt) ?? 0,
   );
+}
+
+// ── Scrollbar ──────────────────────────────────────────────────────────────
+
+/// The platforms on which the scroll view a `Scrollbar` wraps takes the
+/// scrollbar's controller: all of them.
+const Set<TargetPlatform> _everyPlatform = {
+  TargetPlatform.android,
+  TargetPlatform.fuchsia,
+  TargetPlatform.iOS,
+  TargetPlatform.linux,
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+};
+
+/// `Scrollbar`, with a controller it shares with the scroll view it wraps,
+/// as Flutter's documentation recommends (build log row 463). Without one
+/// Flutter's scrollbar takes the PrimaryScrollController, which a page's
+/// own scroll view takes and hides from what it holds, which a horizontal
+/// list never inherits, and which desktop lists do not take; with
+/// `thumbVisibility` it then failed the assertion "A ScrollController is
+/// required when Scrollbar.thumbVisibility is true" and showed no thumb.
+/// The controller is the primary one of the scroll view below, on every
+/// platform, along the axis the orientation names: horizontal for `top`
+/// and `bottom`, else vertical.
+Widget _scrollbar(NodeContext c) {
+  final orientation = c.decode(
+    ScrollbarProps.scrollbarOrientation,
+    decodeScrollbarOrientation,
+  );
+  final thumbVisibility = c.decode(ScrollbarProps.thumbVisibility, asBool);
+  final trackVisibility = c.decode(ScrollbarProps.trackVisibility, asBool);
+  final thickness = c.decode(ScrollbarProps.thickness, asDouble);
+  final radius = c.decode(ScrollbarProps.radius, decodeRadius);
+  final interactive = c.decode(ScrollbarProps.interactive, asBool);
+  final child = c.slot(ScrollbarSlots.child) ?? c.missing('child');
+  final axis = switch (orientation) {
+    ScrollbarOrientation.top || ScrollbarOrientation.bottom => Axis.horizontal,
+    _ => Axis.vertical,
+  };
+  return _ScrollbarHost(
+    build: (controller) => Scrollbar(
+      controller: controller,
+      thumbVisibility: thumbVisibility,
+      trackVisibility: trackVisibility,
+      thickness: thickness,
+      radius: radius,
+      interactive: interactive,
+      scrollbarOrientation: orientation,
+      child: PrimaryScrollController(
+        controller: controller,
+        automaticallyInheritForPlatforms: _everyPlatform,
+        scrollDirection: axis,
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Owns the controller of a `Scrollbar` node for as long as it is shown.
+final class _ScrollbarHost extends StatefulWidget {
+  const _ScrollbarHost({required this.build});
+
+  /// Builds the scrollbar with the controller.
+  final Widget Function(ScrollController controller) build;
+
+  @override
+  State<_ScrollbarHost> createState() => _ScrollbarHostState();
+}
+
+final class _ScrollbarHostState extends State<_ScrollbarHost> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.build(_controller);
 }
 
 // ── Widgets chosen by their props ──────────────────────────────────────────
@@ -677,9 +860,52 @@ Widget _image(NodeContext c) {
   );
 }
 
-/// `FloatingActionButton`: extended when its `label` slot is filled.
+/// `FilledButton`: `FilledButton.icon` while its `icon` slot is filled, so
+/// the style's `iconAlignment` puts the icon at the start or the end (build
+/// log row 473); while `enabled` is false it gets no callbacks, so Flutter
+/// draws it disabled and runs nothing (row 396).
+Widget _filledButton(NodeContext c) {
+  final enabled = c.decode(FilledButtonProps.enabled, asBool) ?? true;
+  VoidCallback? call(int id) =>
+      enabled && c.handles(id) ? () => c.fire(id) : null;
+  ValueChanged<bool>? flag(int id) =>
+      enabled && c.handles(id) ? (v) => c.fire(id, v) : null;
+  final style = c.decode(FilledButtonProps.style, decodeButtonStyle);
+  final autofocus = c.decode(FilledButtonProps.autofocus, asBool) ?? false;
+  final clipBehavior =
+      c.decode(FilledButtonProps.clipBehavior, decodeClip) ?? Clip.none;
+  final child = c.slot(FilledButtonSlots.child);
+  final icon = c.slot(FilledButtonSlots.icon);
+  if (icon != null && child != null) {
+    return FilledButton.icon(
+      onPressed: call(FilledButtonEvents.onPressed),
+      onLongPress: call(FilledButtonEvents.onLongPress),
+      onHover: flag(FilledButtonEvents.onHover),
+      onFocusChange: flag(FilledButtonEvents.onFocusChange),
+      style: style,
+      autofocus: autofocus,
+      clipBehavior: clipBehavior,
+      icon: icon,
+      label: child,
+    );
+  }
+  return FilledButton(
+    onPressed: call(FilledButtonEvents.onPressed),
+    onLongPress: call(FilledButtonEvents.onLongPress),
+    onHover: flag(FilledButtonEvents.onHover),
+    onFocusChange: flag(FilledButtonEvents.onFocusChange),
+    style: style,
+    autofocus: autofocus,
+    clipBehavior: clipBehavior,
+    child: child ?? icon,
+  );
+}
+
+/// `FloatingActionButton`: extended when its `label` slot is filled; while
+/// `enabled` is false it gets no callback, so it runs nothing (row 396).
 Widget _floatingActionButton(NodeContext c) {
-  final onPressed = c.handles(FloatingActionButtonEvents.onPressed)
+  final enabled = c.decode(FloatingActionButtonProps.enabled, asBool) ?? true;
+  final onPressed = enabled && c.handles(FloatingActionButtonEvents.onPressed)
       ? () => c.fire(FloatingActionButtonEvents.onPressed)
       : null;
   final label = c.slot(FloatingActionButtonSlots.label);

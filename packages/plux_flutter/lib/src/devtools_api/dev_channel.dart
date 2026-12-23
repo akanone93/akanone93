@@ -13,7 +13,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -31,11 +31,33 @@ export 'package:plux_flutter/src/devtools_api/dev_engine.dart'
 export 'package:plux_flutter/src/devtools_api/dev_engine_isolate.dart'
     show DevEngineStarter;
 export 'package:plux_flutter/src/devtools_api/dev_pairing_link.dart'
-    show DevPairingCode, DevPairingCredential, DevPairingLink;
+    show DevPairingCode, DevPairingCredential, DevPairingLink, DevSignInLink;
+
+/// Where a paired device's link to its dev session stands (DEV-020).
+enum DevLinkState {
+  /// The first connection is being made.
+  connecting,
+
+  /// The socket is open: edits arrive and events go out.
+  live,
+
+  /// The socket was lost; the channel connects again with backoff.
+  reconnecting,
+
+  /// The channel closed for good: the session ended or cannot be reached.
+  ended,
+}
 
 /// A paired device's channel to its dev session.
 final class DevChannel implements DevEventSink {
-  DevChannel._(this.sessionId, this.deviceId, this._engine);
+  DevChannel._(
+    this.sessionId,
+    this.deviceId,
+    this._engine,
+    this._link,
+    this._refused,
+    this._applied,
+  );
 
   /// The session this device joined.
   final String sessionId;
@@ -44,6 +66,23 @@ final class DevChannel implements DevEventSink {
   final String deviceId;
 
   final DevEngineHandle _engine;
+  final ValueNotifier<DevLinkState> _link;
+  final ValueNotifier<PluxException?> _refused;
+  final ValueNotifier<int> _applied;
+
+  /// Where the link to the session stands, for a status the developer sees.
+  ValueListenable<DevLinkState> get link => _link;
+
+  /// Why the last dev bundle was refused (a feature this runtime lacks, a
+  /// signature it does not trust, a newer runtime it needs), or null once
+  /// one applied: the host shows it, rather than waiting for a screen the
+  /// refused bundle would have opened. Studio's console receives it too.
+  ValueListenable<PluxException?> get refused => _refused;
+
+  /// How many dev bundles arrived and were not refused: none tells a host
+  /// still waiting for its first screen that Studio has sent nothing yet,
+  /// rather than that the app has no entry screen (#247).
+  ValueListenable<int> get applied => _applied;
 
   /// Pairs the device with the session of [pairing], a scanned link or a
   /// typed code, and starts the channel.
@@ -53,8 +92,10 @@ final class DevChannel implements DevEventSink {
   /// device key, and sends the hello first. Applies bundles through
   /// [applier] and carries out commands through [commands]. The limits are
   /// the registry's `devtools.eventBytes`, `devtools.streamBufferEvents` and
-  /// `devtools.streamBufferBytes`. [engine] replaces the background
-  /// isolate; tests use it. Throws a [StateError] in a build without
+  /// `devtools.streamBufferBytes`. The socket is made with [webSocketClient]
+  /// (`PluxConfig.webSocketClient`) when the host gives one, as the runtime's
+  /// other WebSockets are, else with `dart:io`'s default. [engine] replaces
+  /// the background isolate; tests use it. Throws a [StateError] in a build without
   /// devtools (`DEV-050`) and a [FormatException] when the link's server is
   /// not the one [api] talks to; a code pairs against [api]'s server.
   static Future<DevChannel> pair(
@@ -71,6 +112,7 @@ final class DevChannel implements DevEventSink {
     int streamBufferEvents = 5000,
     int streamBufferBytes = 8388608,
     DevEngineStarter? engine,
+    HttpClient Function()? webSocketClient,
   }) async {
     if (!kPluxDevtools) {
       throw StateError('the dev channel is not part of this build');
@@ -120,8 +162,24 @@ final class DevChannel implements DevEventSink {
       backoffMinMs: PluxLimit.dataStreamBackoffMin.defaultValue,
       backoffMaxMs: PluxLimit.dataStreamBackoffMax.defaultValue,
     );
-    final handle = await (engine ?? startDevEngineIsolate)(config, host);
-    return DevChannel._(paired.sessionId, paired.deviceId, handle);
+    final start =
+        engine ??
+        (webSocketClient == null
+            ? startDevEngineIsolate
+            : (DevEngineConfig c, DevEngineHost h) => startDevEngineIsolate(
+                c,
+                h,
+                transport: devTransportWith(webSocketClient),
+              ));
+    final handle = await start(config, host);
+    return DevChannel._(
+      paired.sessionId,
+      paired.deviceId,
+      handle,
+      host.link,
+      host.refused,
+      host.applied,
+    );
   }
 
   @override
@@ -133,8 +191,18 @@ final class DevChannel implements DevEventSink {
   @override
   String toString() => kPluxDevtools ? 'DevChannel($kDevCanary)' : '';
 
+  /// Tries to connect again at once when the socket is waiting to, as when
+  /// the app returns to the foreground; an open socket is left as it is.
+  void reconnectNow() {
+    if (!kPluxDevtools) return;
+    _engine.reconnectNow();
+  }
+
   /// Closes the socket and stops reconnecting.
-  Future<void> close() => _engine.close();
+  Future<void> close() async {
+    await _engine.close();
+    _link.value = DevLinkState.ended;
+  }
 }
 
 bool _sameOrigin(Uri a, Uri b) =>
@@ -184,6 +252,25 @@ final class _UiHost implements DevEngineHost {
   /// The ticket Pair returned, used by the first connection only.
   String? firstTicket;
 
+  /// Where the link stands, as the engine reports it.
+  final ValueNotifier<DevLinkState> link = ValueNotifier(
+    DevLinkState.connecting,
+  );
+
+  /// Why the last dev bundle was refused; null once one applied.
+  final ValueNotifier<PluxException?> refused = ValueNotifier(null);
+
+  /// How many dev bundles arrived and were not refused: none tells a host
+  /// that is still waiting for its first screen that Studio has sent
+  /// nothing yet, rather than that the app has no entry screen (#247).
+  final ValueNotifier<int> applied = ValueNotifier(0);
+
+  @override
+  void connection({required bool open}) {
+    if (link.value == DevLinkState.ended) return;
+    link.value = open ? DevLinkState.live : DevLinkState.reconnecting;
+  }
+
   @override
   Future<DevSocketAuth?> auth({required bool first}) async {
     var ticket = firstTicket;
@@ -208,7 +295,14 @@ final class _UiHost implements DevEngineHost {
       }
     }
     final url = socketUrl;
-    final proof = await token.proofs.proof(method: 'GET', uri: url);
+    // The proof names the upgrade's HTTP request and carries the nonce the
+    // pairing or the ticket renewal just returned; without it the server
+    // refuses the socket, and every retry the same way.
+    final proof = await api.tokenlessProof(
+      token,
+      method: 'GET',
+      uri: upgradeRequestUri(url),
+    );
     return DevSocketAuth(url: url, ticket: ticket, proof: proof);
   }
 
@@ -236,6 +330,7 @@ final class _UiHost implements DevEngineHost {
       sequence: _int(frame['bundleSequence']),
       manifest: manifest,
       sections: sections,
+      incompatibleScopes: _scopes(frame['incompatibleScopes']),
     );
     final DevApplyResult result;
     try {
@@ -252,6 +347,8 @@ final class _UiHost implements DevEngineHost {
     DevApplyResult result,
   ) {
     final error = result.error;
+    refused.value = result.refused ? error : null;
+    if (!result.refused) applied.value += 1;
     return [
       {
         'hotApply': {
@@ -299,14 +396,40 @@ final class _UiHost implements DevEngineHost {
 
   @override
   Future<void> closed({String? endedCode}) async {
+    link.value = DevLinkState.ended;
     if (endedCode != null) await applier.discard();
   }
 }
 
 Uint8List _bytes(Object? v) => v is String ? base64.decode(v) : Uint8List(0);
 
+/// The state scopes a frame marks incompatible, by page ID, from the proto3
+/// JSON of `DevBundleFrame.incompatible_scopes`
+/// (`{"<page>": {"scopes": ["page.count"]}}`). An entry of another form
+/// names no scope and is left out.
+Map<String, List<String>> _scopes(Object? v) => {
+  if (v is Map<Object?, Object?>)
+    for (final e in v.entries)
+      if ((e.key, e.value) case (
+        final String page,
+        {'scopes': final List<Object?> scopes},
+      ))
+        page: [...scopes.whereType<String>()],
+};
+
 int _int(Object? v) => switch (v) {
   int() => v,
   String() => int.tryParse(v) ?? 0,
   _ => 0,
+};
+
+/// The HTTP request that opens the WebSocket [socket]: `https` for `wss`,
+/// `http` for `ws`. A DPoP proof names the HTTP request it is sent with
+/// (RFC 9449 §4.2, `htu`), and a WebSocket opens with an HTTP GET, so the
+/// dev socket's proof carries this URI; the server accepts only `http` and
+/// `https` there and refuses a `wss` one.
+Uri upgradeRequestUri(Uri socket) => switch (socket.scheme) {
+  'wss' => socket.replace(scheme: 'https'),
+  'ws' => socket.replace(scheme: 'http'),
+  _ => socket,
 };

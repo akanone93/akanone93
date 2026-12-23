@@ -42,6 +42,11 @@ func (s *Service) AuthenticateToken(ctx context.Context, secret string) (Identit
 			}
 			return fmt.Errorf("auth: read a token: %w", err)
 		}
+		// A phone token is never a bearer token: it is accepted only with
+		// a proof of its phone's key (AuthenticatePhoneToken).
+		if row.Source == sourcePhone {
+			return expired()
+		}
 		req := audit.RequestFrom(ctx)
 		if err := q.TouchAccessToken(ctx, dbgen.TouchAccessTokenParams{ID: row.ID, LastIpPrefix: ipPrefix(req.SourceIP), LastUserAgent: req.UserAgent}); err != nil {
 			return fmt.Errorf("auth: record a token's use: %w", err)
@@ -68,8 +73,13 @@ func tokenIdentity(row dbgen.GetAccessTokenByHashRow) Identity {
 		Display: row.UserDisplayName, OrganizationID: storage.ID(row.OrganizationID),
 		Scopes: scopes, SecondFactor: true,
 	}
-	if row.Source == sourceCI {
+	switch row.Source {
+	case sourceCI:
 		id.Kind, id.Display = KindCI, "ci: "+row.Subject
+	case sourceSeed:
+		// Only `plux-server seed` mints one, on a development installation,
+		// for at most SeedTokenTTL (CreateSeedToken).
+		id = id.WithStepUp(0)
 	}
 	return id
 }

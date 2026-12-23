@@ -104,7 +104,7 @@ enum ActivationPolicy {
 
 /// An enter or exit transition of a node (ANI-003).
 final class AnimTransition {
-  const AnimTransition({required this.kind, this.durationMs, this.curve});
+  const AnimTransition({required this.kind, this.durationMs, this.curve, this.cubic});
 
   /// Decodes a JSON object.
   factory AnimTransition.fromJson(Object json) {
@@ -113,6 +113,7 @@ final class AnimTransition {
       kind: AnimTransitionKind.fromJson(m['kind']!),
       durationMs: m['durationMs'] == null ? null : (m['durationMs']! as num).toInt(),
       curve: m['curve'] == null ? null : Curve.fromJson(m['curve']!),
+      cubic: m['cubic'] == null ? null : [for (final e in m['cubic']! as List<Object?>) (e! as num).toDouble()],
     );
   }
 
@@ -121,12 +122,16 @@ final class AnimTransition {
   final int? durationMs;
   /// An animation curve (ANI-001, ANI-002).
   final Curve? curve;
+  /// A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0
+  /// and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+  final List<double>? cubic;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
         'kind': kind.toJson(),
         if (durationMs != null) 'durationMs': durationMs!,
         if (curve != null) 'curve': curve!.toJson(),
+        if (cubic != null) 'cubic': [for (final e in cubic!) e],
       };
 }
 
@@ -419,9 +424,29 @@ final class ApprovedCapabilities {
       };
 }
 
+/// How devices get an asset's file (AST-005, ADR-0122): `bundled` with the
+/// release at sync, or `onDemand`, downloaded from Plux storage the first time
+/// a widget shows it.
+enum AssetDelivery {
+  bundled('bundled'),
+  onDemand('onDemand');
+
+  const AssetDelivery(this.json);
+
+  /// Decodes a JSON value.
+  factory AssetDelivery.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown AssetDelivery', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
 /// An asset file.
 final class AssetEntry {
-  const AssetEntry({required this.id, required this.key, required this.file, required this.mediaType, this.description, this.locales});
+  const AssetEntry({required this.id, required this.key, required this.file, required this.mediaType, this.description, this.locales, this.delivery});
 
   /// Decodes a JSON object.
   factory AssetEntry.fromJson(Object json) {
@@ -433,6 +458,7 @@ final class AssetEntry {
       mediaType: MediaType.fromJson(m['mediaType']!),
       description: m['description'] == null ? null : m['description']! as String,
       locales: m['locales'] == null ? null : {for (final e in (m['locales']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      delivery: m['delivery'] == null ? null : AssetDelivery.fromJson(m['delivery']!),
     );
   }
 
@@ -449,6 +475,9 @@ final class AssetEntry {
   final String? description;
   /// Per-locale variants of the file (I18N-012).
   final Map<String, String>? locales;
+  /// How devices get the file; `bundled` when absent. Video and audio are
+  /// always delivered on demand.
+  final AssetDelivery? delivery;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -458,6 +487,7 @@ final class AssetEntry {
         'mediaType': mediaType.toJson(),
         if (description != null) 'description': description!,
         if (locales != null) 'locales': {for (final e in locales!.entries) e.key: e.value},
+        if (delivery != null) 'delivery': delivery!.toJson(),
       };
 }
 
@@ -554,12 +584,13 @@ enum Calendar {
   String toJson() => json;
 }
 
-/// Editor-only layout of the Studio canvas: where plugin boxes and frames sit
-/// in an app, or where screens sit in a plugin (STU-032, STU-035, STU-050). It
-/// is versioned and snapshotted like any document and is never compiled into a
+/// Editor-only layout of the Studio canvas: where plugin boxes, native routes
+/// and frames sit in an app, or where screens and the screens and routes they
+/// link to sit in a plugin (STU-032, STU-035, STU-050, STU-052). It is
+/// versioned and snapshotted like any document and is never compiled into a
 /// bundle. File: `canvas.json` (app) or `plugins/<key>/canvas.json` (plugin).
 final class CanvasDocument {
-  const CanvasDocument({required this.schemaVersion, required this.kind, required this.id, this.positions, this.frames});
+  const CanvasDocument({required this.schemaVersion, required this.kind, required this.id, this.positions, this.routes, this.frames});
 
   /// Decodes a JSON object.
   factory CanvasDocument.fromJson(Object json) {
@@ -569,6 +600,7 @@ final class CanvasDocument {
       kind: m['kind']! as String,
       id: m['id']! as String,
       positions: m['positions'] == null ? null : [for (final e in m['positions']! as List<Object?>) CanvasPosition.fromJson(e!)],
+      routes: m['routes'] == null ? null : [for (final e in m['routes']! as List<Object?>) CanvasRoutePosition.fromJson(e!)],
       frames: m['frames'] == null ? null : [for (final e in m['frames']! as List<Object?>) CanvasFrame.fromJson(e!)],
     );
   }
@@ -579,10 +611,15 @@ final class CanvasDocument {
   final String kind;
   /// Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
   final String id;
-  /// The top-left corner of each box: a plugin in an app canvas, a screen
-  /// (page) in a plugin canvas. The number of entries is bounded by the limit
-  /// canvas.positions.
+  /// The top-left corner of each box: a plugin in an app canvas; a screen
+  /// (page) in a plugin canvas, its own or another plugin's it links to. The
+  /// number of entries, with routes, is bounded by the limit canvas.positions.
   final List<CanvasPosition>? positions;
+  /// The top-left corner of each box of a native route the canvas's plugins or
+  /// screens navigate to (STU-033, STU-054), by route name: a native route has
+  /// no document id. The number of entries, with positions, is bounded by the
+  /// limit canvas.positions.
+  final List<CanvasRoutePosition>? routes;
   /// Labelled groups of plugins (STU-035), for example "Onboarding" or
   /// "Payments". Only app canvases carry frames. The number of entries is
   /// bounded by the limit canvas.frames.
@@ -594,6 +631,7 @@ final class CanvasDocument {
         'kind': kind,
         'id': id,
         if (positions != null) 'positions': [for (final e in positions!) e.toJson()],
+        if (routes != null) 'routes': [for (final e in routes!) e.toJson()],
         if (frames != null) 'frames': [for (final e in frames!) e.toJson()],
       };
 }
@@ -663,6 +701,34 @@ final class CanvasPosition {
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
         'id': id,
+        'x': x,
+        'y': y,
+      };
+}
+
+final class CanvasRoutePosition {
+  const CanvasRoutePosition({required this.route, required this.x, required this.y});
+
+  /// Decodes a JSON object.
+  factory CanvasRoutePosition.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return CanvasRoutePosition(
+      route: m['route']! as String,
+      x: (m['x']! as num).toDouble(),
+      y: (m['y']! as num).toDouble(),
+    );
+  }
+
+  /// The native route the box shows.
+  final String route;
+  /// A coordinate in canvas world units.
+  final double x;
+  /// A coordinate in canvas world units.
+  final double y;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'route': route,
         'x': x,
         'y': y,
       };
@@ -1285,6 +1351,49 @@ enum DeviceAPI {
   String toJson() => json;
 }
 
+final class DynamicAsset {
+  const DynamicAsset({required this.key});
+
+  /// Decodes a JSON object.
+  factory DynamicAsset.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return DynamicAsset(
+      key: m['key']! as String,
+    );
+  }
+
+  /// The key of a raster image in `assets/index.json`.
+  final String key;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'key': key,
+      };
+}
+
+final class DynamicIcon {
+  const DynamicIcon({required this.name, this.set});
+
+  /// Decodes a JSON object.
+  factory DynamicIcon.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return DynamicIcon(
+      name: m['name']! as String,
+      set: m['set'] == null ? null : m['set']! as String,
+    );
+  }
+
+  final String name;
+  /// The icon set, material when absent.
+  final String? set;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'name': name,
+        if (set != null) 'set': set!,
+      };
+}
+
 /// An environment with values for the declared variables (DAT-003).
 final class Environment {
   const Environment({required this.key, required this.name, this.values});
@@ -1375,7 +1484,7 @@ final class EventHandler {
 /// `experiment.<key>` and the `experiment` of a `Variant` node. File:
 /// `experiments/<key>.experiment.json`.
 final class ExperimentDocument {
-  const ExperimentDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.name, this.description, required this.scope, this.props, required this.variants, this.layer, this.holdout, this.segment, this.segments, this.attributes, this.schedule, required this.primaryMetric, this.primaryMetrics, this.guardrailMetrics, this.minimumSampleSize, this.salt});
+  const ExperimentDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.name, this.description, required this.scope, this.page, this.props, required this.variants, this.layer, this.holdout, this.segment, this.segments, this.attributes, this.schedule, required this.primaryMetric, this.primaryMetrics, this.guardrailMetrics, this.minimumSampleSize, this.salt});
 
   /// Decodes a JSON object.
   factory ExperimentDocument.fromJson(Object json) {
@@ -1388,6 +1497,7 @@ final class ExperimentDocument {
       name: m['name'] == null ? null : m['name']! as String,
       description: m['description'] == null ? null : m['description']! as String,
       scope: ExperimentScope.fromJson(m['scope']!),
+      page: m['page'] == null ? null : m['page']! as String,
       props: m['props'] == null ? null : [for (final e in m['props']! as List<Object?>) Field.fromJson(e!)],
       variants: [for (final e in m['variants']! as List<Object?>) ExperimentVariant.fromJson(e!)],
       layer: m['layer'] == null ? null : m['layer']! as String,
@@ -1418,6 +1528,11 @@ final class ExperimentDocument {
   /// What varies: a whole page, a component subtree (a `Variant` node), a prop
   /// value, a flow, or the version of a plugin.
   final ExperimentScope scope;
+  /// The page a `page` experiment varies: the control shows it, and each other
+  /// variant shows the page its `page` names, at this page's route. Variant
+  /// pages have no route of their own, and keep this page's title, parameters,
+  /// state, data sources and forms (build log row 329).
+  final String? page;
   /// The props a `prop` experiment varies, read in PXL as
   /// `experiment.<key>.<name>`; every variant gives each a value.
   final List<Field>? props;
@@ -1462,6 +1577,7 @@ final class ExperimentDocument {
         if (name != null) 'name': name!,
         if (description != null) 'description': description!,
         'scope': scope.toJson(),
+        if (page != null) 'page': page!,
         if (props != null) 'props': [for (final e in props!) e.toJson()],
         'variants': [for (final e in variants) e.toJson()],
         if (layer != null) 'layer': layer!,
@@ -1561,7 +1677,7 @@ enum ExperimentScope {
 }
 
 final class ExperimentVariant {
-  const ExperimentVariant({required this.name, this.control, required this.weight, this.props, this.description});
+  const ExperimentVariant({required this.name, this.control, required this.weight, this.props, this.page, this.description});
 
   /// Decodes a JSON object.
   factory ExperimentVariant.fromJson(Object json) {
@@ -1571,6 +1687,7 @@ final class ExperimentVariant {
       control: m['control'] == null ? null : m['control']! as bool,
       weight: (m['weight']! as num).toDouble(),
       props: m['props'] == null ? null : {for (final e in (m['props']! as Map<String, Object?>).entries) e.key: e.value},
+      page: m['page'] == null ? null : m['page']! as String,
       description: m['description'] == null ? null : m['description']! as String,
     );
   }
@@ -1583,6 +1700,10 @@ final class ExperimentVariant {
   final double weight;
   /// The value of each declared prop for this variant.
   final Map<String, Object?>? props;
+  /// A `page` experiment's page for this variant: a page of the same plugin
+  /// with no route, shown in place of the experiment's page to the devices of
+  /// this variant. The control names none.
+  final String? page;
   /// Human-readable description.
   final String? description;
 
@@ -1592,6 +1713,7 @@ final class ExperimentVariant {
         if (control != null) 'control': control!,
         'weight': weight,
         if (props != null) 'props': {for (final e in props!.entries) e.key: e.value},
+        if (page != null) 'page': page!,
         if (description != null) 'description': description!,
       };
 }
@@ -2011,7 +2133,7 @@ final class FunctionCapabilities {
 /// output schemas are derived from the function's types at build time (FN-004)
 /// and never written here. File: `functions/<name>/function.json`.
 final class FunctionDocument {
-  const FunctionDocument({required this.schemaVersion, required this.kind, required this.id, required this.name, this.description, required this.placement, this.capabilities, this.env, this.limits, this.assurance, this.attestation, this.sca, this.pure, this.cacheTtlSeconds, this.tests});
+  const FunctionDocument({required this.schemaVersion, required this.kind, required this.id, required this.name, this.description, required this.placement, this.capabilities, this.env, this.limits, this.assurance, this.attestation, this.sca, this.outputType, this.pure, this.cacheTtlSeconds, this.tests});
 
   /// Decodes a JSON object.
   factory FunctionDocument.fromJson(Object json) {
@@ -2029,6 +2151,7 @@ final class FunctionDocument {
       assurance: m['assurance'] == null ? null : AssuranceLevel.fromJson(m['assurance']!),
       attestation: m['attestation'] == null ? null : m['attestation']! as bool,
       sca: m['sca'] == null ? null : m['sca']! as bool,
+      outputType: m['outputType'] == null ? null : m['outputType']! as String,
       pure: m['pure'] == null ? null : m['pure']! as bool,
       cacheTtlSeconds: m['cacheTtlSeconds'] == null ? null : (m['cacheTtlSeconds']! as num).toInt(),
       tests: m['tests'] == null ? null : [for (final e in m['tests']! as List<Object?>) FunctionTestCase.fromJson(e!)],
@@ -2063,6 +2186,10 @@ final class FunctionDocument {
   final bool? attestation;
   /// Whether the invocation requires strong customer authentication (SEC-027).
   final bool? sca;
+  /// The app or plugin type an `invokeFunction` step's output has, instead of a
+  /// type of its own; the compiler checks that the function's output has the
+  /// same shape (FN-004).
+  final String? outputType;
   /// Whether the function is free of side effects, so its results may be cached
   /// by input hash (FN-014).
   final bool? pure;
@@ -2086,6 +2213,7 @@ final class FunctionDocument {
         if (assurance != null) 'assurance': assurance!.toJson(),
         if (attestation != null) 'attestation': attestation!,
         if (sca != null) 'sca': sca!,
+        if (outputType != null) 'outputType': outputType!,
         if (pure != null) 'pure': pure!,
         if (cacheTtlSeconds != null) 'cacheTtlSeconds': cacheTtlSeconds!,
         if (tests != null) 'tests': [for (final e in tests!) e.toJson()],
@@ -2152,7 +2280,7 @@ final class FunctionLimits {
 }
 
 final class FunctionTestCase {
-  const FunctionTestCase({required this.name, required this.input, this.claims, this.output, this.error});
+  const FunctionTestCase({required this.name, required this.input, this.claims, this.env, this.http, this.output, this.error});
 
   /// Decodes a JSON object.
   factory FunctionTestCase.fromJson(Object json) {
@@ -2161,6 +2289,8 @@ final class FunctionTestCase {
       name: m['name']! as String,
       input: m['input'],
       claims: m.containsKey('claims') ? JsonValue(m['claims']) : null,
+      env: m['env'] == null ? null : {for (final e in (m['env']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      http: m['http'] == null ? null : {for (final e in (m['http']! as Map<String, Object?>).entries) e.key: FunctionTestResponse.fromJson(e.value!)},
       output: m.containsKey('output') ? JsonValue(m['output']) : null,
       error: m['error'] == null ? null : FunctionTestError.fromJson(m['error']!),
     );
@@ -2172,6 +2302,16 @@ final class FunctionTestCase {
   /// The verified user claims the case is invoked with (server placement,
   /// `SEC-026`); none when absent.
   final JsonValue? claims;
+  /// Values of the function's `env` variables the case runs with (server
+  /// placement, `FN-031`); every name must be one the function declares in
+  /// `env`. These are configuration values, never secrets: a case cannot set a
+  /// secret.
+  final Map<String, String>? env;
+  /// Scripted responses of `http_request`, keyed by the exact URL, as the SDK's
+  /// mock host scripts them (`FN-031`). The capability, the domain allowlist
+  /// and the call limit still apply; a URL with no scripted response is refused
+  /// as egress.
+  final Map<String, FunctionTestResponse>? http;
   /// The JSON output the function must return.
   final JsonValue? output;
   /// The business error the function must return.
@@ -2182,6 +2322,8 @@ final class FunctionTestCase {
         'name': name,
         'input': input,
         if (claims != null) 'claims': claims!.value,
+        if (env != null) 'env': {for (final e in env!.entries) e.key: e.value},
+        if (http != null) 'http': {for (final e in http!.entries) e.key: e.value.toJson()},
         if (output != null) 'output': output!.value,
         if (error != null) 'error': error!.toJson(),
       };
@@ -2204,6 +2346,33 @@ final class FunctionTestError {
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
         'code': code,
+      };
+}
+
+/// A scripted response of `http_request`.
+final class FunctionTestResponse {
+  const FunctionTestResponse({required this.status, this.headers, this.body});
+
+  /// Decodes a JSON object.
+  factory FunctionTestResponse.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return FunctionTestResponse(
+      status: (m['status']! as num).toInt(),
+      headers: m['headers'] == null ? null : {for (final e in (m['headers']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      body: m['body'] == null ? null : m['body']! as String,
+    );
+  }
+
+  final int status;
+  final Map<String, String>? headers;
+  /// The response body, as UTF-8 text.
+  final String? body;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'status': status,
+        if (headers != null) 'headers': {for (final e in headers!.entries) e.key: e.value},
+        if (body != null) 'body': body!,
       };
 }
 
@@ -2388,7 +2557,7 @@ final class Icon {
 
 /// A value of a track at a time (ANI-002).
 final class Keyframe {
-  const Keyframe({required this.atMs, required this.value, this.curve});
+  const Keyframe({required this.atMs, required this.value, this.curve, this.cubic});
 
   /// Decodes a JSON object.
   factory Keyframe.fromJson(Object json) {
@@ -2397,6 +2566,7 @@ final class Keyframe {
       atMs: (m['atMs']! as num).toInt(),
       value: m['value'],
       curve: m['curve'] == null ? null : Curve.fromJson(m['curve']!),
+      cubic: m['cubic'] == null ? null : [for (final e in m['cubic']! as List<Object?>) (e! as num).toDouble()],
     );
   }
 
@@ -2406,12 +2576,16 @@ final class Keyframe {
   final Object? value;
   /// The curve into this keyframe.
   final Curve? curve;
+  /// A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0
+  /// and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+  final List<double>? cubic;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
         'atMs': atMs,
         'value': value,
         if (curve != null) 'curve': curve!.toJson(),
+        if (cubic != null) 'cubic': [for (final e in cubic!) e],
       };
 }
 
@@ -2506,7 +2680,10 @@ enum MediaType {
   fontTtf('font/ttf'),
   fontOtf('font/otf'),
   applicationLottieZip('application/lottie+zip'),
-  applicationRiv('application/riv');
+  applicationRiv('application/riv'),
+  videoMp4('video/mp4'),
+  audioMp4('audio/mp4'),
+  audioMpeg('audio/mpeg');
 
   const MediaType(this.json);
 
@@ -2884,7 +3061,7 @@ final class Node {
 /// changes; `enter` and `exit` play when the node is inserted or its visibility
 /// changes; `hero` is the tag of a shared-element transition.
 final class NodeAnimation {
-  const NodeAnimation({this.durationMs, this.curve, this.delayMs, this.props, this.enter, this.exit, this.hero, this.reduceMotion});
+  const NodeAnimation({this.durationMs, this.curve, this.cubic, this.delayMs, this.props, this.enter, this.exit, this.hero, this.reduceMotion});
 
   /// Decodes a JSON object.
   factory NodeAnimation.fromJson(Object json) {
@@ -2892,6 +3069,7 @@ final class NodeAnimation {
     return NodeAnimation(
       durationMs: m['durationMs'] == null ? null : (m['durationMs']! as num).toInt(),
       curve: m['curve'] == null ? null : Curve.fromJson(m['curve']!),
+      cubic: m['cubic'] == null ? null : [for (final e in m['cubic']! as List<Object?>) (e! as num).toDouble()],
       delayMs: m['delayMs'] == null ? null : (m['delayMs']! as num).toInt(),
       props: m['props'] == null ? null : [for (final e in m['props']! as List<Object?>) e! as String],
       enter: m['enter'] == null ? null : AnimTransition.fromJson(m['enter']!),
@@ -2904,6 +3082,9 @@ final class NodeAnimation {
   final int? durationMs;
   /// An animation curve (ANI-001, ANI-002).
   final Curve? curve;
+  /// A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0
+  /// and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+  final List<double>? cubic;
   final int? delayMs;
   /// The props to animate; all that can be, when absent.
   final List<String>? props;
@@ -2922,6 +3103,7 @@ final class NodeAnimation {
   Map<String, Object?> toJson() => {
         if (durationMs != null) 'durationMs': durationMs!,
         if (curve != null) 'curve': curve!.toJson(),
+        if (cubic != null) 'cubic': [for (final e in cubic!) e],
         if (delayMs != null) 'delayMs': delayMs!,
         if (props != null) 'props': [for (final e in props!) e],
         if (enter != null) 'enter': enter!.toJson(),
@@ -3185,7 +3367,7 @@ enum Placement {
 /// A plugin: its pages, state, collections and requested capabilities
 /// (SCH-021). File: `plugins/<key>/plugin.json`.
 final class PluginDocument {
-  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers});
+  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.dynamicIcons, this.dynamicAssets, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers});
 
   /// Decodes a JSON object.
   factory PluginDocument.fromJson(Object json) {
@@ -3204,6 +3386,8 @@ final class PluginDocument {
       fallbackPage: m['fallbackPage'] == null ? null : m['fallbackPage']! as String,
       capabilities: m['capabilities'] == null ? null : Capabilities.fromJson(m['capabilities']!),
       tags: m['tags'] == null ? null : [for (final e in m['tags']! as List<Object?>) e! as String],
+      dynamicIcons: m['dynamicIcons'] == null ? null : [for (final e in m['dynamicIcons']! as List<Object?>) DynamicIcon.fromJson(e!)],
+      dynamicAssets: m['dynamicAssets'] == null ? null : [for (final e in m['dynamicAssets']! as List<Object?>) DynamicAsset.fromJson(e!)],
       types: m['types'] == null ? null : [for (final e in m['types']! as List<Object?>) TypeDecl.fromJson(e!)],
       state: m['state'] == null ? null : [for (final e in m['state']! as List<Object?>) StateEntry.fromJson(e!)],
       collections: m['collections'] == null ? null : [for (final e in m['collections']! as List<Object?>) Collection.fromJson(e!)],
@@ -3238,6 +3422,18 @@ final class PluginDocument {
   /// Capabilities the plugin requests; everything else is denied (SEC-080).
   final Capabilities? capabilities;
   final List<String>? tags;
+  /// The icons an expression bound to an icon may choose at run time, such as a
+  /// category's icon read from data (THM-005). The plugin's icon font carries
+  /// exactly these glyphs besides the literal ones, so a computed icon always
+  /// has its glyph and the font grows only by what is declared.
+  final List<DynamicIcon>? dynamicIcons;
+  /// The image assets an expression may choose at run time, such as a listing's
+  /// photo named by data (AST-004): an image source whose `url` is
+  /// `asset:<key>` shows the asset of that key in `assets/index.json` when the
+  /// plugin lists it here. The plugin bundle carries exactly these besides the
+  /// ones it names with `$asset`, and any other `asset:` key shows the image's
+  /// error state; it is never fetched.
+  final List<DynamicAsset>? dynamicAssets;
   final List<TypeDecl>? types;
   final List<StateEntry>? state;
   final List<Collection>? collections;
@@ -3266,6 +3462,8 @@ final class PluginDocument {
         if (fallbackPage != null) 'fallbackPage': fallbackPage!,
         if (capabilities != null) 'capabilities': capabilities!.toJson(),
         if (tags != null) 'tags': [for (final e in tags!) e],
+        if (dynamicIcons != null) 'dynamicIcons': [for (final e in dynamicIcons!) e.toJson()],
+        if (dynamicAssets != null) 'dynamicAssets': [for (final e in dynamicAssets!) e.toJson()],
         if (types != null) 'types': [for (final e in types!) e.toJson()],
         if (state != null) 'state': [for (final e in state!) e.toJson()],
         if (collections != null) 'collections': [for (final e in collections!) e.toJson()],

@@ -29,9 +29,15 @@ Widget buildFallback(
 }
 
 /// The fallback Plux shows when the host configures none: a neutral panel
-/// in the colours of the surrounding theme, with an icon, the error code
-/// in debug builds only, and a screen-reader label. It never shows the
-/// error's message, which may name internals.
+/// in the colours of the surrounding theme, with an icon, the localized
+/// message `plux.fallback.unavailable` as visible text under it, and the
+/// error code below that in debug builds only. The panel's one semantics
+/// label is the message. It never shows the error's message, which may name
+/// internals.
+///
+/// When the panel fills a whole route that can be popped, it also offers a
+/// back button, labelled with `MaterialLocalizations.backButtonTooltip`, so
+/// a full page is never a dead end.
 final class PluxDefaultFallback extends StatelessWidget {
   /// Creates the fallback for [error].
   const PluxDefaultFallback(this.error, {super.key});
@@ -43,30 +49,64 @@ final class PluxDefaultFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final message = effectiveRuntimeStrings(
+      context,
+    )['plux.fallback.unavailable'];
     return Semantics(
       container: true,
-      label: effectiveRuntimeStrings(context)['plux.fallback.unavailable'],
+      label: message,
       child: ColoredBox(
         color: scheme.surfaceContainerHighest,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, color: scheme.onSurfaceVariant),
-                  if (kDebugMode)
-                    Text(
-                      error.code.id,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final canGoBack =
+                (ModalRoute.of(context)?.canPop ?? false) &&
+                constraints.isTight &&
+                constraints.biggest == MediaQuery.sizeOf(context);
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          if (kDebugMode)
+                            Text(
+                              error.code.id,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
+                    if (canGoBack)
+                      TextButton.icon(
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.arrow_back),
+                        label: Text(
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

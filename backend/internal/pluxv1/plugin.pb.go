@@ -444,10 +444,14 @@ func (x *Lock) GetTakeoverAllowedAt() *timestamppb.Timestamp {
 }
 
 type CreatePluginRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Key   string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	Name  string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// starter writes the plugin's manifest and a first blank screen, its entry
+	// page, with a route no page uses, so the app stays valid (STU-034). Without
+	// it the plugin has no documents until the caller writes them.
+	Starter       bool `protobuf:"varint,4,opt,name=starter,proto3" json:"starter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -501,6 +505,13 @@ func (x *CreatePluginRequest) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *CreatePluginRequest) GetStarter() bool {
+	if x != nil {
+		return x.Starter
+	}
+	return false
 }
 
 type CreatePluginResponse struct {
@@ -1940,10 +1951,15 @@ func (x *ListPluginSummariesRequest) GetAppId() string {
 }
 
 type ListPluginSummariesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Summaries     []*PluginSummary       `protobuf:"bytes,1,rep,name=summaries,proto3" json:"summaries,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Summaries []*PluginSummary       `protobuf:"bytes,1,rep,name=summaries,proto3" json:"summaries,omitempty"`
+	// app_unpublished_changes is true when the app's own documents (app.json,
+	// the theme, the translations) changed after the newest app bundle
+	// version, or none was published yet: a release then includes the app
+	// bundle (STU-100).
+	AppUnpublishedChanges bool `protobuf:"varint,2,opt,name=app_unpublished_changes,json=appUnpublishedChanges,proto3" json:"app_unpublished_changes,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ListPluginSummariesResponse) Reset() {
@@ -1981,6 +1997,13 @@ func (x *ListPluginSummariesResponse) GetSummaries() []*PluginSummary {
 		return x.Summaries
 	}
 	return nil
+}
+
+func (x *ListPluginSummariesResponse) GetAppUnpublishedChanges() bool {
+	if x != nil {
+		return x.AppUnpublishedChanges
+	}
+	return false
 }
 
 var File_plux_v1_plugin_proto protoreflect.FileDescriptor
@@ -2036,11 +2059,12 @@ const file_plux_v1_plugin_proto_rawDesc = "" +
 	"\flast_edit_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastEditAt\x12J\n" +
 	"\x13takeover_allowed_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\x11takeoverAllowedAt\"R\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\x11takeoverAllowedAt\"l\n" +
 	"\x13CreatePluginRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"?\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
+	"\astarter\x18\x04 \x01(\bR\astarter\"?\n" +
 	"\x14CreatePluginResponse\x12'\n" +
 	"\x06plugin\x18\x01 \x01(\v2\x0f.plux.v1.PluginR\x06plugin\"\"\n" +
 	"\x10GetPluginRequest\x12\x0e\n" +
@@ -2120,9 +2144,10 @@ const file_plux_v1_plugin_proto_rawDesc = "" +
 	"\x15ArchivePluginResponse\x12'\n" +
 	"\x06plugin\x18\x01 \x01(\v2\x0f.plux.v1.PluginR\x06plugin\"3\n" +
 	"\x1aListPluginSummariesRequest\x12\x15\n" +
-	"\x06app_id\x18\x01 \x01(\tR\x05appId\"S\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\x8b\x01\n" +
 	"\x1bListPluginSummariesResponse\x124\n" +
-	"\tsummaries\x18\x01 \x03(\v2\x16.plux.v1.PluginSummaryR\tsummaries2\xb6\t\n" +
+	"\tsummaries\x18\x01 \x03(\v2\x16.plux.v1.PluginSummaryR\tsummaries\x126\n" +
+	"\x17app_unpublished_changes\x18\x02 \x01(\bR\x15appUnpublishedChanges2\xb6\t\n" +
 	"\rPluginService\x12M\n" +
 	"\fCreatePlugin\x12\x1c.plux.v1.CreatePluginRequest\x1a\x1d.plux.v1.CreatePluginResponse\"\x00\x12D\n" +
 	"\tGetPlugin\x12\x19.plux.v1.GetPluginRequest\x1a\x1a.plux.v1.GetPluginResponse\"\x00\x12J\n" +

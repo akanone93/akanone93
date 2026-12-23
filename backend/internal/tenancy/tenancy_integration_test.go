@@ -558,7 +558,7 @@ func TestTenancyChangesAreAudited(t *testing.T) {
 	if _, err := f.svc.CreateApp(ctx, f.owner, "shop", "Shop"); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := f.svc.AuditEntries(ctx, f.owner, 0, 100)
+	entries, err := f.svc.AuditEntries(ctx, f.owner, tenancy.AuditPage{Size: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -578,15 +578,36 @@ func TestTenancyChangesAreAudited(t *testing.T) {
 	if err := audit.Verify(entries, ""); err != nil {
 		t.Errorf("Verify: %v", err)
 	}
+	// Newest first, page by page: the same entries backwards (#171).
+	var newest []audit.Entry
+	for page := (tenancy.AuditPage{Size: 2, NewestFirst: true}); ; {
+		got, err := f.svc.AuditEntries(ctx, f.owner, page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		newest = append(newest, got...)
+		if len(got) < int(page.Size) {
+			break
+		}
+		page.From = got[len(got)-1].Sequence
+	}
+	if len(newest) != len(entries) {
+		t.Fatalf("newest first: %d entries; want %d", len(newest), len(entries))
+	}
+	for i, e := range newest {
+		if want := entries[len(entries)-1-i]; e.ID != want.ID {
+			t.Errorf("newest first, entry %d = %d; want %d", i, e.Sequence, want.Sequence)
+		}
+	}
 	viewer := f.principal(t, f.member(t, "v@example.com", "viewer"), f.org)
-	if _, err := f.svc.AuditEntries(ctx, viewer, 0, 10); code(err) != plxerr.PermissionDenied {
+	if _, err := f.svc.AuditEntries(ctx, viewer, tenancy.AuditPage{Size: 10}); code(err) != plxerr.PermissionDenied {
 		t.Errorf("a viewer read the audit log: %v", err)
 	}
-	installation, err := f.svc.InstallationAuditEntries(ctx, f.admin, 0, 100)
+	installation, err := f.svc.InstallationAuditEntries(ctx, f.admin, tenancy.AuditPage{Size: 100})
 	if err != nil || len(installation) == 0 {
 		t.Errorf("InstallationAuditEntries = %d entries, %v", len(installation), err)
 	}
-	if _, err := f.svc.InstallationAuditEntries(ctx, person(f.admin.UserID, false), 0, 10); code(err) != plxerr.PermissionDenied {
+	if _, err := f.svc.InstallationAuditEntries(ctx, person(f.admin.UserID, false), tenancy.AuditPage{Size: 10}); code(err) != plxerr.PermissionDenied {
 		t.Errorf("a non-administrator read the installation's log: %v", err)
 	}
 }
@@ -939,7 +960,7 @@ func TestInstallationOrganizationsCrossTheTenantWallOnce(t *testing.T) {
 		t.Errorf("an organisation owner who is not an installation administrator listed every organisation: %v", err)
 	}
 
-	entries, err := f.svc.InstallationAuditEntries(ctx, f.admin, 0, 100)
+	entries, err := f.svc.InstallationAuditEntries(ctx, f.admin, tenancy.AuditPage{Size: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -965,5 +986,56 @@ func TestInstallationOrganizationsCrossTheTenantWallOnce(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Verifies: GOV-001, SEC-102.
+// An invitation nobody accepted ends with the person's last membership
+// (build log #169): removing them voids it, and inviting them again issues a
+// fresh invitation that voids any earlier one. While another organisation
+// also holds a membership of the account, removing it here leaves the
+// invitation working, and this organisation gets no new invitation, so it
+// cannot take over an account another organisation invited.
+func TestInvitationsEndWithTheLastMembership_GOV_001(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := newFixture(t)
+	const password = "correct horse battery"
+
+	m, first, err := f.svc.AddMember(ctx, f.owner, "", "pending@example.com", "translator")
+	if err != nil || first == "" {
+		t.Fatalf("AddMember: invitation %v, %v", first != "", err)
+	}
+	if err := f.svc.RemoveMember(ctx, f.owner, "", m.UserID); err != nil {
+		t.Fatal(err)
+	}
+	_, second, err := f.svc.AddMember(ctx, f.owner, "", "pending@example.com", "translator")
+	if err != nil || second == "" || second == first {
+		t.Fatalf("inviting a removed person again: fresh invitation %v, %v", second != "" && second != first, err)
+	}
+	if _, err := f.auth.AcceptInvitation(ctx, first, "Pending", password); err == nil {
+		t.Error("the invitation of a removed person still works")
+	}
+
+	other, err := f.svc.CreateOrganization(ctx, f.admin, "beta", "Beta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherOwner := f.principal(t, f.admin, other.ID)
+	shared, third, err := f.svc.AddMember(ctx, f.owner, "", "shared@example.com", "translator")
+	if err != nil || third == "" {
+		t.Fatalf("AddMember: %v", err)
+	}
+	if _, fourth, err := f.svc.AddMember(ctx, otherOwner, "", "shared@example.com", "translator"); err != nil || fourth != "" {
+		t.Errorf("a second organisation was given an invitation to an account the first invited: %v, %v", fourth != "", err)
+	}
+	if err := f.svc.RemoveMember(ctx, f.owner, "", shared.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.auth.AcceptInvitation(ctx, third, "Shared", password); err != nil {
+		t.Errorf("removing an account here voided the invitation another organisation still needs: %v", err)
+	}
+	if _, err := f.auth.AcceptInvitation(ctx, second, "Pending", password); err != nil {
+		t.Errorf("the fresh invitation does not work: %v", err)
 	}
 }

@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// The features this runtime supports, for `required_features` (BND-008):
-/// `pxl.v1`, `pxl.regex.v1` and `pxl.phone.v1` (0.3.0), `navigation.guards.v1`
+/// `pxl.v1`, `pxl.regex.v1` and `pxl.phone.v1` (0.3.0), the locale groups
+/// `pxl.format.v1`, `pxl.l10n.v1` and `pxl.calendar.v1` (0.5.0), `navigation.guards.v1`
 /// (route guards, ADR-0040), `data.v1` (the data layer, ADR-0048) with `data.streams.v1`, `data.outbox.v1` and
 /// `data.transfers.v1`, the state
 /// engine's `state.write.v1`, `state.computed.v1` and `state.persistence.v1`,
-/// forms' `forms.v1` (ADR-0047) and `forms.sensitive.v1`, `security.secureui.v1`, the device actions' `device.v1`,
+/// forms' `forms.v1`, `forms.v2` (ADR-0047) and `forms.sensitive.v1`, `security.secureui.v1`, the device actions' `device.v1`,
 /// confidential bundles' `security.confidential.v1` (SEC-053, ADR-0055),
 /// animation's `anim.v1`, `anim.timelines.v1` and `anim.transitions.v1`
-/// (ANI-001–ANI-006, NAV-010), the local database's `db.v1` (ADR-0049), the
+/// (ANI-001–ANI-006, NAV-010) and their `v2` (cubic Bézier curves, 0.6.0),
+/// the local database's `db.v1` (ADR-0049) and
+/// `db.v2` (a filter's comparison bound to a source param, 0.6.0), the
 /// experiment variants' `experiments.variant.v1` (ABT-002), the
 /// device-function section `section.wasm.v1` when the host registers a
 /// function engine (FN-050, FN-051), and
@@ -47,8 +50,17 @@ final class RuntimeFeatures {
     for (final e in enumDescriptors) e.name: e.revision,
   };
 
-  /// The PXL features this runtime evaluates.
-  static const Set<String> pxl = {'pxl.v1', 'pxl.regex.v1', 'pxl.phone.v1'};
+  /// The PXL features this runtime evaluates: every standard-library group
+  /// whose functions its evaluator implements, the locale groups on the
+  /// localisation engine (PXL-006, I18N-001, I18N-003).
+  static const Set<String> pxl = {
+    'pxl.v1',
+    'pxl.regex.v1',
+    'pxl.phone.v1',
+    'pxl.format.v1',
+    'pxl.l10n.v1',
+    'pxl.calendar.v1',
+  };
 
   /// The navigation features this runtime honours: a bundle with a guarded
   /// page requires them, so a runtime without guards never opens it.
@@ -88,9 +100,15 @@ final class RuntimeFeatures {
   };
 
   /// Forms (STA-020, ADR-0047): a bundle declaring a form or running a
-  /// form action requires `forms.v1`, and one tagging a form field
-  /// `sensitive` requires `forms.sensitive.v1` (SCH-012, first in 0.4.0).
-  static const Set<String> forms = {'forms.v1', 'forms.sensitive.v1'};
+  /// form action requires `forms.v1`, one writing a form's values whole
+  /// with setState requires `forms.v2` (first in 0.6.0), and one tagging a
+  /// form field `sensitive` requires `forms.sensitive.v1` (SCH-012, first
+  /// in 0.4.0).
+  static const Set<String> forms = {
+    'forms.v1',
+    'forms.v2',
+    'forms.sensitive.v1',
+  };
 
   /// The feedback and device actions (SEC-080): a bundle running
   /// `showSnackbar`, `haptic`, `openUrl`, `pickImage` or another of them
@@ -101,13 +119,16 @@ final class RuntimeFeatures {
   /// timelines, and custom route transitions.
   static const Set<String> animation = {
     'anim.v1',
+    'anim.v2',
     'anim.timelines.v1',
+    'anim.timelines.v2',
     'anim.transitions.v1',
+    'anim.transitions.v2',
   };
 
   /// The local database (DB-001, ADR-0049): a bundle declaring a collection
   /// or running a database action requires it.
-  static const Set<String> db = {'db.v1'};
+  static const Set<String> db = {'db.v1', 'db.v2'};
 
   /// Confidential bundles (SEC-053): a release whose bundles arrive encrypted
   /// requires it, so a runtime that cannot decrypt them never downloads one.

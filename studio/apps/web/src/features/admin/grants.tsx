@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { GovernanceService } from "@plux/api";
 import { Button } from "@plux/ui";
 import type { ReactElement } from "react";
+import { reasonOf } from "../../components/refusal.tsx";
 import { adminMessages } from "./admin.messages.ts";
 import { CreateForm, fmt, Table } from "./parts.tsx";
 import { pageSize, useAdminQuery, useCan, useRpc, useRun } from "./use-admin.ts";
@@ -20,13 +21,15 @@ export function GrantsSection({
   const m = adminMessages(useLingui().i18n);
   const governance = useRpc(GovernanceService);
   const can = useCan("roles.manage");
-  const { run, failed } = useRun();
+  const { run, failed, error: saveError } = useRun();
   const key = userId ?? teamId ?? "";
   const grants = useAdminQuery(["grants", key], () =>
     governance.listGrants({ userId: userId ?? "", teamId: teamId ?? "", page: { pageSize } }),
   );
   const roles = useAdminQuery(["roles"], () => governance.listRoles({ page: { pageSize } }));
   const roleOptions = (roles.data?.roles ?? []).map((r) => ({ value: r.key, label: r.name }));
+  // A role is shown by its name (a predefined role's title, build log row 312), its key until the roles load.
+  const roleName = (key: string) => roles.data?.roles.find((r) => r.key === key)?.name || key;
   return (
     <section aria-labelledby={`grants-${key}`} className="flex flex-col gap-3">
       <h2 id={`grants-${key}`} className="text-label font-medium">
@@ -34,12 +37,12 @@ export function GrantsSection({
       </h2>
       <Table
         caption={m.grantsHeading}
-        heads={[m.colRole, m.grantScope, m.grantApp, m.colAdded, ""]}
+        heads={[m.colRole, m.grantScope, m.colApp, m.colAdded, ""]}
         empty={m.nothing}
         rows={(grants.data?.grants ?? []).map((g) => ({
           key: g.id,
           cells: [
-            g.role,
+            roleName(g.role),
             g.scope,
             g.appId,
             fmt(g.createdAt, m.never),
@@ -78,6 +81,7 @@ export function GrantsSection({
       {failed && (
         <p role="alert" className="text-body text-danger">
           {m.saveFailed}
+          {reasonOf(saveError) !== "" && <span className="block text-caption">{reasonOf(saveError)}</span>}
         </p>
       )}
     </section>

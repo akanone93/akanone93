@@ -5,6 +5,8 @@ package devsession
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -143,6 +145,19 @@ type socket struct {
 	seen atomic.Int64
 	// touched is when the session's activity was last recorded.
 	lastTouch time.Time
+	// closing is the first reason the socket ended, for the device's
+	// DISCONNECTED event.
+	closing atomic.Pointer[string]
+}
+
+// closeFor records why the socket ends; the first reason stands.
+func (k *socket) closeFor(reason string) { k.closing.CompareAndSwap(nil, &reason) }
+
+// socketID returns a random identifier for a device's connection events.
+func socketID() string {
+	b := make([]byte, 12)
+	_, _ = rand.Read(b) // crypto/rand never fails on supported platforms
+	return hex.EncodeToString(b)
 }
 
 // touched records traffic on the socket.
@@ -168,9 +183,28 @@ func (k *socket) run(parent context.Context) {
 	k.room.use() //nolint:contextcheck // the follower lives as long as the replica, not the socket's request
 	defer k.room.release()
 	if err := k.room.hello(k.b.DeviceID, k.link, hello); err != nil {
+		k.s.o.Log.Warn("devsession: a device socket could not resume", "session", k.b.SessionID, "device", k.b.DeviceID, "error", err)
 		_ = k.c.Close(websocket.StatusInternalError, "the dev session could not resume")
 		return
 	}
+	// Watchers see the device come and go (DEV-020). A failure to write
+	// either event leaves the relay working; the next socket writes again.
+	id := socketID()
+	_ = k.room.connection(k.b.DeviceID, id, pluxv1.DevConnectionState_DEV_CONNECTION_STATE_CONNECTED, "", k.s.now()) //nolint:contextcheck // the hub's lifetime
+	// A device that carried out no frame holds no dev bundle: it is sent
+	// the draft whole, now, rather than at the next edit.
+	if hello.GetLastServerSequence() == 0 {
+		go k.s.welcome(k.b) //nolint:contextcheck // the hub's lifetime, not the socket's
+	}
+	defer func() {
+		reason := "the connection dropped"
+		if r := k.closing.Load(); r != nil {
+			reason = *r
+		}
+		// Why a device's socket closed is in the server's log too, not only in the session's console (#276).
+		k.s.o.Log.Info("devsession: a device socket closed", "session", k.b.SessionID, "device", k.b.DeviceID, "reason", reason)
+		_ = k.room.connection(k.b.DeviceID, id, pluxv1.DevConnectionState_DEV_CONNECTION_STATE_DISCONNECTED, reason, k.s.now()) //nolint:contextcheck // the hub's lifetime
+	}()
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() { defer wg.Done(); defer cancel(); k.write(ctx) }()
@@ -221,7 +255,11 @@ func (k *socket) read(ctx context.Context) {
 	for {
 		frame, err := k.frame(ctx)
 		if err != nil {
+			if ctx.Err() == nil && websocket.CloseStatus(err) != -1 {
+				k.closeFor("the device closed the socket")
+			}
 			if ctx.Err() == nil && websocket.CloseStatus(err) == -1 {
+				k.closeFor("the device sent a frame the server cannot read")
 				_ = k.c.Close(websocket.StatusPolicyViolation, "the frame is not a device frame")
 			}
 			return
@@ -242,11 +280,22 @@ func (k *socket) event(ctx context.Context, ev *pluxv1.DevEvent) error {
 	if int64(proto.Size(ev)) > k.lim.eventBytes {
 		return k.room.refuse(k.b.DeviceID, k.link, deviceSeq, pluxv1.DevDropReason_DEV_DROP_REASON_EVENT_TOO_LARGE)
 	}
-	if !k.room.duplicate(k.b.DeviceID, deviceSeq) {
+	// Only the server says whether a device is connected, and which phone
+	// asks to join.
+	if ev.GetConnection() != nil || ev.GetJoinRequest() != nil {
+		return k.room.refuse(k.b.DeviceID, k.link, deviceSeq, pluxv1.DevDropReason_DEV_DROP_REASON_NOT_ALLOWED)
+	}
+	fresh := !k.room.duplicate(k.b.DeviceID, deviceSeq)
+	if fresh {
 		k.s.mergeFunctionLogs(ctx, k.b, ev, k.lim.eventBytes)
 	}
 	if err := k.room.publish(k.b.DeviceID, k.link, ev); err != nil {
 		return err
+	}
+	if fresh && ev.GetError() != nil {
+		if manifest, ok := k.room.takeRetry(k.b.DeviceID, deviceSeq); ok {
+			go k.s.resend(k.b, manifest) //nolint:contextcheck // the hub's lifetime, not the socket's
+		}
 	}
 	return k.touch(ctx)
 }
@@ -261,7 +310,7 @@ func (k *socket) touch(ctx context.Context) error {
 	}
 	err := k.s.Touch(ctx, k.b.OrganizationID, k.b.SessionID)
 	if code, ok := plxerr.CodeOf(err); ok && code == plxerr.DevSessionExpired {
-		k.s.hub.End(k.b.SessionID, plxerr.DevSessionExpired)
+		k.s.expire(ctx, k.b.OrganizationID, k.b.SessionID)
 		return err
 	}
 	if err == nil {
@@ -276,6 +325,7 @@ func (k *socket) write(ctx context.Context) {
 	for {
 		frames, ended, replaced := k.room.pending(k.b.DeviceID, k.link)
 		if replaced {
+			k.closeFor("a newer socket of the device took over")
 			_ = k.c.Close(websocket.StatusPolicyViolation, "a newer socket of the device took over")
 			return
 		}
@@ -298,6 +348,11 @@ func (k *socket) write(ctx context.Context) {
 
 // sendEnded tells the device its session ended and closes the socket.
 func (k *socket) sendEnded(ctx context.Context, code plxerr.Code) {
+	// The relay may have learnt the end from its log alone: the stored
+	// session ends with it, so that the phone's next join does not find it
+	// live and connect to an ended relay again, and again.
+	k.s.retire(ctx, k.b.OrganizationID, k.b.SessionID)
+	k.closeFor("the dev session ended")
 	_ = k.send(ctx, &pluxv1.DevServerFrame{Payload: &pluxv1.DevServerFrame_Ended{Ended: &pluxv1.DevSessionEnded{Code: code.String()}}})
 	_ = k.c.Close(websocket.StatusNormalClosure, "the dev session ended")
 }
@@ -328,13 +383,14 @@ func (k *socket) keepAlive(ctx context.Context) {
 		case <-t.C:
 		}
 		if time.Since(time.Unix(0, k.seen.Load())) > idle {
+			k.closeFor("the device stopped answering")
 			_ = k.c.Close(websocket.StatusGoingAway, "the socket was idle")
 			return
 		}
 		live, err := k.s.live(ctx, k.b.OrganizationID, k.b.SessionID)
 		if err == nil && !live {
 			// The writer tells the device and closes the socket.
-			k.s.hub.End(k.b.SessionID, plxerr.DevSessionExpired)
+			k.s.expire(ctx, k.b.OrganizationID, k.b.SessionID)
 			continue
 		}
 		pctx, cancel := context.WithTimeout(ctx, interval)

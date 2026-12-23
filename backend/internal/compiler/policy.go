@@ -5,9 +5,9 @@ package compiler
 
 import (
 	"bytes"
-	"encoding/json"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -43,6 +43,7 @@ func policy(u *unit) {
 			u.lintGraph(g)
 		}
 	}
+	u.lintSources()
 	u.accessibility()
 	u.localisation()
 	if u.focus == nil {
@@ -71,17 +72,14 @@ func (u *unit) lintGraph(g *graph) {
 	}
 }
 
-// lintEnvironments checks the string values of the environments.
+// lintEnvironments checks every string the variables' values carry into
+// the app bundle, a list's items and a map's entries included (DAT-003,
+// build log row 364). A sensitive variable's value is refused, not encoded,
+// by checkDecls.
 func (u *unit) lintEnvironments() {
-	for i, env := range u.project.App.Doc.Environments {
-		for _, name := range sortedKeys(env.Values) {
-			var v any
-			if json.Unmarshal(env.Values[name], &v) != nil {
-				continue
-			}
-			if s, ok := v.(string); ok {
-				u.lintString("app.json", plxerr.Pointer("environments", strconv.Itoa(i), "values", name), s)
-			}
+	for _, name := range sortedKeys(u.varValues) {
+		for _, ev := range u.varValues[name] {
+			u.lintValue("app.json", ev.ptr, ev.v)
 		}
 	}
 }
@@ -250,8 +248,12 @@ func hasText(n *node) bool {
 	return false
 }
 
-// valueHasText reports whether a value-type object sets a text field.
+// valueHasText reports whether a value-type object sets a text field, or
+// a list holds such an object, such as a TabBar's labelled tabs.
 func valueHasText(v *value) bool {
+	if v != nil && v.kind == fbs.ValueKindList {
+		return slices.ContainsFunc(v.items, valueHasText)
+	}
 	if v == nil || v.kind != fbs.ValueKindObject || v.valueType == 0 {
 		return false
 	}

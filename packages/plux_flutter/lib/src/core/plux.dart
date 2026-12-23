@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
@@ -15,6 +16,9 @@ import 'package:plux_flutter/src/core/host_events.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/devtools_api/dev_channel.dart'
     show DevPairingCode, DevPairingLink;
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
+import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
+    show devNodeOfError, flutterErrorSummary, renderObjectOfError;
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -24,10 +28,13 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/navigation/plux_page.dart';
+import 'package:plux_flutter/src/platform/platform_services.dart'
+    show PlatformSecretStore, platformStorageDirectory;
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
 import 'package:plux_flutter/src/state/providers.dart';
+import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/sync/sync_event.dart';
 
 /// The Plux runtime's host API.
@@ -127,6 +134,72 @@ abstract final class Plux {
   /// What debugging tools such as `plux_devtools` show: reported problems,
   /// the active release and the sync status. Empty in release builds.
   static PluxDiagnostics get diagnostics => _rt.diagnostics;
+
+  /// The document path of node [index] of section [section] in the active
+  /// release's development bundles (CMP-041, DEV-030), or null without one:
+  /// the lookup a host's device tools give their node host, so inspect mode
+  /// and the problems a node reports name the node in Studio (build log row
+  /// 423).
+  static String? devSourcePointer(String section, int index) =>
+      _runtime?.active.value?.sourcePointer(section, index);
+
+  /// Reports an error that Flutter gave the host's `FlutterError.onError`,
+  /// so a dev session shows it in Studio's console (`DEV-020`, build log
+  /// rows 390 and 471):
+  ///
+  /// - one raised inside a Plux node, such as a layout or paint error that
+  ///   names the render object it was processing, as `PLX-4001` with the
+  ///   node's path;
+  /// - in builds with the device tools (`kPluxDevtools`), one that names
+  ///   no render object, so where it was raised is unknown — an assertion
+  ///   in a post-frame callback, such as a Scrollbar's check of its
+  ///   controller, or one thrown from a gesture or focus handler — as
+  ///   `PLX-4001` with the route on screen, to the diagnostics a dev session
+  ///   reads only (not to telemetry or `PluxConfig.onError`).
+  ///
+  /// An error that names a render object outside every node is the host's
+  /// and is left to it. The same error for the same node or route is
+  /// reported once per release, however often Flutter reports it; the
+  /// message is the summary of a Flutter error or an assertion, and only
+  /// the type of any other error, whose text may hold the app's data
+  /// (`SEC-092`). Plux never sets `FlutterError.onError` itself; a host
+  /// calls this from its own handler (`RT-020`, ADR-0031). Nodes are known
+  /// on screen only in builds with the device tools. Returns whether the
+  /// error was raised inside a node; false before [initialize].
+  static bool reportFlutterError(FlutterErrorDetails details) {
+    final rt = _runtime;
+    if (rt == null) return false;
+    final node = devNodeOfError(details);
+    if (node != null) {
+      // A dev bundle's source map names the node's document path, which
+      // Studio places on the canvas (CMP-041, build log row 423); a node of
+      // a component is placed at the component's instance (row 500).
+      final docPath = node.placed.documentPath;
+      rt.reportFlutterProblem(
+        PluxException(
+          PluxErrorCode.nodeBuildFailed,
+          'node ${node.documentPath}: ${flutterErrorSummary(details)}',
+          details: {
+            'node': node.info.path,
+            if (docPath != node.info.path) 'docPath': docPath,
+          },
+        ),
+      );
+      return true;
+    }
+    if (!kPluxDevtools || renderObjectOfError(details) != null) return false;
+    final route = rt.routeOnScreen;
+    rt.reportFlutterProblem(
+      PluxException(
+        PluxErrorCode.nodeBuildFailed,
+        '${route.isEmpty ? 'outside a page' : 'route $route'}: '
+        '${flutterErrorSummary(details)}',
+        details: {if (route.isNotEmpty) 'route': route},
+      ),
+      devOnly: true,
+    );
+    return false;
+  }
 
   /// Opens the page [route] by its app-wide name only, wherever it is
   /// (NAV-003): pushed on the navigator of [context], or presented as a
@@ -311,6 +384,7 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -323,6 +397,7 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -340,6 +415,7 @@ abstract final class Plux {
         consent: consent,
         user: e.user,
         authDelegate: e.authDelegate,
+        authRevision: e.authRevision,
       ),
     );
   }
@@ -353,6 +429,7 @@ abstract final class Plux {
       consent: e.consent,
       user: user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -365,8 +442,41 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: delegate,
+      authRevision: e.authRevision,
     ),
   );
+
+  /// Tells Plux that the auth delegate's sign-in changed: the user signed
+  /// in or out with the same delegate. A page its guards decided in place —
+  /// a shell tab's first page, a `PluxView` — runs them again and shows what
+  /// they decide now, as it does when [setAuthDelegate] or [setUserContext]
+  /// changes the delegate or the user context (NAV-009, build log row 495).
+  static void notifyAuthChanged() => _environment(
+    (e) => PluxEnvironment(
+      locale: e.locale,
+      themeMode: e.themeMode,
+      brand: e.brand,
+      consent: e.consent,
+      user: e.user,
+      authDelegate: e.authDelegate,
+      authRevision: e.authRevision + 1,
+    ),
+  );
+
+  /// The app's entry route in the release pages render from, or null while
+  /// there is none or the app names none (SCH-025). It follows the release:
+  /// a sync, a revert or a dev bundle that changes it changes it here. A host
+  /// that opens the app at its entry screen, such as the Plux Dev app, waits
+  /// for it.
+  static ValueListenable<String?> get entryRoute => _rt.entryRoute;
+
+  /// The shell and tab of the active release whose tab starts at [route]
+  /// (NAV-005), or null when no tab does or there is no release yet. A host
+  /// that opens the app at its entry route shows it in that shell, with its
+  /// tab bar, so the app's `switchTab` steps have a shell to select in
+  /// (build log row 383).
+  static ({String shell, String tab})? shellTabOf(String route) =>
+      _rt.shellTabOf(route);
 
   /// Pairs this app with the dev session of [linkOrCode]: the scanned or
   /// pasted `plux-dev://pair?...` link, or the short code `plux dev` prints
@@ -376,11 +486,18 @@ abstract final class Plux {
   /// [StateError] in a build without devtools (`DEV-050`) and a
   /// [FormatException] for text that is neither a pairing link nor a code,
   /// or a link that names another server. `plux_devtools` wraps this.
+  ///
+  /// With [keepAs], the app's name, the last dev bundle set applied stays
+  /// on the device after the session, sealed, and [openKeptDevApp] opens it
+  /// again without one; the Plux Dev app keeps (`DEV-004`, ADR-0118). Without
+  /// it the overlay is discarded when the session ends, and the active
+  /// release shows again.
   static Future<PluxDevPairing> pairDevSession(
     String linkOrCode, {
     required List<PluxPublicKey> devRootKeys,
     Map<String, DevCommandHandler> extensions = const {},
     String deviceName = '',
+    String? keepAs,
   }) async {
     if (!kPluxDevtools) {
       throw StateError('the dev channel is not part of this build');
@@ -390,6 +507,61 @@ abstract final class Plux {
       devRootKeys: devRootKeys,
       extensions: extensions,
       deviceName: deviceName,
+      keepAs: keepAs,
+    );
+  }
+
+  /// Opens the dev bundles a dev session left for this app, kept with
+  /// [pairDevSession]'s `keepAs` (`DEV-004`, ADR-0118): verified again under
+  /// [devRootKeys] — the development key the host trusts for the app —
+  /// before anything is parsed (`SEC-052`), they become the release pages
+  /// render from, without a session; state, data and actions run as in one.
+  /// Returns what opened, or null when nothing is kept. Throws a
+  /// [PluxException]: `PLX-9230` when the kept set does not verify (it is
+  /// deleted), and the feature and runtime refusals of a dev bundle; a
+  /// [StateError] in a build without devtools (`DEV-050`).
+  static Future<PluxKeptDevApp?> openKeptDevApp({
+    required List<PluxPublicKey> devRootKeys,
+  }) async {
+    if (!kPluxDevtools) {
+      throw StateError('the dev channel is not part of this build');
+    }
+    return _rt.openKeptDevApp(devRootKeys: devRootKeys);
+  }
+
+  /// The apps whose dev bundles this device keeps (`DEV-004`), by name, as
+  /// their kept sets describe themselves; under [storageDirectory], the
+  /// runtime's (`PluxConfig.storageDirectory`), or the platform's. Nothing
+  /// here is verified: [openKeptDevApp] verifies. Empty in a build without
+  /// devtools.
+  static Future<List<PluxKeptDevApp>> keptDevApps({
+    String? storageDirectory,
+  }) async {
+    if (!kPluxDevtools) return const [];
+    return keptDevAppsIn(storageDirectory ?? await platformStorageDirectory());
+  }
+
+  /// Deletes what this device keeps for the app [appId], or for every app
+  /// when it is null: its kept dev bundles, the keys that seal them and the
+  /// app's local stores (ADR-0118). The Plux Dev app calls it when the phone
+  /// signs out, its sign-in is revoked or it is connected again, and for an
+  /// app the phone may no longer open. [secrets] is the secret store of the
+  /// keys, the platform's by default. Throws a [StateError] while the
+  /// runtime runs an app it would delete: stop it first.
+  static Future<void> forgetDevApps({
+    String? appId,
+    String? storageDirectory,
+    SecretStore? secrets,
+  }) async {
+    if (!kPluxDevtools) return;
+    final running = _runtime?.config.appId;
+    if (running != null && (appId == null || appId == running)) {
+      throw StateError('stop the runtime before forgetting its app');
+    }
+    await forgetDevAppsIn(
+      storageDirectory ?? await platformStorageDirectory(),
+      secrets ?? const PlatformSecretStore(),
+      appId: appId,
     );
   }
 

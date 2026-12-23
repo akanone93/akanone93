@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:plux_flutter/src/render/decoders.dart';
 import 'package:plux_flutter/src/render/decoding.dart';
 import 'package:plux_flutter/src/render/node_context.dart';
+import 'package:plux_flutter/src/render/percent_semantics.dart';
 
 // ── Enums ─────────────────────────────────────────────────────────────────
 
@@ -342,6 +343,15 @@ String? nameColumnWidthKind(Decoding d, Object? v) => switch (v) {
   2 || 'fixed' => 'fixed',
   3 || 'fraction' => 'fraction',
   4 || 'intrinsic' => 'intrinsic',
+  _ => null,
+};
+
+/// The member name of a ConfigValueType, from its permanent value ID or name.
+String? nameConfigValueType(Decoding d, Object? v) => switch (v) {
+  1 || 'string' => 'string',
+  2 || 'int' => 'int',
+  3 || 'decimal' => 'decimal',
+  4 || 'bool' => 'bool',
   _ => null,
 };
 
@@ -1159,6 +1169,13 @@ StepState? decodeStepState(Decoding d, Object? v) => switch (v) {
   _ => null,
 };
 
+/// The member name of a StepperControls, from its permanent value ID or name.
+String? nameStepperControls(Decoding d, Object? v) => switch (v) {
+  1 || 'default' => 'default',
+  2 || 'none' => 'none',
+  _ => null,
+};
+
 /// The member name of a StepperType, from its permanent value ID or name.
 String? nameStepperType(Decoding d, Object? v) => switch (v) {
   1 || 'vertical' => 'vertical',
@@ -1345,24 +1362,6 @@ String? nameTextInputAction(Decoding d, Object? v) => switch (v) {
   11 || 'route' => 'route',
   12 || 'emergencyCall' => 'emergencyCall',
   13 || 'newline' => 'newline',
-  _ => null,
-};
-
-/// Decodes a TextInputAction.
-TextInputAction? decodeTextInputAction(Decoding d, Object? v) => switch (v) {
-  1 || 'none' => TextInputAction.none,
-  2 || 'unspecified' => TextInputAction.unspecified,
-  3 || 'done' => TextInputAction.done,
-  4 || 'go' => TextInputAction.go,
-  5 || 'search' => TextInputAction.search,
-  6 || 'send' => TextInputAction.send,
-  7 || 'next' => TextInputAction.next,
-  8 || 'previous' => TextInputAction.previous,
-  9 || 'continueAction' => TextInputAction.continueAction,
-  10 || 'join' => TextInputAction.join,
-  11 || 'route' => TextInputAction.route,
-  12 || 'emergencyCall' => TextInputAction.emergencyCall,
-  13 || 'newline' => TextInputAction.newline,
   _ => null,
 };
 
@@ -1787,7 +1786,8 @@ TextSpan? decodeTextSpan(Decoding d, Object? v) {
 TextStyle? decodeTextStyle(Decoding d, Object? v) {
   final f = Fields.of(d, v);
   if (f == null) return null;
-  return TextStyle(
+  final base = decodeTextStyle(d, f.get(21, 'base'));
+  final own = TextStyle(
     inherit: asBool(d, f.get(1, 'inherit')) ?? true,
     color: asColor(d, f.get(2, 'color')),
     backgroundColor: asColor(d, f.get(3, 'backgroundColor')),
@@ -1809,6 +1809,7 @@ TextStyle? decodeTextStyle(Decoding d, Object? v) {
     fontFamilyFallback: asStrings(d, f.get(19, 'fontFamilyFallback')),
     overflow: decodeTextOverflow(d, f.get(20, 'overflow')),
   );
+  return base == null ? own : base.merge(own);
 }
 
 /// A list of BoxShadow.
@@ -1871,7 +1872,7 @@ Widget _buildAppBar(NodeContext c) {
     leading: c.slot(1),
     automaticallyImplyLeading: c.decode(1, asBool) ?? true,
     title: c.slot(2),
-    actions: c.slotList(3),
+    actions: c.slotListOrNull(3),
     automaticallyImplyActions: c.decode(2, asBool) ?? true,
     flexibleSpace: c.slot(4),
     bottom: c.preferredSizeSlot(5),
@@ -2200,7 +2201,7 @@ Widget _buildCircularProgressIndicator(NodeContext c) {
         backgroundColor: c.decode(2, asColor),
         strokeWidth: c.decode(4, asDouble),
         semanticsLabel: c.decode(6, asString),
-        semanticsValue: c.decode(7, asString),
+        semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(7, asString)),
         strokeCap: c.decode(8, decodeStrokeCap),
         strokeAlign: c.decode(5, asDouble),
         constraints: c.decode(9, decodeBoxConstraints),
@@ -2214,7 +2215,7 @@ Widget _buildCircularProgressIndicator(NodeContext c) {
         strokeWidth: c.decode(4, asDouble),
         strokeAlign: c.decode(5, asDouble),
         semanticsLabel: c.decode(6, asString),
-        semanticsValue: c.decode(7, asString),
+        semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(7, asString)),
         strokeCap: c.decode(8, decodeStrokeCap),
         constraints: c.decode(9, decodeBoxConstraints),
         trackGap: c.decode(10, asDouble),
@@ -2315,6 +2316,7 @@ Widget _buildCupertinoActivityIndicator(NodeContext c) {
 
 /// Builds a CupertinoButton node.
 Widget _buildCupertinoButton(NodeContext c) {
+  final enabled = c.decode(12, asBool) ?? true;
   return CupertinoButton(
     child: c.slot(1) ?? c.missing('child'),
     sizeStyle: c.decode(1, decodeCupertinoButtonSize) ?? CupertinoButtonSize.large,
@@ -2327,10 +2329,10 @@ Widget _buildCupertinoButton(NodeContext c) {
     borderRadius: c.decode(8, decodeBorderRadiusResolved),
     alignment: c.decode(9, decodeAlignment) ?? _default1,
     focusColor: c.decode(10, asColor),
-    onFocusChange: c.handles(1) ? (v) => c.fire(1, v) : null,
+    onFocusChange: enabled && c.handles(1) ? (v) => c.fire(1, v) : null,
     autofocus: c.decode(11, asBool) ?? false,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onPressed: c.handles(3) ? () => c.fire(3) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onPressed: enabled && c.handles(3) ? () => c.fire(3) : null,
   );
 }
 
@@ -2338,22 +2340,36 @@ Widget _buildCupertinoButton(NodeContext c) {
 Widget _buildCupertinoListSection(NodeContext c) {
   final o0 = c.decode(1, decodeEdgeInsets);
   final o1 = c.decode(5, asDouble);
+  final o2 = c.decode(7, asDouble);
   return o0 == null
       ? o1 == null
+      ? o2 == null
       ? CupertinoListSection(
-    children: c.slotList(3),
+    children: c.slotListOrNull(3),
     header: c.slot(1),
     footer: c.slot(2),
     backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
     decoration: c.decode(3, decodeBoxDecoration),
     clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
     additionalDividerMargin: c.decode(6, asDouble),
-    topMargin: c.decode(7, asDouble),
     hasLeading: c.decode(8, asBool) ?? true,
     separatorColor: c.decode(9, asColor),
   )
       : CupertinoListSection(
-    children: c.slotList(3),
+    children: c.slotListOrNull(3),
+    header: c.slot(1),
+    footer: c.slot(2),
+    backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
+    decoration: c.decode(3, decodeBoxDecoration),
+    clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
+    additionalDividerMargin: c.decode(6, asDouble),
+    topMargin: o2,
+    hasLeading: c.decode(8, asBool) ?? true,
+    separatorColor: c.decode(9, asColor),
+  )
+      : o2 == null
+      ? CupertinoListSection(
+    children: c.slotListOrNull(3),
     header: c.slot(1),
     footer: c.slot(2),
     backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
@@ -2361,13 +2377,26 @@ Widget _buildCupertinoListSection(NodeContext c) {
     clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
     dividerMargin: o1,
     additionalDividerMargin: c.decode(6, asDouble),
-    topMargin: c.decode(7, asDouble),
+    hasLeading: c.decode(8, asBool) ?? true,
+    separatorColor: c.decode(9, asColor),
+  )
+      : CupertinoListSection(
+    children: c.slotListOrNull(3),
+    header: c.slot(1),
+    footer: c.slot(2),
+    backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
+    decoration: c.decode(3, decodeBoxDecoration),
+    clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
+    dividerMargin: o1,
+    additionalDividerMargin: c.decode(6, asDouble),
+    topMargin: o2,
     hasLeading: c.decode(8, asBool) ?? true,
     separatorColor: c.decode(9, asColor),
   )
       : o1 == null
+      ? o2 == null
       ? CupertinoListSection(
-    children: c.slotList(3),
+    children: c.slotListOrNull(3),
     header: c.slot(1),
     footer: c.slot(2),
     margin: o0,
@@ -2375,12 +2404,25 @@ Widget _buildCupertinoListSection(NodeContext c) {
     decoration: c.decode(3, decodeBoxDecoration),
     clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
     additionalDividerMargin: c.decode(6, asDouble),
-    topMargin: c.decode(7, asDouble),
     hasLeading: c.decode(8, asBool) ?? true,
     separatorColor: c.decode(9, asColor),
   )
       : CupertinoListSection(
-    children: c.slotList(3),
+    children: c.slotListOrNull(3),
+    header: c.slot(1),
+    footer: c.slot(2),
+    margin: o0,
+    backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
+    decoration: c.decode(3, decodeBoxDecoration),
+    clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
+    additionalDividerMargin: c.decode(6, asDouble),
+    topMargin: o2,
+    hasLeading: c.decode(8, asBool) ?? true,
+    separatorColor: c.decode(9, asColor),
+  )
+      : o2 == null
+      ? CupertinoListSection(
+    children: c.slotListOrNull(3),
     header: c.slot(1),
     footer: c.slot(2),
     margin: o0,
@@ -2389,7 +2431,20 @@ Widget _buildCupertinoListSection(NodeContext c) {
     clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
     dividerMargin: o1,
     additionalDividerMargin: c.decode(6, asDouble),
-    topMargin: c.decode(7, asDouble),
+    hasLeading: c.decode(8, asBool) ?? true,
+    separatorColor: c.decode(9, asColor),
+  )
+      : CupertinoListSection(
+    children: c.slotListOrNull(3),
+    header: c.slot(1),
+    footer: c.slot(2),
+    margin: o0,
+    backgroundColor: c.decode(2, asColor) ?? CupertinoColors.systemGroupedBackground,
+    decoration: c.decode(3, decodeBoxDecoration),
+    clipBehavior: c.decode(4, decodeClip) ?? Clip.none,
+    dividerMargin: o1,
+    additionalDividerMargin: c.decode(6, asDouble),
+    topMargin: o2,
     hasLeading: c.decode(8, asBool) ?? true,
     separatorColor: c.decode(9, asColor),
   );
@@ -2502,14 +2557,15 @@ Widget _buildCupertinoSwitch(NodeContext c) {
 
 /// Builds a CupertinoTextField node.
 Widget _buildCupertinoTextField(NodeContext c) {
+  final o0 = c.decode(2, decodeBoxDecoration);
   return c.text(
     c.decode(1, asString) ?? '',
-    (controller) => CupertinoTextField(
+    (controller) => o0 == null
+        ? CupertinoTextField(
       controller: controller,
-      decoration: c.decode(2, decodeBoxDecoration),
       padding: c.decode(3, decodeEdgeInsets) ?? _default3,
       placeholder: c.decode(4, asString),
-      placeholderStyle: c.decode(5, decodeTextStyle),
+      placeholderStyle: c.decode(5, decodeTextStyle) ?? const TextStyle(fontWeight: FontWeight.w400, color: CupertinoColors.placeholderText),
       prefix: c.slot(1),
       prefixMode: c.decode(6, decodeOverlayVisibilityMode) ?? OverlayVisibilityMode.always,
       suffix: c.slot(2),
@@ -2533,7 +2589,7 @@ Widget _buildCupertinoTextField(NodeContext c) {
       smartDashesType: c.decode(24, decodeSmartDashesType),
       smartQuotesType: c.decode(25, decodeSmartQuotesType),
       enableSuggestions: c.decode(26, asBool) ?? true,
-      maxLines: c.decode(27, asInt) ?? 1,
+      maxLines: c.decode(27, asInt) ?? (c.decode(29, asBool) == true ? null : 1),
       minLines: c.decode(28, asInt),
       expands: c.decode(29, asBool) ?? false,
       maxLength: c.decode(30, asInt),
@@ -2558,7 +2614,67 @@ Widget _buildCupertinoTextField(NodeContext c) {
       selectAllOnFocus: c.decode(44, asBool),
       onTap: c.handles(6) ? () => c.fire(6) : null,
       scrollPhysics: c.decode(45, decodeScrollPhysics),
-      autofillHints: c.decode(46, asStrings),
+      autofillHints: c.decode(46, asStrings) ?? const <String>[],
+      clipBehavior: c.decode(47, decodeClip) ?? Clip.hardEdge,
+      stylusHandwritingEnabled: c.decode(48, asBool) ?? EditableText.defaultStylusHandwritingEnabled,
+      enableIMEPersonalizedLearning: c.decode(49, asBool) ?? true,
+      enableInlinePrediction: c.decode(50, asBool),
+    )
+        : CupertinoTextField(
+      controller: controller,
+      decoration: o0,
+      padding: c.decode(3, decodeEdgeInsets) ?? _default3,
+      placeholder: c.decode(4, asString),
+      placeholderStyle: c.decode(5, decodeTextStyle) ?? const TextStyle(fontWeight: FontWeight.w400, color: CupertinoColors.placeholderText),
+      prefix: c.slot(1),
+      prefixMode: c.decode(6, decodeOverlayVisibilityMode) ?? OverlayVisibilityMode.always,
+      suffix: c.slot(2),
+      suffixMode: c.decode(7, decodeOverlayVisibilityMode) ?? OverlayVisibilityMode.always,
+      crossAxisAlignment: c.decode(8, decodeCrossAxisAlignment) ?? CrossAxisAlignment.center,
+      clearButtonMode: c.decode(9, decodeOverlayVisibilityMode) ?? OverlayVisibilityMode.never,
+      clearButtonSemanticLabel: c.decode(10, asString),
+      keyboardType: c.decode(11, decodeTextInputType),
+      textInputAction: c.decode(12, decodeTextInputAction),
+      textCapitalization: c.decode(13, decodeTextCapitalization) ?? TextCapitalization.none,
+      style: c.decode(14, decodeTextStyle),
+      textAlign: c.decode(15, decodeTextAlign) ?? TextAlign.start,
+      textAlignVertical: c.decode(16, decodeTextAlignVertical),
+      textDirection: c.decode(17, decodeTextDirection),
+      readOnly: c.decode(18, asBool) ?? false,
+      showCursor: c.decode(19, asBool),
+      autofocus: c.decode(20, asBool) ?? false,
+      obscuringCharacter: c.decode(21, asString) ?? '•',
+      obscureText: c.decode(22, asBool) ?? false,
+      autocorrect: c.decode(23, asBool) ?? true,
+      smartDashesType: c.decode(24, decodeSmartDashesType),
+      smartQuotesType: c.decode(25, decodeSmartQuotesType),
+      enableSuggestions: c.decode(26, asBool) ?? true,
+      maxLines: c.decode(27, asInt) ?? (c.decode(29, asBool) == true ? null : 1),
+      minLines: c.decode(28, asInt),
+      expands: c.decode(29, asBool) ?? false,
+      maxLength: c.decode(30, asInt),
+      maxLengthEnforcement: c.decode(31, decodeMaxLengthEnforcement),
+      onChanged: c.handles(1) ? (v) => c.fire(1, v) : null,
+      onEditingComplete: c.handles(2) ? () => c.fire(2) : null,
+      onSubmitted: c.handles(3) ? (v) => c.fire(3, v) : null,
+      onTapOutside: c.handles(4) ? (v) => c.fire(4, v) : null,
+      onTapUpOutside: c.handles(5) ? (v) => c.fire(5, v) : null,
+      enabled: c.decode(32, asBool) ?? true,
+      cursorWidth: c.decode(33, asDouble) ?? 2.0,
+      cursorHeight: c.decode(34, asDouble),
+      cursorRadius: c.decode(35, decodeRadius) ?? const Radius.circular(2.0),
+      cursorOpacityAnimates: c.decode(36, asBool) ?? true,
+      cursorColor: c.decode(37, asColor),
+      selectionHeightStyle: c.decode(38, decodeBoxHeightStyle),
+      selectionWidthStyle: c.decode(39, decodeBoxWidthStyle),
+      keyboardAppearance: c.decode(40, decodeBrightness),
+      scrollPadding: c.decode(41, decodeEdgeInsetsResolved) ?? _default4,
+      dragStartBehavior: c.decode(42, decodeDragStartBehavior) ?? DragStartBehavior.start,
+      enableInteractiveSelection: c.decode(43, asBool),
+      selectAllOnFocus: c.decode(44, asBool),
+      onTap: c.handles(6) ? () => c.fire(6) : null,
+      scrollPhysics: c.decode(45, decodeScrollPhysics),
+      autofillHints: c.decode(46, asStrings) ?? const <String>[],
       clipBehavior: c.decode(47, decodeClip) ?? Clip.hardEdge,
       stylusHandwritingEnabled: c.decode(48, asBool) ?? EditableText.defaultStylusHandwritingEnabled,
       enableIMEPersonalizedLearning: c.decode(49, asBool) ?? true,
@@ -2647,11 +2763,12 @@ Widget _buildDropdownMenu(NodeContext c) {
 
 /// Builds a ElevatedButton node.
 Widget _buildElevatedButton(NodeContext c) {
+  final enabled = c.decode(4, asBool) ?? true;
   return ElevatedButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -2699,20 +2816,6 @@ Widget _buildExpansionTile(NodeContext c) {
     minTileHeight: c.decode(21, asDouble),
     enableFeedback: c.decode(22, asBool) ?? true,
     enabled: c.decode(23, asBool) ?? true,
-  );
-}
-
-/// Builds a FilledButton node.
-Widget _buildFilledButton(NodeContext c) {
-  return FilledButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
-    style: c.decode(1, decodeButtonStyle),
-    autofocus: c.decode(2, asBool) ?? false,
-    clipBehavior: c.decode(3, decodeClip) ?? Clip.none,
-    child: c.slot(1),
   );
 }
 
@@ -2871,6 +2974,7 @@ Widget _buildGestureDetector(NodeContext c) {
 
 /// Builds a IconButton node.
 Widget _buildIconButton(NodeContext c) {
+  final enabled = c.decode(18, asBool) ?? true;
   return IconButton(
     iconSize: c.decode(1, asDouble),
     visualDensity: c.decode(2, decodeVisualDensity),
@@ -2883,9 +2987,9 @@ Widget _buildIconButton(NodeContext c) {
     highlightColor: c.decode(9, asColor),
     splashColor: c.decode(10, asColor),
     disabledColor: c.decode(11, asColor),
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onHover: c.handles(2) ? (v) => c.fire(2, v) : null,
-    onLongPress: c.handles(3) ? () => c.fire(3) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onHover: enabled && c.handles(2) ? (v) => c.fire(2, v) : null,
+    onLongPress: enabled && c.handles(3) ? () => c.fire(3) : null,
     autofocus: c.decode(12, asBool) ?? false,
     tooltip: c.decode(13, asString),
     enableFeedback: c.decode(14, asBool),
@@ -3000,7 +3104,7 @@ Widget _buildLinearProgressIndicator(NodeContext c) {
     color: c.decode(3, asColor),
     minHeight: c.decode(4, asDouble),
     semanticsLabel: c.decode(5, asString),
-    semanticsValue: c.decode(6, asString),
+    semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(6, asString)),
     borderRadius: c.decode(7, decodeBorderRadius),
     stopIndicatorColor: c.decode(8, asColor),
     stopIndicatorRadius: c.decode(9, asDouble),
@@ -3058,11 +3162,12 @@ Widget _buildOpacity(NodeContext c) {
 
 /// Builds a OutlinedButton node.
 Widget _buildOutlinedButton(NodeContext c) {
+  final enabled = c.decode(4, asBool) ?? true;
   return OutlinedButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -3237,6 +3342,7 @@ Widget _buildRangeSlider(NodeContext c) {
     activeColor: c.decode(6, asColor),
     inactiveColor: c.decode(7, asColor),
     overlayColor: c.decode(8, decodeWidgetStateColor),
+    semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(2, asDouble) ?? 0.0, c.decode(3, asDouble) ?? 1.0),
     padding: c.decode(9, decodeEdgeInsets),
   );
 }
@@ -3293,7 +3399,7 @@ Widget _buildScaffold(NodeContext c) {
     body: c.slot(2),
     floatingActionButton: c.slot(3),
     floatingActionButtonLocation: c.decode(1, decodeFloatingActionButtonLocation),
-    persistentFooterButtons: c.slotList(4),
+    persistentFooterButtons: c.slotListOrNull(4),
     persistentFooterAlignment: c.decode(2, decodeAlignmentDirectional) ?? _default7,
     persistentFooterDecoration: c.decode(3, decodeBoxDecoration),
     drawer: c.slot(5),
@@ -3313,19 +3419,6 @@ Widget _buildScaffold(NodeContext c) {
     drawerEdgeDragWidth: c.decode(12, asDouble),
     drawerEnableOpenDragGesture: c.decode(13, asBool) ?? true,
     endDrawerEnableOpenDragGesture: c.decode(14, asBool) ?? true,
-  );
-}
-
-/// Builds a Scrollbar node.
-Widget _buildScrollbar(NodeContext c) {
-  return Scrollbar(
-    child: c.slot(1) ?? c.missing('child'),
-    thumbVisibility: c.decode(1, asBool),
-    trackVisibility: c.decode(2, asBool),
-    thickness: c.decode(3, asDouble),
-    radius: c.decode(4, decodeRadius),
-    interactive: c.decode(5, asBool),
-    scrollbarOrientation: c.decode(6, decodeScrollbarOrientation),
   );
 }
 
@@ -3422,6 +3515,7 @@ Widget _buildSlider(NodeContext c) {
           secondaryActiveColor: c.decode(9, asColor),
           thumbColor: c.decode(10, asColor),
           overlayColor: c.decode(11, decodeWidgetStateColor),
+          semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(3, asDouble) ?? 0.0, c.decode(4, asDouble) ?? 1.0),
           autofocus: c.decode(12, asBool) ?? false,
           allowedInteraction: c.decode(13, decodeSliderInteraction),
           showValueIndicator: c.decode(15, decodeShowValueIndicator),
@@ -3441,6 +3535,7 @@ Widget _buildSlider(NodeContext c) {
           secondaryActiveColor: c.decode(9, asColor),
           thumbColor: c.decode(10, asColor),
           overlayColor: c.decode(11, decodeWidgetStateColor),
+          semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(3, asDouble) ?? 0.0, c.decode(4, asDouble) ?? 1.0),
           autofocus: c.decode(12, asBool) ?? false,
           allowedInteraction: c.decode(13, decodeSliderInteraction),
           padding: c.decode(14, decodeEdgeInsets),
@@ -3455,7 +3550,7 @@ Widget _buildSliverAppBar(NodeContext c) {
     leading: c.slot(1),
     automaticallyImplyLeading: c.decode(1, asBool) ?? true,
     title: c.slot(2),
-    actions: c.slotList(3),
+    actions: c.slotListOrNull(3),
     automaticallyImplyActions: c.decode(2, asBool) ?? true,
     flexibleSpace: c.slot(4),
     bottom: c.preferredSizeSlot(5),
@@ -3700,11 +3795,12 @@ Widget _buildText(NodeContext c) {
 
 /// Builds a TextButton node.
 Widget _buildTextButton(NodeContext c) {
+  final enabled = c.decode(5, asBool) ?? true;
   return TextButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -3719,7 +3815,7 @@ Widget _buildTextField(NodeContext c) {
     c.decode(1, asString) ?? '',
     (controller) => TextField(
       controller: controller,
-      decoration: c.decode(2, decodeInputDecoration),
+      decoration: c.decode(2, decodeInputDecoration) ?? const InputDecoration(),
       keyboardType: c.decode(3, decodeTextInputType),
       textInputAction: c.decode(4, decodeTextInputAction),
       textCapitalization: c.decode(5, decodeTextCapitalization) ?? TextCapitalization.none,
@@ -3736,7 +3832,7 @@ Widget _buildTextField(NodeContext c) {
       smartDashesType: c.decode(16, decodeSmartDashesType),
       smartQuotesType: c.decode(17, decodeSmartQuotesType),
       enableSuggestions: c.decode(18, asBool) ?? true,
-      maxLines: c.decode(19, asInt) ?? 1,
+      maxLines: c.decode(19, asInt) ?? (c.decode(21, asBool) == true ? null : 1),
       minLines: c.decode(20, asInt),
       expands: c.decode(21, asBool) ?? false,
       maxLength: c.decode(22, asInt),
@@ -3764,7 +3860,7 @@ Widget _buildTextField(NodeContext c) {
       onTapOutside: c.handles(5) ? (v) => c.fire(5, v) : null,
       onTapUpOutside: c.handles(6) ? (v) => c.fire(6, v) : null,
       scrollPhysics: c.decode(40, decodeScrollPhysics),
-      autofillHints: c.decode(41, asStrings),
+      autofillHints: c.decode(41, asStrings) ?? const <String>[],
       clipBehavior: c.decode(42, decodeClip) ?? Clip.hardEdge,
       stylusHandwritingEnabled: c.decode(43, asBool) ?? EditableText.defaultStylusHandwritingEnabled,
       enableIMEPersonalizedLearning: c.decode(44, asBool) ?? true,
@@ -3783,7 +3879,7 @@ Widget _buildTextFormField(NodeContext c) {
       controller: controller,
       initialValue: c.decode(2, asString),
       forceErrorText: c.decode(3, asString),
-      decoration: c.decode(4, decodeInputDecoration),
+      decoration: c.decode(4, decodeInputDecoration) ?? const InputDecoration(),
       keyboardType: c.decode(5, decodeTextInputType),
       textCapitalization: c.decode(6, decodeTextCapitalization) ?? TextCapitalization.none,
       textInputAction: c.decode(7, decodeTextInputAction),
@@ -3801,7 +3897,7 @@ Widget _buildTextFormField(NodeContext c) {
       smartQuotesType: c.decode(19, decodeSmartQuotesType),
       enableSuggestions: c.decode(20, asBool) ?? true,
       maxLengthEnforcement: c.decode(21, decodeMaxLengthEnforcement),
-      maxLines: c.decode(22, asInt) ?? 1,
+      maxLines: c.decode(22, asInt) ?? (c.decode(24, asBool) == true ? null : 1),
       minLines: c.decode(23, asInt),
       expands: c.decode(24, asBool) ?? false,
       maxLength: c.decode(25, asInt),
@@ -3933,7 +4029,6 @@ const Map<int, NodeBuilder> generatedBuilders = {
   78: _buildElevatedButton, // ElevatedButton
   31: _buildExpanded, // Expanded
   56: _buildExpansionTile, // ExpansionTile
-  79: _buildFilledButton, // FilledButton
   60: _buildFilterChip, // FilterChip
   15: _buildFittedBox, // FittedBox
   26: _buildFlex, // Flex
@@ -3958,7 +4053,6 @@ const Map<int, NodeBuilder> generatedBuilders = {
   24: _buildRow, // Row
   23: _buildSafeArea, // SafeArea
   86: _buildScaffold, // Scaffold
-  45: _buildScrollbar, // Scrollbar
   77: _buildSegmentedButton, // SegmentedButton
   48: _buildSelectableText, // SelectableText
   34: _buildSingleChildScrollView, // SingleChildScrollView
@@ -3987,6 +4081,7 @@ const Map<int, String> handWrittenBuilders = {
   94: 'CupertinoSlidingSegmentedControl: prop values: a list<string> cannot be a Map<String, Widget>', // CupertinoSlidingSegmentedControl
   100: 'EmptyState: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // EmptyState
   101: 'ErrorState: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // ErrorState
+  79: 'FilledButton: slot child has no single Flutter parameter', // FilledButton
   83: 'FloatingActionButton: prop extendedIconLabelSpacing: no parameter extendedIconLabelSpacing in the mirrored constructors', // FloatingActionButton
   3: 'ForEach: a structural primitive with no Flutter counterpart', // ForEach
   37: 'GridView: type parameters T', // GridView
@@ -3998,6 +4093,7 @@ const Map<int, String> handWrittenBuilders = {
   102: 'OfflineBanner: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // OfflineBanner
   38: 'PageView: type parameters T', // PageView
   4: 'Responsive: a structural primitive with no Flutter counterpart', // Responsive
+  45: 'Scrollbar: owns the ScrollController it shares with the scroll view it wraps, without which Flutter shows no thumb (build log row 463)', // Scrollbar
   99: 'SkeletonLoader: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // SkeletonLoader
   40: 'SliverGrid: type parameters T', // SliverGrid
   39: 'SliverList: type parameters T', // SliverList
@@ -4015,6 +4111,8 @@ abstract final class WidgetIds {
   static const int emptyState = 100;
   /// ErrorState.
   static const int errorState = 101;
+  /// FilledButton.
+  static const int filledButton = 79;
   /// FloatingActionButton.
   static const int floatingActionButton = 83;
   /// ForEach.
@@ -4037,6 +4135,8 @@ abstract final class WidgetIds {
   static const int pageView = 38;
   /// Responsive.
   static const int responsive = 4;
+  /// Scrollbar.
+  static const int scrollbar = 45;
   /// SkeletonLoader.
   static const int skeletonLoader = 99;
   /// SliverGrid.
@@ -4121,6 +4221,38 @@ abstract final class ErrorStateSlots {
   static const int action = 1;
 }
 
+/// Permanent IDs of the props of FilledButton.
+abstract final class FilledButtonProps {
+  /// style.
+  static const int style = 1;
+  /// autofocus.
+  static const int autofocus = 2;
+  /// clipBehavior.
+  static const int clipBehavior = 3;
+  /// enabled.
+  static const int enabled = 4;
+}
+
+/// Permanent IDs of the events of FilledButton.
+abstract final class FilledButtonEvents {
+  /// onPressed.
+  static const int onPressed = 1;
+  /// onLongPress.
+  static const int onLongPress = 2;
+  /// onHover.
+  static const int onHover = 3;
+  /// onFocusChange.
+  static const int onFocusChange = 4;
+}
+
+/// Permanent IDs of the slots of FilledButton.
+abstract final class FilledButtonSlots {
+  /// child.
+  static const int child = 1;
+  /// icon.
+  static const int icon = 2;
+}
+
 /// Permanent IDs of the props of FloatingActionButton.
 abstract final class FloatingActionButtonProps {
   /// tooltip.
@@ -4165,6 +4297,8 @@ abstract final class FloatingActionButtonProps {
   static const int extendedPadding = 20;
   /// extendedTextStyle.
   static const int extendedTextStyle = 21;
+  /// enabled.
+  static const int enabled = 22;
 }
 
 /// Permanent IDs of the events of FloatingActionButton.
@@ -4493,6 +4627,28 @@ abstract final class ResponsiveSlots {
   static const int medium = 2;
   /// expanded.
   static const int expanded = 3;
+}
+
+/// Permanent IDs of the props of Scrollbar.
+abstract final class ScrollbarProps {
+  /// thumbVisibility.
+  static const int thumbVisibility = 1;
+  /// trackVisibility.
+  static const int trackVisibility = 2;
+  /// thickness.
+  static const int thickness = 3;
+  /// radius.
+  static const int radius = 4;
+  /// interactive.
+  static const int interactive = 5;
+  /// scrollbarOrientation.
+  static const int scrollbarOrientation = 6;
+}
+
+/// Permanent IDs of the slots of Scrollbar.
+abstract final class ScrollbarSlots {
+  /// child.
+  static const int child = 1;
 }
 
 /// Permanent IDs of the props of SkeletonLoader.

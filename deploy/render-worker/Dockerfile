@@ -32,6 +32,16 @@ RUN cd backend && go mod download
 COPY backend/ ./backend/
 RUN cd backend && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -buildid=" -o /out/plux ./cmd/plux
 
+# The packages' manifests alone: the package download below depends on them
+# and on nothing else in packages/. The cache of a COPY is keyed on the
+# content it copies, so a change to a package's code, or a build output a
+# host leaves in a package, keeps the download cached instead of fetching
+# every package again.
+FROM dart:3.13.4@sha256:33faf91bc941466a767ce845b4bbb5d578ecd180abe5ee243e9c8c039109d215 AS manifests
+COPY packages/ /src/packages/
+RUN find /src/packages -type f ! -name pubspec.yaml -delete \
+ && find /src/packages -type d -empty -delete
+
 # The Flutter SDK at the pinned version, checked against its digest before it
 # is unpacked, and warmed up for the Linux test runner only.
 FROM dart:3.13.4@sha256:33faf91bc941466a767ce845b4bbb5d578ecd180abe5ee243e9c8c039109d215 AS flutter
@@ -50,18 +60,59 @@ ENV PATH=/opt/flutter/bin:$PATH \
 RUN git config --global --add safe.directory /opt/flutter \
  && flutter config --no-analytics --no-cli-animations \
  && flutter precache --no-android --no-ios --no-web --no-macos --no-windows --no-fuchsia --linux
-# The runtime and the packages its widgets use, resolved against their
-# lockfiles, so that no render fetches anything.
-WORKDIR /opt/plux/packages
-COPY packages/ ./
-RUN cd plux_flutter && flutter pub get --enforce-lockfile
+# The runtime and the packages its widgets use, resolved against the
+# workspace's lockfile, so that no render fetches anything. plux_flutter is a
+# member of the repository's pub workspace (`resolution: workspace`), which
+# resolves only from its root: the root pubspec and lockfile, and the pubspec
+# of every member the root lists (pub reads them all). A member missing here
+# fails the build, so the list cannot drift.
+WORKDIR /opt/plux
+COPY pubspec.yaml pubspec.lock ./
+COPY apps/add_to_app/plux_module/pubspec.yaml apps/add_to_app/plux_module/
+COPY apps/plux_bank/pubspec.yaml apps/plux_bank/
+COPY apps/plux_dev/pubspec.yaml apps/plux_dev/
+COPY apps/plux_express/pubspec.yaml apps/plux_express/
+COPY apps/plux_viewer/pubspec.yaml apps/plux_viewer/
+COPY apps/starter/pubspec.yaml apps/starter/
+COPY test/bench/runtime/pubspec.yaml test/bench/runtime/
+COPY test/size/blank/pubspec.yaml test/size/blank/
+COPY test/size/plux/pubspec.yaml test/size/plux/
+COPY --from=manifests /src/packages/ ./packages/
+# The packages are downloaded into a build cache that outlives a build, so
+# that a download cut short is resumed by the next build and a dependency
+# change fetches only the packages that changed. pub checks each archive
+# against the lockfile's sha256 as it downloads it (--enforce-lockfile).
+# Only the packages this resolution uses are copied into the image, each
+# with its recorded hash: the image holds exactly the lockfile's packages,
+# whatever else the cache holds, so a render resolves to the same versions
+# (it resolves offline and without a lockfile). The offline resolution then
+# checks every copied package against the lockfile once more. `dart pub get`
+# resolves as `flutter pub get` does; the Flutter tool's extra step, the
+# plugin registration, needs the packages' code, which is not here yet.
+RUN --mount=type=cache,id=plux-render-worker-pub,target=/var/cache/pub,sharing=locked \
+    PUB_CACHE=/var/cache/pub dart pub get --enforce-lockfile \
+ && sed -n 's|^ *"rootUri": *"file:///var/cache/pub/\(.*\)",*$|\1|p' .dart_tool/package_config.json > /tmp/packages \
+ && test -s /tmp/packages \
+ && mkdir -p "$PUB_CACHE" \
+ && cd /var/cache/pub \
+ && while read -r p; do \
+      cp -a --parents "$p" "hosted-hashes/${p#hosted/}.sha256" "$PUB_CACHE"/ || exit 1; \
+    done < /tmp/packages \
+ && cd /opt/plux \
+ && dart pub get --enforce-lockfile --offline \
+ && rm /tmp/packages
+COPY packages/ ./packages/
 
 # Debian, because flutter_tester needs a complete userland. The golden fonts
 # are the ones the harness pins (schema/goldens/fonts/VERSION), so that a
 # diff changes only when the content does.
 FROM dart:3.13.4@sha256:33faf91bc941466a767ce845b4bbb5d578ecd180abe5ee243e9c8c039109d215 AS render-worker
+# clang and the C headers: flutter test runs plux_flutter's build hook, which
+# compiles the runtime's own vendored C (plux_native, zstd) for the host
+# (ADR-0030); without a compiler every render fails ("No compiler
+# configured"). It compiles only those sources, never tenant code.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git libglu1-mesa libstdc++6 \
+ && apt-get install -y --no-install-recommends ca-certificates git libglu1-mesa libstdc++6 clang libc6-dev \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 65532 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin nonroot \
  && install -d -o 65532 -g 65532 -m 0700 /var/lib/plux/render
@@ -75,8 +126,10 @@ COPY schema/goldens/ /opt/plux/schema/goldens/
 ENV PATH=/opt/flutter/bin:$PATH \
     PUB_CACHE=/opt/pub-cache \
     FLUTTER_SUPPRESS_ANALYTICS=true \
-    PUB_OFFLINE=true \
     HOME=/var/lib/plux/render
+# The render network has no route out: the worker resolves each project's
+# packages from this pub cache alone (flutter pub get --offline, then flutter
+# test --no-pub), so a package the runtime needs must be cached here.
 # The image holds no credential for the database, the object store or the
 # signing keys. The work directory is the only place the process writes.
 USER nonroot:nonroot

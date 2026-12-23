@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 
@@ -37,6 +38,7 @@ import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/control_sync.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/telemetry/events.dart';
@@ -108,14 +110,10 @@ final class _Sync extends _Command {
   final SyncContext context;
 }
 
-/// Checks the signed control document once (SYN-060).
-final class _Control extends _Command {
-  const _Control(super.reply);
-}
-
-final class _Store extends _Command {
-  const _Store(super.reply, this.op);
-  final String op;
+/// Collects the store's garbage; replies the pointer. It waits for a running
+/// sync, whose finished downloads no record names yet.
+final class _CollectGarbage extends _Command {
+  const _CollectGarbage(super.reply);
 }
 
 /// Imports the baseline; [assets] serves the host's asset files when set.
@@ -156,23 +154,89 @@ final class _Flush extends _Command {
   final int perRequest;
 }
 
+/// What the isolate handles while a sync runs, on a port of its own: the
+/// commands are read one after the other, and a sync can wait for minutes
+/// for the device's allowance.
+///
+/// What goes here shares only the device's token with a sync, or is made to
+/// run beside one, as the control check is ([SyncEngine.checkControl]). The
+/// enrolment of a transaction key is not: it can register the device.
+sealed class _Aside {
+  const _Aside();
+}
+
+/// An [_Aside] with a [reply].
+sealed class _AsideCall extends _Aside {
+  const _AsideCall(this.reply);
+  final SendPort reply;
+
+  /// Whether it waits for a re-attestation asked for before it, so that it
+  /// carries the token that follows (SEC-025).
+  bool get afterReattestation => true;
+}
+
+/// Checks the signed control document once (SYN-060). It waits for nothing:
+/// a re-attestation waits for a running sync, and a kill switch must not.
+final class _Control extends _AsideCall {
+  const _Control(super.reply);
+
+  @override
+  bool get afterReattestation => false;
+}
+
+/// A change of the store's pointer.
+enum _PointerOp { activate, beginLaunch, markHealthy, recordFailure, revert }
+
+/// Changes the store's pointer; replies the pointer afterwards. Each [op] is
+/// one step that a sync allows for: the sync adds the staged release to the
+/// pointer as it is then. An activation or a revert that waited for a sync
+/// would keep the release a control document orders off the screen too.
+final class _Pointer extends _AsideCall {
+  const _Pointer(super.reply, this.op);
+  final _PointerOp op;
+
+  @override
+  bool get afterReattestation => false;
+}
+
 /// A request through the gateway (SEC-030); replies a [DataResponse] or a
 /// [DataFailure].
-final class _Gateway extends _Command {
+final class _Gateway extends _AsideCall {
   const _Gateway(super.reply, this.request);
   final GatewayRequest request;
 }
 
 /// The authentication of a request to the gateway's HTTP route (SEC-030);
 /// replies a [GatewayRoute] or a [DataFailure].
-final class _GatewayRoute extends _Command {
+final class _GatewayRoute extends _AsideCall {
   const _GatewayRoute(super.reply, this.request);
   final GatewayRouteRequest request;
 }
 
+/// The next request of a stored object as this device (DEP-041); replies an
+/// [ObjectRequest], or the [ApiError] or [PluxException] that kept the
+/// device from making one.
+final class _ObjectRequest extends _AsideCall {
+  const _ObjectRequest(super.reply, this.object);
+  final StoredObject object;
+}
+
+/// Ends the waits of the sync's downloads; no reply.
+final class _GiveUp extends _Aside {
+  const _GiveUp();
+}
+
+/// How the server answered an [ObjectRequest]; no reply.
+final class _ObjectAnswered extends _Aside {
+  const _ObjectAnswered(this.request, this.nonce, this.refused);
+  final ObjectRequest request;
+  final String? nonce;
+  final bool refused;
+}
+
 /// A challenge for a transaction (SEC-027); replies a
 /// [TransactionChallenge] or a [DataFailure].
-final class _Challenge extends _Command {
+final class _Challenge extends _AsideCall {
   const _Challenge(super.reply, this.dataSource, this.operation, this.summary);
   final String dataSource;
   final String operation;
@@ -181,7 +245,7 @@ final class _Challenge extends _Command {
 
 /// A request for the challenge that confirms a function invocation
 /// (FN-020, SEC-027); replies a [TransactionChallenge] or a [DataFailure].
-final class _InvocationChallenge extends _Command {
+final class _InvocationChallenge extends _AsideCall {
   const _InvocationChallenge(
     super.reply,
     this.function,
@@ -197,7 +261,7 @@ final class _InvocationChallenge extends _Command {
 
 /// A call of a server-placed function (FN-020); replies a
 /// [FunctionInvokeReply] or a [DataFailure].
-final class _InvokeFunction extends _Command {
+final class _InvokeFunction extends _AsideCall {
   const _InvokeFunction(
     super.reply,
     this.function,
@@ -227,7 +291,7 @@ final class _EnrolSca extends _Command {
 
 /// Reads a `live` configuration value (DAT-094); replies a
 /// [LiveConfigValue] or a [DataFailure].
-final class _ReadConfig extends _Command {
+final class _ReadConfig extends _AsideCall {
   const _ReadConfig(super.reply, this.key);
   final String key;
 }
@@ -264,17 +328,20 @@ final class _Purge {
 
 /// The UI isolate's handle on the sync isolate. It also carries the device's
 /// requests to the gateway, because that isolate holds the token and the
-/// DPoP key (SEC-030).
+/// DPoP key (SEC-030), and gives a download made elsewhere the two headers
+/// of each request it makes (DEP-041).
 final class SyncWorker
     implements
         GatewayTransport,
         ChallengeSource,
         InvocationChallenges,
         ConfigSource,
-        FunctionServer {
+        FunctionServer,
+        ObjectAccess {
   SyncWorker._(
     this._isolate,
     this._commands,
+    this._asides,
     this._baselineAssets,
     this._startSettings,
   );
@@ -290,15 +357,19 @@ final class SyncWorker
       config,
       ready.sendPort,
     ), debugName: 'plux-sync');
-    // The isolate answers with its command port and the settings it read,
-    // so the launch needs no round trip of its own for them (QA-007).
-    final (commands, settings) = await ready.first as (SendPort, Object?);
+    // The isolate answers with its ports and the settings it read, so the
+    // launch needs no round trip of its own for them (QA-007).
+    final (commands, asides, settings) =
+        await ready.first as (SendPort, SendPort, Object?);
     ready.close();
-    return SyncWorker._(isolate, commands, baselineAssets, settings);
+    return SyncWorker._(isolate, commands, asides, baselineAssets, settings);
   }
 
   final Isolate _isolate;
   final SendPort _commands;
+
+  /// Where an [_Aside] goes.
+  final SendPort _asides;
   final String? _baselineAssets;
   final Object? _startSettings;
   Future<SyncResult>? _running;
@@ -380,25 +451,26 @@ final class SyncWorker
       await _ask(_Settings.new) as SecuritySettings?;
 
   /// Activates the staged release (SYN-004).
-  Future<StorePointer> activate() => _store('activate');
+  Future<StorePointer> activate() => _change(_PointerOp.activate);
 
   /// Starts a launch (SYN-006); the pointer afterwards.
-  Future<StorePointer> beginLaunch() => _store('beginLaunch');
+  Future<StorePointer> beginLaunch() => _change(_PointerOp.beginLaunch);
 
   /// Records that the launch reached a healthy point.
-  Future<StorePointer> markHealthy() => _store('markHealthy');
+  Future<StorePointer> markHealthy() => _change(_PointerOp.markHealthy);
 
   /// Records a failure attributed to Plux (SYN-006).
-  Future<StorePointer> recordFailure() => _store('recordFailure');
+  Future<StorePointer> recordFailure() => _change(_PointerOp.recordFailure);
 
   /// Reverts to the last known good release.
-  Future<StorePointer> revert() => _store('revert');
+  Future<StorePointer> revert() => _change(_PointerOp.revert);
 
   /// Collects garbage.
-  Future<StorePointer> collectGarbage() => _store('collectGarbage');
+  Future<StorePointer> collectGarbage() async =>
+      await _ask(_CollectGarbage.new) as StorePointer;
 
-  Future<StorePointer> _store(String op) async =>
-      await _ask((p) => _Store(p, op)) as StorePointer;
+  Future<StorePointer> _change(_PointerOp op) async =>
+      await _ask((p) => _Pointer(p, op)) as StorePointer;
 
   @override
   Future<DataResponse> call(GatewayRequest request) async =>
@@ -407,6 +479,17 @@ final class SyncWorker
   @override
   Future<GatewayRoute> route(GatewayRouteRequest request) async =>
       await _ask((p) => _GatewayRoute(p, request)) as GatewayRoute;
+
+  @override
+  Future<ObjectRequest> objectRequest(StoredObject object) async =>
+      await _ask((p) => _ObjectRequest(p, object)) as ObjectRequest;
+
+  @override
+  void objectAnswered(
+    ObjectRequest request, {
+    String? nonce,
+    bool refused = false,
+  }) => _asides.send(_ObjectAnswered(request, nonce, refused));
 
   @override
   Future<LiveConfigValue> read(String key) async =>
@@ -485,13 +568,22 @@ final class SyncWorker
     }
   }
 
-  Future<Object?> _ask(_Command Function(SendPort) command) async {
+  Future<Object?> _ask(Object Function(SendPort) command) async {
     final port = ReceivePort();
-    _commands.send(command(port.sendPort));
+    final message = command(port.sendPort);
+    if (message is _AsideCall) {
+      if (message.afterReattestation && _reattesting != null) {
+        await _reattested();
+      }
+      _asides.send(message);
+    } else {
+      _commands.send(message);
+    }
     final reply = await port.first;
     port.close();
     if (reply is PluxException) throw reply;
     if (reply is DataFailure) throw reply;
+    if (reply is ApiError) throw reply;
     if (reply is _Failure) throw StateError(reply.message);
     return reply;
   }
@@ -520,7 +612,27 @@ final class SyncWorker
 
   /// Offers the server fresh evidence for the device's key (SEC-006),
   /// after the telemetry sent before it: a detection is reported first.
-  Future<void> reattest() => _ask(_Reattest.new);
+  /// The gateway calls made after it wait for it, so that they carry the
+  /// token whose level the server computed from the evidence (SEC-025).
+  Future<void> reattest() {
+    late final Future<void> attesting;
+    attesting = _ask(_Reattest.new).whenComplete(() {
+      if (identical(_reattesting, attesting)) _reattesting = null;
+    });
+    return _reattesting = attesting;
+  }
+
+  Future<void>? _reattesting;
+
+  /// Completes once the running [reattest] has ended. A failure is its
+  /// caller's: who waits here goes on with the token there is.
+  Future<void> _reattested() async {
+    try {
+      await _reattesting;
+    } on Object {
+      // Told to the caller of [reattest].
+    }
+  }
 
   /// Tells the server that release [sequence] is active, with [context]
   /// (SEC-142). Never throws: a report that fails is lost.
@@ -532,14 +644,22 @@ final class SyncWorker
 
   /// Stops the isolate once the commands sent before are handled, so no
   /// platform call is left waiting: a reply to a call from an isolate that
-  /// no longer exists aborts the app on Android. One that has not ended
-  /// within [grace] is killed.
+  /// no longer exists aborts the app on Android. A sync whose downloads wait
+  /// for a retry or for the device's allowance fails instead of waiting. One
+  /// that has not ended within [grace] is killed.
   Future<void> close({Duration grace = const Duration(seconds: 5)}) async {
     final exited = ReceivePort();
     _isolate.addOnExitListener(exited.sendPort);
-    _commands.send(const _Close());
+    _asides.send(const _GiveUp());
+    Future<void> end() async {
+      // The gateway calls that wait for a re-attestation are sent first.
+      if (_reattesting != null) await _reattested();
+      _commands.send(const _Close());
+      await exited.first;
+    }
+
     try {
-      await exited.first.timeout(grace);
+      await end().timeout(grace);
     } on TimeoutException {
       _isolate.kill(priority: Isolate.immediate);
     } finally {
@@ -553,26 +673,57 @@ final class _Failure {
   final String message;
 }
 
+/// The platform's HTTP client, made at its first request: the first one in
+/// a process starts slowly (234 ms on a Galaxy A34), and `Plux.initialize`
+/// waited for it while nothing in the launch needs it (NFR-001).
+final class _FirstUseClient extends http.BaseClient {
+  _FirstUseClient(this._create);
+
+  final http.Client Function() _create;
+  http.Client? _client;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      (_client ??= _create()).send(request);
+
+  @override
+  void close() => _client?.close();
+}
+
 Future<void> _main((SyncWorkerConfig, SendPort) args) async {
   final (config, ready) = args;
+  // The isolate's own part of `Plux.initialize` (NFR-001).
+  final span = developer.TimelineTask()..start('plux.sync.start');
   final token = config.rootIsolateToken;
+  developer.TimelineTask step(String name) =>
+      developer.TimelineTask(parent: span)..start('plux.sync.$name');
+  final messenger = step('messenger');
   if (token != null) BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+  messenger.finish();
+  final opening = step('store');
   final store = ReleaseStore.open(
     config.storeRoot,
     syncDirectory: syncDirectory,
   );
-  final client = config.httpClient();
+  opening.finish();
+  final client = _FirstUseClient(config.httpClient);
   final api = PluxApiClient(client, config.endpoint);
   final outbox = TelemetryOutbox(config.storeRoot);
   final replays = ReplayOutbox(config.storeRoot);
   var bufferBytes = PluxLimit.telemetryBufferBytes.defaultValue;
   // The installed-release report the next telemetry upload carries.
   (int, InstalledContext)? pendingInstalled;
+  final waits = DownloadWaits();
+  final building = step('engine');
   final engine = SyncEngine(
     config: config.sync,
     store: store,
     api: api,
-    downloader: Downloader(client, parallelism: config.parallelism),
+    downloader: Downloader(
+      client,
+      parallelism: config.parallelism,
+      sleep: waits.sleep,
+    ),
     credentials: config.credentials(),
     keys: config.deviceKeys(),
     attestation: config.attestation(),
@@ -589,14 +740,21 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
       }
     },
   );
+  building.finish();
   final commands = ReceivePort();
   Object? settings;
+  final loading = developer.TimelineTask(parent: span)
+    ..start('plux.sync.loadSettings');
   try {
     settings = await engine.loadSettings();
   } on Object catch (e) {
     settings = _Failure('$e');
+  } finally {
+    loading.finish();
   }
-  ready.send((commands.sendPort, settings));
+  span.finish();
+  final asides = ReceivePort();
+  ready.send((commands.sendPort, asides.sendPort, settings));
   // Gateway work in flight, which a close waits for: a platform call left
   // without its isolate aborts the app on Android.
   final inFlight = <Future<void>>{};
@@ -605,101 +763,11 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     unawaited(work.whenComplete(() => inFlight.remove(work)));
   }
 
-  await for (final c in commands) {
-    switch (c) {
-      case _Close():
-        await Future.wait(inFlight.toList());
-        Isolate.exit();
-      case _Settle(:final reply):
-        reply.send(null);
-      case _Settings(:final reply):
-        try {
-          reply.send(await engine.loadSettings());
-        } on Object catch (e) {
-          reply.send(_Failure('$e'));
-        }
-      case _Reattest(:final reply):
-        try {
-          await engine.reattest();
-          reply.send(null);
-        } on Object catch (e) {
-          reply.send(_Failure('$e'));
-        }
-      case _ReportInstalled(:final reply, :final sequence, :final context):
-        // Held for the telemetry upload that follows every sync, so an
-        // update costs no request of its own (QA-007); a later activation
-        // replaces it.
-        pendingInstalled = (sequence, context);
-        reply.send(null);
-      case _Record(:final lines, :final maxBytes):
-        try {
-          bufferBytes = maxBytes;
-          outbox.append(lines, maxBytes);
-        } on FileSystemException {
-          // A full or unwritable disk loses events, never the sync.
-        }
-      case _ReplayRecord(:final replay, :final maxFiles):
-        try {
-          replays.append(replay, maxFiles);
-        } on FileSystemException {
-          // A full or unwritable disk loses a replay, never the sync.
-        }
-      case _ReplayPurge():
-        try {
-          replays.purge();
-        } on FileSystemException {
-          // Retried at the next change of consent.
-        }
-      case _Purge(:final categories):
-        try {
-          outbox.purge(categories);
-        } on FileSystemException {
-          // Retried at the next change of consent.
-        }
-      case _Flush(:final reply, :final perRequest):
-        try {
-          final pending = pendingInstalled;
-          final installed = pending == null
-              ? null
-              : await engine.installedReport(pending.$1, pending.$2);
-          final r = await outbox.flush(
-            api: api,
-            token: engine.recentToken,
-            appId: config.sync.appId,
-            environment: config.sync.environment,
-            perRequest: perRequest,
-            installed: installed,
-          );
-          if (pending != null && identical(pendingInstalled, pending)) {
-            if (installed == null || r.installed) {
-              pendingInstalled = null;
-            } else if (r.error == null) {
-              // Refused with its batch for good: sent on its own instead.
-              pendingInstalled = null;
-              track(engine.reportInstalled(pending.$1, pending.$2));
-            }
-          }
-          if (r.error?.code == 'unauthenticated') engine.forgetToken();
-          if (r.error == null && replays.length > 0) {
-            // Replays follow the events; a failure keeps them for the next
-            // flush and never fails the telemetry's.
-            try {
-              await replays.flush(
-                api: api,
-                token: engine.recentToken,
-                appId: config.sync.appId,
-                environment: config.sync.environment,
-              );
-            } on Object {
-              // Kept for the next flush.
-            }
-          }
-          reply.send(r);
-        } on Object catch (e) {
-          reply.send(_Failure('$e'));
-        }
-      // Gateway calls do not wait for a sync, or for each other: a sync can
-      // take long, and a transaction waits for the user.
+  // Neither gateway calls nor a control check wait for a sync, or for each
+  // other: a sync can take long, a transaction waits for the user, and a
+  // kill switch must work at once.
+  asides.listen((message) {
+    switch (message as _Aside) {
       case _Gateway(:final reply, :final request):
         track(_serve(reply, () => engine.gateway.call(request)));
       case _GatewayRoute(:final reply, :final request):
@@ -764,10 +832,122 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
             ),
           ),
         );
-      case _Control(:final reply):
-        track(_serve(reply, engine.checkControl));
       case _ReadConfig(:final reply, :final key):
         track(_serve(reply, () => engine.gateway.live.read(key)));
+      case _Control(:final reply):
+        track(_serve(reply, engine.checkControl));
+      case _Pointer(:final reply, :final op):
+        _replyPointer(reply, store, switch (op) {
+          _PointerOp.activate => store.activate,
+          _PointerOp.beginLaunch => store.beginLaunch,
+          _PointerOp.markHealthy => store.markHealthy,
+          _PointerOp.recordFailure => store.recordFailure,
+          _PointerOp.revert => store.revert,
+        });
+      case _ObjectRequest(:final reply, :final object):
+        track(_authenticate(reply, () => engine.objects.objectRequest(object)));
+      case _ObjectAnswered(:final request, :final nonce, :final refused):
+        engine.objects.objectAnswered(request, nonce: nonce, refused: refused);
+      case _GiveUp():
+        waits.cancel();
+    }
+  });
+  await for (final c in commands) {
+    switch (c) {
+      case _Close():
+        // Nothing new starts while the work in flight ends.
+        asides.close();
+        await Future.wait(inFlight.toList());
+        Isolate.exit();
+      case _Settle(:final reply):
+        reply.send(null);
+      case _Settings(:final reply):
+        try {
+          reply.send(await engine.loadSettings());
+        } on Object catch (e) {
+          reply.send(_Failure('$e'));
+        }
+      case _Reattest(:final reply):
+        try {
+          await engine.reattest();
+          reply.send(null);
+        } on Object catch (e) {
+          reply.send(_Failure('$e'));
+        }
+      case _ReportInstalled(:final reply, :final sequence, :final context):
+        // Held for the telemetry upload that follows every sync, so an
+        // update costs no request of its own (QA-007); a later activation
+        // replaces it.
+        pendingInstalled = (sequence, context);
+        reply.send(null);
+      case _Record(:final lines, :final maxBytes):
+        try {
+          bufferBytes = maxBytes;
+          outbox.append(lines, maxBytes);
+        } on FileSystemException {
+          // A full or unwritable disk loses events, never the sync.
+        }
+      case _ReplayRecord(:final replay, :final maxFiles):
+        try {
+          replays.append(replay, maxFiles);
+        } on FileSystemException {
+          // A full or unwritable disk loses a replay, never the sync.
+        }
+      case _ReplayPurge():
+        try {
+          replays.purge();
+        } on FileSystemException {
+          // Retried at the next change of consent.
+        }
+      case _Purge(:final categories):
+        try {
+          outbox.purge(categories);
+        } on FileSystemException {
+          // Retried at the next change of consent.
+        }
+      case _Flush(:final reply, :final perRequest):
+        DeviceToken? used;
+        try {
+          final pending = pendingInstalled;
+          final installed = pending == null
+              ? null
+              : await engine.installedReport(pending.$1, pending.$2);
+          final r = await outbox.flush(
+            api: api,
+            token: () async => used = await engine.recentToken(),
+            appId: config.sync.appId,
+            environment: config.sync.environment,
+            perRequest: perRequest,
+            installed: installed,
+          );
+          if (pending != null && identical(pendingInstalled, pending)) {
+            if (installed == null || r.installed) {
+              pendingInstalled = null;
+            } else if (r.error == null) {
+              // Refused with its batch for good: sent on its own instead.
+              pendingInstalled = null;
+              track(engine.reportInstalled(pending.$1, pending.$2));
+            }
+          }
+          if (r.error?.code == 'unauthenticated') engine.forgetToken(used);
+          if (r.error == null && replays.length > 0) {
+            // Replays follow the events; a failure keeps them for the next
+            // flush and never fails the telemetry's.
+            try {
+              await replays.flush(
+                api: api,
+                token: engine.recentToken,
+                appId: config.sync.appId,
+                environment: config.sync.environment,
+              );
+            } on Object {
+              // Kept for the next flush.
+            }
+          }
+          reply.send(r);
+        } on Object catch (e) {
+          reply.send(_Failure('$e'));
+        }
       case _EnrolSca(:final reply):
         track(_serve(reply, engine.gateway.ensureEnrolled));
       case _Sync(:final reply, :final context):
@@ -811,29 +991,21 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         } on Object catch (e) {
           reply.send(_Failure('$e'));
         }
-      case _Store(:final reply, :final op):
-        try {
-          switch (op) {
-            case 'activate':
-              store.activate();
-            case 'beginLaunch':
-              store.beginLaunch();
-            case 'markHealthy':
-              store.markHealthy();
-            case 'recordFailure':
-              store.recordFailure();
-            case 'revert':
-              store.revert();
-            case 'collectGarbage':
-              store.collectGarbage();
-          }
-          reply.send(store.pointer);
-        } on PluxException catch (e) {
-          reply.send(e);
-        } on Object catch (e) {
-          reply.send(_Failure('$e'));
-        }
+      case _CollectGarbage(:final reply):
+        _replyPointer(reply, store, store.collectGarbage);
     }
+  }
+}
+
+/// Runs [change] on [store] and replies the pointer, or what [change] threw.
+void _replyPointer(SendPort reply, ReleaseStore store, void Function() change) {
+  try {
+    change();
+    reply.send(store.pointer);
+  } on PluxException catch (e) {
+    reply.send(e);
+  } on Object catch (e) {
+    reply.send(_Failure('$e'));
   }
 }
 
@@ -851,6 +1023,29 @@ Future<void> _serve(SendPort reply, Future<Object> Function() work) async {
         ActionErrorKind.custom,
         PluxErrorCode.dataSourceUnavailable,
         'the gateway call failed: ${e.runtimeType}',
+      ),
+    );
+  }
+}
+
+/// Replies the request [make] authenticates, or what kept the device from
+/// it. A failure that is not typed is replied by its type alone, as
+/// [_serve] does.
+Future<void> _authenticate(
+  SendPort reply,
+  Future<ObjectRequest> Function() make,
+) async {
+  try {
+    reply.send(await make());
+  } on ApiError catch (e) {
+    reply.send(e);
+  } on PluxException catch (e) {
+    reply.send(e);
+  } on Object catch (e) {
+    reply.send(
+      PluxException(
+        PluxErrorCode.syncFailed,
+        'the download could not be authenticated: ${e.runtimeType}',
       ),
     );
   }

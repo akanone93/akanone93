@@ -7,11 +7,12 @@ import { PluginService } from "@plux/api";
 import { Button, Icon, Input, Meter, MetricStrip, type StatusKind, StatusPill, TypeTag } from "@plux/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { extrasOf } from "../action-graph/graph-model.ts";
 import { type DesignerDocument, useDocumentValue } from "../designers/use-document.ts";
 import { useCanEdit, useEditSession } from "../editor/editor-provider.tsx";
+import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
 import { idleRun, runStoredTests, type TestRunState, type TestsClient } from "../rust-editor/test-runner.ts";
 import {
   addEntryRecipe,
@@ -21,6 +22,9 @@ import {
   type StateEntry,
   setFieldRecipe,
 } from "../state-designer/state-model.ts";
+import { DockSection } from "./dock-tabs.tsx";
+import { FoldList } from "./fold.tsx";
+import { LocalePreviewContext } from "./locale-tools.tsx";
 import {
   type BudgetStatus,
   budgetStatus,
@@ -36,7 +40,7 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const objects = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
 
-const empty = (text: string) => <p className="text-body text-secondary">{text}</p>;
+const empty = (text: string) => <p className="text-body text-muted-foreground">{text}</p>;
 
 export interface SummaryTabProps {
   readonly documents: readonly DesignerDocument[] | undefined;
@@ -85,8 +89,11 @@ function StateRow({
     }
   };
   return (
-    <li className="flex flex-col gap-1 text-body">
+    <li className="data-row">
       <div className="flex items-center gap-2">
+        <span className="data-row-glyph" data-computed={entry.computed ? "" : undefined} aria-hidden="true">
+          <Icon name={entry.computed ? "lightning" : "variable"} size="pill" />
+        </span>
         <Input
           aria-label={m.stateRename(entry.name)}
           value={name}
@@ -97,7 +104,7 @@ function StateRow({
           onBlur={commitName}
           onKeyDown={onEnter(commitName)}
         />
-        <TypeTag>{entry.type}</TypeTag>
+        <span className="data-row-type">{entry.type}</span>
       </div>
       {!entry.computed && (
         <Input
@@ -111,8 +118,8 @@ function StateRow({
           onKeyDown={onEnter(commitDefault)}
         />
       )}
-      {nameBad !== undefined && <span className="text-caption text-secondary">{m.stateNameProblem}</span>}
-      {defaultBad && <span className="text-caption text-secondary">{m.stateNotJson}</span>}
+      {nameBad !== undefined && <span className="text-caption text-muted-foreground">{m.stateNameProblem}</span>}
+      {defaultBad && <span className="text-caption text-muted-foreground">{m.stateNotJson}</span>}
     </li>
   );
 }
@@ -141,10 +148,10 @@ export function StateTab({ documents, onOpen }: SummaryTabProps) {
         empty(m.stateEmpty)
       ) : (
         <>
-          <p className="text-body">
+          <p className="dock-note">
             {m.stateSummary(entries.length)}, {m.stateComputed(computed)}
           </p>
-          <ul aria-label={m.stateList} className="flex flex-col gap-2">
+          <ul aria-label={m.stateList} className="flex flex-col gap-1.5">
             {entries.map((e) => (
               <StateRow key={`${e.id}:${e.name}:${e.defaultText}`} entry={e} names={names} path={path} />
             ))}
@@ -167,7 +174,7 @@ export function StateTab({ documents, onOpen }: SummaryTabProps) {
       )}
       {onOpen !== undefined && (
         <Button variant="secondary" size="sm" onClick={onOpen}>
-          <Icon name="list" />
+          <Icon name="sliders" />
           {m.openState}
         </Button>
       )}
@@ -188,13 +195,18 @@ export function DataTab({ documents, onOpen }: SummaryTabProps) {
         empty(m.dataEmpty)
       ) : (
         <>
-          <p className="text-body">
+          <p className="dock-note">
             {m.dataSources(sources.length)}, {m.dataMocks(mocks)}, {m.dataCollections(collections)}
           </p>
-          <ul aria-label={m.dataList} className="flex flex-col gap-0.5">
+          <ul aria-label={m.dataList} className="flex flex-col gap-1.5">
             {sources.map((s, i) => (
-              <li key={String(s["id"] ?? i)} className="text-body">
-                <code>{String(s["name"] ?? s["id"] ?? i)}</code>
+              <li key={String(s["id"] ?? i)} className="data-row flex-row items-center">
+                <span className="data-row-glyph" aria-hidden="true">
+                  <Icon name="database" size="pill" />
+                </span>
+                <code className="min-w-0 flex-1 truncate text-xs">{String(s["name"] ?? s["id"] ?? i)}</code>
+                {typeof s["kind"] === "string" && <span className="data-row-type">{s["kind"]}</span>}
+                {s["mock"] !== undefined && <span className="data-row-type">{m.dataMockMark}</span>}
               </li>
             ))}
           </ul>
@@ -202,11 +214,40 @@ export function DataTab({ documents, onOpen }: SummaryTabProps) {
       )}
       {onOpen !== undefined && (
         <Button variant="secondary" size="sm" onClick={onOpen}>
-          <Icon name="list" />
+          <Icon name="database" />
           {m.openData}
         </Button>
       )}
     </div>
+  );
+}
+
+/**
+ * The Data pane of the left dock (STU-061): the plugin's state and its data sources in one place, each a section that
+ * folds away, with its count and its way into the full-screen designer.
+ */
+export function DataPane({
+  documents,
+  onOpenState,
+  onOpenData,
+}: {
+  readonly documents: readonly DesignerDocument[] | undefined;
+  readonly onOpenState: (() => void) | undefined;
+  readonly onOpenData: (() => void) | undefined;
+}) {
+  const m = tabMessages(useLingui().i18n);
+  const doc = useDocumentValue(documents, "plugin.json").value;
+  return (
+    <FoldList scope="data" first="state">
+      <div className="flex flex-col gap-1">
+        <DockSection id="state" label={m.stateTab} icon="variable" count={readState(doc).length}>
+          <StateTab documents={documents} onOpen={onOpenState} />
+        </DockSection>
+        <DockSection id="data" label={m.dataList} icon="database" count={objects(doc?.["dataSources"]).length}>
+          <DataTab documents={documents} onOpen={onOpenData} />
+        </DockSection>
+      </div>
+    </FoldList>
   );
 }
 
@@ -222,12 +263,11 @@ export function JsonTab({ ids, nodes, onOpen }: SelectionTabProps & { readonly o
   const selected = ids.flatMap((id) => nodes.get(id) ?? []);
   return (
     <div className="flex flex-col gap-2">
-      <textarea
-        readOnly
-        aria-label={m.jsonOf}
-        value={compactJson(selected)}
-        className="max-h-64 min-h-24 w-full resize-y bg-transparent text-data"
-      />
+      {selected.length === 0 ? (
+        <p className="text-body text-muted-foreground">{m.jsonNothingSelected}</p>
+      ) : (
+        <JsonOf label={m.jsonOf} json={compactJson(selected)} />
+      )}
       {onOpen !== undefined && (
         <Button variant="secondary" size="sm" onClick={onOpen}>
           <Icon name="pencil-simple" />
@@ -235,6 +275,20 @@ export function JsonTab({ ids, nodes, onOpen }: SelectionTabProps & { readonly o
         </Button>
       )}
     </div>
+  );
+}
+
+/** The JSON of a selection, read-only: drawn as code rather than as a field that looks editable (#74). */
+function JsonOf({ label, json }: { readonly label: string; readonly json: string }) {
+  return (
+    <section
+      aria-label={label}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard.
+      tabIndex={0}
+      className="max-h-64 min-h-24 w-full overflow-auto rounded-md bg-muted p-2"
+    >
+      <pre className="whitespace-pre-wrap break-all font-mono text-data">{json}</pre>
+    </section>
   );
 }
 
@@ -321,6 +375,8 @@ export function LocalisationTab({
 }: SelectionTabProps & { readonly onOpen: (() => void) | undefined }) {
   const m = tabMessages(useLingui().i18n);
   const strings = stringsIn(ids.flatMap((id) => subtreeOf(nodes.get(id))));
+  // A translated text shows its message in the previewed locale (PC-32), its key when it has none.
+  const textOf = useContext(LocalePreviewContext)?.textOf;
   return (
     <div className="flex flex-col gap-2">
       {strings.length === 0 ? (
@@ -329,7 +385,7 @@ export function LocalisationTab({
         <ul aria-label={m.l10nList} className="flex flex-col gap-1">
           {strings.map((s) => (
             <li key={`${s.node}:${s.prop}`} className="flex items-center gap-2 text-body">
-              <code className="truncate">{s.text}</code>
+              <code className="truncate">{s.key === undefined ? s.text : (textOf?.(s.key) ?? s.text)}</code>
               {s.key === undefined && <TypeTag>{m.l10nLiteral}</TypeTag>}
             </li>
           ))}
@@ -350,7 +406,16 @@ const statusKind: Record<BudgetStatus, StatusKind> = { within: "success", warnin
 const kilobytes = (bytes: bigint) => `${(Number(bytes) / 1024).toFixed(1)} KB`;
 
 /** The Performance tab (STU-062): node count, cost and budget status, and the plugin's summary numbers. */
-export function PerformanceTab({ ids, nodes, pageNodes }: SelectionTabProps & { readonly pageNodes: number }) {
+export function PerformanceTab({
+  ids,
+  nodes,
+  pageNodes,
+  screens = [],
+}: SelectionTabProps & {
+  readonly pageNodes: number;
+  /** Each screen of the plugin with what it costs (PC-34). */
+  readonly screens?: readonly { readonly id: string; readonly title: string; readonly cost: ScreenCost }[];
+}) {
   const m = tabMessages(useLingui().i18n);
   const { session } = useApp();
   const { app, plugin } = useParams({ strict: false }) as { app?: string; plugin?: string };
@@ -386,6 +451,30 @@ export function PerformanceTab({ ids, nodes, pageNodes }: SelectionTabProps & { 
           valueText={m.perfBudgetText(pageNodes, budget.limit)}
         />
       </section>
+      {screens.length > 0 && (
+        <section aria-label={m.perfScreensCost} className="flex flex-col gap-2">
+          <h3 className="text-label font-medium">{m.perfScreensCost}</h3>
+          <ul className="flex flex-col gap-2">
+            {screens.map((s) => (
+              <li key={s.id} className="flex flex-col gap-1">
+                <span className="truncate text-body">{s.title}</span>
+                <Meter
+                  value={s.cost.nodes}
+                  max={s.cost.budget.limit}
+                  label={s.title}
+                  valueText={m.perfScreenNodes(s.cost.nodes, s.cost.budget.limit)}
+                />
+                {s.cost.errors + s.cost.warnings > 0 && (
+                  <StatusPill
+                    status={s.cost.errors > 0 ? "danger" : "warning"}
+                    label={m.perfScreenProblems(s.cost.errors, s.cost.warnings)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-label={m.perfPlugin} className="flex flex-col gap-2">
         <h3 className="text-label font-medium">{m.perfPlugin}</h3>
         <MetricStrip

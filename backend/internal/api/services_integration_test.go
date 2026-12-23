@@ -220,6 +220,10 @@ type worldConfig struct {
 	// Edition is the licence provider the handlers consult; nil is the
 	// open-source core.
 	Edition edition.Provider
+	// PerDevice and PerAddress, when set, are the calls a minute of a device
+	// and, on the route of stored objects, of an address without a verified
+	// credential.
+	PerDevice, PerAddress int64
 }
 
 // newWorldWith is newWorld with the configuration applied.
@@ -303,7 +307,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	releases, err := release.NewService(release.Options{
 		DB: db, Audit: log, Tenancy: tenancyService, Documents: docs, Objects: files, IDs: gen, Jobs: queue, Signer: backend,
 		ProductionSigning: true, PublicBaseURL: "https://plux.example.com", Devices: devices, SecurityConfig: secConfig,
-		BreakGlass: emergencies, Freezes: freezes,
+		BreakGlass: emergencies, Freezes: freezes, Crypter: backend, Recipients: devices,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -519,6 +523,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Proofs: &dpop.Verifier{Nonces: nonces, Now: cfg.Now}, Nonces: nonces, Replay: dpop.NewReplay(shared, dpop.FailClosed, 1000, cfg.Now, nil), Now: cfg.Now,
 		BaseURL: base, Window: time.Minute, FallbackWindow: 15 * time.Second, Windows: cfg.Windows,
 		Limiter: limiter, PerDevice: set.Get(limits.APIRequestsPerMinutePerDevice), People: people,
+		Phones: authService,
+	}
+	if cfg.PerDevice > 0 {
+		deviceAuth.PerDevice = cfg.PerDevice
 	}
 	authn := api.DeviceAuthentication(deviceAuth)
 	opts := connect.WithInterceptors(api.Interceptors(api.Deps{Before: []api.Around{licensed(), authn}})...)
@@ -534,6 +542,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		func() (string, http.Handler) { return pluxv1connect.NewApprovalServiceHandler(h.Approval(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewBreakGlassServiceHandler(h.BreakGlass(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewDevSessionServiceHandler(h.DevSession(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewDevPhoneServiceHandler(h.DevPhone(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewSearchServiceHandler(h.Search(), opts) },
@@ -613,6 +622,11 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		path, handler := r()
 		mux.Handle(path, handler)
 	}
+	stored := api.ObjectAccess{Devices: deviceAuth, Handlers: h, Releases: releases, Drafts: devSessions}
+	if cfg.PerAddress > 0 {
+		stored.Address = api.AddressAllowance(limiter, cfg.PerAddress, func(api.Call) string { return "client" })
+	}
+	mux.Handle("GET /v1/objects/{kind}/{shard}/{sum}", objectRoute(stored))
 	srv.Config.Handler = mux
 	srv.Start()
 	return &world{
@@ -1045,6 +1059,35 @@ func TestServicesEndToEnd(t *testing.T) {
 	entries := must(w.identity.ListAuditEntries(ctx, req(admin, &pluxv1.ListAuditEntriesRequest{Page: &pluxv1.Page{Filter: `action = "app.created"`}})))(t)
 	if len(entries.GetEntries()) != 4 {
 		t.Errorf("app.created entries = %d; want 4", len(entries.GetEntries()))
+	}
+	// Newest first, page by page, is the log backwards, and a page token
+	// is valid only for the ordering it was issued for (SRV-004, #171).
+	inOrder := must(w.identity.ListAuditEntries(ctx, req(admin, &pluxv1.ListAuditEntriesRequest{Page: &pluxv1.Page{PageSize: 500}})))(t)
+	if inOrder.GetPage().GetNextPageToken() != "" {
+		t.Fatal("the audit log does not fit one page")
+	}
+	var newest []*pluxv1.AuditEntry
+	page = &pluxv1.Page{PageSize: 3, OrderBy: "sequence desc"}
+	for {
+		got := must(w.identity.ListAuditEntries(ctx, req(admin, &pluxv1.ListAuditEntriesRequest{Page: page})))(t)
+		newest = append(newest, got.GetEntries()...)
+		next := got.GetPage().GetNextPageToken()
+		if next == "" {
+			break
+		}
+		if _, err := w.identity.ListAuditEntries(ctx, req(admin, &pluxv1.ListAuditEntriesRequest{Page: &pluxv1.Page{PageSize: 3, PageToken: next}})); err == nil {
+			t.Error("a newest-first page token was accepted for the log in order")
+		}
+		page = &pluxv1.Page{PageSize: 3, OrderBy: "sequence desc", PageToken: next}
+	}
+	all := inOrder.GetEntries()
+	if len(newest) != len(all) || len(all) < 4 {
+		t.Fatalf("newest first: %d entries; in order: %d", len(newest), len(all))
+	}
+	for i, e := range newest {
+		if want := all[len(all)-1-i]; e.GetId() != want.GetId() {
+			t.Errorf("newest first, entry %d = %s %s; want %s %s", i, e.GetAction(), e.GetId(), want.GetAction(), want.GetId())
+		}
 	}
 	installation := admin
 	installation.org = ""

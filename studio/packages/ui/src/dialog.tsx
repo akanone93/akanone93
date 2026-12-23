@@ -1,38 +1,49 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import type { ReactElement, ReactNode } from "react";
-import { Button } from "./button.tsx";
-import { cx } from "./cx.ts";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+import {
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  AlertDialog as ShadcnAlertDialog,
+} from "./components/alert-dialog";
+import { Button } from "./components/button";
+import {
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Dialog as ShadcnDialog,
+} from "./components/dialog";
 import { Icon } from "./icon.tsx";
+import type { IconName } from "./icons.ts";
 
 /**
- * U11 widths 400 / 560 / 800 px, approximated by the container scale until dialog width tokens exist; `full`
- * is the full-screen overlay of the heavy editors (STU-063): it fills the viewport and has no corners.
+ * `full` is the full-screen overlay of the heavy editors (STU-063): a sheet inset from the window's edges with a header
+ * bar (title, description, close) over a body that fills the rest; its place and elevation are in the app's stylesheet
+ * (`[data-size="full"]`).
  */
 export type DialogSize = "sm" | "md" | "lg" | "full";
 
 const sizeClass: Readonly<Record<DialogSize, string>> = {
-  sm: "max-w-dialog-sm",
-  md: "max-w-dialog-md",
-  lg: "max-w-dialog-lg",
-  full: "h-full max-w-none rounded-none",
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-lg",
+  lg: "sm:max-w-3xl",
+  full: "flex max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-none rtl:translate-x-0",
 };
-
-const backdropClass = "fixed inset-0 bg-brand-ink opacity-40";
-const viewportClass = "fixed inset-0 flex items-center justify-center p-4";
-const fullViewportClass = "fixed inset-0 flex items-stretch justify-center";
-const popupClass = "flex w-full flex-col gap-3 rounded-xl bg-raised p-6 shadow-e4";
-const titleClass = "font-serif text-title text-primary";
-const descriptionClass = "text-body text-secondary";
 
 export interface DialogLabels {
   readonly close: string;
 }
 
-export type DialogProps = Omit<BaseDialog.Root.Props, "children"> & {
+export type DialogProps = Omit<ComponentProps<typeof ShadcnDialog>, "children"> & {
   readonly title: string;
   readonly description?: string;
   readonly size?: DialogSize;
@@ -40,9 +51,18 @@ export type DialogProps = Omit<BaseDialog.Root.Props, "children"> & {
   /** The element that opens the dialog; omit when `open` is controlled. */
   readonly trigger?: ReactElement;
   readonly children?: ReactNode;
+  /** `full` only: the editor's icon on the primary colour at the start of the header bar. */
+  readonly icon?: IconName;
+  /** `full` only: the editor's own actions in the header bar, before Close (Apply, status). */
+  readonly headerActions?: ReactNode;
+  /** `full` only: the body without padding, for an editor that lays out its own columns. */
+  readonly flush?: boolean;
 };
 
-/** Modal dialog: focus is trapped and returned, Escape closes (STU-011). */
+/**
+ * shadcn's Dialog (ADR-0103): focus is trapped and returned, Escape closes (STU-011). The close button is shadcn's,
+ * named from the message catalogue.
+ */
 export function Dialog({
   title,
   description,
@@ -50,29 +70,67 @@ export function Dialog({
   labels,
   trigger,
   children,
+  icon,
+  headerActions,
+  flush = false,
   ...root
 }: DialogProps): ReactElement {
-  return (
-    <BaseDialog.Root {...root}>
-      {trigger !== undefined && <BaseDialog.Trigger render={trigger} />}
-      <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={backdropClass} />
-        <BaseDialog.Viewport className={size === "full" ? fullViewportClass : viewportClass}>
-          <BaseDialog.Popup className={cx(popupClass, sizeClass[size])}>
-            <div className="flex items-start justify-between gap-3">
-              <BaseDialog.Title className={titleClass}>{title}</BaseDialog.Title>
-              <BaseDialog.Close render={<Button variant="ghost" size="sm" aria-label={labels.close} />}>
-                <Icon name="x" />
-              </BaseDialog.Close>
-            </div>
-            {description !== undefined && (
-              <BaseDialog.Description className={descriptionClass}>{description}</BaseDialog.Description>
+  if (size === "full") {
+    return (
+      <ShadcnDialog {...root}>
+        {trigger !== undefined && <DialogTrigger render={trigger} />}
+        <DialogContent showCloseButton={false} className={sizeClass.full} data-size="full">
+          <div data-slot="dialog-full-head" className="flex items-center gap-3 border-b px-5 py-3">
+            {icon !== undefined && (
+              <span data-slot="dialog-full-icon" aria-hidden="true">
+                <Icon name={icon} />
+              </span>
             )}
+            <DialogHeader className="min-w-0 flex-1 gap-0.5">
+              <DialogTitle className="truncate">{title}</DialogTitle>
+              {description !== undefined && <DialogDescription>{description}</DialogDescription>}
+            </DialogHeader>
+            {headerActions !== undefined && (
+              <div data-slot="dialog-full-actions" className="flex items-center gap-2">
+                {headerActions}
+              </div>
+            )}
+            <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label={labels.close} />}>
+              <Icon name="x" />
+            </DialogClose>
+          </div>
+          <div
+            data-slot="dialog-full-body"
+            data-flush={flush || undefined}
+            className={
+              flush
+                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                : "flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5"
+            }
+          >
             {children}
-          </BaseDialog.Popup>
-        </BaseDialog.Viewport>
-      </BaseDialog.Portal>
-    </BaseDialog.Root>
+          </div>
+        </DialogContent>
+      </ShadcnDialog>
+    );
+  }
+  return (
+    <ShadcnDialog {...root}>
+      {trigger !== undefined && <DialogTrigger render={trigger} />}
+      <DialogContent showCloseButton={false} className={sizeClass[size]}>
+        {/* First in reading order, as the old header had it; shadcn's place on screen, the top end corner. */}
+        <DialogClose
+          render={<Button variant="ghost" size="icon-sm" className="absolute top-2 end-2" aria-label={labels.close} />}
+        >
+          <Icon name="x" />
+        </DialogClose>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description !== undefined && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </ShadcnDialog>
   );
 }
 
@@ -81,7 +139,7 @@ export interface AlertDialogLabels {
   readonly confirm: string;
 }
 
-export type AlertDialogProps = Omit<BaseAlertDialog.Root.Props, "children"> & {
+export type AlertDialogProps = Omit<ComponentProps<typeof ShadcnAlertDialog>, "children"> & {
   readonly title: string;
   readonly description: string;
   readonly labels: AlertDialogLabels;
@@ -89,7 +147,7 @@ export type AlertDialogProps = Omit<BaseAlertDialog.Root.Props, "children"> & {
   readonly trigger?: ReactElement;
 };
 
-/** Confirm dialog for destructive actions: a role `alertdialog` that outside clicks do not dismiss (U11). */
+/** shadcn's AlertDialog for destructive actions: a role `alertdialog` that outside clicks do not dismiss. */
 export function AlertDialog({
   title,
   description,
@@ -99,23 +157,20 @@ export function AlertDialog({
   ...root
 }: AlertDialogProps): ReactElement {
   return (
-    <BaseAlertDialog.Root {...root}>
-      {trigger !== undefined && <BaseAlertDialog.Trigger render={trigger} />}
-      <BaseAlertDialog.Portal>
-        <BaseAlertDialog.Backdrop className={backdropClass} />
-        <BaseAlertDialog.Viewport className={viewportClass}>
-          <BaseAlertDialog.Popup className={cx(popupClass, sizeClass.sm)}>
-            <BaseAlertDialog.Title className={titleClass}>{title}</BaseAlertDialog.Title>
-            <BaseAlertDialog.Description className={descriptionClass}>{description}</BaseAlertDialog.Description>
-            <div className="flex justify-end gap-2">
-              <BaseAlertDialog.Close render={<Button variant="secondary" />}>{labels.cancel}</BaseAlertDialog.Close>
-              <BaseAlertDialog.Close render={<Button variant="danger" onClick={onConfirm} />}>
-                {labels.confirm}
-              </BaseAlertDialog.Close>
-            </div>
-          </BaseAlertDialog.Popup>
-        </BaseAlertDialog.Viewport>
-      </BaseAlertDialog.Portal>
-    </BaseAlertDialog.Root>
+    <ShadcnAlertDialog {...root}>
+      {trigger !== undefined && <AlertDialogTrigger render={trigger} />}
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{labels.cancel}</AlertDialogCancel>
+          <AlertDialogCancel variant="destructive" onClick={onConfirm}>
+            {labels.confirm}
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </ShadcnAlertDialog>
   );
 }

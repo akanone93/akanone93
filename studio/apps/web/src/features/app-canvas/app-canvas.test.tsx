@@ -4,8 +4,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { I18n } from "@lingui/core";
 import type { PluginSummary } from "@plux/api";
-import type { Guides, SceneOp } from "@plux/canvas";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { SceneOp } from "@plux/canvas";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { appCanvasMessages } from "./app-canvas.messages.ts";
@@ -139,28 +139,30 @@ const state = (over: Upstream = {}): Upstream => ({
 });
 const path = `/o/${orgA}/apps/app1`;
 
-/** A surface that records patches, selection and guides, and answers hits from `hits`. */
+/** A surface that records patches, selection and indicators, and answers hits from `hits`. */
 function stub() {
   const patches: SceneOp[] = [];
   const selections: string[][] = [];
-  const guides: (Guides | null)[] = [];
+  const indicators: ({ l: number; t: number; r: number; b: number } | null)[] = [];
   const views: number[][] = [];
   const hits = { point: [] as string[], rect: [] as string[] };
+  const pans: number[][] = [];
+  const zooms: number[][] = [];
   const surface: CanvasSurface = {
     layoutScreens: () => Promise.resolve([]),
     setViewport: (x, y, z) => views.push([x, y, z]),
-    pan: () => undefined,
-    zoomAbout: () => undefined,
+    pan: (dx, dy) => pans.push([dx, dy]),
+    zoomAbout: (factor, x, y) => zooms.push([factor, x, y]),
     hitTest: () => hits.point,
     hitTestRect: () => hits.rect,
     setSelection: (ids) => selections.push([...ids]),
-    setGuides: (g) => guides.push(g),
+    setIndicator: (i) => indicators.push(i),
     patch: (ops) => patches.push(...ops),
     viewport: { x: 0, y: 0, zoom: 1 },
     dispose: () => undefined,
   };
   const added = () => new Set(patches.flatMap((o) => (o.op === "add" || o.op === "replace" ? [o.item.id] : [])));
-  return { patches, selections, guides, views, hits, added, factory: () => surface };
+  return { patches, selections, indicators, views, hits, pans, zooms, added, factory: () => surface };
 }
 
 const canvas = () => document.querySelector("canvas") as HTMLCanvasElement;
@@ -190,10 +192,10 @@ describe("C1 on Plux Canvas ([STU-030], [STU-040], ADR-0013)", () => {
     s.hits.rect = ["app-box/loans", "app-box/cards::key"];
     fireEvent.pointerDown(canvas(), { button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(canvas(), { clientX: 400, clientY: 300 });
-    expect(s.guides.at(-1)?.indicator).toBeDefined();
+    expect(s.indicators.at(-1)).not.toBeNull();
     fireEvent.pointerUp(canvas(), { clientX: 400, clientY: 300 });
     await waitFor(() => expect([...(s.selections.at(-1) ?? [])].sort()).toEqual(["app-box/cards", "app-box/loans"]));
-    expect(s.guides.at(-1)).toBeNull();
+    expect(s.indicators.at(-1)).toBeNull();
   });
 
   test("dragging a box re-routes its arrow and saves its position in canvas.json [STU-032] [STU-045]", async () => {
@@ -237,6 +239,73 @@ describe("C1 on Plux Canvas ([STU-030], [STU-040], ADR-0013)", () => {
     await waitFor(() => expect(JSON.stringify(sent)).toContain('"x":500'));
   });
 
+  test("the change after the one that created the canvas document is saved too [STU-032]", async () => {
+    const s = stub();
+    const sent: NonNullable<Upstream["sent"]> = [];
+    renderApp(path, state({ surface: s.factory, sent }));
+    const move = async (x: string, y: string) => {
+      fireEvent.pointerDown(await screen.findByRole("button", { name: /^Loans/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+      fireEvent.change(await screen.findByLabelText("X position"), { target: { value: x } });
+      fireEvent.change(screen.getByLabelText("Y position"), { target: { value: y } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    };
+    await move("500", "40");
+    await waitFor(() => expect(JSON.stringify(sent)).toContain('"x":500'));
+    await move("600", "60");
+    expect(await screen.findByText("Loans moved to 600, 60")).toBeDefined();
+    await waitFor(() => expect(JSON.stringify(sent)).toContain("600"), { timeout: 4000 });
+    expect(screen.queryByText("The change could not be saved.") === null).toBe(true);
+  });
+
+  test("the first move on an app with no canvas document creates it under the lock, and the box stays [STU-032]", async () => {
+    const s = stub();
+    const createdDocuments: string[] = [];
+    renderApp(path, state({ surface: s.factory, appDocuments: [], createdDocuments }));
+    const xOf = () =>
+      s.patches
+        .flatMap((o) =>
+          (o.op === "add" || o.op === "replace") && o.item.id === "app-box/loans" && o.item.kind === "rect"
+            ? [o.item.x]
+            : [],
+        )
+        .at(-1);
+    fireEvent.pointerDown(await screen.findByRole("button", { name: /^Loans/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    fireEvent.change(await screen.findByLabelText("X position"), { target: { value: "640" } });
+    fireEvent.change(screen.getByLabelText("Y position"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(createdDocuments).toContain("canvas.json"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(xOf()).toBe(640);
+    expect(screen.queryByText("The change could not be saved.") === null).toBe(true);
+  });
+
+  test("a document list older than a move does not put the box back [STU-032]", async () => {
+    const s = stub();
+    const { session } = renderApp(path, state({ surface: s.factory }));
+    const key = ["plugin-documents", "app1", ""];
+    await waitFor(() => expect(session.queryClient.getQueryData(key)).toBeDefined());
+    const stale = session.queryClient.getQueryData(key);
+    const xOf = () =>
+      s.patches
+        .flatMap((o) =>
+          (o.op === "add" || o.op === "replace") && o.item.id === "app-box/loans" && o.item.kind === "rect"
+            ? [o.item.x]
+            : [],
+        )
+        .at(-1);
+    fireEvent.pointerDown(await screen.findByRole("button", { name: /^Loans/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    fireEvent.change(await screen.findByLabelText("X position"), { target: { value: "700" } });
+    fireEvent.change(screen.getByLabelText("Y position"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(xOf()).toBe(700));
+    session.queryClient.setQueryData(key, stale);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(xOf()).toBe(700);
+  });
+
   test("a lane's menu removes the one link as a single change set [STU-046]", async () => {
     const s = stub();
     const changeSets: NonNullable<Upstream["changeSets"]> = [];
@@ -256,5 +325,80 @@ describe("C1 on Plux Canvas ([STU-030], [STU-040], ADR-0013)", () => {
     fireEvent.pointerDown(canvas(), { button: 0, clientX: 5, clientY: 5 });
     fireEvent.pointerUp(canvas(), { clientX: 5, clientY: 5 });
     await waitFor(() => expect([...s.added()].some((id) => id.startsWith("arrow:loans→cards:l0"))).toBe(true));
+  });
+});
+
+describe("C1's floating panels and gestures ([STU-030], [STU-032], ADR-0103)", () => {
+  test("the hand tool, Space held or the middle button pan by dragging; the select tool draws a marquee", async () => {
+    const s = stub();
+    renderApp(path, state({ surface: s.factory }));
+    await waitFor(() => expect(s.added().has("app-box/cards")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Hand" }));
+    fireEvent.pointerDown(canvas(), { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(canvas(), { clientX: 130, clientY: 90 });
+    fireEvent.pointerUp(canvas(), { clientX: 130, clientY: 90 });
+    expect(s.pans).toEqual([[30, -10]]);
+    expect(s.indicators.length).toBe(0);
+
+    fireEvent.keyDown(window, { key: "v" });
+    fireEvent.pointerDown(canvas(), { button: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(canvas(), { clientX: 5, clientY: 5 });
+    fireEvent.pointerUp(canvas(), { clientX: 5, clientY: 5 });
+    expect(s.pans.at(-1)).toEqual([5, 5]);
+
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.pointerDown(canvas(), { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(canvas(), { clientX: -4, clientY: 8 });
+    fireEvent.pointerUp(canvas(), { clientX: -4, clientY: 8 });
+    fireEvent.keyUp(window, { key: " " });
+    expect(s.pans.at(-1)).toEqual([-4, 8]);
+
+    fireEvent.pointerDown(canvas(), { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(canvas(), { clientX: 40, clientY: 40 });
+    expect(s.indicators.at(-1)).not.toBeNull();
+    fireEvent.pointerUp(canvas(), { clientX: 40, clientY: 40 });
+    expect(s.pans.length).toBe(3);
+  });
+
+  test("the wheel pans and with Ctrl zooms the canvas, never the page", async () => {
+    const s = stub();
+    renderApp(path, state({ surface: s.factory }));
+    await waitFor(() => expect(s.added().has("app-box/cards")).toBe(true));
+    const pan = new WheelEvent("wheel", { deltaX: 0, deltaY: 40, cancelable: true });
+    canvas().dispatchEvent(pan);
+    expect(pan.defaultPrevented).toBe(true);
+    expect(s.pans.at(-1)?.[1]).toBe(-40);
+    // A trackpad pinch arrives as a wheel with Ctrl. happy-dom drops the modifier from a wheel's init, so it is set here.
+    const pinch = new WheelEvent("wheel", { deltaY: -100, cancelable: true });
+    Object.defineProperty(pinch, "ctrlKey", { value: true });
+    canvas().dispatchEvent(pinch);
+    expect(pinch.defaultPrevented).toBe(true);
+    expect((s.zooms.at(-1)?.[0] ?? 0) > 1).toBe(true);
+  });
+
+  test("the zoom controls zoom about the middle and the plugins list selects a plugin with its actions", async () => {
+    const s = stub();
+    renderApp(path, state({ surface: s.factory }));
+    await waitFor(() => expect(s.added().has("app-box/cards")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect((s.zooms.at(-1)?.[0] ?? 0) > 1).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect((s.zooms.at(-1)?.[0] ?? 2) < 1).toBe(true);
+
+    const row = screen.getByRole("option", { name: "Show Cards on the canvas" });
+    fireEvent.click(row);
+    await waitFor(() => expect(row.getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(s.selections.at(-1)).toEqual(["app-box/cards"]));
+    const panel = await screen.findByRole("complementary", { name: "Cards" });
+    const actions = within(panel).getByRole("group", { name: "Plugin actions" });
+    expect(within(actions).getByRole("button", { name: "Open plugin" })).toBeTruthy();
+    expect(within(actions).getByRole("button", { name: "Delete plugin" })).toBeTruthy();
+    // The selected box is outlined in the scene itself.
+    const outline = s.patches.flatMap((o) =>
+      (o.op === "add" || o.op === "replace") && o.item.id === "app-box/cards" ? [o.item] : [],
+    );
+    expect(outline.at(-1)).toMatchObject({ stroke: { width: 2 } });
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(row.getAttribute("aria-selected")).toBe("false"));
   });
 });

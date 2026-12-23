@@ -177,7 +177,7 @@ export interface ActionDescriptor {
 }
 
 /** A widget type name. */
-export type WidgetType = "AccountCard" | "ActionChip" | "Align" | "AmountInput" | "AnimatedAlign" | "AnimatedContainer" | "AnimatedCrossFade" | "AnimatedOpacity" | "AnimatedPadding" | "AnimatedPositioned" | "AnimatedRotation" | "AnimatedScale" | "AnimatedSize" | "AnimatedSlide" | "AnimatedSwitcher" | "AppBar" | "AspectRatio" | "AudioPlayer" | "Autocomplete" | "BackButton" | "BackdropFilter" | "Badge" | "BarChart" | "BarcodeScanner" | "Baseline" | "BiometricButton" | "BottomAppBar" | "BottomNavigationBar" | "CalendarDatePicker" | "Card" | "Carousel" | "CartSummary" | "Center" | "Checkbox" | "CheckboxListTile" | "Chip" | "ChoiceChip" | "CircleAvatar" | "CircularProgressIndicator" | "ClipOval" | "ClipRRect" | "CloseButton" | "ColoredBox" | "Column" | "ConsentCheckbox" | "ConstrainedBox" | "Container" | "CountdownTimer" | "CountryPicker" | "CupertinoActivityIndicator" | "CupertinoButton" | "CupertinoContextMenu" | "CupertinoDatePicker" | "CupertinoListSection" | "CupertinoListTile" | "CupertinoNavigationBar" | "CupertinoPicker" | "CupertinoSlider" | "CupertinoSlidingSegmentedControl" | "CupertinoSwitch" | "CupertinoTabBar" | "CupertinoTextField" | "CurrencyPicker" | "CustomScrollView" | "DataScope" | "DataTable" | "DecoratedBox" | "Dismissible" | "Divider" | "DragTarget" | "Draggable" | "Drawer" | "DropdownMenu" | "DualCalendarDatePicker" | "ElevatedButton" | "EmptyState" | "ErrorState" | "Expanded" | "ExpansionTile" | "FadeTransition" | "FileUploader" | "FilledButton" | "FilterBar" | "FilterChip" | "FittedBox" | "Flex" | "Flexible" | "FloatingActionButton" | "ForEach" | "FormScope" | "FractionallySizedBox" | "GestureDetector" | "GridView" | "Hero" | "IbanInput" | "Icon" | "IconButton" | "If" | "Image" | "ImageGallery" | "IndexedStack" | "InfiniteList" | "InkWell" | "InputChip" | "InteractiveViewer" | "KycCameraCapture" | "LimitedBox" | "LineChart" | "LinearProgressIndicator" | "ListTile" | "ListView" | "LiveEtaCard" | "LottieView" | "MapView" | "MarkdownView" | "MaskedText" | "Match" | "MaterialBanner" | "MenuAnchor" | "MoneyText" | "NativeSlot" | "NavigationBar" | "NavigationDrawer" | "NavigationRail" | "NestedScrollView" | "OfflineBanner" | "OnboardingPager" | "Opacity" | "OrderTrackerMap" | "OtpInput" | "OutlinedButton" | "Padding" | "PageView" | "PaymentCard" | "PhoneInput" | "PieChart" | "PopupMenuButton" | "Positioned" | "PriceTag" | "ProductCard" | "ProfileHeader" | "PromoBanner" | "QrCodeView" | "QrScanner" | "QuantityStepper" | "Radio" | "RadioListTile" | "RangeSlider" | "RatingBar" | "RatingInput" | "RefreshIndicator" | "ReorderableListView" | "Responsive" | "RichText" | "RiveView" | "RotationTransition" | "Row" | "SafeArea" | "Scaffold" | "ScaleTransition" | "Scrollbar" | "SearchAnchor" | "SearchBar" | "SearchField" | "SecurePinPad" | "SecureTextField" | "SegmentedButton" | "SelectableText" | "SettingsList" | "SignaturePad" | "SingleChildScrollView" | "SizedBox" | "SkeletonLoader" | "SlideTransition" | "Slider" | "SliverAppBar" | "SliverFillRemaining" | "SliverGrid" | "SliverList" | "SliverPadding" | "SliverPersistentHeader" | "SliverToBoxAdapter" | "Slot" | "SortSheet" | "Spacer" | "Sparkline" | "Stack" | "StatusTimeline" | "Stepper" | "Switch" | "SwitchListTile" | "TabBar" | "TabBarView" | "Table" | "TermsViewer" | "Text" | "TextButton" | "TextField" | "TextFormField" | "Timeline" | "Tooltip" | "TransactionListItem" | "Transform" | "VerticalDivider" | "VideoPlayer" | "WizardForm" | "Wrap";
+export type WidgetType = "AccountCard" | "ActionChip" | "Align" | "AmountInput" | "AnimatedAlign" | "AnimatedContainer" | "AnimatedCrossFade" | "AnimatedOpacity" | "AnimatedPadding" | "AnimatedPositioned" | "AnimatedRotation" | "AnimatedScale" | "AnimatedSize" | "AnimatedSlide" | "AnimatedSwitcher" | "AppBar" | "AspectRatio" | "AudioPlayer" | "Autocomplete" | "BackButton" | "BackdropFilter" | "Badge" | "BarChart" | "BarcodeScanner" | "Baseline" | "BiometricButton" | "BottomAppBar" | "BottomNavigationBar" | "CalendarDatePicker" | "Card" | "Carousel" | "CartSummary" | "Center" | "Checkbox" | "CheckboxListTile" | "Chip" | "ChoiceChip" | "CircleAvatar" | "CircularProgressIndicator" | "ClipOval" | "ClipRRect" | "CloseButton" | "ColoredBox" | "Column" | "ConsentCheckbox" | "ConstrainedBox" | "Container" | "CountdownTimer" | "CountryPicker" | "CupertinoActivityIndicator" | "CupertinoButton" | "CupertinoContextMenu" | "CupertinoDatePicker" | "CupertinoListSection" | "CupertinoListTile" | "CupertinoNavigationBar" | "CupertinoPicker" | "CupertinoSlider" | "CupertinoSlidingSegmentedControl" | "CupertinoSwitch" | "CupertinoTabBar" | "CupertinoTextField" | "CurrencyPicker" | "CustomScrollView" | "DataScope" | "DataTable" | "DecoratedBox" | "Dismissible" | "Divider" | "DragTarget" | "Draggable" | "Drawer" | "DropdownMenu" | "DualCalendarDatePicker" | "ElevatedButton" | "EmptyState" | "ErrorState" | "Expanded" | "ExpansionTile" | "FadeTransition" | "FileUploader" | "FilledButton" | "FilterBar" | "FilterChip" | "FittedBox" | "Flex" | "Flexible" | "FloatingActionButton" | "ForEach" | "FormScope" | "FractionallySizedBox" | "GestureDetector" | "GridView" | "Hero" | "IbanInput" | "Icon" | "IconButton" | "If" | "Image" | "ImageGallery" | "IndexedStack" | "InfiniteList" | "InkWell" | "InputChip" | "InteractiveViewer" | "KycCameraCapture" | "LimitedBox" | "LineChart" | "LinearProgressIndicator" | "ListTile" | "ListView" | "LiveEtaCard" | "LottieView" | "MapView" | "MarkdownView" | "MaskedText" | "Match" | "MaterialBanner" | "MenuAnchor" | "MoneyText" | "NativeSlot" | "NavigationBar" | "NavigationDrawer" | "NavigationRail" | "NestedScrollView" | "OfflineBanner" | "OnboardingPager" | "Opacity" | "OrderTrackerMap" | "OtpInput" | "OutlinedButton" | "Padding" | "PageView" | "PaymentCard" | "PhoneInput" | "PieChart" | "PopupMenuButton" | "Positioned" | "PositionedDirectional" | "PriceTag" | "ProductCard" | "ProfileHeader" | "PromoBanner" | "QrCodeView" | "QrScanner" | "QuantityStepper" | "Radio" | "RadioListTile" | "RangeSlider" | "RatingBar" | "RatingInput" | "RefreshIndicator" | "ReorderableListView" | "Responsive" | "RichText" | "RiveView" | "RotationTransition" | "Row" | "SafeArea" | "Scaffold" | "ScaleTransition" | "Scrollbar" | "SearchAnchor" | "SearchBar" | "SearchField" | "SecurePinPad" | "SecureTextField" | "SegmentedButton" | "SelectableText" | "SettingsList" | "SignaturePad" | "SingleChildScrollView" | "SizedBox" | "SkeletonLoader" | "SlideTransition" | "Slider" | "SliverAppBar" | "SliverFillRemaining" | "SliverGrid" | "SliverList" | "SliverPadding" | "SliverPersistentHeader" | "SliverToBoxAdapter" | "Slot" | "SortSheet" | "Spacer" | "Sparkline" | "Stack" | "StatusTimeline" | "Stepper" | "Switch" | "SwitchListTile" | "TabBar" | "TabBarView" | "Table" | "TermsViewer" | "Text" | "TextButton" | "TextField" | "TextFormField" | "Timeline" | "Tooltip" | "TransactionListItem" | "Transform" | "VerticalDivider" | "VideoPlayer" | "WizardForm" | "Wrap";
 
 /** An action name. */
 export type ActionName = "announce" | "apiCall" | "biometricAuth" | "callFlow" | "callNative" | "capturePhoto" | "condition" | "controlAnimation" | "copyToClipboard" | "dbDelete" | "dbInsert" | "dbQuery" | "dbUpdate" | "dbUpsert" | "delay" | "emitEvent" | "emitHostEvent" | "forEach" | "getLocation" | "haptic" | "invokeFunction" | "kvGet" | "kvRemove" | "kvSet" | "logout" | "navigate" | "openBottomSheet" | "openDialog" | "openUrl" | "parallel" | "patchState" | "pickFile" | "pickImage" | "pop" | "readConfig" | "refreshData" | "requestPermission" | "resetForm" | "resetState" | "scanCode" | "setLocale" | "setState" | "setThemeMode" | "share" | "showSnackbar" | "showToast" | "signTransaction" | "startAnimation" | "startPayment" | "stop" | "submitForm" | "subscribe" | "switch" | "switchTab" | "sync" | "trackEvent" | "unsubscribe" | "validateForm";
@@ -695,8 +695,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 204,
     "layer": 2,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "display",
     "icon": "headphones",
     "description": "Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.",
@@ -705,7 +705,7 @@ export const widgets: readonly WidgetDescriptor[] = [
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
     "typeParameters": [],
     "props": [
-      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^https://"}, "revision": 1, "bindable": true, "description": "The https address of the audio."},
+      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
       {"name": "title", "id": 2, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "The title shown, and spoken for the player."},
       {"name": "autoplay", "id": 3, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether it starts by itself; ignored under reduce motion."},
       {"name": "loop", "id": 4, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether it starts again when it ends."},
@@ -1642,8 +1642,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 91,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "cupertino",
     "icon": "smart_button",
     "description": "An iOS-style button.",
@@ -1662,7 +1662,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "borderRadius", "id": 8, "type": "BorderRadius", "required": false, "revision": 1, "bindable": true},
       {"name": "alignment", "id": 9, "type": "Alignment", "required": false, "default": "center", "revision": 1, "bindable": true},
       {"name": "focusColor", "id": 10, "type": "color", "required": false, "revision": 1, "bindable": true},
-      {"name": "autofocus", "id": 11, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true}
+      {"name": "autofocus", "id": 11, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 12, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onFocusChange", "id": 1, "payload": "bool", "revision": 1},
@@ -2275,8 +2276,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 135,
     "layer": 1,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "interaction",
     "icon": "move_to_inbox",
     "description": "Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers.",
@@ -2285,9 +2286,10 @@ export const widgets: readonly WidgetDescriptor[] = [
     "accessibility": {"role": "none", "interactive": true},
     "typeParameters": ["T"],
     "props": [
-      {"name": "accepts", "id": 1, "type": "T", "required": false, "revision": 1, "bindable": true, "description": "When set, only a `Draggable` whose `data` equals it is accepted."},
+      {"name": "accepts", "id": 1, "type": "T", "required": false, "revision": 1, "bindable": true, "description": "When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type."},
       {"name": "highlightColor", "id": 2, "type": "color", "required": false, "revision": 1, "bindable": true, "description": "Tints the child while an acceptable candidate hovers over it."},
-      {"name": "hitTestBehavior", "id": 3, "type": "HitTestBehavior", "required": false, "default": "translucent", "revision": 1, "bindable": true}
+      {"name": "hitTestBehavior", "id": 3, "type": "HitTestBehavior", "required": false, "default": "translucent", "revision": 1, "bindable": true},
+      {"name": "dataType", "id": 4, "type": "string", "required": false, "revision": 2, "bindable": false, "description": "The type of the `data` the target takes, such as `Preference`, when `accepts` is not set: it types the `onAccept` payload and filters nothing."}
     ],
     "events": [
       {"name": "onAccept", "id": 1, "payload": "T", "revision": 1, "description": "Fired when a candidate was dropped and accepted; the runtime passes the dropped `data` as the event payload."},
@@ -2442,8 +2444,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 78,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "smart_button",
     "description": "A Material elevated button.",
@@ -2454,7 +2456,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -2646,8 +2649,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 79,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "smart_button",
     "description": "A Material filled button; `tonal` selects the filled-tonal style.",
@@ -2658,7 +2661,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -2667,7 +2671,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "onFocusChange", "id": 4, "payload": "bool", "revision": 1}
     ],
     "slots": [
-      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1}
+      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1},
+      {"name": "icon", "id": 2, "list": false, "required": false, "template": false, "revision": 2, "description": "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."}
     ]
   },
   {
@@ -2826,8 +2831,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 83,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "add_circle",
     "description": "A Material floating action button; `extended` shows an icon and a label.",
@@ -2856,7 +2861,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "enableFeedback", "id": 18, "type": "bool", "required": false, "revision": 1, "bindable": true},
       {"name": "extendedIconLabelSpacing", "id": 19, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "extendedPadding", "id": 20, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
-      {"name": "extendedTextStyle", "id": 21, "type": "TextStyle", "required": false, "revision": 1, "bindable": true}
+      {"name": "extendedTextStyle", "id": 21, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 22, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1}
@@ -2864,7 +2870,7 @@ export const widgets: readonly WidgetDescriptor[] = [
     "slots": [
       {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1},
       {"name": "icon", "id": 2, "list": false, "required": false, "template": false, "revision": 1},
-      {"name": "label", "id": 3, "list": false, "required": true, "template": false, "revision": 1}
+      {"name": "label", "id": 3, "list": false, "required": false, "template": false, "revision": 1}
     ]
   },
   {
@@ -3155,8 +3161,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 82,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "radio_button_unchecked",
     "description": "A Material icon button.",
@@ -3181,7 +3187,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "enableFeedback", "id": 14, "type": "bool", "required": false, "revision": 1, "bindable": true},
       {"name": "constraints", "id": 15, "type": "BoxConstraints", "required": false, "revision": 1, "bindable": true},
       {"name": "style", "id": 16, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
-      {"name": "isSelected", "id": 17, "type": "bool", "required": false, "revision": 1, "bindable": true}
+      {"name": "isSelected", "id": 17, "type": "bool", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 18, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -3701,8 +3708,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 205,
     "layer": 2,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "display",
     "icon": "animation",
     "description": "A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).",
@@ -3711,7 +3718,7 @@ export const widgets: readonly WidgetDescriptor[] = [
     "accessibility": {"role": "image", "interactive": false},
     "typeParameters": [],
     "props": [
-      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^https://"}, "revision": 1, "bindable": true, "description": "The https address of the `.json` or `.lottie` file."},
+      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
       {"name": "animate", "id": 2, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true, "description": "Whether it plays."},
       {"name": "repeat", "id": 3, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true, "description": "Whether it plays again when it ends."},
       {"name": "reverse", "id": 4, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether every second play runs backwards."},
@@ -4195,8 +4202,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 80,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "crop_16_9",
     "description": "A Material outlined button.",
@@ -4207,7 +4214,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -4408,6 +4416,33 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "left", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "top", "id": 2, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "right", "id": 3, "type": "double", "required": false, "revision": 1, "bindable": true},
+      {"name": "bottom", "id": 4, "type": "double", "required": false, "revision": 1, "bindable": true},
+      {"name": "width", "id": 5, "type": "double", "required": false, "revision": 1, "bindable": true},
+      {"name": "height", "id": 6, "type": "double", "required": false, "revision": 1, "bindable": true}
+    ],
+    "events": [],
+    "slots": [
+      {"name": "child", "id": 1, "list": false, "required": true, "template": false, "revision": 1}
+    ]
+  },
+  {
+    "type": "PositionedDirectional",
+    "id": 208,
+    "layer": 1,
+    "phase": "P11",
+    "revision": 1,
+    "runtimes": ["0.6.0"],
+    "category": "layout",
+    "icon": "open_with",
+    "description": "Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic.",
+    "platforms": ["android", "ios"],
+    "cost": 4,
+    "accessibility": {"role": "none", "interactive": false},
+    "typeParameters": [],
+    "props": [
+      {"name": "start", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
+      {"name": "top", "id": 2, "type": "double", "required": false, "revision": 1, "bindable": true},
+      {"name": "end", "id": 3, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "bottom", "id": 4, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "width", "id": 5, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "height", "id": 6, "type": "double", "required": false, "revision": 1, "bindable": true}
@@ -4909,8 +4944,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 206,
     "layer": 2,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "display",
     "icon": "animation",
     "description": "A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).",
@@ -4919,7 +4954,7 @@ export const widgets: readonly WidgetDescriptor[] = [
     "accessibility": {"role": "image", "interactive": false},
     "typeParameters": [],
     "props": [
-      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^https://"}, "revision": 1, "bindable": true, "description": "The https address of the `.riv` file."},
+      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
       {"name": "artboard", "id": 2, "type": "string?", "required": false, "revision": 1, "bindable": true, "description": "The artboard to show, or the file's default."},
       {"name": "stateMachine", "id": 3, "type": "string?", "required": false, "revision": 1, "bindable": true, "description": "The state machine to run, or the artboard's default."},
       {"name": "inputs", "id": 4, "type": "map<string,double>?", "required": false, "revision": 1, "bindable": true, "description": "Number inputs of the state machine by name."},
@@ -5854,8 +5889,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 118,
     "layer": 1,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "structure",
     "icon": "checklist",
     "description": "A sequence of steps; the child at each step's index is its content (WGT-020).",
@@ -5877,7 +5912,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "stepIconMargin", "id": 11, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
       {"name": "clipBehavior", "id": 12, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true},
       {"name": "headerPadding", "id": 13, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
-      {"name": "contentPadding", "id": 14, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true}
+      {"name": "contentPadding", "id": 14, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
+      {"name": "controls", "id": 15, "type": "StepperControls", "required": false, "default": "default", "revision": 2, "bindable": true, "description": "The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons."}
     ],
     "events": [
       {"name": "onStepTapped", "id": 1, "payload": "int", "revision": 1},
@@ -6134,8 +6170,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 81,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "text_snippet",
     "description": "A Material text button.",
@@ -6147,7 +6183,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
       {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
-      {"name": "isSemanticButton", "id": 4, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true}
+      {"name": "isSemanticButton", "id": 4, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 5, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -6462,8 +6499,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 203,
     "layer": 2,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "display",
     "icon": "videocam",
     "description": "A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.",
@@ -6472,7 +6509,7 @@ export const widgets: readonly WidgetDescriptor[] = [
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
     "typeParameters": [],
     "props": [
-      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^https://"}, "revision": 1, "bindable": true, "description": "The https address of the video."},
+      {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
       {"name": "captions", "id": 2, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "Captions as WebVTT text."},
       {"name": "autoplay", "id": 3, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether it starts by itself; ignored under reduce motion."},
       {"name": "loop", "id": 4, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether it starts again when it ends."},
@@ -6973,7 +7010,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "description": "Where an image comes from: exactly one of `asset` and `url`.",
     "fields": [
       {"name": "asset", "id": 1, "type": "asset", "required": false, "revision": 1, "description": "A bundled asset."},
-      {"name": "url", "id": 2, "type": "string", "required": false, "revision": 1, "description": "An HTTPS URL on a domain the plugin declares (SEC-080)."},
+      {"name": "url", "id": 2, "type": "string", "required": false, "revision": 1, "description": "An HTTPS URL on a domain the plugin declares (SEC-080), or `asset:<key>` for an image asset the plugin lists in `dynamicAssets` (AST-004)."},
       {"name": "thumbHash", "id": 3, "type": "string", "required": false, "revision": 1, "description": "A ThumbHash of the image, base64-encoded, shown blurred until the image loads (RT-014)."}
     ],
     "constants": []
@@ -7328,8 +7365,8 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
   {
     "name": "TextStyle",
     "id": 26,
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "description": "The style of text.",
     "fields": [
       {"name": "inherit", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1},
@@ -7351,7 +7388,8 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
       {"name": "decorationThickness", "id": 17, "type": "double", "required": false, "revision": 1},
       {"name": "fontFamily", "id": 18, "type": "string", "required": false, "revision": 1},
       {"name": "fontFamilyFallback", "id": 19, "type": "list<string>", "required": false, "revision": 1},
-      {"name": "overflow", "id": 20, "type": "TextOverflow", "required": false, "revision": 1}
+      {"name": "overflow", "id": 20, "type": "TextOverflow", "required": false, "revision": 1},
+      {"name": "base", "id": 21, "type": "TextStyle", "required": false, "revision": 2, "description": "A style this one starts from, usually a typography token; the fields set here replace the base's, as Flutter's `TextStyle.merge` does. A headline in another colour is `{\"base\": {\"$token\": \"typography.headlineSmall\"}, \"color\": {\"$token\": \"color.onPrimary\"}}`."}
     ],
     "constants": []
   },
@@ -7769,6 +7807,19 @@ export const enums: readonly EnumDescriptor[] = [
       {"name": "fixed", "id": 2, "revision": 1},
       {"name": "fraction", "id": 3, "revision": 1},
       {"name": "intrinsic", "id": 4, "revision": 1}
+    ]
+  },
+  {
+    "name": "ConfigValueType",
+    "id": 176,
+    "revision": 1,
+    "runtimes": ["0.6.0"],
+    "description": "The type of a server-held configuration value a readConfig step reads (DAT-090): the step's output has this type, and a value of another type fails closed.",
+    "values": [
+      {"name": "string", "id": 1, "revision": 1},
+      {"name": "int", "id": 2, "revision": 1},
+      {"name": "decimal", "id": 3, "revision": 1},
+      {"name": "bool", "id": 4, "revision": 1}
     ]
   },
   {
@@ -8510,6 +8561,17 @@ export const enums: readonly EnumDescriptor[] = [
       {"name": "complete", "id": 3, "revision": 1},
       {"name": "disabled", "id": 4, "revision": 1},
       {"name": "error", "id": 5, "revision": 1}
+    ]
+  },
+  {
+    "name": "StepperControls",
+    "id": 177,
+    "revision": 1,
+    "runtimes": ["0.6.0"],
+    "description": "The buttons a Stepper shows below its open step.",
+    "values": [
+      {"name": "default", "id": 1, "revision": 1, "description": "Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`."},
+      {"name": "none", "id": 2, "revision": 1, "description": "None: the page moves through the steps with its own buttons and `onStepTapped`."}
     ]
   },
   {
@@ -9386,10 +9448,11 @@ export const actions: readonly ActionDescriptor[] = [
     "category": "data",
     "description": "Reads a live server-held configuration value of the app's environment; a strict value is read from the server each time and fails closed when it cannot be (DAT-094, DAT-097).",
     "typeParameters": [
-      {"name": "T", "description": "The type of the value: string for a string or a decimal, int for an integer, bool for a boolean."}
+      {"name": "T", "description": "The type of the value, named by `type`: string, int, decimal or bool. Without `type` the step's output cannot be read."}
     ],
     "inputs": [
-      {"name": "key", "id": 1, "type": "string", "required": true, "description": "The key of the value."}
+      {"name": "key", "id": 1, "type": "string", "required": true, "description": "The key of the value."},
+      {"name": "type", "id": 2, "type": "ConfigValueType", "required": false, "description": "The type the value must have; the step's output has this type. A value of another type fails the step (PLX-6074), and a decimal is read exactly from the string the server carries."}
     ],
     "output": "T",
     "branches": [],
@@ -9557,7 +9620,7 @@ export const actions: readonly ActionDescriptor[] = [
     "description": "Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).",
     "typeParameters": [],
     "inputs": [
-      {"name": "transaction", "id": 1, "type": "string", "required": true, "description": "The server-issued transaction challenge."},
+      {"name": "transaction", "id": 1, "type": "string", "required": true, "ref": "operation", "description": "The transaction to confirm, `<source>.<operation>` as apiCall names it: a mutating operation of a source that declares `transaction`. The runtime asks the server for its challenge."},
       {"name": "amount", "id": 2, "type": "money", "required": true, "description": "The amount shown to and confirmed by the user."},
       {"name": "payee", "id": 3, "type": "string", "required": true, "description": "The payee shown to and confirmed by the user."}
     ],

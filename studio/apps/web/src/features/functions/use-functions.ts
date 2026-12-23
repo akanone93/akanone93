@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import { AppService, FunctionAdminService } from "@plux/api";
+import { FunctionAdminService } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { metricsWindowSeconds } from "./functions.schema.ts";
 
@@ -72,7 +73,6 @@ export function useSetAlias(app: string, environmentId: string | undefined, name
 export function useEnvironments(app: string) {
   const { session } = useApp();
   return useQuery({
-    queryKey: ["environments", app],
-    queryFn: () => createClient(AppService, session.transport).listEnvironments({ appId: app }),
+    ...environmentsQuery(session, app),
   });
 }

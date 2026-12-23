@@ -6,18 +6,29 @@ import {
   ArrowCanvas,
   type ArrowPick,
   ArrowRouter,
+  type ArrowStyle,
   type Bundle,
   deriveAppBundles,
   EXPAND_MS,
+  HoverIntent,
   type ItemSpec,
   type SceneOp,
 } from "@plux/canvas";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { SceneSync } from "../plugin-canvas/ghosts.ts";
-import { arrowStyle } from "../plugin-canvas/scene.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { BOX, type Frame } from "./app-canvas.model.ts";
-import { type AppGraph, boxItem, boxItems, focusItem, frameItems, type SceneBox } from "./app-canvas.scene.ts";
+import {
+  type AppGraph,
+  type AppSceneStyle,
+  boxDepth,
+  boxItem,
+  boxItems,
+  boxLayers,
+  focusItem,
+  frameItems,
+  type SceneBox,
+} from "./app-canvas.scene.ts";
 
 interface Drawn {
   readonly surface: CanvasSurface;
@@ -28,6 +39,8 @@ interface Drawn {
   graph: string;
   placed: Map<string, { x: number; y: number }>;
   focus: string | null;
+  /** The box the pointer has settled on, whose arrows are highlighted with the selected boxes' (#206). */
+  hoverBox: string | null;
   frame: number;
   clock: number;
 }
@@ -39,9 +52,14 @@ export interface AppSceneInput {
   readonly boxes: readonly SceneBox[];
   readonly frames: readonly Frame[];
   readonly selected: ReadonlySet<string>;
+  /** The box under the pointer, if any: its arrows are highlighted once the pointer has settled on it (#206). */
+  readonly hovered?: string | undefined;
   /** The box the accessible list has focus on; drawn with a focus ring. */
   readonly focused: string | undefined;
   readonly graph: AppGraph;
+  /** The theme's colours for boxes, frames, the focus ring and the arrows. */
+  readonly style: AppSceneStyle;
+  readonly arrowStyle: ArrowStyle;
 }
 
 const reducedMotion = (): boolean =>
@@ -53,7 +71,7 @@ const reducedMotion = (): boolean =>
  * STU-048). The worker draws; the main thread only diffs item specs and answers hits.
  */
 export function useAppScene(input: AppSceneInput) {
-  const { surface, generation, boxes, frames, selected, focused, graph } = input;
+  const { surface, generation, boxes, frames, selected, hovered, focused, graph, style, arrowStyle } = input;
   const bundles = useMemo<Bundle[]>(
     () =>
       deriveAppBundles(
@@ -79,12 +97,13 @@ export function useAppScene(input: AppSceneInput) {
         graph: "",
         placed: new Map(),
         focus: null,
+        hoverBox: null,
         frame: 0,
         clock: 0,
       };
     }
     return drawn.current;
-  }, [surface]);
+  }, [surface, arrowStyle]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: generation redraws onto a new surface
   useEffect(() => {
@@ -92,23 +111,24 @@ export function useAppScene(input: AppSceneInput) {
     if (d === null) {
       return;
     }
-    const items: ItemSpec[] = [...frames.flatMap((f) => frameItems(f)), ...boxes.flatMap((b) => boxItems(b))];
+    const items: ItemSpec[] = [...frames.flatMap((f) => frameItems(f, style)), ...boxScene(boxes, selected, style)];
     const ring = boxes.find((b) => b.id === focused);
     if (ring !== undefined) {
-      items.push(focusItem(ring));
+      items.push(focusItem(ring, style));
     }
     const ops: SceneOp[] = [...d.sync.sync(items)];
     ops.push(...arrowOps(d, boxes, bundles));
+    ops.push(...d.arrows.setHighlight(litBoxes(selected, d.hoverBox), now(d)));
     d.placed = new Map(boxes.map((b) => [b.id, { x: b.x, y: b.y }]));
     if (ops.length > 0) {
       d.surface.patch?.(ops);
     }
     d.surface.setSelection?.([...selected].filter((id) => d.placed.has(id)).map(boxItem));
-  }, [current, generation, boxes, frames, bundles, focused, selected]);
+  }, [current, generation, boxes, frames, bundles, focused, selected, style]);
 
   useEffect(() => () => cancelAnimationFrame(drawn.current?.frame ?? 0), []);
 
-  /** Expands bundle `id` (hover, keyboard focus or click) or collapses all; animates in the worker. */
+  /** Expands bundle `id` (keyboard focus, click, or a hover once settled) or collapses all; animates in the worker. */
   const expand = useCallback(
     (id: string | null) => {
       const d = current();
@@ -156,7 +176,50 @@ export function useAppScene(input: AppSceneInput) {
   );
 
   const pick = useCallback((hits: readonly string[]): ArrowPick | undefined => drawn.current?.arrows.pick(hits), []);
-  return { bundles, expand, zoomed, pick };
+  // A box's arrows light up with it once the pointer has settled on it (#206): with many arrows on a hub box, the
+  // ones of the box in hand are told apart from the rest. The selection is read when the hover lands.
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const boxIntent = useMemo(
+    () =>
+      new HoverIntent<string>((id) => {
+        const d = current();
+        if (d === null) {
+          return;
+        }
+        d.hoverBox = id;
+        const ops = d.arrows.setHighlight(litBoxes(selectedRef.current, id), now(d));
+        if (ops.length > 0) {
+          d.surface.patch?.(ops);
+        }
+      }),
+    [current],
+  );
+  useEffect(() => boxIntent.hover(hovered ?? null), [boxIntent, hovered]);
+  useEffect(() => () => boxIntent.dispose(), [boxIntent]);
+  // The pointer's hover waits for intent (#206): an arrow lights up once the pointer has settled on it, so a sweep
+  // across the canvas lights none; a click or keyboard focus goes through `now` at once.
+  const intent = useMemo(() => new HoverIntent<string>(expand), [expand]);
+  useEffect(() => () => intent.dispose(), [intent]);
+  const expandNow = useCallback((id: string | null) => intent.now(id), [intent]);
+  const hoverArrow = useCallback((id: string | null) => intent.hover(id), [intent]);
+  return { bundles, expand: expandNow, hoverArrow, zoomed, pick };
+}
+
+/** The boxes whose arrows are highlighted: the selected ones and the one the pointer rests on. */
+function litBoxes(selected: ReadonlySet<string>, hovered: string | null): string[] {
+  return hovered === null ? [...selected] : [...selected, hovered];
+}
+
+/**
+ * The boxes' items in drawing order, their order with the selected ones last, so a box dragged onto another stays on
+ * top of it; each box in the band `boxLayers` gives it.
+ */
+function boxScene(boxes: readonly SceneBox[], selected: ReadonlySet<string>, style: AppSceneStyle): ItemSpec[] {
+  const order = [...boxes.filter((b) => !selected.has(b.id)), ...boxes.filter((b) => selected.has(b.id))];
+  const layers = boxLayers(order);
+  const count = Math.max(0, ...layers) + 1;
+  return order.flatMap((b, i) => boxItems(b, style, selected.has(b.id), boxDepth(layers[i] ?? 0, count)));
 }
 
 /** Arrow patches: a full re-route when the boxes or bundles changed, else only the moved boxes' bundles. */

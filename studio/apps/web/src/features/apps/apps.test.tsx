@@ -6,29 +6,12 @@ import { limitDefault } from "@plux/schema";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { AppsGridApp, AppsGridFixture } from "../../test-apps.ts";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
+import { showEverything } from "../../test-visible.ts";
 
 setDefaultTimeout(30_000);
 afterEach(cleanup);
 
-// happy-dom never reports an element as visible; the cards read their images once they are on screen.
-beforeAll(() => {
-  globalThis.IntersectionObserver = class {
-    readonly #callback: IntersectionObserverCallback;
-    constructor(callback: IntersectionObserverCallback) {
-      this.#callback = callback;
-    }
-    observe(target: Element): void {
-      queueMicrotask(() =>
-        this.#callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never),
-      );
-    }
-    unobserve(): void {}
-    disconnect(): void {}
-    takeRecords(): IntersectionObserverEntry[] {
-      return [];
-    }
-  } as unknown as typeof IntersectionObserver;
-});
+beforeAll(showEverything);
 
 const home = `/o/${orgA}`;
 const wait = { timeout: 10_000 };
@@ -117,9 +100,11 @@ describe("the apps as a responsive grid with a list alternative [STU-020]", () =
     await card("Bank");
     expect(names()).toEqual(["Open Bank", "Open Chat", "Open Shop"]);
     const grid = screen.getByRole("link", { name: "Open Bank" }).closest("ul");
+    // One column on a narrow page, then two, three and four as the page widens (container queries).
     expect(grid?.className).toContain("grid-cols-1");
-    expect(grid?.className).toContain("sm:grid-cols-2");
-    expect(grid?.className).toContain("xl:grid-cols-3");
+    expect(grid?.className).toContain("@2xl/main:grid-cols-2");
+    expect(grid?.className).toContain("@5xl/main:grid-cols-3");
+    expect(grid?.className).toContain("@7xl/main:grid-cols-4");
     expect(screen.getByText("3 apps")).toBeTruthy();
   });
 
@@ -187,6 +172,33 @@ describe("the card's visual [STU-021]", () => {
     const monogram = (await card("Shop")).querySelector("[data-visual]");
     expect(monogram?.getAttribute("data-visual")).toBe("monogram");
     expect(monogram?.textContent).toBe("S");
+  });
+
+  test("a stored picture is read with the session's headers; one that cannot be read leaves the monogram [DEP-041]", async () => {
+    const stored = (name: string) => `https://plux.example/v1/objects/assets/${name}`;
+    const { state } = setup({
+      assets: {
+        "a-bank": [{ id: "th-1", name: "thumbnails/screen-home.png", mediaType: "image/png", url: stored("shot") }],
+        "a-chat": [{ id: "ic-2", name: "icon.png", mediaType: "image/png", url: stored("gone") }],
+      },
+      apps: [{ ...bank }, { ...chat, iconAssetId: "ic-2" }],
+    });
+    const objectReads: NonNullable<Upstream["objectReads"]> = [];
+    const objects = { "assets/shot": { type: "image/png", body: "png" } };
+    open({ ...state, csrfToken: "csrf-1", objects, objectReads });
+    const shot = await screen.findByAltText("Screenshot of Bank", {}, wait);
+    expect(shot.getAttribute("src")).toStartWith("blob:");
+    const read = (path: string) => ({ path, csrf: "csrf-1", organization: orgA });
+    await waitFor(() => expect(objectReads.length).toBe(2), wait);
+    expect(objectReads).toContainEqual(read("assets/shot"));
+    expect(objectReads).toContainEqual(read("assets/gone"));
+    const failed = await waitFor(async () => {
+      const visual = (await card("Chat")).querySelector("[data-visual]");
+      expect(visual?.getAttribute("data-visual")).toBe("monogram");
+      return visual;
+    }, wait);
+    expect(failed?.getAttribute("title")).toBe("This could not be loaded");
+    expect(failed?.textContent).toBe("C");
   });
 });
 
@@ -336,6 +348,27 @@ describe("search, filters, sort, pins and actions [STU-023]", () => {
     fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Bank 2" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Duplicate app" }));
     await waitFor(() => expect(grid.calls).toContain("duplicate:a-bank:bank-2:Bank 2"));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/apps/app-bank-2`));
+  });
+
+  test("a copy that lacks its source's server-side setup lists it by environment before it opens", async () => {
+    const { state } = setup({
+      setupToDo: [
+        { kind: "secret", environment: "production", name: "PAYMENT_KEY", detail: "" },
+        { kind: "environment", environment: "eu", name: "eu", detail: "production" },
+      ],
+    });
+    const r = open(state);
+    await card("Bank");
+    fireEvent.click(await menu("Bank", "Duplicate"));
+    const dialog = await screen.findByRole("dialog", { name: "Duplicate Bank" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Bank 2" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Duplicate app" }));
+    const todo = await screen.findByRole("region", { name: "Still to set up on this server" });
+    expect(within(todo).getByText("Set the secret PAYMENT_KEY")).toBeTruthy();
+    expect(within(todo).getByText("Create the production environment eu")).toBeTruthy();
+    expect(r.router.state.location.pathname).not.toBe(`/o/${orgA}/apps/app-bank-2`);
+    fireEvent.click(screen.getByRole("button", { name: "Open the copy" }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/apps/app-bank-2`));
   });
 

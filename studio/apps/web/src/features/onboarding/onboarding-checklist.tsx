@@ -1,22 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { create } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
-import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { useLingui } from "@lingui/react";
-import { AppService, PreferencesSchema, PreferencesService } from "@plux/api";
-import { Button, Meter, StatusPill } from "@plux/ui";
-import { useQuery as useQueryRq } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { AppService } from "@plux/api";
+import { Button, Icon, Meter } from "@plux/ui";
+import { Badge } from "@plux/ui/components/badge";
+import { Button as LinkButton } from "@plux/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@plux/ui/components/item";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { organizationIdOf } from "../../lib/session.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { onboardingMessages } from "./onboarding.messages.ts";
 import { SampleApps } from "./sample-apps.tsx";
-
-/** The steps in the order the specification lists them (STU-015); the server may add more, which follow. */
-const order = ["create_app", "pair_device", "edit_screen", "publish_release", "invite_member"] as const;
+import { useOnboarding } from "./use-onboarding.ts";
 
 type Messages = ReturnType<typeof onboardingMessages>;
 
@@ -37,27 +36,85 @@ function stepText(m: Messages, key: string): { readonly label: string; readonly 
   }
 }
 
+/** One step of the checklist: shadcn's Item with its state and, while it is open, the action that does it. */
+function StepItem({
+  step,
+  m,
+  org,
+  app,
+  onCreate,
+}: {
+  readonly step: { readonly key: string; readonly done: boolean };
+  readonly m: Messages;
+  readonly org: string;
+  readonly app: { readonly id: string; readonly name: string } | undefined;
+  /** Opens the create dialog; undefined when the person may not create apps. */
+  readonly onCreate: (() => void) | undefined;
+}): ReactElement | null {
+  const text = stepText(m, step.key);
+  if (text === undefined) {
+    return null;
+  }
+  const open = !step.done;
+  return (
+    <Item variant="outline" render={<li />}>
+      <ItemMedia>
+        <Badge variant={step.done ? "secondary" : "outline"} className="w-20 justify-start">
+          <Icon
+            name={step.done ? "check-circle" : "clock"}
+            data-icon="inline-start"
+            className={step.done ? "text-success" : "text-muted-foreground"}
+          />
+          {step.done ? m.statusDone : m.statusTodo}
+        </Badge>
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{text.label}</ItemTitle>
+        <ItemDescription>{text.hint}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {open && step.key === "create_app" && onCreate !== undefined && (
+          <Button size="sm" onClick={onCreate}>
+            {m.newApp}
+          </Button>
+        )}
+        {open && step.key !== "create_app" && app !== undefined && (
+          <LinkButton
+            variant="outline"
+            size="sm"
+            render={<Link to="/o/$org/apps/$app" params={{ org, app: app.id }} />}
+          >
+            {m.continueIn(app.name)}
+          </LinkButton>
+        )}
+      </ItemActions>
+    </Item>
+  );
+}
+
 /**
- * O1: the first-run checklist (STU-015): create or import an app, pair a device, edit, publish. Progress is derived
- * by the server from what the organisation has done, so a step cannot be ticked by hand; the checklist can be
- * dismissed (stored in the person's preferences) and shown again. It is hidden once every step is done.
+ * O1: the first-run checklist (STU-015) as the body of the header's Get started dialog: create or import an app, pair a
+ * device, edit, publish, invite. Progress is derived by the server from what the organisation has done, so a step
+ * cannot be ticked by hand; the checklist can be dismissed (stored in the person's preferences) and shown again from
+ * the help menu.
  */
 export function OnboardingChecklist({
   org,
   canCreate,
   onCreate,
+  onImported,
+  onDismissed,
 }: {
   readonly org: string;
   readonly canCreate: boolean;
   readonly onCreate: () => void;
-}): ReactElement | null {
+  readonly onImported: (appId: string) => void;
+  readonly onDismissed: () => void;
+}): ReactElement {
   const m = onboardingMessages(useLingui().i18n);
   const { session } = useApp();
-  const router = useRouter();
-  const prefs = useQuery(PreferencesService.method.getPreferences, {});
-  const onboarding = useQuery(PreferencesService.method.getOnboarding, {});
-  const update = useMutation(PreferencesService.method.updatePreferences);
-  const first = useQueryRq({
+  const onboarding = useOnboarding();
+  const first = useQuery({
     queryKey: ["apps", organizationIdOf(org), "first"],
     queryFn: () =>
       createClient(AppService, session.transport).listApps({
@@ -66,89 +123,38 @@ export function OnboardingChecklist({
       }),
   });
   const [failed, setFailed] = useState(false);
-  const steps = [...(onboarding.data?.steps ?? [])].sort((a, b) => rank(a.key) - rank(b.key));
-  const done = steps.filter((s) => s.done).length;
-  if (steps.length === 0 || prefs.data === undefined || done === steps.length) {
-    return null;
-  }
-  const dismissed = prefs.data.preferences?.onboardingDismissed === true;
-  const setDismissed = (value: boolean) =>
-    update.mutate(
-      {
-        preferences: create(PreferencesSchema, { onboardingDismissed: value }),
-        updateMask: { paths: ["onboarding_dismissed"] },
-      },
-      { onSuccess: () => void prefs.refetch(), onError: () => setFailed(true) },
-    );
-  if (dismissed) {
-    return (
-      <div className="flex items-center gap-2">
-        <Button variant="secondary" onClick={() => setDismissed(false)}>
-          {m.reopen}
-        </Button>
-        {failed && (
-          <p role="alert" className="text-body text-danger">
-            {m.saveFailed}
-          </p>
-        )}
-      </div>
-    );
-  }
+  const { steps, done } = onboarding;
   const app = first.data?.apps[0];
   return (
-    <section aria-labelledby="onboarding-title" className="flex flex-col gap-3 rounded-xl bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="onboarding-title" className="font-serif text-title text-primary">
-          {m.title}
-        </h2>
-        <Meter label={m.progressLabel} value={done} max={steps.length} valueText={m.progressText(done, steps.length)} />
-      </div>
-      <p className="text-body text-secondary">{m.caption}</p>
+    <section aria-label={m.title} className="flex min-h-0 flex-col gap-6">
+      <Meter label={m.progressLabel} value={done} max={steps.length} valueText={m.progressText(done, steps.length)} />
       <ol aria-label={m.stepsLabel} className="flex flex-col gap-2">
-        {steps.map((step) => {
-          const text = stepText(m, step.key);
-          return text === undefined ? null : (
-            <li key={step.key} className="flex flex-wrap items-center gap-3">
-              <StatusPill status={step.done ? "success" : "neutral"} label={step.done ? m.statusDone : m.statusTodo} />
-              <div className="flex flex-col">
-                <span className="text-body text-primary">{text.label}</span>
-                <span className="text-caption text-secondary">{text.hint}</span>
-              </div>
-              {step.key === "create_app" && !step.done && canCreate && (
-                <Button variant="secondary" onClick={onCreate}>
-                  {m.newApp}
-                </Button>
-              )}
-              {step.key !== "create_app" && !step.done && app !== undefined && (
-                <Link to="/o/$org/apps/$app" params={{ org, app: app.id }} className="text-body">
-                  {m.continueIn(app.name)}
-                </Link>
-              )}
-            </li>
-          );
-        })}
+        {steps.map((step) => (
+          <StepItem key={step.key} step={step} m={m} org={org} app={app} onCreate={canCreate ? onCreate : undefined} />
+        ))}
       </ol>
-      {canCreate && (
-        <SampleApps
-          organizationId={organizationIdOf(org)}
-          onImported={(id) => router.history.push(`/o/${org}/apps/${id}`)}
-        />
-      )}
-      <div>
-        <Button variant="ghost" onClick={() => setDismissed(true)}>
+      {canCreate && <SampleApps organizationId={organizationIdOf(org)} onImported={onImported} />}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+        <p className="text-sm text-muted-foreground">{m.dismissHint}</p>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={async () => {
+            if (await onboarding.setDismissed(true)) {
+              onDismissed();
+            } else {
+              setFailed(true);
+            }
+          }}
+        >
           {m.dismiss}
         </Button>
         {failed && (
-          <p role="alert" className="text-body text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {m.saveFailed}
           </p>
         )}
       </div>
     </section>
   );
-}
-
-function rank(key: string): number {
-  const index = (order as readonly string[]).indexOf(key);
-  return index === -1 ? order.length : index;
 }

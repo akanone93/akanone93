@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:plux_flutter/plux_flutter.dart' show RuntimeStrings;
 import 'package:plux_scanner/src/android_frames.dart';
 import 'package:plux_scanner/src/session.dart';
 
@@ -118,6 +119,7 @@ final class ScannerTexts {
     this.denied = 'The camera permission was denied',
     this.unsupported = 'Scanning is not available on this device',
     this.failed = 'The camera cannot be used',
+    this.inUse = 'The camera is in use by another scanner',
   });
 
   /// Announced to screen readers when a code is read; never the code.
@@ -141,10 +143,28 @@ final class ScannerTexts {
   /// The error state for any other camera failure.
   final String failed;
 
+  /// The state of a scanner while another one holds the camera.
+  final String inUse;
+
+  /// The texts of the runtime strings [s] (`plux.scanner.*`): the locale
+  /// of the page, which the scanner uses when its host set no texts of its
+  /// own (build log row 479: "Turn the torch on" under German).
+  factory ScannerTexts.of(RuntimeStrings s) => ScannerTexts(
+    detected: s['plux.scanner.detected'],
+    retry: s['plux.scanner.retry'],
+    torchOn: s['plux.scanner.torchOn'],
+    torchOff: s['plux.scanner.torchOff'],
+    denied: s['plux.scanner.denied'],
+    unsupported: s['plux.scanner.unsupported'],
+    failed: s['plux.scanner.failed'],
+    inUse: s['plux.scanner.inUse'],
+  );
+
   /// The text of the error state for [code].
   String forError(String code) => switch (code) {
     ScanErrorCodes.permissionDenied => denied,
     ScanErrorCodes.unsupported => unsupported,
+    ScanErrorCodes.inUse => inUse,
     _ => failed,
   };
 }

@@ -89,9 +89,25 @@ final class ControlSync {
 
   final DateTime Function() _clock;
 
+  Future<void> _last = Future.value();
+
+  /// How many forced rollbacks have left the device on the release they
+  /// name, whether it was rolled back or already there. A sync that began
+  /// before one must not stage a newer release after it.
+  int get rollbacksFollowed => _rollbacksFollowed;
+  int _rollbacksFollowed = 0;
+
   /// Checks the server once. Never throws: a failure is in the outcome,
-  /// and the document held stays in force.
-  Future<ControlOutcome> check() async {
+  /// and the document held stays in force. It runs beside a sync, but after
+  /// the check before it: an answer that took long would otherwise meet the
+  /// newer document of a later check.
+  Future<ControlOutcome> check() {
+    final next = _last.then((_) => _check());
+    _last = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  Future<ControlOutcome> _check() async {
     final held = documents.read();
     var current = held;
     PluxException? error;
@@ -171,6 +187,7 @@ final class ControlSync {
       if (!rolled && releases.pointer.active != order.releaseSequence) {
         failure = _notRetained(order);
       }
+      if (failure == null) _rollbacksFollowed++;
     } on PluxException catch (e) {
       failure = e;
     }

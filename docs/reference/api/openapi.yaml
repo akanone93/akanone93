@@ -1038,6 +1038,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ExportAppResponse'
+  /plux.v1.AppProjectService/ExportPlugin:
+    post:
+      tags:
+        - plux.v1.AppProjectService
+      summary: ExportPlugin
+      description: |-
+        ExportPlugin returns one plugin as a deterministic .plux archive: its
+         documents with the translation keys, messages and assets they use
+         (ADR-0102). It needs plugin.read on the app and is audited.
+      operationId: plux.v1.AppProjectService.ExportPlugin
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ExportPluginRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ExportPluginResponse'
   /plux.v1.AppProjectService/GenerateProject:
     post:
       tags:
@@ -1202,6 +1244,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ImportAppResponse'
+  /plux.v1.AppProjectService/ImportPlugin:
+    post:
+      tags:
+        - plux.v1.AppProjectService
+      summary: ImportPlugin
+      description: |-
+        ImportPlugin adds the plugin of a plugin .plux archive, an untrusted
+         input, to an app. It needs app.manage on the app, is idempotent per
+         Idempotency-Key and is audited.
+      operationId: plux.v1.AppProjectService.ImportPlugin
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ImportPluginRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ImportPluginResponse'
   /plux.v1.AppProjectService/ImportSampleApp:
     post:
       tags:
@@ -4613,6 +4697,618 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ListRequestsResponse'
+  /plux.v1.DevPhoneService/AllowJoinRetry:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: AllowJoinRetry
+      description: |-
+        AllowJoinRetry lets a phone that picked a wrong number ask to join the
+         session again: until then it may not, so that a phone in other hands gets
+         one guess.
+      operationId: plux.v1.DevPhoneService.AllowJoinRetry
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.AllowJoinRetryRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.AllowJoinRetryResponse'
+  /plux.v1.DevPhoneService/CancelPhoneSignIn:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: CancelPhoneSignIn
+      description: CancelPhoneSignIn ends a sign-in of the caller's that is not finished.
+      operationId: plux.v1.DevPhoneService.CancelPhoneSignIn
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CancelPhoneSignInRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CancelPhoneSignInResponse'
+  /plux.v1.DevPhoneService/ClaimPhoneSignIn:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: ClaimPhoneSignIn
+      description: |-
+        ClaimPhoneSignIn is the phone's scan of the QR code: it binds the
+         sign-in to the key of the call's DPoP proof and returns the three numbers
+         to offer (PLX-9212).
+      operationId: plux.v1.DevPhoneService.ClaimPhoneSignIn
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ClaimPhoneSignInRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ClaimPhoneSignInResponse'
+  /plux.v1.DevPhoneService/CompleteJoin:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: CompleteJoin
+      description: |-
+        CompleteJoin is the phone's pick; with the right number it returns a
+         pairing link (PLX-9210, PLX-9212).
+      operationId: plux.v1.DevPhoneService.CompleteJoin
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CompleteJoinRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CompleteJoinResponse'
+  /plux.v1.DevPhoneService/CompletePhoneSignIn:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: CompletePhoneSignIn
+      description: |-
+        CompletePhoneSignIn is the phone's pick; with the right number it returns
+         the phone token, once (PLX-9210, PLX-9212).
+      operationId: plux.v1.DevPhoneService.CompletePhoneSignIn
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CompletePhoneSignInRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CompletePhoneSignInResponse'
+  /plux.v1.DevPhoneService/CreatePhoneSignIn:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: CreatePhoneSignIn
+      description: |-
+        CreatePhoneSignIn starts connecting a phone: it needs a browser session
+         with a recent step-up, and returns the QR code's link once.
+      operationId: plux.v1.DevPhoneService.CreatePhoneSignIn
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CreatePhoneSignInRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CreatePhoneSignInResponse'
+  /plux.v1.DevPhoneService/DenyJoinRequest:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: DenyJoinRequest
+      description: |-
+        DenyJoinRequest refuses a phone's request to join one of the caller's dev
+         sessions.
+      operationId: plux.v1.DevPhoneService.DenyJoinRequest
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.DenyJoinRequestRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.DenyJoinRequestResponse'
+  /plux.v1.DevPhoneService/GetJoinRequest:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: GetJoinRequest
+      description: |-
+        GetJoinRequest reports a phone's request to join one of the caller's dev
+         sessions, with the number to show; only the session's creator may read it.
+      operationId: plux.v1.DevPhoneService.GetJoinRequest
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetJoinRequestRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetJoinRequestResponse'
+  /plux.v1.DevPhoneService/GetPhoneSignIn:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: GetPhoneSignIn
+      description: |-
+        GetPhoneSignIn reports a sign-in of the caller's: the number to show once
+         a phone claimed it, and how it ended.
+      operationId: plux.v1.DevPhoneService.GetPhoneSignIn
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetPhoneSignInRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetPhoneSignInResponse'
+  /plux.v1.DevPhoneService/ListJoinRequests:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: ListJoinRequests
+      description: |-
+        ListJoinRequests lists the open requests of phones to join the caller's
+         live Studio sessions of the app of a session: waiting ones with their
+         number, and wrong picks not yet let try again. Studio asks it while the
+         session is open, which also marks that session as the one the caller's
+         phones join.
+      operationId: plux.v1.DevPhoneService.ListJoinRequests
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListJoinRequestsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListJoinRequestsResponse'
+  /plux.v1.DevPhoneService/ListPhoneApps:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: ListPhoneApps
+      description: |-
+        ListPhoneApps lists the apps the phone's person may preview, and which of
+         them that person has open in Studio.
+      operationId: plux.v1.DevPhoneService.ListPhoneApps
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListPhoneAppsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListPhoneAppsResponse'
+  /plux.v1.DevPhoneService/ListPhones:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: ListPhones
+      description: ListPhones lists the caller's signed-in phones.
+      operationId: plux.v1.DevPhoneService.ListPhones
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListPhonesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListPhonesResponse'
+  /plux.v1.DevPhoneService/RequestJoin:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: RequestJoin
+      description: |-
+        RequestJoin asks to join the person's live Studio session of an app
+         (PLX-9211).
+      operationId: plux.v1.DevPhoneService.RequestJoin
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RequestJoinRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RequestJoinResponse'
+  /plux.v1.DevPhoneService/RevokePhone:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: RevokePhone
+      description: RevokePhone signs one of the caller's phones out.
+      operationId: plux.v1.DevPhoneService.RevokePhone
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RevokePhoneRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RevokePhoneResponse'
+  /plux.v1.DevPhoneService/SignOutPhone:
+    post:
+      tags:
+        - plux.v1.DevPhoneService
+      summary: SignOutPhone
+      description: SignOutPhone revokes the calling phone's own token.
+      operationId: plux.v1.DevPhoneService.SignOutPhone
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SignOutPhoneRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SignOutPhoneResponse'
   /plux.v1.DevSessionService/CreateSession:
     post:
       tags:
@@ -7567,6 +8263,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ListLogsResponse'
+  /plux.v1.FunctionAdminService/ListMissingCrates:
+    post:
+      tags:
+        - plux.v1.FunctionAdminService
+      summary: ListMissingCrates
+      description: |-
+        ListMissingCrates names, of the SHA-256 checksums asked about, those
+         whose crate archive the organisation has not sent yet, so that a client
+         sends each archive once. At most `function.sourceCrates` checksums per
+         request (FN-003, ADR-0105).
+      operationId: plux.v1.FunctionAdminService.ListMissingCrates
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListMissingCratesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListMissingCratesResponse'
   /plux.v1.FunctionAdminService/ListVersions:
     post:
       tags:
@@ -7689,6 +8428,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.SetAliasResponse'
+  /plux.v1.FunctionAdminService/UploadCrate: {}
   /plux.v1.FunctionAdminService/UploadSource: {}
   /plux.v1.FunctionService/Invoke:
     post:
@@ -16464,6 +17204,19 @@ components:
       title: Alias
       additionalProperties: false
       description: Alias points a name at a version of a function (FN-006).
+    plux.v1.AllowJoinRetryRequest:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+          description: request_id is the request whose number was wrong.
+      title: AllowJoinRetryRequest
+      additionalProperties: false
+    plux.v1.AllowJoinRetryResponse:
+      type: object
+      title: AllowJoinRetryResponse
+      additionalProperties: false
     plux.v1.AndroidEvidence:
       type: object
       properties:
@@ -16895,7 +17648,9 @@ components:
           items:
             $ref: '#/components/schemas/plux.v1.AssetVariant'
           title: variants
-          description: variants are the processed forms, such as WebP at 1x, 2x and 3x.
+          description: |-
+            variants are the processed forms, such as WebP at 1x, 2x and 3x, then
+             the stored file itself (metadata stripped) as the "original".
         processing:
           type: string
           title: processing
@@ -16921,7 +17676,9 @@ components:
         kind:
           type: string
           title: kind
-          description: kind is "webp", "avif", "png", "dotlottie", "original" or "vector".
+          description: |-
+            kind is "webp", "avif", "png", "dotlottie", "original" or "vector"
+             (an SVG compiled to vector_graphics).
         density:
           type: integer
           title: density
@@ -17515,6 +18272,18 @@ components:
           description: body is the upstream's response body.
       title: CallResponse
       additionalProperties: false
+    plux.v1.CancelPhoneSignInRequest:
+      type: object
+      properties:
+        signInId:
+          type: string
+          title: sign_in_id
+      title: CancelPhoneSignInRequest
+      additionalProperties: false
+    plux.v1.CancelPhoneSignInResponse:
+      type: object
+      title: CancelPhoneSignInResponse
+      additionalProperties: false
     plux.v1.CancelPublishJobRequest:
       type: object
       properties:
@@ -17781,6 +18550,46 @@ components:
              equals release_sequence once that promotion reaches devices.
       title: Channel
       additionalProperties: false
+    plux.v1.ClaimPhoneSignInRequest:
+      type: object
+      properties:
+        grant:
+          type: string
+          title: grant
+          description: grant is the grant of the scanned link.
+        name:
+          type: string
+          title: name
+          description: name and platform describe the phone, for the person's list of phones.
+        platform:
+          type: string
+          title: platform
+      title: ClaimPhoneSignInRequest
+      additionalProperties: false
+    plux.v1.ClaimPhoneSignInResponse:
+      type: object
+      properties:
+        options:
+          type: array
+          items:
+            type: integer
+          title: options
+          description: |-
+            options are the three numbers to offer, in the order to show them; one of
+             them is the number Studio shows.
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+        userDisplay:
+          type: string
+          title: user_display
+          description: user_display and organization_name say whom the phone is signing in as.
+        organizationName:
+          type: string
+          title: organization_name
+      title: ClaimPhoneSignInResponse
+      additionalProperties: false
     plux.v1.ClearForcedRollbackRequest:
       type: object
       properties:
@@ -18010,6 +18819,44 @@ components:
              declares it with other types (WGT-032).
       title: Compatibility
       additionalProperties: false
+    plux.v1.CompleteJoinRequest:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+        number:
+          type: integer
+          title: number
+      title: CompleteJoinRequest
+      additionalProperties: false
+    plux.v1.CompleteJoinResponse:
+      type: object
+      properties:
+        pairingLink:
+          type: string
+          title: pairing_link
+          description: |-
+            pairing_link is `plux-dev://pair?server=<url>&token=<token>`, the link a
+             scan of the session's QR code gives, for the phone's runtime to pair with
+             at once.
+        sessionId:
+          type: string
+          title: session_id
+        environment:
+          type: string
+          title: environment
+        developmentKey:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevelopmentKeyCertificate'
+          title: development_key
+          description: |-
+            development_key is the key the session's environment signs dev bundles
+             with, certified by the organisation's development root (ADR-0109): the
+             phone checks it against the root it pinned when it was connected and
+             trusts it for this app's dev bundles only.
+      title: CompleteJoinResponse
+      additionalProperties: false
     plux.v1.CompleteMfaRequest:
       type: object
       properties:
@@ -18053,6 +18900,40 @@ components:
             - $ref: '#/components/schemas/plux.v1.MfaChallenge'
           title: challenge
       title: CompleteOidcLoginResponse
+      additionalProperties: false
+    plux.v1.CompletePhoneSignInRequest:
+      type: object
+      properties:
+        grant:
+          type: string
+          title: grant
+        number:
+          type: integer
+          title: number
+      title: CompletePhoneSignInRequest
+      additionalProperties: false
+    plux.v1.CompletePhoneSignInResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          title: token
+          description: |-
+            token is the phone token, returned once and stored only as its hash; the
+             phone keeps it in its secure storage and sends it with a proof of its key.
+        phoneId:
+          type: string
+          title: phone_id
+        organizationId:
+          type: string
+          title: organization_id
+        userDisplay:
+          type: string
+          title: user_display
+        organizationName:
+          type: string
+          title: organization_name
+      title: CompletePhoneSignInResponse
       additionalProperties: false
     plux.v1.CompleteReleaseRequestRequest:
       type: object
@@ -18433,6 +19314,33 @@ components:
           title: factor
       title: ConfirmFactorResponse
       additionalProperties: false
+    plux.v1.ConnectionEvent:
+      type: object
+      properties:
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevConnectionState'
+          title: state
+        socket:
+          type: string
+          title: socket
+          description: |-
+            socket identifies the socket the event is about: random, unique per
+             socket, and nothing else.
+        reason:
+          type: string
+          title: reason
+          description: |-
+            reason says why a socket closed, in words for the console; empty when
+             it opened.
+      title: ConnectionEvent
+      additionalProperties: false
+      description: |-
+        ConnectionEvent is written by the server when a device's dev socket opens
+         or closes (DEV-020), so that a watcher shows the device's liveness as it
+         changes, on every replica, without asking. A device may hold one socket at
+         a time; a newer socket replaces an older one, possibly on another replica,
+         so a DISCONNECTED event counts only for the socket it names.
     plux.v1.Consent:
       type: object
       properties:
@@ -19050,6 +19958,32 @@ components:
           title: organization
       title: CreateOrganizationResponse
       additionalProperties: false
+    plux.v1.CreatePhoneSignInRequest:
+      type: object
+      title: CreatePhoneSignInRequest
+      additionalProperties: false
+    plux.v1.CreatePhoneSignInResponse:
+      type: object
+      properties:
+        signInId:
+          type: string
+          title: sign_in_id
+        link:
+          type: string
+          title: link
+          description: |-
+            link is the QR code's content,
+             `plux-dev://signin?server=<url>&grant=<grant>&root=<key>`: root is the
+             organisation's development root public key (unpadded base64url), which
+             the phone pins as the trust anchor of every app's dev bundles
+             (ADR-0109). It is a credential until it expires: shown once, never
+             stored or logged.
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: CreatePhoneSignInResponse
+      additionalProperties: false
     plux.v1.CreatePluginRequest:
       type: object
       properties:
@@ -19062,6 +19996,13 @@ components:
         name:
           type: string
           title: name
+        starter:
+          type: boolean
+          title: starter
+          description: |-
+            starter writes the plugin's manifest and a first blank screen, its entry
+             page, with a route no page uses, so the app stays valid (STU-034). Without
+             it the plugin has no documents until the caller writes them.
       title: CreatePluginRequest
       additionalProperties: false
     plux.v1.CreatePluginResponse:
@@ -20118,6 +21059,18 @@ components:
       type: object
       title: DenyDeviceAuthorizationResponse
       additionalProperties: false
+    plux.v1.DenyJoinRequestRequest:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+      title: DenyJoinRequestRequest
+      additionalProperties: false
+    plux.v1.DenyJoinRequestResponse:
+      type: object
+      title: DenyJoinRequestResponse
+      additionalProperties: false
     plux.v1.Dependency:
       type: object
       properties:
@@ -20223,6 +21176,14 @@ components:
         - DEV_COMMAND_STATUS_UNSUPPORTED
         - DEV_COMMAND_STATUS_REFUSED
       description: DevCommandStatus is how a device answered a command.
+    plux.v1.DevConnectionState:
+      type: string
+      title: DevConnectionState
+      enum:
+        - DEV_CONNECTION_STATE_UNSPECIFIED
+        - DEV_CONNECTION_STATE_CONNECTED
+        - DEV_CONNECTION_STATE_DISCONNECTED
+      description: DevConnectionState says whether a device's dev socket is open.
     plux.v1.DevDevice:
       type: object
       properties:
@@ -20359,6 +21320,7 @@ components:
         - DEV_DROP_REASON_UNSPECIFIED
         - DEV_DROP_REASON_BUFFER_FULL
         - DEV_DROP_REASON_EVENT_TOO_LARGE
+        - DEV_DROP_REASON_NOT_ALLOWED
       description: DevDropReason says why events were dropped.
     plux.v1.DevError:
       type: object
@@ -20397,6 +21359,16 @@ components:
                 - $ref: '#/components/schemas/plux.v1.CommandResultEvent'
               title: command_result
           title: command_result
+        - type: object
+          properties:
+            connection:
+              allOf:
+                - $ref: '#/components/schemas/plux.v1.ConnectionEvent'
+              title: connection
+              description: |-
+                connection is written by the server, never by a device: a device
+                 that sends one has it dropped (DEV_DROP_REASON_NOT_ALLOWED).
+          title: connection
         - type: object
           properties:
             drop:
@@ -20439,6 +21411,17 @@ components:
                 - $ref: '#/components/schemas/plux.v1.InspectEvent'
               title: inspect
           title: inspect
+        - type: object
+          properties:
+            joinRequest:
+              allOf:
+                - $ref: '#/components/schemas/plux.v1.JoinRequestEvent'
+              title: join_request
+              description: |-
+                join_request is written by the server, never by a device, when a
+                 signed-in phone asks to join the session and when that request ends
+                 (DEV-002, ADR-0104).
+          title: join_request
         - type: object
           properties:
             log:
@@ -20490,6 +21473,8 @@ components:
               - required:
                   - commandResult
               - required:
+                  - connection
+              - required:
                   - drop
               - required:
                   - error
@@ -20501,6 +21486,8 @@ components:
                   - hotApply
               - required:
                   - inspect
+              - required:
+                  - joinRequest
               - required:
                   - log
               - required:
@@ -20520,6 +21507,8 @@ components:
                 - required:
                     - commandResult
                 - required:
+                    - connection
+                - required:
                     - drop
                 - required:
                     - error
@@ -20531,6 +21520,8 @@ components:
                     - hotApply
                 - required:
                     - inspect
+                - required:
+                    - joinRequest
                 - required:
                     - log
                 - required:
@@ -20586,6 +21577,45 @@ components:
       title: DevEventAck
       additionalProperties: false
       description: DevEventAck acknowledges a device's events.
+    plux.v1.DevJoinRequest:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+        sessionId:
+          type: string
+          title: session_id
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevJoinState'
+          title: state
+        number:
+          type: integer
+          title: number
+          description: number is set only while the state is WAITING.
+        phoneName:
+          type: string
+          title: phone_name
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: DevJoinRequest
+      additionalProperties: false
+      description: DevJoinRequest is an open request of a phone to join a session.
+    plux.v1.DevJoinState:
+      type: string
+      title: DevJoinState
+      enum:
+        - DEV_JOIN_STATE_UNSPECIFIED
+        - DEV_JOIN_STATE_WAITING
+        - DEV_JOIN_STATE_JOINED
+        - DEV_JOIN_STATE_FAILED
+        - DEV_JOIN_STATE_DENIED
+        - DEV_JOIN_STATE_EXPIRED
+        - DEV_JOIN_STATE_RETRY_ALLOWED
+      description: DevJoinState is where a phone's request to join a dev session stands.
     plux.v1.DevLifecycleEvent:
       type: string
       title: DevLifecycleEvent
@@ -20705,6 +21735,36 @@ components:
         - DEV_PATCH_STATUS_REFUSED
         - DEV_PATCH_STATUS_OFFLINE
       description: DevPatchStatus is the outcome of a push for one device.
+    plux.v1.DevPhone:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+        platform:
+          type: string
+          title: platform
+        signedInAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: signed_in_at
+        lastUsedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: last_used_at
+        lapsesAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: lapses_at
+          description: |-
+            lapses_at is when the sign-in lapses unless the phone is used before:
+             `devSession.phoneIdleDays` after its last use.
+      title: DevPhone
+      additionalProperties: false
+      description: DevPhone is a phone signed in to the Plux Dev app.
     plux.v1.DevRunStatus:
       type: string
       title: DevRunStatus
@@ -21284,6 +22344,16 @@ components:
           description: |-
             after_sequence resumes the stream after that event; zero starts with
              the events the server still retains (DEV-021).
+        waitMs:
+          type: integer
+          title: wait_ms
+          description: |-
+            wait_ms, when not zero, makes the call a long poll: the server ends the
+             stream once the backlog and the heartbeat are out and wait_ms more
+             milliseconds passed (at most its ping interval), sending the events
+             relayed meanwhile. A watcher whose network holds a streamed response
+             back until it ends (a buffering proxy or scanner) still sees each
+             window's events, and calls again after the last sequence it saw.
       title: DevSessionServiceWatchEventsRequest
       additionalProperties: false
     plux.v1.DevSessionServiceWatchEventsResponse:
@@ -21330,6 +22400,28 @@ components:
         DevelopmentEvidence marks a development build. The server accepts it
          only where the environment's security configuration allows it, and
          the device's assurance stays the lowest (SEC-004).
+    plux.v1.DevelopmentKeyCertificate:
+      type: object
+      properties:
+        statement:
+          type: string
+          title: statement
+          format: byte
+          description: |-
+            statement is the canonical JSON (RFC 8785) the root signed:
+             {"algorithm","appId","environment","environmentId","environmentType":
+             "development","keyId","organizationId","publicKey" (base64),"role":
+             "targets","type":"plux.dev-key-certificate","version":1}.
+        signature:
+          type: string
+          title: signature
+          format: byte
+          description: signature is the root's Ed25519 signature of statement.
+      title: DevelopmentKeyCertificate
+      additionalProperties: false
+      description: |-
+        DevelopmentKeyCertificate is an environment's development signing key,
+         certified by its organisation's development root (ADR-0109).
     plux.v1.DevelopmentSession:
       type: object
       properties:
@@ -21675,6 +22767,12 @@ components:
           type: integer
           title: documents
           format: int32
+        setupToDo:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SetupItem'
+          title: setup_to_do
+          description: setup_to_do is the source's server-side setup the copy lacks.
       title: DuplicateAppResponse
       additionalProperties: false
     plux.v1.DuplicatePluginRequest:
@@ -22524,6 +23622,29 @@ components:
           title: content
           format: byte
       title: ExportDraftResponse
+      additionalProperties: false
+    plux.v1.ExportPluginRequest:
+      type: object
+      properties:
+        pluginId:
+          type: string
+          title: plugin_id
+      title: ExportPluginRequest
+      additionalProperties: false
+    plux.v1.ExportPluginResponse:
+      type: object
+      properties:
+        filename:
+          type: string
+          title: filename
+        archive:
+          type: string
+          title: archive
+          format: byte
+        sha256:
+          type: string
+          title: sha256
+      title: ExportPluginResponse
       additionalProperties: false
     plux.v1.ExportPoliciesRequest:
       type: object
@@ -24250,6 +25371,39 @@ components:
           title: areas
       title: GetInstallationStorageResponse
       additionalProperties: false
+    plux.v1.GetJoinRequestRequest:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+      title: GetJoinRequestRequest
+      additionalProperties: false
+    plux.v1.GetJoinRequestResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          title: session_id
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevJoinState'
+          title: state
+        number:
+          type: integer
+          title: number
+          description: |-
+            number is the number to pick on the phone: set only while the state is
+             WAITING.
+        phoneName:
+          type: string
+          title: phone_name
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: GetJoinRequestResponse
+      additionalProperties: false
     plux.v1.GetLicenseStateRequest:
       type: object
       title: GetLicenseStateRequest
@@ -24459,6 +25613,15 @@ components:
              set when the manifest names confidential bundles (SEC-053). It is
              outside the signed part: the bundles' signed hashes cover ciphertext,
              and a key that does not open them is refused by the device.
+        noRelease:
+          type: boolean
+          title: no_release
+          description: |-
+            no_release is true when the channel exists and nothing has been
+             published to it yet: every other field is unset. A device holding
+             no release is up to date; one holding a release keeps it and reports
+             a failed sync, so this unsigned answer can never take a release away
+             (SYN-016).
       title: GetManifestResponse
       additionalProperties: false
     plux.v1.GetMetricsRequest:
@@ -24616,6 +25779,40 @@ components:
             $ref: '#/components/schemas/plux.v1.PersonalDataStore'
           title: stores
       title: GetPersonalDataMapResponse
+      additionalProperties: false
+    plux.v1.GetPhoneSignInRequest:
+      type: object
+      properties:
+        signInId:
+          type: string
+          title: sign_in_id
+      title: GetPhoneSignInRequest
+      additionalProperties: false
+    plux.v1.GetPhoneSignInResponse:
+      type: object
+      properties:
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PhoneSignInState'
+          title: state
+        number:
+          type: integer
+          title: number
+          description: |-
+            number is the number the person picks on the phone: set only while the
+             state is CLAIMED.
+        phoneName:
+          type: string
+          title: phone_name
+          description: phone_name and platform describe the phone that claimed the sign-in.
+        platform:
+          type: string
+          title: platform
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: GetPhoneSignInResponse
       additionalProperties: false
     plux.v1.GetPluginRequest:
       type: object
@@ -25796,6 +26993,14 @@ components:
           title: error_diagnostics
           format: int32
           description: error_diagnostics counts validation errors the imported project still has.
+        setupToDo:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SetupItem'
+          title: setup_to_do
+          description: |-
+            setup_to_do is the server-side setup the archive's manifest names and
+             the new app lacks: what is still to do by hand (ADR-0102).
       title: ImportAppResponse
       additionalProperties: false
     plux.v1.ImportComponentRequest:
@@ -25862,6 +27067,65 @@ components:
             $ref: '#/components/schemas/plux.v1.Diagnostic'
           title: diagnostics
       title: ImportDraftResponse
+      additionalProperties: false
+    plux.v1.ImportPluginRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        archive:
+          type: string
+          title: archive
+          format: byte
+        key:
+          type: string
+          title: key
+          description: key and name override the archive's; empty keeps them.
+        name:
+          type: string
+          title: name
+        session:
+          type: string
+          title: session
+          description: |-
+            session is the caller's editing session, which takes the locks the
+             import needs and gives back those it did not hold; empty uses one of
+             the import's own.
+      title: ImportPluginRequest
+      additionalProperties: false
+    plux.v1.ImportPluginResponse:
+      type: object
+      properties:
+        plugin:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Plugin'
+          title: plugin
+        documents:
+          type: integer
+          title: documents
+          format: int32
+          description: documents is the number of the plugin's documents written.
+        translationKeys:
+          type: integer
+          title: translation_keys
+          format: int32
+          description: |-
+            translation_keys and assets count those added to the app; those it
+             already had are used as they are.
+        assets:
+          type: integer
+          title: assets
+          format: int32
+        errorDiagnostics:
+          type: integer
+          title: error_diagnostics
+          format: int32
+          description: |-
+            error_diagnostics counts the validation errors of the plugin in the
+             app: its own, such as a reference to a component the app does not
+             declare, and those of the app-level documents it depends on.
+      title: ImportPluginResponse
       additionalProperties: false
     plux.v1.ImportSampleAppRequest:
       type: object
@@ -26389,6 +27653,31 @@ components:
           format: int64
       title: JobCount
       additionalProperties: false
+    plux.v1.JoinRequestEvent:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevJoinState'
+          title: state
+        phoneName:
+          type: string
+          title: phone_name
+          description: phone_name is the name the phone gave itself when it signed in.
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: JoinRequestEvent
+      additionalProperties: false
+      description: |-
+        JoinRequestEvent is written by the server when a signed-in phone asks to
+         join the session and when the request ends (DEV-002, ADR-0104). It names
+         the request and the phone but never carries the number: only the person
+         who owns the session reads that, with DevPhoneService.GetJoinRequest.
     plux.v1.KeyStorage:
       type: string
       title: KeyStorage
@@ -27294,6 +28583,14 @@ components:
           type: boolean
           title: content_included
           description: content_included returns the bytes as well as the metadata.
+        allPlugins:
+          type: boolean
+          title: all_plugins
+          description: |-
+            all_plugins lists the whole project in one listing: the app's own
+             documents and those of every plugin, in path order (plugin documents
+             under plugins/<key>/), so a client need not ask once per plugin.
+             plugin_id must be empty.
       title: ListDocumentsRequest
       additionalProperties: false
     plux.v1.ListDocumentsResponse:
@@ -27744,7 +29041,7 @@ components:
           type: integer
           title: limit
           format: int32
-          description: limit is at most 200; zero is 50.
+          description: limit is at most api.pageSize; zero is api.pageSize.
       title: ListInboxRequest
       additionalProperties: false
     plux.v1.ListInboxResponse:
@@ -27788,6 +29085,25 @@ components:
             $ref: '#/components/schemas/plux.v1.InstallationOrganization'
           title: organizations
       title: ListInstallationOrganizationsResponse
+      additionalProperties: false
+    plux.v1.ListJoinRequestsRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          title: session_id
+          description: session_id is the Studio session the caller has open.
+      title: ListJoinRequestsRequest
+      additionalProperties: false
+    plux.v1.ListJoinRequestsResponse:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.DevJoinRequest'
+          title: requests
+      title: ListJoinRequestsResponse
       additionalProperties: false
     plux.v1.ListLibraryComponentsRequest:
       type: object
@@ -27921,6 +29237,35 @@ components:
           title: page
       title: ListMembersResponse
       additionalProperties: false
+    plux.v1.ListMissingCratesRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        checksums:
+          type: array
+          items:
+            type: string
+          title: checksums
+          description: |-
+            checksums are the lower-case hex SHA-256 checksums of crate archives,
+             as Cargo.lock records them.
+      title: ListMissingCratesRequest
+      additionalProperties: false
+    plux.v1.ListMissingCratesResponse:
+      type: object
+      properties:
+        missing:
+          type: array
+          items:
+            type: string
+          title: missing
+          description: |-
+            missing are the checksums asked about whose archive the organisation
+             has not sent, in the order asked, each once.
+      title: ListMissingCratesResponse
+      additionalProperties: false
     plux.v1.ListNotificationChannelsRequest:
       type: object
       title: ListNotificationChannelsRequest
@@ -27990,6 +29335,40 @@ components:
           title: permissions
       title: ListPermissionsResponse
       additionalProperties: false
+    plux.v1.ListPhoneAppsRequest:
+      type: object
+      title: ListPhoneAppsRequest
+      additionalProperties: false
+    plux.v1.ListPhoneAppsResponse:
+      type: object
+      properties:
+        apps:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.PhoneApp'
+          title: apps
+        userDisplay:
+          type: string
+          title: user_display
+        organizationName:
+          type: string
+          title: organization_name
+      title: ListPhoneAppsResponse
+      additionalProperties: false
+    plux.v1.ListPhonesRequest:
+      type: object
+      title: ListPhonesRequest
+      additionalProperties: false
+    plux.v1.ListPhonesResponse:
+      type: object
+      properties:
+        phones:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.DevPhone'
+          title: phones
+      title: ListPhonesResponse
+      additionalProperties: false
     plux.v1.ListPluginLimitsRequest:
       type: object
       properties:
@@ -28024,6 +29403,14 @@ components:
           items:
             $ref: '#/components/schemas/plux.v1.PluginSummary'
           title: summaries
+        appUnpublishedChanges:
+          type: boolean
+          title: app_unpublished_changes
+          description: |-
+            app_unpublished_changes is true when the app's own documents (app.json,
+             the theme, the translations) changed after the newest app bundle
+             version, or none was published yet: a release then includes the app
+             bundle (STU-100).
       title: ListPluginSummariesResponse
       additionalProperties: false
     plux.v1.ListPluginVersionsRequest:
@@ -28036,6 +29423,12 @@ components:
           allOf:
             - $ref: '#/components/schemas/plux.v1.Page'
           title: page
+        appId:
+          type: string
+          title: app_id
+          description: |-
+            app_id, with no plugin_id, lists the versions of that app's own bundle
+             (the app bundle), which belongs to no plugin.
       title: ListPluginVersionsRequest
       additionalProperties: false
     plux.v1.ListPluginVersionsResponse:
@@ -29869,6 +31262,36 @@ components:
       title: PersonalDataStore
       additionalProperties: false
       description: PersonalDataStore is one entry of the personal-data map.
+    plux.v1.PhoneApp:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+        live:
+          type: boolean
+          title: live
+          description: |-
+            live is true while the phone's person has the app open in Studio, in a
+             dev session the phone may join.
+      title: PhoneApp
+      additionalProperties: false
+      description: PhoneApp is an app a signed-in phone may preview.
+    plux.v1.PhoneSignInState:
+      type: string
+      title: PhoneSignInState
+      enum:
+        - PHONE_SIGN_IN_STATE_UNSPECIFIED
+        - PHONE_SIGN_IN_STATE_WAITING
+        - PHONE_SIGN_IN_STATE_CLAIMED
+        - PHONE_SIGN_IN_STATE_SIGNED_IN
+        - PHONE_SIGN_IN_STATE_FAILED
+        - PHONE_SIGN_IN_STATE_CANCELLED
+        - PHONE_SIGN_IN_STATE_EXPIRED
+      description: PhoneSignInState is where the connection of a phone stands.
     plux.v1.Plugin:
       type: object
       properties:
@@ -30065,6 +31488,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/google.protobuf.Timestamp'
           title: created_at
+        released:
+          type: boolean
+          title: released
+          description: |-
+            released says whether a release holds this version; set by
+             ListPluginVersions. A cancelled release request builds versions that no
+             release holds, so the version before a build is the newest released one.
       title: PluginVersion
       additionalProperties: false
       description: PluginVersion is an immutable published plugin (REL-001).
@@ -30559,6 +31989,17 @@ components:
           description: |-
             acknowledge_warnings publishes despite warnings; without it a warning
              that policy does not allow stops the publish (SRV-051).
+        companionPluginIds:
+          type: array
+          items:
+            type: string
+          title: companion_plugin_ids
+          description: |-
+            companion_plugin_ids names the other parts built with this one for the
+             same release request: plugins by ID, an empty entry naming the app
+             bundle. The publish compiles them at their current drafts, frozen with
+             its own, instead of at their newest versions, so a change that spans
+             the app and its plugins builds (REL-003).
       title: PublishRequest
       additionalProperties: false
     plux.v1.PublishResponse:
@@ -31644,6 +33085,56 @@ components:
              warning of the builds needs one (SRV-051).
       title: ReportsStep
       additionalProperties: false
+    plux.v1.RequestJoinRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+      title: RequestJoinRequest
+      additionalProperties: false
+    plux.v1.RequestJoinResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+          title: request_id
+        sessionId:
+          type: string
+          title: session_id
+        environment:
+          type: string
+          title: environment
+          description: |-
+            environment is the key of the session's environment, the one the phone's
+             runtime syncs.
+        options:
+          type: array
+          items:
+            type: integer
+          title: options
+          description: |-
+            options are the three numbers to offer, in the order to show them. Empty
+             when the phone joined this session before: pairing_link is then set and
+             no number is needed.
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+        pairingLink:
+          type: string
+          title: pairing_link
+          description: pairing_link is set only when no number is needed.
+        developmentKey:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.DevelopmentKeyCertificate'
+          title: development_key
+          description: |-
+            development_key is set with pairing_link: the key the session's
+             environment signs dev bundles with, certified by the organisation's
+             development root (ADR-0109).
+      title: RequestJoinResponse
+      additionalProperties: false
     plux.v1.RequestLockRequest:
       type: object
       properties:
@@ -32089,6 +33580,18 @@ components:
             - $ref: '#/components/schemas/plux.v1.Device'
           title: device
       title: RevokeDeviceResponse
+      additionalProperties: false
+    plux.v1.RevokePhoneRequest:
+      type: object
+      properties:
+        phoneId:
+          type: string
+          title: phone_id
+      title: RevokePhoneRequest
+      additionalProperties: false
+    plux.v1.RevokePhoneResponse:
+      type: object
+      title: RevokePhoneResponse
       additionalProperties: false
     plux.v1.RevokeScimTokenRequest:
       type: object
@@ -32740,6 +34243,39 @@ components:
           description: |-
             platform_views_not_captured is true when the screen shows platform
              views (native slots, maps) the capture could not include.
+        dark:
+          type: boolean
+          title: dark
+          description: |-
+            dark is true when the device is in dark mode. Studio does not compare
+             modes: the developer sets light or dark alike on the device and the
+             canvas.
+        textScale:
+          type: number
+          title: text_scale
+          format: double
+          description: text_scale is the device's text scale (1 is the default size).
+        paddingTop:
+          type: number
+          title: padding_top
+          format: double
+          description: |-
+            padding_top and padding_bottom are the logical pixels the system's
+             status bar and navigation bar or home indicator cover at the top and
+             bottom of the image (the view padding); the image shows the app
+             beneath them, without the bars.
+        paddingBottom:
+          type: number
+          title: padding_bottom
+          format: double
+        platform:
+          type: string
+          title: platform
+          description: |-
+            platform is the platform the device runs, as Flutter names it
+             (android, ios, macos, ...); Studio compares the screenshot with a
+             canvas drawn for the same platform. Empty from a runtime that does not
+             say.
       title: ScreenshotEvent
       additionalProperties: false
       description: ScreenshotEvent carries a captured screenshot (DEV-033).
@@ -32885,6 +34421,10 @@ components:
         pluginKey:
           type: string
           title: plugin_key
+          description: |-
+            plugin_key is the plugin's key, or "" for the app bundle (app.json, the
+             theme, the translations), which the server adds when the app's own
+             documents changed since its newest version or it has none (STU-100).
         reason:
           type: string
           title: reason
@@ -33605,6 +35145,36 @@ components:
           title: variable
       title: SetVariableResponse
       additionalProperties: false
+    plux.v1.SetupItem:
+      type: object
+      properties:
+        kind:
+          type: string
+          title: kind
+          description: |-
+            kind is environment, channel, variable, secret, config, upstream,
+             identityProvider, function, schedule, hook, or unread: a kind of the
+             environment's setup the exporter could not read, named in name.
+        environment:
+          type: string
+          title: environment
+          description: environment is the key of the environment the item belongs to.
+        name:
+          type: string
+          title: name
+        detail:
+          type: string
+          title: detail
+          description: |-
+            detail is what recreating it needs beyond its name: "production" for
+             an environment, a configuration value's tier and type, an upstream's
+             authentication kind, a schedule's expression and time zone.
+      title: SetupItem
+      additionalProperties: false
+      description: |-
+        SetupItem is one named piece of an app's server-side setup, which an
+         archive names and does not carry. It holds no value of a secret, a
+         configuration value or a variable, and no URL.
     plux.v1.Severity:
       type: string
       title: Severity
@@ -33718,6 +35288,14 @@ components:
       title: SignInProvider
       additionalProperties: false
       description: SignInProvider is a provider as the sign-in page shows it.
+    plux.v1.SignOutPhoneRequest:
+      type: object
+      title: SignOutPhoneRequest
+      additionalProperties: false
+    plux.v1.SignOutPhoneResponse:
+      type: object
+      title: SignOutPhoneResponse
+      additionalProperties: false
     plux.v1.Signature:
       type: object
       properties:
@@ -35065,6 +36643,37 @@ components:
           title: asset
       title: UploadAssetResponse
       additionalProperties: false
+    plux.v1.UploadCrateRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        sha256:
+          type: string
+          title: sha256
+          description: |-
+            sha256 is the lower-case hex SHA-256 of the archive, as Cargo.lock
+             records it.
+        chunk:
+          type: string
+          title: chunk
+          format: byte
+          description: chunk is a part of the archive.
+      title: UploadCrateRequest
+      additionalProperties: false
+    plux.v1.UploadCrateResponse:
+      type: object
+      properties:
+        sha256:
+          type: string
+          title: sha256
+        stored:
+          type: boolean
+          title: stored
+          description: stored is false when the organisation had already sent the archive.
+      title: UploadCrateResponse
+      additionalProperties: false
     plux.v1.UploadNativeCatalogueRequest:
       type: object
       properties:
@@ -35170,9 +36779,7 @@ components:
           type: string
           title: chunk
           format: byte
-          description: |-
-            chunk is a part of the archive of the crate and its `vendor/`
-             directory (FN-016).
+          description: chunk is a part of the archive of the crate (FN-016).
       title: UploadSourceRequest
       additionalProperties: false
     plux.v1.UploadSourceResponse:
@@ -35779,6 +37386,11 @@ tags:
     description: |-
       AppService manages apps, their environments and channels (GOV-010), and
        the trash that deleted apps, plugins and pages go to (GOV-031).
+  - name: plux.v1.PluginService
+    description: |-
+      PluginService manages plugins and their editing locks (SRV-040–SRV-042).
+       App-level documents share one lock of their own, addressed by app_id with
+       an empty plugin_id.
   - name: plux.v1.AppProjectService
     description: |-
       AppProjectService serves the apps grid and an app's project: bounded
@@ -35822,6 +37434,32 @@ tags:
        numbers. Hardware-backed keys, platform attestation and assurance levels
        arrive in P6; in P2 a registration is an identity and a declared runtime,
        and its assurance level is always the lowest.
+  - name: plux.v1.DevPhoneService
+    description: |-
+      DevPhoneService signs a developer's phone in to the Plux Dev app once, and
+       lets that phone join the developer's own Studio dev sessions without a
+       pairing QR code (DEV-002, ADR-0104).
+
+       Connecting a phone: in Studio the person, freshly stepped up (SEC-103),
+       creates a sign-in and shows its QR code, which holds a single-use grant
+       that lasts `devSession.phoneSignInSeconds`. The phone claims the grant with
+       a DPoP proof of its hardware key: Studio then shows a two-digit number and
+       the phone offers three. Picking Studio's number signs the phone in with a
+       token bound to that key; a wrong pick ends the sign-in.
+
+       Joining: a signed-in phone asks to join the person's live Studio session of
+       an app. Studio shows a number to that person, the phone offers three, and
+       the right pick gives the phone a pairing token (the one GetPairing issues),
+       with which its runtime pairs as after a scan. The same phone joins the same
+       session again without a number while the session is live. A wrong pick
+       keeps the phone out of the session until the person lets it try again.
+
+       Who calls what: a person calls CreatePhoneSignIn, GetPhoneSignIn,
+       CancelPhoneSignIn, ListPhones, RevokePhone, GetJoinRequest, DenyJoinRequest,
+       AllowJoinRetry and ListJoinRequests. A phone calls ClaimPhoneSignIn and CompletePhoneSignIn with
+       a DPoP proof alone, and ListPhoneApps, RequestJoin, CompleteJoin and
+       SignOutPhone with its phone token (`Authorization: DPoP`) and a proof of the
+       key the token is bound to; a phone token is accepted nowhere else.
   - name: plux.v1.DevSessionService
     description: |-
       DevSessionService lets a developer pair devices with a non-production
@@ -36016,11 +37654,6 @@ tags:
       FunctionTriggerService schedules functions and opens them to signed
        inbound webhooks (FN-025, ADR-0081). A trigger runs the version an alias
        points at, on the server, at the lowest assurance, with no credentials.
-  - name: plux.v1.PluginService
-    description: |-
-      PluginService manages plugins and their editing locks (SRV-040–SRV-042).
-       App-level documents share one lock of their own, addressed by app_id with
-       an empty plugin_id.
   - name: plux.v1.PreferencesService
     description: |-
       PreferencesService keeps each signed-in user's Studio preferences, one

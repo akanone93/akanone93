@@ -4,6 +4,7 @@
 import { useLingui } from "@lingui/react";
 import { GovernanceService, IdentityService, OrgService } from "@plux/api";
 import { Button } from "@plux/ui";
+import { buttonVariants } from "@plux/ui/components/button";
 import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { TypeConfirmDialog } from "../../components/dialogs/index.ts";
@@ -20,7 +21,7 @@ export function MembersPage(): ReactElement {
   const orgApi = useRpc(OrgService);
   const governance = useRpc(GovernanceService);
   const can = useCan("members.manage");
-  const { run, failed } = useRun();
+  const { run, failed, error: saveError } = useRun();
   const [invitation, setInvitation] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const members = useAdminQuery(["members", organizationId], () =>
@@ -28,6 +29,8 @@ export function MembersPage(): ReactElement {
   );
   const roles = useAdminQuery(["roles"], () => governance.listRoles({ page: { pageSize } }));
   const roleOptions = (roles.data?.roles ?? []).map((r) => ({ value: r.key, label: r.name }));
+  // A role is shown by its name (a predefined role's title, build log row 312), its key until the roles load.
+  const roleName = (key: string) => roles.data?.roles.find((r) => r.key === key)?.name || key;
   return (
     <Frame
       id="admin-members"
@@ -35,7 +38,9 @@ export function MembersPage(): ReactElement {
       caption={m.membersCaption}
       loading={members.isPending}
       failed={members.isError}
+      error={members.error}
       saveFailed={failed}
+      saveError={saveError}
     >
       <Table
         caption={m.membersTitle}
@@ -48,7 +53,7 @@ export function MembersPage(): ReactElement {
               {x.displayName === "" ? x.userId : x.displayName}
             </Link>,
             x.email,
-            x.role,
+            roleName(x.role),
             fmt(x.addedAt, m.never),
             <Button key="r" variant="danger" size="sm" disabled={!can} onClick={() => setRemoving(x.userId)}>
               {m.removeMember}
@@ -105,7 +110,7 @@ export function MemberPage(): ReactElement {
   const orgApi = useRpc(OrgService);
   const identity = useRpc(IdentityService);
   const can = useCan("sessions.manage");
-  const { run, failed } = useRun();
+  const { run, failed, error: saveError } = useRun();
   const members = useAdminQuery(["members", organizationId], () =>
     orgApi.listMembers({ organizationId, page: { pageSize } }),
   );
@@ -119,9 +124,16 @@ export function MemberPage(): ReactElement {
       title={member?.displayName || member?.email || m.memberTitle}
       loading={members.isPending}
       failed={members.isError}
+      error={members.error}
       saveFailed={failed}
+      saveError={saveError}
     >
-      <Link to="/o/$org/admin/access" params={{ org }} search={{ user: userId }}>
+      <Link
+        to="/o/$org/admin/access"
+        params={{ org }}
+        search={{ user: userId }}
+        className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}
+      >
         {m.explainLink}
       </Link>
       <GrantsSection userId={userId} />

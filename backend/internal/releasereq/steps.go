@@ -16,7 +16,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
+	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -121,10 +123,20 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in CreateInput) 
 		if err != nil {
 			return failure(err, "release request")
 		}
-		r, err = requestOf(row)
+		r, err = s.opened(ctx, tx, p, row, len(plugins))
 		return err
 	})
 	return r, existing, err
+}
+
+// opened reads the request a Create inserted and records its opening in the
+// audit log, in the same transaction (SEC-140).
+func (s *Service) opened(ctx context.Context, tx pgx.Tx, p auth.Principal, row dbgen.ReleaseRequest, plugins int) (Request, error) {
+	r, err := requestOf(row)
+	if err != nil {
+		return Request{}, err
+	}
+	return r, s.record(ctx, tx, p, audit.ReleaseRequestCreated, r, "", fmt.Sprintf("channel %s, %d plugins", r.Channel, plugins))
 }
 
 // openKey names the slot a request holds: one open request per app,
@@ -167,10 +179,20 @@ func checkEnvironment(ctx context.Context, q *dbgen.Queries, app, env pgtype.UUI
 // checkSelection validates a selection against the app's plugins and returns
 // it sorted by key.
 func checkSelection(ctx context.Context, q *dbgen.Queries, app pgtype.UUID, in []Selected) ([]Selected, error) {
-	if len(in) == 0 {
-		return nil, plxerr.New(plxerr.InvalidFormat, "a release request needs at least one plugin")
-	}
 	out := slices.Clone(in)
+	// The app bundle (key "") joins whenever the app's own documents changed
+	// or it was never published: the plugins of the release may read its new
+	// translation keys and theme tokens, and a release needs one (STU-100).
+	changed, err := document.AppBundleChanged(ctx, q, app)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	if changed && !slices.ContainsFunc(out, func(s Selected) bool { return s.PluginKey == AppBundleKey }) {
+		out = append(out, Selected{PluginKey: AppBundleKey, Reason: "changed"})
+	}
+	if len(out) == 0 {
+		return nil, plxerr.New(plxerr.InvalidFormat, "a release request needs at least one plugin or app change to publish")
+	}
 	slices.SortFunc(out, func(a, b Selected) int { return strings.Compare(a.PluginKey, b.PluginKey) })
 	for i, sel := range out {
 		if i > 0 && out[i-1].PluginKey == sel.PluginKey {
@@ -179,12 +201,18 @@ func checkSelection(ctx context.Context, q *dbgen.Queries, app pgtype.UUID, in [
 		if sel.Reason != "changed" && sel.Reason != "dependency" {
 			return nil, plxerr.New(plxerr.InvalidFormat, "the reason of plugin %q must be changed or dependency", sel.PluginKey)
 		}
+		if sel.PluginKey == AppBundleKey {
+			continue
+		}
 		if _, err := q.GetPluginByKey(ctx, dbgen.GetPluginByKeyParams{AppID: app, Key: sel.PluginKey}); err != nil {
 			return nil, failure(err, "plugin")
 		}
 	}
 	return out, nil
 }
+
+// AppBundleKey is the key of the app bundle among a request's plugins.
+const AppBundleKey = ""
 
 // Get returns a request. It needs plugin.read.
 func (s *Service) Get(ctx context.Context, p auth.Principal, appID, id string) (Request, error) {
@@ -291,7 +319,9 @@ func (s *Service) Advance(ctx context.Context, p auth.Principal, appID, id strin
 			r.ChangelogNotes, r.Label = step.Notes, step.Label
 			r.moveOn()
 		case StateTarget:
-			err = r.retarget(ctx, q, app, step)
+			if err = r.retarget(ctx, q, app, step); err == nil {
+				err = s.releasable(ctx, p, *r)
+			}
 		case StateRollout:
 			err = r.plan(step)
 		default:
@@ -299,6 +329,21 @@ func (s *Service) Advance(ctx context.Context, p auth.Principal, appID, id strin
 		}
 		return err
 	})
+}
+
+// releasable asks whether the request's builds can be made a release in its
+// environment, as the release step will, so that what the environment lacks
+// (a gateway upstream, a function) is said at the target step, before
+// approval (build log row 301).
+func (s *Service) releasable(ctx context.Context, p auth.Principal, r Request) error {
+	if s.o.Releaser == nil {
+		return nil
+	}
+	versions := make(map[string]int64, len(r.Builds))
+	for _, b := range r.Builds {
+		versions[b.PluginKey] = b.Version
+	}
+	return s.o.Releaser.Check(ctx, p, r.AppID, r.EnvironmentID, versions) //nolint:wrapcheck // a domain error
 }
 
 // moveOn goes to the next step and clears the hold.
@@ -470,13 +515,17 @@ func (r *Request) plan(step Step) error {
 	return nil
 }
 
-// Refreeze returns a request to the build step after the draft changed:
-// builds, reports, diffs and any approval are void. It needs release.publish.
+// Refreeze returns a request to the build step to take the current draft,
+// after it changed or to try builds that failed again: builds, reports,
+// diffs and any approval are void. It always starts a new revision, even on
+// a request already at the build step, so builds started after it are new
+// attempts: their idempotency keys name the revision (SRV-005; build log
+// #192). It needs release.publish.
 func (s *Service) Refreeze(ctx context.Context, p auth.Principal, appID, id string) (Request, error) {
 	if err := authorize(p, auth.ReleasePublish, appID); err != nil {
 		return Request{}, err
 	}
-	return s.update(ctx, p, appID, id, func(_ context.Context, _ pgx.Tx, r *Request) error {
+	return s.write(ctx, p, appID, id, true, func(_ context.Context, _ pgx.Tx, r *Request) error {
 		if !r.State.Open() {
 			return ended(*r)
 		}

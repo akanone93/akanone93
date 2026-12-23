@@ -21,6 +21,12 @@ func (c *Config) validateTransport(p *problems) {
 	if s.TLS.Enabled() && (s.TLS.CertFile == "" || s.TLS.KeyFile == "") {
 		p.addf("server.tls", "certFile and keyFile must be set together")
 	}
+	if (s.TLS.NameCertFile == "") != (s.TLS.NameKeyFile == "") {
+		p.addf("server.tls", "nameCertFile and nameKeyFile must be set together")
+	}
+	if s.TLS.NameCertFile != "" && s.TLS.CertFile == "" {
+		p.addf("server.tls.nameCertFile", "needs server.tls.certFile, the certificate a client without a server name gets")
+	}
 	if s.TLS.AllowTLS12 && !s.TLS.Enabled() {
 		p.addf("server.tls.allowTLS12", "has no effect without server.tls.certFile and keyFile")
 	}
@@ -89,6 +95,11 @@ func (c *Config) Warnings() []string {
 		}
 		if s.HSTS.MaxAge == 0 {
 			w = append(w, "server.hsts.maxAge is 0: Strict-Transport-Security is disabled and browsers may downgrade to HTTP")
+		}
+		if s.BehindTLSProxy && len(s.TrustedProxies) == 0 {
+			w = append(w, "server.behindTLSProxy is true but server.trustedProxies is empty: the server sees the proxy's address instead of each client's, "+
+				"so the calls without a credential that come through it share one address's limit and the audit log records the proxy as their source; "+
+				"list the proxy, and Studio's BFF, in server.trustedProxies (ADR-0114, build log row 194)")
 		}
 	}
 	if s.TLS.Enabled() && s.TLS.AllowTLS12 {

@@ -243,6 +243,17 @@
       "readOnly": true
     },
     {
+      "name": "gateway.manage",
+      "description": "Register and change gateway upstreams, the identity provider whose user tokens an environment trusts, and server-held configuration values.",
+      "area": "gateway",
+      "feature": "gateway",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "environment",
+      "readOnly": false
+    },
+    {
       "name": "git.export",
       "description": "Export an app to a Git repository.",
       "area": "git",
@@ -486,7 +497,7 @@
     },
     {
       "name": "rollout.manage",
-      "description": "Create, pause, resume and roll back rollouts.",
+      "description": "Create, pause, resume and roll back rollouts. Creating one also needs release.promote, with its step-up, and the approval a promotion to that channel would need.",
       "area": "rollout",
       "feature": "rollout",
       "action": "manage",

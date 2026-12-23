@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { Code } from "@connectrpc/connect";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 
 afterEach(cleanup);
@@ -26,6 +27,15 @@ const all = [
 const open = (path: string, state: Upstream = {}) =>
   renderApp(`${base}${path}`, { permissions: all, ...state, admin: { calls: [], ...state.admin } });
 const calls = (state: Upstream) => state.admin?.calls ?? [];
+/** Chooses an option of an open Base UI select: it takes a choice once its open animation settles, from a full press. */
+async function choose(option: HTMLElement): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
+}
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
 
@@ -40,6 +50,64 @@ describe("[STU-116] organisation administration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Saved.");
     expect(calls(state)).toEqual([`updateOrganization:{"id":"${orgA}","name":"Beta"}`]);
+  });
+
+  test("O32 lists an app's environments and one's secrets without their values, sets and deletes a secret", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        apps: [{ id: "app1", name: "Apply Register" }],
+        secrets: { "env-dev": [{ key: "AR_GATEWAY_KEY", hint: "…x9Qa" }] },
+      },
+    };
+    renderApp(`${base}/environments`, { permissions: [...all, "secrets.manage", "environment.manage"], ...state });
+    await screen.findByText("AR_GATEWAY_KEY");
+    expect(screen.getByText("…x9Qa")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Secrets of development" })).toBeTruthy();
+    // The environment whose secrets are listed says so (row 235).
+    expect(screen.getByRole("button", { name: "Shown below" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByRole("textbox", { name: "Key" }), {
+      target: { value: "AR_PARTNER_KEY" },
+    });
+    const value = screen.getByLabelText("Value") as HTMLInputElement;
+    expect(value.type).toBe("password");
+    fireEvent.change(value, { target: { value: "s3cret-value" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set secret" }));
+    await waitFor(() =>
+      expect(calls(state)).toContain('setSecret:{"environmentId":"env-dev","key":"AR_PARTNER_KEY","valueLength":12}'),
+    );
+    await waitFor(() => expect((screen.getByLabelText("Value") as HTMLInputElement).value).toBe(""));
+    // Deleting a secret is confirmed first; nothing is deleted before (row 235).
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete the secret AR_GATEWAY_KEY?" });
+    expect(calls(state).some((c) => c.startsWith("deleteSecret:"))).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(calls(state)).toContain('deleteSecret:{"environmentId":"env-dev","key":"AR_GATEWAY_KEY"}'),
+    );
+  });
+
+  test("O32 creates an environment, and only with environment.manage", async () => {
+    const state: Upstream = { admin: { calls: [], apps: [{ id: "app1", name: "Apply Register" }] } };
+    renderApp(`${base}/environments`, { permissions: [...all, "secrets.manage", "environment.manage"], ...state });
+    // The fields that create an environment open from their button (row 235).
+    const open = await screen.findByRole("button", { name: "New environment" });
+    await waitFor(() => expect(open.getAttribute("aria-disabled")).not.toBe("true"));
+    fireEvent.click(open);
+    const key = (await screen.findAllByRole("textbox", { name: "Key" }))[0] as HTMLElement;
+    fireEvent.change(key, { target: { value: "qa" } });
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Name" })[0] as HTMLElement, { target: { value: "QA" } });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create environment" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Create environment" }));
+    await waitFor(() =>
+      expect(calls(state)).toContain('createEnvironment:{"appId":"app1","key":"qa","name":"QA","production":false}'),
+    );
+    cleanup();
+    renderApp(`${base}/environments`, { permissions: [...all, "secrets.manage"], ...state });
+    await screen.findByRole("button", { name: "Set secret" });
+    expect(screen.getByRole("button", { name: "New environment" }).getAttribute("aria-disabled")).toBe("true");
   });
 
   test("a page without its permission shows the forbidden page", async () => {
@@ -61,6 +129,8 @@ describe("[STU-116] organisation administration", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
     );
+    // A member's role reads as its name, not its key (build log row 312).
+    await screen.findByRole("cell", { name: "Editor" });
     type("Email address to invite", "new@example.org");
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     await screen.findByText("invite-secret-1");
@@ -101,6 +171,7 @@ describe("[STU-116] organisation administration", () => {
     open("/members/u2", state);
     await screen.findByRole("heading", { name: "Grace" });
     await screen.findByText("release.*");
+    await screen.findByRole("cell", { name: "Editor" });
     expect(screen.getByText("browser")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Explain access" }).length).toBe(2);
     await waitFor(() =>
@@ -136,6 +207,7 @@ describe("[STU-116] organisation administration", () => {
   test("O20 lists predefined and custom roles", async () => {
     open("/roles", {
       admin: {
+        license: { state: "valid", features: ["custom-roles"] },
         roles: [
           { key: "owner", name: "Owner", predefined: true, permissions: [] },
           { key: "qa", name: "QA", permissions: [] },
@@ -145,6 +217,31 @@ describe("[STU-116] organisation administration", () => {
     await screen.findByRole("link", { name: "Owner" });
     expect(screen.getByRole("link", { name: "QA" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "New role" })).toBeTruthy();
+  });
+
+  test("O20 says custom roles need a licence before anything is typed, and the builder stays locked [GOV-033]", async () => {
+    for (const license of [
+      { state: "absent" },
+      { state: "valid", features: ["saml"] },
+      { state: "expired", features: ["custom-roles"] },
+    ]) {
+      open("/roles", {
+        admin: { license, roles: [{ key: "owner", name: "Owner", predefined: true, permissions: [] }] },
+      });
+      await screen.findByRole("link", { name: "Owner" });
+      expect(await screen.findByRole("note")).toBeTruthy();
+      expect(screen.getByRole("note").textContent).toContain("Custom roles need an enterprise licence");
+      expect(screen.getByRole("link", { name: "See the licence" })).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "New role" })).toBeNull();
+      cleanup();
+    }
+    const state: Upstream = {
+      admin: { calls: [], license: { state: "absent" }, permissions: [{ name: "release.publish" }] },
+    };
+    open("/roles/new", state);
+    await screen.findByRole("note");
+    expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+    expect(calls(state)).toEqual([]);
   });
 
   test("O21 builds a role from the catalogue tree (area, feature, action) and saves the chosen permissions", async () => {
@@ -158,6 +255,7 @@ describe("[STU-116] organisation administration", () => {
         ],
       },
     };
+    state.admin = { ...state.admin, license: { state: "valid", features: ["custom-roles"] } };
     open("/roles/new", state);
     await screen.findByRole("group", { name: "function" });
     expect(screen.getByRole("group", { name: "release" })).toBeTruthy();
@@ -192,35 +290,149 @@ describe("[STU-116] organisation administration", () => {
         restrictions: [
           { id: "r1", subjectKind: "team", subjectId: "t1", patterns: ["function.*"], reason: "no functions" },
         ],
+        teams: [
+          { id: "t1", key: "mobile", name: "Mobile" },
+          { id: "t9", key: "contractors", name: "Contractors" },
+        ],
+        members: [{ userId: "u2", displayName: "Grace", email: "grace@example.org", role: "editor" }],
       },
     };
     open("/restrictions", state);
     await screen.findByText("function.*");
-    type("Team or person ID", "t9");
+    // The list names the team instead of showing its identifier.
+    expect(await screen.findByText("Team · Mobile")).toBeTruthy();
+    // The target is chosen by name: the organisation, a team or a person.
+    fireEvent.click(screen.getByRole("combobox", { name: "Applies to" }));
+    expect(await screen.findByRole("option", { name: "Person · Grace" })).toBeTruthy();
+    const team = await screen.findByRole("option", { name: "Team · Contractors" });
+    await choose(team);
     type("Permission patterns (comma-separated)", "release.publish, function.*");
     type("Reason", "contractors");
     fireEvent.click(screen.getByRole("button", { name: "Add restriction" }));
     await waitFor(() =>
       expect(calls(state)).toEqual([
-        'createRestriction:{"kind":"organization","subject":"t9","patterns":["release.publish","function.*"],"reason":"contractors"}',
+        'createRestriction:{"kind":"team","subject":"t9","patterns":["release.publish","function.*"],"reason":"contractors"}',
       ]),
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0] as HTMLElement);
     await waitFor(() => expect(calls(state)).toContain('deleteRestriction:{"id":"r1"}'));
   });
 
+  test("O22 limits a restriction to one app and environment, and lists where each applies [GOV-006]", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        apps: [{ id: "app1", name: "Apply Register" }],
+        teams: [{ id: "t1", key: "orgs", name: "Orgs" }],
+        restrictions: [
+          {
+            id: "r1",
+            subjectKind: "team",
+            subjectId: "t1",
+            patterns: ["release.*"],
+            reason: "production is the release managers'",
+            appId: "app1",
+            environment: "production",
+          },
+          { id: "r2", subjectKind: "organization", subjectId: "", patterns: ["function.*"], reason: "no functions" },
+        ],
+      },
+    };
+    open("/restrictions", state);
+    await screen.findByText("Apply Register › production");
+    const rows = screen.getAllByRole("row").map((r) => r.textContent ?? "");
+    expect(rows.find((r) => r.includes("function.*"))).toContain("Every app");
+    // An environment is chosen within an app, so the server never gets an environment without its app.
+    fireEvent.click(screen.getByRole("combobox", { name: "In app" }));
+    await choose(await screen.findByRole("option", { name: "Apply Register" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "In environment" }));
+    await choose(await screen.findByRole("option", { name: "production" }));
+    type("Permission patterns (comma-separated)", "secrets.manage");
+    type("Reason", "production secrets");
+    fireEvent.click(screen.getByRole("button", { name: "Add restriction" }));
+    await waitFor(() =>
+      expect(calls(state)).toEqual([
+        'createRestriction:{"kind":"organization","subject":"","patterns":["secrets.manage"],"reason":"production secrets","app":"app1","environment":"production"}',
+      ]),
+    );
+  });
+
   test("O23 explains an allow naming the grant and a deny naming the restriction", async () => {
     open("/access?user=u2&permission=release.publish", {
-      admin: { explain: { decision: "allow", allowingGrantIds: ["g1"] } },
+      admin: {
+        explain: { decision: "allow", allowingGrantIds: ["g1", "g2", "m9"] },
+        grants: [
+          { id: "g1", userId: "u2", role: "release_manager", scope: "app", appId: "app1" },
+          { id: "g2", teamId: "t1", role: "editor", scope: "organization" },
+        ],
+        teams: [{ id: "t1", key: "orgs", name: "Orgs" }],
+        apps: [{ id: "app1", name: "Apply Register" }],
+      },
     });
     await screen.findByText("Allowed");
-    expect(screen.getByText("g1")).toBeTruthy();
+    // A grant it can read is named by its role, where it applies and the team it comes through; anything else keeps
+    // its identifier.
+    expect(
+      await screen.findByText(
+        "Granted by: release_manager in Apply Register; editor in Organisation, through team Orgs; m9",
+      ),
+    ).toBeTruthy();
     cleanup();
-    open("/access?user=u2&permission=release.publish", {
-      admin: { explain: { decision: "deny", removingRestrictionIds: ["r7"] } },
+    open("/access?user=u2&permission=release.publish&app=app1&env=production", {
+      admin: {
+        explain: { decision: "deny", removingRestrictionIds: ["r7"] },
+        apps: [{ id: "app1", name: "Apply Register" }],
+        restrictions: [
+          {
+            id: "r7",
+            subjectKind: "team",
+            subjectId: "t1",
+            patterns: ["release.publish"],
+            reason: "designers",
+            appId: "app1",
+            environment: "production",
+          },
+        ],
+      },
     });
     await screen.findByText("Denied");
-    expect(screen.getByText("r7")).toBeTruthy();
+    expect(
+      await screen.findByText("Removed by restriction: release.publish in Apply Register › production (designers)"),
+    ).toBeTruthy();
+  });
+
+  test("O23 asks by name: person, permission, app and environment, and says why a question is refused", async () => {
+    const explained: NonNullable<Upstream["explained"]> = [];
+    open("/access", {
+      explained,
+      admin: {
+        members: [{ userId: "u2", displayName: "Grace", email: "grace@example.org", role: "editor" }],
+        permissions: [{ name: "release.publish" }, { name: "secrets.manage" }],
+        apps: [{ id: "app1", name: "Apply Register" }],
+      },
+    });
+    const explain = await screen.findByRole("button", { name: "Explain" });
+    expect(explain.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("combobox", { name: "Person" }));
+    await choose(await screen.findByRole("option", { name: "Grace" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission" }));
+    await choose(await screen.findByRole("option", { name: "release.publish" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "In app" }));
+    await choose(await screen.findByRole("option", { name: "Apply Register" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "In environment" }));
+    await choose(await screen.findByRole("option", { name: "production" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explain" }));
+    await screen.findByText("Denied");
+    expect(explained).toEqual([
+      { permission: "release.publish", userId: "u2", appId: "app1", environment: "production" },
+    ]);
+    cleanup();
+    // A refused question says what kind of refusal it is, with the server's code, not a bare "failed to load".
+    open("/access?user=u2&permission=release.publish", {
+      admin: { refused: { explainAccess: [Code.PermissionDenied, "PLX-8030: members.read is required"] } },
+    });
+    expect(await screen.findByText("You don't have access")).toBeTruthy();
+    expect(screen.getByText("Error PLX-8030")).toBeTruthy();
   });
 
   test("O24 lists providers and shows a new SCIM secret once", async () => {
@@ -290,6 +502,56 @@ describe("[STU-116] organisation administration", () => {
     await waitFor(() => expect(calls(state)).toEqual(['revokeSession:{"id":"s1"}']));
   });
 
+  test("a refused change says the server's code and reason, not only that it failed [SRV-006]", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        teams: [],
+        refused: { createTeam: [Code.PermissionDenied, "PLX-8030: teams.manage is required"] },
+      },
+    };
+    open("/teams", state);
+    await screen.findByRole("button", { name: "Create team" });
+    type("Key", "ops");
+    type("Name", "Operations");
+    fireEvent.click(screen.getByRole("button", { name: "Create team" }));
+    expect(await screen.findByText("PLX-8030: teams.manage is required")).toBeTruthy();
+  });
+
+  test("a page the server refuses says why and how past it: step-up, licence, second factor [SEC-103] [GOV-005]", async () => {
+    open("/sessions", {
+      admin: {
+        calls: [],
+        refused: { listSessions: [Code.PermissionDenied, "PLX-6200: sessions.manage requires a recent step-up"] },
+      },
+    });
+    expect(await screen.findByText("Confirm it's you")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Confirm with passkey" })).toBeTruthy();
+    expect(screen.getByText("Error PLX-6200")).toBeTruthy();
+    cleanup();
+
+    open("/sso", {
+      admin: {
+        calls: [],
+        providers: [{ id: "p1", name: "Okta", kind: "oidc", enabled: true }],
+        refused: { listScimTokens: [Code.PermissionDenied, "PLX-8600: SCIM is not licensed"] },
+      },
+    });
+    // The providers still show; only the SCIM section is refused, with the way to the licence.
+    expect(await screen.findByText("Okta")).toBeTruthy();
+    expect(screen.getByText("Not included in your licence")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View licence" })).toBeTruthy();
+    cleanup();
+
+    open("/compliance", {
+      admin: {
+        calls: [],
+        refused: { listComplianceReports: [Code.Unauthenticated, "PLX-8011: a second factor is required"] },
+      },
+    });
+    expect(await screen.findByText("A second factor is required")).toBeTruthy();
+  });
+
   test("O27 sends the action and resource filters to the server and filters the actor in the browser", async () => {
     const state: Upstream = {
       admin: {
@@ -316,13 +578,55 @@ describe("[STU-116] organisation administration", () => {
     };
     open("/audit?action=role.create&actor=grace", state);
     await screen.findByText("Grace");
-    expect(screen.queryByText("Ada")).toBeNull();
-    expect(calls(state)[0]).toBe('listAuditEntries:{"filter":"action = \\"role.create\\""}');
+    // The sidebar names the signed-in person (Ada); the audit rows are in the page's main region.
+    expect(within(screen.getByRole("main")).queryByText("Ada")).toBeNull();
+    expect(calls(state)[0]).toBe('listAuditEntries:{"filter":"action = \\"role.create\\"","orderBy":"sequence desc"}');
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeTruthy();
   });
 
+  test("O27 says why the export destinations are not shown instead of showing none", async () => {
+    open("/audit", {
+      admin: {
+        refused: {
+          listExportDestinations: [Code.PermissionDenied, "PLX-6201: the last step-up is more than 5 minutes old"],
+        },
+      },
+    });
+    expect(await screen.findByText("Error PLX-6201")).toBeTruthy();
+  });
+
+  test("O27 adds an export destination; without the licence only syslog is offered, and a key is not kept", async () => {
+    const state: Upstream = { admin: { calls: [], license: { state: "absent" } } };
+    open("/audit", state);
+    const form = await screen.findByRole("form", { name: "New export destination" });
+    expect(await within(form).findByText(/CEF, OTLP logs and signed webhooks need an enterprise licence/)).toBeTruthy();
+    fireEvent.click(within(form).getByRole("combobox", { name: "Kind" }));
+    expect(await screen.findByRole("option", { name: "Syslog (RFC 5424)" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "CEF" })).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "siem" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Address" }), {
+      target: { value: "siem.example.com:6514" },
+    });
+    const key = within(form).getByRole("textbox", { name: "Client private key (PEM, optional)" });
+    fireEvent.change(key, { target: { value: "a key in PEM" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add destination" }));
+    await waitFor(() => expect(calls(state).some((c) => c.startsWith("createExportDestination"))).toBe(true));
+    expect(calls(state).find((c) => c.startsWith("createExportDestination"))).toBe(
+      'createExportDestination:{"name":"siem","kind":"syslog","address":"siem.example.com:6514","allowPrivate":false,"clientKey":true,"signingSecret":false}',
+    );
+    expect(await screen.findByRole("cell", { name: "Syslog (RFC 5424)" })).toBeTruthy();
+    await waitFor(() => expect((key as HTMLTextAreaElement).value).toBe(""));
+  });
+
   test("O28 creates a compliance report for a period", async () => {
-    const state: Upstream = { admin: { calls: [], reports: [{ id: "c1", changes: 4, signed: true }] } };
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        license: { state: "grace", features: ["compliance-reports"] },
+        reports: [{ id: "c1", changes: 4, signed: true }],
+      },
+    };
     open("/compliance", state);
     await screen.findByText("4");
     fireEvent.change(screen.getByLabelText("Period from"), { target: { value: "2026-01-01" } });
@@ -331,6 +635,13 @@ describe("[STU-116] organisation administration", () => {
     await waitFor(() =>
       expect(calls(state)).toEqual(['createComplianceReport:{"from":"1767225600","to":"1769817600"}']),
     );
+  });
+
+  test("O28 says reports need a licence in place of the form; earlier reports stay listed [GOV-033]", async () => {
+    open("/compliance", { admin: { license: { state: "absent" }, reports: [{ id: "c1", changes: 4, signed: true }] } });
+    await screen.findByText("4");
+    expect((await screen.findByRole("note")).textContent).toContain("Compliance reports need an enterprise licence");
+    expect(screen.queryByLabelText("Period from")).toBeNull();
   });
 
   test("O29 sets a retention period", async () => {

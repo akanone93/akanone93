@@ -6,11 +6,21 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const rules = ["no-inner-html", "no-raw-values", "logical-properties", "no-literal-ui-strings", "no-waitfor-tobenull"];
+const rules = [
+  "no-inner-html",
+  "no-raw-values",
+  "logical-properties",
+  "no-literal-ui-strings",
+  "no-waitfor-tobenull",
+  "no-native-title",
+];
 const studio = resolve(import.meta.dir, "..");
 
 // Each fixture is linted inside a scratch project whose path matches the
-// override scope (apps/web/src), with only the rule under test loaded.
+// override scope (apps/web/src), with only the rule under test loaded. Biome's
+// launcher (`node_modules/.bin/biome`) starts with `#!/usr/bin/env node`, and
+// Node is not one of the pinned tools (Bun is): it runs under the Bun that
+// runs this test, so a machine without Node lints too.
 function diagnostics(rule: string, kind: "good" | "bad"): number {
   const dir = mkdtempSync(join(tmpdir(), "plux-lint-"));
   try {
@@ -22,7 +32,8 @@ function diagnostics(rule: string, kind: "good" | "bad"): number {
     );
     const p = Bun.spawnSync(
       [
-        join(studio, "node_modules/.bin/biome"),
+        process.execPath,
+        join(studio, "node_modules/@biomejs/biome/bin/biome"),
         "lint",
         "--colors=off",
         "--max-diagnostics=100",

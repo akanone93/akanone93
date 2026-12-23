@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/secure/otp.dart';
 import 'package:plux_flutter/src/secure/pin_layout.dart';
 import 'package:plux_flutter/src/secure/platform.dart';
@@ -136,7 +137,9 @@ final class _SecureTextFieldViewState extends State<SecureTextFieldView> {
                   icon: Icon(
                     _revealed ? Icons.visibility_off : Icons.visibility,
                   ),
-                  tooltip: _revealed ? 'Hide' : 'Show',
+                  tooltip: _revealed
+                      ? effectiveRuntimeStrings(context)['plux.secure.hide']
+                      : effectiveRuntimeStrings(context)['plux.secure.show'],
                   onPressed: () => setState(() => _revealed = !_revealed),
                 )
               : null,
@@ -242,6 +245,7 @@ final class _SecurePinPadViewState extends State<SecurePinPadView> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final strings = effectiveRuntimeStrings(context);
     Widget key(int i) => _PinKey(
       label: '${_order[i]}',
       semanticLabel: '${_order[i]}',
@@ -252,7 +256,9 @@ final class _SecurePinPadViewState extends State<SecurePinPadView> {
       children: [
         Semantics(
           label: 'PIN',
-          value: '${_entered.length} of ${widget.length} digits entered',
+          value: strings['plux.pin.entered']
+              .replaceAll('{entered}', '${_entered.length}')
+              .replaceAll('{length}', '${widget.length}'),
           liveRegion: true,
           excludeSemantics: true,
           child: Row(
@@ -284,7 +290,11 @@ final class _SecurePinPadViewState extends State<SecurePinPadView> {
           children: [
             const SizedBox(width: _PinKey.width, height: _PinKey.height),
             key(9),
-            _PinKey(label: '⌫', semanticLabel: 'Delete', onTap: _delete),
+            _PinKey(
+              label: '⌫',
+              semanticLabel: strings['plux.pin.delete'],
+              onTap: _delete,
+            ),
           ],
         ),
       ],
@@ -348,7 +358,7 @@ final class OtpInputView extends StatefulWidget {
     required this.format,
     required this.onCompleted,
     this.autofill = true,
-    this.label = 'One-time code',
+    this.label,
     this.onActivity,
     this.sms,
   });
@@ -369,8 +379,9 @@ final class OtpInputView extends StatefulWidget {
   /// Whether the platform may fill the code in.
   final bool autofill;
 
-  /// The field's accessible name.
-  final String label;
+  /// The field's accessible name; the locale's "One-time code" when null
+  /// (build log row 477).
+  final String? label;
 
   /// Called on every edit, for the inactivity lock (SEC-094).
   final VoidCallback? onActivity;
@@ -478,9 +489,12 @@ final class _OtpInputViewState extends State<OtpInputView> {
         ),
       ],
       decoration: InputDecoration(
-        labelText: widget.label,
+        labelText:
+            widget.label ?? effectiveRuntimeStrings(context)['plux.otp.label'],
         counterText: '',
-        errorText: _refused ? 'That is not a valid code.' : null,
+        errorText: _refused
+            ? effectiveRuntimeStrings(context)['plux.otp.invalid']
+            : null,
       ),
       onChanged: _changed,
     );

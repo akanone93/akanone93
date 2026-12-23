@@ -15,6 +15,8 @@ export const LOCK_LEASE_LAPSE_MS = 2 * LOCK_HEARTBEAT_MS;
 /** A plugin's lock as Studio shows it. */
 export interface LockInfo {
   readonly holder: string;
+  /** The holder's user identifier, when the holder is a person; this user's own lock in another session is theirs. */
+  readonly holderId?: string;
   readonly session: string;
   readonly acquiredAt?: Date | undefined;
   readonly expiresAt?: Date | undefined;
@@ -90,6 +92,8 @@ export interface LockControllerOptions {
   readonly now?: () => number;
   /** Flushes autosave before an idle release (F1.2). */
   readonly beforeRelease?: () => Promise<void>;
+  /** The signed-in user's identifier, once known: a lock they hold in another session is theirs to take back. */
+  readonly self?: () => string | undefined;
 }
 
 /** Rejects the saves of a tab that cannot hold the lock, or whose unsent changes were discarded. */
@@ -145,7 +149,6 @@ export class LockController {
   private idleTimer: unknown;
   private lastRenewed = 0;
   private dismissed = new Set<string>();
-  private readonly unlisten: () => void;
 
   /** This tab's editing session, which a change set names as holder of this lock. */
   get session(): string {
@@ -156,8 +159,6 @@ export class LockController {
     this.heartbeatMs = options.heartbeatMs ?? LOCK_HEARTBEAT_MS;
     this.now = options.now ?? Date.now;
     this.store = createStore<LockState>(() => initial);
-    this.unlisten = options.channel?.listen((m) => this.onTab(m)) ?? (() => undefined);
-    options.channel?.post({ type: "query" });
   }
 
   /** Reads who holds the lock, for the read-only banner of a plugin opened while someone edits it. */
@@ -264,6 +265,28 @@ export class LockController {
     }
   }
 
+  /**
+   * Whether the lock is this user's own, held in another session — a tab closed without releasing it, another
+   * browser or device (build log #67). The server lets its holder take it back at once, without the override
+   * permission or the idle wait (L-1 is about another person); the other session then finds it lost.
+   */
+  isMine(): boolean {
+    const { status, lock } = this.store.getState();
+    const me = this.options.self?.();
+    return status === "held-by-other" && lock !== null && me !== undefined && me !== "" && lock.holderId === me;
+  }
+
+  /** Takes this user's own lock back from their other session ([isMine]). */
+  async takeBack(): Promise<void> {
+    try {
+      const { lock } = await this.options.transport.acquire(this.options.session, false);
+      this.becomeHeld(lock);
+    } catch {
+      this.store.setState({ takeoverRefused: true });
+      await this.refresh();
+    }
+  }
+
   /** Whether "Take over" is enabled now (L-1). */
   canTakeOver(): boolean {
     const { status, lock } = this.store.getState();
@@ -297,16 +320,26 @@ export class LockController {
     }
   }
 
-  /** Releases on tab close; returns the detach function. */
+  /**
+   * Joins this plugin's other tabs and releases on tab close while the editor is mounted; returns the detach function.
+   * The constructor starts nothing, so a controller made and thrown away leaves nothing listening, and an editor
+   * mounted, detached and attached again (React's StrictMode in a development build, build log row 339) listens again.
+   */
   attach(target: EventTarget): () => void {
     const onHide = () => void this.release(true);
     target.addEventListener("pagehide", onHide);
-    return () => target.removeEventListener("pagehide", onHide);
+    const unlisten = this.options.channel?.listen((m) => this.onTab(m));
+    // A tab opened later learns of the holder by asking.
+    this.options.channel?.post({ type: "query" });
+    return () => {
+      target.removeEventListener("pagehide", onHide);
+      unlisten?.();
+    };
   }
 
+  /** Stops the heartbeat and the idle timer; a later edit or `attach` starts again. */
   dispose(): void {
     this.stop();
-    this.unlisten();
   }
 
   private async acquire(force: boolean): Promise<void> {

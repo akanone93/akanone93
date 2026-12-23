@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -49,8 +50,13 @@ type Releaser interface {
 	// Create makes an app release of the built versions, one per plugin key,
 	// in an environment, and returns its sequence.
 	Create(ctx context.Context, p auth.Principal, appID, environmentID string, versions map[string]int64, notes string) (int64, error)
-	// Promote points a channel at the release.
-	Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel string) error
+	// Promote points a channel at the release; approvalRequestID is the
+	// request's own approval request, whose decisions count for the
+	// promotion when they satisfy its policies (build log row 331).
+	Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel, approvalRequestID string) error
+	// Check says why the versions could not be made a release in the
+	// environment (PLX-8050), or nil when they could; it makes nothing.
+	Check(ctx context.Context, p auth.Principal, appID, environmentID string, versions map[string]int64) error
 }
 
 // RenderQueue enqueues render jobs in the caller's transaction, so that a job
@@ -79,7 +85,10 @@ type Functions interface {
 // where an installation lacks them: no policy is asked, a request cannot be
 // completed, and no diff can be queued.
 type Options struct {
-	DB      *storage.DB
+	DB *storage.DB
+	// Audit records each change of a request (SEC-140); nil records nothing,
+	// for tests that need no log.
+	Audit   *audit.Log
 	IDs     IDs
 	Builds  Builds
 	Jobs    RenderQueue
@@ -255,6 +264,14 @@ func nonNil[T any](s []T) []T {
 // A request that has ended takes no change, unless f says it may (a
 // cancellation of a cancelled request is a replay).
 func (s *Service) update(ctx context.Context, p auth.Principal, appID, id string, f func(context.Context, pgx.Tx, *Request) error) (Request, error) {
+	return s.write(ctx, p, appID, id, false, f)
+}
+
+// write applies f to the request and stores the result. A change that
+// stores identically is a replay: nothing is written and the revision stays,
+// unless always is set, for an action that must start a new revision even
+// when nothing else changes (Refreeze).
+func (s *Service) write(ctx context.Context, p auth.Principal, appID, id string, always bool, f func(context.Context, pgx.Tx, *Request) error) (Request, error) {
 	app, req, err := ids(appID, id)
 	if err != nil {
 		return Request{}, err
@@ -275,7 +292,7 @@ func (s *Service) update(ctx context.Context, p auth.Principal, appID, id string
 			return err
 		}
 		out = r
-		if sameStored(before, r) {
+		if !always && sameStored(before, r) {
 			out = before
 			return nil
 		}
@@ -290,10 +307,68 @@ func (s *Service) update(ctx context.Context, p auth.Principal, appID, id string
 		case err != nil:
 			return failure(err, "release request")
 		}
-		out, err = requestOf(stored)
-		return err
+		if out, err = requestOf(stored); err != nil {
+			return err
+		}
+		action, detail := change(before, out, always)
+		return s.record(ctx, tx, p, action, out, before.ContentHash, detail)
 	})
 	return out, err
+}
+
+// record writes the audit entry of a stored change of a request, in the
+// transaction that stores it (SEC-140, systematic audit AUD-SEC-01): who
+// did it, to which request, and the content hash before and after.
+func (s *Service) record(ctx context.Context, tx pgx.Tx, p auth.Principal, action audit.Action, r Request, beforeHash, detail string) error {
+	if s.o.Audit == nil {
+		return nil
+	}
+	if _, err := s.o.Audit.Append(ctx, tx, audit.Entry{
+		OrganizationID: p.OrganizationID, Actor: p.Actor(), Action: action,
+		TargetKind: "release_request", TargetID: r.ID,
+		BeforeHash: beforeHash, AfterHash: r.ContentHash, Detail: detail,
+	}); err != nil {
+		return fmt.Errorf("releasereq: %w", err)
+	}
+	return nil
+}
+
+// change names the audit action of a stored change of a request, read from
+// the request before and after it, so every path that changes a request is
+// recorded the same way.
+func change(before, after Request, refreeze bool) (audit.Action, string) {
+	moved := fmt.Sprintf("from %s to %s", before.State, after.State)
+	switch {
+	case refreeze:
+		return audit.ReleaseRequestRefrozen, ""
+	case after.ApprovalRequestID != "" && after.ApprovalRequestID != before.ApprovalRequestID:
+		detail := "approval request " + after.ApprovalRequestID
+		if after.State != before.State {
+			detail += ", " + moved
+		}
+		return audit.ReleaseRequestApprovalRequested, detail
+	case after.State == before.State:
+		return audit.ReleaseRequestUpdated, heldOrRelease(after)
+	case after.State == StateCancelled:
+		return audit.ReleaseRequestCancelled, moved
+	case after.State == StateReleased:
+		return audit.ReleaseRequestReleased, fmt.Sprintf("release %d", after.ReleaseSequence)
+	case !after.State.Open():
+		return audit.ReleaseRequestEnded, moved
+	}
+	return audit.ReleaseRequestAdvanced, moved
+}
+
+// heldOrRelease describes a change that kept the request at its step: the
+// hold it now has, or the release it made.
+func heldOrRelease(r Request) string {
+	switch {
+	case r.Hold != HoldNone:
+		return fmt.Sprintf("held: %s", r.Hold)
+	case r.ReleaseSequence != 0:
+		return fmt.Sprintf("release %d", r.ReleaseSequence)
+	}
+	return ""
 }
 
 // sameStored reports whether two states of a request store identically, so a

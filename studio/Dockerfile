@@ -37,10 +37,12 @@ COPY --from=validator /out/ ./packages/validator/build/
 # The pinned CanvasKit, staged into studio/.canvaskit by `make studio-image-repro` (no Flutter SDK in
 # this stage); stage-canvaskit.ts still checks each file against its pinned SHA-256.
 ENV PLUX_CANVASKIT_DIR=/src/studio/.canvaskit
-RUN bun install --frozen-lockfile \
- && bun scripts/stage-canvaskit.ts \
+# The downloaded packages stay in the builder between builds; the lockfile's
+# hashes are checked either way.
+RUN --mount=type=cache,id=plux-studio-bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile
+RUN bun scripts/stage-canvaskit.ts \
  && bun run gen:theme \
- && (cd packages/ui && bun scripts/gen-icons.ts) \
  && bun run build \
  && bun scripts/precompress.ts apps/web/dist
 
@@ -50,7 +52,8 @@ COPY studio/ ./
 # The .bin launchers are not used at run time (the entry point runs Bun
 # directly), and bun install links them in an order that varies between
 # builds (CI-006).
-RUN bun install --frozen-lockfile --production \
+RUN --mount=type=cache,id=plux-studio-bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile --production \
  && find node_modules -name .bin -prune -exec rm -rf {} +
 COPY scripts/release/js-notices.sh /src/scripts/release/
 RUN sh /src/scripts/release/js-notices.sh node_modules /out/notices
@@ -77,7 +80,7 @@ COPY --from=build /src/studio/apps/web/package.json ./apps/web/package.json
 COPY --from=build /src/studio/apps/web/dist ./apps/web/dist
 COPY --from=prod /out/notices /usr/share/doc/plux-studio/
 COPY --from=build /src/studio/notices/THIRD_PARTY_NOTICES.txt /usr/share/doc/plux-studio/
-COPY --from=build /src/studio/apps/web/src/features/plugin-canvas/fonts/Roboto-OFL.txt /src/studio/apps/web/src/features/plugin-canvas/fonts/NotoSans-OFL.txt /usr/share/doc/plux-studio/fonts/
+COPY --from=build /src/studio/apps/web/src/features/plugin-canvas/fonts/Roboto-OFL.txt /src/studio/apps/web/src/features/plugin-canvas/fonts/NotoSans-OFL.txt /src/studio/apps/web/src/features/plugin-canvas/icons/LICENSE-material-design-icons /src/studio/apps/web/src/features/plugin-canvas/icons/LICENSE-cupertino-icons /usr/share/doc/plux-studio/fonts/
 USER 65532:65532
 EXPOSE 8081
 # /livez checks the process only; /readyz also asks the API upstream.

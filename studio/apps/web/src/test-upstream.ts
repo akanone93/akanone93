@@ -5,6 +5,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, createRouterTransport, type ServiceImpl } from "@connectrpc/connect";
 import {
+  type AdvanceReleaseRequestRequest,
   AnalyticsService,
   type ApplyChangeSetRequest,
   AppProjectService,
@@ -19,10 +20,14 @@ import {
   ComponentService,
   ControlSchema,
   ControlService,
+  CSRF_HEADER,
   DevDeviceSchema,
   type DevEvent,
   DeviceSchema,
   DeviceService,
+  type DevJoinState,
+  DevPhoneSchema,
+  DevPhoneService,
   DevSessionService,
   type DevSessionServiceSendCommandRequest,
   DocumentSchema,
@@ -31,6 +36,9 @@ import {
   FederationService,
   FlagService,
   FunctionAdminService,
+  type UserIdentityProvider as GatewayProvider,
+  type Upstream as GatewayUpstream,
+  type ConfigValue as GatewayValue,
   GetCurrentUserResponseSchema,
   type GetReplayRequest,
   GovernanceService,
@@ -43,8 +51,10 @@ import {
   ManifestService,
   MemberSchema,
   NotificationService,
+  ORGANIZATION_HEADER,
   OrganizationSchema,
   OrgService,
+  PhoneSignInState,
   PluginSchema,
   PluginService,
   PluginVersionSchema,
@@ -66,6 +76,7 @@ import { applyPatch, type JsonPatchOp, type JsonValue } from "./features/editor/
 import {
   type AdminData,
   analyticsAdmin,
+  appAdmin,
   auditAdmin,
   complianceAdmin,
   federationAdmin,
@@ -74,6 +85,7 @@ import {
   installationAdmin,
   licenseAdmin,
   orgAdmin,
+  refuse as refuseAdmin,
 } from "./test-admin.ts";
 import { type AppsGridFixture, createAppsGrid } from "./test-apps.ts";
 import { type ProjectsData, projectsHandlers } from "./test-projects.ts";
@@ -100,6 +112,13 @@ export interface SecurityData {
   putDocuments?: { path: string; content: string; ifRevision: bigint }[];
   /** Every read fails. */
   failing?: boolean;
+  /** The gateway of the environment (build log row 199): what it holds and the changes Studio made, in order. */
+  gateway?: {
+    upstreams: GatewayUpstream[];
+    values: GatewayValue[];
+    provider?: GatewayProvider | undefined;
+    calls: string[];
+  };
 }
 
 /** The Approvals area (STU-102): requests with their evidence, break-glass reviews, policies and the simulator. */
@@ -115,6 +134,8 @@ export interface ApprovalsData {
     approvalsRequired?: number;
     diff?: string;
     risk?: string;
+    /** When the request was opened, in milliseconds; the server lists newest first. */
+    createdAt?: number;
     decisions?: { id: string; decider: string; decision: string; comment: string; auditSequence?: number }[];
   }[];
   breakGlass?: {
@@ -178,6 +199,10 @@ export interface ReleaseFixture {
   request: {
     id: string;
     state: string;
+    /** The environment the request targets (default `env-dev`). */
+    environmentId?: string;
+    /** The request is open before Studio starts; otherwise it is listed only once Studio has created it. */
+    open?: boolean;
     hold?: string;
     createdBy?: string;
     createdByName?: string;
@@ -187,13 +212,31 @@ export interface ReleaseFixture {
     errors?: number;
     /** The plan the rollout step already holds. */
     rolloutPlan?: unknown;
+    /** The publish jobs the build step recorded while they ran, as the server keeps them (build log row 190). */
+    recorded?: { pluginKey: string; jobId: string }[];
   };
   /** The plan the rollout step sent, parsed. */
   plan?: unknown;
+  /** The environment and channel the target step sent. */
+  target?: { environmentId: string; channel: string };
   /** The visual diff job, when one was requested. */
-  diff?: { state: string };
+  diff?: { state: string; error?: string };
   /** The RPCs received, in order, with the step they completed. */
   calls: string[];
+  /** The acknowledge_warnings flag of each publish Studio started. */
+  acknowledgeWarnings?: boolean[];
+  /** Each publish Studio started, as `<plugin id>:<companion plugin ids>` (an empty id is the app bundle). */
+  companions?: string[];
+  /** AdvanceReleaseRequest is refused with this message (a server refusal, its code first). */
+  refuseAdvance?: string;
+  /** An error code RequestReleaseApproval refuses with, such as PLX-8062 from a server that requires the visual diff. */
+  refuseApproval?: string;
+  /** The state every publish job reports; "succeeded" when unset. */
+  jobState?: string;
+  /** Opening a request is refused with PLX-6200 until the session completes a step-up (SEC-103). */
+  stepUp?: { done: boolean };
+  /** How the build step read its jobs, call by call: "list" or "get". */
+  jobReads?: string[];
   /** The idempotency keys of the publish jobs. */
   keys?: string[];
   /** The hashes of the images GetVisualDiffImage was asked for. */
@@ -202,7 +245,8 @@ export interface ReleaseFixture {
   rejectApproval?: boolean;
   /** What the build evidence reads: the plugin versions per plugin id, the accessibility diagnostics and the document changes. */
   evidence?: {
-    versions: Record<string, { version: number; size: number; snapshot: string }[]>;
+    /** `released` is whether a release holds the version; true when unset. */
+    versions: Record<string, { version: number; size: number; snapshot: string; released?: boolean }[]>;
     /** Per publish job id. */
     diagnostics?: Record<string, { code: string; message: string; severity: number }[]>;
     changes?: { path: string; change: string; patch: { op: string; path: string; value?: unknown }[] }[];
@@ -232,6 +276,8 @@ export interface ReleasesFixture {
   killed?: string[];
   calls?: string[];
   failing?: boolean;
+  /** The server's refusal of a promotion, as its message (e.g. a PLX-8001 approval hold). */
+  refusePromote?: string;
 }
 
 /** The Experiments and flags area (STU-103): experiments with results, flags, and every mutation received as \`rpc:detail\`. */
@@ -278,6 +324,8 @@ export interface FunctionsFixture {
 }
 
 export interface UpstreamData {
+  /** What the server's check of the whole app (ValidateDraft without a plugin) reports (#258, #259). */
+  appDiagnostics?: { code: string; severity: number; file: string; path: string; message: string }[];
   /** Project import and export, the sample apps, the shell settings and onboarding (STU-024, STU-015, GEN-004). */
   projects?: ProjectsData;
   /** The analytics area's data (A24-A30): rollups per event name, funnels and error groups. */
@@ -288,6 +336,18 @@ export interface UpstreamData {
   assets?: string[];
   /** TrueType font assets of the app (`font-<n>`), listed after `assets`. */
   fontAssets?: string[];
+  /**
+   * SVG assets of the app (`svg-<n>`, custom icons), listed after `fontAssets`, with how far the server got compiling
+   * each; `uploaded` gets the name of every upload, which is then listed too (build log rows 25, 39).
+   */
+  svgAssets?: { name: string; processing?: string; problem?: string }[];
+  /**
+   * The stored objects Studio may read, by path below `/v1/objects/` (`assets/s0`), as `createObjectStore` serves them;
+   * `objectReads` gets every read, with the headers it sent.
+   */
+  objects?: Record<string, { type: string; body: BlobPart }>;
+  objectReads?: { path: string; csrf: string | null; organization: string | null }[];
+  uploaded?: string[];
   /** The font files of the host app the app lists; `updateApp` replaces them when it sets them. */
   hostFonts?: { family: string; assetId: string }[];
   experiments?: ExperimentsFixture;
@@ -309,9 +369,36 @@ export interface UpstreamData {
     commands?: DevSessionServiceSendCommandRequest[];
     /** Collects the device filter of every ExportTrace. */
     exported?: string[][];
+    /** The sessions CreateSession opens in turn, the last repeating; `s1` when unset. */
+    sessions?: string[];
+    /** Collects every session CreateSession opened. */
+    created?: string[];
+    /** Sessions whose watch ends with PLX-9200 after its backlog, as an ended session's does (#269). */
+    ended?: string[];
+  };
+  /**
+   * The person's phones signed in to the Plux Dev app and the requests to join a session (ADR-0104). `signIn` lists the
+   * states GetPhoneSignIn answers in turn, the last repeating; `calls` records what Studio sends.
+   */
+  phones?: {
+    phones: { id: string; name: string; platform: string }[];
+    signIn: { state: PhoneSignInState; number?: number; phoneName?: string }[];
+    joins?: Record<string, { state: DevJoinState; number: number; phoneName: string }>;
+    /** The open requests ListJoinRequests answers; none when unset. */
+    listed?: Record<string, { state: DevJoinState; number: number; phoneName: string }>;
+    calls: string[];
   };
   library?: LibraryFixture;
   signedIn?: boolean;
+  /**
+   * The person's second factors and the device sign-ins they decide (SEC-100, CLI-002). `calls` records what Studio
+   * sends; `refuse` names the PLX code a call answers with, as the server's refusals do.
+   */
+  identity?: {
+    factors: { id: string; kind: string; label: string; confirmed: boolean }[];
+    calls: string[];
+    refuse?: Partial<Record<"register" | "delete" | "approve" | "deny", string>>;
+  };
   permissions?: string[];
   installationAdmin?: boolean;
   csrfToken?: string;
@@ -324,7 +411,9 @@ export interface UpstreamData {
     onboardingDismissed?: boolean;
     favouriteAppIds?: string[];
   };
-  explained?: { permission: string }[];
+  /** GetCurrentUser answers Unavailable this many times, as when the BFF cannot reach the server. */
+  unreachable?: number;
+  explained?: { permission: string; userId?: string; appId?: string; environment?: string }[];
   inbox?: { id: string; eventType: string; title?: string; link?: string; read: boolean }[];
   documents?: { kind: string; path: string; json: unknown }[];
   /** Someone else holds the plugin's editing lock: the editor is read-only. */
@@ -357,6 +446,8 @@ export interface UpstreamData {
     validationErrors?: number;
     functionsUsed?: string[];
     unpublishedChanges?: boolean;
+    /** Who holds the plugin's editing lock; nobody when absent. */
+    lockHolder?: string;
     description?: string;
     linksOut?: string[];
     linksIn?: string[];
@@ -381,6 +472,8 @@ export interface UpstreamData {
   /** Collects the paths of DeleteDocument calls and of PutDocument calls that create (revision zero). */
   deletedDocuments?: string[];
   createdDocuments?: string[];
+  /** PutDocument answers with these codes, one per call and in order, before it stores anything again. */
+  putFailures?: Code[];
   /**
    * Creating organisations, apps and plugins (STU-015). The created ones are listed afterwards and, for an
    * organisation, join the user's memberships. With this set, ListOrganizations returns only the user's memberships.
@@ -456,9 +549,155 @@ function libraryVisibility(lib: LibraryItems | undefined, kind: string, id: stri
 }
 
 /** An in-memory upstream for the shell: the same RPCs the BFF forwards. */
+/**
+ * Refuses a document write sent without an editing session, as the server does (document.checkSession): a write the
+ * Studio sent without its lock session once passed here and failed on every server.
+ */
+function requireSession(session: string): void {
+  if (session === "") {
+    throw new ConnectError("an editing session is 1 to 128 characters", Code.InvalidArgument);
+  }
+}
+
+/**
+ * Refuses an undo step without the editor session it belongs to, as the server does (document.Tag.check, PLX-1005):
+ * the app's translations and theme once saved their steps without one, and every server refused them.
+ */
+function requireStepSession(req: { readonly stepId: string; readonly editorSessionId: string }): void {
+  if (req.stepId !== "" && req.editorSessionId === "") {
+    throw new ConnectError("PLX-1005: an undo step needs an editor session", Code.InvalidArgument);
+  }
+}
+
+/** A refusal as the server words it: the PLX code first (SRV-006). */
+function refusal(code: string | undefined): void {
+  if (code !== undefined) {
+    throw new ConnectError(`${code}: refused`, code === "PLX-8031" ? Code.NotFound : Code.PermissionDenied);
+  }
+}
+
+type StoredDoc = { kind: string; path: string; json: unknown };
+
+/** The whole project in one listing, in path order, with each document's plugin, as the server lists it (#195). */
+function projectListing(
+  state: UpstreamData,
+  created: ReadonlyMap<string, StoredDoc & { pluginId: string }>,
+  patched: ReadonlyMap<string, StoredDoc>,
+) {
+  const all = new Map<string, StoredDoc & { pluginId: string }>();
+  for (const d of state.appDocuments ?? []) {
+    all.set(d.path, { ...d, pluginId: "" });
+  }
+  for (const [pluginId, list] of Object.entries(state.pluginDocuments ?? { "": state.documents ?? [] })) {
+    for (const d of list) {
+      all.set(d.path, { ...d, pluginId });
+    }
+  }
+  for (const d of created.values()) {
+    all.set(d.path, d);
+  }
+  return [...all.values()]
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((d) => {
+      const shown = patched.get(d.path) ?? d;
+      return create(DocumentSchema, {
+        pluginId: d.pluginId,
+        kind: shown.kind,
+        path: shown.path,
+        content: new TextEncoder().encode(JSON.stringify(shown.json)),
+      });
+    });
+}
+
+/** Factors and device sign-ins (SEC-100, CLI-002), over `state.identity`. */
+function identityFactors(state: UpstreamData) {
+  const id = () => {
+    if (state.identity === undefined) {
+      throw new ConnectError("no identity fixture", Code.Unimplemented);
+    }
+    return state.identity;
+  };
+  return {
+    listFactors: () => ({ factors: id().factors }),
+    beginWebAuthnRegistration: (req: { label: string }) => {
+      const i = id();
+      i.calls.push(`begin:${req.label}`);
+      refusal(i.refuse?.register);
+      i.factors.push({ id: "f-new", kind: "webauthn", label: req.label, confirmed: false });
+      const options = {
+        challenge: "AQ",
+        rp: { id: "localhost", name: "Plux" },
+        user: { id: "dTE", name: "ada", displayName: "Ada" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      };
+      return {
+        factor: { id: "f-new", kind: "webauthn", label: req.label },
+        optionsJson: new TextEncoder().encode(JSON.stringify(options)),
+      };
+    },
+    finishWebAuthnRegistration: (req: {
+      factorId: string;
+      clientDataJson: Uint8Array;
+      attestationObject: Uint8Array;
+    }) => {
+      const i = id();
+      i.calls.push(
+        `finish:${req.factorId}:${new TextDecoder().decode(req.clientDataJson)}:${req.attestationObject.length}`,
+      );
+      const f = i.factors.find((x) => x.id === req.factorId);
+      if (f !== undefined) {
+        f.confirmed = true;
+      }
+      return { factor: f };
+    },
+    deleteFactor: (req: { factorId: string }) => {
+      const i = id();
+      i.calls.push(`delete:${req.factorId}`);
+      refusal(i.refuse?.delete);
+      i.factors = i.factors.filter((x) => x.id !== req.factorId);
+      return {};
+    },
+    approveDeviceAuthorization: (req: { userCode: string; organizationId: string }) => {
+      const i = id();
+      i.calls.push(`approve:${req.userCode}:${req.organizationId}`);
+      refusal(i.refuse?.approve);
+      return {};
+    },
+    denyDeviceAuthorization: (req: { userCode: string }) => {
+      const i = id();
+      i.calls.push(`deny:${req.userCode}`);
+      refusal(i.refuse?.deny);
+      return {};
+    },
+  };
+}
+
+/**
+ * The object route (`/v1/objects/…`) of the in-memory server, with every object readable by the signed-in person only
+ * (DEP-041): 403 without the session's CSRF token, and one 404 for an absent object and a call that names no
+ * organisation.
+ */
+export function createObjectStore(state: UpstreamData): (url: string, init: RequestInit) => Promise<Response> {
+  return async (url, init) => {
+    const headers = new Headers(init.headers);
+    const path = url.replace(/^\/api\/v1\/objects\//, "");
+    const read = { path, csrf: headers.get(CSRF_HEADER), organization: headers.get(ORGANIZATION_HEADER) };
+    state.objectReads?.push(read);
+    if ((state.csrfToken ?? "") !== "" && read.csrf !== state.csrfToken) {
+      return new Response("", { status: 403 });
+    }
+    const object = read.organization === null ? undefined : state.objects?.[path];
+    return object === undefined
+      ? new Response("404 page not found", { status: 404 })
+      : new Response(object.body, { headers: { "Content-Type": object.type } });
+  };
+}
+
 export function createUpstream(state: UpstreamData) {
   // Documents autosave changed, by path; the fixtures themselves stay as given.
   const patched = new Map<string, { kind: string; path: string; json: unknown }>();
+  // Documents created by PutDocument, by path with their plugin: a later list returns them, as the server does.
+  const created = new Map<string, { pluginId: string; kind: string; path: string; json: unknown }>();
   const stored = state.stored ?? { theme: "", language: "", density: "" };
   // What the creation RPCs made, so the lists and the memberships show it afterwards.
   const createdOrganisations: { id: string; key: string; name: string }[] = [];
@@ -482,18 +721,27 @@ export function createUpstream(state: UpstreamData) {
       },
       completeStepUp: (req) => {
         state.security?.stepUps?.push(`complete:${req.requestId}`);
+        if (state.release?.stepUp !== undefined) {
+          state.release.stepUp.done = true;
+        }
         return {};
       },
-      getCurrentUser: () => {
+      ...identityFactors(state),
+      getCurrentUser: (_req, ctx) => {
         if (state.signedIn === false) {
           throw new ConnectError("no session", Code.Unauthenticated);
+        }
+        if (state.unreachable !== undefined && state.unreachable > 0) {
+          state.unreachable -= 1;
+          throw new ConnectError("HTTP 502", Code.Unavailable);
         }
         return create(GetCurrentUserResponseSchema, {
           user: create(UserSchema, { id: "u1", displayName: "Ada", email: "ada@example.org" }),
           memberships: [...(state.memberships ?? [orgA, orgB]), ...createdOrganisations.map((o) => o.id)].map((id) =>
             create(MemberSchema, { organizationId: id, userId: "u1" }),
           ),
-          permissions: state.permissions ?? [],
+          // As the server: permissions only for the organisation the call names.
+          permissions: ctx.requestHeader.has(ORGANIZATION_HEADER) ? (state.permissions ?? []) : [],
           installationAdmin: state.installationAdmin ?? false,
           csrfToken: state.csrfToken ?? "",
         });
@@ -519,8 +767,17 @@ export function createUpstream(state: UpstreamData) {
         };
       },
     });
+    // As the server: preferences are a person's in one organisation, so a call must name it.
+    const inOrganisation = (header: Headers) => {
+      if (!header.has(ORGANIZATION_HEADER)) {
+        throw new ConnectError("this call acts in an organisation", Code.InvalidArgument);
+      }
+    };
     service(PreferencesService, {
-      getPreferences: () => ({ preferences: create(PreferencesSchema, stored) }),
+      getPreferences: (_req, ctx) => {
+        inOrganisation(ctx.requestHeader);
+        return { preferences: create(PreferencesSchema, stored) };
+      },
       getOnboarding: () => ({
         steps: state.projects?.onboarding ?? [
           { key: "create_app", done: true },
@@ -530,7 +787,8 @@ export function createUpstream(state: UpstreamData) {
           { key: "invite_member", done: true },
         ],
       }),
-      updatePreferences: (req) => {
+      updatePreferences: (req, ctx) => {
+        inOrganisation(ctx.requestHeader);
         Object.assign(stored, { ...req.preferences });
         state.updates?.push({ paths: req.updateMask?.paths ?? [], ...stored });
         return { preferences: create(PreferencesSchema, stored) };
@@ -539,7 +797,13 @@ export function createUpstream(state: UpstreamData) {
     service(GovernanceService, {
       ...governanceAdmin(admin),
       explainAccess: (req) => {
-        state.explained?.push({ permission: req.permission });
+        refuseAdmin(admin, "explainAccess");
+        state.explained?.push({
+          permission: req.permission,
+          ...(req.userId !== "" && { userId: req.userId }),
+          ...(req.appId !== "" && { appId: req.appId }),
+          ...(req.environment !== "" && { environment: req.environment }),
+        });
         return { decision: "deny", ...admin.explain };
       },
     });
@@ -550,6 +814,14 @@ export function createUpstream(state: UpstreamData) {
           items: items.map((i) => create(InboxItemSchema, i)),
           unread: BigInt(items.filter((i) => !i.read).length),
         };
+      },
+      markRead: (req) => {
+        for (const item of state.inbox ?? []) {
+          if (req.ids.includes(item.id)) {
+            item.read = true;
+          }
+        }
+        return {};
       },
     });
     service(AppService, {
@@ -599,6 +871,7 @@ export function createUpstream(state: UpstreamData) {
         state.restored?.push(req.id);
         return {};
       },
+      ...appAdmin(admin),
     });
     service(TemplateService, {
       listLibraryTemplates: (req) => libraryList(state.library, "template", req.visibility, req.query),
@@ -664,7 +937,7 @@ export function createUpstream(state: UpstreamData) {
     });
     service(PluginService, {
       createPlugin: (req) => {
-        state.creation?.calls.push(`plugin:${req.appId}:${req.key}:${req.name}`);
+        state.creation?.calls.push(`plugin:${req.appId}:${req.key}:${req.name}${req.starter ? ":starter" : ""}`);
         refuse("plugin");
         const plugin = { id: `plugin-${req.key}`, key: req.key, name: req.name };
         createdPlugins.push(plugin);
@@ -688,6 +961,7 @@ export function createUpstream(state: UpstreamData) {
           validationErrors: BigInt(p.validationErrors ?? 0),
           functionsUsed: p.functionsUsed ?? [],
           unpublishedChanges: p.unpublishedChanges ?? false,
+          lockHolder: p.lockHolder ?? "",
         })),
       }),
       deletePlugin: (req) => {
@@ -741,23 +1015,43 @@ export function createUpstream(state: UpstreamData) {
         }),
       }),
       releaseLock: () => ({}),
+      // "Request edit" while someone else holds the lock: the holder is asked on their next heartbeat (SRV-041).
+      requestLock: (req) => ({
+        lock: create(LockSchema, {
+          appId: req.appId,
+          pluginId: req.pluginId,
+          session: "another-tab",
+          holder: { kind: "user", id: "someone-else", display: "Ana" },
+          expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+        }),
+      }),
     });
     if (state.release !== undefined) {
+      const jobView = (id: string) => ({
+        id,
+        state: state.release?.jobState ?? "succeeded",
+        percent: 100,
+        version: 1n,
+        diagnostics: state.release?.evidence?.diagnostics?.[id] ?? [],
+      });
+      const startedJobs: string[] = [];
       service(ReleaseRequestService, releaseRequestHandlers(state.release));
       service(PublishService, {
         publish: (req, ctx) => {
           state.release?.keys?.push(ctx.requestHeader.get("Idempotency-Key") ?? "");
+          state.release?.acknowledgeWarnings?.push(req.acknowledgeWarnings);
+          state.release?.companions?.push(`${req.pluginId}:${req.companionPluginIds.join(",")}`);
+          startedJobs.unshift(`job-${req.pluginId}`);
           return { job: { id: `job-${req.pluginId}`, state: "running", percent: 40 } };
         },
-        getPublishJob: (req) => ({
-          job: {
-            id: req.jobId,
-            state: "succeeded",
-            percent: 100,
-            version: 1n,
-            diagnostics: state.release?.evidence?.diagnostics?.[req.jobId] ?? [],
-          },
-        }),
+        getPublishJob: (req) => {
+          state.release?.jobReads?.push("get");
+          return { job: jobView(req.jobId) };
+        },
+        listPublishJobs: () => {
+          state.release?.jobReads?.push("list");
+          return { jobs: [...new Set(startedJobs)].map(jobView) };
+        },
       });
     }
     service(ReleaseService, {
@@ -775,19 +1069,20 @@ export function createUpstream(state: UpstreamData) {
                 }),
               )
             : state.release?.evidence !== undefined
-              ? (state.release.evidence.versions[req.pluginId] ?? []).map((v) =>
+              ? (state.release.evidence.versions[versionsKey(req)] ?? []).map((v) =>
                   create(PluginVersionSchema, {
                     id: `v${v.version}`,
                     version: BigInt(v.version),
                     bundleSize: BigInt(v.size),
                     sourceSnapshotId: v.snapshot,
+                    released: v.released ?? true,
                   }),
                 )
               : state.published === undefined
                 ? []
                 : [
-                    create(PluginVersionSchema, { id: "v1", version: 1n, sourceSnapshotId: "snap-1" }),
-                    create(PluginVersionSchema, { id: "v0", version: 0n, sourceSnapshotId: "snap-0" }),
+                    create(PluginVersionSchema, { id: "v1", version: 1n, sourceSnapshotId: "snap-1", released: true }),
+                    create(PluginVersionSchema, { id: "v0", version: 0n, sourceSnapshotId: "snap-0", released: true }),
                   ],
       }),
     });
@@ -800,7 +1095,11 @@ export function createUpstream(state: UpstreamData) {
       },
       duplicateApp: (req) => {
         state.appsGrid?.calls.push(`duplicate:${req.appId}:${req.key}:${req.name}`);
-        return { app: { id: `app-${req.key}`, key: req.key, name: req.name }, documents: 1 };
+        return {
+          app: { id: `app-${req.key}`, key: req.key, name: req.name },
+          documents: 1,
+          setupToDo: state.appsGrid?.setupToDo ?? [],
+        };
       },
     });
     service(AssetService, {
@@ -821,10 +1120,44 @@ export function createUpstream(state: UpstreamData) {
           ...(state.fontAssets ?? []).map((name, i) =>
             create(AssetSchema, { id: `font-${i}`, name, mediaType: "font/ttf", size: 1n }),
           ),
+          ...(state.svgAssets ?? []).map((a, i) =>
+            create(AssetSchema, {
+              id: `svg-${i}`,
+              name: a.name,
+              mediaType: "image/svg+xml",
+              size: 1n,
+              processing: a.processing ?? "ready",
+              diagnostics: a.problem === undefined ? [] : [{ message: a.problem }],
+              variants: [
+                { kind: "vector", artifact: { urls: [`https://plux.example/v1/objects/assets/v${i}`] } },
+                { kind: "original", artifact: { urls: [`https://plux.example/v1/objects/assets/s${i}`] } },
+              ],
+            }),
+          ),
         ],
       }),
+      beginAssetUpload: (req) => {
+        state.uploaded?.push(req.name);
+        // A font is listed with the fonts, as the server types a file from its bytes; anything else as an SVG.
+        if (/\.(ttf|otf)$/.test(req.name)) {
+          state.fontAssets = [...(state.fontAssets ?? []), req.name];
+          return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
+        }
+        state.svgAssets = [...(state.svgAssets ?? []), { name: req.name, processing: "pending" }];
+        return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
+      },
+      uploadAssetChunk: (req) => ({ received: req.offset + BigInt(req.chunk.length) }),
+      finishAssetUpload: () => ({}),
     });
     service(DocumentService, {
+      validateDraft: () => ({
+        diagnostics: (state.appDiagnostics ?? []).map((d) => ({
+          code: d.code,
+          severity: d.severity,
+          message: d.message,
+          location: { file: d.file, path: d.path },
+        })),
+      }),
       listSnapshots: () => ({
         snapshots: (state.snapshots ?? []).map((x) => ({
           id: x.id,
@@ -881,8 +1214,11 @@ export function createUpstream(state: UpstreamData) {
       }),
       // Autosave: applies the patch to the stored document and returns it one revision on.
       patchDocument: (req) => {
+        requireSession(req.session);
+        requireStepSession(req);
         const stored =
           patched.get(req.path) ??
+          created.get(req.path) ??
           [...(state.documents ?? []), ...(state.appDocuments ?? [])].find((d) => d.path === req.path);
         const doc = stored === undefined ? undefined : { ...stored };
         const ops = req.patch.map((o) => ({
@@ -911,6 +1247,12 @@ export function createUpstream(state: UpstreamData) {
       },
       // The document a restore brought back: found in the snapshots by path.
       putDocument: (req) => {
+        requireSession(req.session);
+        requireStepSession(req);
+        const failure = state.putFailures?.shift();
+        if (failure !== undefined) {
+          throw new ConnectError("put failed", failure);
+        }
         state.security?.putDocuments?.push({
           path: req.path,
           content: new TextDecoder().decode(req.content),
@@ -918,6 +1260,13 @@ export function createUpstream(state: UpstreamData) {
         });
         if (req.ifRevision === 0n) {
           state.createdDocuments?.push(req.path);
+          try {
+            const json = JSON.parse(new TextDecoder().decode(req.content)) as { kind?: unknown };
+            const kind = typeof json.kind === "string" ? json.kind : "";
+            created.set(req.path, { pluginId: req.pluginId, kind, path: req.path, json });
+          } catch {
+            // Not JSON: not a document the lists show.
+          }
         }
         return {
           document: create(DocumentSchema, {
@@ -929,6 +1278,7 @@ export function createUpstream(state: UpstreamData) {
         };
       },
       deleteDocument: (req) => {
+        requireSession(req.session);
         state.deletedDocuments?.push(req.path);
         return {};
       },
@@ -949,19 +1299,28 @@ export function createUpstream(state: UpstreamData) {
                 }),
         };
       },
-      listDocuments: (req) => ({
-        documents: (req.pluginId === ""
-          ? (state.appDocuments ?? state.documents ?? [])
-          : (state.pluginDocuments?.[req.pluginId] ?? state.documents ?? [])
-        ).map((d) =>
-          create(DocumentSchema, {
-            pluginId: req.pluginId,
-            kind: d.kind,
-            path: d.path,
-            content: new TextEncoder().encode(JSON.stringify(d.json)),
-          }),
-        ),
-      }),
+      // The fixtures as autosave changed them, and the documents created since (a reload sees both, as on the server).
+      listDocuments: (req) => {
+        if (req.allPlugins) {
+          return { documents: projectListing(state, created, patched) };
+        }
+        return {
+          documents: [
+            ...(req.pluginId === ""
+              ? (state.appDocuments ?? state.documents ?? [])
+              : (state.pluginDocuments?.[req.pluginId] ?? state.documents ?? [])
+            ).map((d) => patched.get(d.path) ?? d),
+            ...[...created.values()].filter((d) => d.pluginId === req.pluginId).map((d) => patched.get(d.path) ?? d),
+          ].map((d) =>
+            create(DocumentSchema, {
+              pluginId: req.pluginId,
+              kind: d.kind,
+              path: d.path,
+              content: new TextEncoder().encode(JSON.stringify(d.json)),
+            }),
+          ),
+        };
+      },
     });
     securityServices(service, state.security ?? {});
     optionalServices(service, state);
@@ -992,8 +1351,19 @@ function devSessionService(
   service: Parameters<Parameters<typeof createRouterTransport>[0]>[0]["service"],
   dev: DevSessionData,
 ) {
+  let opened = 0;
   service(DevSessionService, {
-    createSession: () => ({ session: { id: "s1" } }),
+    createSession: (req) => {
+      // As the server: a session opens in a non-production environment of the app (DEV-002).
+      if (req.environmentId !== "env-dev") {
+        throw new ConnectError("the environment identifier is not valid", Code.InvalidArgument);
+      }
+      const ids = dev.sessions ?? ["s1"];
+      const id = ids[Math.min(opened, ids.length - 1)] ?? "s1";
+      opened += 1;
+      dev.created?.push(id);
+      return { session: { id } };
+    },
     getPairing: () => ({
       pairing: {
         token: `token-${Date.now()}`,
@@ -1014,12 +1384,75 @@ function devSessionService(
           yield { event };
         }
       }
+      if (dev.ended?.includes(req.sessionId)) {
+        throw new ConnectError("PLX-9200: the dev session has ended", Code.FailedPrecondition);
+      }
+      // As the server does once the backlog is out: the stream is open, events or not.
+      yield {};
       await new Promise<void>((resolve) => ctx.signal.addEventListener("abort", () => resolve()));
     },
     exportTrace: (req) => {
       dev.exported?.push([...req.deviceIds]);
       return { trace: new Uint8Array([31, 139]), eventCount: 0n };
     },
+  });
+}
+
+type PhonesData = NonNullable<UpstreamData["phones"]>;
+
+/** The phone service in memory: a sign-in that answers its states in turn, the phones, and the join requests. */
+function devPhoneService(
+  service: Parameters<Parameters<typeof createRouterTransport>[0]>[0]["service"],
+  ph: PhonesData,
+) {
+  let step = 0;
+  service(DevPhoneService, {
+    createPhoneSignIn: () => {
+      ph.calls.push("create");
+      return {
+        signInId: "si1",
+        link: "plux-dev://signin?server=https%3A%2F%2Fstudio.example&grant=g",
+        expiresAt: timestampFromMs(Date.now() + 60_000),
+      };
+    },
+    getPhoneSignIn: () => {
+      const s = ph.signIn[Math.min(step, ph.signIn.length - 1)];
+      step += 1;
+      return { state: s?.state ?? PhoneSignInState.WAITING, number: s?.number ?? 0, phoneName: s?.phoneName ?? "" };
+    },
+    cancelPhoneSignIn: (req) => {
+      ph.calls.push(`cancel:${req.signInId}`);
+      return {};
+    },
+    listPhones: () => ({ phones: ph.phones.map((p) => create(DevPhoneSchema, p)) }),
+    revokePhone: (req) => {
+      ph.calls.push(`revoke:${req.phoneId}`);
+      ph.phones = ph.phones.filter((p) => p.id !== req.phoneId);
+      return {};
+    },
+    getJoinRequest: (req) => {
+      const j = ph.joins?.[req.requestId];
+      if (j === undefined) {
+        throw new ConnectError("no such join request", Code.NotFound);
+      }
+      return { sessionId: "s1", ...j };
+    },
+    denyJoinRequest: (req) => {
+      ph.calls.push(`deny:${req.requestId}`);
+      return {};
+    },
+    allowJoinRetry: (req) => {
+      ph.calls.push(`retry:${req.requestId}`);
+      return {};
+    },
+    listJoinRequests: () => ({
+      requests: Object.entries(ph.listed ?? {}).map(([requestId, j]) => ({
+        requestId,
+        sessionId: "s1",
+        ...j,
+        expiresAt: timestampFromMs(Date.now() + 60_000),
+      })),
+    }),
   });
 }
 
@@ -1078,6 +1511,65 @@ function rustServices(service: Parameters<Parameters<typeof createRouterTranspor
   });
 }
 
+/** The gateway's part of the security-admin RPCs (build log row 199), in memory: what it holds and each change. */
+function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAdminService>> {
+  const g = () => {
+    if (data.gateway === undefined) {
+      throw new ConnectError("no gateway fixture", Code.Unimplemented);
+    }
+    return data.gateway;
+  };
+  return {
+    listUpstreams: (req) => ({ upstreams: g().upstreams.filter((u) => u.environmentId === req.environmentId) }),
+    createUpstream: (req) => {
+      const upstream = { ...(req.upstream as GatewayUpstream), id: `up-${g().upstreams.length + 1}` };
+      g().upstreams.push(upstream);
+      g().calls.push(`create:${upstream.name}`);
+      return { upstream };
+    },
+    updateUpstream: (req) => {
+      const upstream = req.upstream as GatewayUpstream;
+      g().upstreams = g().upstreams.map((u) => (u.id === upstream.id ? upstream : u));
+      g().calls.push(`update:${upstream.name}`);
+      return { upstream };
+    },
+    deleteUpstream: (req) => {
+      g().upstreams = g().upstreams.filter((u) => u.id !== req.id);
+      g().calls.push(`delete:${req.id}`);
+      return {};
+    },
+    listConfigValues: () => ({ values: g().values.map((v) => (v.sensitive ? { ...v, value: "" } : v)) }),
+    setConfigValue: (req) => {
+      const value = { ...(req.value as GatewayValue), version: (req.expectedVersion ?? 0n) + 1n };
+      g().values = [...g().values.filter((v) => v.key !== value.key), value];
+      g().calls.push(`set:${value.key}:${String(req.expectedVersion ?? "")}`);
+      return { value: { ...value, value: value.sensitive ? "" : value.value } };
+    },
+    deleteConfigValue: (req) => {
+      g().values = g().values.filter((v) => v.key !== req.key);
+      g().calls.push(`unset:${req.key}`);
+      return {};
+    },
+    getUserIdentityProvider: () => {
+      const provider = g().provider;
+      if (provider === undefined) {
+        throw new ConnectError("no provider", Code.NotFound);
+      }
+      return { provider };
+    },
+    setUserIdentityProvider: (req) => {
+      g().provider = req.provider as GatewayProvider;
+      g().calls.push(`provider:${req.provider?.issuer ?? ""}`);
+      return {};
+    },
+    deleteUserIdentityProvider: () => {
+      g().provider = undefined;
+      g().calls.push("provider:removed");
+      return {};
+    },
+  };
+}
+
 /** The device, security-admin and manifest RPCs of the Devices and security area, in memory. */
 function securityServices(
   service: Parameters<Parameters<typeof createRouterTransport>[0]>[0]["service"],
@@ -1125,6 +1617,7 @@ function securityServices(
         overridesJson: new TextEncoder().encode(JSON.stringify(data.overrides ?? {})),
       };
     },
+    ...gatewayAdmin(data),
     setSecurityConfig: (req) => {
       data.profiles?.push({
         profile: req.profile,
@@ -1146,35 +1639,61 @@ function securityServices(
 
 const releaseHash = "c0ffee00c0ffee00c0ffee00";
 
+/**
+ * The builds a release fixture's request shows: one succeeded build per plugin once built, else the jobs the build step
+ * recorded while they run (build log row 190).
+ */
+function buildsView(r: ReleaseFixture["request"], built: boolean, jobState: string | undefined) {
+  if (built) {
+    return r.plugins.map((p) => ({
+      pluginKey: p.pluginKey,
+      jobId: `job-${p.pluginKey}`,
+      state: "succeeded",
+      version: 1n,
+      bundleSha256: "ab".repeat(16),
+      errors: r.errors ?? 0,
+      warnings: r.warnings ?? [],
+    }));
+  }
+  return (r.recorded ?? []).map((b) => ({
+    pluginKey: b.pluginKey,
+    jobId: b.jobId,
+    state: jobState ?? "succeeded",
+    version: 0n,
+    bundleSha256: "",
+    errors: 0,
+    warnings: [],
+  }));
+}
+
 function refused(code: string): never {
   throw new ConnectError(`${code} refused`, Code.FailedPrecondition);
+}
+
+/** The key of a versions listing in a release fixture: the plugin, or the app bundle's as `app:<appId>` (#197). */
+function versionsKey(req: { readonly pluginId: string; readonly appId: string }): string {
+  return req.pluginId === "" ? `app:${req.appId}` : req.pluginId;
 }
 
 /** The release request state machine of ReleaseRequestService, as far as the Studio needs it. */
 function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof ReleaseRequestService>> {
   const r = fx.request;
+  // The revision a refreeze raises, as the server does: it always starts a new one (#192).
+  let revision = 1;
+  // As the server lists it: an open request exists once it was created (or the test says it was open already).
+  let exists = r.open === true;
   const view = () => {
     const built = releaseOrder.indexOf(r.state) > 1 || ["released", "rejected"].includes(r.state);
     return {
       id: r.id,
       appId: "app1",
-      environmentId: "env-dev",
+      environmentId: r.environmentId ?? "env-dev",
       channel: "production",
       state: r.state,
       hold: r.hold ?? "",
-      revision: 1n,
+      revision: BigInt(revision),
       plugins: r.plugins,
-      builds: built
-        ? r.plugins.map((p) => ({
-            pluginKey: p.pluginKey,
-            jobId: `job-${p.pluginKey}`,
-            state: "succeeded",
-            version: 1n,
-            bundleSha256: "ab".repeat(16),
-            errors: r.errors ?? 0,
-            warnings: r.warnings ?? [],
-          }))
-        : [],
+      builds: buildsView(r, built, fx.jobState),
       acknowledged: r.acknowledged ?? [],
       rolloutPlan: new TextEncoder().encode(r.rolloutPlan === undefined ? "" : JSON.stringify(r.rolloutPlan)),
       contentHash: built ? releaseHash : "",
@@ -1188,17 +1707,38 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     r.state = to;
     return { request: view() };
   };
+  /** Keeps what a reports, target or rollout step sent, as the tests read it. */
+  const note = (step: AdvanceReleaseRequestRequest["step"]) => {
+    if (step.case === "reports") {
+      r.acknowledged = step.value.acknowledgedWarnings;
+    }
+    if (step.case === "target") {
+      fx.target = { environmentId: step.value.environmentId, channel: step.value.channel };
+    }
+    if (step.case === "rollout") {
+      fx.plan = JSON.parse(new TextDecoder().decode(step.value.plan));
+    }
+  };
   return {
     createReleaseRequest: (req) => {
+      if (fx.stepUp !== undefined && !fx.stepUp.done) {
+        fx.calls.push("create:refused");
+        throw new ConnectError(
+          "PLX-6200: release.publish needs a security key confirmed in the last 5 minutes",
+          Code.PermissionDenied,
+        );
+      }
       fx.calls.push(`create:${req.plugins.map((p) => p.pluginKey).join(",")}`);
+      exists = true;
       return { request: view(), existing: false };
     },
-    listReleaseRequests: () => ({ requests: r.state === "released" ? [] : [view()] }),
+    listReleaseRequests: () => ({ requests: exists && r.state !== "released" ? [view()] : [] }),
     getReleaseRequest: () => ({
       request: view(),
       visualDiff: fx.diff && {
         id: "vd1",
         state: fx.diff.state,
+        error: fx.diff.error ?? "",
         contentHash: releaseHash,
         screens: (fx.evidence?.screens ?? [{ screen: "main", before: "", after: "aa" }]).map((x) => ({
           pluginKey: "home",
@@ -1222,20 +1762,24 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
       if (req.expectedState !== r.state) {
         refused("PLX-8060");
       }
+      if (fx.refuseAdvance !== undefined) {
+        throw new ConnectError(fx.refuseAdvance, Code.FailedPrecondition);
+      }
       fx.calls.push(`advance:${r.state}`);
-      if (req.step.case === "reports") {
-        r.acknowledged = req.step.value.acknowledgedWarnings;
+      if (req.step.case === "builds") {
+        // The server keeps the jobs and stays at the build step until every one has succeeded.
+        r.recorded = req.step.value.builds.map((b) => ({ pluginKey: b.pluginKey, jobId: b.jobId }));
+        if ((fx.jobState ?? "succeeded") !== "succeeded") {
+          return { request: view() };
+        }
       }
-      if (req.step.case === "rollout") {
-        fx.plan = JSON.parse(new TextDecoder().decode(req.step.value.plan));
-      }
-      if (r.state === "diffs" && fx.diff?.state !== "succeeded") {
-        refused("PLX-8062");
-      }
+      note(req.step);
+      // The visual diff is parked (ADR-0113): the server's diffs step and approval do not wait for a render.
       return move(releaseOrder[releaseOrder.indexOf(r.state) + 1] ?? "released");
     },
     refreezeReleaseRequest: () => {
       fx.calls.push("refreeze");
+      revision += 1;
       return move("build");
     },
     requestVisualDiff: () => {
@@ -1245,8 +1789,8 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     },
     requestReleaseApproval: () => {
       fx.calls.push("approval");
-      if (fx.diff?.state !== "succeeded") {
-        refused("PLX-8062");
+      if (fx.refuseApproval !== undefined) {
+        refused(fx.refuseApproval);
       }
       return move(fx.rejectApproval ? "rejected" : "rollout");
     },
@@ -1291,6 +1835,14 @@ function releaseHandlers(data: ReleasesFixture | undefined) {
       data?.calls?.push(`rollback:${req.toSequence}:${req.channelKey}`);
       return {};
     },
+    promoteRelease: (req: { sequence: bigint; environmentId: string; channelKey: string }) => {
+      data?.calls?.push(`promote:${req.sequence}:${req.environmentId}:${req.channelKey}`);
+      if (data?.refusePromote !== undefined) {
+        throw new ConnectError(data.refusePromote, Code.FailedPrecondition);
+      }
+      const found = data?.releases.find((r) => BigInt(r.sequence) === req.sequence);
+      return { release: found === undefined ? undefined : releaseOf(found) };
+    },
   };
 }
 
@@ -1304,6 +1856,9 @@ function optionalServices(
   }
   if (state.devSession !== undefined) {
     devSessionService(service, state.devSession);
+  }
+  if (state.phones !== undefined) {
+    devPhoneService(service, state.phones);
   }
   if (state.rust !== undefined) {
     rustServices(service, state.rust);
@@ -1404,6 +1959,12 @@ function experimentsServices(
       return { experiment: view({ id: "exp-new", key: doc.key, state: 1 }) };
     },
     startExperiment: (req) => {
+      if (find(req.id)?.key === "moneyFlow") {
+        throw new ConnectError(
+          `PLX-8001: experiment:${req.id} needs approval (policy money-experiments); request r1 was opened`,
+          Code.FailedPrecondition,
+        );
+      }
       data.calls?.push(`start:${req.id}`);
       return { experiment: view({ id: req.id, key: "", state: 2 }) };
     },
@@ -1415,16 +1976,24 @@ function experimentsServices(
       data.calls?.push(`ship:${req.id}:${req.variant}:${req.label}`);
       return { publishJobId: "job-1" };
     },
-    getResults: (req) => ({
-      experimentId: req.id,
-      sampleRatioMismatch: find(req.id)?.key === "mismatch",
-      variants: [
-        { name: "control", control: true, subjects: 500n, share: 0.5 },
-        { name: "bold", subjects: 500n, share: 0.5 },
-      ],
-      primary: result("purchase"),
-      primaries: find(req.id)?.key === "multi" ? [result("purchase"), result("signup")] : [],
-    }),
+    getResults: (req) => {
+      if (find(req.id)?.key === "early") {
+        throw new ConnectError(
+          'PLX-8201: variant "control" of experiment "early" has 0 of the 500 subjects needed before a result is read',
+          Code.FailedPrecondition,
+        );
+      }
+      return {
+        experimentId: req.id,
+        sampleRatioMismatch: find(req.id)?.key === "mismatch",
+        variants: [
+          { name: "control", control: true, subjects: 500n, share: 0.5 },
+          { name: "bold", subjects: 500n, share: 0.5 },
+        ],
+        primary: result("purchase"),
+        primaries: find(req.id)?.key === "multi" ? [result("purchase"), result("signup")] : [],
+      };
+    },
   });
   const flag = (f: NonNullable<ExperimentsFixture["flags"]>[number]) => ({
     id: `flag-${f.key}`,
@@ -1490,6 +2059,7 @@ function approvalsServices(
       approvalsRequired: r.approvalsRequired ?? 2,
       policyKeys: ["default-standard-production-release"],
       decisions: (r.decisions ?? []).map((d) => ({ ...d, auditSequence: BigInt(d.auditSequence ?? 0) })),
+      ...(r.createdAt !== undefined && { createdAt: timestampFromMs(r.createdAt) }),
     });
   const refuse = () => {
     if (data.refusal !== undefined) {
@@ -1499,7 +2069,8 @@ function approvalsServices(
   service(ApprovalService, {
     listApprovals: (req) => {
       fail();
-      const all = (data.requests ?? []).filter((r) => req.appId === "" || r.appId === req.appId);
+      // As the server: an empty app lists the organisation's own requests only, never an app's.
+      const all = (data.requests ?? []).filter((r) => r.appId === req.appId);
       return { approvals: all.filter((r) => req.status === "" || r.status === req.status).map(request) };
     },
     getApprovalReview: (req) => {

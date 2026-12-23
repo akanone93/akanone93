@@ -54,7 +54,8 @@ filter and the ordering it was issued for, authenticated with an HMAC under
 an installation key, valid for a day, and rejected elsewhere
 (`invalid_argument`, `PLX-1032`). A filter is a conjunction of equalities
 on the fields each list documents, `key = "shop" AND production = "true"`;
-each list is served in one ordering, which `order_by` may name. A filtered
+each list is served in one ordering, which `order_by` may name, and the
+audit log (`ListAuditEntries`) also newest first, `order_by: "sequence desc"`. A filtered
 page may hold fewer items than asked for; the token continues after the
 last item read. No endpoint returns an unbounded list (`SRV-004`).
 
@@ -117,7 +118,8 @@ of metadata, scanned when a scanner is configured, and listed in the
 app-level draft's `assets/index.json` under the app's lock; an upload under
 an existing name replaces the file and keeps its asset ID. Assets belong to
 the app, so `plugin_id` must be empty. A raster image comes back with
-`processing` `pending`; the worker then adds its WebP and AVIF variants and
+`processing` `pending`; the worker then adds its WebP variants (and AVIF ones
+for a photograph) and
 sets `ready`, or `failed` with diagnostics. Links in `Artifact.urls` are
 signed or CDN URLs valid for fifteen minutes. Refusals: `invalid_argument`
 for an unknown or malformed file (`PLX-1005`) or one the scanner rejects
@@ -339,5 +341,16 @@ content-addressed objects served over plain HTTP from object storage, a CDN
 or the server itself, with `Cache-Control: public, max-age=31536000,
 immutable` and range support (`SRV-023`, `REL-024`, `DEP-041`). The API
 returns their hashes, sizes and URLs; the manifest signs the hashes.
-Without a CDN the api role serves bundles and deltas itself at
+Without a CDN the api role serves them itself at
 `GET /v1/objects/<kind>/<xx>/<sha256>`.
+
+That route serves the objects of a release sealed in no environment to
+anyone. Any other object needs the caller's credentials, sent as on every
+call: a device's access token with a DPoP proof (`htm` is `GET`, `htu` the
+object's URL), a person's access token, or their session cookie with
+`X-CSRF-Token`; and it is then answered with `Cache-Control: private,
+no-store`. A 404 says that the object does not exist or that this caller
+may not have it, and not which. A refused credential is 401, a missing CSRF
+token 403, a spent allowance 429 with `Retry-After`; these carry the code,
+the reason and the message as JSON.
+[server.md](server.md#who-may-download-an-object) lists who may have what.

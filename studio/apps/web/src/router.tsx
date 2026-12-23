@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { GetCurrentUserResponse } from "@plux/api";
 import {
   createRootRouteWithContext,
   createRoute,
@@ -16,7 +17,7 @@ import { accessSearchSchema, auditSearchSchema } from "./features/admin/admin.sc
 import { analyticsSearchSchema, usageSearchSchema } from "./features/analytics/analytics.schema.ts";
 import { approvalsInboxSearchSchema, appSearchSchema } from "./features/approvals/approvals.schema.ts";
 import { appsSearchSchema } from "./features/apps/apps.schema.ts";
-import { signInSearchSchema } from "./features/auth/auth.schema.ts";
+import { deviceSearchSchema, signInSearchSchema } from "./features/auth/auth.schema.ts";
 import { dataSearchSchema } from "./features/data/data.schema.ts";
 import type { EditSession } from "./features/editor/edit-session.ts";
 import { experimentsSearchSchema, newExperimentSearchSchema } from "./features/experiments/experiments.schema.ts";
@@ -30,7 +31,7 @@ import type { ValidatorFactory } from "./features/problems/validator-client.ts";
 import { publishSearchSchema } from "./features/publish/publish.schema.ts";
 import { releaseEnvSearchSchema, releasesSearchSchema } from "./features/releases/releases.schema.ts";
 import { devicesSearchSchema, envSearchSchema } from "./features/security/security.schema.ts";
-import { ForbiddenPage, LicencePage, NotFoundPage } from "./features/shell/error-pages.tsx";
+import { FailurePage, ForbiddenPage, LicencePage, NotFoundPage } from "./features/shell/error-pages.tsx";
 import { CanvasLayout, PublicLayout } from "./features/shell/layouts.tsx";
 import { ShellLayout } from "./features/shell/shell-layout.tsx";
 import { testRunSearchSchema, testsSearchSchema } from "./features/tests/tests.schema.ts";
@@ -43,7 +44,7 @@ import {
   requireUser,
   safeNext,
 } from "./lib/guards.ts";
-import type { Session } from "./lib/session.ts";
+import { organizationIdOf, type Session } from "./lib/session.ts";
 
 export interface RouterContext {
   readonly session: Session;
@@ -57,18 +58,27 @@ export interface RouterContext {
   readonly observeEditor?: (edit: EditSession) => void;
 }
 
-function RouteError({ error }: ErrorComponentProps) {
+function RouteError({ error, reset }: ErrorComponentProps) {
   if (error instanceof AccessError) {
     return error.kind === "licence" ? <LicencePage /> : <ForbiddenPage permission={error.permission} />;
   }
-  throw error;
+  return <FailurePage error={error} reset={reset} />;
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: ({ context, location }) => {
+  beforeLoad: ({ context, location, preload }) => {
     if (context.webgl2 === false && location.pathname !== "/unsupported") {
       throw redirect({ to: "/unsupported" });
     }
+    // The one place requests get their organisation: the page's own, from the URL, before any layout renders and calls
+    // the server; none on a page outside one (the installation's state is read without any). The organisation's guard
+    // still checks membership and answers 404 to a stranger. A link that is only pointed at runs this too: the page
+    // that is open keeps its organisation, and with it the pictures it shows.
+    if (preload) {
+      return;
+    }
+    const org = /^\/o\/([^/]+)/.exec(location.pathname)?.[1];
+    context.session.setOrganization(org === undefined ? undefined : organizationIdOf(org));
   },
   component: Outlet,
   notFoundComponent: NotFoundPage,
@@ -79,6 +89,35 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 async function leaveWhenSignedIn(session: Session, next: string | undefined) {
   if ((await loadUser(session)) !== undefined) {
     throw redirect({ href: safeNext(next) });
+  }
+}
+
+/**
+ * Enters the organisation of `:org`: a member's requests name it from here on, and the pages below get the person's
+ * permissions in it. The layout's user carries none, because the server returns permissions only for a named
+ * organisation.
+ */
+async function enterOrganization(
+  context: { readonly session: Session; readonly user: GetCurrentUserResponse },
+  org: string,
+  href: string,
+  preload: boolean,
+) {
+  const id = requireMembership(context.user, org);
+  if (!preload) {
+    context.session.setOrganization(id);
+  }
+  return { user: await requireUser(context.session, href, id) };
+}
+
+/**
+ * Every signed-in page has a home organisation: the last one the person was in, or their first after a reload on a
+ * page outside any. The sidebar keeps its navigation there, and the person's preferences and inbox are read in it.
+ */
+function keepHome(context: { readonly session: Session; readonly user: GetCurrentUserResponse }) {
+  const home = context.session.home();
+  if (!context.user.memberships.some((m) => m.organizationId === home)) {
+    context.session.setHome(context.user.memberships[0]?.organizationId);
   }
 }
 
@@ -114,8 +153,14 @@ const unsupportedRoute = createRoute({
 const shellLayout = createRoute({
   getParentRoute: () => rootRoute,
   id: "shell",
-  beforeLoad: async ({ context, location }) => ({ user: await requireUser(context.session, location.href) }),
+  beforeLoad: async ({ context, location }) => {
+    const user = await requireUser(context.session, location.href);
+    keepHome({ session: context.session, user });
+    return { user };
+  },
   component: ShellLayout,
+  // An unknown address inside the app keeps the sidebar and the top bar, so there is a way on (#1 of the build log).
+  notFoundComponent: NotFoundPage,
 });
 
 const personalHomeRoute = createRoute({
@@ -133,14 +178,39 @@ const personalHomeRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => shellLayout,
   path: "/me",
-  beforeLoad: ({ context }) => context.session.setOrganization(undefined),
   component: lazyRouteComponent(() => import("./features/profile/index.ts"), "ProfilePage"),
 });
+
+// Where `plux login` sends a person to approve its code (CLI-002); signing in first returns here with the code.
+const deviceLoginRoute = createRoute({
+  getParentRoute: () => shellLayout,
+  path: "/device",
+  validateSearch: (search) => deviceSearchSchema.catch({}).parse(search),
+  component: lazyRouteComponent(() => import("./features/auth/index.ts"), "DeviceLoginPage"),
+});
+
+/** One of the person's own pages (#233). */
+function profileSubRoute(
+  path: string,
+  component: "SecurityKeysPage" | "PhonesPage" | "AppearancePage" | "NotificationsPage",
+) {
+  return createRoute({
+    getParentRoute: () => shellLayout,
+    path: `/me/${path}`,
+    component: lazyRouteComponent(() => import("./features/profile/index.ts"), component),
+  });
+}
+
+const profileSubRoutes = [
+  profileSubRoute("security-keys", "SecurityKeysPage"),
+  profileSubRoute("phones", "PhonesPage"),
+  profileSubRoute("appearance", "AppearancePage"),
+  profileSubRoute("notifications", "NotificationsPage"),
+];
 
 const shortcutsRoute = createRoute({
   getParentRoute: () => shellLayout,
   path: "/me/shortcuts",
-  beforeLoad: ({ context }) => context.session.setOrganization(undefined),
   component: lazyRouteComponent(() => import("./features/profile/index.ts"), "ShortcutsPage"),
 });
 
@@ -148,7 +218,8 @@ const orgRoute = createRoute({
   getParentRoute: () => shellLayout,
   path: "/o/$org",
   params: { parse: (raw) => ({ org: z.string().parse(raw.org) }) },
-  beforeLoad: ({ context, params }) => context.session.setOrganization(requireMembership(context.user, params.org)),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: Outlet,
 });
 
@@ -157,6 +228,15 @@ const orgHomeRoute = createRoute({
   path: "/",
   validateSearch: (search) => appsSearchSchema.parse(search),
   component: lazyRouteComponent(() => import("./features/home/index.ts"), "HomePage"),
+});
+
+/** `/o/$org/apps`, an address people type: the organisation's apps are listed on its home page. */
+const appsListRoute = createRoute({
+  getParentRoute: () => orgRoute,
+  path: "/apps",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/o/$org", params: { org: params.org } });
+  },
 });
 
 /** O3: the new-app wizard as a route of its own (STU-024); creating an app needs `app.manage`. */
@@ -207,6 +287,21 @@ const securityProfileRoute = securityRoute("security", "SecurityProfilePage", en
 const keysRoute = securityRoute("security/keys", "KeysPage", envSearchSchema);
 const pinsRoute = securityRoute("security/pins", "PinsPage", envSearchSchema);
 const capabilitiesRoute = securityRoute("security/capabilities", "CapabilitiesPage", envSearchSchema);
+
+/** The Gateway area of one app (build log row 199): reading needs `app.read`; each change `gateway.manage` and a step-up. */
+function gatewayRoute(path: string, component: "UpstreamsPage" | "ConfigValuesPage" | "IdentityProviderPage") {
+  return createRoute({
+    getParentRoute: () => orgRoute,
+    path: `/apps/$app/${path}`,
+    validateSearch: (raw) => envSearchSchema.parse(raw),
+    beforeLoad: ({ context }) => requirePermission(context.user, "app.read"),
+    component: lazyRouteComponent(() => import("./features/gateway/index.ts"), component),
+  });
+}
+
+const gatewayUpstreamsRoute = gatewayRoute("gateway", "UpstreamsPage");
+const gatewayConfigRoute = gatewayRoute("gateway/config", "ConfigValuesPage");
+const gatewayIdentityRoute = gatewayRoute("gateway/identity", "IdentityProviderPage");
 
 /** A1: opens or resumes the release request; A2: the publish flow of one request (STU-100). */
 const publishStartRoute = createRoute({
@@ -291,6 +386,15 @@ function designRoute(
   });
 }
 
+/** The app's assets (#203): the canvases' Assets panel as a page; uploading and deleting need the app's editing lock. */
+const assetsRoute = createRoute({
+  getParentRoute: () => orgRoute,
+  path: "/apps/$app/assets",
+  validateSearch: () => ({}),
+  beforeLoad: ({ context }) => requirePermission(context.user, "app.read"),
+  component: lazyRouteComponent(() => import("./features/assets/index.ts"), "AssetsPage"),
+});
+
 const designTokensRoute = designRoute("", "TokensPage");
 const designThemesRoute = designRoute("/themes", "ThemesPage");
 const designTypographyRoute = designRoute("/typography", "TypographyPage");
@@ -311,10 +415,10 @@ function localisationRoute(path: string, component: "LocalisationPage" | "Heatma
 const localisationGridRoute = localisationRoute("", "LocalisationPage");
 const localisationHeatmapRoute = localisationRoute("/heatmap", "HeatmapPage");
 
-/** A6-A9: experiments, the wizard, one experiment and the flags (STU-103); actions are gated by experiments.manage and flags.manage. */
+/** A6-A9: experiments, the wizard, one experiment, the flags and the segments (STU-103); actions are gated by experiments.manage, flags.manage and, for segments (draft documents), app.manage. */
 function experimentsRoute(
   path: string,
-  component: "ExperimentsPage" | "NewExperimentPage" | "ExperimentPage" | "FlagsPage",
+  component: "ExperimentsPage" | "NewExperimentPage" | "ExperimentPage" | "FlagsPage" | "SegmentsPage",
   search: typeof experimentsSearchSchema | typeof newExperimentSearchSchema | typeof releaseEnvSearchSchema,
 ) {
   return createRoute({
@@ -329,6 +433,7 @@ function experimentsRoute(
 const experimentsListRoute = experimentsRoute("", "ExperimentsPage", experimentsSearchSchema);
 const newExperimentRoute = experimentsRoute("/new", "NewExperimentPage", newExperimentSearchSchema);
 const flagsRoute = experimentsRoute("/flags", "FlagsPage", releaseEnvSearchSchema);
+const segmentsRoute = experimentsRoute("/segments", "SegmentsPage", releaseEnvSearchSchema);
 const experimentRoute = experimentsRoute("/$expId", "ExperimentPage", releaseEnvSearchSchema);
 /** O7-O12: the Approvals area (STU-102). Reading needs `app.read`; the break-glass list needs `audit.read` (F14). */
 function approvalsRoute(
@@ -379,6 +484,7 @@ const adminRoutes = [
   adminRoute("/restrictions", "RestrictionsPage", "restrictions.manage"),
   adminRoute("/access", "AccessPage", "roles.manage", accessSearchSchema),
   adminRoute("/sso", "SsoPage", "sso.manage"),
+  adminRoute("/environments", "EnvironmentsPage", "secrets.manage"),
   adminRoute("/tokens", "TokensPage", "tokens.manage"),
   adminRoute("/sessions", "SessionsPage", "sessions.manage"),
   adminRoute("/audit", "AuditPage", "audit.read", auditSearchSchema),
@@ -393,10 +499,7 @@ function installationRoute(path: string, component: keyof typeof import("./featu
   return createRoute({
     getParentRoute: () => shellLayout,
     path: `/installation${path}`,
-    beforeLoad: ({ context }) => {
-      requireInstallationAdmin(context.user);
-      context.session.setOrganization(undefined);
-    },
+    beforeLoad: ({ context }) => requireInstallationAdmin(context.user),
     component: lazyRouteComponent(() => import("./features/installation/index.ts"), component),
   });
 }
@@ -510,7 +613,8 @@ const appCanvasRoute = createRoute({
   getParentRoute: () => canvasLayout,
   path: "/o/$org/apps/$app",
   params: { parse: (raw) => ({ org: z.string().parse(raw.org), app: z.string().parse(raw.app) }) },
-  beforeLoad: ({ context, params }) => context.session.setOrganization(requireMembership(context.user, params.org)),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: lazyRouteComponent(() => import("./features/app-canvas/index.ts"), "AppCanvasPage"),
 });
 
@@ -526,7 +630,8 @@ const pluginCanvasRoute = createRoute({
     }),
   },
   validateSearch: (search) => canvasSearchSchema.parse(search),
-  beforeLoad: ({ context, params }) => context.session.setOrganization(requireMembership(context.user, params.org)),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: lazyRouteComponent(() => import("./features/plugin-canvas/index.ts"), "PluginCanvasPage"),
 });
 
@@ -537,9 +642,12 @@ const routeTree = rootRoute.addChildren([
     personalHomeRoute,
     profileRoute,
     shortcutsRoute,
+    ...profileSubRoutes,
+    deviceLoginRoute,
     ...installationRoutes,
     orgRoute.addChildren([
       orgHomeRoute,
+      appsListRoute,
       newAppRoute,
       shellSettingsRoute,
       appSettingsRoute,
@@ -563,6 +671,7 @@ const routeTree = rootRoute.addChildren([
       dataCollectionsRoute,
       dataCollectionRoute,
       designTokensRoute,
+      assetsRoute,
       designThemesRoute,
       designTypographyRoute,
       designIconsRoute,
@@ -575,6 +684,7 @@ const routeTree = rootRoute.addChildren([
       testRunRoute,
       newExperimentRoute,
       flagsRoute,
+      segmentsRoute,
       experimentRoute,
       securityProfileRoute,
       publishStartRoute,
@@ -582,6 +692,9 @@ const routeTree = rootRoute.addChildren([
       keysRoute,
       pinsRoute,
       capabilitiesRoute,
+      gatewayUpstreamsRoute,
+      gatewayConfigRoute,
+      gatewayIdentityRoute,
       ...adminRoutes,
       libraryRoute,
       libraryComponentRoute,
@@ -592,7 +705,14 @@ const routeTree = rootRoute.addChildren([
 
 /** The route tree: only pages that exist (L-7). `canvas` and `page` layouts join with their first pages. */
 export function createAppRouter(context: RouterContext, history?: RouterHistory) {
-  return createRouter({ routeTree, context, ...(history !== undefined && { history }), defaultPreload: "intent" });
+  // Every route renders its own 403 and licence pages, so the shell and its navigation stay around them.
+  return createRouter({
+    routeTree,
+    context,
+    ...(history !== undefined && { history }),
+    defaultPreload: "intent",
+    defaultErrorComponent: RouteError,
+  });
 }
 
 declare module "@tanstack/react-router" {

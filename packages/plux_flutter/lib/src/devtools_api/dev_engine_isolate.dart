@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
@@ -17,6 +18,16 @@ import 'package:plux_flutter/src/devtools_api/dev_engine.dart';
 /// Creates the transport on the background isolate; a replacement must be a
 /// top-level or static function, because it crosses to that isolate.
 StreamTransport defaultDevTransport() => SocketStreamTransport(http.Client());
+
+/// The transport of a host that makes its WebSockets with [webSocketClient]
+/// (`PluxConfig.webSocketClient`), such as one that trusts its own
+/// certificate authority. Built here, outside any other closure, so that it
+/// captures [webSocketClient] alone and can be sent to the engine's isolate.
+StreamTransport Function() devTransportWith(
+  HttpClient Function() webSocketClient,
+) =>
+    () =>
+        SocketStreamTransport(http.Client(), webSocketClient: webSocketClient);
 
 /// Starts an engine for [host] with the given [config] and [transport].
 typedef DevEngineStarter = Future<DevEngineHandle> Function(
@@ -41,6 +52,8 @@ Future<DevEngineHandle> startDevEngineIsolate(
         ready.complete(message);
       case (final String kind, final Object? arg, final SendPort reply):
         unawaited(_answer(host, kind, arg, reply));
+      case ('connection', final bool open):
+        host.connection(open: open);
       case ('closed', final String? code):
         unawaited(host.closed(endedCode: code));
     }
@@ -103,6 +116,12 @@ final class _IsolateEngine implements DevEngineHandle {
   }
 
   @override
+  void reconnectNow() {
+    if (_closed) return;
+    _commands.send(('reconnect',));
+  }
+
+  @override
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
@@ -153,6 +172,9 @@ final class _RemoteHost implements DevEngineHost {
   Future<void> closed({String? endedCode}) async {
     _requests.send(('closed', endedCode));
   }
+
+  @override
+  void connection({required bool open}) => _requests.send(('connection', open));
 }
 
 Future<void> _main(
@@ -171,6 +193,8 @@ Future<void> _main(
     switch (m) {
       case ('emit', final Map<Object?, Object?> payload, final String? trace):
         engine.emit(payload.cast<String, Object?>(), traceId: trace);
+      case ('reconnect',):
+        engine.reconnectNow();
       case ('close',):
         await engine.close();
         await loop;

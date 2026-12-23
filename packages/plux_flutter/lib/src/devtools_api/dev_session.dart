@@ -51,8 +51,9 @@ final class DevBundle {
   final Map<String, Uint8List> sections;
 
   /// Per page ID (the page's document UUID), the state scopes whose schema
-  /// changed, as the compiler's verdict (`DevBundleFrame.incompatible_scopes`);
-  /// a page absent from the map keeps its state.
+  /// changed since the frame before, each `page.<entry>`, as the compiler's
+  /// verdict (`DevBundleFrame.incompatible_scopes`); a page absent from the
+  /// map keeps its state.
   final Map<String, List<String>> incompatibleScopes;
 }
 

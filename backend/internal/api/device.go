@@ -382,9 +382,10 @@ func (s Manifest) GetManifest(ctx context.Context, req *connect.Request[pluxv1.G
 	}
 	res := connect.NewResponse(&pluxv1.GetManifestResponse{
 		NotModified: served.NotModified, InstalledRequired: served.InstalledRequired, Etag: served.ETag,
+		NoRelease: served.NoRelease,
 	})
 	res.Header().Set("ETag", served.ETag)
-	if served.NotModified || served.InstalledRequired {
+	if served.NotModified || served.InstalledRequired || served.NoRelease {
 		return res, nil
 	}
 	if err := s.h.Devices.Report(ctx, d, device.Report{Sequence: m.GetInstalledSequence(), Bundles: bundles, Channel: m.GetChannel()}); err != nil {

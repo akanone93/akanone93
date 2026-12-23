@@ -14,7 +14,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
+    show
+        ValueListenable,
+        defaultTargetPlatform,
+        TargetPlatform,
+        visibleForTesting;
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -30,6 +34,7 @@ import 'package:plux_flutter/src/assets/avif_probe.dart';
 import 'package:plux_flutter/src/assets/fonts.dart';
 import 'package:plux_flutter/src/assets/icon_fonts.dart';
 import 'package:plux_flutter/src/assets/image_providers.dart';
+import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/control_poller.dart';
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/control/live_control.dart';
@@ -57,7 +62,9 @@ import 'package:plux_flutter/src/device/services.dart';
 import 'package:plux_flutter/src/devtools_api/dev_channel.dart';
 import 'package:plux_flutter/src/devtools_api/dev_commands.dart';
 import 'package:plux_flutter/src/devtools_api/dev_events.dart';
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_overlay.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart';
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -69,11 +76,14 @@ import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/experiments/targeting_facts.dart';
 import 'package:plux_flutter/src/functions/engine.dart';
 import 'package:plux_flutter/src/functions/invoke_function.dart';
+import 'package:plux_flutter/src/l10n/locale_controller.dart'
+    show localeControllerProvider;
 import 'package:plux_flutter/src/native_catalogue/host.dart';
 import 'package:plux_flutter/src/navigation/deep_links.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/navigation/guards.dart';
 import 'package:plux_flutter/src/navigation/router.dart';
+import 'package:plux_flutter/src/navigation/shell.dart';
 import 'package:plux_flutter/src/platform/pinned_http.dart';
 import 'package:plux_flutter/src/platform/platform_services.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
@@ -118,6 +128,7 @@ import 'package:plux_flutter/src/sync/control_sync.dart' show ControlOutcome;
 import 'package:plux_flutter/src/sync/device_auth.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/sync/sync_lock.dart';
@@ -166,7 +177,15 @@ final class RuntimeOverrides {
     this.controlTimer,
     this.backgroundSync,
     this.syncLock,
+    this.dataMocks = const {},
   });
+
+  /// The data-source mocks a test starts with, by source key (DAT-080): the
+  /// Plux Test harness and the render worker of visual diffs select them so
+  /// that a screen shows its mocked state. They take effect only where mocks
+  /// are allowed at all (kPluxDevtools: debug and dev builds), never in a
+  /// release build.
+  final Map<String, DataMockState> dataMocks;
 
   /// The platform scheduler of background sync (SYN-014); the platform's
   /// when null.
@@ -250,6 +269,14 @@ final class PluxRuntime with WidgetsBindingObserver {
   ) {
     active.addListener(() => unawaited(_loadFonts(active.value)));
     active.addListener(() {
+      if ((active.value, renderer) case (
+        final release?,
+        final PluxRenderer r,
+      )) {
+        unawaited(r.preloadIconFonts(release));
+      }
+    });
+    active.addListener(() {
       final r = active.value;
       telemetry
         ..releaseSequence = r?.sequence ?? 0
@@ -327,7 +354,14 @@ final class PluxRuntime with WidgetsBindingObserver {
       final features = RuntimeFeatures(
         deviceFunctions: config.functionEngine != null,
       );
-      final base = config.storageDirectory ?? await platformStorageDirectory();
+      final base =
+          config.storageDirectory ??
+          await _timed<String>(task, 'storage', platformStorageDirectory);
+      // The AVIF answer an earlier launch kept (ADR-0027, Revision
+      // 2026-12-09). Without one the probe allocates a platform decoder
+      // (Android: an AV1 codec); it never throws, and runs beside the
+      // store's opening instead of before the sync isolate starts (#278).
+      final avif = keptDecodesAvif(base, avifEngine(config.hostBuild));
       final root = reconstructing
           ? _reconstructionRoot(base, config.reconstruction!.id)
           : '$base/${_safe(config.appId)}/${_safe(config.environment)}/${_safe(config.channel)}';
@@ -340,7 +374,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       }
       final keys = config.rootKeys.isNotEmpty || reconstructing
           ? config.rootKeys
-          : await _bundledKeys(config.baseline);
+          : await _timed(task, 'keys', () => _bundledKeys(config.baseline));
       final store = ReleaseStore.open(root);
       final limits = VerifierLimits(
         maxDepth: PluxLimit.bundleVerifierDepth.defaultValue,
@@ -356,45 +390,55 @@ final class PluxRuntime with WidgetsBindingObserver {
                 .firstOrNull
                 ?.devicePixelRatio ??
             3,
-        avif: await decodesAvif(),
+        avif: await _timed(task, 'avif', () => avif),
       );
-      final worker = await SyncWorker.start(
-        SyncWorkerConfig(
-          storeRoot: root,
-          endpoint: config.endpoint,
-          httpClient: httpClient,
-          credentials: credentials,
-          configSecrets: overrides.configSecrets ?? PlatformSecretStore.new,
-          deviceKeys: overrides.deviceKeys ?? PlatformDeviceKeys.new,
-          attestation: overrides.attestation ?? _platformAttestation(config),
-          parallelism: config.downloadParallelism,
-          baseline: overrides.baseline,
-          rootIsolateToken: RootIsolateToken.instance,
-          sync: SyncConfig(
-            appId: config.appId,
-            environment: config.environment,
-            channel: config.channel,
-            keys: [for (final k in keys) k.toTrustedKey()],
-            rootDocument: await bundledRoot,
-            pins: pinSet,
-            device: DeviceInfo(
-              platform: Platform.operatingSystem,
-              osVersion: deviceOsVersion(Platform.operatingSystemVersion),
-              runtimeVersion: PluxRuntimeInfo.version,
-              hostBuild: config.hostBuild,
+      final bundled = await _timed(task, 'root', () => bundledRoot);
+      final worker = await _timed(
+        task,
+        'syncWorker',
+        () => SyncWorker.start(
+          SyncWorkerConfig(
+            storeRoot: root,
+            endpoint: config.endpoint,
+            httpClient: httpClient,
+            credentials: credentials,
+            configSecrets: overrides.configSecrets ?? PlatformSecretStore.new,
+            deviceKeys: overrides.deviceKeys ?? PlatformDeviceKeys.new,
+            attestation: overrides.attestation ?? _platformAttestation(config),
+            parallelism: config.downloadParallelism,
+            baseline: overrides.baseline,
+            rootIsolateToken: RootIsolateToken.instance,
+            sync: SyncConfig(
+              appId: config.appId,
+              environment: config.environment,
+              channel: config.channel,
+              keys: [for (final k in keys) k.toTrustedKey()],
+              rootDocument: bundled,
+              pins: pinSet,
+              device: DeviceInfo(
+                platform: Platform.operatingSystem,
+                osVersion: deviceOsVersion(Platform.operatingSystemVersion),
+                runtimeVersion: PluxRuntimeInfo.version,
+                hostBuild: config.hostBuild,
+              ),
+              enrolSca: config.strongCustomerAuthentication,
+              supportsFeature: features.supports,
+              verifierLimits: limits,
+              diskQuota: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
+              assets: assets,
+              locale: (config.locale ?? ui.PlatformDispatcher.instance.locale)
+                  .toLanguageTag(),
             ),
-            enrolSca: config.strongCustomerAuthentication,
-            supportsFeature: features.supports,
-            verifierLimits: limits,
-            diskQuota: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
-            assets: assets,
-            locale: (config.locale ?? ui.PlatformDispatcher.instance.locale)
-                .toLanguageTag(),
           ),
+          baselineAssets: overrides.baseline == null && !reconstructing
+              ? config.baseline
+              : null,
         ),
-        baselineAssets: overrides.baseline == null && !reconstructing
-            ? config.baseline
-            : null,
+      );
+      final encrypts = await _timed(
+        task,
+        'security',
+        () => _encryptsStores(config, overrides),
       );
       final rt = PluxRuntime._(
         config,
@@ -406,7 +450,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         root,
         assets,
         runtimeClient,
-        await _encryptsStores(config, overrides),
+        encrypts,
         config.httpClient == null && config.webSocketClient == null
             ? WebSocketClients(
                 serverHost: config.endpoint.scheme == 'https'
@@ -416,8 +460,8 @@ final class PluxRuntime with WidgetsBindingObserver {
               )
             : null,
       );
-      await rt.statePersistence.load();
-      final startup = await rt._startup();
+      await _timed(task, 'state', rt.statePersistence.load);
+      final startup = await _timed(task, 'startup', () => rt._startup(task));
       WidgetsBinding.instance.addObserver(rt);
       rt._flushEvery = Zone.root.createPeriodicTimer(
         flushInterval,
@@ -456,6 +500,23 @@ final class PluxRuntime with WidgetsBindingObserver {
       return (rt, startup);
     } finally {
       task.finish();
+    }
+  }
+
+  /// Runs [step] as the child span `plux.initialize.<name>` of [parent] on
+  /// the timeline, so a device's timeline shows where `Plux.initialize`
+  /// spends its time (NFR-001, RT-004).
+  static Future<T> _timed<T>(
+    developer.TimelineTask parent,
+    String name,
+    Future<T> Function() step,
+  ) async {
+    final span = developer.TimelineTask(parent: parent)
+      ..start('plux.initialize.$name');
+    try {
+      return await step();
+    } finally {
+      span.finish();
     }
   }
 
@@ -578,6 +639,11 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// `screen_view`.
   String lastRoute = '';
 
+  /// The route of the page on screen, as far as the runtime knows: the
+  /// page shown last, or the one it covered once it closes. An error from
+  /// Flutter that names no node is reported with it (build log row 471).
+  String routeOnScreen = '';
+
   /// A limit's value in the active app bundle (LIM-004), or its default.
   int limit(PluxLimit l) =>
       (active.value?.limits ?? const <String, int>{}).valueOf(l);
@@ -632,6 +698,24 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// The release pages render from; replaced only by activation or revert.
   final ValueNotifier<ActiveRelease?> active = ValueNotifier(null);
+
+  /// The app's entry route in [active], following it: a dev bundle that
+  /// changes it, or another release, changes it here.
+  late final ValueListenable<String?> entryRoute = _EntryRoute(active);
+
+  /// The shell and tab of [active] whose tab starts at [route], or null.
+  ({String shell, String tab})? shellTabOf(String route) {
+    final release = active.value;
+    if (release == null) return null;
+    for (final s in release.meta('').shells ?? const <fbs.Shell>[]) {
+      for (final t in s.tabs ?? const <fbs.ShellTab>[]) {
+        if (t.initialRoute == route) {
+          return (shell: s.key ?? '', tab: t.key ?? '');
+        }
+      }
+    }
+    return null;
+  }
 
   /// The latest sync event, for status displays.
   final ValueNotifier<SyncEvent?> lastEvent = ValueNotifier(null);
@@ -730,9 +814,11 @@ final class PluxRuntime with WidgetsBindingObserver {
     ),
   );
 
-  /// The mock selection of a dev session (`DAT-080`, `DEV-031`); only builds
-  /// with `kPluxDevtools` give it to the data layer.
-  final MutableDataMocks dataMocks = MutableDataMocks();
+  /// The mock selection of a dev session (`DAT-080`, `DEV-031`), starting
+  /// with a test's ([RuntimeOverrides.dataMocks]); only builds with
+  /// `kPluxDevtools` give it to the data layer.
+  late final MutableDataMocks dataMocks = MutableDataMocks()
+    ..replaceAll(overrides.dataMocks);
 
   /// The clock a dev session fixes and advances (`DEV-031`).
   final FakeableActionClock devClock = FakeableActionClock();
@@ -840,6 +926,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// reconnect do so and the outbox replays when it is back.
   void setNetworkAvailable(bool available) {
     if (!reconstructing) _dataServices.setNetworkAvailable(available);
+    if (available) _retryImages();
+  }
+
+  /// Lets the remote images that failed be fetched again when next shown
+  /// (build log row 470).
+  void _retryImages() {
+    if (renderer case final PluxRenderer r) r.imageFailures.clear();
   }
 
   /// Ends the user's session (HST-010, the `logout` action): removes every
@@ -1062,6 +1155,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     failure: (e) => unawaited(failure(e)),
     imageCacheDirectory: '$_root/images',
     httpClient: _httpClient,
+    // The sync isolate holds the device's token. A reconstruction runs as
+    // no device: it registers none and fetches public files only (SEC-142).
+    objects: reconstructing ? null : _worker,
     statePersistence: statePersistence,
     experiments: experiments,
     assets: assets,
@@ -1071,6 +1167,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     data: reconstructing ? null : _dataServices,
     secureUi: secureUi,
     devStateTap: kPluxDevtools ? _devState : null,
+    devPages: _devPages,
     replayStateTap: _replayState,
     pinnedMedia: () => settings.value.flag(SecuritySetting.pinnedMediaOnly),
     actions: ActionServices(
@@ -1234,6 +1331,7 @@ final class PluxRuntime with WidgetsBindingObserver {
           params,
           environment(),
           state: _guardState,
+          locale: _container?.read(localeControllerProvider).tag,
         ) ??
         Future.value(const GuardFallsBack('no renderer runs guards')),
     convert: (release, page, params) {
@@ -1336,8 +1434,14 @@ final class PluxRuntime with WidgetsBindingObserver {
   }
 
   /// Opens [route] with [params] on the host's navigator, through its
-  /// guards, as a deep link would (`DEV-011`); false, reported, when it
-  /// cannot be opened.
+  /// guards, for a dev session's open-screen (`DEV-011`); false, reported,
+  /// when it cannot be opened. The screen replaces the pages above the
+  /// app's entry, so Back returns to the entry and each screen opened
+  /// replaces the one before rather than staying alive beneath it (build
+  /// log row 431); a route a shell tab starts at opens in that shell, on
+  /// that tab, as the shell shows it (build log row 448). Unlike a link's,
+  /// the text of a parameter of a composite type (an object, list, map or
+  /// money) is JSON, converted strictly by the type (build log row 434).
   Future<bool> openRoute(String route, Map<String, Object?> params) async {
     final r = active.value;
     if (r == null) {
@@ -1349,8 +1453,26 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    return _openTarget(r, (route: route, params: params));
+    return _openTarget(
+      r,
+      (route: route, params: params),
+      json: true,
+      aboveEntry: true,
+    );
   }
+
+  /// The keys of the shells on screen, by what shows one of their tabs at
+  /// its first page, or answers false when its shell is not on the
+  /// current route.
+  final Map<bool Function(String tab), String> _shells = {};
+
+  /// Records that the shell [shell] is on screen, showing a tab with
+  /// [show], for [openRoute].
+  void shellShown(String shell, bool Function(String tab) show) =>
+      _shells[show] = shell;
+
+  /// Records that the shell that showed tabs with [show] left.
+  void shellGone(bool Function(String tab) show) => _shells.remove(show);
 
   /// Opens the route a notification's [payload] names under the app's
   /// push payload key (NAV-008), as [handleDeepLink] opens a link.
@@ -1373,7 +1495,15 @@ final class PluxRuntime with WidgetsBindingObserver {
     return opened;
   }
 
-  Future<bool> _openTarget(ActiveRelease release, LinkTarget target) async {
+  /// Opens [target] on the host's navigator: pushed, or with [aboveEntry]
+  /// in place of the pages above the app's entry, where a route a shell tab
+  /// starts at opens in that shell (build log rows 431 and 448).
+  Future<bool> _openTarget(
+    ActiveRelease release,
+    LinkTarget target, {
+    bool json = false,
+    bool aboveEntry = false,
+  }) async {
     if (navigatorKey?.currentContext == null) {
       _report(
         PluxException(
@@ -1384,10 +1514,39 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    final params = await _linkParams(release, target);
-    final route = await router.resolve(target.route, params);
+    // A tab's first page is shown in its shell, with no parameters, as the
+    // shell shows it, so its switchTab steps have a shell.
+    final inShell = aboveEntry ? shellTabOf(target.route) : null;
+    final params = inShell == null
+        ? await _linkParams(release, target, json: json)
+        : const <String, Object?>{};
+    final route = inShell == null
+        ? await router.resolve(target.route, params)
+        : PluxRouteSpec(
+            name: target.route,
+            builder: (_) => PluxScope(
+              child: PluxShell(inShell.shell, initialTab: inShell.tab),
+            ),
+          );
     final context = navigatorKey?.currentContext;
     if (context == null || !context.mounted) return false;
+    if (aboveEntry) {
+      final entry = entryRoute.value ?? '';
+      router.delegate.popUntil(context, entry);
+      // A shell on screen shows the tab itself.
+      if (inShell != null &&
+          _shells.entries.any(
+            (s) => s.value == inShell.shell && s.key(inShell.tab),
+          )) {
+        return true;
+      }
+      // The entry itself, pushed above the first route, is replaced.
+      if (target.route == entry &&
+          (navigatorKey?.currentState?.canPop() ?? false)) {
+        unawaited(router.delegate.replace<Object?>(context, route));
+        return true;
+      }
+    }
     unawaited(router.delegate.push<Object?>(context, route));
     return true;
   }
@@ -1409,11 +1568,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// A link's parameters in the host's form: text converted by the route's
   /// declared types, and names it does not declare left out, such as a
   /// campaign's query parameters. Text that does not convert stays text,
-  /// so entering the page reports it (`PLX-4101`).
+  /// so entering the page reports it (`PLX-4101`). With [json], text of a
+  /// composite type is JSON (`PageRenderer.textParams`).
   Future<Map<String, Object?>> _linkParams(
     ActiveRelease release,
-    LinkTarget target,
-  ) async {
+    LinkTarget target, {
+    bool json = false,
+  }) async {
     final r = renderer;
     final PageRef? page;
     try {
@@ -1434,7 +1595,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         continue;
       }
       try {
-        out.addAll(r.textParams(release, page, {key: value}));
+        out.addAll(r.textParams(release, page, {key: value}, json: json));
       } on FormatException {
         out[key] = value;
       }
@@ -1461,6 +1622,30 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// Reports a problem to the diagnostics, telemetry and the host.
   void reportProblem(PluxException e) => _report(e);
+
+  /// The messages of the errors from Flutter reported for [_flutterErrorsOf].
+  final Set<String> _flutterErrors = {};
+  ActiveRelease? _flutterErrorsOf;
+
+  /// Reports [e], an error Flutter gave the host's handler
+  /// (`Plux.reportFlutterError`), once per release: Flutter reports a check
+  /// that fails on every frame on every frame, and a page that keeps
+  /// building one error would flood a dev session's console (build log row
+  /// 471). [devOnly] keeps an error that may not be Plux's to the
+  /// diagnostics a dev session reads, out of telemetry and the host's
+  /// `onError`.
+  void reportFlutterProblem(PluxException e, {bool devOnly = false}) {
+    final release = active.value;
+    if (!identical(release, _flutterErrorsOf)) {
+      _flutterErrorsOf = release;
+      _flutterErrors.clear();
+    }
+    if (!_flutterErrors.add(e.message)) return;
+    if (!devOnly) return _report(e);
+    developer.log(e.toString(), name: 'plux');
+    _devBridge?.logger.log(DevLogLevel.error, 'runtime', e.toString());
+    diagnostics.record(e);
+  }
 
   /// Loads the app's font assets under the families their files name, so
   /// `fontFamily` tokens and script fallbacks find them (THM-004). A font
@@ -1518,13 +1703,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// Plux pages currently mounted.
   int get mountedPages => _mounted;
 
-  Future<PluxStartup> _startup() async {
+  Future<PluxStartup> _startup(developer.TimelineTask task) async {
     final reconstruction = config.reconstruction;
     if (reconstruction != null) return _startReconstruction(reconstruction);
     var pointer = _store.pointer;
     if (pointer.active == null || pointer.staged == null) {
       try {
-        await _worker.importBaseline();
+        await _timed(task, 'importBaseline', _worker.importBaseline);
       } on PluxException catch (e) {
         _report(e);
       }
@@ -1532,7 +1717,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     // A release staged before the last exit activates now, before any page
     // shows (nextLaunch, or an app killed before its safe point).
     if (_reopen().staged != null) {
-      pointer = await _worker.activate();
+      pointer = await _timed(task, 'activate', _worker.activate);
     }
     try {
       settings.value = _worker.startSettings ?? settings.value;
@@ -1542,7 +1727,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
     }
     final before = _reopen().active;
-    pointer = await _worker.beginLaunch();
+    pointer = await _timed(task, 'beginLaunch', _worker.beginLaunch);
     if (before != null && pointer.active != before) {
       _emit(SyncRolledBack(before, pointer.active!));
       _report(
@@ -1555,7 +1740,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     // The switches and the pending update of the last document, before any
     // page shows; the check for a newer one follows below.
     _applyStoredControl();
-    await _load();
+    await _timed(task, 'load', _load);
     // Before the first sync, so the flush after it carries the session's
     // start with the release the device runs.
     _startSession();
@@ -1892,14 +2077,18 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// release, verified against [devRootKeys] (the development keys the host
   /// pinned, never the production ones), the command handler over this
   /// runtime, and a device token of its own on the UI isolate, then pairs.
-  /// [extensions] carry out the commands of later slices. Throws a
-  /// [StateError] in a build without devtools (`DEV-050`) or before the
-  /// runtime is connected to its container.
+  /// [extensions] carry out the commands of later slices. With [keepAs],
+  /// the app's name, the last dev bundle set applied is kept after the
+  /// session, sealed, and opens again with [openKeptDevApp] (`DEV-004`,
+  /// ADR-0118); without it the overlay is discarded when the session ends.
+  /// Throws a [StateError] in a build without devtools (`DEV-050`) or
+  /// before the runtime is connected to its container.
   Future<PluxDevPairing> pairDevSession(
     DevPairingCredential pairing, {
     required List<PluxPublicKey> devRootKeys,
     Map<String, DevCommandHandler> extensions = const {},
     String deviceName = '',
+    String? keepAs,
   }) async {
     if (!kPluxDevtools) {
       throw StateError('the dev channel is not part of this build');
@@ -1908,28 +2097,6 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (container == null) {
       throw StateError('the runtime is not connected to its container');
     }
-    final applier = DevOverlayApplier(
-      storeRoot: _root,
-      active: active,
-      app: config.appId,
-      environment: config.environment,
-      channel: config.channel,
-      devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
-      limits: _limits,
-      supportsFeature: features.supports,
-      runtimeVersion: PluxRuntimeInfo.version,
-      reloadProduction: _load,
-      resetScopes: (page, scopes) {
-        // App and plugin scopes restart; page and component scopes are
-        // rebuilt from the overlay release when its pages render again.
-        if (scopes.contains('app')) {
-          container.read(appStateProvider.notifier).restart();
-        }
-      },
-      report: _report,
-      live: () => control.value,
-      facts: _targetingFacts,
-    );
     final commands = RuntimeDevCommands(
       runtime: this,
       container: container,
@@ -1950,6 +2117,12 @@ final class PluxRuntime with WidgetsBindingObserver {
         hostBuild: config.hostBuild,
       ),
     );
+    final applier = _devApplier(
+      container,
+      devRootKeys,
+      keepAs == null ? null : _devKeep(keepAs),
+      DeviceObjectAccess(api: api, auth: auth),
+    );
     try {
       final channel = await DevChannel.pair(
         pairing,
@@ -1959,6 +2132,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         commands: commands,
         deviceName: deviceName,
         platform: Platform.operatingSystem,
+        webSocketClient: config.webSocketClient,
       );
       streamDevEvents(channel);
       return PluxDevPairing(
@@ -1971,6 +2145,81 @@ final class PluxRuntime with WidgetsBindingObserver {
       rethrow;
     }
   }
+
+  /// The overlay applier of a dev session or a kept app over this
+  /// runtime's store and active release, verified against [devRootKeys]
+  /// (development keys the host pinned, never the production ones). It
+  /// downloads the session's files with the credentials of [objects].
+  DevOverlayApplier _devApplier(
+    ProviderContainer container,
+    List<PluxPublicKey> devRootKeys,
+    DevKeep? keep,
+    ObjectAccess objects,
+  ) => DevOverlayApplier(
+    storeRoot: _root,
+    active: active,
+    app: config.appId,
+    environment: config.environment,
+    channel: config.channel,
+    devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
+    limits: _limits,
+    httpClient: _httpClient,
+    objects: objects,
+    assets: assets,
+    downloadParallelism: config.downloadParallelism,
+    diskQuota: config.diskQuota,
+    rootIsolateToken: RootIsolateToken.instance,
+    supportsFeature: features.supports,
+    runtimeVersion: PluxRuntimeInfo.version,
+    reloadProduction: _load,
+    // The compiler names scopes of pages only. The app's and a plugin's
+    // entries keep their values by name and type in every new release.
+    hotApplied: _devPages?.applied,
+    resetScopes: (page, scopes) => _devPages?.reset(page, scopes),
+    report: _report,
+    live: () => control.value,
+    facts: _targetingFacts,
+    keep: keep,
+  );
+
+  /// How this app's dev bundles are kept (ADR-0118): sealed under a data key
+  /// of this app and environment, held like the stores' keys (SEC-073).
+  DevKeep _devKeep(String name) => DevKeep(
+    name: name,
+    secrets: _keySecrets,
+    keyName: devKeptKeyName(config.appId, config.environment),
+  );
+
+  /// Opens the dev bundles kept for this app (`DEV-004`, ADR-0118): the
+  /// last set a dev session applied, verified again under [devRootKeys]
+  /// before anything is parsed (`SEC-052`), becomes the release pages render
+  /// from, without a session. Returns what was opened, or null when nothing
+  /// is kept. Throws a [PluxException] when the kept set does not verify
+  /// (`PLX-9230`; it is deleted) or needs what this runtime lacks, and a
+  /// [StateError] in a build without devtools or before the runtime is
+  /// connected to its container.
+  Future<PluxKeptDevApp?> openKeptDevApp({
+    required List<PluxPublicKey> devRootKeys,
+  }) async {
+    if (!kPluxDevtools) {
+      throw StateError('the dev channel is not part of this build');
+    }
+    final container = _container;
+    if (container == null) {
+      throw StateError('the runtime is not connected to its container');
+    }
+    final about = readDevKeptAbout('$_root/$devOverlayDirectory');
+    return _devApplier(
+      container,
+      devRootKeys,
+      _devKeep(about?.name ?? config.appId),
+      _worker,
+    ).openKept();
+  }
+
+  /// What the pages on screen keep when a dev bundle is hot-applied
+  /// (`DEV-010`); null in a build without devtools.
+  final DevPageState? _devPages = kPluxDevtools ? DevPageState() : null;
 
   DevEventBridge? _devBridge;
 
@@ -2135,6 +2384,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) triggers.appPaused();
     if (state == AppLifecycleState.resumed) {
       triggers.appResumed();
+      _retryImages();
       if (!reconstructing) {
         _dataServices.appResumed();
         _controlPoller.resume();
@@ -2317,5 +2567,37 @@ final class PluxRuntime with WidgetsBindingObserver {
     final name = 'device.${_safe(c.appId)}.${_safe(c.environment)}'
         .toLowerCase();
     return () => PlatformCredentialStore(name);
+  }
+}
+
+/// The entry route of the release a notifier holds, as it changes.
+final class _EntryRoute extends ChangeNotifier
+    implements ValueListenable<String?> {
+  _EntryRoute(this._active) {
+    _value = _read();
+    _active.addListener(_changed);
+  }
+
+  final ValueListenable<ActiveRelease?> _active;
+  String? _value;
+
+  @override
+  String? get value => _value;
+
+  String? _read() {
+    try {
+      final route = _active.value?.entryRoute;
+      return route == null || route.isEmpty ? null : route;
+    } on Object {
+      // A release without an app bundle names no entry route.
+      return null;
+    }
+  }
+
+  void _changed() {
+    final next = _read();
+    if (next == _value) return;
+    _value = next;
+    notifyListeners();
   }
 }

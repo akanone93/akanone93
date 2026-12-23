@@ -39,6 +39,7 @@ const (
 
 	UserInvited          Action = "user.invited"
 	InvitationAccepted   Action = "user.invitation_accepted"
+	InvitationRevoked    Action = "user.invitation_revoked"
 	UserSignedIn         Action = "user.signed_in"
 	UserSignInRefused    Action = "user.sign_in_refused"
 	UserSignedOut        Action = "user.signed_out"
@@ -93,6 +94,18 @@ const (
 	ReleaseCreated    Action = "release.created"
 	ReleasePromoted   Action = "release.promoted"
 	ReleaseRolledBack Action = "release.rolled_back"
+	// The release request of the publish flow (F11, SEC-140): opened, moved
+	// to another step, refrozen, put to the approval engine, released,
+	// cancelled, ended by a rejection or by expiry, or otherwise changed
+	// (a hold set or cleared, the release it made recorded).
+	ReleaseRequestCreated           Action = "release_request.created"
+	ReleaseRequestAdvanced          Action = "release_request.advanced"
+	ReleaseRequestRefrozen          Action = "release_request.refrozen"
+	ReleaseRequestApprovalRequested Action = "release_request.approval_requested"
+	ReleaseRequestReleased          Action = "release_request.released"
+	ReleaseRequestCancelled         Action = "release_request.cancelled"
+	ReleaseRequestEnded             Action = "release_request.ended"
+	ReleaseRequestUpdated           Action = "release_request.updated"
 	// NativeCatalogueUploaded: a host build's native catalogue was stored
 	// (ADR-0041).
 	NativeCatalogueUploaded Action = "native_catalogue.uploaded"
@@ -172,6 +185,12 @@ const (
 	// deployed, a version was copied to another environment or an alias
 	// moved (FN-006, FN-016).
 	FunctionSourceUploaded Action = "function.source_uploaded"
+	// FunctionCrateUploaded: an organisation sent a published crate archive
+	// for the first time (FN-003, ADR-0105).
+	FunctionCrateUploaded Action = "function.crate_uploaded"
+	// FunctionCratesPurged: crate archives an organisation no longer uses
+	// were removed (ADR-0105).
+	FunctionCratesPurged   Action = "function.crates_purged"
 	FunctionBuildRequested Action = "function.build_requested"
 	FunctionBuildFinished  Action = "function.build_finished"
 	FunctionDeployed       Action = "function.deployed"
@@ -207,6 +226,10 @@ const (
 	AppImported Action = "app.imported"
 	// AppDuplicated: an app was duplicated through an export and an import (STU-024).
 	AppDuplicated Action = "app.duplicated"
+	// PluginExported: a plugin was exported as a .plux archive (build log row 264).
+	PluginExported Action = "plugin.exported"
+	// PluginImported: a plugin was added to an app from a .plux archive (build log row 264).
+	PluginImported Action = "plugin.imported"
 	// AppArchived: an app was archived or unarchived (STU-022).
 	AppArchived Action = "app.archived"
 	// ShellSettingsSet: an app's shell settings were stored (GEN-004).
@@ -345,6 +368,14 @@ const (
 	// DevSessionPatched: a patch to the draft was pushed to a dev session's
 	// devices as a development bundle; the entry names documents by ID.
 	DevSessionPatched Action = "devsession.patched"
+	// DevSessionJoined: a signed-in phone picked the number Studio showed and
+	// was given a pairing token for the session (ADR-0104).
+	DevSessionJoined Action = "devsession.joined"
+	// DevPhoneSignedIn: a phone was signed in to the Plux Dev app after its
+	// number was picked (ADR-0104); the entry names the token.
+	DevPhoneSignedIn Action = "devphone.signed_in"
+	// DevPhoneRevoked: a phone was signed out, by its person or by itself.
+	DevPhoneRevoked Action = "devphone.revoked"
 )
 
 // The actions of roles and grants (GOV-002, GOV-003, ADR-0073).
@@ -466,7 +497,7 @@ const (
 var actions = sorted(
 	OrganizationCreated, OrganizationUpdated, TeamCreated, TeamUpdated, TeamDeleted,
 	MemberAdded, MemberRemoved,
-	UserInvited, InvitationAccepted, UserSignedIn, UserSignInRefused, UserSignedOut,
+	UserInvited, InvitationAccepted, InvitationRevoked, UserSignedIn, UserSignInRefused, UserSignedOut,
 	PasswordChanged, SecondFactorVerified, IdentityLinked, FactorEnrolled, FactorConfirmed, FactorDeleted,
 	TokenCreated, TokenRevoked, DeviceAuthApproved, DeviceAuthDenied,
 	WorkloadIdentityCreated, WorkloadIdentityDeleted, WorkloadExchanged,
@@ -475,13 +506,15 @@ var actions = sorted(
 	VariableSet, SecretSet, SecretDeleted, LimitSet, TrashRestored, TrashPurged,
 	PluginCreated, PluginUpdated, PluginDeleted, PluginRestored, PluginPurged,
 	DocumentWritten, DocumentDeleted, DocumentRestored, DocumentPurged, DraftImported, AssetUploaded, AssetDeleted,
-	VersionPublished, PublishCancelled, ReleaseCreated, ReleasePromoted, ReleaseRolledBack, ReleasesPurged, ControlChanged, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
+	VersionPublished, PublishCancelled, ReleaseCreated, ReleasePromoted, ReleaseRolledBack, ReleasesPurged,
+	ReleaseRequestCreated, ReleaseRequestAdvanced, ReleaseRequestRefrozen, ReleaseRequestApprovalRequested,
+	ReleaseRequestReleased, ReleaseRequestCancelled, ReleaseRequestEnded, ReleaseRequestUpdated, ControlChanged, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
 	RetentionSet, RetentionScheduled, RetentionCancelled, RetentionApplied, AnalyticsExportSet, AnalyticsExportDeleted, AnalyticsFileExportSet, AlertRuleSet, AlertRuleDeleted, FunnelSet, FunnelDeleted,
 	SnapshotRestored, TemplateInstantiated, LockAcquired, LockTakenOver, LockReleased, LockRequested,
 	DeviceRevoked, SecurityConfigSet, UpdateMetadataRootUploaded,
 	SCAKeyEnrolled, UpstreamCreated, UpstreamUpdated, UpstreamDeleted, UserIdentityProviderSet, UserIdentityProviderDeleted,
 	ConfigValueSet, ConfigValueDeleted,
-	FunctionSourceUploaded, FunctionBuildRequested, FunctionBuildFinished, FunctionDeployed, FunctionPromoted, FunctionAliasSet,
+	FunctionSourceUploaded, FunctionCrateUploaded, FunctionCratesPurged, FunctionBuildRequested, FunctionBuildFinished, FunctionDeployed, FunctionPromoted, FunctionAliasSet,
 	FunctionEditorStarted, FunctionEditorStopped,
 	RoleCreated, RoleUpdated, RoleDeleted,
 	RoleGranted, RoleGrantChanged, RoleRevoked,
@@ -504,8 +537,10 @@ var actions = sorted(
 	ApprovalPolicySet, ApprovalPolicyDeleted, ApprovalRequested, ApprovalApproved, ApprovalRejected, ApprovalUsed,
 	BreakGlassInvoked, BreakGlassReviewed, BreakGlassOverdue, FreezeSet, FreezeDeleted, ComplianceReportCreated,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
+	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,
 	AppExported, AppImported, AppDuplicated, AppArchived, ShellSettingsSet, ProjectGenerated,
+	PluginExported, PluginImported,
 )
 
 // sorted returns its arguments in order.

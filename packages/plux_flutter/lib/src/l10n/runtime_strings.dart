@@ -9,6 +9,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:plux_flutter/src/l10n/l10n.dart';
 
 /// The built-in English strings by key. Every key is in the `plux.`
 /// namespace so it can sit beside Flutter's own ARB keys in one map.
@@ -41,6 +42,12 @@ const Map<String, String> englishRuntimeStrings = {
   'plux.uploader.choose': 'Choose file',
   'plux.uploader.upload': 'Upload',
   'plux.rating.of': 'of',
+  'plux.rating.stars.zero': '{n} stars',
+  'plux.rating.stars.one': '{n} star',
+  'plux.rating.stars.two': '{n} stars',
+  'plux.rating.stars.few': '{n} stars',
+  'plux.rating.stars.many': '{n} stars',
+  'plux.rating.stars.other': '{n} stars',
   'plux.price.was': 'was',
   'plux.timeline.done': 'done',
   'plux.timeline.current': 'current step',
@@ -61,6 +68,50 @@ const Map<String, String> englishRuntimeStrings = {
   'plux.validation.notANumber': 'Not a number',
   'plux.validation.unchecked': 'Could not be checked',
   'plux.validation.invalid': 'Invalid',
+  'plux.otp.label': 'One-time code',
+  'plux.kyc.documentHint': 'Fit the whole document inside the frame.',
+  'plux.kyc.selfieHint': 'Center your face in the oval.',
+  'plux.kyc.take': 'Take photo',
+  'plux.kyc.retake': 'Retake',
+  'plux.kyc.use': 'Use photo',
+  'plux.kyc.good': 'The photo looks good.',
+  'plux.kyc.blurry':
+      'The photo is blurry. Hold the camera steady and retake it.',
+  'plux.kyc.dark':
+      'The photo is too dark. Move to a brighter place and retake it.',
+  'plux.kyc.bright': 'The photo is too bright. Avoid glare and retake it.',
+  'plux.kyc.notGood': 'The photo is not good enough.',
+  'plux.pin.entered': '{entered} of {length} digits entered',
+  'plux.pin.delete': 'Delete',
+  'plux.countdown.days': '{n}d',
+  'plux.countdown.hours': '{n}h',
+  'plux.countdown.minutes': '{n}m',
+  'plux.countdown.seconds': '{n}s',
+  'plux.scanner.detected': 'Code read',
+  'plux.scanner.retry': 'Try again',
+  'plux.scanner.torchOn': 'Turn the torch on',
+  'plux.scanner.torchOff': 'Turn the torch off',
+  'plux.scanner.denied': 'The camera permission was denied',
+  'plux.scanner.unsupported': 'Scanning is not available on this device',
+  'plux.scanner.failed': 'The camera cannot be used',
+  'plux.scanner.inUse': 'The camera is in use by another scanner',
+  'plux.otp.invalid': 'That is not a valid code.',
+  'plux.secure.show': 'Show',
+  'plux.secure.hide': 'Hide',
+  'plux.masked.hidden': 'Hidden value',
+  'plux.masked.show': 'Show value',
+  'plux.masked.hide': 'Hide value',
+  'plux.lock.title': 'Locked',
+  'plux.lock.unlock': 'Unlock',
+  'plux.lock.reason': 'Unlock to continue',
+  'plux.lock.noScreenLock': 'Set up a screen lock on this device to continue.',
+  'plux.lock.failed': 'That did not work. Try again.',
+  'plux.lock.confirm': 'Confirm that it is you to continue.',
+  'plux.chart.label': 'Label',
+  'plux.chart.series': '{name}: {count} values, first {first}, last {last}, lowest {min}, highest {max}',
+  'plux.chart.slice': '{label}: {value}, {percent} percent',
+  'plux.chart.sparkline':
+      '{count} values, first {first}, last {last}, lowest {min}, highest {max}',
 };
 
 /// The runtime strings of one locale: its own table over the English one.
@@ -80,6 +131,27 @@ final class RuntimeStrings {
   /// unknown key reads as the empty string.
   String operator [](String key) =>
       table[key] ?? englishRuntimeStrings[key] ?? '';
+
+  /// The plural string of [n] from the keys [base] + `.zero`, `.one`, `.two`,
+  /// `.few`, `.many` and `.other`, the one of the plural category [data]
+  /// gives [n] (English rules without data), `{n}` and each `{name}` of
+  /// [args] replaced. A category the locale lacks reads as `.other`.
+  String plural(
+    String base,
+    int n, {
+    PluxLocaleData? data,
+    Map<String, String> args = const {},
+  }) {
+    final category = data == null
+        ? (n == 1 ? 'one' : 'other')
+        : data.pluralCardinal(PluxDecimal.fromInt(n)).name;
+    var s = this['$base.$category'];
+    if (s.isEmpty) s = this['$base.other'];
+    for (final e in {'n': '$n', ...args}.entries) {
+      s = s.replaceAll('{${e.key}}', e.value);
+    }
+    return s;
+  }
 
   /// The strings in scope at [context]; English when there is no scope.
   static RuntimeStrings of(BuildContext context) =>

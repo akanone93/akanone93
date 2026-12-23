@@ -115,6 +115,9 @@ type AnimTransition struct {
 	DurationMs *int64             `json:"durationMs,omitempty"`
 	// Curve: An animation curve (ANI-001, ANI-002).
 	Curve Curve `json:"curve,omitempty"`
+	// Cubic: A cubic Bézier curve by its control points x1, y1, x2, y2 (x
+	// between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+	Cubic []float64 `json:"cubic,omitempty"`
 }
 
 // AnimTransitionKind — How a node moves in or out (ANI-003).
@@ -267,6 +270,26 @@ type ApprovedCapabilities struct {
 	Functions   []string            `json:"functions,omitempty"`
 }
 
+// AssetDelivery — How devices get an asset's file (AST-005, ADR-0122):
+// `bundled` with the release at sync, or `onDemand`, downloaded from Plux
+// storage the first time a widget shows it.
+type AssetDelivery string
+
+// Values of AssetDelivery.
+const (
+	AssetDeliveryBundled  AssetDelivery = "bundled"
+	AssetDeliveryOnDemand AssetDelivery = "onDemand"
+)
+
+// Valid reports whether v is one of the values of AssetDelivery.
+func (v AssetDelivery) Valid() bool {
+	switch v {
+	case AssetDeliveryBundled, AssetDeliveryOnDemand:
+		return true
+	}
+	return false
+}
+
 // AssetEntry — An asset file.
 type AssetEntry struct {
 	// ID: Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
@@ -282,6 +305,9 @@ type AssetEntry struct {
 	Description string `json:"description,omitempty"`
 	// Locales: Per-locale variants of the file (I18N-012).
 	Locales map[string]string `json:"locales,omitempty"`
+	// Delivery: How devices get the file; `bundled` when absent. Video and audio
+	// are always delivered on demand.
+	Delivery AssetDelivery `json:"delivery,omitempty"`
 }
 
 // AssetIndexDocument — The assets of an app, stored under `assets/` and
@@ -344,9 +370,10 @@ func (v Calendar) Valid() bool {
 }
 
 // CanvasDocument — Editor-only layout of the Studio canvas: where plugin
-// boxes and frames sit in an app, or where screens sit in a plugin (STU-032,
-// STU-035, STU-050). It is versioned and snapshotted like any document and is
-// never compiled into a bundle. File: `canvas.json` (app) or
+// boxes, native routes and frames sit in an app, or where screens and the
+// screens and routes they link to sit in a plugin (STU-032, STU-035, STU-050,
+// STU-052). It is versioned and snapshotted like any document and is never
+// compiled into a bundle. File: `canvas.json` (app) or
 // `plugins/<key>/canvas.json` (plugin).
 type CanvasDocument struct {
 	// SchemaVersion: Version of the document schema (SCH-000). Older documents
@@ -355,10 +382,16 @@ type CanvasDocument struct {
 	Kind          string `json:"kind"`
 	// ID: Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
 	ID string `json:"id"`
-	// Positions: The top-left corner of each box: a plugin in an app canvas, a
-	// screen (page) in a plugin canvas. The number of entries is bounded by the
-	// limit canvas.positions.
+	// Positions: The top-left corner of each box: a plugin in an app canvas; a
+	// screen (page) in a plugin canvas, its own or another plugin's it links to.
+	// The number of entries, with routes, is bounded by the limit
+	// canvas.positions.
 	Positions []CanvasPosition `json:"positions,omitempty"`
+	// Routes: The top-left corner of each box of a native route the canvas's
+	// plugins or screens navigate to (STU-033, STU-054), by route name: a native
+	// route has no document id. The number of entries, with positions, is
+	// bounded by the limit canvas.positions.
+	Routes []CanvasRoutePosition `json:"routes,omitempty"`
 	// Frames: Labelled groups of plugins (STU-035), for example "Onboarding" or
 	// "Payments". Only app canvases carry frames. The number of entries is
 	// bounded by the limit canvas.frames.
@@ -387,6 +420,17 @@ type CanvasFrame struct {
 type CanvasPosition struct {
 	// ID: The id of the plugin or page the box shows.
 	ID string `json:"id"`
+	// X: A coordinate in canvas world units.
+	X float64 `json:"x"`
+	// Y: A coordinate in canvas world units.
+	Y float64 `json:"y"`
+}
+
+// CanvasRoutePosition — is generated from
+// canvas.schema.json#/properties/routes/items.
+type CanvasRoutePosition struct {
+	// Route: The native route the box shows.
+	Route string `json:"route"`
 	// X: A coordinate in canvas world units.
 	X float64 `json:"x"`
 	// Y: A coordinate in canvas world units.
@@ -706,6 +750,21 @@ func (v DeviceAPI) Valid() bool {
 	return false
 }
 
+// DynamicAsset — is generated from
+// plugin.schema.json#/properties/dynamicAssets/items.
+type DynamicAsset struct {
+	// Key: The key of a raster image in `assets/index.json`.
+	Key string `json:"key"`
+}
+
+// DynamicIcon — is generated from
+// plugin.schema.json#/properties/dynamicIcons/items.
+type DynamicIcon struct {
+	Name string `json:"name"`
+	// Set: The icon set, material when absent.
+	Set string `json:"set,omitempty"`
+}
+
 // Environment — An environment with values for the declared variables
 // (DAT-003).
 type Environment struct {
@@ -772,6 +831,11 @@ type ExperimentDocument struct {
 	// Scope: What varies: a whole page, a component subtree (a `Variant` node),
 	// a prop value, a flow, or the version of a plugin.
 	Scope ExperimentScope `json:"scope"`
+	// Page: The page a `page` experiment varies: the control shows it, and each
+	// other variant shows the page its `page` names, at this page's route.
+	// Variant pages have no route of their own, and keep this page's title,
+	// parameters, state, data sources and forms (build log row 329).
+	Page string `json:"page,omitempty"`
 	// Props: The props a `prop` experiment varies, read in PXL as
 	// `experiment.<key>.<name>`; every variant gives each a value.
 	Props []Field `json:"props,omitempty"`
@@ -866,6 +930,10 @@ type ExperimentVariant struct {
 	Weight float64 `json:"weight"`
 	// Props: The value of each declared prop for this variant.
 	Props map[string]json.RawMessage `json:"props,omitempty"`
+	// Page: A `page` experiment's page for this variant: a page of the same
+	// plugin with no route, shown in place of the experiment's page to the
+	// devices of this variant. The control names none.
+	Page string `json:"page,omitempty"`
 	// Description: Human-readable description.
 	Description string `json:"description,omitempty"`
 }
@@ -1113,6 +1181,10 @@ type FunctionDocument struct {
 	// Sca: Whether the invocation requires strong customer authentication
 	// (SEC-027).
 	Sca *bool `json:"sca,omitempty"`
+	// OutputType: The app or plugin type an `invokeFunction` step's output has,
+	// instead of a type of its own; the compiler checks that the function's
+	// output has the same shape (FN-004).
+	OutputType string `json:"outputType,omitempty"`
 	// Pure: Whether the function is free of side effects, so its results may be
 	// cached by input hash (FN-014).
 	Pure *bool `json:"pure,omitempty"`
@@ -1152,6 +1224,16 @@ type FunctionTestCase struct {
 	// Claims: The verified user claims the case is invoked with (server
 	// placement, `SEC-026`); none when absent.
 	Claims json.RawMessage `json:"claims,omitempty"`
+	// Env: Values of the function's `env` variables the case runs with (server
+	// placement, `FN-031`); every name must be one the function declares in
+	// `env`. These are configuration values, never secrets: a case cannot set a
+	// secret.
+	Env map[string]string `json:"env,omitempty"`
+	// HTTP: Scripted responses of `http_request`, keyed by the exact URL, as the
+	// SDK's mock host scripts them (`FN-031`). The capability, the domain
+	// allowlist and the call limit still apply; a URL with no scripted response
+	// is refused as egress.
+	HTTP map[string]FunctionTestResponse `json:"http,omitempty"`
 	// Output: The JSON output the function must return.
 	Output json.RawMessage `json:"output,omitempty"`
 	// Error: The business error the function must return.
@@ -1161,6 +1243,14 @@ type FunctionTestCase struct {
 // FunctionTestError — The business error the function must return.
 type FunctionTestError struct {
 	Code string `json:"code"`
+}
+
+// FunctionTestResponse — A scripted response of `http_request`.
+type FunctionTestResponse struct {
+	Status  int64             `json:"status"`
+	Headers map[string]string `json:"headers,omitempty"`
+	// Body: The response body, as UTF-8 text.
+	Body string `json:"body,omitempty"`
 }
 
 // GoldenMatrix — What a golden run renders.
@@ -1256,6 +1346,9 @@ type Keyframe struct {
 	Value json.RawMessage `json:"value"`
 	// Curve: The curve into this keyframe.
 	Curve Curve `json:"curve,omitempty"`
+	// Cubic: A cubic Bézier curve by its control points x1, y1, x2, y2 (x
+	// between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+	Cubic []float64 `json:"cubic,omitempty"`
 }
 
 // Lifecycle — Lifecycle handlers (SCH-022).
@@ -1309,12 +1402,15 @@ const (
 	MediaTypeFontOtf              MediaType = "font/otf"
 	MediaTypeApplicationLottieZip MediaType = "application/lottie+zip"
 	MediaTypeApplicationRiv       MediaType = "application/riv"
+	MediaTypeVideoMp4             MediaType = "video/mp4"
+	MediaTypeAudioMp4             MediaType = "audio/mp4"
+	MediaTypeAudioMpeg            MediaType = "audio/mpeg"
 )
 
 // Valid reports whether v is one of the values of MediaType.
 func (v MediaType) Valid() bool {
 	switch v {
-	case MediaTypeImagePng, MediaTypeImageJpeg, MediaTypeImageWebp, MediaTypeImageGif, MediaTypeImageSvgXml, MediaTypeFontTtf, MediaTypeFontOtf, MediaTypeApplicationLottieZip, MediaTypeApplicationRiv:
+	case MediaTypeImagePng, MediaTypeImageJpeg, MediaTypeImageWebp, MediaTypeImageGif, MediaTypeImageSvgXml, MediaTypeFontTtf, MediaTypeFontOtf, MediaTypeApplicationLottieZip, MediaTypeApplicationRiv, MediaTypeVideoMp4, MediaTypeAudioMp4, MediaTypeAudioMpeg:
 		return true
 	}
 	return false
@@ -1495,8 +1591,11 @@ type Node struct {
 type NodeAnimation struct {
 	DurationMs *int64 `json:"durationMs,omitempty"`
 	// Curve: An animation curve (ANI-001, ANI-002).
-	Curve   Curve  `json:"curve,omitempty"`
-	DelayMs *int64 `json:"delayMs,omitempty"`
+	Curve Curve `json:"curve,omitempty"`
+	// Cubic: A cubic Bézier curve by its control points x1, y1, x2, y2 (x
+	// between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`.
+	Cubic   []float64 `json:"cubic,omitempty"`
+	DelayMs *int64    `json:"delayMs,omitempty"`
 	// Props: The props to animate; all that can be, when absent.
 	Props []string `json:"props,omitempty"`
 	// Enter: An enter or exit transition of a node (ANI-003).
@@ -1698,9 +1797,22 @@ type PluginDocument struct {
 	// (SEC-080).
 	Capabilities *Capabilities `json:"capabilities,omitempty"`
 	Tags         []string      `json:"tags,omitempty"`
-	Types        []TypeDecl    `json:"types,omitempty"`
-	State        []StateEntry  `json:"state,omitempty"`
-	Collections  []Collection  `json:"collections,omitempty"`
+	// DynamicIcons: The icons an expression bound to an icon may choose at run
+	// time, such as a category's icon read from data (THM-005). The plugin's
+	// icon font carries exactly these glyphs besides the literal ones, so a
+	// computed icon always has its glyph and the font grows only by what is
+	// declared.
+	DynamicIcons []DynamicIcon `json:"dynamicIcons,omitempty"`
+	// DynamicAssets: The image assets an expression may choose at run time, such
+	// as a listing's photo named by data (AST-004): an image source whose `url`
+	// is `asset:<key>` shows the asset of that key in `assets/index.json` when
+	// the plugin lists it here. The plugin bundle carries exactly these besides
+	// the ones it names with `$asset`, and any other `asset:` key shows the
+	// image's error state; it is never fetched.
+	DynamicAssets []DynamicAsset `json:"dynamicAssets,omitempty"`
+	Types         []TypeDecl     `json:"types,omitempty"`
+	State         []StateEntry   `json:"state,omitempty"`
+	Collections   []Collection   `json:"collections,omitempty"`
 	// DroppedCollections: IDs of collections this document no longer declares.
 	// Their data is deleted from devices that still hold it; the publisher
 	// acknowledges the warning this raises (DB-005).

@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { createStore } from "zustand/vanilla";
 import type { Node } from "../plugin-model.ts";
+import { planDrop } from "./drop-rules.ts";
 import {
   cloneWithFreshIds,
   duplicateRecipe,
@@ -14,10 +15,9 @@ import {
   unwrapRecipe,
   wrapRecipe,
 } from "./edits.ts";
-import { distances, nudgeDelta, resizeBox, snapBox } from "./geometry.ts";
+import { nudgeDelta, resizeBox } from "./geometry.ts";
 import { handleKey } from "./keys.ts";
 import { announce } from "./live-region.ts";
-import { resolveDrop } from "./reparent.ts";
 import * as sel from "./selection.ts";
 import { selectionStoreOf } from "./store.ts";
 
@@ -63,14 +63,26 @@ describe("selection rules [STU-067]", () => {
     const inside = sel.enter(index, sel.click(index, empty, ["a"]));
     expect(sel.marquee(index, inside, ["a1", "a2", "b1"]).ids).toEqual(["a1", "a2"]);
   });
-  test("[STU-067] Esc goes to the parent, then clears; Enter goes to the first child", () => {
+  test("[STU-067] Esc goes to the parent, then the screen, then clears; Enter goes to the first child", () => {
     const deep = sel.click(index, empty, ["a1"], { deep: true });
     const up = sel.toParent(index, deep);
     expect(up.ids).toEqual(["a"]);
-    expect(sel.toParent(index, up).ids).toEqual([]);
+    const screen = sel.toParent(index, up);
+    expect(screen.ids).toEqual(["root"]);
+    expect(sel.toParent(index, screen).ids).toEqual([]);
     const into = sel.enter(index, up);
     expect(into.ids).toEqual(["a1"]);
     expect(into.scope).toBe("a");
+  });
+  test("[STU-067] double-click drills one level into the selection at the pointer", () => {
+    const a = sel.click(index, empty, ["a2", "a", "root"]);
+    expect(a.ids).toEqual(["a"]);
+    const into = sel.drill(index, a, ["a2", "a", "root"]);
+    expect(into).toEqual({ ids: ["a2"], anchor: "a2", scope: "a" });
+    // A leaf stays; a hit outside the selection is a plain click.
+    expect(sel.drill(index, into, ["a2", "a", "root"])).toBe(into);
+    expect(sel.drill(index, into, ["b1", "b", "root"]).ids).toEqual(["b"]);
+    expect(sel.drill(index, a, [])).toBe(a);
   });
   test("[STU-067] Tab walks siblings and deleted nodes drop out", () => {
     const a = sel.click(index, empty, ["a"]);
@@ -185,49 +197,45 @@ describe("keyboard, nudge, edits [STU-067]", () => {
   });
 });
 
-describe("guides, resize, reparent target [STU-067]", () => {
-  test("[STU-067] snapping aligns to edges within the threshold and draws guides", () => {
-    const other = { l: 100, t: 0, r: 200, b: 50 };
-    const r = snapBox({ l: 103, t: 80, r: 153, b: 130 }, [other], 1);
-    expect(r.delta.x).toBe(-3);
-    expect(r.guides.some((g) => g.axis === "x" && g.at === 100)).toBe(true);
-    expect(snapBox({ l: 120, t: 80, r: 135, b: 130 }, [other], 1).delta).toEqual({ x: 0, y: 0 });
-    expect(snapBox({ l: 103, t: 80, r: 153, b: 130 }, [other], 0.25).delta.x).toBe(-3);
-  });
-  test("[STU-067] resize keeps a minimum size and distances measure gaps", () => {
+describe("resize, reparent target [STU-067]", () => {
+  test("[STU-067] resize keeps a minimum size", () => {
     expect(resizeBox({ l: 0, t: 0, r: 10, b: 10 }, "se", { x: -50, y: 5 }, 2)).toEqual({ l: 0, t: 0, r: 2, b: 15 });
     expect(resizeBox({ l: 0, t: 0, r: 10, b: 10 }, "nw", { x: 3, y: 4 })).toEqual({ l: 3, t: 4, r: 10, b: 10 });
-    expect(distances({ l: 0, t: 0, r: 10, b: 10 }, { l: 25, t: 0, r: 40, b: 10 })).toEqual([
-      { axis: "x", from: 10, to: 25, across: 5, value: 15 },
-    ]);
   });
   test("[STU-067] reparent resolves the smallest valid container and the insertion index", () => {
     const box = (l: number, t: number, r: number, b: number) => ({ l, t, r, b });
-    const containers = [
+    const boxes: Record<string, ReturnType<typeof box>> = {
+      root: box(0, 0, 100, 100),
+      a: box(0, 0, 100, 40),
+      a1: box(0, 0, 40, 40),
+      a2: box(50, 0, 90, 40),
+      b: box(0, 50, 100, 90),
+      b1: box(0, 50, 100, 90),
+    };
+    const typed = indexNodes([
       {
         id: "root",
-        box: box(0, 0, 100, 100),
-        axis: "column" as const,
+        type: "Column",
         children: [
-          { id: "a", box: box(0, 0, 100, 40) },
-          { id: "b", box: box(0, 50, 100, 90) },
+          {
+            id: "a",
+            type: "Row",
+            children: [
+              { id: "a1", type: "Text" },
+              { id: "a2", type: "Text" },
+            ],
+          },
+          { id: "b", type: "Column", children: [{ id: "b1", type: "Text" }] },
         ],
-      },
-      {
-        id: "a",
-        box: box(0, 0, 100, 40),
-        axis: "row" as const,
-        children: [
-          { id: "a1", box: box(0, 0, 40, 40) },
-          { id: "a2", box: box(50, 0, 90, 40) },
-        ],
-      },
-    ];
-    const t = resolveDrop(index, containers, ["b1"], 45, 10);
-    expect(t?.parent).toBe("a");
-    expect(t?.index).toBe(1);
-    expect(t?.indicator).toEqual(box(50, 0, 50, 40));
-    expect(resolveDrop(index, containers, ["a"], 10, 10)?.parent).toBe("root");
-    expect(resolveDrop(index, containers, ["a"], 500, 500)).toBeNull();
+      } as Node,
+    ]);
+    const env = { index: typed, boxOf: (id: string) => boxes[id], typeOf: (id: string) => typed.type.get(id) };
+    const t = planDrop(env, { type: "Text", ids: ["b1"] }, 45, 10);
+    expect(t.ok && t.target.parent).toBe("a");
+    expect(t.ok && t.target.index).toBe(1);
+    expect(t.ok && t.target.indicator).toEqual(box(50, 0, 50, 40));
+    const out = planDrop(env, { type: "Row", ids: ["a"] }, 10, 10);
+    expect(out.ok && out.target.parent).toBe("root");
+    expect(planDrop(env, { type: "Row", ids: ["a"] }, 500, 500)).toEqual({ ok: false, reason: "offScreen", at: null });
   });
 });

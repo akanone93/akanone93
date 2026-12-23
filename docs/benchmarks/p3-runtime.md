@@ -186,4 +186,45 @@ and the iOS reference of spec §30.1. The maintainer records them from the same 
 
 | Reference device | `NFR-001` p95 | `NFR-002` p95 | `NFR-003` p95 | `NFR-008` | Date, commit |
 |---|---|---|---|---|---|
-| — | not yet measured | not yet measured | not yet measured | not yet measured | — |
+| Samsung Galaxy A34 5G (SM-A346E), mid-tier, Android 16 | 272.7 ms; first in the process 480.2 ms | 66.3 ms; cold 99.0 ms | 48.0 ms; native control 37.6 ms | 31.1 MiB; p50 30.0 MiB | 2026-12-09, `f3d9dfb3` with the frame recorder's fix |
+| The same phone, later that day | 21.7 ms; first in the process 294.9 ms | 48.1 ms; cold 47.2 ms | 35.4 ms; native control 25.2 ms | 45.8 MiB; p50 45.5 MiB | 2026-12-09, with the AVIF probe decoded once and the sync isolate's HTTP client made at its first request |
+| Low-end Android, iOS | not yet measured | not yet measured | — | not yet measured | — |
+
+Five runs, ten samples each where the metric repeats. The display ran at 60 Hz in the first
+session and at 120 Hz in the second (twice the list's frames), and the native control's frame
+fell from 37.6 to 25.2 ms between them, so only `NFR-001`'s change is the runtime's: timeline
+spans inside `Plux.initialize` (`plux.initialize.*`, `plux.sync.*`) show it.
+
+- Every call decoded the AVIF probe again, 174–226 ms of the 218–288 ms a later call took; the
+  answer does not change while the process runs, and it is now found once.
+- The sync isolate made the platform's HTTP client before it answered, 234 ms the first time
+  in a process; it now makes it at its first request, after `Plux.initialize`.
+- What was left of the first call was the probe's one decode (161–266 ms) and the first lookup
+  of the storage directory (16–59 ms). The probe's answer is now kept for later launches
+  (ADR-0027, Revision 2026-12-09); the first call with a kept answer is not yet measured on the
+  phone.
+- Why `memory_overhead_mib` was 45 MiB in four of the second session's five runs (21.5 in the
+  fifth, 23–31 MiB in the first session) is not known: the call now ends some 200 ms sooner, so
+  the probe's decoder buffers may still be held when the size is read. It needs both runtimes
+  measured in one session.
+
+Against the mid-tier budgets, as measured first:
+
+- `NFR-002` is met, cold opens included. The low-end phone's 200 ms is not yet measured.
+- `NFR-001` was not: `Plux.initialize` took 180–300 ms with fifty cached plugins, about twenty
+  times the Linux desktop's, while the isolates were mostly idle (a CPU profile of the call in
+  the Dev app: about 115 ms of the main isolate's time in its 500 ms). The spans above found the
+  waits; with the two changes a later call is 21.7 ms at p95, within the 50 ms that
+  L1-RUN-006 reads, and the first call in a process is 294.9 ms, above the 50 ms that RT-004's
+  L1-RUN-007 also asks of it. The low-end phone's 120 ms is not yet measured.
+- `NFR-003` is not as this benchmark measures it: `page_frame_ui_ms` is the first frame's build,
+  layout and paint, an upper bound of the page build `NFR-003` names, and the same 300 widgets
+  written directly in Flutter take 37.6 ms of it. No 300-widget page meets 8 ms on this phone by
+  this measure. Plux's page is at the native page's median (33.4 against 33.2 ms) and 10 ms above
+  it at p95.
+- `NFR-008` is at its limit: 23–31 MiB, median 30.0 MiB.
+
+The Android platform folder needs two lines in `android/gradle.properties`, as the host-app
+guide gives every host: `android.uniquePackageNames=false` (Play Services Cronet declares one
+namespace in two libraries) and `kotlin.incremental=false`. A run that fails writes its error to
+standard error, which Android drops; a run that prints no `PLUX_BENCH` line failed.

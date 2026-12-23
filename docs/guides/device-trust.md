@@ -146,9 +146,12 @@ Simulators and emulators have no App Attest and no genuine Play Integrity. The
    installation**. The default is `false`.
 2. Use a non-production environment. A production environment refuses development evidence
    with `PLX-6004`, whatever the setting.
-3. In the app, a debug or profile build offers development evidence automatically where the
-   platform has no attestation (or, on Android, when `playIntegrityCloudProjectNumber` is
-   not set). A release build never does.
+3. In the app, a debug or profile build always registers with development evidence and asks
+   the platform nothing — not Play Integrity, not App Attest — so an outage or throttle of
+   those services cannot stop it from registering. A release build never offers it.
+   It gives no per-request evidence either, so it re-attests with development evidence too,
+   and a function that requires per-request evidence (`FN-020`) refuses it, as it refuses an
+   emulator.
 4. The device gets `AL0`. It can sync only where `minAssuranceForSync` is `AL0`. Give your
    development environment the `standard` profile; under `strict` and `maximum` an `AL0`
    device is refused at sync (`PLX-6002`).
@@ -177,7 +180,7 @@ hardware. That check is the maintainer's, once per phase and before a release.
 | `PLX-6006` | `DEVICE_REVOKED` | An administrator revoked the device |
 | `PLX-6007` | `REATTESTATION_REQUIRED` | The attestation is older than `reattestationInterval` |
 | `PLX-6008` | `LEGACY_REGISTRATION_REFUSED` | An old runtime using the device-secret flow |
-| `PLX-6009` | `ATTESTATION_UNAVAILABLE` | The app has no attestation configuration on the server, or the platform's attestation service could not produce evidence on the device |
+| `PLX-6009` | `ATTESTATION_UNAVAILABLE` | The app has no attestation configuration on the server, or the platform's attestation service could not produce evidence on the device. On Android the error's details carry Play Integrity's own error code (`integrityCode`, a `StandardIntegrityErrorCode` such as `-8` for too many requests), for your reports; the end user's fallback never shows it |
 | `PLX-6017` | `DEVICE_KEY_UNAVAILABLE` | A key is missing, was invalidated (a new biometric enrolment, a restore onto another phone) or cannot be created (no screen lock for the SCA key). The runtime registers again; a transaction fails until the SCA key exists |
 
 Every code, with cause and fix, is in the [error reference](../reference/errors.md).

@@ -17,6 +17,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
+	"github.com/nightCode42/plux3/backend/internal/baseline"
 	"github.com/nightCode42/plux3/backend/internal/codegen"
 	"github.com/nightCode42/plux3/backend/internal/generator"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -63,6 +64,11 @@ type Enqueuer interface {
 // KeyReader returns an environment's root public keys (SEC-051).
 type KeyReader func(ctx context.Context, organizationID, environmentID string) ([]codegen.RootKey, error)
 
+// ReleaseReader returns a channel's current release, which a generated
+// project embeds as its baseline (GEN-001, SYN-007); the reader fills its
+// sequence, versions, confidentiality and root.
+type ReleaseReader func(ctx context.Context, organizationID, environmentID, channel string) (baseline.Release, error)
+
 // Options are what the service needs.
 type Options struct {
 	DB    *storage.DB
@@ -71,8 +77,12 @@ type Options struct {
 	// Queue enqueues jobs; nil makes GenerateProject refuse.
 	Queue Enqueuer
 	Keys  KeyReader
-	// Objects holds the asset files, so an icon can be checked and read; nil
-	// refuses an icon.
+	// Release reads the channel's release a full project embeds; nil
+	// embeds none, and the app syncs its first release at first launch.
+	Release ReleaseReader
+	// Objects holds the asset files, so an icon can be checked and read,
+	// and the bundles and asset files a project embeds; nil refuses an
+	// icon and embeds no release.
 	Objects objects.Store
 	// Endpoint is the server's public base URL, compiled into the project.
 	Endpoint string
@@ -444,10 +454,35 @@ type claim struct {
 	spec  generator.ShellSpec
 	gen   *generator.ShellSpec
 	envID string
+	// devEnvID is the app's development environment, whose keys the
+	// project's debug builds pin for dev sessions (DEV-040); empty when the
+	// app has none, or only a production one of that key.
+	devEnvID string
 	// iconSHA is the content hash of the current icon asset; iconGone says
 	// the setting names an asset that no longer exists.
 	iconSHA  string
 	iconGone bool
+}
+
+// environments reads the job's environment and the app's development
+// environment, whose keys the project's debug builds pin for dev sessions
+// (DEV-040); a production environment of that key is never pinned for them
+// (SEC-056).
+func (c *claim) environments(ctx context.Context, q *dbgen.Queries) error {
+	env, err := q.GetEnvironmentByKey(ctx, dbgen.GetEnvironmentByKeyParams{AppID: c.app.ID, Key: c.row.EnvironmentKey})
+	if err != nil {
+		return failure(err, "environment")
+	}
+	c.envID = storage.ID(env.ID)
+	dev, err := q.GetEnvironmentByKey(ctx, dbgen.GetEnvironmentByKeyParams{AppID: c.app.ID, Key: generator.DevEnvironment})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return failure(err, "development environment")
+	case !dev.Production:
+		c.devEnvID = storage.ID(dev.ID)
+	}
+	return nil
 }
 
 // Work generates the project of one job. A generation that fails is recorded
@@ -482,12 +517,7 @@ func (s *Service) Work(ctx context.Context, job Job) error {
 				c.iconGone = true
 			}
 		}
-		env, err := q.GetEnvironmentByKey(ctx, dbgen.GetEnvironmentByKeyParams{AppID: c.app.ID, Key: c.row.EnvironmentKey})
-		if err != nil {
-			return failure(err, "environment")
-		}
-		c.envID = storage.ID(env.ID)
-		return nil
+		return c.environments(ctx, q)
 	})
 	if err != nil {
 		return fmt.Errorf("shellupdate: claim the job: %w", err)
@@ -499,13 +529,14 @@ func (s *Service) Work(ctx context.Context, job Job) error {
 	return s.finish(ctx, tenant, c.row, c.spec, genSpec, data, genErr)
 }
 
-// render generates the files of one project from a spec and its icon.
-func render(spec generator.ShellSpec, icon []byte, keys []codegen.RootKey) ([]generator.File, generator.ShellSpec, error) {
+// render generates the files of one project from a spec and its icon, with
+// the environment's keys and the development environment's.
+func render(spec generator.ShellSpec, icon []byte, keys, devKeys []codegen.RootKey, embed map[string][]byte) ([]generator.File, generator.ShellSpec, error) {
 	derived, err := generator.Derive(spec)
 	if err != nil {
 		return nil, spec, plxerr.Wrap(plxerr.InvalidFormat, err, "the shell settings are not valid: %v", err)
 	}
-	files, err := generator.Generate(generator.Input{Spec: derived, Icon: icon, Keys: keys})
+	files, err := generator.Generate(generator.Input{Spec: derived, Icon: icon, Keys: keys, DevKeys: devKeys, Baseline: embed})
 	if err != nil {
 		return nil, spec, plxerr.Wrap(plxerr.InvalidFormat, err, "the project cannot be generated: %v", err)
 	}
@@ -531,6 +562,12 @@ func (s *Service) build(ctx context.Context, job Job, c claim) ([]byte, generato
 	if len(keys) == 0 {
 		return nil, spec, plxerr.New(plxerr.InvalidFormat, "the environment has no root keys yet; publish a release first")
 	}
+	var devKeys []codegen.RootKey
+	if c.devEnvID != "" {
+		if devKeys, err = s.o.Keys(ctx, job.OrganizationID, c.devEnvID); err != nil {
+			return nil, spec, fmt.Errorf("shellupdate: development keys: %w", err)
+		}
+	}
 	spec.Plux = generator.PluxSource{
 		AppKey: c.app.Key, AppID: storage.ID(c.app.ID), Endpoint: s.o.Endpoint, Environment: c.row.EnvironmentKey, Channel: c.row.ChannelKey,
 		EntryRoute: spec.Plux.EntryRoute,
@@ -544,13 +581,21 @@ func (s *Service) build(ctx context.Context, job Job, c claim) ([]byte, generato
 			return nil, spec, err
 		}
 	}
-	files, derived, err := render(spec, icon, keys)
+	var embed map[string][]byte
+	if c.row.Format != FormatPatch {
+		// A patch updates the shell; the embedded release is refreshed with
+		// plux pull, so only a full project carries one.
+		if embed, err = s.baseline(ctx, job.OrganizationID, c, keys); err != nil {
+			return nil, spec, err
+		}
+	}
+	files, derived, err := render(spec, icon, keys, devKeys, embed)
 	if err != nil {
 		return nil, spec, err
 	}
 	root := derived.Package
 	if c.row.Format == FormatPatch {
-		if files, err = s.patch(ctx, c.gen, files, derived, keys); err != nil {
+		if files, err = s.patch(ctx, c.gen, files, derived, keys, devKeys); err != nil {
 			return nil, spec, err
 		}
 	}
@@ -568,7 +613,7 @@ func (s *Service) build(ctx context.Context, job Job, c claim) ([]byte, generato
 // old project is generated again from the stored spec and the icon it
 // recorded, with the current root keys on both sides, so a key rotation is
 // not a difference.
-func (s *Service) patch(ctx context.Context, gen *generator.ShellSpec, updated []generator.File, to generator.ShellSpec, keys []codegen.RootKey) ([]generator.File, error) {
+func (s *Service) patch(ctx context.Context, gen *generator.ShellSpec, updated []generator.File, to generator.ShellSpec, keys, devKeys []codegen.RootKey) ([]generator.File, error) {
 	if gen == nil {
 		return nil, plxerr.New(plxerr.PreconditionFailed, "a patch needs a project generated before; generate the project first")
 	}
@@ -579,7 +624,7 @@ func (s *Service) patch(ctx context.Context, gen *generator.ShellSpec, updated [
 			return nil, err
 		}
 	}
-	old, from, err := render(*gen, icon, keys)
+	old, from, err := render(*gen, icon, keys, devKeys, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -588,6 +633,58 @@ func (s *Service) patch(ctx context.Context, gen *generator.ShellSpec, updated [
 		return nil, fmt.Errorf("shellupdate: patch: %w", err)
 	}
 	return out, nil
+}
+
+// baseline is the channel's release a full project embeds under
+// assets/plux, as plux pull writes it (GEN-001, SYN-007): the keys, the
+// root, and the bundles and asset files of a release that is not
+// confidential, each checked against its hash; nil when the server reads
+// no releases.
+func (s *Service) baseline(ctx context.Context, org string, c claim, keys []codegen.RootKey) (map[string][]byte, error) {
+	if s.o.Release == nil {
+		return nil, nil
+	}
+	rel, err := s.o.Release(ctx, org, c.envID, c.row.ChannelKey)
+	if err != nil {
+		return nil, fmt.Errorf("shellupdate: the channel's release: %w", err)
+	}
+	rel.App, rel.Environment, rel.Channel = storage.ID(c.app.ID), c.row.EnvironmentKey, c.row.ChannelKey
+	rel.Keys = make([]baseline.Key, len(keys))
+	for i, k := range keys {
+		rel.Keys[i] = baseline.Key{KeyID: k.KeyID, Algorithm: k.Algorithm, Role: k.Role, PublicKey: hex.EncodeToString(k.PublicKey)}
+	}
+	files, err := baseline.Files(ctx, rel, objectFetcher{s.o.Objects}, s.o.Limits.Get(limits.ProjectBytes))
+	if err != nil {
+		return nil, fmt.Errorf("shellupdate: embed the release: %w", err)
+	}
+	return files, nil
+}
+
+// objectFetcher reads a release's bundles and asset files from the object
+// store.
+type objectFetcher struct{ store objects.Store }
+
+func (f objectFetcher) Bundle(ctx context.Context, sha string) ([]byte, error) {
+	return f.get(ctx, objects.KindBundle, sha)
+}
+
+func (f objectFetcher) Asset(ctx context.Context, sha string) ([]byte, error) {
+	return f.get(ctx, objects.KindAsset, sha)
+}
+
+func (f objectFetcher) get(ctx context.Context, kind objects.Kind, sha string) ([]byte, error) {
+	if f.store == nil {
+		return nil, plxerr.New(plxerr.PreconditionFailed, "object storage is not available on this server")
+	}
+	key, err := objects.Key(kind, sha)
+	if err != nil {
+		return nil, plxerr.New(plxerr.InvalidFormat, "%q is not an object hash", sha)
+	}
+	data, _, err := f.store.Get(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", key, err)
+	}
+	return data, nil
 }
 
 // currentIcon reads the icon asset of an app, under the app's row-level

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// The database declarations of an active release (DB-004, DB-005): the
-/// collections of the app and of each plugin that requires `db.v1`, read
-/// from the bundles' schemas sections when first asked, with the
-/// security profile and limits of the app bundle.
+/// collections of the app and of each plugin, read from the bundles'
+/// schemas sections when first asked, with the security profile and
+/// limits of the app bundle. A bundle's required features do not say
+/// whether it declares collections: the compiler leaves out `db.v1` when
+/// the app's minRuntimeVersion already has the database (BND-008).
 library;
 
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
@@ -39,15 +41,11 @@ final class ReleaseDbDeclarations implements DbDeclarations {
   @override
   late final Map<String, int> limits = release.limits;
 
-  bool _usesDb(String plugin) =>
-      release.meta(plugin).requiredFeatures?.contains('db.v1') ?? false;
-
   @override
   List<DbCollectionSchema> collectionsOf(String plugin) =>
       _collections[plugin] ??= _read(plugin);
 
   List<DbCollectionSchema> _read(String plugin) {
-    if (!_usesDb(plugin)) return const [];
     final view = renderer.view(release, plugin);
     final ns = dbNamespace(plugin);
     return [for (final c in view.collections) _schema(view, ns, c)];
@@ -87,7 +85,6 @@ final class ReleaseDbDeclarations implements DbDeclarations {
 
   @override
   List<String> droppedOf(String plugin) {
-    if (!_usesDb(plugin)) return const [];
     final ns = dbNamespace(plugin);
     return [
       for (final u in renderer.view(release, plugin).droppedCollections)

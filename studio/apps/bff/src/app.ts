@@ -154,7 +154,8 @@ export function createBff(options: AppOptions): BffApp {
       return c.text("rate limit exceeded", 429, { ...text, "Retry-After": "60" });
     }
     let release = () => {};
-    if (isStream(req)) {
+    const stream = isStream(req);
+    if (stream) {
       const got = streams.acquire(key);
       if (got === undefined) {
         return c.text("too many open streams", 429, { ...text, "Retry-After": "5" });
@@ -162,7 +163,14 @@ export function createBff(options: AppOptions): BffApp {
       release = got;
     }
     const url = new URL(req.url);
-    return proxyRequest(req, config.apiUpstream, url.pathname.slice("/api".length) + url.search, release);
+    return proxyRequest(
+      req,
+      config.apiUpstream,
+      url.pathname.slice("/api".length) + url.search,
+      release,
+      stream,
+      ip(req),
+    );
   });
 
   app.get("/", async (c) => serveIndex(c.get("nonce")));
@@ -185,6 +193,15 @@ export function createBff(options: AppOptions): BffApp {
   });
   app.use("/*", brotliStatic(options.staticDir));
   app.use("/*", serveStatic({ root }));
+  // Any other page address is a route of the app (a reload or a deep link): the app routes it. A
+  // missing asset or a request that does not ask for a page stays a 404.
+  app.get("/*", (c) => {
+    const path = new URL(c.req.url).pathname;
+    if (path.startsWith("/assets/") || !(c.req.header("accept") ?? "").includes("text/html")) {
+      return c.text("not found", 404, text);
+    }
+    return serveIndex(c.get("nonce"));
+  });
   return {
     app,
     cspReports: () => reports,

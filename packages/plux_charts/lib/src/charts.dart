@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:plux_charts/src/numbers.dart';
 import 'package:plux_charts/src/painters.dart';
+import 'package:plux_flutter/plux_flutter.dart' show PluxLocaleScope;
 
 /// The default summary of a series of a line or bar chart.
 const String defaultSeriesSummary =
@@ -35,15 +36,24 @@ List<Color> chartPalette(ColorScheme scheme) => [
   scheme.onSurfaceVariant,
 ];
 
-Map<String, String> _stats(List<double> v) => v.isEmpty
+Map<String, String> _stats(
+  List<double> v, [
+  String Function(double) format = formatNumber,
+]) => v.isEmpty
     ? {'count': '0', 'first': '0', 'last': '0', 'min': '0', 'max': '0'}
     : {
         'count': '${v.length}',
-        'first': formatNumber(v.first),
-        'last': formatNumber(v.last),
-        'min': formatNumber(v.reduce(math.min)),
-        'max': formatNumber(v.reduce(math.max)),
+        'first': format(v.first),
+        'last': format(v.last),
+        'min': format(v.reduce(math.min)),
+        'max': format(v.reduce(math.max)),
       };
+
+/// How the locale in scope at [context] writes a chart's numbers.
+String Function(double) _numbersOf(BuildContext context) {
+  final data = PluxLocaleScope.dataOf(context);
+  return (v) => formatLocalNumber(v, data);
+}
 
 /// A line chart or a bar chart of series over shared labels.
 final class PluxCartesianChart extends StatelessWidget {
@@ -55,6 +65,7 @@ final class PluxCartesianChart extends StatelessWidget {
     this.title,
     this.summaryTemplate = defaultSeriesSummary,
     this.showTable = false,
+    this.labelHeader = 'Label',
     this.height = 220,
     super.key,
   });
@@ -77,20 +88,28 @@ final class PluxCartesianChart extends StatelessWidget {
   /// Whether a table of the values is shown below.
   final bool showTable;
 
+  /// The heading of the table's first column, which holds the labels.
+  final String labelHeader;
+
   /// The height of the drawing.
   final double height;
 
-  /// The spoken summary: the title, then one sentence per series.
-  String get summary => [
+  /// The spoken summary: the title, then one sentence per series, with
+  /// numbers written by [format].
+  String summary([String Function(double) format = formatNumber]) => [
     ?title,
     for (final s in series)
-      fillTemplate(summaryTemplate, {'name': s.name, ..._stats(s.values)}),
+      fillTemplate(summaryTemplate, {
+        'name': s.name,
+        ..._stats(s.values, format),
+      }),
   ].join('. ');
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = chartPalette(theme.colorScheme);
+    final number = _numbersOf(context);
     final style = (theme.textTheme.labelSmall ?? const TextStyle()).copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -104,7 +123,7 @@ final class PluxCartesianChart extends StatelessWidget {
       children: [
         Semantics(
           container: true,
-          label: summary,
+          label: summary(number),
           image: true,
           excludeSemantics: true,
           child: Column(
@@ -120,6 +139,7 @@ final class PluxCartesianChart extends StatelessWidget {
                 height: height,
                 child: CustomPaint(
                   painter: CartesianPainter(
+                    format: number,
                     series: series,
                     labels: labels,
                     bars: bars,
@@ -149,13 +169,13 @@ final class PluxCartesianChart extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: _DataTable(
-              header: [title ?? '', for (final s in series) s.name],
+              header: [labelHeader, for (final s in series) s.name],
               rows: [
                 for (var i = 0; i < rows; i++)
                   [
                     i < labels.length ? labels[i] : '${i + 1}',
                     for (final s in series)
-                      i < s.values.length ? formatNumber(s.values[i]) : '',
+                      i < s.values.length ? number(s.values[i]) : '',
                   ],
               ],
             ),
@@ -173,6 +193,7 @@ final class PluxPieChart extends StatelessWidget {
     this.title,
     this.summaryTemplate = defaultSliceSummary,
     this.showTable = false,
+    this.labelHeader = 'Label',
     this.diameter = 180,
     super.key,
   });
@@ -189,23 +210,27 @@ final class PluxPieChart extends StatelessWidget {
   /// Whether a table of the values is shown below.
   final bool showTable;
 
+  /// The heading of the table's first column, which holds the labels.
+  final String labelHeader;
+
   /// The diameter of the pie.
   final double diameter;
 
   double get _total => slices.fold(0.0, (t, s) => t + math.max(0, s.$2));
 
-  String _percent(double v) => _total <= 0
-      ? '0'
-      : formatNumber((math.max(0, v) / _total * 1000).round() / 10);
+  String _percent(double v, String Function(double) format) => _total <= 0
+      ? format(0)
+      : format((math.max(0, v) / _total * 1000).round() / 10);
 
-  /// The spoken summary: the title, then one sentence per slice.
-  String get summary => [
+  /// The spoken summary: the title, then one sentence per slice, with
+  /// numbers written by [format].
+  String summary([String Function(double) format = formatNumber]) => [
     ?title,
     for (final s in slices)
       fillTemplate(summaryTemplate, {
         'label': s.$1,
-        'value': formatNumber(s.$2),
-        'percent': _percent(s.$2),
+        'value': format(s.$2),
+        'percent': _percent(s.$2, format),
       }),
   ].join('. ');
 
@@ -213,13 +238,14 @@ final class PluxPieChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = chartPalette(theme.colorScheme);
+    final number = _numbersOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
           container: true,
-          label: summary,
+          label: summary(number),
           image: true,
           excludeSemantics: true,
           child: Column(
@@ -262,10 +288,10 @@ final class PluxPieChart extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: _DataTable(
-              header: [title ?? '', '', '%'],
+              header: [labelHeader, '', '%'],
               rows: [
                 for (final s in slices)
-                  [s.$1, formatNumber(s.$2), _percent(s.$2)],
+                  [s.$1, number(s.$2), _percent(s.$2, number)],
               ],
             ),
           ),
@@ -301,7 +327,7 @@ final class PluxSparkline extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: [
       ?semanticLabel,
-      fillTemplate(summaryTemplate, _stats(values)),
+      fillTemplate(summaryTemplate, _stats(values, _numbersOf(context))),
     ].join(': '),
     image: true,
     excludeSemantics: true,

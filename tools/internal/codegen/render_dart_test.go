@@ -4,6 +4,7 @@
 package codegen
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -59,9 +60,9 @@ func TestRenderDartCoversEveryWidget(t *testing.T) {
 		}
 	}
 	want := []string{
-		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FloatingActionButton",
+		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FilledButton", "FloatingActionButton",
 		"ForEach", "GridView", "Icon", "If", "Image", "ListView", "Match", "OfflineBanner", "PageView",
-		"Responsive", "SkeletonLoader", "SliverGrid", "SliverList", "Slot", "Transform",
+		"Responsive", "Scrollbar", "SkeletonLoader", "SliverGrid", "SliverList", "Slot", "Transform",
 	}
 	if !slices.Equal(handNames, want) {
 		t.Errorf("hand-written builders %v, want %v", handNames, want)
@@ -234,5 +235,266 @@ func TestConstructorChoice(t *testing.T) {
 	sl := builder("Slider")
 	if strings.Count(sl, "padding:") != 1 || strings.Index(sl, "padding:") < strings.Index(sl, ": Slider(") {
 		t.Error("padding belongs to the unnamed Slider constructor only")
+	}
+}
+
+// A text field that expands must get null maxLines and minLines, which Flutter asserts, so their descriptor defaults
+// apply only while the node does not expand; the document's own value passes either way. A field without expands
+// keeps its default (row 419: an expanding TextField showed Flutter's red error box on the phone).
+//
+// Verifies: WGT-002.
+func TestRenderDartExpandingFieldsGetNullLines(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	builder := func(name string) string {
+		i := strings.Index(out, "Widget _build"+name+"(")
+		if i < 0 {
+			t.Fatalf("no builder for %s", name)
+		}
+		return out[i : i+strings.Index(out[i:], "\n}\n")]
+	}
+	var expanding []string
+	for _, w := range r.Widgets {
+		e, ok := findPropByParam(w.Props, "expands")
+		if w.Phase != "P3" || w.Layer != 1 || !ok {
+			continue
+		}
+		expanding = append(expanding, w.Type)
+		b := builder(w.Type)
+		for _, param := range []string{"maxLines", "minLines"} {
+			p, ok := findPropByParam(w.Props, param)
+			if !ok {
+				t.Errorf("%s has expands but no %s", w.Type, param)
+				continue
+			}
+			want := fmt.Sprintf("%s: c.decode(%d, asInt),", param, p.ID)
+			if p.Default != nil {
+				want = fmt.Sprintf("%s: c.decode(%d, asInt) ?? (c.decode(%d, asBool) == true ? null : %s),", param, p.ID, e.ID, p.Default)
+			}
+			if !strings.Contains(b, want) {
+				t.Errorf("%s: want %q in\n%s", w.Type, want, b)
+			}
+		}
+	}
+	slices.Sort(expanding)
+	if want := []string{"CupertinoTextField", "TextField", "TextFormField"}; !slices.Equal(expanding, want) {
+		t.Errorf("widgets with expands %v, want %v", expanding, want)
+	}
+	for _, w := range r.Widgets {
+		if w.Type != "DropdownMenu" {
+			continue
+		}
+		p, _ := findPropByParam(w.Props, "maxLines")
+		if want := fmt.Sprintf("maxLines: c.decode(%d, asInt) ?? %s,", p.ID, p.Default); !strings.Contains(builder(w.Type), want) {
+			t.Errorf("DropdownMenu has no expands and keeps its default: want %q", want)
+		}
+	}
+}
+
+// An optional list slot that is empty reaches Flutter as null, as an absent parameter does, while a required list
+// keeps its empty list: Flutter draws a Scaffold's footer bar for an empty persistentFooterButtons, which the
+// Studio canvas never drew, so the phone showed a coloured bar under the page.
+//
+// Verifies: WGT-002.
+func TestRenderDartPassesEmptyOptionalListsAsNull(t *testing.T) {
+	t.Parallel()
+	src, err := renderDart(loadRegistry(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	for _, want := range []string{"persistentFooterButtons: c.slotListOrNull(", "actions: c.slotListOrNull("} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if !strings.Contains(out, "children: c.slotList(") {
+		t.Error("a required children list must stay a list")
+	}
+}
+
+// An enum whose decoder is written by hand gets no generated typed decoder, while its name decoder stays: the
+// hand-written TextInputAction decoder refuses the actions the platform's keyboards lack, which Flutter asserts as the
+// field takes focus (row 461: on Android a continueAction field opened no keyboard). Every builder of a text input
+// still decodes its action through it.
+//
+// Verifies: WGT-002.
+func TestRenderDartLeavesHandWrittenEnumDecoders(t *testing.T) {
+	t.Parallel()
+	src, err := renderDart(loadRegistry(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	if strings.Contains(out, "decodeTextInputAction(Decoding d") {
+		t.Error("TextInputAction's decoder is written by hand; the generator must not write one")
+	}
+	if !strings.Contains(out, "String? nameTextInputAction(Decoding d") {
+		t.Error("TextInputAction keeps its generated name decoder")
+	}
+	// A builder may call a constructor more than once (CupertinoTextField does, one call for an unset decoration, row
+	// 466), so builders are counted, not calls.
+	builders := 0
+	for _, b := range strings.Split(out, "\nWidget _build")[1:] {
+		if strings.Contains(b, "textInputAction: c.decode(") {
+			builders++
+		}
+	}
+	if n := strings.Count(out, "textInputAction: c.decode("); builders != 4 || strings.Count(out, ", decodeTextInputAction),") != n {
+		t.Errorf("want the 4 text input builders to decode textInputAction with decodeTextInputAction, got %d builders", builders)
+	}
+}
+
+// A button's `enabled`, which no Flutter parameter takes, disables it: while it is false no event gets a callback,
+// so Flutter draws the button disabled and runs nothing, as it does for a button whose onPressed is null (row 396:
+// ln-interests' Done was drawn enabled with nothing picked, and only its action checked). The buttons that take an
+// action have it; the generated ones gate every event, and the builders of the floating action button and the filled
+// button (whose icon slot chooses FilledButton.icon, row 473) are written by hand.
+//
+// Verifies: WGT-002.
+func TestRenderDartEnabledGatesEvents(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	var gated []string
+	generated := 0
+	for _, w := range r.Widgets {
+		i := slices.IndexFunc(w.Props, func(p registry.Prop) bool { return p.Name == "enabled" })
+		if w.Layer != 1 || i < 0 || len(w.Props[i].Flutter) > 0 {
+			continue
+		}
+		p := w.Props[i]
+		gated = append(gated, w.Type)
+		if p.Type != "bool" || string(p.Default) != "true" || !p.IsBindable() {
+			t.Errorf("%s.enabled: a bindable bool, true by default; got %s %s", w.Type, p.Type, p.Default)
+		}
+		at := strings.Index(out, "Widget _build"+w.Type+"(")
+		if at < 0 {
+			if !strings.Contains(out, w.Type+"Props {") {
+				t.Errorf("%s has neither a generated builder nor prop IDs for its hand-written one", w.Type)
+			}
+			continue
+		}
+		generated++
+		body := out[at : at+strings.Index(out[at:], "\n}\n")]
+		if want := fmt.Sprintf("final enabled = c.decode(%d, asBool) ?? true;", p.ID); !strings.Contains(body, want) {
+			t.Errorf("%s: want %q in\n%s", w.Type, want, body)
+		}
+		for _, e := range w.Events {
+			if want := fmt.Sprintf("enabled && c.handles(%d) ?", e.ID); !strings.Contains(body, want) {
+				t.Errorf("%s.%s is not gated by enabled: want %q in\n%s", w.Type, e.Name, want, body)
+			}
+		}
+		if n := strings.Count(body, "c.handles("); n != len(w.Events) {
+			t.Errorf("%s: %d events wired, want %d", w.Type, n, len(w.Events))
+		}
+	}
+	slices.Sort(gated)
+	want := []string{"CupertinoButton", "ElevatedButton", "FilledButton", "FloatingActionButton", "IconButton", "OutlinedButton", "TextButton"}
+	if !slices.Equal(gated, want) {
+		t.Errorf("buttons with enabled %v, want %v", gated, want)
+	}
+	if n := strings.Count(out, "final enabled = "); n != generated || generated == 0 {
+		t.Errorf("%d builders declare enabled, want the %d generated gated ones", n, generated)
+	}
+}
+
+// TestEnabledGateRefusesWhatCannotGate checks that an `enabled` prop the generator cannot use as a gate leaves the
+// builder to be written by hand, with the reason.
+//
+// Verifies: WGT-002.
+func TestEnabledGateRefusesWhatCannotGate(t *testing.T) {
+	t.Parallel()
+	g := newRenderGen(loadRegistry(t))
+	var button *registry.Widget
+	for _, w := range g.r.Widgets {
+		if w.Type == "TextButton" {
+			button = w
+		}
+	}
+	if button == nil {
+		t.Fatal("no TextButton")
+	}
+	for name, edit := range map[string]func(w *registry.Widget){
+		"not a bool": func(w *registry.Widget) {
+			for i := range w.Props {
+				if w.Props[i].Name == "enabled" {
+					w.Props[i].Type = "string"
+				}
+			}
+		},
+		"no event": func(w *registry.Widget) { w.Events = nil },
+	} {
+		w := *button
+		w.Props, w.Events = slices.Clone(button.Props), slices.Clone(button.Events)
+		edit(&w)
+		if code, reason := g.builder(&w); code != "" || !strings.Contains(reason, "enabled") {
+			t.Errorf("%s: want a reason naming enabled, got %q %q", name, code, reason)
+		}
+	}
+}
+
+// A prop the document leaves unset keeps Flutter's default where Flutter's parameter is nullable but defaults to a
+// value: passing null replaces the default (row 466: a CupertinoTextField got `decoration: null` and
+// `placeholderStyle: null`, and lost its rounded border and its grey placeholder). A public default follows the
+// decode; a private one leaves the argument out while it is null.
+//
+// Verifies: WGT-002.
+func TestRenderDartKeepsFlutterDefaultsOfNullableParameters(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	g := newRenderGen(r)
+	checked := 0
+	for _, w := range r.Widgets {
+		i := strings.Index(out, "Widget _build"+w.Type+"(")
+		if w.Phase != "P3" || w.Flutter == nil || i < 0 {
+			continue
+		}
+		body := out[i : i+strings.Index(out[i:], "\n}\n")]
+		c := g.api.Classes[w.Flutter.Key()]
+		params := map[string]registry.Parameter{}
+		for _, p := range c.Constructors[w.Flutter.Constructors[0]] {
+			params[p.Name] = p
+		}
+		for _, p := range w.Props {
+			if len(p.Flutter) != 1 || p.Default != nil {
+				continue
+			}
+			fp, ok := params[p.Flutter[0]]
+			if !ok || !strings.HasSuffix(fp.Type, "?") || fp.Default == "" || fp.Default == "null" {
+				continue
+			}
+			checked++
+			bare := regexp.MustCompile(`\b` + fp.Name + `: c\.decode\(` + strconv.Itoa(int(p.ID)) + `, \w+\),`)
+			if bare.MatchString(body) {
+				t.Errorf("%s.%s passes null when unset, which replaces Flutter's default %s", w.Type, fp.Name, fp.Default)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no nullable parameter with a default was checked")
+	}
+	for _, want := range []string{
+		"placeholderStyle: c.decode(5, decodeTextStyle) ?? const TextStyle(fontWeight: FontWeight.w400, color: CupertinoColors.placeholderText),",
+		"decoration: c.decode(2, decodeInputDecoration) ?? const InputDecoration(),",
+		"final o0 = c.decode(2, decodeBoxDecoration);",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
 	}
 }
