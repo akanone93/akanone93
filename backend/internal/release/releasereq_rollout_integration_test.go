@@ -212,7 +212,7 @@ func TestStagedReleaseRequestStillNeedsApproval_GOV_020(t *testing.T) {
 	// reviewer approved, at its release step.
 	approvedRequest := func() releasereq.Request {
 		t.Helper()
-		r := w.toApproval(t, svc, "")
+		r := w.toApproval(t, svc, "") //nolint:contextcheck // the fixture's helpers use their own background context.
 		r, err := svc.RequestApproval(ctx, g.owner, g.app, r.ID)
 		if err != nil || r.State != releasereq.StateApproval || r.ApprovalRequestID == "" {
 			t.Fatalf("the approval step = %+v, %v; want it waiting", r, err)
