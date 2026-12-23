@@ -171,6 +171,7 @@ void main() {
           rollback: fbs.ForcedRollbackObjectBuilder(
             releaseId: 'rel-3',
             releaseSequence: 3,
+            withdrawnThrough: 8,
           ),
         ),
       );
@@ -191,6 +192,24 @@ void main() {
       expect(snapshot.mandatory!.releaseSequence, 9);
       expect(snapshot.mandatory!.messageKey, 'update.now');
       expect(snapshot.rollback!.releaseSequence, 3);
+      expect(snapshot.rollback!.withdrawnThrough, 8);
+    });
+
+    test('a rollback withdraws the releases after the one it names, up to '
+        'the newest it states, or all of them when it states none '
+        '[REL-060] [REL-006]', () {
+      ForcedRollback order(int through) => ForcedRollback(
+        releaseId: 'rel-3',
+        releaseSequence: 3,
+        withdrawnThrough: through,
+      );
+      List<bool> withdrawn(int through) => [
+        for (final s in [2, 3, 4, 8, 9]) order(through).withdraws(s),
+      ];
+      expect(withdrawn(8), [false, false, true, true, false]);
+      for (final notStated in [0, 3, -1]) {
+        expect(withdrawn(notStated), [false, false, true, true, true]);
+      }
     });
 
     test(
@@ -212,10 +231,12 @@ void main() {
           rollback: fbs.ForcedRollbackObjectBuilder(
             releaseId: 'r',
             releaseSequence: 3,
+            withdrawnThrough: 5,
           ),
         ),
       );
       final back = ControlSnapshot.fromJson(snapshot.toJson())!;
+      expect(back.rollback!.withdrawnThrough, 5);
       expect(back.version, snapshot.version);
       expect(back.expiresAt, snapshot.expiresAt);
       expect(back.isOff(SwitchKind.plugin, 'loans', () => const {}), isTrue);

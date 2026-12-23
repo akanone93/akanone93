@@ -967,6 +967,7 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
                     channel: config.sync.channel,
                     limits: config.sync.verifierLimits,
                     supportsFeature: config.sync.supportsFeature,
+                    heldBack: engine.holdsBack,
                   ),
           );
         } on PluxException catch (e) {

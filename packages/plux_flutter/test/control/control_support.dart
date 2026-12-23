@@ -226,9 +226,11 @@ Future<void> serveControl(
   );
 }
 
-/// The order to go back to release [sequence].
-fbs.ForcedRollbackObjectBuilder rollbackTo(int sequence) =>
+/// The order to go back to release [sequence], which withdraws the releases
+/// after it up to [through], or every later one when that is not stated.
+fbs.ForcedRollbackObjectBuilder rollbackTo(int sequence, {int? through}) =>
     fbs.ForcedRollbackObjectBuilder(
       releaseId: 'rel-$sequence',
       releaseSequence: sequence,
+      withdrawnThrough: through,
     );

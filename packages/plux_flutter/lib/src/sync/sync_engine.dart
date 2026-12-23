@@ -289,6 +289,10 @@ final class SyncEngine {
   /// accepts a release and before it stages one.
   Future<ControlOutcome> checkControl() => _control.check();
 
+  /// Whether a forced rollback keeps the release [sequence] off this device
+  /// (REL-060).
+  bool holdsBack(int sequence) => _control.holdsBack(sequence);
+
   /// Syncs once, reporting [SyncEvent]s to [emit]. Never throws: a failure
   /// is a [SyncResult] with [SyncOutcome.failed], and the active release
   /// is untouched. The manifest request carries what rollouts may target
@@ -312,7 +316,7 @@ final class SyncEngine {
       _auth.beginSync();
       final token = await _auth.token();
       final pointer = store.pointer;
-      final rollbacks = _control.rollbacksFollowed;
+      final orderBefore = _control.order;
       final active = pointer.active == null
           ? null
           : store.record(pointer.active!);
@@ -444,7 +448,12 @@ final class SyncEngine {
             configError = error;
         }
       }
-      _checkNotRolledBack(rollbacks, m.releaseSequence);
+      // A release an order already withdrew when the sync began is simply not
+      // offered to this device; one withdrawn since ends the sync.
+      final withdrawn =
+          (orderBefore?.withdraws(m.releaseSequence) ?? false) &&
+          _control.holdsBack(m.releaseSequence);
+      if (!withdrawn) _checkNotWithdrawn(m.releaseSequence);
       final accepted = trust;
       if (accepted != null) _metadata.commit(accepted);
       store.accept(m.releaseSequence, res.etag);
@@ -457,7 +466,8 @@ final class SyncEngine {
       );
       store.writeControl(control);
       final seq = m.releaseSequence;
-      if (seq == pointer.active ||
+      if (withdrawn ||
+          seq == pointer.active ||
           seq == pointer.staged ||
           seq == pointer.rejected) {
         emit(SyncUpToDate(pointer.active));
@@ -559,7 +569,6 @@ final class SyncEngine {
         await verify(res);
         _metadata.commit(trust!);
       }
-      _checkNotRolledBack(rollbacks, seq);
       final record = ReleaseRecord(
         sequence: seq,
         source: ReleaseSource.sync,
@@ -573,7 +582,12 @@ final class SyncEngine {
         message: control.message,
         contentKey: sealed?.envelope,
       );
-      store.stage(record);
+      // The order is looked up under the lock that a rollback takes too, also
+      // one another isolate carries out.
+      store.exclusively(() {
+        _checkNotWithdrawn(seq);
+        store.stage(record);
+      });
       store.collectGarbage();
       emit(SyncStaged(seq, mandatory: control.mandatory));
       return SyncResult(
@@ -621,12 +635,12 @@ final class SyncEngine {
     }
   }
 
-  /// Ends the sync of release [sequence] when a forced rollback was followed
-  /// after the sync began, at [before] of them: the device is on the release
-  /// the order names, and must not leave it for one it was fetching before
-  /// (SYN-060, REL-006). What was downloaded stays for a later sync.
-  void _checkNotRolledBack(int before, int sequence) {
-    if (_control.rollbacksFollowed == before) return;
+  /// Ends the sync of release [sequence] when a forced rollback withdrew it
+  /// after the sync began: the device must not leave the release it is on
+  /// for one it was fetching before (SYN-060, REL-006). What was downloaded
+  /// stays for a later sync.
+  void _checkNotWithdrawn(int sequence) {
+    if (!_control.holdsBack(sequence)) return;
     throw PluxException(
       PluxErrorCode.syncFailed,
       'release $sequence was not staged: a rollback was ordered while it was '

@@ -1916,6 +1916,11 @@ final class PluxRuntime with WidgetsBindingObserver {
   MandatoryUpdate? _pendingUpdate(ControlSnapshot snapshot) {
     final update = snapshot.mandatory;
     if (update == null || !_clock().isBefore(snapshot.expiresAt)) return null;
+    // A release a rollback withdraws is not installed, so waiting for it
+    // would keep the pages off the screen until the order is withdrawn.
+    if (snapshot.rollback?.withdraws(update.releaseSequence) ?? false) {
+      return null;
+    }
     final have = active.value?.sequence;
     return have != null && have >= update.releaseSequence ? null : update;
   }

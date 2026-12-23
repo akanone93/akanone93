@@ -91,11 +91,34 @@ final class ControlSync {
 
   Future<void> _last = Future.value();
 
-  /// How many forced rollbacks have left the device on the release they
-  /// name, whether it was rolled back or already there. A sync that began
-  /// before one must not stage a newer release after it.
-  int get rollbacksFollowed => _rollbacksFollowed;
-  int _rollbacksFollowed = 0;
+  /// The forced rollback in force: the one the newest verified document
+  /// carries, read from the store, where a check in another isolate may have
+  /// put it. Past the document's expiry it still holds withdrawn releases
+  /// back, as the switches stay in force.
+  ///
+  /// A stored document that cannot be read may have carried an order, so
+  /// until a check has replaced it every later release is held back.
+  ForcedRollback? get order {
+    final stored = documents.read();
+    if (stored != null) return stored.snapshot.rollback;
+    final active = releases.pointer.active;
+    return active == null || !documents.exists
+        ? null
+        : ForcedRollback(releaseId: '', releaseSequence: active);
+  }
+
+  /// Whether the order in force keeps the release [sequence] off this
+  /// device. A device with nothing good to stay on takes what the channel
+  /// offers: one with no release to run, and one that runs a withdrawn
+  /// release and does not hold the one to go back to.
+  bool holdsBack(int sequence) {
+    final active = releases.pointer.active;
+    final order = this.order;
+    return active != null &&
+        order != null &&
+        !order.withdraws(active) &&
+        order.withdraws(sequence);
+  }
 
   /// Checks the server once. Never throws: a failure is in the outcome,
   /// and the document held stays in force. It runs beside a sync, but after
@@ -119,7 +142,7 @@ final class ControlSync {
         ifNoneMatch: held?.etag ?? '',
       );
       if (!res.notModified) {
-        current = await _accept(device, res, held);
+        current = await _accept(device, res);
       }
     } on PluxException catch (e) {
       error = e;
@@ -130,19 +153,11 @@ final class ControlSync {
   }
 
   /// Verifies and reads the file of [res], and keeps it.
-  Future<StoredControl> _accept(
-    DeviceToken device,
-    ControlResponse res,
-    StoredControl? held,
-  ) async {
+  Future<StoredControl> _accept(DeviceToken device, ControlResponse res) async {
     final envelope = await metadata.verifyControl(device, res.signed!, channel);
     final snapshot = readControlDocument(envelope, limits);
     metadata.commitControl(snapshot.version);
-    final next = StoredControl(
-      etag: res.etag,
-      snapshot: snapshot,
-      rollbackAppliedVersion: held?.rollbackAppliedVersion ?? 0,
-    );
+    final next = StoredControl(etag: res.etag, snapshot: snapshot);
     documents.write(next);
     return next;
   }
@@ -157,47 +172,55 @@ final class ControlSync {
     final expired = !_clock().isBefore(snapshot.expiresAt);
     final fresh = held == null || held.snapshot.version != snapshot.version;
     final order = snapshot.rollback;
-    if (expired ||
-        order == null ||
-        snapshot.version <= current.rollbackAppliedVersion) {
-      return ControlOutcome(
-        snapshot: snapshot,
-        fresh: fresh,
-        expired: expired,
-        error: error,
-      );
-    }
-    return _rollBack(current, order, fresh, error);
-  }
-
-  /// Carries out the forced rollback of [current], once: the document's
-  /// version is recorded whether or not the release could be activated,
-  /// since a release that is not retained will not become so.
-  ControlOutcome _rollBack(
-    StoredControl current,
-    ForcedRollback order,
-    bool fresh,
-    PluxException? error,
-  ) {
-    final snapshot = current.snapshot;
-    var rolled = false;
-    PluxException? failure;
-    try {
-      rolled = releases.rollbackTo(order.releaseSequence);
-      if (!rolled && releases.pointer.active != order.releaseSequence) {
-        failure = _notRetained(order);
+    var failure = error;
+    int? rolledBackTo;
+    if (order != null && !expired) {
+      try {
+        if (_follow(order)) {
+          rolledBackTo = order.releaseSequence;
+        } else if (fresh && _stranded(order)) {
+          failure ??= _notRetained(order);
+        }
+      } on PluxException catch (e) {
+        failure ??= e;
       }
-      if (failure == null) _rollbacksFollowed++;
-    } on PluxException catch (e) {
-      failure = e;
     }
-    documents.write(current.copyWith(rollbackAppliedVersion: snapshot.version));
     return ControlOutcome(
       snapshot: snapshot,
       fresh: fresh,
-      error: error ?? failure,
-      rolledBackTo: rolled ? order.releaseSequence : null,
+      expired: expired,
+      error: failure,
+      rolledBackTo: rolledBackTo,
     );
+  }
+
+  /// Takes the releases [order] withdraws off the device: goes back from a
+  /// withdrawn active release to the one it names, with nothing staged, and
+  /// otherwise drops a withdrawn staged one. Returns whether the device went
+  /// back.
+  ///
+  /// It looks only at what the device runs now, so it needs no record of
+  /// orders followed: a document the server renews takes nothing away from a
+  /// device that has moved on to a newer release, and whatever put a
+  /// withdrawn release back is undone at the next check.
+  bool _follow(ForcedRollback order) => releases.exclusively(() {
+    final p = releases.pointer;
+    final active = p.active;
+    if (active == null) return false;
+    if (order.withdraws(active)) {
+      return releases.rollbackTo(order.releaseSequence);
+    }
+    if (p.staged case final int staged when order.withdraws(staged)) {
+      releases.unstage();
+    }
+    return false;
+  });
+
+  /// Whether the device runs a release [order] withdraws and could not go
+  /// back, since it does not hold the release the order names.
+  bool _stranded(ForcedRollback order) {
+    final active = releases.pointer.active;
+    return active == null || order.withdraws(active);
   }
 
   PluxException _notRetained(ForcedRollback order) => PluxException(

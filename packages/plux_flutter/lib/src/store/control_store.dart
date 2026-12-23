@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// What the device keeps of the control document (SYN-060, ADR-0077): the
-/// content of the newest document it verified, its ETag, and whether its
-/// forced rollback has run. It lives beside the release store's pointer
+/// content of the newest document it verified and its ETag. It lives beside the release store's pointer
 /// and is only ever replaced by an atomic rename. The kill switches in it
 /// stay in force after the document expires, until a fresh one replaces
 /// them (fail closed for switches only).
@@ -17,11 +16,7 @@ import 'package:plux_flutter/src/control/control_snapshot.dart';
 /// The stored control state.
 final class StoredControl {
   /// Creates the state.
-  const StoredControl({
-    required this.etag,
-    required this.snapshot,
-    this.rollbackAppliedVersion = 0,
-  });
+  const StoredControl({required this.etag, required this.snapshot});
 
   /// Reads a stored state; null when it cannot be read.
   static StoredControl? decode(List<int> bytes) {
@@ -29,11 +24,7 @@ final class StoredControl {
       final j = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
       final snapshot = ControlSnapshot.fromJson(j['snapshot']);
       if (snapshot == null) return null;
-      return StoredControl(
-        etag: j['etag']! as String,
-        snapshot: snapshot,
-        rollbackAppliedVersion: j['rollbackAppliedVersion']! as int,
-      );
+      return StoredControl(etag: j['etag']! as String, snapshot: snapshot);
     } on Object {
       return null;
     }
@@ -45,26 +36,9 @@ final class StoredControl {
   /// The document's content.
   final ControlSnapshot snapshot;
 
-  /// The version of the document whose forced rollback has been carried
-  /// out; a rollback is acted on once, not at every launch.
-  final int rollbackAppliedVersion;
-
-  /// A copy with the given fields replaced.
-  StoredControl copyWith({int? rollbackAppliedVersion}) => StoredControl(
-    etag: etag,
-    snapshot: snapshot,
-    rollbackAppliedVersion:
-        rollbackAppliedVersion ?? this.rollbackAppliedVersion,
-  );
-
   /// The state as it is stored.
-  List<int> encode() => utf8.encode(
-    jsonEncode({
-      'etag': etag,
-      'snapshot': snapshot.toJson(),
-      'rollbackAppliedVersion': rollbackAppliedVersion,
-    }),
-  );
+  List<int> encode() =>
+      utf8.encode(jsonEncode({'etag': etag, 'snapshot': snapshot.toJson()}));
 }
 
 /// The file the state is kept in, in the release store's directory.
@@ -75,7 +49,10 @@ final class ControlDocumentStore {
 
   final String _path;
 
-  /// The stored state, or null.
+  /// Whether a state is stored, readable or not.
+  bool get exists => File(_path).existsSync();
+
+  /// The stored state, or null when there is none or it cannot be read.
   StoredControl? read() {
     final f = File(_path);
     return f.existsSync() ? StoredControl.decode(f.readAsBytesSync()) : null;

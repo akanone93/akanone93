@@ -48,7 +48,7 @@ void main() {
       for (var round = 0; round < 12; round++) {
         final p = await Process.start(dart, [
           '--packages=$packages',
-          'test/support/store_worker.dart',
+          'test/store/kill_worker.dart',
           root.path,
         ]);
         var last = 0;

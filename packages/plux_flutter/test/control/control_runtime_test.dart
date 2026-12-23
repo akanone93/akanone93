@@ -374,6 +374,31 @@ void main() {
       await settle(tester, () => rt().active.value?.sequence == 11);
     });
 
+    testWidgets('an update to a release a rollback withdraws holds nothing '
+        'back [REL-070] [REL-060]', (tester) async {
+      await tester.runAsync(() async {
+        server.release = FakeRelease(10, demo, {'loans': loans});
+        await start();
+      });
+      await tester.pumpWidget(view);
+      server.release = FakeRelease(11, demo, {'loans': loans});
+      await publish(
+        1,
+        mandatory: fbs.MandatoryUpdateObjectBuilder(
+          releaseId: 'rel-11',
+          releaseSequence: 11,
+          messageKey: 'update.now',
+        ),
+        rollback: rollbackTo(10, through: 11),
+      );
+      await check(tester);
+      expect(find.text('page result of 10'), findsOneWidget);
+      expect(find.byType(PluxDefaultUpdateScreen), findsNothing);
+      final r = await tester.runAsync(() => rt().sync());
+      expect(r!.outcome, SyncOutcome.upToDate);
+      expect(rt().active.value!.sequence, 10);
+    });
+
     testWidgets('an update already satisfied holds nothing back [REL-070]', (
       tester,
     ) async {

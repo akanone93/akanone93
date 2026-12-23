@@ -123,19 +123,24 @@ void main() {
   fbs.KillSwitchObjectBuilder plugin(String key) =>
       killSwitch(fbs.SwitchScope.Plugin, key);
 
-  void retain(int sequence) {
+  /// Stages release [sequence].
+  void store(int sequence) {
     final bytes = utf8.encode('app $sequence');
     final hash = sha256.convert(bytes).toString();
     releases.writeObject(ObjectKind.bundles, hash, Uint8List.fromList(bytes));
-    releases
-      ..stage(
-        ReleaseRecord(
-          sequence: sequence,
-          source: ReleaseSource.sync,
-          bundles: [RecordBundle(key: '', version: 1, hash: hash)],
-        ),
-      )
-      ..activate();
+    releases.stage(
+      ReleaseRecord(
+        sequence: sequence,
+        source: ReleaseSource.sync,
+        bundles: [RecordBundle(key: '', version: 1, hash: hash)],
+      ),
+    );
+  }
+
+  /// Stages release [sequence] and makes it active.
+  void retain(int sequence) {
+    store(sequence);
+    releases.activate();
   }
 
   test('fetches with DPoP and If-None-Match, and keeps the verified document '
@@ -275,17 +280,12 @@ void main() {
   );
 
   group('forced rollback', () {
-    test('activates the retained release once [REL-060]', () async {
+    test('activates the retained release, and leaves a newer one alone '
+        '[REL-060]', () async {
       retain(1);
       retain(2);
       expect(releases.pointer.active, 2);
-      await publish(
-        2,
-        rollback: fbs.ForcedRollbackObjectBuilder(
-          releaseId: 'rel-1',
-          releaseSequence: 1,
-        ),
-      );
+      await publish(2, rollback: rollbackTo(1, through: 2));
       final check = sync();
       final outcome = await check.check();
       expect(outcome.rolledBackTo, 1);
@@ -300,16 +300,103 @@ void main() {
       expect(releases.pointer.active, 3);
     });
 
+    test('the same order in a renewed document takes nothing from a device '
+        'that has moved on; given again for the newer release, it does '
+        '[REL-060] [REL-006]', () async {
+      retain(1);
+      retain(2);
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final check = sync();
+      expect((await check.check()).rolledBackTo, 1);
+      retain(3);
+
+      await publish(3, rollback: rollbackTo(1, through: 2));
+      final renewed = await check.check();
+      expect(renewed.fresh, isTrue);
+      expect((renewed.rolledBackTo, renewed.error), (null, null));
+      expect(releases.pointer.active, 3);
+
+      await publish(4, rollback: rollbackTo(1, through: 3));
+      expect((await check.check()).rolledBackTo, 1);
+      expect(releases.pointer.active, 1);
+    });
+
+    test('a withdrawn release that came back is taken away at the next '
+        'check, without a new document [REL-060] [REL-006]', () async {
+      retain(1);
+      retain(2);
+      final before = releases.pointer;
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final check = sync();
+      expect((await check.check()).rolledBackTo, 1);
+      releases.writePointer(before);
+
+      final next = await check.check();
+      expect(next.fresh, isFalse);
+      expect(next.rolledBackTo, 1);
+      expect(releases.pointer.active, 1);
+    });
+
+    test('drops a withdrawn release that is staged, and keeps a newer one '
+        '[REL-060] [SYN-004]', () async {
+      retain(1);
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final check = sync();
+      store(2);
+      expect((await check.check()).rolledBackTo, isNull);
+      expect((releases.pointer.active, releases.pointer.staged), (1, null));
+
+      store(3);
+      await check.check();
+      expect((releases.pointer.active, releases.pointer.staged), (1, 3));
+    });
+
+    test('an expired order goes on holding its releases back but takes none '
+        'away [REL-060]', () async {
+      retain(1);
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final check = sync();
+      await check.check();
+      server.down = true;
+      now = now.add(const Duration(days: 2));
+      expect((await check.check()).expired, isTrue);
+      expect([check.holdsBack(2), check.holdsBack(3)], [true, false]);
+
+      retain(2);
+      final outcome = await check.check();
+      expect((outcome.expired, outcome.rolledBackTo), (true, null));
+      expect(releases.pointer.active, 2);
+    });
+
+    test('a device that cannot go back takes what the channel offers, and '
+        'keeps it [REL-060] [REL-006]', () async {
+      retain(2);
+      await publish(2, rollback: rollbackTo(1, through: 4));
+      final check = sync();
+      expect((await check.check()).error!.code, PluxErrorCode.rollbackRejected);
+      expect(check.holdsBack(3), isFalse, reason: 'it runs a withdrawn one');
+      store(3);
+      await check.check();
+      expect((releases.pointer.active, releases.pointer.staged), (2, 3));
+    });
+
+    test('holds nothing back once it is withdrawn, nor from a device with no '
+        'release to run [REL-060]', () async {
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final check = sync();
+      await check.check();
+      expect(check.holdsBack(2), isFalse, reason: 'it has nothing to run');
+      retain(1);
+      expect(check.holdsBack(2), isTrue);
+      await publish(3);
+      await check.check();
+      expect(check.holdsBack(2), isFalse);
+    });
+
     test('a release the device no longer holds is refused, once '
         '[REL-060]', () async {
       retain(2);
-      await publish(
-        2,
-        rollback: fbs.ForcedRollbackObjectBuilder(
-          releaseId: 'rel-1',
-          releaseSequence: 1,
-        ),
-      );
+      await publish(2, rollback: rollbackTo(1, through: 2));
       final check = sync();
       final outcome = await check.check();
       expect(outcome.rolledBackTo, isNull);
@@ -320,13 +407,7 @@ void main() {
 
     test('the release already active needs no rollback [REL-060]', () async {
       retain(1);
-      await publish(
-        2,
-        rollback: fbs.ForcedRollbackObjectBuilder(
-          releaseId: 'rel-1',
-          releaseSequence: 1,
-        ),
-      );
+      await publish(2, rollback: rollbackTo(1, through: 2));
       final outcome = await sync().check();
       expect(outcome.rolledBackTo, isNull);
       expect(outcome.error, isNull);

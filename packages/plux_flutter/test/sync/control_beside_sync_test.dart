@@ -161,7 +161,12 @@ void main() {
       final run = e.run((_) {});
       await waiting.future;
 
-      await serveControl(server, control, 1, rollback: rollbackTo(10));
+      await serveControl(
+        server,
+        control,
+        1,
+        rollback: rollbackTo(10, through: 12),
+      );
       expect((await e.checkControl()).rolledBackTo, 10);
       expect(e.store.pointer.active, 10, reason: 'while the sync waits');
       allowed.complete();
@@ -180,7 +185,12 @@ void main() {
       serveWaiting(11);
       final run = e.run((_) {});
       await waiting.future;
-      await serveControl(server, control, 1, rollback: rollbackTo(10));
+      await serveControl(
+        server,
+        control,
+        1,
+        rollback: rollbackTo(10, through: 11),
+      );
       final outcome = await e.checkControl();
       expect((outcome.rolledBackTo, outcome.error), (null, null));
       allowed.complete();
@@ -193,7 +203,12 @@ void main() {
       serveWaiting(11);
       final run = e.run((_) {});
       await waiting.future;
-      await serveControl(server, control, 1, rollback: rollbackTo(10));
+      await serveControl(
+        server,
+        control,
+        1,
+        rollback: rollbackTo(10, through: 11),
+      );
       final outcome = await e.checkControl();
       expect(outcome.error!.code, PluxErrorCode.rollbackRejected);
       allowed.complete();
@@ -270,11 +285,104 @@ void main() {
     final manifest = client.hold('GetManifest');
     final run = e.run((_) {});
     await manifest.answered.future;
-    await serveControl(server, control, 1, rollback: rollbackTo(10));
+    await serveControl(
+      server,
+      control,
+      1,
+      rollback: rollbackTo(10, through: 12),
+    );
     expect((await e.checkControl()).rolledBackTo, 10);
     manifest.release();
     expectEnded(await run, e, active: 10);
     expect(server.objectRequests, isEmpty);
+  });
+
+  test('a withdrawn release the device never had is not installed after the '
+      'order, a newer one is, and so is that release once the order is '
+      'withdrawn [SYN-060] [REL-006] [REL-060]', () async {
+    final e = engine();
+    await install(e, 10);
+    await serveControl(
+      server,
+      control,
+      1,
+      rollback: rollbackTo(10, through: 12),
+    );
+    expect((await e.checkControl()).error, isNull);
+    server
+      ..release = FakeRelease(12, features, {'loans': tasks})
+      ..objectRequests.clear();
+    for (var i = 0; i < 2; i++) {
+      final held = await e.run((_) {});
+      expect(held.outcome, SyncOutcome.upToDate, reason: '${held.error}');
+      expect((held.sequence, e.store.pointer.staged), (10, null));
+    }
+    expect(server.objectRequests, isEmpty);
+
+    await serveControl(server, control, 2);
+    await e.checkControl();
+    final back = await e.run((_) {});
+    expect(back.outcome, SyncOutcome.staged, reason: '${back.error}');
+    expect(e.store.pointer.staged, 12);
+
+    await serveControl(
+      server,
+      control,
+      3,
+      rollback: rollbackTo(10, through: 12),
+    );
+    await e.checkControl();
+    expect(e.store.pointer.staged, isNull);
+    server.release = FakeRelease(13, features, {'loans': tasks});
+    final fix = await e.run((_) {});
+    expect(fix.outcome, SyncOutcome.staged, reason: '${fix.error}');
+    expect(e.store.pointer.staged, 13);
+  });
+
+  group('a background sync, which has its own copy of the store,', () {
+    test('neither undoes a rollback ordered while it runs nor stages the '
+        'withdrawn release [SYN-014] [SYN-060] [REL-006]', () async {
+      final foreground = engine();
+      await install(foreground, 10);
+      await install(foreground, 11);
+      serveWaiting(12);
+      final background = engine();
+      final run = background.run((_) {});
+      await waiting.future;
+      await serveControl(
+        server,
+        control,
+        1,
+        rollback: rollbackTo(10, through: 12),
+      );
+      expect((await foreground.checkControl()).rolledBackTo, 10);
+      allowed.complete();
+      expect((await run).outcome, SyncOutcome.failed);
+      final p = ReleaseStore.open(root).pointer;
+      expect((p.active, p.staged), (10, null));
+    });
+
+    test('that asked for the manifest before the rollback keeps it too '
+        '[SYN-014] [SYN-060] [REL-006]', () async {
+      final foreground = engine();
+      await install(foreground, 10);
+      await install(foreground, 11);
+      server.release = FakeRelease(13, features, {'loans': tasks});
+      final manifest = client.hold('GetManifest');
+      final run = engine().run((_) {});
+      await manifest.answered.future;
+      await serveControl(
+        server,
+        control,
+        1,
+        rollback: rollbackTo(10, through: 12),
+      );
+      expect((await foreground.checkControl()).rolledBackTo, 10);
+      manifest.release();
+      expect((await run).outcome, SyncOutcome.staged);
+      final p = ReleaseStore.open(root).pointer;
+      expect((p.active, p.staged), (10, 13), reason: 'the fix, beside 10');
+    });
   });
 
   group('the metadata chain', () {

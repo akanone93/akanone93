@@ -90,7 +90,8 @@ void main() {
     );
   }
 
-  Future<int?> run() => importBaseline(
+  Future<int?> run({bool Function(int)? heldBack}) => importBaseline(
+    heldBack: heldBack,
     read: (p) async => files[p],
     store: ReleaseStore.open(root),
     keys: [key],
@@ -159,6 +160,16 @@ void main() {
     await write(sequence: 6);
     expect(await run(), 6);
     expect(ReleaseStore.open(root).pointer.active, 6);
+  });
+
+  test('leaves out a newer embedded baseline a rollback withdrew '
+      '[REL-060] [SYN-007]', () async {
+    await write();
+    expect(await run(), 5);
+    await write(sequence: 6);
+    expect(await run(heldBack: (s) => s == 6), isNull);
+    expect(ReleaseStore.open(root).pointer.active, 5);
+    expect(await run(heldBack: (_) => false), 6);
   });
 
   test('does nothing without a baseline', () async {

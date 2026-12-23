@@ -27,9 +27,10 @@ import 'package:plux_flutter/src/verify/manifest.dart';
 typedef BaselineReader = Future<Uint8List?> Function(String path);
 
 /// Imports the baseline when the store has no release, or only an older
-/// one, and returns its sequence; null when there is no baseline or the
-/// store already has one at least as new. Throws [PluxException] when the
-/// baseline fails verification: an app never renders an unverified one.
+/// one, and returns its sequence; null when there is no baseline, the store
+/// already has one at least as new, or a forced rollback holds this one back
+/// ([heldBack], REL-060). Throws [PluxException] when the baseline fails
+/// verification: an app never renders an unverified one.
 Future<int?> importBaseline({
   required BaselineReader read,
   required ReleaseStore store,
@@ -39,6 +40,7 @@ Future<int?> importBaseline({
   required String channel,
   required VerifierLimits limits,
   required bool Function(String feature) supportsFeature,
+  bool Function(int sequence)? heldBack,
 }) async {
   final json = await read('baseline.json');
   if (json == null) return null;
@@ -65,6 +67,7 @@ Future<int?> importBaseline({
   }
   final active = store.pointer.active;
   if (active != null && active >= sequence) return null;
+  if (heldBack?.call(sequence) ?? false) return null;
   final bundles = <RecordBundle>[];
   for (final e in entries) {
     final hex = e['sha256'] as String? ?? '';

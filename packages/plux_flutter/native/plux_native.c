@@ -3,13 +3,15 @@
 
 // The native part of the Plux runtime (ADR-0030): read-only memory maps of
 // verified bundle files, one-shot zstd decompression with an optional
-// raw-content dictionary for section deltas (ADR-0003), and the entry point
-// of the platform's AES-256-GCM (ADR-0058). The functions keep no state,
+// raw-content dictionary for section deltas (ADR-0003), the entry point of
+// the platform's AES-256-GCM (ADR-0058), and the lock of the release store
+// (ADR-0021). Apart from that lock's one number the functions keep no state,
 // take bytes and return bytes; every bound is checked in Dart before a
 // call, and again here.
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/mman.h>
@@ -90,6 +92,19 @@ PLUX_EXPORT int32_t plux_fsync_dir(const char* path) {
   int r = fsync(fd) == 0 ? 0 : errno;
   close(fd);
   return r;
+}
+
+// The token of the isolate that is changing a release store's pointer, or
+// zero when none is. The process loads this library once, so every isolate
+// of every Flutter engine in it sees the same number (SYN-014).
+static _Atomic int64_t plux_store_lock;
+
+// Sets the store lock to desired if it is expected, as one atomic step, and
+// returns what it was before: the swap happened when that is expected.
+PLUX_EXPORT int64_t plux_store_lock_swap(int64_t expected, int64_t desired) {
+  // A failed exchange writes the value it found into expected.
+  atomic_compare_exchange_strong(&plux_store_lock, &expected, desired);
+  return expected;
 }
 
 // Error results of the zstd functions; zstd's own error codes are

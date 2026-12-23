@@ -9,6 +9,10 @@
 /// (SYN-005). Garbage collection deletes only what the durable pointer no
 /// longer reaches (SYN-012).
 ///
+/// Background sync opens the same directory from a second engine of the same
+/// process, so every change reads the pointer file again and is made under
+/// the process-wide [StoreLock] (SYN-014).
+///
 /// The store does blocking file I/O and hashing; it runs on the sync
 /// isolate, except [ReleaseStore.open], which reads two small files.
 library;
@@ -19,6 +23,7 @@ import 'dart:typed_data';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/store/pointer.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
+import 'package:plux_flutter/src/store/store_lock.dart';
 
 /// Makes a directory's entries durable (`fsync` of the directory). Dart
 /// cannot open a directory, so production code passes the native one.
@@ -50,14 +55,18 @@ enum LaunchOutcome {
 
 /// The release store of one app, environment and channel.
 final class ReleaseStore {
-  ReleaseStore._(this.root, this._syncDirectory, this._hook, this._pointer);
+  ReleaseStore._(this.root, this._syncDirectory, this._hook, this._lock)
+    : _pointer = _readPointer(root);
 
   /// Opens (and creates) the store at [root]. A missing or corrupt pointer
-  /// file opens an empty store (ADR-0021).
+  /// file opens an empty store (ADR-0021). [lock] is the process-wide one
+  /// unless a plain `dart` process, which has no native library, gives its
+  /// own.
   factory ReleaseStore.open(
     String root, {
     DirectorySync? syncDirectory,
     StepHook? onStep,
+    StoreLock? lock,
   }) {
     for (final d in [
       'objects/bundles',
@@ -67,17 +76,20 @@ final class ReleaseStore {
     ]) {
       Directory('$root/$d').createSync(recursive: true);
     }
-    final file = File('$root/state');
-    StorePointer? pointer;
-    if (file.existsSync()) {
-      pointer = StorePointer.decode(file.readAsBytesSync());
-    }
     return ReleaseStore._(
       root,
       syncDirectory ?? (_) {},
       onStep ?? (_) {},
-      pointer ?? StorePointer.empty,
+      lock ?? StoreLock(),
     );
+  }
+
+  static StorePointer _readPointer(String root) {
+    final file = File('$root/state');
+    final stored = file.existsSync()
+        ? StorePointer.decode(file.readAsBytesSync())
+        : null;
+    return stored ?? StorePointer.empty;
   }
 
   /// The store's directory.
@@ -85,9 +97,14 @@ final class ReleaseStore {
 
   final DirectorySync _syncDirectory;
   final StepHook _hook;
+  final StoreLock _lock;
   StorePointer _pointer;
 
-  /// The current pointer.
+  /// How many [exclusively] calls of this store are running.
+  int _depth = 0;
+
+  /// The pointer as this store last read or wrote it. Another isolate may
+  /// have changed the file since; [exclusively] reads it again.
   StorePointer get pointer => _pointer;
 
   /// The path of a stored object.
@@ -139,7 +156,7 @@ final class ReleaseStore {
 
   /// Stages [record] (steps S2 and S3): writes the record durably, then
   /// points `staged` at it. Every object it names must be stored.
-  void stage(ReleaseRecord record) {
+  void stage(ReleaseRecord record) => exclusively(() {
     for (final b in record.bundles) {
       if (!hasObject(ObjectKind.bundles, b.hash)) {
         throw StateError('bundle ${b.hash} is not stored');
@@ -159,11 +176,11 @@ final class ReleaseStore {
       _hook('record.renamed');
     });
     writePointer(_pointer.copyWith(staged: record.sequence));
-  }
+  });
 
   /// Activates the staged release: one pointer write that makes the
   /// active release the last known good and starts the new one's trial.
-  void activate() {
+  void activate() => exclusively(() {
     final staged = _pointer.staged;
     if (staged == null) throw StateError('nothing is staged');
     final previous = _pointer.active;
@@ -176,11 +193,11 @@ final class ReleaseStore {
         trial: previous == null ? null : Trial(sequence: staged),
       ),
     );
-  }
+  });
 
   /// Makes [record] the active release directly, with no trial: the
   /// baseline embedded in the host app (SYN-007).
-  void installBaseline(ReleaseRecord record) {
+  void installBaseline(ReleaseRecord record) => exclusively(() {
     stage(record);
     writePointer(
       StorePointer(
@@ -190,11 +207,11 @@ final class ReleaseStore {
             : _pointer.highestAccepted,
       ),
     );
-  }
+  });
 
   /// Records that a manifest of [sequence] was accepted, with its [etag]
   /// (SEC-055, NFR-006).
-  void accept(int sequence, String etag) {
+  void accept(int sequence, String etag) => exclusively(() {
     writePointer(
       _pointer.copyWith(
         highestAccepted: sequence > _pointer.highestAccepted
@@ -203,12 +220,12 @@ final class ReleaseStore {
         etag: etag,
       ),
     );
-  }
+  });
 
   /// Starts a launch (SYN-006): a trial whose previous launch never reached
   /// a healthy point counts that launch as a crash; three failures within
   /// the first two launches revert to the last known good release.
-  LaunchOutcome beginLaunch() {
+  LaunchOutcome beginLaunch() => exclusively(() {
     final t = _pointer.trial;
     if (t == null || t.sequence != _pointer.active) return LaunchOutcome.normal;
     final failures = t.failures + (t.open ? 1 : 0);
@@ -227,29 +244,29 @@ final class ReleaseStore {
       ),
     );
     return LaunchOutcome.normal;
-  }
+  });
 
   /// Records that the launch reached a healthy point.
-  void markHealthy() {
+  void markHealthy() => exclusively(() {
     final t = _pointer.trial;
     if (t == null || !t.open) return;
     writePointer(_pointer.copyWith(trial: t.copyWith(open: false)));
-  }
+  });
 
   /// Records a failure attributed to Plux; returns true when the active
   /// release has now failed its trial and should be reverted.
-  bool recordFailure() {
+  bool recordFailure() => exclusively(() {
     final t = _pointer.trial;
     if (t == null || t.sequence != _pointer.active) return false;
     final next = t.copyWith(failures: t.failures + 1);
     writePointer(_pointer.copyWith(trial: next));
     return next.failures >= 3;
-  }
+  });
 
   /// Reverts to the last known good release now; returns whether it did.
   bool revert() => _revert() == LaunchOutcome.revertedToLastKnownGood;
 
-  LaunchOutcome _revert() {
+  LaunchOutcome _revert() => exclusively(() {
     final good = _pointer.lastKnownGood;
     if (good == null) {
       writePointer(_pointer.copyWith(clearTrial: true));
@@ -265,7 +282,7 @@ final class ReleaseStore {
       ),
     );
     return LaunchOutcome.revertedToLastKnownGood;
-  }
+  });
 
   /// Makes the retained earlier release [sequence] the active one, as the
   /// signed control document orders (REL-060, ADR-0004 Revision): the
@@ -273,7 +290,7 @@ final class ReleaseStore {
   /// ignored until a higher sequence arrives, as after a revert. Returns
   /// false, changing nothing, when [sequence] is the active release or is
   /// not retained with its record.
-  bool rollbackTo(int sequence) {
+  bool rollbackTo(int sequence) => exclusively(() {
     final p = _pointer;
     if (p.active == sequence ||
         !p.kept.contains(sequence) ||
@@ -290,6 +307,38 @@ final class ReleaseStore {
       ),
     );
     return true;
+  });
+
+  /// Drops the staged release, which a forced rollback withdrew before it was
+  /// activated (REL-060). The manifest is asked for in full next time, so the
+  /// release is offered again once the order is withdrawn.
+  void unstage() => exclusively(() {
+    if (_pointer.staged == null) return;
+    writePointer(_pointer.copyWith(clearStaged: true, etag: ''));
+  });
+
+  /// Runs [change] on the pointer as it is stored now, while no other
+  /// isolate changes it. Calls of the same store nest, and the pointer is
+  /// read only by the outermost one; a nested change of another store would
+  /// wait for this one. [change] is synchronous: a future would outlive the
+  /// lock.
+  T exclusively<T>(T Function() change) {
+    if (_depth > 0) return _nested(change);
+    return _lock.run(() {
+      _pointer = _readPointer(root);
+      return _nested(change);
+    });
+  }
+
+  T _nested<T>(T Function() change) {
+    _depth++;
+    try {
+      final result = change();
+      assert(result is! Future, 'an exclusive change is synchronous');
+      return result;
+    } finally {
+      _depth--;
+    }
   }
 
   /// The latest verified control switches, or null.
@@ -308,8 +357,9 @@ final class ReleaseStore {
   }
 
   /// Replaces the pointer file atomically: write `state.tmp`, `fsync`,
-  /// rename to `state`, `fsync` the directory.
-  void writePointer(StorePointer next) {
+  /// rename to `state`, `fsync` the directory. A caller that derives [next]
+  /// from [pointer] does both inside one [exclusively].
+  void writePointer(StorePointer next) => exclusively(() {
     _guard(() {
       _writeDurably('$root/state.tmp', next.encode());
       _hook('pointer.written');
@@ -318,7 +368,7 @@ final class ReleaseStore {
       _hook('pointer.renamed');
     });
     _pointer = next;
-  }
+  });
 
   /// The bytes the store's objects and records occupy.
   int usage() {
@@ -359,7 +409,7 @@ final class ReleaseStore {
   /// Deletes records and objects no kept release references, and partial
   /// downloads other than [keepParts] (SYN-012). Runs only after a pointer
   /// write has completed.
-  void collectGarbage({Set<String> keepParts = const {}}) {
+  void collectGarbage({Set<String> keepParts = const {}}) => exclusively(() {
     final bundles = <String>{}, assets = <String>{};
     final kept = _pointer.kept;
     for (final seq in kept) {
@@ -392,7 +442,7 @@ final class ReleaseStore {
     ).listSync().whereType<File>()) {
       if (!keepParts.contains(f.path)) _delete(f);
     }
-  }
+  });
 
   static int _size(String path) {
     final f = File(path);
