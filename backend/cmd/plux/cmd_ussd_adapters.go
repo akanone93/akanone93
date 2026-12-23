@@ -18,7 +18,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 )
 
-const ussdAdaptersUsage = "Usage: plux ussd adapters profiles|list|create|update|delete|switch [flags]\n"
+const ussdAdaptersUsage = "Usage: plux ussd adapters profiles|list|create|update|delete|switch|test [flags]\n"
 
 // connectionFile is what an administrator fills in for a connection.
 type connectionFile struct {
@@ -73,6 +73,9 @@ func adapterLine(a *pluxv1.UssdAdapter) string {
 
 // ussdAdapters manages the connections to operators (CLI-011).
 func (e env) ussdAdapters(args []string) int {
+	if len(args) > 0 && args[0] == "test" {
+		return e.ussdContract(args[1:])
+	}
 	var in adapterInput
 	var set *flag.FlagSet
 	c, rest, code, ok := e.governanceCmd("ussd adapters", ussdAdaptersUsage, args, map[string]subUsage{

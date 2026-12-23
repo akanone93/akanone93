@@ -7,15 +7,13 @@ package adaptertest
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"testing"
 
-	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 )
 
-// The person the suite plays.
+// The person the suite plays in tests.
 const (
 	// MSISDN is a number of the form E.164 asks for.
 	MSISDN = "+251911234567"
@@ -91,63 +89,22 @@ func (h *Handler) Deliveries() []adapter.DeliveryReport {
 // Run checks the contract.
 func Run(t *testing.T, factory Factory) {
 	t.Helper()
-	t.Run("session", func(t *testing.T) {
-		t.Parallel()
-		h := &Handler{}
-		_, c := factory(t, h)
-		begin := c.Do(t, Step{Kind: adapter.EventBegin})
-		next := c.Do(t, Step{Kind: adapter.EventContinue, Replies: []string{"1"}, Unknown: true})
-		again := c.Do(t, Step{Kind: adapter.EventContinue, Replies: []string{"1"}, Repeat: true})
-		end := c.Do(t, Step{Kind: adapter.EventContinue, Replies: []string{"1", "bye"}})
-		if begin.End || next.End || again != next || next.Text != "got 1" || !end.End {
-			t.Fatalf("screens: %+v %+v %+v %+v", begin, next, again, end)
-		}
-		got := h.Events()
-		if len(got) != 4 {
-			t.Fatalf("got %d events", len(got))
-		}
-		first := got[0]
-		if first.Kind != adapter.EventBegin || first.ShortCode != "847" || first.MSISDN != MSISDN || first.Session == "" || first.Adapter == "" {
-			t.Errorf("the begin event is incomplete")
-		}
-		for _, e := range got[1:] {
-			if e.Kind != adapter.EventContinue || e.Session != first.Session || e.MSISDN != MSISDN || e.ReceivedAt.IsZero() {
-				t.Errorf("a continue event is incomplete")
-			}
-		}
-	})
-	for name, kind := range map[string]adapter.EventKind{"end": adapter.EventEnd, "abort": adapter.EventAbort} {
-		t.Run(name, func(t *testing.T) {
+	for _, c := range Cases(Subject{MSISDN: MSISDN, Code: Code, Send: true}) {
+		t.Run(c.Name, func(t *testing.T) {
 			t.Parallel()
-			h := &Handler{}
-			_, c := factory(t, h)
-			if !c.Supports(kind) {
-				t.Skip("the operator does not tell of this")
-			}
-			c.Do(t, Step{Kind: adapter.EventBegin})
-			c.Do(t, Step{Kind: kind})
-			got := h.Events()
-			if len(got) != 2 || got[1].Kind != kind || got[1].Session != got[0].Session {
-				t.Fatalf("the event did not arrive")
-			}
+			c.Run(t, func(h *Handler) (adapter.Adapter, Operator, error) {
+				a, cl := factory(t, h)
+				return a, testOperator{t, cl}, nil
+			})
 		})
 	}
-	t.Run("capabilities", func(t *testing.T) {
-		t.Parallel()
-		a, _ := factory(t, &Handler{})
-		ctx := context.Background()
-		have := a.Capabilities()
-		_, push := a.Push(ctx, adapter.Push{MSISDN: MSISDN, Text: "hello"})
-		_, sms := a.SendSMS(ctx, adapter.SMS{ID: "1", MSISDN: MSISDN, Text: "hello"})
-		_, swap := a.SIMSwap(ctx, MSISDN)
-		for c, err := range map[adapter.Capability]error{
-			adapter.CapabilityPush: push, adapter.CapabilitySMS: sms, adapter.CapabilitySIMSwap: swap,
-		} {
-			var coded *plxerr.Error
-			missing := errors.As(err, &coded) && coded.Code == plxerr.AdapterCapabilityMissing
-			if missing == have.Has(c) {
-				t.Errorf("capability %d: declared %t, error %v", c, have.Has(c), err)
-			}
-		}
-	})
 }
+
+// testOperator is a test's Client, whose failures end its test.
+type testOperator struct {
+	t *testing.T
+	Client
+}
+
+// Do delivers the step.
+func (o testOperator) Do(s Step) (adapter.Reply, error) { return o.Client.Do(o.t, s), nil }
