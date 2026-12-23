@@ -28,8 +28,7 @@ macro_rules! message {
                 value: $crate::Value,
                 reading: $crate::Reading,
             ) -> ::core::result::Result<Self, $crate::Misfit> {
-                #[allow(unused_mut, reason = "a message can be without fields")]
-                let mut fields = $crate::Fields::open(stringify!($name), value, reading)?;
+                let fields = &mut $crate::Fields::open(stringify!($name), value, reading)?;
                 let message = Self {
                     $($field: $crate::take!(fields, $field $([$most])?),)*
                 };

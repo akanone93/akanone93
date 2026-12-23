@@ -40,6 +40,7 @@ pub const ACTS: &[&str] = &[
     "payer_code",
     "card_online",
     "change",
+    "payout_now",
     "phone_add",
     "sign_in",
     "view",

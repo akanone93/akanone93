@@ -176,7 +176,6 @@ macro_rules! fake {
         }
 
         const _: () = {
-            #[allow(clippy::wildcard_imports, reason = "the types of the whole interface")]
             use $module$(::$inner)?::*;
 
             impl<S: $crate::Store> $module$(::$inner)?::$api for $fake<S> {

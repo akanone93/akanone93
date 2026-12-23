@@ -173,7 +173,7 @@ fn the_files_of_ledger_and_wallets_are_read() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs");
     let map = std::fs::read_to_string(docs.join("module-map.md")).unwrap();
     let map = Map::read(&map).unwrap();
-    for (module, operations, events) in [("ledger", 20, 8), ("wallets", 23, 12)] {
+    for (module, operations, events) in [("ledger", 20, 9), ("wallets", 23, 12)] {
         let file = docs.join(format!("modules/{module}.md"));
         let text = std::fs::read_to_string(file).unwrap();
         let document = read(module, module, &text, &map).unwrap();

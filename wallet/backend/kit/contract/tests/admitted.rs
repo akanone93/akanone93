@@ -4,6 +4,10 @@
 //! What the check of a declaration refuses, and what an admitted call gives.
 
 #![allow(clippy::unwrap_used)]
+#![allow(
+    clippy::disallowed_methods,
+    reason = "a test may build evidence that no program can"
+)]
 
 use std::collections::BTreeSet;
 

@@ -45,13 +45,16 @@ macro_rules! module_errors {
             fn statement(&self) -> $crate::registry::Statement<$codes> {
                 match self {
                     $(
-                        #[allow(unused_variables, reason = "not every value is one of the register")]
-                        Self::$variant { $($($field),+)? } => $crate::registry::Statement {
-                            code: <$codes>::$code $(($(::core::clone::Clone::clone($value)),+))?,
-                            class: $crate::registry::Class::$class,
-                            retry: $crate::registry::Retry::$retry $(($after))?,
-                            next_step: $crate::registry::step(&[$($step)?]),
-                        },
+                        Self::$variant { $($($field),+)? } => {
+                            // Not every value is one of the register.
+                            $($(let _ = $field;)+)?
+                            $crate::registry::Statement {
+                                code: <$codes>::$code $(($(::core::clone::Clone::clone($value)),+))?,
+                                class: $crate::registry::Class::$class,
+                                retry: $crate::registry::Retry::$retry $(($after))?,
+                                next_step: $crate::registry::step(&[$($step)?]),
+                            }
+                        }
                     )+
                 }
             }
@@ -79,8 +82,7 @@ macro_rules! module_errors {
                 }
                 let values = $crate::Value::Object(values);
                 let reading = $crate::Reading::REQUEST;
-                #[allow(unused_mut, reason = "an error can be without values")]
-                let mut fields = $crate::Fields::open(stringify!($name), values, reading)?;
+                let fields = &mut $crate::Fields::open(stringify!($name), values, reading)?;
                 $(if $crate::registry::is_named(code, stringify!($code)) {
                     let error = Self::$variant { $($($field: fields.take(stringify!($field))?),+)? };
                     fields.close()?;
@@ -89,11 +91,12 @@ macro_rules! module_errors {
                 Ok(None)
             }
 
-            #[allow(unused_variables, reason = "a module can be without one below")]
             fn below(
                 code: $crate::registry::Code,
                 values: $crate::Object,
             ) -> ::core::result::Result<Option<$crate::Refused>, $crate::Misfit> {
+                // A module can be without one below.
+                let _ = (code, &values);
                 $($(
                     if let Some(error) = <$below as $crate::ContractError>::build(code, values.clone())? {
                         return Ok(Some($crate::Refused::of(error)));
@@ -106,14 +109,13 @@ macro_rules! module_errors {
             }
 
             fn details(&self) -> $crate::Object {
-                #[allow(unused_mut, reason = "an error can be without values")]
-                let mut object = $crate::Object::new();
+                let object = &mut $crate::Object::new();
                 match self {
                     $(Self::$variant { $($($field),+)? } => {
-                        $($($crate::detail(&mut object, stringify!($field), $field);)+)?
+                        $($($crate::detail(object, stringify!($field), $field);)+)?
                     })+
                 }
-                object
+                ::core::mem::take(object)
             }
         }
     };

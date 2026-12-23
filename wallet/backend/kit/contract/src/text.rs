@@ -8,7 +8,8 @@ use core::fmt;
 use kit_class::{Personal, Purpose};
 use serde_json::Value;
 
-use crate::wire::{MALFORMED, is_entity_id};
+use crate::values::is_entity_id;
+use crate::wire::MALFORMED;
 use crate::{Misfit, Reading, Wire};
 
 /// The longest line of text of a person that is read, in characters.

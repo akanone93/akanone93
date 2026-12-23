@@ -38,6 +38,7 @@ pub mod suite;
 #[cfg(any(feature = "suite", feature = "fake"))]
 pub mod testing;
 mod text;
+mod values;
 mod wire;
 
 pub use acts::{ACTS, PAYMENT, PAYMENTS};
@@ -66,6 +67,7 @@ pub use text::{
     Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
     PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
 };
-pub use wire::{ENTITY_IDS, Fields, MAX_ITEMS, Misfit, Object, Reading, Rule, Wire, Writer};
+pub use values::ENTITY_IDS;
+pub use wire::{Fields, MAX_ITEMS, Misfit, Object, Reading, Rule, Wire, Writer};
 #[doc(hidden)]
 pub use wire::{chosen, is_field};
