@@ -133,6 +133,8 @@ export interface EditorProps {
   readonly limits?: PropDescriptor["constraints"];
   /** The property takes a written value only (`bindable: false`): no expression or translation key is offered. */
   readonly literal?: boolean;
+  /** The value is an entry of a list, which leaves its fields' names no room beside their editors. */
+  readonly inList?: boolean;
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -498,6 +500,7 @@ function ListEditor(p: EditorProps) {
         <div key={i} className="flex items-start gap-2">
           <ValueEditor
             {...p}
+            inList
             type={item}
             limits={undefined}
             name={`${p.name} ${i + 1}`}
@@ -620,6 +623,7 @@ function ObjectEditor(p: EditorProps) {
           name={f.name}
           set={o[f.name] !== undefined}
           wide={wideType(f.type)}
+          stacked={p.inList === true}
           summary={valueSummary(o[f.name], p.m.unset)}
           defaultOpen={f.name === firstWide}
           resetLabel={p.m.clearProp(f.name)}
