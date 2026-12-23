@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Node } from "../plugin-canvas/plugin-model.ts";
-import { modelOf, placeIn } from "./model.ts";
+import { modelOf, placeIn, slotPlace } from "./model.ts";
 
 describe("inserting into a widget with slots [STU-061]", () => {
   test("an empty Scaffold takes the new widget in its body, not its app bar", () => {
@@ -47,5 +47,23 @@ describe("inserting into a widget with slots [STU-061]", () => {
     const two = { branches: [{ id: "a", type: "Text" }] } as unknown as Node["slots"];
     const filled = modelOf([{ id: "m", type: "Match", slots: two } as Node]);
     expect(placeIn(filled, "m", "Text")).toEqual({ parent: "m", index: 1, slot: "branches", list: true });
+  });
+
+  test("a slot chosen in Layers takes the widget: last in a list slot, a single one only while it is empty", () => {
+    const actions = [{ id: "i", type: "IconButton" }];
+    const bar = { id: "b", type: "AppBar", slots: { title: { id: "t", type: "Text" }, actions } } as unknown as Node;
+    const model = modelOf([bar]);
+    expect(slotPlace(model, { parent: "b", slot: "actions" }, "PopupMenuButton")).toEqual({
+      parent: "b",
+      index: 1,
+      slot: "actions",
+      list: true,
+    });
+    expect(slotPlace(model, { parent: "b", slot: "leading" }, "BackButton")).toMatchObject({
+      index: 0,
+      slot: "leading",
+    });
+    expect(slotPlace(model, { parent: "b", slot: "title" }, "Text")).toBeNull();
+    expect(slotPlace(model, { parent: "b", slot: "nothing" }, "Text")).toBeNull();
   });
 });

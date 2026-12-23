@@ -32,7 +32,7 @@ import { InsertPane } from "./insert-pane.tsx";
 import { InstancePreviewContext } from "./instance-card.tsx";
 import { LayersPane, LayersToolbar } from "./layers-pane.tsx";
 import { LocalePreviewContext } from "./locale-tools.tsx";
-import { insertionPoint, insertWidget, layerRefusal, modelOf, moveIntoSlot, moveLayer } from "./model.ts";
+import { insertionPoint, insertWidget, layerRefusal, modelOf, moveIntoSlot, moveLayer, slotPlace } from "./model.ts";
 import { panelsMessages, starterTexts } from "./panels.messages.ts";
 import { selectIds, slotOfRow, treeNodes } from "./selection-model.ts";
 import { metaRecipe } from "./studio-meta.ts";
@@ -111,15 +111,22 @@ export const LeftDock = memo(function LeftDock(props: LeftDockProps): ReactEleme
   const found = useMemo(() => search(all, query), [all, query]);
   const docOf = (id: string) => screenOf.get(id);
 
+  const aimed = useRef<ReturnType<typeof slotOfRow>>(null);
   const select = (row: string, toggle: boolean) => {
     // A slot's row selects the widget that has the slot.
-    const id = slotOfRow(row)?.parent ?? row;
+    // The next palette click then fills that slot.
+    aimed.current = slotOfRow(row);
+    const id = aimed.current?.parent ?? row;
     store.set(selectIds(index, store.get(), id, toggle));
     reveal(props.surface(), props.canvas(), docOf(id), id);
   };
   const selectInserted = usePendingSelect(index, store, (id) => reveal(props.surface(), props.canvas(), docOf(id), id));
   const insert = (d: WidgetDescriptor) => {
-    const place = insertionPoint(model, index, store.get(), props.screens[0]?.root?.id, d.type);
+    const now = store.get();
+    const aim = aimed.current;
+    const chosen =
+      aim !== null && now.ids.length === 1 && now.anchor === aim.parent ? slotPlace(model, aim, d.type) : null;
+    const place = chosen ?? insertionPoint(model, index, now, props.screens[0]?.root?.id, d.type);
     if (place === null) {
       setNote(m.cannotHold);
       return;
