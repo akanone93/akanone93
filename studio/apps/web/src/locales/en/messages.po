@@ -970,7 +970,7 @@ msgstr "{n, plural, one {# plugin selected} other {# plugins selected}}"
 msgid "appCanvas.screens"
 msgstr "{n, plural, one {# screen} other {# screens}}"
 
-#. How many widgets of the plugin's pages show the asset (PC-36).
+#. How many widgets of the plugin's pages show the asset, or that the plugin lists it for its expressions (PC-36).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.uses"
@@ -1064,7 +1064,7 @@ msgstr "{name} is {size}, above the {max} one file may be (asset.fileSize). It w
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.usedElsewhere"
-msgstr "{name} is also used outside this plugin: {places}. Deleting it leaves those without an image."
+msgstr "{name} is also used outside this plugin: {places}. Deleting it leaves those without their file."
 
 #. A file dropped on the icon upload that is not an SVG.
 #. js-lingui-explicit-id
@@ -1112,7 +1112,7 @@ msgstr "{name} is sensitive, and a bundle carries no secret: keep it as a server
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.deleteUsed"
-msgstr "{name} is shown by {n, plural, one {# widget} other {# widgets}} of this plugin. Deleting it leaves them without an image until you pick another."
+msgstr "{name} is shown by {n, plural, one {# widget} other {# widgets}} of this plugin. Deleting it leaves them without their file until you pick another."
 
 #. Error under the name of a type.
 #. js-lingui-explicit-id
@@ -1149,6 +1149,12 @@ msgstr "{name} was created"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.deleteFailed"
 msgstr "{name} was not deleted."
+
+#. Shown when Replace uploaded the new file and the asset index was not changed; a reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.replaceFailed"
+msgstr "{name} was uploaded, but it did not take the key of the old file, so nothing shows it yet."
 
 #. Accessible name of one device in the device matrix.
 #. js-lingui-explicit-id
@@ -4896,6 +4902,12 @@ msgstr "Choose a .plux file."
 msgid "designers.source.collectionChoose"
 msgstr "Choose a collection"
 
+#. Button beside a media widget's address that opens a list of the app's video, audio or animation files. {field} is a property name such as url.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/style.messages.ts
+msgid "style.pickFile"
+msgstr "Choose a file of the app for {field}"
+
 #. Placeholder of the list of the plugin's named flows in a callFlow step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -7253,6 +7265,12 @@ msgstr "Discard changes"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.discardTitle"
 msgstr "Discard the unapplied changes?"
+
+#. Title of the question asked when the Rust editor is closed after its source or its dependencies were changed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardTitle"
+msgstr "Discard your changes to the source?"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -17734,6 +17752,12 @@ msgstr "Replace what it runs"
 msgid "assets.replace"
 msgstr "Replace…"
 
+#. Explains what Replace does to an asset that is named by its key, as asset:key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.replaceKeyHint"
+msgstr "Replacing points its uses in this plugin at the new file and gives that file its key, so every plugin that names the key shows it. The old file stays until you delete it."
+
 #. Explains what Replace does.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -21399,6 +21423,12 @@ msgstr "The app has a production release. Type the app's key to confirm."
 msgid "designers.source.baseUrlNone"
 msgstr "The app has no address yet. Add one below."
 
+#. Shown in the list of media files when the app has none of the kind the widget plays.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/style.messages.ts
+msgid "style.fileEmpty"
+msgstr "The app has no file this widget plays yet. Upload one."
+
 #. Shown when the app has a single environment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -21909,6 +21939,12 @@ msgstr "The draft has more segments, conditions or metrics than the limits allow
 msgid "data.valid"
 msgstr "The draft is valid."
 
+#. Explains what closing the Rust editor loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardBody"
+msgstr "The editor does not save the source or its dependencies. Copy what you want to keep first."
+
 #. Shown when the server refuses the credentials.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -21986,6 +22022,12 @@ msgstr "The file holds no translations."
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.archive.too-big"
 msgstr "The file is {size}; no organisation can import more than {max}."
+
+#. Shown when a file uploaded for a media widget is of a kind it does not play, such as a video for an audio player.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/style.messages.ts
+msgid "style.fileRefused"
+msgstr "The file is in Assets now, but this widget does not play files of its kind."
 
 #. Error when the DTCG text is too large.
 #. js-lingui-explicit-id
@@ -23536,6 +23578,12 @@ msgstr "This plugin has no screens yet."
 msgid "state.none"
 msgstr "This plugin has no state entries yet."
 
+#. Delete confirmation of an asset no widget names, whose key the plugin lists. dynamicAssets is a field name and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deleteListed"
+msgstr "This plugin lists {name} in dynamicAssets, so an expression may show it. Once it is deleted, publishing fails until you take its key off that list."
+
 #. Shown while a plugin has no function grant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -24214,7 +24262,7 @@ msgstr "Unsafe: the gateway could then reach the server's own network. Leave it 
 msgid "apps.settings.unsaved"
 msgstr "Unsaved changes"
 
-#. Badge: no widget of the plugin's pages shows the asset.
+#. Badge: no widget of the plugin's pages shows the asset, and the plugin does not list it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.unused"

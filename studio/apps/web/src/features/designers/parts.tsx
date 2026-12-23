@@ -82,25 +82,33 @@ export function ProblemList({ problems, m }: { problems: readonly Problem[]; m: 
 
 /**
  * Closing a designer whose draft was not applied asks first, and so does leaving or reloading the page: the draft
- * lives in the overlay only, so either would silently lose the work.
+ * lives in the overlay only, so either would silently lose the work. `ask` asks the same before anything else that
+ * drops the draft, such as opening another document in its place.
  */
 export function useDiscardGuard(
   unapplied: boolean,
   onClose: () => void,
   m: DesignerMessages,
-): { readonly requestClose: () => void; readonly confirm: ReactElement } {
-  const [asking, setAsking] = useState(false);
+): {
+  readonly requestClose: () => void;
+  readonly ask: (drop: () => void) => void;
+  readonly confirm: ReactElement;
+} {
+  // What the question was asked for, done once the person discards the draft.
+  const [asked, setAsked] = useState<{ readonly drop: () => void } | null>(null);
+  const ask = (drop: () => void) => (unapplied ? setAsked({ drop }) : drop());
   return {
-    requestClose: () => (unapplied ? setAsking(true) : onClose()),
+    requestClose: () => ask(onClose),
+    ask,
     confirm: (
       <>
         <AlertDialog
-          open={asking}
-          onOpenChange={setAsking}
+          open={asked !== null}
+          onOpenChange={(open) => !open && setAsked(null)}
           title={m.discardTitle}
           description={m.discardBody}
           labels={{ cancel: m.discardKeep, confirm: m.discardConfirm }}
-          onConfirm={onClose}
+          onConfirm={() => asked?.drop()}
         />
         <UnsavedChangesDialog dirty={unapplied} />
       </>

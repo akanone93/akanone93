@@ -195,6 +195,61 @@ describe("S2.6 right dock on the plugin canvas", () => {
     expect(steps.find((x) => x.includes("page.login.values.pin"))).toContain('"sensitive":true');
   });
 
+  test("a media widget's url offers the app's files it plays; the pick is one undo step with its listing (E-A-x2-02) [AST-005]", async () => {
+    let edit: EditSession | undefined;
+    const uploaded: string[] = [];
+    const files = [
+      { id: "a-tone", key: "breathing-tone", file: "media/breathing-tone.mp3", mediaType: "audio/mpeg" },
+      { id: "a-clip", key: "clip", file: "media/clip.mp4", mediaType: "video/mp4" },
+      { id: "a-logo", key: "logo", file: "images/logo.png", mediaType: "image/png" },
+    ];
+    const played = JSON.parse(
+      JSON.stringify(documents).replace(
+        '"type":"Text","props":{"data":"Hello"}',
+        '"type":"AudioPlayer","props":{"url":"https://a.example/x.mp3"}',
+      ),
+    ) as typeof documents;
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents: played,
+      // The server lists an uploaded file in the asset index under a key of its own.
+      get appDocuments() {
+        const chime = { id: "svg-0", key: "chime", file: "media/chime.mp3", mediaType: "audio/mpeg" };
+        const assets = uploaded.length === 0 ? files : [...files, chime];
+        return [
+          ...appDocuments,
+          { kind: "assetIndex", path: "assets/index.json", json: { kind: "assetIndex", assets } },
+        ];
+      },
+      uploaded,
+      surface: surface({ current: ["t1"] }),
+      editor: (e) => {
+        edit = e;
+      },
+    });
+    const doc = (file: string) => JSON.stringify(edit?.store.getState().docs[file]?.content);
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    const choose = { name: "Choose a file of the app for url" };
+    fireEvent.click(await screen.findByRole("button", choose, { timeout: 5000 }));
+    expect(await screen.findByRole("button", { name: "media/breathing-tone.mp3" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "media/clip.mp4" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "images/logo.png" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "media/breathing-tone.mp3" }));
+    await waitFor(() => expect(doc("pages/home.page.json")).toContain('"url":"asset:breathing-tone"'));
+    expect(doc("plugin.json")).toContain('"dynamicAssets":[{"key":"breathing-tone"}]');
+
+    fireEvent.keyDown(screen.getByRole("application", { hidden: true }), { key: "z", code: "KeyZ", ctrlKey: true });
+    await waitFor(() => expect(doc("pages/home.page.json")).toContain('"url":"https://a.example/x.mp3"'));
+    expect(doc("plugin.json")).not.toContain("dynamicAssets");
+
+    // A file uploaded here is chosen at once, by the key the server gave it.
+    fireEvent.click(await screen.findByRole("button", choose));
+    const input = await screen.findByLabelText("Upload a new file", { selector: "input" });
+    fireEvent.change(input, { target: { files: [new File(["mp3"], "Chime.mp3", { type: "audio/mpeg" })] } });
+    await waitFor(() => expect(doc("pages/home.page.json")).toContain('"url":"asset:chime"'), { timeout: 5000 });
+    expect(doc("plugin.json")).toContain('"dynamicAssets":[{"key":"chime"}]');
+  });
+
   test("a text moved to a translation key is checked with that key at once (E-A-w2-10) [I18N-007]", async () => {
     const loads: string[] = [];
     const keysOf = (files: readonly { path: string; data: string }[]) =>
