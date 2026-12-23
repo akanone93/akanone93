@@ -285,7 +285,7 @@ A card with a fee as an example:
 |---|---|---|---|---|
 | `ARC-001` | The backend **MUST** be written in Rust and build one program for each part of §4. A program **MUST** contain only the crates that its part needs; a test **MUST** compare the dependency graph of each program with a list. | U, S | High | SPEC |
 | `ARC-002` | A part **MUST** receive only the credentials, keys and routes that §4 names. A test **MUST** ask from inside each part for everything else and be refused by the other side, not by the part itself. | S | High | SPEC |
-| `ARC-003` | A module **MUST** read and write only its own database schema, through a database role of its own without rights on other schemas and with only the kinds of statements it needs. A test **MUST** fail the build when a crate uses the storage of another module. | I, S | High | SPEC |
+| `ARC-003` | A module **MUST** read and write only its own database schema, through a database role of its own without rights on other schemas and with only the kinds of statements it needs. A test **MUST** fail the build when a crate uses the storage of another module. | I, S | High | WIP |
 | `ARC-004` | The calls between modules **MUST** match [module-map.md](module-map.md). The call table, the network rules and the permitted callers in each part **MUST** be generated from it, and a test **MUST** fail on a difference or a cycle. | U, S | High | SPEC |
 | `ARC-005` | Transport handlers **MUST** only authenticate, authorise, translate and delegate. Business rules **MUST** live in module crates that do not depend on HTTP, RPC, a clock or a random source. | U, R | Medium | SPEC |
 | `ARC-006` | Code in `wallet/` **MUST** use the plugin platform only through its published network contracts, packages and documents. No file outside `wallet/` **MUST** import from `wallet/`. | U | High | WIP |
@@ -314,7 +314,7 @@ A card with a fee as an example:
 | `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | SPEC |
 | `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | SPEC |
 | `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | SPEC |
-| `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | SPEC |
+| `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
 | `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | SPEC |
 | `ARC-026` | Schema changes **MUST** be forward migrations that keep the previous program version working (expand, migrate, contract), and **MUST** run without blocking writes for longer than 1 s. | I, F | High | SPEC |
 | `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | SPEC |

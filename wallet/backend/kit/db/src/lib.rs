@@ -1,4 +1,61 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Schemas, transactions, causes, repeats and migrations.
+//! The only way to the database: queries that are fixed when the program is built, one role for
+//! each module, transactions that need a cause, and migrations.
+//!
+//! A call to another part takes the [`Context`]. A transaction borrows it, so such a call cannot
+//! be written inside:
+//!
+//! ```compile_fail,E0502
+//! # use kit_db::{Cause, Context, DbError};
+//! async fn ask_another_part(_: &Context) {}
+//!
+//! async fn wrong(ctx: &mut Context) -> Result<(), DbError> {
+//!     ctx.transaction(Cause::operation("sample.Change"), async |_tx| {
+//!         ask_another_part(ctx).await;
+//!         Ok(())
+//!     })
+//!     .await
+//! }
+//! ```
+//!
+//! Before and after it is allowed:
+//!
+//! ```
+//! # use kit_db::{Cause, Context, DbError};
+//! async fn ask_another_part(_: &Context) {}
+//!
+//! async fn right(ctx: &mut Context) -> Result<(), DbError> {
+//!     ask_another_part(ctx).await;
+//!     let result =
+//!         ctx.transaction(Cause::operation("sample.Change"), async |_tx| Ok(())).await;
+//!     ask_another_part(ctx).await;
+//!     result
+//! }
+//! ```
+
+mod cause;
+mod check;
+mod context;
+mod database;
+mod deadline;
+mod error;
+mod migrate;
+mod query;
+mod session;
+mod sql_text;
+mod transaction;
+mod value;
+
+pub use cause::{Cause, ProofClass};
+pub use check::{Checked, check_queries, unused_files};
+pub use context::{Context, Principal, Request, Rx};
+pub use database::{Database, Limits, Program};
+pub use deadline::Deadline;
+pub use error::{Constraint, DbError};
+pub use migrate::{KIT_MIGRATIONS, Migration};
+pub use query::{FromRow, Kind, Module, Params, Query};
+pub use tokio_postgres::{Config, NoTls, config, types};
+pub use transaction::Tx;
+pub use value::{Digest, RowId, Trace};
