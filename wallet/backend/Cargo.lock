@@ -647,6 +647,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-testdb"
+version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "tokio",
+]
+
+[[package]]
 name = "ledger"
 version = "0.0.0"
 dependencies = [
