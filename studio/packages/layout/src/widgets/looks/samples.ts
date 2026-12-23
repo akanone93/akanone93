@@ -229,6 +229,17 @@ const extraStates: Readonly<Record<string, readonly Extra[]>> = {
   FilterChip: chipStates,
   InputChip: chipStates,
   SwitchListTile: [{ value: false }],
+  // Laid out in a box larger than its content, and across it in runs: only then has a placement something to place.
+  Column: [{ sized: true }, { sized: true, crossAxisAlignment: "start" }],
+  Row: [{ crossAxisAlignment: "start" }, { crossAxisAlignment: "baseline", textBaseline: "alphabetic" }],
+  Flex: [
+    { sized: true, crossAxisAlignment: "start" },
+    { sized: true, direction: "vertical", crossAxisAlignment: "start" },
+    { crossAxisAlignment: "baseline", textBaseline: "alphabetic" },
+  ],
+  Wrap: [{ wide: true }, { wide: true, sized: true }],
+  FittedBox: [{ sized: true }],
+  FractionallySizedBox: [{ sized: true, widthFactor: 0.5, heightFactor: 0.5 }],
 };
 
 /** The state an adaptive control is tried in on iOS, where a selected radio has to be asked for. */
@@ -342,7 +353,11 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
       .filter((s) => s.list !== true && base.without?.includes(s.name) !== true)
       .map((s) => [
         s.name,
-        base.icons && s.name !== "title" && s.name !== "label" ? icon(`s-${s.name}`) : text(`s-${s.name}`),
+        s.name === "sliver"
+          ? { id: "sl", type: "SliverToBoxAdapter", slots: { child: text("s-sliver") } }
+          : base.icons && s.name !== "title" && s.name !== "label"
+            ? icon(`s-${s.name}`)
+            : text(`s-${s.name}`),
       ]),
   );
   // The sliding control reads its list slot, `segments`.
@@ -359,7 +374,7 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
     props: { ...base.props, ...props },
     slots: (listSlot === undefined ? slots : { ...slots, [listSlot]: listed }) as Readonly<Record<string, WidgetNode>>,
     events,
-    children: listSlot === undefined ? childrenOf(d) : [],
+    children: listSlot === undefined ? (d.children === undefined ? items : many) : [],
   };
   if (d.name === "Scaffold") {
     const footer = { persistentFooterButtons: [text("f0"), text("f1")] } as unknown as Record<string, WidgetNode>;

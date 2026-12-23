@@ -928,21 +928,26 @@ function backdropFeet(
 }
 
 /**
- * What a box's text takes from its measure: the text scale, the lines its component limits it to (an app bar's title,
+ * What a box's text takes from its measure: the scale it is drawn at, the lines its component limits it to (an app bar's title,
  * a chip's label stay on one) where the text sets no `maxLines` of its own, and that its lines run on past its box.
  */
 function drawnAsMeasured(style: PlacedText | undefined, measure: TextMeasure | undefined): Partial<Placed> {
   if (measure === undefined) {
     return {};
   }
-  const { scale, lines, overflow, unwrapped } = measure;
+  const { scale, zoom = 1, lines, overflow, unwrapped } = measure;
   const scaled = scale === 1 ? {} : { textScale: scale };
   if (style === undefined) {
     return scaled;
   }
   const limit = style.maxLines === undefined && lines !== undefined ? { maxLines: lines, overflow } : {};
   const cut = unwrapped === true ? { softWrap: false as const } : {};
-  return { ...scaled, textStyle: { ...style, ...limit, ...cut } };
+  const spaced = <T extends { readonly letterSpacing: number }>(t: T): T => ({
+    ...t,
+    letterSpacing: t.letterSpacing * zoom,
+  });
+  const spans = style.spans === undefined || zoom === 1 ? {} : { spans: style.spans.map(spaced) };
+  return { ...scaled, textStyle: { ...(zoom === 1 ? style : spaced(style)), ...spans, ...limit, ...cut } };
 }
 
 /** `rects` for the painters, each scaled text's with the text scale it was laid out with. */

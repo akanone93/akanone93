@@ -13,9 +13,9 @@
 
 import { decorationInsets } from "../animated.ts";
 import { BoxConstraints } from "../flutter/constraints.ts";
-import { TextDirection } from "../flutter/geometry.ts";
+import { Offset, TextDirection } from "../flutter/geometry.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
-import { RenderIntrinsicWidth } from "../flutter/proxy-boxes.ts";
+import { RenderFractionalTranslation, RenderIntrinsicWidth } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { TextScaler, type TextStyle } from "../flutter/text-style.ts";
 import { CHIP_TYPES } from "../paint/chips.ts";
@@ -157,19 +157,21 @@ function animated(props: Record<string, unknown>): Record<string, unknown> {
   return { from: {}, to: props };
 }
 
-/** `Transform`: the document's `offset`, `angle` and `scale`/`scaleX`/`scaleY`, as the scene's translate, rotate and scale. */
+/**
+ * `Transform`: the document's `offset`, `angle` and `scale`/`scaleX`/`scaleY`, as the scene's translate, rotate and
+ * scale, about the middle unless it says otherwise, as the runtime's builder has it.
+ */
 function transformProps(props: Record<string, unknown>): Record<string, unknown> {
   const offset = isRecord(props["offset"]) ? props["offset"] : {};
   const scale = props["scale"] ?? 1;
-  const out: Record<string, unknown> = {
+  const origin = isRecord(props["origin"]) ? { origin: [props["origin"]["dx"] ?? 0, props["origin"]["dy"] ?? 0] } : {};
+  return {
     translate: [offset["dx"] ?? 0, offset["dy"] ?? 0],
     rotate: props["angle"] ?? 0,
     scale: [(props["scaleX"] ?? scale) as number, (props["scaleY"] ?? scale) as number],
+    alignment: props["alignment"] ?? "center",
+    ...origin,
   };
-  if (props["alignment"] !== undefined) {
-    out["alignment"] = props["alignment"];
-  }
-  return out;
 }
 
 /** The props of a document node as its scene node reads them. */
@@ -940,6 +942,17 @@ function inViewport(node: WidgetNode): WidgetNode {
   return { id: node.id, type: "CustomScrollView", children: [{ ...node, id: `${node.id}.sliver` }] };
 }
 
+/** `AnimatedSlide`: its `child` where it ends, moved by a share (`offset`) of its own size. */
+const animatedSlide: WidgetBuilder = (node, ctx) => {
+  const offset = isRecord(node.props?.["offset"]) ? node.props["offset"] : {};
+  const { dx, dy } = offset as { dx?: unknown; dy?: unknown };
+  const child = node.slots?.["child"] ?? node.children?.[0];
+  return new RenderFractionalTranslation({
+    translation: new Offset(typeof dx === "number" ? dx : 0, typeof dy === "number" ? dy : 0),
+    child: child === undefined ? null : ctx.build(child),
+  });
+};
+
 /** The builders of the types the scene builder builds; merged into the default registry. */
 export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]> = [
   ...[...boxTypes, ...scrollTypes, ...compositeTypes].map((type): readonly [string, WidgetBuilder] => [
@@ -947,5 +960,7 @@ export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]
     sceneBuilder((node) => node),
   ]),
   ...sliverTypes.map((type): readonly [string, WidgetBuilder] => [type, sceneBuilder(inViewport)]),
+  ["AnimatedScale", sceneBuilder((node) => ({ ...node, type: "Transform" }))],
+  ["AnimatedSlide", animatedSlide],
   ["NavigationRail", navigationRail],
 ];
