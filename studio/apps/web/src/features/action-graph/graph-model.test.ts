@@ -104,7 +104,8 @@ describe("[STU-065] action graph model", () => {
     addStepRecipe(inline, entry("function:score"), "invokeFunction1", catalogue, "kvGet1")(doc);
     const steps = stepsAt(doc, inline);
     expect(steps.map((s) => s.id)).toEqual(["kvGet1", "invokeFunction1"]);
-    expect(steps[0]).toMatchObject({ input: { key: "" }, onSuccess: "invokeFunction1" });
+    // A text nobody has typed is left out, so that the check of required inputs reports it (E-A-L12).
+    expect(steps[0]).toEqual({ id: "kvGet1", action: "kvGet", onSuccess: "invokeFunction1" });
     expect(steps[1]?.input).toEqual({ function: "score" });
     expect(freshId(steps, "kvGet")).toBe("kvGet2");
     expect(freshId([], "kvGet")).toBe("kvGet1");

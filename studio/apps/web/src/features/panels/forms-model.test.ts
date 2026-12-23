@@ -109,7 +109,7 @@ describe("PC-26 forms at design time [STA-020]", () => {
       type: "Column",
       children: [{ id: "tf", type: "TextField", props: { decoration: { labelText: "Name" } } }],
     };
-    bindFieldRecipe("tf", "signup", "name")(root);
+    bindFieldRecipe("tf", "signup", "name")({ root });
     const tf = root.children[0] as Record<string, unknown>;
     expect(tf["props"]).toEqual({
       value: { $expr: "page.signup.values.name" },
@@ -122,7 +122,7 @@ describe("PC-26 forms at design time [STA-020]", () => {
   test("every input binds with its own property and event [STU-065]", () => {
     const bind = (type: string): Record<string, unknown> => {
       const root: Record<string, unknown> = { id: "in", type };
-      bindFieldRecipe("in", "signup", "x")(root);
+      bindFieldRecipe("in", "signup", "x")({ root });
       expect(boundField(root)).toEqual({ form: "signup", field: "x" });
       return root;
     };
@@ -144,6 +144,29 @@ describe("PC-26 forms at design time [STA-020]", () => {
     }
     for (const type of ["CountryPicker", "CurrencyPicker"]) {
       expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onSelected: write("event") } });
+    }
+  });
+
+  test("a field a secure text field writes is sensitive (E-A-L15) [SCH-012] [SEC-092]", () => {
+    const bound = (type: string, field: string) => {
+      const draft = structuredClone({ ...page, root: { id: "in", type } }) as Record<string, unknown>;
+      const before = structuredClone(draft["forms"]);
+      bindFieldRecipe("in", "signup", field)(draft);
+      expect(boundField(draft["root"] as Record<string, unknown>)).toEqual({ form: "signup", field });
+      const marked = formsOf(draft)[0]?.fields.filter((f) => f.sensitive === true);
+      return { before, after: draft["forms"], marked: marked?.map((f) => f.name) };
+    };
+    expect(bound("SecureTextField", "name").marked).toEqual(["name"]);
+    const plain = bound("TextField", "name");
+    expect(plain.after).toEqual(plain.before);
+  });
+
+  test("a sensitive field stays so, whatever input it is bound to (E-A-L15) [SCH-012]", () => {
+    for (const type of ["SecureTextField", "TextField"]) {
+      const forms = [{ id: "f", name: "signup", fields: [{ name: "pin", type: "string", sensitive: true }] }];
+      const draft = { root: { id: "in", type }, forms: structuredClone(forms) };
+      bindFieldRecipe("in", "signup", "pin")(draft);
+      expect([type, draft.forms]).toEqual([type, forms]);
     }
   });
 

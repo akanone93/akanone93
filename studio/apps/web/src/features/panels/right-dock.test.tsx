@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
+import type { EditSession } from "../editor/edit-session.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 
 afterEach(cleanup);
@@ -142,5 +143,32 @@ describe("S2.6 right dock on the plugin canvas", () => {
       expect((screen.getByRole("textbox", { name: "price.amount" }) as HTMLInputElement).value).toBe("12.50");
       expect((screen.getByRole("textbox", { name: "price.currency" }) as HTMLInputElement).value).toBe("EUR");
     });
+  });
+
+  test("binding a secure text field marks the form field sensitive in one undo step (E-A-L15) [SCH-012]", async () => {
+    let edit: EditSession | undefined;
+    const steps: string[] = [];
+    const secure = structuredClone(documents) as { json: Record<string, unknown> }[];
+    const home = secure[1]?.json as Record<string, unknown>;
+    home["forms"] = [{ id: "f", name: "login", fields: [{ name: "pin", type: "string", initial: "" }] }];
+    home["root"] = { id: "home-root", slots: { body: { id: "t1", type: "SecureTextField" } } };
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents: secure as typeof documents,
+      surface: surface({ current: ["t1"] }),
+      editor: (e) => {
+        edit = e;
+      },
+    });
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    for (const b of await screen.findAllByRole("button", { expanded: false, name: /^Form field/ })) {
+      fireEvent.click(b);
+    }
+    edit?.store.subscribe((st) => steps.push(JSON.stringify(st.docs["pages/home.page.json"]?.content)));
+    fireEvent.click(await screen.findByRole("combobox", { name: "Bind to a field" }));
+    fireEvent.click(await screen.findByRole("option", { name: "login.pin" }));
+    await waitFor(() => expect(steps.at(-1)).toContain("page.login.values.pin"));
+    // The first state that holds the binding holds the mark, so one undo takes both away.
+    expect(steps.find((x) => x.includes("page.login.values.pin"))).toContain('"sensitive":true');
   });
 });

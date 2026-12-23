@@ -440,14 +440,15 @@ export function addStepRecipe(
   });
 }
 
-/** The document form of a new step: the entry's fixed inputs, a neutral value for each required one, and where it is drawn. */
+/** The document form of a new step: the entry's fixed inputs, the required ones with a neutral value, and where it is drawn. */
 function newStep(entry: CatalogueEntry, id: string, at: Point | undefined): Obj {
   const step: Obj = { id, action: entry.action };
   const input: Obj = { ...entry.preset };
   for (const f of entry.fields.filter((x) => x.required && x.path.length === 1)) {
     const name = f.path[0];
-    if (name !== undefined && !(name in input)) {
-      input[name] = defaultFor(f.type);
+    const value = defaultFor(f.type);
+    if (name !== undefined && !(name in input) && value !== undefined) {
+      input[name] = value;
     }
   }
   if (Object.keys(input).length > 0) {
@@ -465,18 +466,18 @@ function firstFreePort(prev: Obj, catalogue: readonly CatalogueEntry[]): Port | 
   return ports.find((p) => targetOf(step, p) === undefined);
 }
 
-/** A neutral value of a type, so a new step starts valid where a required input has an obvious one. */
+/**
+ * A neutral value of a type, so a new step starts valid where a required input has an obvious one. Any other is left
+ * out, so that the compiler says it is missing: an empty text or key compiles and fails on the device (E-A-L12).
+ */
 function defaultFor(type: string): unknown {
-  if (type === "string") {
-    return "";
-  }
   if (type === "bool") {
     return false;
   }
   if (type === "int" || type === "double" || type === "number") {
     return 0;
   }
-  return null;
+  return undefined;
 }
 
 function connect(step: Obj, port: Port, to: string | undefined): void {
