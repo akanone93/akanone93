@@ -9,7 +9,7 @@ mod support;
 
 use proofs::{
     Algorithm, Amount, Checked, Common, Connector, Env, Expected, Instant, Instruction, Key, Keys,
-    Permit, Refusal, Statement, Usage,
+    Permit, Refusal, Statement, Tolerance, Usage,
 };
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
@@ -54,6 +54,7 @@ fn the_checks_run_in_the_order_of_the_contract() {
         cell: &other_cell,
         env: Env::Test,
         now: w(ENDS),
+        tolerance: Tolerance::default(),
     };
     let step = |text: &str, expected: &Expected<'_>, keys, usage, refusal| {
         assert_eq!(judge(text, expected, keys, usage), Some(refusal));
@@ -288,6 +289,33 @@ fn a_statement_counts_from_its_start_to_just_before_its_end() {
             "{now}"
         );
     }
+}
+
+// Verifies: PRF-001. The tolerance is zero unless the receiver says otherwise, and it never makes a
+// statement live longer.
+#[test]
+fn a_tolerance_counts_for_a_start_in_the_future_only() {
+    let keys = P256.keys::<Permit>();
+    let (cell, text) = (w(CELL), right(&P256));
+    let judged = |now, tolerance| {
+        let expected = Expected {
+            now: w(now),
+            tolerance: Tolerance::from_millis(tolerance).unwrap(),
+            ..expected(&cell)
+        };
+        judge(&text, &expected, &keys, Usage::First)
+    };
+    let early = "2026-12-22T09:15:03.120Z";
+    assert_eq!(judged(early, 0), Some(Refusal::Time));
+    assert_eq!(judged(early, 999), Some(Refusal::Time));
+    assert_eq!(judged(early, 1000), None);
+    assert_eq!(judged(MADE, 1000), None);
+    assert_eq!(judged(ENDS, 5000), Some(Refusal::Time));
+    assert_eq!(
+        expected(&cell).tolerance,
+        Tolerance::from_millis(0).unwrap()
+    );
+    assert_eq!(Tolerance::from_millis(5001).err(), Some(Refusal::Time));
 }
 
 // Verifies: PRF-014.

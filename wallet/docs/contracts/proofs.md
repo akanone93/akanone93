@@ -19,9 +19,11 @@ A statement is a JSON Web Signature in compact form.
 | `aud` | Identities of the parts that may use it |
 | `cell`, `env` | The cell and `test` or `live` |
 | `iat`, `exp` | Instants with milliseconds |
-| `jti` | ID of the statement, never used twice |
+| `jti` | ID of the statement, never used twice. A session token (`wallet-session`, `wallet-staff-session`) is shown with every request until it ends; there the `nonce` of the pass is what counts once |
 
-A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. An unknown member, a missing member or another form makes the statement void.
+A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. `iat` may lie up to `server.clockTolerance` (1 s) ahead of the receiver's clock, because two sound machines may differ by this much (`SCR-046`); for `exp` there is no tolerance. An unknown member, a missing member or another form makes the statement void.
+
+The same statement, byte for byte, may arrive again with a repeat of the same request. The receiver then returns its stored answer and does nothing else. The same `jti` with other bytes is refused and reported to the watch.
 
 One key signs one `typ`, for one cell and one environment. A key is registered only if it is a genuine point of its curve; a key of small order is refused. Two signatures count as two only if the keys differ, whatever their names are. The keys are listed in [security](../security.md) §3.
 
@@ -138,7 +140,7 @@ The rows of each act:
 | `document` | Another contract or terms | `document` (`code`), `pages` (`number`); `hash` is the hash of the document | No |
 | `payer_code` | Making a payer code | `purpose` (`code`), `most` (`amount`), and `to_account` where only one place may use it | Yes |
 | `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
-| `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. The types stand in the declaration of the operation | Yes |
+| `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. Subject and types stand in the declaration of the operation, as `change:<subject>:<type>`; the closed list of the library is compared with all declarations | Yes |
 | `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
 | `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
 | `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
@@ -257,7 +259,7 @@ Without the statement `start`, `identity` opens no session for a number; without
 
 ### 2.6 Payment by company software
 
-Where the rule of a company lets software pay without a person (`BUS-102`), the software makes the confirmation: a statement of the type `wallet-software`, signed with the registered key of the technical user, the same that signs its requests.
+Where the rule of a company lets software pay without a person (`BUS-102`), the software makes the confirmation: a statement of the type `wallet-software`, signed with the payment key of the technical user. It is a second key, registered beside the one that signs the requests.
 
 | Member | Content |
 |---|---|
@@ -311,6 +313,8 @@ Staff sign with a security key or a platform authenticator that checks its owner
 
 The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce ‖ content)`, with a nonce of 32 bytes. Evidence holds `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature`. The receiver checks the origin (address of the operations portal or of the safety console of this cell), challenge, the marks for presence and check of the person, the signature, and that the signer had the right at that time.
 
+A person signs a statement of two persons as follows: each signs the same payload with the own key, and both signatures travel as a list. The first is that of the person who has prepared it.
+
 The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself:
 
 | Entry | Signatures that count |
@@ -320,6 +324,16 @@ The public keys come from the **staff key list**: entries of staff ID, credentia
 | Further key of a person | An active key of the same person and one access administrator |
 | Role, assignment | Two access administrators, the approving one in the safety console, and `staff.loosenWait` |
 | End of a key, assignment or person | One access administrator, for a key also the person, or a stop order. Acts at once, and the entry never returns |
+
+The list of a key ceremony is the statement `wallet-staff-keys`. It exists twice, with the same payload, each signed by one custodian; a part takes it only with both, under two different keys that it was given when it was installed.
+
+| Member | Content |
+|---|---|
+| `jti`, `n` | `skl_` ID; number of the list, rising without gaps |
+| `before` | SHA-256 of the payload of the list with the number `n` − 1; absent in the first |
+| `keys` | One text for each key: staff ID, credential ID (base64url), public key (base64url, uncompressed point), first day, last day, joined by `;` |
+
+The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures.
 
 ## 5. Mandate and container
 
@@ -517,24 +531,24 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-001` | Every part **MUST** check a statement itself in the order of §1.1 and refuse one with an unknown or missing member, a foreign `typ`, `iss`, `aud`, `cell` or `env`, a key registered for another `typ`, or a `jti` seen before. | U, P, S | High | WIP |
 | `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in the backend, in the WebAssembly functions of the plugins, and against the runtime and the USSD gateway of the platform. | U, P, C | High | WIP |
 | `PRF-003` | The canonical form **MUST** be unique: for every accepted input, reading and writing again **MUST** give the same bytes, and any other form of the same content **MUST** be refused. | P, S | High | WIP |
-| `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves, with the challenge of §2.2 computed by themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | SPEC |
-| `PRF-005` | An approval key and a phone key **MUST** be accepted only with an enrolment as in §2.3, whose PIN proof names their thumbprints. A key without it **MUST** be refused, also when the assertion of the platform names it. | S, E | High | SPEC |
-| `PRF-006` | The content of a confirmation **MUST** be made only by the function `content`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | SPEC |
-| `PRF-007` | An approval **MUST** count for one use only: the ID in `ref` is marked as used in the transaction of its first use, in `identity` and again in the guard. | P, F, S | High | SPEC |
-| `PRF-008` | A staff signature **MUST** be checked by the part that acts on it, against its own copy of the staff key list, for the exact digest of what will be done. Two signatures of one person, or of the person who prepared the content, **MUST** count as one. | S, U | High | SPEC |
-| `PRF-009` | A connector program and its gate **MUST** each refuse a request marked `value` without a valid instruction and a valid permit that fit each other and the request, with the detail `PERMIT_INVALID`. Nothing **MUST** reach the external system. | C, S | High | SPEC |
+| `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves, with the challenge of §2.2 computed by themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | WIP |
+| `PRF-005` | An approval key and a phone key **MUST** be accepted only with an enrolment as in §2.3, whose PIN proof names their thumbprints. A key without it **MUST** be refused, also when the assertion of the platform names it. | S, E | High | WIP |
+| `PRF-006` | The content of a confirmation **MUST** be made only by the function `content`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | WIP |
+| `PRF-007` | An approval **MUST** count for one use only: the ID in `ref` is marked as used in the transaction of its first use, in `identity` and again in the guard. | P, F, S | High | WIP |
+| `PRF-008` | A staff signature **MUST** be checked by the part that acts on it, against its own copy of the staff key list, for the exact digest of what will be done. Two signatures of one person, or of the person who prepared the content, **MUST** count as one. | S, U | High | WIP |
+| `PRF-009` | A connector program and its gate **MUST** each refuse a request marked `value` without a valid instruction and a valid permit that fit each other and the request, with the detail `PERMIT_INVALID`. Nothing **MUST** reach the external system. | C, S | High | WIP |
 | `PRF-010` | When a statement of the type `wallet-stop` with a higher number arrives, a part **MUST** act on it within 1 s and confirm it. A gap in the numbers **MUST** be treated as a stop of the whole scope until the missing orders are read. | F, S | High | SPEC |
 | `PRF-011` | A change of data without a cause, or with a cause that does not fit its rows, **MUST** be refused by the database for all parts, and **MUST** raise an alarm in the watch when it appears nevertheless. | I, S | High | WIP |
 | `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | SPEC |
 | `PRF-013` | Every movement type **MUST** have a proof class of §13. The build **MUST** compare the table with the delivered definitions and fail on a difference. | U | High | SPEC |
-| `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same signed bytes. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | SPEC |
+| `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same signed bytes. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | WIP |
 | `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | SPEC |
 | `PRF-017` | The page of a confirmation on USSD is written by one function and written again by every part that checks it. Replaced by `PRF-018` and `PRF-020`: content and release are checked, not the text. | P, S, U | High | WITHDRAWN |
-| `PRF-018` | On USSD the gateway **MUST** bind the PIN to the content and to the text that it has written and sent itself, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each compute the content for the channel `ussd` again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | SPEC |
-| `PRF-019` | Every `act`, row, `type` and `code` **MUST** stand in a closed list of the library of `PRF-002`, and a content with another one, or with a value not in the form of its type, **MUST** be refused. A content **MUST NOT** hold a title, a label, a sentence or a language. The build **MUST** fail for a movement type that a person can confirm, or a declaration of an operation, without an act. | U, P, S | High | SPEC |
-| `PRF-020` | `identity` and the guard **MUST** each refuse evidence whose release does not stand on the part's own copy of the approved list, is stopped, or does not have the named language. `shown` **MUST** be stored with the evidence. | S, U | High | SPEC |
+| `PRF-018` | On USSD the gateway **MUST** bind the PIN to the content and to the text that it has written and sent itself, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each compute the content for the channel `ussd` again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | WIP |
+| `PRF-019` | Every `act`, row, `type` and `code` **MUST** stand in a closed list of the library of `PRF-002`, and a content with another one, or with a value not in the form of its type, **MUST** be refused. A content **MUST NOT** hold a title, a label, a sentence or a language. The build **MUST** fail for a movement type that a person can confirm, or a declaration of an operation, without an act. | U, P, S | High | WIP |
+| `PRF-020` | `identity` and the guard **MUST** each refuse evidence whose release does not stand on the part's own copy of the approved list, is stopped, or does not have the named language. `shown` **MUST** be stored with the evidence. | S, U | High | WIP |
 | `PRF-021` | The PIN service **MUST** refuse an enrolment whose content names another phone key than the envelope, and the page that starts it **MUST** open no confirmation if a thumbprint in the content is not that of the runtime. | S, E | High | SPEC |
-| `PRF-022` | `identity` **MUST** open a session on USSD, and the PIN service an envelope of one, only with a valid statement `wallet-ussd-input` of the right `kind` for this session and this number or envelope. | S, P | High | SPEC |
+| `PRF-022` | `identity` **MUST** open a session on USSD, and the PIN service an envelope of one, only with a valid statement `wallet-ussd-input` of the right `kind` for this session and this number or envelope. | S, P | High | WIP |
 | `PRF-014` | Every type of statement **MUST** carry its algorithm and key ID and be ready for a second signature by another method, so that a method can be replaced without a new form. | U, R | Medium | WIP |
 
 ## 15. Acceptance examples

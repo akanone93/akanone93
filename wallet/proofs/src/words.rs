@@ -32,12 +32,12 @@ pub trait Word: Sized {
 
 /// Declares an enumeration with the text of each value. Another text is refused.
 macro_rules! codes {
-    ($(#[$doc:meta])* pub enum $name:ident {
+    ($(#[$doc:meta])* $vis:vis enum $name:ident {
         $($(#[$variant_doc:meta])+ $variant:ident = $text:literal,)+
     }) => {
         $(#[$doc])*
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-        pub enum $name {
+        $vis enum $name {
             $($(#[$variant_doc])+ $variant,)+
         }
 
@@ -78,20 +78,50 @@ macro_rules! ids {
 }
 
 ids! {
+    /// ID of the outlet of an agent, `agt_…`.
+    AgentId = "agt_",
+    /// ID of an application, such as a registration, `app_…`.
+    ApplicationId = "app_",
+    /// ID of an approval, `apr_…`. A recovery is one too.
+    ApprovalId = "apr_",
+    /// ID of a biller, `bil_…`.
+    BillerId = "bil_",
     /// ID of a cell, `cel_…`.
     CellId = "cel_",
+    /// ID of a container of payments, `blk_…`.
+    ContainerId = "blk_",
+    /// ID of a savings group, `grp_…`.
+    GroupId = "grp_",
     /// ID of an institution, `ins_…`.
     InstitutionId = "ins_",
     /// ID of an instruction, `itr_…`.
     InstructionId = "itr_",
     /// ID of a ledger account, `lac_…`.
     LedgerAccountId = "lac_",
+    /// ID of a loan, `lon_…`.
+    LoanId = "lon_",
+    /// ID of a mandate, `mnd_…`.
+    MandateId = "mnd_",
+    /// ID of a merchant, `mer_…`.
+    MerchantId = "mer_",
+    /// ID of a partner, `ptn_…`.
+    PartnerId = "ptn_",
     /// ID of a party, `pty_…`.
     PartyId = "pty_",
     /// ID of a permit, `prm_…`.
     PermitId = "prm_",
+    /// ID of a quote, `qte_…`.
+    QuoteId = "qte_",
+    /// ID of a goal or deposit, `sav_…`.
+    SavingsId = "sav_",
+    /// ID of a session, `ses_…`.
+    SessionId = "ses_",
+    /// ID of a staff person, `stf_…`.
+    StaffId = "stf_",
     /// ID of a stop order, `stp_…`.
     StopId = "stp_",
+    /// ID of a till, `til_…`.
+    TillId = "til_",
 }
 
 /// A prefix and 128 bits as 26 characters of lower-case Crockford Base32.

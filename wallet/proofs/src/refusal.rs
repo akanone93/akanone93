@@ -35,6 +35,17 @@ codes! {
         Unsure = "unsure",
         /// A member is missing, unknown, empty or not a value of its type.
         Content = "content",
+        /// The act cannot be confirmed on this channel.
+        Channel = "channel",
+        /// A person has confirmed something else than what is about to be done.
+        Differs = "differs",
+        /// The release is not approved, is stopped, or does not have the language.
+        Release = "release",
+        /// The PIN proof is missing where one is needed, or belongs to another person, purpose,
+        /// channel, device or content.
+        Proof = "proof",
+        /// Permit, instruction and request do not fit each other.
+        Permit = "permit",
     }
 }
 

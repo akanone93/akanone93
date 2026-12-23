@@ -197,11 +197,11 @@ All four read files that a stranger chose. Limits for each: only inside `worker`
 
 ## 4. Conclusions for the documents
 
-These points need a decision of the maintainer; nothing was changed in the ADR.
+The maintainer approved the changes 1 to 3 on 2026-12-23. They stand in the ADR.
 
-1. Rows that fall: `hpke`, `typst`, `typst-pdf`, `russh`, `russh-sftp`.
-2. Rows that are missing: `tonic`, `tonic-prost`, `prost`; `buffa-types`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging`; `futures` and `postgres-types` for the code that `cornucopia` writes.
-3. Licences to decide: `MIT-0` (`jsonschema`), `Apache-2.0 WITH LLVM-exception` (`cornucopia`, only a tool).
+1. Rows that fell: `hpke`, `typst`, `typst-pdf`, `russh`, `russh-sftp`. In their place: HPKE of `rustls`; `krilla` with `parley`; the program `sftp` of OpenSSH.
+2. Rows that were added: `tonic`, `tonic-prost`, `prost`; `buffa-types`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging`; `futures`, `postgres-types`. Each of them, and `krilla` and `parley`, still needs its full check and its line in [approved.toml](approved.toml) before its first use.
+3. Licences that were added: `MIT-0` (`jsonschema`), `Apache-2.0 WITH LLVM-exception` (`cornucopia`, only a tool).
 4. The versions of the ADR were read one day before this check. Eight are younger than 14 days, and no older release has the same number: `tokio` 1.55, `connectrpc` and `connectrpc-codegen` 0.10, `aws-lc-rs` 1.20, `spiffe` 0.20, `cornucopia` 1.1, `jsonschema` 0.67, `quick-xml` 0.43. They cannot enter the store before the days given above.
 5. SCR-101 compares with published weaknesses. RustSec alone would have missed both notices for `buffa`. `cargo-deny` reads only RustSec; the hourly comparison must read GitHub's database as well.
 
