@@ -11,6 +11,7 @@ library;
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:math' show min;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -1456,7 +1457,18 @@ final class _TextHostState extends State<_TextHost> {
   @override
   void didUpdateWidget(_TextHost old) {
     super.didUpdateWidget(old);
-    if (widget.initial != old.initial) _controller.text = widget.initial;
+    final text = widget.initial;
+    // What was typed comes back through the state the field is bound to.
+    // Writing it again would drop the caret and the composing text.
+    if (text == old.initial || text == _controller.text) return;
+    final caret = _controller.selection.extentOffset;
+    final atEnd = caret < 0 || caret >= _controller.text.length;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(
+        offset: atEnd ? text.length : min(caret, text.length),
+      ),
+    );
   }
 
   @override
