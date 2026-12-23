@@ -19,6 +19,7 @@ import {
   literalText,
   literalValue,
   makeEntryRecipe,
+  offeredEntries,
   portsOf,
   removeStepRecipe,
   resolveLocation,
@@ -72,6 +73,17 @@ describe("[STU-065] action graph model", () => {
     expect(custom.fields.map((f) => f.path.join("."))).toEqual(["input.side"]);
     expect(entry("function:score").preset).toEqual({ function: "score" });
     expect(entry("condition").branches).toEqual(["then", "else"]);
+  });
+
+  test("a wrapper whose target no field sets is not offered; a flow step chooses its flow on the step [ACT-060]", () => {
+    const offered = (all: typeof catalogue) => offeredEntries(all).map((e) => e.key);
+    for (const all of [catalogue, buildCatalogue()]) {
+      expect(offered(all)).not.toContain("invokeFunction");
+      expect(offered(all)).not.toContain("callNative");
+      expect(offered(all)).toContain("callFlow");
+      expect(offered(all)).toContain("navigate");
+    }
+    expect(offered(catalogue)).toEqual(expect.arrayContaining(["custom:scanReceipt", "function:score"]));
   });
 
   test("a step is the entry of its catalogue line: custom, function and flow steps keep their own names", () => {

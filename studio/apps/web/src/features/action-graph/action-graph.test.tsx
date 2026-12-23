@@ -121,6 +121,8 @@ describe("[STU-065] action graph editor", () => {
     expect(await screen.findByText(/no steps yet/)).toBeTruthy();
     const catalogue = screen.getByRole("region", { name: "Actions" });
     expect(within(catalogue).getByRole("region", { name: "Built-in" })).toBeTruthy();
+    // Nothing in the step could name what it calls (E-A-x3-01).
+    expect(within(catalogue).queryByRole("button", { name: "Add invokeFunction to the graph" })).toBeNull();
     fireEvent.change(within(catalogue).getByRole("textbox", { name: "Search actions" }), {
       target: { value: "kvget" },
     });
