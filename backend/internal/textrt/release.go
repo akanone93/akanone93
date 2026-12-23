@@ -94,6 +94,7 @@ func open(src Source, o Options, everything bool) (*Release, error) {
 	if settings == nil && !everything {
 		return nil, unavailable("the app is not enabled on the channel")
 	}
+	r.limits = tightened(o.Limits, b.Meta)
 	app, shared, size, err := readApp(b, settings, src.Environment, o.Limits)
 	if err != nil {
 		return nil, err

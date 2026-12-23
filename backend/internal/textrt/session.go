@@ -50,6 +50,9 @@ type Session struct {
 	handlers map[string]actionHandler
 	// notices are the lines the next screen begins with.
 	notices []notice
+	// handedOff is set while the runtime's own page, which says that the
+	// content is available in the app, stands on top of the stack.
+	handedOff *handoffState
 	// parts are further pieces of the snapshot, by name: each belongs to the
 	// code that puts it there, which keeps secrets out of it.
 	parts map[string]json.RawMessage
