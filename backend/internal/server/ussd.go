@@ -27,6 +27,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -36,6 +37,23 @@ import (
 func buildShortCodes(db *storage.DB, log *audit.Log, ids routing.IDs, ten *tenancy.Service, docs *document.Service) (*routing.Service, error) {
 	s, err := routing.New(routing.Options{
 		DB: db, Audit: log, IDs: ids, Drafts: docs,
+		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
+			return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// buildConnections builds the control plane of the connections to operators
+// (USSD-002, USSD-010). The installation's data-residency region decides
+// which of them carry a warning (USSD-037).
+func buildConnections(k *serviceKit, ten *tenancy.Service) (*connections.Service, error) {
+	s, err := connections.New(connections.Options{
+		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals,
+		ResidencyRegion: k.cfg.USSD.DataResidencyRegion,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},

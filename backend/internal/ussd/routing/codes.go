@@ -411,6 +411,10 @@ func alreadyProven(row dbgen.ShortCode) error {
 // name is how the audit log calls a code.
 func name(r dbgen.ShortCode) string { return r.Code + " in " + r.Country }
 
+// ShortCodeOf converts a stored short code, for the service that changes its
+// connection.
+func ShortCodeOf(r dbgen.ShortCode) ShortCode { return shortCode(r) }
+
 // shortCode converts a row.
 func shortCode(r dbgen.ShortCode) ShortCode {
 	out := ShortCode{

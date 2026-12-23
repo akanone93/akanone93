@@ -526,6 +526,22 @@ var matrix = map[string]entry{
 		}}
 	})),
 
+	// UssdAdapterService (USSD-002, USSD-010): reading needs ussd.view and
+	// every change ussd.adapters.manage. The domain refuses each change after
+	// the permission is checked, so that nothing is written.
+	"UssdAdapterService/ListGatewayProfiles": atPerm(auth.USSDView, anyone(&pluxv1.ListGatewayProfilesRequest{})),
+	"UssdAdapterService/ListUssdAdapters": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdAdaptersRequest{OrgId: f.org}
+	})),
+	"UssdAdapterService/CreateUssdAdapter": atPerm(auth.USSDAdaptersManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.CreateUssdAdapterRequest{OrgId: f.org}
+	})),
+	"UssdAdapterService/UpdateUssdAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.UpdateUssdAdapterRequest{Id: unknownID, Name: "x"})),
+	"UssdAdapterService/DeleteUssdAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.DeleteUssdAdapterRequest{Id: unknownID})),
+	"UssdAdapterService/SwitchShortCodeAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.SwitchShortCodeAdapterRequest{
+		ShortCodeId: unknownID, AdapterId: unknownID,
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {

@@ -39,7 +39,8 @@ type USSD struct {
 	// the api role may leave it empty and share that role's connections.
 	DatabaseURL Secret `json:"databaseURL"`
 	// DataResidencyRegion is the country the installation keeps its data in,
-	// as an ISO 3166-1 code; empty declares none (USSD-037).
+	// as an ISO 3166-1 code; empty declares none (USSD-037). The api role
+	// reads it too, to warn about a connection outside it.
 	DataResidencyRegion string `json:"dataResidencyRegion"`
 	// DrainTimeout bounds how long the role finishes running requests when it
 	// stops. server.shutdownGrace bounds the whole process, so a longer value

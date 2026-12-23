@@ -73,6 +73,8 @@ func newFixture(t *testing.T, codesPerOrg int64) *fixture {
 	if f.res, err = routing.NewResolver(w.DB, w.Log, w.Clock); err != nil {
 		t.Fatal(err)
 	}
+	f.exec(t, `INSERT INTO ussd_adapters (id, organization_id, name, profile, kind, created_by, updated_by)
+		VALUES ($1, $2, 'gateway', 'simulator', 'simulator', 'test', 'test')`, f.adapter, w.Org)
 	return f
 }
 
