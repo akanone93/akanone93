@@ -4,12 +4,14 @@
 import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { enums, type PropDescriptor, valueTypes, widget } from "@plux/schema";
-import { Button, Icon, type IconName, Input, Menu, Select, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
+import { Button, Icon, type IconName, Input, Menu, Select, Textarea, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
 import { Switch } from "@plux/ui/components/switch";
 import { TooltipProvider } from "@plux/ui/components/tooltip";
 import type { Problem } from "@plux/validator";
 import {
+  type ComponentProps,
+  type ElementType,
   Fragment,
   lazy,
   memo,
@@ -74,6 +76,7 @@ import {
   bindingOf,
   breakpoints,
   editorKind,
+  hasLines,
   type InsetSide,
   insetOf,
   insetSides,
@@ -295,6 +298,23 @@ function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | und
   return /^\^\(([\w|]+)\)\$$/.exec(limits?.pattern ?? "")?.[1]?.split("|");
 }
 
+/** A written text: one line, or a field that grows with its lines, where Enter breaks the line, for a text of several. */
+function LiteralText(p: EditorProps) {
+  const lines = hasLines(p.type, p.name);
+  const Control: ElementType<ComponentProps<"input"> & ComponentProps<"textarea">> = lines ? Textarea : Input;
+  return (
+    <Control
+      className={lines ? "prop-lines" : undefined}
+      value={typeof p.value === "string" ? p.value : ""}
+      placeholder={p.mixed ? p.m.mixed : undefined}
+      aria-label={p.name}
+      readOnly={p.readOnly}
+      onChange={(e) => p.onChange(e.target.value === "" ? undefined : e.target.value)}
+      onBlur={p.onEnd}
+    />
+  );
+}
+
 /**
  * A binding-aware text editor in one row: the literal (or the translation key) with a button at its end that switches
  * between a literal, a translation key and a PXL expression; an expression opens its editor under the row.
@@ -314,16 +334,7 @@ function TextEditor(p: EditorProps) {
     <div className="prop-text" data-mode={shown}>
       <div className="prop-inline">
         {shown === "literal" && words !== undefined && <ChoiceEditor {...p} label={p.name} names={words} />}
-        {shown === "literal" && words === undefined && (
-          <Input
-            value={typeof p.value === "string" ? p.value : ""}
-            placeholder={p.mixed ? p.m.mixed : undefined}
-            aria-label={p.name}
-            readOnly={p.readOnly}
-            onChange={(e) => p.onChange(e.target.value === "" ? undefined : e.target.value)}
-            onBlur={p.onEnd}
-          />
-        )}
+        {shown === "literal" && words === undefined && <LiteralText {...p} />}
         {shown === "t" && (
           <Select
             label={`${p.name}: ${p.m.useKey}`}
