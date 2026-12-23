@@ -33,6 +33,12 @@ type ownerModel struct {
 	// catalogues are the bundle's messages by locale tag.
 	catalogues map[string]*catalogue
 	limits     pxl.Limits
+	// collections are what the plugin, or the app for all of them, stores
+	// records in (DB-004).
+	collections []*collectionModel
+	// sensitiveFields names the sensitive fields of the object types the
+	// bundle declares (SCH-012).
+	sensitiveFields map[string]map[string]bool
 }
 
 // appModel is the app bundle.
@@ -46,6 +52,8 @@ type appModel struct {
 	// default, an experiment's control arm, and the variables of the
 	// release's environment.
 	flags, experiments, env pxl.Map
+	// arms are the props of each variant of an experiment, by its key.
+	arms map[string]map[string]pxl.Map
 	// user are the attributes of the user context.
 	user    []*paramModel
 	channel *appChannelModel
@@ -94,6 +102,8 @@ type pluginModel struct {
 	entry     *pageModel
 	functions []functionModel
 	messaging []string
+	// domains are where an address the plugin opens may lead (SEC-080).
+	domains   []string
 	templates map[string]*templateModel
 }
 

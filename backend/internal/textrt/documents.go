@@ -17,7 +17,7 @@ func readApp(b *bundle.Bundle, settings *fbs.ChannelSettings, environment string
 	a := &appModel{
 		ownerModel:    ownerModel{id: idOf(m.Id(nil)), name: string(m.Name()), limits: pxlLimits(set, m)},
 		defaultLocale: string(m.DefaultLocale()), entryRoute: string(m.EntryRoute()), calendar: "gregorian",
-		flags: pxl.Map{}, experiments: pxl.Map{}, env: pxl.Map{},
+		flags: pxl.Map{}, experiments: pxl.Map{}, env: pxl.Map{}, arms: map[string]map[string]pxl.Map{},
 	}
 	if a.defaultLocale == "" {
 		a.defaultLocale = fallbackLocale
@@ -48,6 +48,7 @@ func (t table) appRoots(a *appModel, environment string) {
 		for _, p := range items(e.PropsLength(), e.Props) {
 			a.experiments[key+"."+string(p.Name())] = t.constant(p.Value(nil))
 		}
+		a.arms[key] = t.arms(e)
 	}
 	s := t.schemas()
 	if s == nil {
@@ -123,6 +124,9 @@ func readPlugin(b *bundle.Bundle, key string, settings *fbs.ChannelSettings, app
 		for i := range c.MessagingLength() {
 			p.messaging = append(p.messaging, string(c.Messaging(i)))
 		}
+		for i := range c.NetworkDomainsLength() {
+			p.domains = append(p.domains, string(c.NetworkDomains(i)))
+		}
 	}
 	for _, s := range items(m.SmsTemplatesLength(), m.SmsTemplates) {
 		k := string(s.Key())
@@ -154,6 +158,8 @@ func (d *decoder) readOwner() {
 	if s := d.schemas(); s != nil {
 		o.state = t.state(s.StateLength(), s.State)
 		o.sources = t.sources(s.DataSourcesLength(), s.DataSources)
+		o.collections = t.collections(s.CollectionsLength(), s.Collections)
+		o.sensitiveFields = t.sensitiveFields(s)
 	}
 	o.triggers = t.triggers(d.b.Meta.TriggersLength(), d.b.Meta.Triggers)
 	for _, s := range d.b.Sections {

@@ -53,6 +53,9 @@ type Session struct {
 	// parts are further pieces of the snapshot, by name: each belongs to the
 	// code that puts it there, which keeps secrets out of it.
 	parts map[string]json.RawMessage
+	// rollouts are what assign draws from; nil for a session that was
+	// restored, which keeps the values it had.
+	rollouts *Rollouts
 }
 
 // sessionOptions says how a session begins.
@@ -60,6 +63,9 @@ type sessionOptions struct {
 	// locale is the language the person wishes, empty for none.
 	locale, subject string
 	identity        Identity
+	// rollouts are the flags and experiments that run now (CHN-023), nil for
+	// the defaults of the release.
+	rollouts *Rollouts
 }
 
 // pageInstance is a page on the stack.
@@ -84,6 +90,7 @@ type componentInstance struct {
 // newSession starts a session without a page.
 func newSession(rel *Release, h Host, o sessionOptions) (*Session, error) {
 	s := blankSession(rel, h, o.locale, o.subject)
+	s.rollouts = o.rollouts
 	s.readIdentity(o.identity)
 	if err := s.openApp(nil); err != nil {
 		return nil, err

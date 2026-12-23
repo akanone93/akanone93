@@ -352,7 +352,13 @@ func (e evalEnv) sensitivePath(path []string) bool {
 	if s := e.scope(path[0]); s != nil {
 		return s.sensitivePath(path[1:])
 	}
-	return path[0] == "user" && e.session != nil && sensitiveField(e.session.rel.sensitiveUser, path[1:])
+	if e.session == nil {
+		return false
+	}
+	if path[0] == "data" {
+		return e.sensitiveData(path[1:])
+	}
+	return path[0] == "user" && sensitiveField(e.session.rel.sensitiveUser, path[1:])
 }
 
 func sensitiveField(fields map[string]bool, path []string) bool {
