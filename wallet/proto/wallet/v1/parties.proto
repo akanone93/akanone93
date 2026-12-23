@@ -1,0 +1,1744 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Persons, organisations, roles, relations and the personal data of each party,
+// which only this module keeps. Every text field ends its comment with "Type:"
+// and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Creates and changes parties, gives their data to those registered for it and
+// answers whether a party may act for another.
+service PartyService {
+  // Creates a person or an organisation in the state prospect.
+  rpc Create(PartyServiceCreateRequest) returns (PartyServiceCreateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["create_party"]
+    };
+  }
+  // Full values of the fields that are registered for the caller and the purpose.
+  rpc Get(PartyServiceGetRequest) returns (PartyServiceGetResponse) {
+    option (declaration) = {
+      permission: "wallet.party.reveal"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // A party with values masked by the server.
+  rpc GetMasked(PartyServiceGetMaskedRequest) returns (PartyServiceGetMaskedResponse) {
+    option (declaration) = {
+      permission: "wallet.party.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Changes of fields, old values masked.
+  rpc GetHistory(PartyServiceGetHistoryRequest) returns (PartyServiceGetHistoryResponse) {
+    option (declaration) = {
+      permission: "wallet.party.history"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Parties that have a value, found by its keyed hash.
+  rpc FindByValue(PartyServiceFindByValueRequest) returns (PartyServiceFindByValueResponse) {
+    option (declaration) = {
+      permission: "wallet.party.search"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Parties with exact name parts and a date of birth.
+  rpc SearchByName(PartyServiceSearchByNameRequest) returns (PartyServiceSearchByNameResponse) {
+    option (declaration) = {
+      permission: "wallet.party.search"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Changes fields of a party.
+  rpc Update(PartyServiceUpdateRequest) returns (PartyServiceUpdateResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["update_party"]
+    };
+  }
+  // Records an identity document.
+  rpc AddDocument(PartyServiceAddDocumentRequest) returns (PartyServiceAddDocumentResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["add_document"]
+    };
+  }
+  // Records the number of a register.
+  rpc SetIdentityNumber(PartyServiceSetIdentityNumberRequest) returns (PartyServiceSetIdentityNumberResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_identity_number"]
+    };
+  }
+  // Records a contact.
+  rpc AddContact(PartyServiceAddContactRequest) returns (PartyServiceAddContactResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["add_contact"]
+    };
+  }
+  // Starts the change of the phone number.
+  rpc ChangePhone(PartyServiceChangePhoneRequest) returns (PartyServiceChangePhoneResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["change_phone"]
+    };
+  }
+  // Cancels an open change of number.
+  rpc CancelPhoneChange(PartyServiceCancelPhoneChangeRequest) returns (PartyServiceCancelPhoneChangeResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["cancel_phone_change"]
+    };
+  }
+  // Claims a number that another party holds.
+  rpc ClaimNumber(PartyServiceClaimNumberRequest) returns (PartyServiceClaimNumberResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["claim_number"]
+    };
+  }
+  // The holder keeps the number or gives it up.
+  rpc ConfirmNumber(PartyServiceConfirmNumberRequest) returns (PartyServiceConfirmNumberResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["confirm_number"]
+    };
+  }
+  // Gives the number to the claimant or keeps it.
+  rpc DecideNumberClaim(PartyServiceDecideNumberClaimRequest) returns (PartyServiceDecideNumberClaimResponse) {
+    option (declaration) = {
+      permission: "wallet.party.claim"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["decide_number_claim"]
+    };
+  }
+  // Open duplicates, number claims and reports of death.
+  rpc ListCases(PartyServiceListCasesRequest) returns (PartyServiceListCasesResponse) {
+    option (declaration) = {
+      permission: "wallet.party.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Adds a relation.
+  rpc AddRelation(PartyServiceAddRelationRequest) returns (PartyServiceAddRelationResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["add_relation"]
+    };
+  }
+  // Accepts a proposed relation.
+  rpc AcceptRelation(PartyServiceAcceptRelationRequest) returns (PartyServiceAcceptRelationResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["accept_relation"]
+    };
+  }
+  // Ends, declines or withdraws a relation.
+  rpc EndRelation(PartyServiceEndRelationRequest) returns (PartyServiceEndRelationResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["end_relation"]
+    };
+  }
+  // Relations of a party or an outlet.
+  rpc ListRelations(PartyServiceListRelationsRequest) returns (PartyServiceListRelationsResponse) {
+    option (declaration) = {
+      permission: "wallet.party.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Whether a party may act for another with a right.
+  rpc CheckRight(PartyServiceCheckRightRequest) returns (PartyServiceCheckRightResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Records the owners of an organisation.
+  rpc SetOwnership(PartyServiceSetOwnershipRequest) returns (PartyServiceSetOwnershipResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["set_ownership"]
+    };
+  }
+  // Records order and share of a nominee.
+  rpc PutNominee(PartyServicePutNomineeRequest) returns (PartyServicePutNomineeResponse) {
+    option (declaration) = {
+      permission: "wallet.party.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["put_nominee"]
+    };
+  }
+  // Sets the level of a party.
+  rpc SetLevel(PartyServiceSetLevelRequest) returns (PartyServiceSetLevelResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_level"]
+    };
+  }
+  // Changes the state of a party or lifts one restriction reason.
+  rpc SetStatus(PartyServiceSetStatusRequest) returns (PartyServiceSetStatusResponse) {
+    option (declaration) = {
+      permission: "wallet.party.status"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["set_status"]
+    };
+  }
+  // Proposes or approves the merge of two parties.
+  rpc Merge(PartyServiceMergeRequest) returns (PartyServiceMergeResponse) {
+    option (declaration) = {
+      permission: "wallet.party.merge"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["merge_parties"]
+    };
+  }
+  // Decides a duplicate case without a merge.
+  rpc DecideDuplicate(PartyServiceDecideDuplicateRequest) returns (PartyServiceDecideDuplicateResponse) {
+    option (declaration) = {
+      permission: "wallet.party.merge"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["decide_duplicate"]
+    };
+  }
+  // Which of the sent numbers belong to findable customers.
+  rpc MatchContacts(PartyServiceMatchContactsRequest) returns (PartyServiceMatchContactsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // A nominee reports a death, or staff confirm it.
+  rpc ReportDeath(PartyServiceReportDeathRequest) returns (PartyServiceReportDeathResponse) {
+    option (declaration) = {
+      permission: "wallet.party.status"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["report_death"]
+    };
+  }
+  // Corrects a death that was recorded in error.
+  rpc CancelDeath(PartyServiceCancelDeathRequest) returns (PartyServiceCancelDeathResponse) {
+    option (declaration) = {
+      permission: "wallet.party.status"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["cancel_death"]
+    };
+  }
+  // Copy of the data of a party for consent.
+  rpc Export(PartyServiceExportRequest) returns (PartyServiceExportResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Destroys the data key and erases a party.
+  rpc Erase(PartyServiceEraseRequest) returns (PartyServiceEraseResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["erase_party"]
+    };
+  }
+  // Stores details of outside accounts for an owner.
+  rpc PutExternalAccount(PartyServicePutExternalAccountRequest) returns (PartyServicePutExternalAccountResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["put_external_account"]
+    };
+  }
+  // Full details of an outside account.
+  rpc GetExternalAccount(PartyServiceGetExternalAccountRequest) returns (PartyServiceGetExternalAccountResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Stores private texts for an owner.
+  rpc PutNote(PartyServicePutNoteRequest) returns (PartyServicePutNoteResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["put_note"]
+    };
+  }
+  // A private text.
+  rpc GetNote(PartyServiceGetNoteRequest) returns (PartyServiceGetNoteResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Deletes outside accounts and private texts.
+  rpc DeletePrivate(PartyServiceDeletePrivateRequest) returns (PartyServiceDeletePrivateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["delete_private"]
+    };
+  }
+}
+
+// Kind of a party.
+enum PartyKind {
+  // Not given; refused.
+  PARTY_KIND_UNSPECIFIED = 0;
+  // A person.
+  PARTY_KIND_PERSON = 1;
+  // An organisation.
+  PARTY_KIND_ORGANISATION = 2;
+}
+
+// State of a party.
+enum PartyState {
+  // Not given; refused.
+  PARTY_STATE_UNSPECIFIED = 0;
+  // Made, not yet registered.
+  PARTY_STATE_PROSPECT = 1;
+  // Registered.
+  PARTY_STATE_ACTIVE = 2;
+  // At least one reason restricts it.
+  PARTY_STATE_RESTRICTED = 3;
+  // The death is confirmed.
+  PARTY_STATE_DECEASED = 4;
+  // The relationship ended.
+  PARTY_STATE_CLOSED = 5;
+  // The data key is destroyed.
+  PARTY_STATE_ERASED = 6;
+}
+
+// Level of a party.
+enum PartyLevel {
+  // Not given; refused.
+  PARTY_LEVEL_UNSPECIFIED = 0;
+  // Level 0.
+  PARTY_LEVEL_LEVEL0 = 1;
+  // Level 1.
+  PARTY_LEVEL_LEVEL1 = 2;
+  // Level 2.
+  PARTY_LEVEL_LEVEL2 = 3;
+  // Level 3.
+  PARTY_LEVEL_LEVEL3 = 4;
+}
+
+// How exact a date of birth is.
+enum PartyBirthDatePrecision {
+  // Not given; refused.
+  PARTY_BIRTH_DATE_PRECISION_UNSPECIFIED = 0;
+  // The full date.
+  PARTY_BIRTH_DATE_PRECISION_DAY = 1;
+  // Month and year.
+  PARTY_BIRTH_DATE_PRECISION_MONTH = 2;
+  // The year only.
+  PARTY_BIRTH_DATE_PRECISION_YEAR = 3;
+}
+
+// Script of a name row.
+enum PartyNameScript {
+  // Not given; refused.
+  PARTY_NAME_SCRIPT_UNSPECIFIED = 0;
+  // Latin script.
+  PARTY_NAME_SCRIPT_LATIN = 1;
+  // Local script.
+  PARTY_NAME_SCRIPT_LOCAL = 2;
+}
+
+// Type of a contact.
+enum PartyContactType {
+  // Not given; refused.
+  PARTY_CONTACT_TYPE_UNSPECIFIED = 0;
+  // A phone number.
+  PARTY_CONTACT_TYPE_PHONE = 1;
+  // An email address.
+  PARTY_CONTACT_TYPE_EMAIL = 2;
+  // A postal address.
+  PARTY_CONTACT_TYPE_ADDRESS = 3;
+}
+
+// State of a contact.
+enum PartyContactState {
+  // Not given; refused.
+  PARTY_CONTACT_STATE_UNSPECIFIED = 0;
+  // Added without proof.
+  PARTY_CONTACT_STATE_PENDING = 1;
+  // Proven.
+  PARTY_CONTACT_STATE_VERIFIED = 2;
+  // A newer one took its place.
+  PARTY_CONTACT_STATE_REPLACED = 3;
+  // Removed.
+  PARTY_CONTACT_STATE_REMOVED = 4;
+}
+
+// How a contact was verified.
+enum PartyContactMethod {
+  // Not given; refused.
+  PARTY_CONTACT_METHOD_UNSPECIFIED = 0;
+  // A one-time code.
+  PARTY_CONTACT_METHOD_OTP = 1;
+  // A link.
+  PARTY_CONTACT_METHOD_LINK = 2;
+  // A document seen by staff.
+  PARTY_CONTACT_METHOD_STAFF_DOCUMENT = 3;
+  // A register.
+  PARTY_CONTACT_METHOD_REGISTER = 4;
+  // An import.
+  PARTY_CONTACT_METHOD_IMPORT = 5;
+}
+
+// Where a document comes from.
+enum PartyDocumentSource {
+  // Not given; refused.
+  PARTY_DOCUMENT_SOURCE_UNSPECIFIED = 0;
+  // An identity check.
+  PARTY_DOCUMENT_SOURCE_VERIFICATION = 1;
+  // A register.
+  PARTY_DOCUMENT_SOURCE_REGISTER = 2;
+  // Staff.
+  PARTY_DOCUMENT_SOURCE_STAFF = 3;
+  // An import.
+  PARTY_DOCUMENT_SOURCE_IMPORT = 4;
+}
+
+// State of an identity document.
+enum PartyDocumentState {
+  // Not given; refused.
+  PARTY_DOCUMENT_STATE_UNSPECIFIED = 0;
+  // Recorded and valid.
+  PARTY_DOCUMENT_STATE_VALID = 1;
+  // Expires soon.
+  PARTY_DOCUMENT_STATE_EXPIRING = 2;
+  // Expired.
+  PARTY_DOCUMENT_STATE_EXPIRED = 3;
+  // A newer one exists.
+  PARTY_DOCUMENT_STATE_REPLACED = 4;
+}
+
+// Kind of a relation.
+enum PartyRelationKind {
+  // Not given; refused.
+  PARTY_RELATION_KIND_UNSPECIFIED = 0;
+  // Owner of.
+  PARTY_RELATION_KIND_OWNER_OF = 1;
+  // Director of.
+  PARTY_RELATION_KIND_DIRECTOR_OF = 2;
+  // Operates an outlet.
+  PARTY_RELATION_KIND_OPERATES_OUTLET = 3;
+  // Assistant of.
+  PARTY_RELATION_KIND_ASSISTANT_OF = 4;
+  // Cashier of.
+  PARTY_RELATION_KIND_CASHIER_OF = 5;
+  // User of a business.
+  PARTY_RELATION_KIND_BUSINESS_USER_OF = 6;
+  // Guardian of.
+  PARTY_RELATION_KIND_GUARDIAN_OF = 7;
+  // Joint holder of.
+  PARTY_RELATION_KIND_JOINT_HOLDER_OF = 8;
+  // Member of.
+  PARTY_RELATION_KIND_MEMBER_OF = 9;
+  // Nominee of.
+  PARTY_RELATION_KIND_NOMINEE_OF = 10;
+  // Super agent of.
+  PARTY_RELATION_KIND_SUPER_AGENT_OF = 11;
+  // Trusted person of.
+  PARTY_RELATION_KIND_TRUSTED_PERSON_OF = 12;
+}
+
+// State of a relation.
+enum PartyRelationState {
+  // Not given; refused.
+  PARTY_RELATION_STATE_UNSPECIFIED = 0;
+  // Waits for acceptance or a check.
+  PARTY_RELATION_STATE_PROPOSED = 1;
+  // In force.
+  PARTY_RELATION_STATE_ACTIVE = 2;
+  // Suspended.
+  PARTY_RELATION_STATE_SUSPENDED = 3;
+  // Ended for good.
+  PARTY_RELATION_STATE_ENDED = 4;
+}
+
+// How a beneficial owner controls.
+enum PartyControl {
+  // Not given; refused.
+  PARTY_CONTROL_UNSPECIFIED = 0;
+  // By share.
+  PARTY_CONTROL_SHARE = 1;
+  // By other control.
+  PARTY_CONTROL_OTHER_CONTROL = 2;
+  // As senior manager.
+  PARTY_CONTROL_SENIOR_MANAGER = 3;
+}
+
+// State of a change of number.
+enum PartyPhoneChangeState {
+  // Not given; refused.
+  PARTY_PHONE_CHANGE_STATE_UNSPECIFIED = 0;
+  // Waits for the proof.
+  PARTY_PHONE_CHANGE_STATE_REQUESTED = 1;
+  // Waits for the period to pass.
+  PARTY_PHONE_CHANGE_STATE_COOLING_OFF = 2;
+  // In effect.
+  PARTY_PHONE_CHANGE_STATE_COMPLETED = 3;
+  // Cancelled.
+  PARTY_PHONE_CHANGE_STATE_CANCELLED = 4;
+}
+
+// State of a number claim.
+enum PartyClaimState {
+  // Not given; refused.
+  PARTY_CLAIM_STATE_UNSPECIFIED = 0;
+  // Waits for the holder.
+  PARTY_CLAIM_STATE_WAITING_HOLDER = 1;
+  // The holder keeps the number.
+  PARTY_CLAIM_STATE_KEPT = 2;
+  // The claimant is checked.
+  PARTY_CLAIM_STATE_CHECKING = 3;
+  // Waits for staff.
+  PARTY_CLAIM_STATE_WAITING_DECISION = 4;
+  // The claimant has the number.
+  PARTY_CLAIM_STATE_TRANSFERRED = 5;
+  // Staff refused.
+  PARTY_CLAIM_STATE_REJECTED = 6;
+  // The claimant did not pass in time.
+  PARTY_CLAIM_STATE_EXPIRED = 7;
+}
+
+// State of a duplicate case.
+enum PartyDuplicateState {
+  // Not given; refused.
+  PARTY_DUPLICATE_STATE_UNSPECIFIED = 0;
+  // Signals found.
+  PARTY_DUPLICATE_STATE_OPEN = 1;
+  // Two different persons.
+  PARTY_DUPLICATE_STATE_DISTINCT = 2;
+  // A merge is proposed.
+  PARTY_DUPLICATE_STATE_MERGE_PROPOSED = 3;
+  // Merged.
+  PARTY_DUPLICATE_STATE_MERGED = 4;
+}
+
+// Why two parties look alike.
+enum PartyDuplicateSignal {
+  // Not given; refused.
+  PARTY_DUPLICATE_SIGNAL_UNSPECIFIED = 0;
+  // Name parts and date of birth.
+  PARTY_DUPLICATE_SIGNAL_NAME_BIRTH = 1;
+  // Face reference.
+  PARTY_DUPLICATE_SIGNAL_FACE = 2;
+  // Document.
+  PARTY_DUPLICATE_SIGNAL_DOCUMENT = 3;
+  // Reported.
+  PARTY_DUPLICATE_SIGNAL_REPORTED = 4;
+}
+
+// Decision on a duplicate case without a merge.
+enum PartyDuplicateDecision {
+  // Not given; refused.
+  PARTY_DUPLICATE_DECISION_UNSPECIFIED = 0;
+  // Two different persons.
+  PARTY_DUPLICATE_DECISION_DISTINCT = 1;
+  // The proposed merge is refused.
+  PARTY_DUPLICATE_DECISION_REFUSE_MERGE = 2;
+}
+
+// Kind of an open case.
+enum PartyCaseKind {
+  // Not given; refused.
+  PARTY_CASE_KIND_UNSPECIFIED = 0;
+  // A duplicate case.
+  PARTY_CASE_KIND_DUPLICATE = 1;
+  // A number claim.
+  PARTY_CASE_KIND_NUMBER_CLAIM = 2;
+  // A report of a death.
+  PARTY_CASE_KIND_DEATH_REPORT = 3;
+}
+
+// Decision on a number claim.
+enum PartyNumberDecision {
+  // Not given; refused.
+  PARTY_NUMBER_DECISION_UNSPECIFIED = 0;
+  // The claimant gets the number.
+  PARTY_NUMBER_DECISION_TRANSFER = 1;
+  // The claim is refused.
+  PARTY_NUMBER_DECISION_REJECT = 2;
+}
+
+// Who restricts a party.
+enum PartyRestrictionSource {
+  // Not given; refused.
+  PARTY_RESTRICTION_SOURCE_UNSPECIFIED = 0;
+  // A decision of risk.
+  PARTY_RESTRICTION_SOURCE_RISK = 1;
+  // Staff.
+  PARTY_RESTRICTION_SOURCE_STAFF = 2;
+  // A court order.
+  PARTY_RESTRICTION_SOURCE_COURT_ORDER = 3;
+}
+
+// Kind of a value that is looked up.
+enum PartyValueKind {
+  // Not given; refused.
+  PARTY_VALUE_KIND_UNSPECIFIED = 0;
+  // Phone number.
+  PARTY_VALUE_KIND_PHONE = 1;
+  // Identity number.
+  PARTY_VALUE_KIND_IDENTITY_NUMBER = 2;
+  // Email address.
+  PARTY_VALUE_KIND_EMAIL = 3;
+  // Document number.
+  PARTY_VALUE_KIND_DOCUMENT_NUMBER = 4;
+  // Bank account.
+  PARTY_VALUE_KIND_BANK_ACCOUNT = 5;
+}
+
+// Kind of an outside account.
+enum PartyExternalAccountKind {
+  // Not given; refused.
+  PARTY_EXTERNAL_ACCOUNT_KIND_UNSPECIFIED = 0;
+  // A bank account.
+  PARTY_EXTERNAL_ACCOUNT_KIND_BANK_ACCOUNT = 1;
+  // A wallet abroad.
+  PARTY_EXTERNAL_ACCOUNT_KIND_WALLET_ABROAD = 2;
+  // Cash pickup.
+  PARTY_EXTERNAL_ACCOUNT_KIND_CASH_PICKUP = 3;
+  // An alias.
+  PARTY_EXTERNAL_ACCOUNT_KIND_ALIAS = 4;
+  // A reference at a biller.
+  PARTY_EXTERNAL_ACCOUNT_KIND_BILLER_REFERENCE = 5;
+}
+
+// Kind of a private text.
+enum PartyNoteKind {
+  // Not given; refused.
+  PARTY_NOTE_KIND_UNSPECIFIED = 0;
+  // Note of a transfer.
+  PARTY_NOTE_KIND_TRANSFER_NOTE = 1;
+  // A reason.
+  PARTY_NOTE_KIND_REASON = 2;
+  // Text of a case.
+  PARTY_NOTE_KIND_CASE_TEXT = 3;
+  // Text of an invoice.
+  PARTY_NOTE_KIND_INVOICE_TEXT = 4;
+  // A label.
+  PARTY_NOTE_KIND_LABEL = 5;
+}
+
+// One name of a person in one script.
+message PartyName {
+  // Script.
+  PartyNameScript script = 1;
+  // Given name. Type: personal.
+  optional string given = 2;
+  // Father's name. Type: personal.
+  optional string fathers = 3;
+  // Grandfather's name. Type: personal.
+  optional string grandfathers = 4;
+  // Family name. Type: personal.
+  optional string family = 5;
+  // Name as shown, composed by the server. Type: personal.
+  optional string display = 6;
+  // Name chosen by the customer. Type: personal.
+  optional string preferred = 7;
+  // Whether the name is verified.
+  bool verified = 8;
+  // Source of the verification. Type: code.
+  optional string source = 9;
+}
+
+// Data of an organisation.
+message PartyOrganisation {
+  // Legal name. Type: personal.
+  string legal_name = 1;
+  // Trade name. Type: personal.
+  optional string trade_name = 2;
+  // Registration number. Type: personal.
+  optional string registration_number = 3;
+  // Legal form. Type: code.
+  optional string legal_form = 4;
+  // Date of registration. Type: personal.
+  optional string registration_date = 5;
+  // Activity. Type: code.
+  optional string activity_code = 6;
+  // Whether it is verified.
+  bool verified = 7;
+  // Source of the verification. Type: code.
+  optional string source = 8;
+}
+
+// One part of an address, as the country asks.
+message PartyAddressPart {
+  // Which part. Type: code.
+  string part = 1;
+  // Its text. Type: personal.
+  string value = 2;
+}
+
+// A postal address.
+message PartyAddress {
+  // The parts.
+  repeated PartyAddressPart parts = 1;
+}
+
+// One contact of a party.
+message PartyContact {
+  // The contact. Type: uuid.
+  string contact_id = 1;
+  // Type.
+  PartyContactType type = 2;
+  // Phone number or email address. Type: personal.
+  optional string value = 3;
+  // Postal address.
+  optional PartyAddress address = 4;
+  // State.
+  PartyContactState state = 5;
+  // When it was verified. Type: instant.
+  optional string verified_at = 6;
+  // How it was verified.
+  optional PartyContactMethod method = 7;
+  // Whether it is the primary one of its type.
+  bool primary = 8;
+}
+
+// One identity document.
+message PartyDocument {
+  // The document; absent when it is recorded. Type: uuid.
+  optional string document_id = 1;
+  // Type of the country pack. Type: code.
+  string type = 2;
+  // Number. Type: personal.
+  string number = 3;
+  // Issuing country. Type: country.
+  string issuing_country = 4;
+  // Date of issue. Type: personal.
+  optional string issued_on = 5;
+  // Date of expiry. Type: personal.
+  optional string expires_on = 6;
+  // Source.
+  PartyDocumentSource source = 7;
+  // Verification that read it. Type: ver_.
+  optional string verification_id = 8;
+  // References of the images. Type: personal.
+  repeated string image_refs = 9;
+  // State; absent when it is recorded.
+  optional PartyDocumentState state = 10;
+}
+
+// A number of a register.
+message PartyIdentityNumber {
+  // Register of the country pack. Type: code.
+  string register = 1;
+  // Number. Type: personal.
+  string number = 2;
+  // Whether it is verified.
+  bool verified = 3;
+  // Source of the verification. Type: code.
+  optional string source = 4;
+}
+
+// A beneficial owner of an organisation.
+message PartyOwner {
+  // The person. Type: pty_.
+  string person_id = 1;
+  // Direct and indirect share.
+  Ppm share = 2;
+  // Chain of organisations. Type: pty_.
+  repeated string path = 3;
+  // How the person controls.
+  PartyControl control = 4;
+  // References of the evidence. Type: personal.
+  repeated string evidence = 5;
+  // When it was checked. Type: instant.
+  optional string checked_at = 6;
+}
+
+// The registered fields of a party that were asked for; every other field is absent.
+message PartyData {
+  // Kind.
+  optional PartyKind kind = 1;
+  // State.
+  optional PartyState state = 2;
+  // Level.
+  optional PartyLevel level = 3;
+  // Language of messages. Type: language.
+  optional string language = 4;
+  // Segment. Type: code.
+  optional string segment = 5;
+  // Country of residence. Type: personal.
+  optional string residence_country = 6;
+  // Date of birth. Type: personal.
+  optional string date_of_birth = 7;
+  // How exact the date is.
+  optional PartyBirthDatePrecision birth_date_precision = 8;
+  // Gender of the country pack. Type: code.
+  optional string gender = 9;
+  // Countries of tax residence. Type: personal.
+  repeated string tax_residence = 10;
+  // Tax number. Type: personal.
+  optional string tax_number = 11;
+  // Reference of the face. Type: personal.
+  optional string face_ref = 12;
+  // Reference of the photograph. Type: personal.
+  optional string photo_ref = 13;
+  // Whether phone contacts may find the person.
+  optional bool findable = 14;
+  // Names.
+  repeated PartyName names = 15;
+  // Data of an organisation.
+  optional PartyOrganisation organisation = 16;
+  // Contacts.
+  repeated PartyContact contacts = 17;
+  // Identity documents.
+  repeated PartyDocument documents = 18;
+  // Identity numbers.
+  repeated PartyIdentityNumber identity_numbers = 19;
+  // Beneficial owners.
+  repeated PartyOwner beneficial_owners = 20;
+}
+
+// A party as it is shown, with values masked by the server.
+message PartyMasked {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // Kind.
+  PartyKind kind = 2;
+  // State.
+  PartyState state = 3;
+  // Level.
+  PartyLevel level = 4;
+  // Language of messages. Type: language.
+  optional string language = 5;
+  // Masked name. Type: personal.
+  optional string display_name = 6;
+  // Masked phone number. Type: personal.
+  optional string phone = 7;
+  // Masked email address. Type: personal.
+  optional string email = 8;
+}
+
+// One change of a field.
+message PartyHistoryEntry {
+  // Field. Type: code.
+  string field = 1;
+  // Masked old value. Type: personal.
+  optional string old_value = 2;
+  // Source. Type: code.
+  string source = 3;
+  // References of the evidence. Type: personal.
+  repeated string evidence = 4;
+  // Party or staff person. Type: entity.
+  string actor = 5;
+  // Time. Type: instant.
+  string at = 6;
+}
+
+// A relation between two parties or a party and an outlet.
+message PartyRelation {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Kind.
+  PartyRelationKind kind = 2;
+  // Holder of the role. Type: entity.
+  string from_ref = 3;
+  // Towards whom. Type: entity.
+  string to_ref = 4;
+  // Rights. Type: code.
+  repeated string rights = 5;
+  // State.
+  PartyRelationState state = 6;
+  // Start. Type: instant.
+  string valid_from = 7;
+  // End. Type: instant.
+  optional string valid_to = 8;
+  // Why it ended. Type: code.
+  optional string end_reason = 9;
+}
+
+// An open case of staff.
+message PartyCase {
+  // Kind.
+  PartyCaseKind kind = 1;
+  // Party: first of a duplicate, holder of a number, reported dead. Type: pty_.
+  string party_id = 2;
+  // Second party, claimant or reporting nominee. Type: pty_.
+  optional string other_party_id = 3;
+  // State of a duplicate case.
+  optional PartyDuplicateState duplicate_state = 4;
+  // State of a number claim.
+  optional PartyClaimState claim_state = 5;
+  // Signals of a duplicate.
+  repeated PartyDuplicateSignal signals = 6;
+  // Deadline. Type: instant.
+  optional string deadline_at = 7;
+}
+
+// One hit of a look-up.
+message PartyMatch {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Kind.
+  PartyKind kind = 2;
+  // State.
+  PartyState state = 3;
+  // Masked name. Type: personal.
+  optional string display_name = 4;
+}
+
+// A phone number of the caller that belongs to a findable customer.
+message PartyContactMatch {
+  // The number as it was sent. Type: personal.
+  string number = 1;
+  // Masked name. Type: personal.
+  string display_name = 2;
+}
+
+// Details of an outside account.
+message PartyExternalAccount {
+  // Kind.
+  PartyExternalAccountKind kind = 1;
+  // Name. Type: personal.
+  optional string name = 2;
+  // Address.
+  optional PartyAddress address = 3;
+  // Country. Type: country.
+  optional string country = 4;
+  // Bank, network or biller. Type: code.
+  optional string institution_code = 5;
+  // Account number, IBAN, alias, meter or customer number. Type: personal.
+  optional string number = 6;
+}
+
+// What the caller keeps of a stored outside account.
+message PartyStoredAccount {
+  // The outside account. Type: xac_.
+  string external_account_id = 1;
+  // Masked display value. Type: personal.
+  string display = 2;
+  // Keyed hash of the number. Type: hash.
+  optional string number_hash = 3;
+}
+
+// One line of a private text.
+message PartyTextLine {
+  // The line; absent for an empty line. Type: personal.
+  optional string text = 1;
+}
+
+// A private text to store.
+message PartyNote {
+  // Kind.
+  PartyNoteKind kind = 1;
+  // The text, line by line.
+  repeated PartyTextLine lines = 2;
+  // When it is deleted. Type: instant.
+  optional string expires_at = 3;
+}
+
+// Request of Create.
+message PartyServiceCreateRequest {
+  // Kind.
+  PartyKind kind = 1;
+  // Language of messages. Type: language.
+  optional string language = 2;
+  // Segment. Type: code.
+  optional string segment = 3;
+  // Country of residence. Type: personal.
+  optional string residence_country = 4;
+  // Date of birth of a person. Type: personal.
+  optional string date_of_birth = 5;
+  // How exact the date is.
+  optional PartyBirthDatePrecision birth_date_precision = 6;
+  // Gender of the country pack. Type: code.
+  optional string gender = 7;
+  // Names of a person.
+  repeated PartyName names = 8;
+  // Data of an organisation.
+  optional PartyOrganisation organisation = 9;
+}
+
+// Answer of Create.
+message PartyServiceCreateResponse {
+  // The new party. Type: pty_.
+  string party_id = 1;
+  // A duplicate case was opened.
+  bool suspected_duplicate = 2;
+}
+
+// Request of Get.
+message PartyServiceGetRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Purpose. Type: code.
+  string purpose = 2;
+  // Fields that are asked for. Type: code.
+  repeated string fields = 3;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 4;
+}
+
+// Answer of Get.
+message PartyServiceGetResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // The fields.
+  PartyData data = 2;
+}
+
+// Request of GetMasked.
+message PartyServiceGetMaskedRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of GetMasked.
+message PartyServiceGetMaskedResponse {
+  // The party.
+  PartyMasked party = 1;
+}
+
+// Request of GetHistory.
+message PartyServiceGetHistoryRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // One field only. Type: code.
+  optional string field = 2;
+  // Entries of a page, 1 to 100.
+  uint32 page_size = 3;
+  // Page to continue with. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetHistory.
+message PartyServiceGetHistoryResponse {
+  // Changes.
+  repeated PartyHistoryEntry entries = 1;
+  // Empty at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the data is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of FindByValue.
+message PartyServiceFindByValueRequest {
+  // Kind of the value.
+  PartyValueKind kind = 1;
+  // The value. Type: personal.
+  string value = 2;
+  // Register of an identity number. Type: code.
+  optional string register = 3;
+  // Type of a document. Type: code.
+  optional string document_type = 4;
+  // Issuing country of a document. Type: country.
+  optional string issuing_country = 5;
+  // Reason. Type: code.
+  string reason_code = 6;
+}
+
+// Answer of FindByValue.
+message PartyServiceFindByValueResponse {
+  // The parties.
+  repeated PartyMatch matches = 1;
+}
+
+// Request of SearchByName.
+message PartyServiceSearchByNameRequest {
+  // Exact parts of the name. Type: personal.
+  repeated string name_parts = 1;
+  // Full date of birth; without it the search is refused. Type: personal.
+  optional string date_of_birth = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of SearchByName.
+message PartyServiceSearchByNameResponse {
+  // At most the configured number of parties.
+  repeated PartyMatch matches = 1;
+}
+
+// Request of Update.
+message PartyServiceUpdateRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Version that was read. Type: code.
+  optional string etag = 2;
+  // Language of messages. Type: language.
+  optional string language = 3;
+  // Segment. Type: code.
+  optional string segment = 4;
+  // Country of residence. Type: personal.
+  optional string residence_country = 5;
+  // Date of birth. Type: personal.
+  optional string date_of_birth = 6;
+  // Gender of the country pack. Type: code.
+  optional string gender = 7;
+  // Countries of tax residence. Type: personal.
+  repeated string tax_residence = 8;
+  // Tax number. Type: personal.
+  optional string tax_number = 9;
+  // Preferred name. Type: personal.
+  optional string preferred_name = 10;
+  // Whether phone contacts may find the person.
+  optional bool findable = 11;
+  // Names, one for each script.
+  repeated PartyName names = 12;
+  // Data of an organisation.
+  optional PartyOrganisation organisation = 13;
+  // References of the evidence. Type: personal.
+  repeated string evidence = 14;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 15;
+}
+
+// Answer of Update.
+message PartyServiceUpdateResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // Fields that changed. Type: code.
+  repeated string changed_fields = 2;
+  // New version. Type: code.
+  string etag = 3;
+}
+
+// Request of AddDocument.
+message PartyServiceAddDocumentRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // The document.
+  PartyDocument document = 2;
+}
+
+// Answer of AddDocument.
+message PartyServiceAddDocumentResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // The document. Type: uuid.
+  string document_id = 2;
+}
+
+// Request of SetIdentityNumber.
+message PartyServiceSetIdentityNumberRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // The number.
+  PartyIdentityNumber identity_number = 2;
+}
+
+// Answer of SetIdentityNumber.
+message PartyServiceSetIdentityNumberResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // A duplicate case was opened.
+  bool suspected_duplicate = 2;
+}
+
+// Request of AddContact.
+message PartyServiceAddContactRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Type.
+  PartyContactType type = 2;
+  // Phone number or email address. Type: personal.
+  optional string value = 3;
+  // Postal address.
+  optional PartyAddress address = 4;
+  // How it was proven; absent without proof.
+  optional PartyContactMethod method = 5;
+  // Make it the primary one of its type.
+  bool primary = 6;
+}
+
+// Answer of AddContact.
+message PartyServiceAddContactResponse {
+  // The contact. Type: uuid.
+  string contact_id = 1;
+  // State.
+  PartyContactState state = 2;
+}
+
+// Request of ChangePhone.
+message PartyServiceChangePhoneRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // New number. Type: personal.
+  string new_number = 2;
+  // Proof of the new number. Type: token.
+  optional string proof = 3;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 4;
+}
+
+// Answer of ChangePhone.
+message PartyServiceChangePhoneResponse {
+  // State of the change.
+  PartyPhoneChangeState state = 1;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 2;
+}
+
+// Request of CancelPhoneChange.
+message PartyServiceCancelPhoneChangeRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of CancelPhoneChange.
+message PartyServiceCancelPhoneChangeResponse {
+  // State of the change.
+  PartyPhoneChangeState state = 1;
+}
+
+// Request of ClaimNumber.
+message PartyServiceClaimNumberRequest {
+  // The claimant. Type: pty_.
+  string claimant_id = 1;
+  // The number. Type: personal.
+  string number = 2;
+  // Proof of possession. Type: token.
+  string proof = 3;
+}
+
+// Answer of ClaimNumber.
+message PartyServiceClaimNumberResponse {
+  // State of the claim.
+  PartyClaimState state = 1;
+  // Until when the holder can confirm. Type: instant.
+  string deadline_at = 2;
+}
+
+// Request of ConfirmNumber.
+message PartyServiceConfirmNumberRequest {
+  // The holder. Type: pty_.
+  string holder_id = 1;
+  // The claimant. Type: pty_.
+  string claimant_id = 2;
+  // Whether the number is still the holder's.
+  bool still_holder = 3;
+}
+
+// Answer of ConfirmNumber.
+message PartyServiceConfirmNumberResponse {
+  // State of the claim.
+  PartyClaimState state = 1;
+}
+
+// Request of DecideNumberClaim.
+message PartyServiceDecideNumberClaimRequest {
+  // The holder. Type: pty_.
+  string holder_id = 1;
+  // The claimant. Type: pty_.
+  string claimant_id = 2;
+  // Decision.
+  PartyNumberDecision decision = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of DecideNumberClaim.
+message PartyServiceDecideNumberClaimResponse {
+  // State of the claim.
+  PartyClaimState state = 1;
+}
+
+// Request of ListCases.
+message PartyServiceListCasesRequest {
+  // One kind only.
+  optional PartyCaseKind kind = 1;
+  // Entries of a page, 1 to 100.
+  uint32 page_size = 2;
+  // Page to continue with. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListCases.
+message PartyServiceListCasesResponse {
+  // The cases.
+  repeated PartyCase cases = 1;
+  // Empty at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the data is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of AddRelation.
+message PartyServiceAddRelationRequest {
+  // Kind.
+  PartyRelationKind kind = 1;
+  // Holder of the role. Type: entity.
+  string from_ref = 2;
+  // Towards whom. Type: entity.
+  string to_ref = 3;
+  // Rights. Type: code.
+  repeated string rights = 4;
+  // Start; now if absent. Type: instant.
+  optional string valid_from = 5;
+  // End. Type: instant.
+  optional string valid_to = 6;
+  // References of the evidence. Type: personal.
+  repeated string evidence = 7;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 8;
+}
+
+// Answer of AddRelation.
+message PartyServiceAddRelationResponse {
+  // The relation.
+  PartyRelation relation = 1;
+}
+
+// Request of AcceptRelation.
+message PartyServiceAcceptRelationRequest {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of AcceptRelation.
+message PartyServiceAcceptRelationResponse {
+  // The relation.
+  PartyRelation relation = 1;
+}
+
+// Request of EndRelation.
+message PartyServiceEndRelationRequest {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndRelation.
+message PartyServiceEndRelationResponse {
+  // The relation.
+  PartyRelation relation = 1;
+}
+
+// Request of ListRelations.
+message PartyServiceListRelationsRequest {
+  // Party or outlet on either side. Type: entity.
+  string entity_ref = 1;
+  // One state only.
+  optional PartyRelationState state = 2;
+  // Entries of a page, 1 to 100.
+  uint32 page_size = 3;
+  // Page to continue with. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListRelations.
+message PartyServiceListRelationsResponse {
+  // The relations.
+  repeated PartyRelation relations = 1;
+  // Empty at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the data is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of CheckRight.
+message PartyServiceCheckRightRequest {
+  // Who wants to act. Type: pty_.
+  string party_id = 1;
+  // For whom. Type: entity.
+  string for_ref = 2;
+  // The right. Type: code.
+  string right = 3;
+}
+
+// Answer of CheckRight.
+message PartyServiceCheckRightResponse {
+  // The relation that gives the right. Type: rel_.
+  string relation_id = 1;
+  // Until when the relation holds. Type: instant.
+  optional string valid_to = 2;
+}
+
+// Request of SetOwnership.
+message PartyServiceSetOwnershipRequest {
+  // The organisation. Type: pty_.
+  string organisation_id = 1;
+  // Owners and senior managers.
+  repeated PartyOwner owners = 2;
+}
+
+// Answer of SetOwnership.
+message PartyServiceSetOwnershipResponse {
+  // The organisation. Type: pty_.
+  string organisation_id = 1;
+  // Beneficial owners as computed.
+  repeated PartyOwner beneficial_owners = 2;
+}
+
+// Request of PutNominee.
+message PartyServicePutNomineeRequest {
+  // Relation of kind nominee_of. Type: rel_.
+  string relation_id = 1;
+  // Order.
+  uint32 order = 2;
+  // Share.
+  Ppm share = 3;
+  // Relationship. Type: personal.
+  optional string relationship = 4;
+}
+
+// Answer of PutNominee.
+message PartyServicePutNomineeResponse {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+}
+
+// Request of SetLevel.
+message PartyServiceSetLevelRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // New level.
+  PartyLevel level = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of SetLevel.
+message PartyServiceSetLevelResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // Level.
+  PartyLevel level = 2;
+}
+
+// Request of SetStatus.
+message PartyServiceSetStatusRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // State that is asked for.
+  PartyState state = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+  // Source of a restriction.
+  optional PartyRestrictionSource source = 4;
+}
+
+// Answer of SetStatus.
+message PartyServiceSetStatusResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // State after the change.
+  PartyState state = 2;
+}
+
+// Request of Merge.
+message PartyServiceMergeRequest {
+  // Becomes an alias. Type: pty_.
+  string alias_id = 1;
+  // Survives. Type: pty_.
+  string surviving_id = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of Merge.
+message PartyServiceMergeResponse {
+  // The surviving party. Type: pty_.
+  string surviving_id = 1;
+  // State of the case.
+  PartyDuplicateState state = 2;
+}
+
+// Request of DecideDuplicate.
+message PartyServiceDecideDuplicateRequest {
+  // One party. Type: pty_.
+  string party_a = 1;
+  // The other party. Type: pty_.
+  string party_b = 2;
+  // Decision.
+  PartyDuplicateDecision decision = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of DecideDuplicate.
+message PartyServiceDecideDuplicateResponse {
+  // State of the case.
+  PartyDuplicateState state = 1;
+}
+
+// Request of MatchContacts.
+message PartyServiceMatchContactsRequest {
+  // Phone numbers. Type: personal.
+  repeated string numbers = 1;
+}
+
+// Answer of MatchContacts.
+message PartyServiceMatchContactsResponse {
+  // The findable ones only.
+  repeated PartyContactMatch matches = 1;
+}
+
+// Request of ReportDeath.
+message PartyServiceReportDeathRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // References of the documents. Type: personal.
+  repeated string document_refs = 2;
+  // Reason; staff must give one. Type: code.
+  optional string reason_code = 3;
+}
+
+// Answer of ReportDeath.
+message PartyServiceReportDeathResponse {
+  // State of the party.
+  PartyState state = 1;
+}
+
+// Request of CancelDeath.
+message PartyServiceCancelDeathRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of CancelDeath.
+message PartyServiceCancelDeathResponse {
+  // State of the party.
+  PartyState state = 1;
+}
+
+// Request of Export.
+message PartyServiceExportRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of Export.
+message PartyServiceExportResponse {
+  // The surviving party. Type: pty_.
+  string party_id = 1;
+  // All fields.
+  PartyData data = 2;
+  // Relations.
+  repeated PartyRelation relations = 3;
+}
+
+// Request of Erase.
+message PartyServiceEraseRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of Erase.
+message PartyServiceEraseResponse {
+  // State of the party.
+  PartyState state = 1;
+}
+
+// Request of PutExternalAccount.
+message PartyServicePutExternalAccountRequest {
+  // The owner. Type: pty_.
+  string owner_id = 1;
+  // Up to 500 entries.
+  repeated PartyExternalAccount accounts = 2;
+  // Purpose. Type: code.
+  string purpose = 3;
+}
+
+// Answer of PutExternalAccount.
+message PartyServicePutExternalAccountResponse {
+  // One entry for each account, in order.
+  repeated PartyStoredAccount stored = 1;
+}
+
+// Request of GetExternalAccount.
+message PartyServiceGetExternalAccountRequest {
+  // The outside account. Type: xac_.
+  string external_account_id = 1;
+  // Purpose. Type: code.
+  string purpose = 2;
+}
+
+// Answer of GetExternalAccount.
+message PartyServiceGetExternalAccountResponse {
+  // The owner. Type: pty_.
+  string owner_id = 1;
+  // The details.
+  PartyExternalAccount account = 2;
+}
+
+// Request of PutNote.
+message PartyServicePutNoteRequest {
+  // The owner. Type: pty_.
+  string owner_id = 1;
+  // Up to 500 entries.
+  repeated PartyNote notes = 2;
+  // Purpose. Type: code.
+  string purpose = 3;
+}
+
+// Answer of PutNote.
+message PartyServicePutNoteResponse {
+  // One text for each entry, in order. Type: nte_.
+  repeated string note_ids = 1;
+}
+
+// Request of GetNote.
+message PartyServiceGetNoteRequest {
+  // The text. Type: nte_.
+  string note_id = 1;
+  // Purpose. Type: code.
+  string purpose = 2;
+}
+
+// Answer of GetNote.
+message PartyServiceGetNoteResponse {
+  // The owner. Type: pty_.
+  string owner_id = 1;
+  // Kind.
+  PartyNoteKind kind = 2;
+  // The text, line by line.
+  repeated PartyTextLine lines = 3;
+}
+
+// Request of DeletePrivate.
+message PartyServiceDeletePrivateRequest {
+  // Outside accounts and private texts. Type: entity.
+  repeated string entry_ids = 1;
+}
+
+// Answer of DeletePrivate.
+message PartyServiceDeletePrivateResponse {
+  // Those that were deleted. Type: entity.
+  repeated string deleted_ids = 1;
+}
