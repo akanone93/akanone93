@@ -30,7 +30,7 @@ One key signs one `typ`, for one cell. The keys are listed in [security](../secu
 |---|---|---|---|
 | `wallet-session` | `identity` | Every part that serves a person | §2.4 |
 | `wallet-pin-proof` | PIN service | `identity`, guard, tap of the watch | §3 |
-| `wallet-ussd-input` | `ussd` | PIN service | §2.5 |
+| `wallet-ussd-input` | `ussd`, the USSD gateway | `identity`, PIN service | §2.5 |
 | `wallet-software` | Software of a company | `business`, `engine`, guard | §2.6 |
 | `wallet-instruction` | `engine` | Guard, connector programs, gates | §6 |
 | `wallet-permit` | Guard | `engine`, connector programs, gates, app of an agent, tap | §7 |
@@ -42,79 +42,136 @@ One key signs one `typ`, for one cell. The keys are listed in [security](../secu
 | `wallet-staff-session` | `staff` | Every part that serves staff | §2.4 |
 | `wallet-staff-keys` | Two custodians | Every part that checks staff signatures | §4 |
 
-### 1.3 Fixed texts
+### 1.3 Codes and values
 
-What a person confirms is written by functions, not by hand. The same facts always give the same bytes, so a part that checks a confirmation does not read the text; it writes the text again and compares.
+What a person confirms is signed as codes and values, in no language ([ADR W-0019](../adr/w-0019-functions-of-the-platform.md)). The words beside them come from the translations of the plugin, and the runtime of the platform formats every value itself. No part of the cell writes or reads a sentence for a confirmation.
 
-| Function | Makes | Example |
+The function `content` makes the object of §2.1 from the act, the facts and the channel. The same facts always give the same bytes, so a part that checks a confirmation does not interpret the content; it computes the content again and compares.
+
+Every value is a string in the one form of its type:
+
+| `type` | Form that is signed | Example |
 |---|---|---|
-| `money_text` | Digits in groups of three with a narrow space, a point, all decimals of the currency, a space, the currency code | `1 250 000.00 ETB` |
-| `account_text` | Text of a destination from its machine form | below |
-| `rhythm_text` | Rhythm, number and end of a repeated payment in the language of the person | `Every month, 12 times, until 2027-12-31` |
-| `date_text` | `YYYY-MM-DD`, with the date of the person's calendar in brackets where it differs | `2026-12-22 (2019-04-13)` |
-| `confirmation` | The complete content of §2.1 from kind, facts, names and language | §2.1 |
-| `ussd_page` | The text of the last page on USSD from the same facts | §2.5 |
+| `amount` | Digits without groups, a point and all decimals of the currency, a space, the currency code | `1250000.00 ETB` |
+| `account` | A number or code that a person compares, from the table below. Capitals and digits, without spaces or hyphens inside a part | `CBETETAA 1000123456789` |
+| `phone` | E.164 with `+` | `+251911223344` |
+| `date` | `YYYY-MM-DD`, Gregorian | `2026-12-22` |
+| `instant` | As in [types](types.md) §3 | `2026-12-22T09:15:04.120Z` |
+| `schedule` | Rhythm, number of executions and last day, joined by `;`. Rhythm: `once`, `daily`, `weekly`, `biweekly`, `monthly`, `yearly`, or `any` for a payment without a fixed rhythm. A part that does not apply is `-` | `monthly;12;2027-12-31` |
+| `percent` | Decimal number in percent, at most 4 decimals, no zero at the end | `1.5` |
+| `number` | Digits without a zero at the start | `12` |
+| `code` | 1 to 40 lower-case letters, digits and underscores, from a closed list of the library | `not_checked` |
+| `name` | Name of a person, shop or thing as it was given, 1 to 200 characters | `Abebe Bikila` |
+| `text` | Another value that is compared as it is, 1 to 140 characters | `salaries-12.csv` |
 
-| Machine form | `account_text` |
-|---|---|
-| `phone:+251911223344` | `+251 911 223 344` |
-| `number:471930582684`, a wallet of this institution | `4719 3058 2684` |
-| `held:<ID>`, a loan, goal, deposit or group of this institution | Last six characters of the ID in capitals: `4T2 X9P` |
-| `origin:K7QM4T2X9PC`, a refund to the origin of this payment | `K7QM-4T2X-9PC`. A merchant is never shown the number of the payer |
-| `bank:CBETETAA:1000123456789` | `CBETETAA 1000123456789` |
-| `wallet:<provider>:+2348012345678` | `<provider> +234 801 234 5678` |
-| `biller:bil_…:<customer number>` | `<short code of the biller> <customer number>` |
-| `merchant:mer_…:til_…` | `<number of the till>` |
-| `agent:agt_…` | `<number of the outlet>` |
-| `card:<reference>` | `•••• 4821` |
-| `partner:ptn_…:<reference>` | `<short code of the partner> <reference>` |
+A `name` and a `text` are in the Unicode form NFC. Control characters, line breaks and characters that change the direction of writing are refused. A value in another form than that of its type is refused.
 
-Every endpoint of [movement](../modules/movement.md) §2.3 that a person can confirm has one of these forms; an endpoint without a form is refused. Except for `held` and cards, the text is never shortened or masked in a confirmation: the person must be able to compare it. The pages of loans, goals, deposits and groups show the same six characters beside the name. Titles and labels come from one table with every language of the release, which is reviewed like code and belongs to the same library.
+How a value looks on the screen (groups of digits, the date in the calendar of the person with the Gregorian date beside it, the order of writing) belongs to the runtime. A `code` is shown with the word that the translation has for this key and this code.
+
+The destination of a payment is the row `to_account`. Its value is made from the machine form:
+
+| Machine form | `type` | Value |
+|---|---|---|
+| `phone:+251911223344` | `phone` | `+251911223344` |
+| `number:471930582684`, a wallet of this institution | `account` | `471930582684` |
+| `held:<ID>`, a loan, goal, deposit or group of this institution | `account` | Last six characters of the ID in capitals: `4T2X9P` |
+| `origin:K7QM4T2X9PC`, a refund to the origin of this payment | `account` | `K7QM4T2X9PC`. A merchant is never shown the number of the payer |
+| `bank:CBETETAA:1000123456789` | `account` | `CBETETAA 1000123456789` |
+| `wallet:<provider>:+2348012345678` | `account` | `<provider> +2348012345678` |
+| `biller:bil_…:<customer number>` | `account` | `<short code of the biller> <customer number>` |
+| `merchant:mer_…:til_…` | `account` | `<number of the till>` |
+| `agent:agt_…` | `account` | `<number of the outlet>` |
+| `card:<reference>` | `account` | `•••• 4821` |
+| `partner:ptn_…:<reference>` | `account` | `<short code of the partner> <reference>` |
+
+Every endpoint of [movement](../modules/movement.md) §2.3 that a person can confirm has one of these forms; an endpoint without a form is refused. Except for `held` and cards, the destination is never shortened or masked in a confirmation: the person must be able to compare it. The pages of loans, goals, deposits and groups show the same six characters beside the name.
 
 ## 2. Confirmation by a person
 
-The confirmation is made on the phone by the plugin platform. The platform does not know what it is about. It gets a content and a challenge, shows title and every row, asks for biometrics, signs the challenge and exactly the bytes of the content with the approval key in secure hardware, checks its own signature, and passes the evidence on. Only the wallet system knows that the rows mean a payment.
+The confirmation is made on the phone by the runtime of the plugin platform. The platform does not know what it is about. It gets a content from the application, takes title and labels from the translations of the plugin release, formats every value by its type, shows title and every row in a sheet of its own, asks for finger, face or PIN, signs content and what was shown with a key in secure hardware, and passes the evidence on. Only the wallet system knows that the rows mean a payment.
 
 The wallet system checks the evidence again, twice: in `identity` before the movement starts, and in the guard before money leaves.
 
 ### 2.1 Content
 
-The content is called `approval_summary` in every interface. It is a canonical object (RFC 8785). Every single value is a string; numbers do not occur.
+The content is the member `content` in every interface. It is a canonical object (RFC 8785). Every single value is a string. It holds no title, no label, no sentence and no language.
 
 | Member | Content |
 |---|---|
 | `v` | `1` |
-| `title` | What happens, for example `Send money` |
-| `rows` | List of `key`, `label`, `value`; at most 10. All are shown, in this order |
-| `ref` | Quote, container, mandate or approval ID |
-| `hash` | SHA-256 of a document, file or tree of items, where there is one |
+| `act` | Code of what happens, from the table below |
+| `rows` | List of `key`, `type`, `value`; at most 10. All are shown, in this order |
+| `ref` | Quote, container, mandate, approval, session, registration or recovery ID |
+| `hash` | SHA-256 of a document, file, tree of items or envelope, where there is one |
 | `until` | Instant after which the confirmation is void |
-| `lang` | Language of the texts |
 
-| Kind | Rows (`key`) |
+The act of a payment follows from its movement type, never from a field of the request:
+
+| `act` | Movement types |
 |---|---|
-| Payment | `amount`, `to_name`, `to_account`, `name_check`, `charges`, `total`; `date` where it is not today; `from` where the person acts for a company, an outlet or a child |
-| Payment with exchange | In addition `received`, `rate` |
-| Container of payments | `count`, `total`, `file`; `hash` is the root of the items (§5) |
-| Mandate | `to_name`, `to_account`, `most` (largest amount of one execution), `rhythm` |
-| Change | `subject`, `new_value`, and `old_value` where it helps |
-| Document | `document`, `pages`; `hash` is the hash of the document |
-| Payer code | `purpose`, `most`, and `to_account` where only one place may use it |
-| Online card payment | `card` (last four digits), `amount`, `to_name` (name of the shop as the processor sent it), `country`, and `total` in the currency of the card where it differs |
-| Phone | `phone`, `keys` (thumbprints, §2.3) |
+| `payment_send` | `p2p_transfer`, `claim_transfer`, `bank_transfer_out`, `account_transfer`, `instant_out`, `remit_out` |
+| `payment_own` | `own_transfer`, `fx_conversion` |
+| `payment_shop` | `merchant_payment` |
+| `payment_bill` | `bill_payment`, `prepaid_purchase` |
+| `payment_airtime` | `airtime_purchase` |
+| `payment_partner` | `partner_payment` |
+| `payment_in` | `bank_transfer_in` and `float_topup` where the wallet system starts the debit |
+| `payment_claim` | `claim_transfer`, when the receiver claims it |
+| `payment_refund` | `refund` |
+| `cash_in`, `cash_out` | `cash_in`; `cash_out`, confirmed by the customer |
+| `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent |
+| `float_send`, `float_withdraw` | `float_transfer`; `float_withdrawal` |
+| `loan_repay`, `loan_cancel` | `loan_repayment`, `loan_recovery`; `loan_cancellation` |
+| `savings_put_in` | `savings_contribution`, `group_contribution`, `deposit_open` |
+| `savings_take_out` | `savings_withdrawal`, `group_payout`, `deposit_close` |
+| `points_redeem` | `points_redeem` |
 
-`to_name` is the name that the receiving side gave. `name_check` says whether the name was confirmed, differs from what the person typed, or could not be checked. Names and the words of a person are the only parts that a checking function cannot compute. The name of an outside payee is compared with the signed payee statement of §8.2, every other one with the value stored with the quote.
+The rows of each act:
+
+| `act` | Used for | Rows: `key` (`type`) | USSD |
+|---|---|---|---|
+| All acts of the table above | One payment | `amount` (`amount`), `to_account` (`phone` or `account`), `to_name` (`name`), `name_check` (`code`), `charges` (`amount`), `total` (`amount`); with exchange `received` (`amount`), `rate` (`text`, for example `1 USD = 57.25 ETB`); `date` (`date`) where it is not today; `from` (`text`) where the person acts for a company, an outlet or a child | Yes |
+| `payment_file` | Container of payments | `count` (`number`), `total` (`amount`), `file` (`text`); `hash` is the root of the items (§5) | No |
+| `mandate` | Repeated payments | `to_account`, `to_name`, `most` (`amount`, largest amount of one execution), `schedule` (`schedule`) | No |
+| `loan_accept` | Contract of a loan | `amount` (`amount`), `total` (`amount`, to pay back), `last_day` (`date`); `hash` is the hash of the contract | Yes |
+| `document` | Another contract or terms | `document` (`code`), `pages` (`number`); `hash` is the hash of the document | No |
+| `payer_code` | Making a payer code | `purpose` (`code`), `most` (`amount`), and `to_account` where only one place may use it | Yes |
+| `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
+| `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. The types stand in the declaration of the operation | Yes |
+| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
+| `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
+| `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
+
+`to_name` is the name that the receiving side gave. `name_check` is `confirmed`, `differs` from what the person typed, or `not_checked`. Names and the words of a person are the only parts that a checking function cannot compute. The name of an outside payee is compared with the signed payee statement of §8.2, every other one with the value stored with the quote.
+
+For the channel `ussd` the function `content` makes three differences, because the page appears before the PIN and has little room:
+
+- The name of a person is masked ([types](types.md) §4). The name of a shop, biller, outlet, partner, own goal or own group is not masked, but ends after its 20th character with `*` if it is longer. The destination stays complete, because the person has to compare it.
+- `name_check` is left out if it is `confirmed`; `charges` and `total` are left out if there are no charges.
+- An act whose last column says "No" is refused with `WLT-2475`.
+
+The business portal shows the same content, with labels from its own language files, and its pass (§2.4) covers the hash of this content. What counts as confirmation is the evidence from the phone of the approver.
 
 ### 2.2 Evidence
 
 | Member | Content |
 |---|---|
-| `method` | `signature` |
-| `content` | The exact bytes that were shown and signed |
-| `challenge` | 32 bytes: `SHA-256("wallet person 1" ‖ 0x00 ‖ cell ID ‖ 0x00 ‖ content)`. The package `wallet_identity` computes it on the phone, and each part that checks computes it again. It ties the signature to one cell and to this purpose. A confirmation happens once because `ref` is used once, not because of the challenge, so no call to the platform's server is needed |
-| `signature` | 64 bytes, ES256 over `challenge` followed by `content` |
-| `key` | Thumbprint (RFC 7638) of the approval key |
+| `method` | `signature` or `pin` |
+| `content` | The exact bytes of §2.1 that were confirmed |
+| `shown` | The exact bytes of a canonical object with `release` (digest of the plugin release), `language` (BCP 47) and `lines` (SHA-256 of what the person saw) |
+| `challenge` | 32 bytes: `SHA-256("wallet person 1" ‖ 0x00 ‖ cell ID ‖ 0x00 ‖ content)`. The text and the cell ID are part of the configuration of the app. The runtime computes the challenge on the phone, and each part that checks computes it again. It ties the signature to one cell and to this purpose. A confirmation happens once because `ref` is used once, not because of the challenge, so no call to the platform's server is needed |
+| `signature` | 64 bytes, ES256 over the **signed bytes**: `challenge ‖ SHA-256(content) ‖ SHA-256(shown)`, 96 bytes. With the method `signature` by the approval key, with the method `pin` by the phone key. Empty on USSD |
+| `key` | Thumbprint (RFC 7638) of the key that signed |
 | `device` | Device ID of the platform |
+| `pin_proof` | With the method `pin`: the statement of §3 |
+
+`lines` covers the title, then for each row its label and its value as they stood on the screen, each on a line of its own, in UTF-8 and the form NFC, joined by line feeds. No part of the cell computes these lines. Together with release, language and content they prove later what the person has read.
+
+`identity` and the guard each check, by themselves and in this order:
+
+1. The content, computed again from the facts of the action, equals the signed content in every byte.
+2. The release in `shown` stands on the part's own copy of the approved list ([platform integration](../platform-integration.md) §9), is not stopped, and has the named language.
+3. The signature over the signed bytes, computed again, is that of a key from the enrolment of this person; with the method `pin` also the PIN proof, whose `sh` is the SHA-256 of the signed bytes.
 
 `identity` stores evidence encrypted for the person and, sealed, for the watch. The guard stores its hash. The movement names the hash in its cause (§11).
 
@@ -122,25 +179,25 @@ The check needs the public key. It comes from the enrolment of §2.3, never from
 
 ### 2.3 Enrolment of the keys of a phone
 
-A phone has two keys that matter here. The **approval key** belongs to the platform's runtime and signs only after biometrics. The **phone key** belongs to `wallet_identity`, lies in the same secure hardware, needs no prompt and signs every request.
+A phone has two keys that matter here. Both belong to the runtime of the platform and lie in secure hardware. The **approval key** signs only after finger or face. The **phone key**, which the platform calls request key, needs no prompt and signs every request.
 
-1. The package `wallet_identity` reads the public key of the approval key from the runtime **on the phone**, and makes the phone key.
-2. It shows a content of the kind "phone" with the model of the phone and the thumbprints of both keys.
-3. The customer enters the PIN. The sealed envelope binds the PIN to the hash of this content, so the PIN proof of §3 names exactly these keys.
-4. `identity` stores public keys, content and PIN proof, and passes them to the guard, which checks them itself and enters the keys into its own register.
+1. The page of the plugin `access` reads the public keys, their thumbprints and hardware proofs from the runtime and sends them with `identity.RegisterDevice`.
+2. `identity` answers with a content of the act `phone_add` with the model of the phone and the thumbprints of both keys. The page compares the thumbprints with those of the runtime. If one differs, then it opens no confirmation.
+3. The runtime shows the content, and the customer enters the PIN. The sealed envelope binds the PIN to the signed bytes and names the thumbprint of the phone key by itself. The PIN service refuses if this thumbprint is not the one in the content, so the PIN proof of §3 names exactly these keys.
+4. `identity` stores public keys, content, `shown` and PIN proof, and passes them to the guard, which checks them itself and enters the keys into its own register.
 
 A key that somebody on a server puts in place of the real one has no PIN proof and is worth nothing. For a further phone the same rules hold; the proofs that a new phone needs besides the PIN are those of [identity](../modules/identity.md) §4.6.
 
 ### 2.4 Pass of a request
 
-Every request of the app carries a pass, made by `wallet_identity` and checked by every part that works on the request.
+Every request of the app carries a pass, made by the runtime of the platform with the session token that it keeps, and checked by every part that works on the request. A plugin sees neither token nor pass.
 
 | Member | Content |
 |---|---|
 | `token` | Session token of the person; it names the phone key |
 | `op`, `bh` | Operation and SHA-256 of the content |
 | `iat`, `nonce` | Time; 16 random bytes |
-| `sig` | Signature of the phone key over the members above |
+| `sig` | Signature of the phone key over the members above. On USSD there is no such key: the member is empty, and the assertion of the platform, whose `rh` covers the request, takes its place |
 
 The **session token** is a statement of the type `wallet-session`, signed by `identity`:
 
@@ -148,7 +205,7 @@ The **session token** is a statement of the type `wallet-session`, signed by `id
 |---|---|
 | `sub`, `sid` | Party ID, session ID |
 | `role`, `for` | Role; party or outlet for which the person acts, or empty |
-| `cnf` | Thumbprint of the phone key, or of the browser key of a company user. On USSD the ID of the operator's session |
+| `cnf` | Thumbprint of the phone key, or of the browser key of a company user. On USSD the ID of the operator's session, for which a statement of the gateway exists (§2.5) |
 | `chan` | `app`, `ussd`, `business`, `partner` |
 | `way`, `at` | How the person signed in (`pin`, `device`, `key`, `code`, `none` for a USSD menu without PIN), and when |
 | `exp` | 5 min after `iat` |
@@ -159,37 +216,43 @@ A pass is valid for 60 s and for the operation it names, with the calls to other
 
 ### 2.5 Confirmation on USSD
 
-A simple phone has no key and shows a page of plain text. The evidence is this text and a PIN proof over it:
+A simple phone has no key and shows a page of plain text. The page and the PIN pass the **USSD gateway**, a small program of the platform that the institution runs in the zone Edge of its cell as the part `ussd`. The evidence has the form of §2.2 with these differences:
 
 | Member | Content |
 |---|---|
 | `method` | `pin` |
-| `page` | The text, byte for byte as the part `ussd` sent it, in UTF-8. Where it needed two pages, both, joined by a line feed |
-| `ref`, `lang` | As in §2.1 |
-| `to_name`, `name_check` | Only with a payee: the name that the receiving side gave, and whether it was confirmed |
+| `content` | As in §2.1, made for the channel `ussd` |
+| `shown` | `release` and `language` as in §2.2; `lines` is the SHA-256 of the text byte for byte as the gateway has sent it, in UTF-8. Where it needed two pages, both, joined by a line feed |
+| `signature`, `key` | Empty |
+| `to_name` | Only with a payee: the name in full, as the receiving side gave it. The checking part masks it again and compares |
 | `pin_proof` | Statement of §3 with `channel` `ussd` |
 
-`sh` of this statement is `SHA-256("wallet page 1" ‖ 0x00 ‖ cell ID ‖ 0x00 ‖ ref ‖ 0x00 ‖ page)`. The part `ussd` computes it from the text that it has really sent and from the reference that the page carries, and seals it together with the PIN. If somebody on the way changes text or reference, then the PIN confirms nothing.
+**The gateway writes the page itself.** From the USSD server of the platform it gets the page, the content, the language, the digest of the release, and one-time number and party ID for the envelope. It takes the words from the text pack of this release, whose digest must stand on the approved list, writes the page from content and words, and compares. If one character differs, or if the release is not approved, then it sends nothing to the phone and ends the session.
 
-The function `ussd_page` writes the text of every page that asks for a PIN. Its words come from the same table as the titles and labels of §1.3.
+| `act` | Page in English, as an example |
+|---|---|
+| `view` | `Enter PIN to see this page` |
+| `pin_new`, `pin_again`, `pin_present` | `Choose a new PIN`, `Enter the new PIN again`, `Enter the present PIN` |
+| `payment_send` | `Send 500.00 ETB to +251911223344 Al* Be*. Fee 5.00 ETB. Total 505.00 ETB. Enter PIN` |
+| `payer_code` | `Code for cash, up to 500.00 ETB, at 104233. Enter PIN` |
+| `change` | `New assistant +251911223344. Enter PIN` |
+| `loan_accept` | `Loan 500.00 ETB. Pay back 550.00 ETB by 2027-01-31. Terms by SMS. Enter PIN` |
 
-| Kind | Parts in their order | Example |
-|---|---|---|
-| Private pages | Fixed text | `Enter PIN to see this page` |
-| New PIN | Three fixed texts | `Choose a new PIN`, `Enter the new PIN again`, `Enter the present PIN` |
-| Payment | Title, `amount`, `to_account`, `to_name`, `name_check` unless the name is confirmed, `charges` and `total` unless the charges are zero | `Send 500.00 ETB to +251911223344 Al* Be*. Fee 5.00. Total 505.00 ETB. Enter PIN` |
-| Payer code | Title, `purpose`, `most`, `to_account` where only one place may use it | `Code for cash, up to 500.00 ETB, at 104233. Enter PIN` |
-| Change | `subject`, `new_value` | `New assistant +251911223344. Enter PIN` |
-| Loan offer, of the kind "Document" | Title, amount, amount to pay back, last day. The hash of the contract belongs to `ref` | `Loan 500.00 ETB. Pay back 550.00 ETB by 2027-01-31. Terms by SMS. Enter PIN` |
+- A page holds the title, every row of the content in its order, and the request for the PIN. Values stand as they are signed, without groups, and `•` is written `*`, because the character set GSM-7 has neither the narrow space nor the point. If one character of the text is outside GSM-7, then the page is sent in UCS-2.
+- A page has at most 182 characters in GSM-7 or 70 in UCS-2. If the text is longer, then the gateway divides it between two rows, as late as the first page allows: the first page ends with the choice to go on, the second asks for the PIN. A row is never divided. A text that does not fit on two pages cannot be confirmed on USSD (`WLT-2475`). The same content, release and language always give the same pages.
+- The check of a release writes every page in every language with the longest values and refuses the release if one does not fit.
 
-- Values stand without spaces inside, and `•` is written `*`, because the character set GSM-7 has neither the narrow space nor the point. If one character of the text is outside GSM-7, then the page is sent in UCS-2.
-- The destination is never shortened, because the person has to compare it. The name of a person is masked ([types](types.md) §4), because the page appears before the PIN. The name of a shop, biller, outlet, partner, own goal or own group is not masked, but ends after its 20th character with `*` if it is longer.
-- A page has at most 182 characters in GSM-7 or 70 in UCS-2. If the text is longer, then the function divides it before `charges`, or where there are none before the request for the PIN: the first page ends with the choice to go on, the second asks for the PIN. A text that does not fit on two pages cannot be confirmed on USSD (`WLT-2475`). The division belongs to the function, so that every part gets the same bytes.
-- No other kind can be confirmed on USSD (`WLT-2475`).
+**The purpose comes from the act.** The gateway seals with the purpose `view` for the act `view`, with `change` for `pin_new`, `pin_again` and `pin_present`, and with `approve` for every other act. It asks for a PIN only on a page that it has written from a content. A page without a content that contains one of the words for a PIN, which the text pack names for each language, is not sent. Whoever serves the menus can therefore not use a PIN for something that its owner has not read.
 
-**The purpose comes from the page.** The part `ussd` seals with the purpose `approve` after a page with a reference, with `view` or `change` after one of the fixed texts, and refuses to send any other page that has a secret input. Whoever serves the menus can therefore not use a PIN for something that its owner has not read.
+**The maker is proven.** Anybody can seal something to a public key. The gateway therefore signs the statement `wallet-ussd-input` with a key of its own:
 
-**The maker is proven.** Anybody can seal something to a public key. Each envelope of the part `ussd` travels with the statement `wallet-ussd-input`, with the members `session` (ID of the USSD session) and `envelope` (SHA-256 of the envelope). Without it the PIN service opens no envelope of a USSD session. So digits count only if they were typed on the operator's line.
+| Member | Content |
+|---|---|
+| `session` | ID of the USSD session |
+| `kind` | `start` for the beginning of a session, `secret` for an envelope |
+| `hash` | For `start` the SHA-256 of the number that the operator gave, in its form of E.164; for `secret` the SHA-256 of the envelope |
+
+Without the statement `start`, `identity` opens no session for a number; without the statement `secret`, the PIN service opens no envelope of a USSD session. So a session exists only if somebody has dialled, and digits count only if they were typed on the operator's line.
 
 ### 2.6 Payment by company software
 
@@ -206,7 +269,7 @@ Where the rule of a company lets software pay without a person (`BUS-102`), the 
 | `amount`, `currency` | Smallest units |
 | `reference` | Reference of the company, at most 35 characters |
 
-It names facts and no text, because no person reads it. `business`, the engine and the guard compare each member with the payment; the guard also checks that the destination is one that the administrators have confirmed, adds the amount to the day, and accepts each `jti` once.
+It names facts only, because no person reads it. `business`, the engine and the guard compare each member with the payment; the guard also checks that the destination is one that the administrators have confirmed, adds the amount to the day, and accepts each `jti` once.
 
 ## 3. PIN proof
 
@@ -216,16 +279,18 @@ The PIN service answers a right PIN with a statement. A wrong PIN gives no state
 |---|---|
 | `sub` | Party ID |
 | `purpose` | `approve`, `change`, `sign_in`, `view` |
-| `sh` | SHA-256 of the content bytes; for a confirmation on USSD the hash of §2.5; for `sign_in` and `view` the hash of the session ID; for `change` see below |
+| `sh` | SHA-256 of the signed bytes of §2.2, for every purpose and on every channel. It covers cell, content and what was shown |
 | `channel` | `app`, `ussd` |
 | `device` | Device ID, or the ID of the USSD session |
 | `pin_set` | Instant at which the present PIN was set |
 | `pin_way` | How it was set: `first`, `changed` (with the old PIN), `recovered` |
 | `exp` | 5 min after `iat` |
 
-**New PIN.** The envelope with the new PIN names the hash of the ID of the session, registration or recovery. The envelope with the present PIN is made after it and names the hash of the envelope with the new one. A part between the person and the PIN service can therefore not put a PIN of its own in place of the new one.
+The purpose follows from the act: `sign_in` for `sign_in`, `view` for `view`, `change` for the three acts of a new PIN, `approve` for every other one.
 
-Evidence of an approval with a PIN has `method` `pin`, `content`, the statement, and from the app also the signature of the phone key over challenge and `content` as in §2.2. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the evidence is that of §2.5, and the low caps of [guard](../modules/guard.md) §4.5 apply.
+**New PIN.** Each entry has an envelope of its own. The first is made for the content `pin_new`. The contents `pin_again` and, where there is one, `pin_present` are made after it and name the hash of the first envelope in `hash`. At a registration the content `phone_add` takes the place of `pin_again` in the same way. The PIN service compares the two entries of the new PIN; neither the plugin nor the USSD gateway does. A part between the person and the PIN service can therefore not put a PIN of its own in place of the new one.
+
+Evidence of an approval with a PIN has `method` `pin`, `content`, `shown`, the statement, and from the app also the signature of the phone key over the signed bytes of §2.2. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the evidence is that of §2.5, and the low caps of [guard](../modules/guard.md) §4.5 apply.
 
 The PIN service sets a PIN without the old one only against the proofs of a recovery, which it checks itself ([identity](../modules/identity.md) §4.6). It then sends the guard the new `pin_set`, so that the quiet period of [guard](../modules/guard.md) §4.4 starts, whatever `identity` says.
 
@@ -448,21 +513,26 @@ A new movement type names its class in its definition. A definition without a cl
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRF-001` | Every part **MUST** check a statement itself in the order of §1.1 and refuse one with an unknown or missing member, a foreign `typ`, `iss`, `aud`, `cell` or `env`, a key registered for another `typ`, or a `jti` seen before. | U, P, S | High | WIP |
-| `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in Rust and Dart. | U, P, C | High | WIP |
+| `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in the backend, in the WebAssembly functions of the plugins, and against the runtime and the USSD gateway of the platform. | U, P, C | High | WIP |
 | `PRF-003` | The canonical form **MUST** be unique: for every accepted input, reading and writing again **MUST** give the same bytes, and any other form of the same content **MUST** be refused. | P, S | High | WIP |
 | `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves, with the challenge of §2.2 computed by themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | SPEC |
 | `PRF-005` | An approval key and a phone key **MUST** be accepted only with an enrolment as in §2.3, whose PIN proof names their thumbprints. A key without it **MUST** be refused, also when the assertion of the platform names it. | S, E | High | SPEC |
-| `PRF-006` | The content of a confirmation **MUST** be written only by the function `confirmation`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | SPEC |
+| `PRF-006` | The content of a confirmation **MUST** be made only by the function `content`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | SPEC |
 | `PRF-007` | An approval **MUST** count for one use only: the ID in `ref` is marked as used in the transaction of its first use, in `identity` and again in the guard. | P, F, S | High | SPEC |
 | `PRF-008` | A staff signature **MUST** be checked by the part that acts on it, against its own copy of the staff key list, for the exact digest of what will be done. Two signatures of one person, or of the person who prepared the content, **MUST** count as one. | S, U | High | SPEC |
 | `PRF-009` | A connector program and its gate **MUST** each refuse a request marked `value` without a valid instruction and a valid permit that fit each other and the request, with the detail `PERMIT_INVALID`. Nothing **MUST** reach the external system. | C, S | High | SPEC |
 | `PRF-010` | When a statement of the type `wallet-stop` with a higher number arrives, a part **MUST** act on it within 1 s and confirm it. A gap in the numbers **MUST** be treated as a stop of the whole scope until the missing orders are read. | F, S | High | SPEC |
-| `PRF-011` | A change of data without a cause, or with a cause that does not fit its rows, **MUST** be refused by the database for all parts, and **MUST** raise an alarm in the watch when it appears nevertheless. | I, S | High | SPEC |
+| `PRF-011` | A change of data without a cause, or with a cause that does not fit its rows, **MUST** be refused by the database for all parts, and **MUST** raise an alarm in the watch when it appears nevertheless. | I, S | High | WIP |
 | `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | SPEC |
 | `PRF-013` | Every movement type **MUST** have a proof class of §13. The build **MUST** compare the table with the delivered definitions and fail on a difference. | U | High | SPEC |
-| `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same content. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | SPEC |
+| `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same signed bytes. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | SPEC |
 | `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | SPEC |
-| `PRF-017` | The page with which a person confirms on USSD **MUST** be written only by the function `ussd_page`. The part `ussd` **MUST** bind the PIN to the text that it has sent, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each write the page again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | SPEC |
+| `PRF-017` | The page of a confirmation on USSD is written by one function and written again by every part that checks it. Replaced by `PRF-018` and `PRF-020`: content and release are checked, not the text. | P, S, U | High | WITHDRAWN |
+| `PRF-018` | On USSD the gateway **MUST** bind the PIN to the content and to the text that it has written and sent itself, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each compute the content for the channel `ussd` again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | SPEC |
+| `PRF-019` | Every `act`, row, `type` and `code` **MUST** stand in a closed list of the library of `PRF-002`, and a content with another one, or with a value not in the form of its type, **MUST** be refused. A content **MUST NOT** hold a title, a label, a sentence or a language. The build **MUST** fail for a movement type that a person can confirm, or a declaration of an operation, without an act. | U, P, S | High | SPEC |
+| `PRF-020` | `identity` and the guard **MUST** each refuse evidence whose release does not stand on the part's own copy of the approved list, is stopped, or does not have the named language. `shown` **MUST** be stored with the evidence. | S, U | High | SPEC |
+| `PRF-021` | The PIN service **MUST** refuse an enrolment whose content names another phone key than the envelope, and the page that starts it **MUST** open no confirmation if a thumbprint in the content is not that of the runtime. | S, E | High | SPEC |
+| `PRF-022` | `identity` **MUST** open a session on USSD, and the PIN service an envelope of one, only with a valid statement `wallet-ussd-input` of the right `kind` for this session and this number or envelope. | S, P | High | SPEC |
 | `PRF-014` | Every type of statement **MUST** carry its algorithm and key ID and be ready for a second signature by another method, so that a method can be replaced without a new form. | U, R | Medium | WIP |
 
 ## 15. Acceptance examples
@@ -474,24 +544,30 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-004/a` | A taken-over gateway sends an assertion that says "approved" with an invented signature | `movement.Submit` runs | The answer is `WLT-0012`, a security event names the gateway, and no movement exists |
 | `PRF-004/b` | A customer has confirmed a content in the cell `test` of the same institution | The evidence is sent to the cell `live` | Refused: the challenge computed with the ID of the cell `live` differs, so the signature does not fit |
 | `PRF-005/a` | A taken-over gateway reports a new approval key of the attacker for the phone of a customer | The attacker signs a payment with it | The key has no PIN proof; `identity` and the guard refuse |
-| `PRF-006/a` | A quote of ETB 500 to `+251 911 223 344` with a fee of ETB 5 | The content is written | The rows are `500.00 ETB`, the name, `+251 911 223 344`, `Name confirmed`, `5.00 ETB`, `505.00 ETB` |
-| `PRF-006/b` | A taken-over engine showed the customer `+251 911 223 344` and sends an instruction for another number | The guard computes the content from the instruction | The bytes differ and no permit is given |
-| `PRF-006/c` | A taken-over engine writes the title `Receive money` over a payment | The customer confirms it and the instruction reaches the guard | The title computed from the movement type is `Send money`; no permit is given |
+| `PRF-006/a` | A quote of ETB 500 to `+251 911 223 344` with a fee of ETB 5 | The content is written | `act` is `payment_send`; the values are `500.00 ETB`, `+251911223344`, the name, `confirmed`, `5.00 ETB`, `505.00 ETB`; no title, label or language is in it |
+| `PRF-006/b` | A taken-over engine showed the customer `+251911223344` and sends an instruction for another number | The guard computes the content from the instruction | The bytes differ and no permit is given |
+| `PRF-006/c` | A taken-over engine sends the act `payment_in` for a payment to somebody else | The customer confirms it and the instruction reaches the guard | The act computed from the movement type is `payment_send`; no permit is given |
 | `PRF-007/a` | An approved quote was paid | The same evidence is sent with a new movement by a taken-over engine | The guard has marked the quote as used and gives no permit |
 | `PRF-008/a` | A staff member approved a change of a fee to 1% | The content is changed to 0% after the approval | The digest differs and the change is not activated |
 | `PRF-009/a` | A correct instruction for ETB 500 and a permit for ETB 500 | The request to the connector says ETB 5,000 | The program answers `PERMIT_INVALID` and the simulator of the network has received nothing |
 | `PRF-010/a` | Order 41 was read | Order 43 arrives | The scope of 43 is stopped, and the whole cell is held until order 42 is read |
-| `PRF-017/a` | A payment of ETB 500.00 to `+251911223344` with a fee of ETB 5.00 in Amharic | The page is written | It is longer than 70 characters in UCS-2: the first page holds amount, number and masked name, the second fee, total and the request for the PIN; rewriting gives the same bytes |
-| `PRF-017/b` | A taken-over engine shows `+251911223344` and pays to another number whose owner has the same masked name | The customer enters the PIN; the instruction reaches the guard | The page of the guard contains the other number, the hash differs, and no permit is given |
+| `PRF-018/a` | A payment of ETB 500.00 to `+251911223344` with a fee of ETB 5.00 in Amharic | The gateway writes the page | It is longer than 70 characters in UCS-2: the first page holds amount, number and masked name, the second fee, total and the request for the PIN; the same content gives the same two pages again |
+| `PRF-018/b` | A taken-over engine shows `+251911223344` and pays to another number whose owner has the same masked name | The customer enters the PIN; the instruction reaches the guard | The content of the guard names the other number, the bytes differ, and no permit is given |
+| `PRF-019/a` | A content with a row of the type `amount` and the value `1,250.00 ETB` | It is checked | Refused, because the form of an amount has no groups |
+| `PRF-020/a` | Correct evidence whose `shown` names a release that the institution has not approved | It reaches `identity`, and later the guard | Both refuse, although signature and content are right; the watch gets a signal |
+| `PRF-021/a` | A taken-over `identity` answers a registration with the thumbprint of an approval key of its own | The page compares it with the runtime | No confirmation is opened. With a false phone key the PIN service refuses as well, because the envelope names the true one |
+| `PRF-022/a` | A taken-over USSD server of the platform asks for a session of a number that nobody has dialled from | `identity.StartUssdSession` runs | Refused: there is no statement `start` of the gateway |
 
 ## 16. Decisions taken here
 
 | Decision | Reason | How to change it |
 |---|---|---|
 | The platform signs a content it does not understand | It serves any plugin; what a payment is belongs to the wallet system alone | [ADR W-0017](../adr/w-0017-neutral-platform.md) |
-| The guard computes the shown text again instead of reading it | Reading free text is a source of faults; computing and comparing bytes is not | `PRF-006` |
+| The guard computes codes and values again, not the shown text | It would need every language and calendar; the runtime formats every value itself, and a translation holds only the words beside it | [ADR W-0019](../adr/w-0019-functions-of-the-platform.md) |
+| The signature covers three hashes of fixed length | One form for signature, PIN proof and every channel; a part that must not see a name can check it as well | `PRF-002` |
+| The PIN service compares the two entries of a new PIN | Plugin and gateway pass on only envelopes and never compare a PIN | §3 |
 | The binding of an approval key is confirmed with the PIN | The PIN is the one secret that neither the platform nor the engine can see | `PRF-005` |
-| The destination stands in full on USSD, the name masked | Two people can have the same masked name, but not the same number | `PRF-017` |
+| The destination stands in full on USSD, the name masked | Two people can have the same masked name, but not the same number | `PRF-018` |
 | Statements are JSON Web Signatures | Connectors are written in several languages, and every language has a library for them | Decision record |
 | Compact list of strings instead of numbers in payloads | One canonical form without rules for numbers | — |
 | The permit repeats amount, connector and key | A connector needs no understanding of the rest | — |

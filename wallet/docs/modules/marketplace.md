@@ -13,7 +13,7 @@ Partners offer services inside the super-app of an institution. The institution 
 ## 1. Scope
 
 **In:** partner application and life cycle, mini apps and their review and rollout, immediate stop, data access by scope, payment requests, refunds, mandates, listing and search, health and service levels, offers and campaigns, points, coupons, referrals, end of a partnership, partner pages.
-**Out:** execution of payments and their states (`movement`), consent records (`consent`), fees and revenue share rules (`pricing-limits`), payouts and reconciliation (`settlement`), complaints and disputes (`support`), signing and release of plugins (the platform), texts and their versions (`configuration`). The hooks for mini apps are requested from the platform in [CR-0008](../../../coordination/requests/CR-0008-mini-app-host-hooks.md); until they exist they are simulated.
+**Out:** execution of payments and their states (`movement`), consent records (`consent`), fees and revenue share rules (`pricing-limits`), payouts and reconciliation (`settlement`), complaints and disputes (`support`), signing and release of plugins with their translations (the platform). The hooks for mini apps are requested from the platform in [CR-0008](../../../coordination/requests/CR-0008-mini-app-host-hooks.md); until they exist they are simulated.
 
 ## 2. Data
 
@@ -555,7 +555,7 @@ Server calls of partners carry the partner signature of `MKT-121`; `none` means 
 
 **Points.** `MoneyText` balance in points, expiring amount with date, `InfiniteList` statement, redeem sheet with the value received.
 
-The review sheet and scope sheet belong to the host; approval screens belong to `wallet_identity`. On USSD: points balance.
+The review sheet and scope sheet are pages of the plugin `market`; the confirmation belongs to the platform. On USSD: points balance.
 
 ## 12. Portal pages
 

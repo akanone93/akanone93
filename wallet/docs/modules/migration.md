@@ -356,7 +356,7 @@ A run reads files into staged rows, checks them, and creates objects through the
 | `onboarding` / `move` | Explain the move, check the proof of the bank, start the switch | before sign-in, after the telephone proof | Already moved; old system unreachable |
 | `home` / `moved` | What was taken over, what to confirm, way back | signed in | Way back period over |
 
-**`move`.** From the top: a short explanation with the pictures of the steps (`OnboardingPager`); how to recognise a true notice of the bank; fields for the telephone number (`PhoneInput`); the next steps of identity proof; consent to the terms (`TermsViewer`, `ConsentCheckbox`). The PIN and device steps are pages of `wallet_identity`, not of the plugin.
+**`move`.** From the top: a short explanation with the pictures of the steps (`OnboardingPager`); how to recognise a true notice of the bank; fields for the telephone number (`PhoneInput`); the next steps of identity proof; consent to the terms (`TermsViewer`, `ConsentCheckbox`). The PIN and device steps are pages of the plugin `access`.
 
 **`moved`.** A list of what arrived: balance (`MoneyText`), payees, schedules and billers to confirm (`SettingsList`), history marked "from the old app" (`TransactionListItem`), and the button to go back with its last date.
 

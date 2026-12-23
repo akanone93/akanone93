@@ -17,7 +17,7 @@ serde = { version = "1.0", default-features = false, features = ["std", "derive"
 [dev-dependencies]
 connectrpc = { version = "0.10.0", default-features = false, features = ["json", "server"] }
 serde_json = { version = "1.0", default-features = false, features = ["std"] }
-tokio = { version = "1.55", default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+tokio = { version = "1.54", default-features = false, features = ["macros", "net", "rt-multi-thread"] }
 
 [lints]
 workspace = true

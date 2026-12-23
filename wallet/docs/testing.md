@@ -388,7 +388,7 @@ The faults are produced by `wallet-sim fault`, which stops programs and changes 
 | F-30 | Server of the platform, staff directory of the institution | Both stopped | Customers and staff unaffected; new releases wait; a person removed in the directory is found after its return |
 | F-31 | App without a connection after submitting | Flight mode for 5 min | The same movement is shown afterwards (`MOV-011`) |
 | F-32 | App ended during the confirmation | App killed by the system | No payment, or exactly the confirmed one |
-| F-33 | Wrong clock of the phone | One day ahead, one day behind | The package learns the time of the cell and signs with it; quotes follow the time of the cell |
+| F-33 | Wrong clock of the phone | One day ahead, one day behind | The runtime learns the time of the cell and signs with it; quotes follow the time of the cell |
 | F-34 | Jump of a server clock | 3 s ahead; 1 h back | Processes on it are not ready, signal raised, machine replaced (`SCR-046`) |
 | F-35 | Day closing and change of the clock under load | Simulated time with `XT` | Every journal has the right day, no counter counts an hour twice (`LED-081`) |
 | F-36 | Old and new version together | Rolling change of version under RL-1 | No failed request (`QLT-021`, `ARC-026`) |
@@ -582,8 +582,8 @@ Screen readers: TalkBack on D-1 and D-2, VoiceOver on D-5, D-6 and Safari, NVDA 
 | Gate registration, one per external system | The registered places give amount, currency, destination and reference of every message type of the system; every other message is refused | Recorded messages of the test system, and each of them with one field changed |
 | Wallet provider | The same operations and results in native and connected mode | Both implementations at every change |
 | Statements | Every type of [proofs](contracts/proofs.md) with its valid and invalid samples | The library in Rust, its form for phones and browsers, and `wallet-verify` |
-| Platform contract | Assertion, sealed calls through the gateway, confirmation with its evidence, streams, releases (`PLT-060`) | The pinned platform and the simulator of the gateway, with the same expected results |
-| USSD delegates | Sign-in in two steps, storage with versions, relay of the PIN | The simulator of the platform's side (`PLT-043`) |
+| Platform contract | Assertion, sealed calls through the gateway, session, secret input, request key, confirmation with its evidence, second address, streams, releases, text packs (`PLT-060`) | The pinned platform and the simulator of the gateway, with the same expected results |
+| USSD gateway | Page written from content and text pack, difference found, PIN sealed, statement signed, sign-in in two steps, nothing left after a session | The USSD server and gateway of the pinned platform, and the simulator (`PLT-090`) |
 | Partner interface | The cases of the FAPI 2.0 conformance plan; signature and repeat of webhooks | `business` in a test installation |
 | Compatibility | Interfaces and events only grow; an app of the previous minor version works | Last release and candidate |
 

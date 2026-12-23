@@ -80,17 +80,20 @@ print_stdout = "deny"
 ## 5. Transactions
 
 ```rust
-let quote = self.quotes.read(&ctx, quote_id).await?;
+let quote = self.quotes.read(&mut ctx, quote_id).await?;
 let outcome = ctx
-    .transaction(Cause::operation("movement.Submit"), async |tx| {
-        let hold = ledger::place_hold(tx, &quote, &approved).await?;
-        movements::insert(tx, &quote, hold).await?;
-        events::write(tx, MovementAuthorised::from(&quote)).await
+    .transaction_boxed(Cause::operation("movement.Submit"), |tx| {
+        Box::pin(async move {
+            let hold = ledger::place_hold(tx, &quote, &approved).await?;
+            movements::insert(tx, &quote, hold).await?;
+            events::write(tx, MovementAuthorised::from(&quote)).await
+        })
     })
     .await?;
 ```
 
 - `ctx.transaction` takes the context for its duration. Calls to other parts need the context, so a call to outside within an open transaction does not compile (`ARC-024`).
+- `transaction_boxed` and `read_boxed` are the usual forms, because their future can move between the threads of a server. `transaction` and `read` with `async |tx|` serve work that borrows nothing from outside.
 - A transaction that writes needs a `Cause`; the database refuses rows without one.
 - Isolation is `READ COMMITTED` with explicit row locks in the fixed order of `ARC-023`. A repeat after a serialisation error or deadlock is done by `kit`, at most three times.
 - Queries live in `queries/*.sql` beside the module and become typed functions through the generator. SQL is never put together from text.

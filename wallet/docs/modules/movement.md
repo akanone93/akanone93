@@ -32,7 +32,7 @@ Every instruction that moves money, whoever gives it and whichever way it travel
 | `rate` | `Rate` or empty | |
 | `route`, `arrival` | code, time range | Chosen network and expected arrival |
 | `approval_level` | `session`, `approve`, `approve+` | |
-| `approval_summary` | object | The content that the customer sees and confirms, written only by the function `confirmation` ([proofs](../contracts/proofs.md) §2.1); for a quote from USSD the page of §2.5 there, written by `ussd_page` |
+| `content` | object | The content that the customer confirms, in codes and values, made only by the function `content` ([proofs](../contracts/proofs.md) §2.1) for the channel of the quote |
 | `commission` | `Money` or empty | Expected commission; returned only to the agent and to staff |
 | `second_person` | object or empty | Rule reference, number of approvers, who set it: the definition or a company rule handed over by `business`. It can only be added, never removed |
 | `service_step` | `true`, `false` | `true` where the module that owns the service must first say that it was given (§3.1). Only for the types marked ‡ in §15 |
@@ -296,7 +296,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-112` | If the guard refuses, then the engine **MUST** release the hold and end the movement as `failed` with `WLT-1120`. It **MUST NOT** ask again with the same confirmation. | I, S | High | SPEC |
 | `MOV-113` | While guard, gate or exit are closed, the movement **MUST** stay `authorised` with its hold, the customer **MUST** see that it will be sent later and **MUST** be able to cancel. When `not_after` passes, it **MUST** end as `failed` with `WLT-1113`. | F, E | High | SPEC |
 | `MOV-114` | `not_after` **MUST** be at most `movement.sendWindow` after the authorisation and **MUST NOT** be moved. A further attempt **MUST** need a new instruction and the proof that the first was not executed (`GRD-006`). | P, F | High | SPEC |
-| `MOV-115` | For the exit `cash` the movement **MUST** complete with the permit, and the permit **MUST** be part of the answer to the agent's phone, which checks it before it shows that cash may be handed over. | E, S | High | SPEC |
+| `MOV-115` | For the exit `cash` the movement **MUST** complete with the permit, and the permit **MUST** be part of the answer to the agent's phone, which checks it before it shows that cash may be handed over; for an outlet on USSD it goes with the message of `MSG-034`. | E, S | High | SPEC |
 | `MOV-116` | The engine **MUST** treat stop orders and the service level of the cell as the first check of every step, also for movements that are already running: what has not left stays, with its hold. | F, S | High | SPEC |
 | `MOV-117` | Time, IDs, random values, rates, decisions and statements that a movement uses **MUST** be stored before they are used, so that the same movement can be computed again with the same result (`ARC-092`). | P, M | High | SPEC |
 | `MOV-119` | `movement.ApproveOnlineCard` **MUST** check the evidence of the holder, sign the instruction `online_approval`, get the permit and have the connector send the approval, without posting anything. A refusal of the guard **MUST** be handed to `cards`, which declines. | I, S | High | SPEC |
@@ -336,7 +336,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | SPEC |
 | `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
 | `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | SPEC |
-| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID, the type, the state and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
+| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID, the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
 | `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | SPEC |
 | `MOV-095` | For staff, `movement.Get` **MUST** return the proofs of the movement in their order: confirmation, instruction, permit or refusal, statement of the gate, statement of the bank or network, and the answer of `watch.GetVerdicts`, each with time, key thumbprint and result. A missing or unreachable one **MUST** be named as missing and never left out. | I, E, F | High | SPEC |
 | `MOV-096` | `movement.GetState` **MUST** answer a module only about movements whose quote it asked for, from the primary database, with state, outcome and reason. For a key or quote without a movement it **MUST** answer that there is none and that none can follow, once the quote has ended. | S, I, F | High | SPEC |
@@ -347,7 +347,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 |---|---|---|---|
 | `movement.Quote` | `customer`, `agent`, `merchant`, `business`, `system` | Price and check a planned movement. `system` stands for a module acting under a schedule, mandate or permission (`MOV-053`); no partner calls this module directly | `session` |
 | `movement.Submit` | `customer`, `agent`, `merchant`, `business`, `system` | Carry out a quote with the evidence of its confirmation | as the quote says |
-| `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence, from USSD with the page of [proofs](../contracts/proofs.md) §2.5; `identity` has the PIN service open it | `approve` |
+| `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence, from USSD with content and `shown` of [proofs](../contracts/proofs.md) §2.5; `identity` has the PIN service open it | `approve` |
 | `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
 | `movement.GetState` | `system` (`transfers`, `payments`, `cards`, `lending`, `savings`, `accounts`, `agents`, `merchants`, `business`, `marketplace`, `support`, `migration`) | State, outcome and reason of a movement whose quote the module asked for, by movement, quote or key | `none` |
 | `movement.List` | parties involved, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
@@ -434,7 +434,7 @@ None of its own. The service plugins use three shared components, delivered once
 
 | Component | Purpose | Special states |
 |---|---|---|
-| Review sheet | Amount, payee, charges, total, rate, arrival, warnings. The button opens the confirmation of the platform, or the PIN page of `wallet_identity`; both show the content again, line by line | Quote expired (new price shown), limit reached, name differs, possible duplicate |
+| Review sheet | Amount, payee, charges, total, rate, arrival, warnings. The button opens the confirmation of the platform with finger, face or PIN, which shows the content again, line by line | Quote expired (new price shown), limit reached, name differs, possible duplicate |
 | Progress and result | From "Sending" to the final state, with the reference and next steps | Pending with time, will be sent shortly (with "Cancel"), being reviewed, failed with reason, connection lost |
 | Movement details | History, charges, links, receipt, "Report a problem", "Send again" | Returned, refunded, reversed |
 

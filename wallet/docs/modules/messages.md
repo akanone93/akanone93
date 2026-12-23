@@ -1,6 +1,6 @@
 # Messages (`MSG`)
 
-One place turns events into messages for people and keeps what was said. It chooses the channels, fills templates in the language of the person, delivers through providers, watches delivery, holds the inbox with documents and secure letters, and runs bulk notices. No other module contacts a person directly.
+One place turns events into messages for people and keeps what was said. It chooses the channels, fills the texts of the approved text pack in the language of the person, delivers through providers, watches delivery, holds the inbox with documents and secure letters, and runs bulk notices. No other module contacts a person directly.
 
 | | |
 |---|---|
@@ -12,8 +12,8 @@ One place turns events into messages for people and keeps what was said. It choo
 
 ## 1. Scope
 
-**In:** rules from events to messages, templates, channels push, SMS, email, voice and app inbox, delivery and receipts, preferences, push addresses, confirmation of email addresses, documents and secure letters, one-time code delivery, bulk notices and campaigns.
-**Out:** creating and checking codes (`identity`, `onboarding`), creating statements and receipts (`account`), consent records (`consent`), phone numbers and email addresses (`party`), provider connections (`connector`), chat and complaints (`support`).
+**In:** rules from events to messages, check of the message texts in a text pack, channels push, SMS, email, voice and app inbox, delivery and receipts, preferences, push addresses, confirmation of email addresses, documents and secure letters, one-time code delivery, bulk notices and campaigns.
+**Out:** writing, translating and releasing the texts (translations of the plugin `inbox`, [reach](reach.md) §4), creating and checking codes (`identity`, `onboarding`), creating statements and receipts (`account`), consent records (`consent`), phone numbers and email addresses (`party`), provider connections (`connector`), chat and complaints (`support`).
 
 ## 2. Data
 
@@ -27,7 +27,7 @@ The schema holds party IDs, never a name, phone number or email address.
 | `party_id` | `pty_` ID | |
 | `event_id` | `evt_` ID or empty | Source; unique with `party_id` and `template_key` |
 | `subject_id` | ID | Entity the message is about; order is kept per party and subject |
-| `template_key`, `template_version` | text, integer | |
+| `template_key`, `release` | text, digest | The key of the text, and the plugin release whose text pack was used |
 | `topic` | `security`, `money`, `service`, `offers` | |
 | `category` | code | `account`, `payment`, `card`, `loan`, `savings`, `support`, `system`, `offer` |
 | `language` | BCP 47 | Used for rendering |
@@ -133,7 +133,11 @@ stateDiagram-v2
 
 ## 4. How a message travels
 
-A rule maps an event to a template, a topic and channels in order (§15). The inbox copy is written first and is always the reference copy. Then the outside channels follow.
+A rule maps an event to a template key, a topic and channels in order (§15). The rules are the document `message_rules` of [configuration](configuration.md) §15.
+
+A **template** is the text of a message for one channel and language. The templates are translations of the plugin `inbox` under the keys `message.<template key>.<channel>`; the module reads them from the text pack of the approved release ([platform integration](../platform-integration.md) §9). In the app the plugin itself shows the message from its key and values.
+
+The inbox copy is written first and is always the reference copy. Then the outside channels follow.
 
 ```mermaid
 sequenceDiagram
@@ -158,7 +162,7 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-001` | When an event of a rule arrives, the module **MUST** create one message per person named by the rule, with template, topic and channels of the active `templates` version. | U, I | Medium | SPEC |
+| `MSG-001` | When an event of a rule arrives, the module **MUST** create one message per person named by the rule, with template key, topic and channels of the active `message_rules` version. | U, I | Medium | SPEC |
 | `MSG-002` | If the same event, or a repeat of `message.Send`, arrives again, then the module **MUST NOT** create a second message for the same event, person and template. | P, I, F | Medium | SPEC |
 | `MSG-003` | The message and its planned deliveries **MUST** be stored before any provider is called; after a crash the module **MUST** continue without a second hand-over where the provider accepts a repeated key. | F | Medium | SPEC |
 | `MSG-004` | The inbox **MUST** hold a copy of every message to a party, whatever happens on other channels. | I | Medium | SPEC |
@@ -196,10 +200,11 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-030` | A template **MUST** exist per language and channel with typed placeholders (`money`, `date`, `masked_account`, `party_name`, `text`), formatted by the language. A change **MUST** be approved by a second person through the life cycle of `config.PutDraft`. | U, C | Medium | SPEC |
-| `MSG-031` | The check of a template **MUST** count characters with the longest values: GSM-7 160 for one part and 153 per part of several, UCS-2 70 and 67. It **MUST** warn about several parts and give the cost, and fail above `message.maxSmsParts`. | U, P | Low | SPEC |
-| `MSG-032` | If a translation is missing, then the module **MUST** use the first language of the institution and raise an alert. | U | Medium | SPEC |
+| `MSG-030` | A template **MUST** exist per language and channel with typed placeholders (`money`, `date`, `masked_account`, `party_name`, `text`), formatted by the language. The module **MUST** take it only from the text pack of an approved release (`RCH-083`), and a change of `message_rules` **MUST** be approved by a second person through the life cycle of `config.PutDraft`. | U, C | Medium | SPEC |
+| `MSG-031` | The check of a text pack before the approval of its release **MUST** count characters with the longest values: GSM-7 160 for one part and 153 per part of several, UCS-2 70 and 67. It **MUST** warn about several parts and give the cost, and fail above `message.maxSmsParts`. | U, P | Low | SPEC |
+| `MSG-032` | If a translation is missing, then the module **MUST** use the first language of the institution and raise an alert. The check of a text pack **MUST** refuse a release in which the text of a rule in force is missing. | U | Medium | SPEC |
 | `MSG-033` | Staff **MUST** be able to preview a template with sample values and send a test only to a phone registered for a staff member; any other number **MUST** be refused with `WLT-2261`. | S, E | Medium | SPEC |
+| `MSG-034` | The result of a movement made on USSD **MUST** be sent by SMS at once, with amount, state and reference, whatever the person has chosen for other channels. For `cash_out` the SMS to an outlet on USSD **MUST** carry the reference that the page of the outlet shows, and go out with the permit under the sender name registered for cash (`GRD-077`). | I, E, S | High | SPEC |
 
 ### 5.5 Preferences, addresses and limits
 
@@ -239,7 +244,7 @@ sequenceDiagram
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `message.Send` | `system` | Send a template to a party, or a code to a number | `none` |
+| `message.Send` | `system` | Send a message by its template key to a party, or a code to a number | `none` |
 | `message.ListInbox`, `GetMessage`, `MarkRead` | `customer`, `agent`, `merchant`, `business` | Read the inbox | `session` |
 | `message.ConfirmRead` | `customer` | Confirm a secure letter | `session` |
 | `message.GetDocument` | `customer`, `agent`, `merchant`, `business`, `staff` | A signed document | `session`, `permission+reason` |
@@ -250,7 +255,7 @@ sequenceDiagram
 | `message.GetStatus` | `staff` | Deliveries of a person or message | `permission` |
 | `message.SendAgain` | `staff` | Send a stored message again to the verified address of its owner | `permission+reason` |
 | `message.GetReport` | `staff` | Deliveries, failures and cost by provider, channel and template | `permission` |
-| `message.PreviewTemplate`, `TestTemplate` | `staff` | Preview and test | `permission` |
+| `message.PreviewTemplate`, `TestTemplate` | `staff` | Preview and test a text of an approved or proposed text pack | `permission` |
 | `message.PrepareCampaign`, `StartTrial` | `staff` | Audience, estimate, trial | `permission` |
 | `message.ApproveCampaign` | `staff` | Release the rest | `four-eyes` |
 | `message.PauseCampaign`, `ResumeCampaign`, `StopCampaign` | `staff` | Control | `permission+reason` |
@@ -269,7 +274,7 @@ sequenceDiagram
 
 | Code | Reason | When | Customer sees |
 |---|---|---|---|
-| `WLT-2250` | `TEMPLATE_UNKNOWN` | No active template | — (fault) |
+| `WLT-2250` | `TEMPLATE_UNKNOWN` | No rule, or no text in the approved text pack | — (fault) |
 | `WLT-2251` | `PLACEHOLDER_INVALID` | Value missing or wrong type | — (fault) |
 | `WLT-2252` | `NO_CHANNEL` | No address for an outside channel | — (staff) |
 | `WLT-2253` | `CODE_LIMIT` | Too many codes for a number | Too many codes were requested. Try again at the time shown |
@@ -312,7 +317,7 @@ sequenceDiagram
 | `wallet.message.view` | Deliveries, costs, reports | `message.GetReport`, `GetStatus`, `ListCampaigns`, `GetCampaign` |
 | `wallet.message.resend` | Send a stored message again, with a reason | `message.SendAgain` |
 | `wallet.message.document` | Open a document of a customer, with a reason | `message.GetDocument` |
-| `wallet.message.template` | Preview and test templates | `message.PreviewTemplate`, `TestTemplate`; drafts of `templates` |
+| `wallet.message.template` | Preview and test templates | `message.PreviewTemplate`, `TestTemplate`; drafts of `message_rules` |
 | `wallet.message.campaign` | Prepare, try and control campaigns | `message.PrepareCampaign`, `StartTrial`, `PauseCampaign`, `ResumeCampaign`, `StopCampaign` |
 | `wallet.message.approve` | Approve campaigns of others | `message.ApproveCampaign` |
 
@@ -337,7 +342,7 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 
 ## 12. Portal pages
 
-- Templates with preview and test: [operations portal](../ui/operations-portal.md).
+- Message rules, and preview and test of their texts: [operations portal](../ui/operations-portal.md).
 - Delivery status, providers, failures and costs: [operations portal](../ui/operations-portal.md).
 - Campaigns with estimate, trial, approval and stop: [operations portal](../ui/operations-portal.md).
 
@@ -354,6 +359,7 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | `MSG-020/a` | Lock screen detail off; ETB 500 is received | The push arrives | The text says that money was received, with no amount or name |
 | `MSG-022/a` | A template for SMS contains a web address | It is checked | `WLT-2263` |
 | `MSG-031/a` | A UCS-2 template of 75 characters with the longest values | It is checked | Warning: 2 parts, with the cost |
+| `MSG-034/a` | An outlet serves a cash-out of ETB 800 on USSD | The customer has confirmed on the own phone | The page of the outlet and an SMS to the outlet show the same reference; without the SMS no cash is given |
 | `MSG-040/a` | A customer unticks every channel of outgoing payments | The choice is saved | `WLT-2254`; the earlier choice stays |
 | `MSG-041/a` | An offer is queued for quiet hours; consent is withdrawn at 07:00 | 08:00 arrives | Nothing is sent by push, SMS or email |
 | `MSG-047/a` | 3 codes sent to one number in 10 minutes | A fourth is requested from another device | `WLT-2253` with the time; no SMS |
@@ -366,10 +372,10 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 
 | Decision | Reason | How to change it |
 |---|---|---|
-| The message stores values and party IDs and renders on reading | The `core` database holds no names; the hash proves what was sent | §2.1 |
+| The message stores key, values and party IDs and is rendered on reading | The `core` database holds no names; the hash proves what was sent | §2.1 |
 | Codes to numbers without a party are sent within the request | The number need not be stored anywhere | `MSG-048` |
 | Push counts as delivered only when the app reports it | Providers confirm only acceptance | `message.pushWait` |
-| Rules and templates are one `templates` document | They change together and share approval | §15 |
+| Rules are a document here, texts are translations of the plugin `inbox` | One place for translating, one approval for every text of a release | [ADR W-0019](../adr/w-0019-functions-of-the-platform.md), §15 |
 | Security and money messages ignore quiet hours and budget | A late warning about money can cause loss | — |
 | Voice is only through a connector | Few providers offer it | `message.channels` |
 
@@ -436,7 +442,8 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `movement.linked` | `money_returned` | money | P→S | one | money, reference |
 | `movement.expired`, `movement.cancelled` | `payment_stopped` | money | P | one | money, reference |
 | `movement.mandateChanged` | `mandate_changed` | security | P→S | No | party name, largest amount, rhythm, state, how to end it |
-| `reach.ussdSessionEnded` with an open result | `ussd_result` | money | S | No | state, reference |
+| `movement.completed`, `movement.failed`, `movement.refused`, `movement.pending` of the channel `ussd` | `ussd_result` | money | S | No | money, state, reference |
+| `movement.completed` of the type `cash_out` on USSD, to the outlet | `ussd_hand_over` | money | S | No | money, reference |
 | `ops.adjustmentPosted` | `correction` | money | P→S | No | money, reason, reference |
 | **Wallets and accounts** | | | | | |
 | `wallet.opened` | `wallet_opened` | service | P | Yes | product |

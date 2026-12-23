@@ -25,7 +25,7 @@ How each rule is proven is written in [testing](testing.md). IDs with one letter
 |---|---|---|---|---|
 | OWASP ASVS | 5.0.0 | All parts of a cell, guard, watch, portals, safety console, partner interface | Level 2; level 3 for `engine`, `guard`, `gate`, `identity`, `pin`, `people`, `staff`, `watch` | `asvs.json` |
 | OWASP API Security Top 10 | 2023 | Every interface to a caller outside the program | All ten risks (§1.2) | `api-top10.json` |
-| OWASP MASVS | 2.1.0 | The app with the package `wallet_identity` | All 24 controls, tested with the MASTG profiles L2, R and P | `masvs.json` |
+| OWASP MASVS | 2.1.0 | The app: runtime of the platform, configuration, service plugins | All 24 controls, tested with the MASTG profiles L2, R and P | `masvs.json` |
 | OWASP Top 10 for LLM Applications | Pinned in the mapping file | Assistants in support and portal, development with AI agents | All entries | `llm-top10.json` |
 | FAPI 2.0 Security Profile | Final, 2025 | Interfaces of merchants, companies and partners | Complete | `fapi.json` |
 | PCI DSS | 4.0.1 | Every flow with a card | Out of scope by design (§1.3) | `pci-dss.json` |
@@ -125,7 +125,9 @@ Three assumptions follow for every design decision:
 | Boundary | What may cross | Checked by |
 |---|---|---|
 | Phone – `api`, through the platform or the second address | Sealed calls with a pass of the phone key. The platform carries them and cannot read them; its assertion is a hint about the phone | `PLT-001`, `PLT-070`, `PRF-016` |
-| Mobile operator – `ussd` | Session of the operator, inputs; the PIN is sealed here | `PLT-044`; `reach` |
+| Mobile operator – `ussd` | Session of the operator, inputs; the USSD gateway signs who has dialled and seals the PIN | `PLT-087`, `PLT-088`, `PRF-022` |
+| `ussd` – USSD server of the platform | Pages, inputs, contents, envelopes; never a digit of a PIN | `PLT-080`, `PLT-087` |
+| USSD server of the platform – `api` | Calls of the USSD pages with the token of the running session; only operations named for USSD | `PLT-080`, `PLT-082`, `PLT-086` |
 | Browser – `business` | Company sessions and partner requests, each signed with an own key | `SCR-004`, `SCR-070` to `SCR-072`, `PRF-016` |
 | Staff browser – `portal` | Requests signed with the key of the browser; changes signed with security keys | `STF-002`, `STF-020`, `STF-030` |
 | External system – gate or `callback` – connector program | Answers, messages and files; the original is kept for the watch | `SCR-050`, `SCR-055`, `GRD-074` |
@@ -137,7 +139,7 @@ Three assumptions follow for every design decision:
 | Cell – watch | Records and changes outwards, orders inwards | `SAF-001`, `SAF-061` |
 | Cell – cell, `test` – `live` | Nothing; signed configuration packages from `test` upwards | `ARC-010` to `ARC-012`, `ARC-016`, `CFG-050` |
 | Release line – cell | Signed releases, fetched by the cell | `SCR-044`, `SCR-048` |
-| Plugin – `wallet_identity` | Content and result; never a PIN, key or token | `PLT-024`, `PLT-075` |
+| Plugin – runtime of the platform | Content and result; never a PIN, key or token | `PLT-024`, `PLT-075` |
 
 ### 2.4 Threats
 
@@ -157,7 +159,7 @@ Three assumptions follow for every design decision:
 | T-10 | A caller guides the customer through a payment | Scammer | Warning before the confirmation; delay or second person; way to report | `SCR-080`, `SCR-083`; `risk`, `trust` |
 | T-11 | A caller makes the customer raise limits, add a phone or read out a code | Scammer | Waiting time, messages on all channels, one step to cancel, caps of the guard | `SCR-081`, `PRL-041`, `PRL-042`, `GRD-013` |
 | T-12 | A request to pay is presented as money to receive | Scammer | Receiving never needs a confirmation; every confirmation says that money leaves | `SCR-082`, `PLT-010` |
-| T-13 | A payer code or a USSD PIN is talked out of a customer | Scammer, Agent | Code for one purpose and ceiling, once and briefly; PIN bound to the last page shown; low caps | `PLT-040`, `PLT-041`, `PRL-038`; `identity`, `reach` |
+| T-13 | A payer code or a USSD PIN is talked out of a customer | Scammer, Agent | Code for one purpose and ceiling, once and briefly; PIN bound to the content and text shown; low caps | `PLT-040`, `PLT-041`, `PRF-018`, `PRL-038`; `identity`, `reach` |
 | T-14 | A stolen, unlocked phone is used | Thief | Finger, face or PIN for every payment; stop from another phone or USSD | `MOV-050`, `PLT-012`, `SCR-083`, `GRD-015` |
 | T-15 | The data of the app is copied to another phone | Thief, Malicious app | Keys in hardware; no backup; session ends at once | `SCR-073`, `PRF-005`, `PLT-021` |
 | T-16 | Another app covers, reads or operates the confirmation | Malicious app | Protected sheet; no signature while something lies over it | `SCR-074`, `PLT-078` |
@@ -240,10 +242,10 @@ A key has one purpose, one user and one cell. "Key service" means that the key i
 
 | No. | Key | Purpose, method | Lives in | Used by | Life and exchange |
 |---|---|---|---|---|---|
-| K-01 | Cell root key | Signs the key documents of K-02 and K-05, ES256 | Device of the ceremony, switched off between uses | Two custodians | 10 years. Two are built into the app; the second replaces the first |
+| K-01 | Cell root key | Signs the key documents of K-02, K-05 and K-14, ES256 | Device of the ceremony, switched off between uses | Two custodians | 10 years. Two are built into the app; the second replaces the first |
 | K-02 | Channel key | Opens sealed calls, HPKE | Key service, cell | `api` | Used 24 h, accepted 48 h, then destroyed |
 | K-03 | Session token key | `wallet-session`, ES256 | Key service, persons | `identity` | 90 d; new public key 24 h before its first use |
-| K-04 | Keys of a phone | Approval key and phone key, ES256; key for stored values, AES-256-GCM | Secure hardware of the phone | Runtime of the platform; `wallet_identity` | Life of the registration |
+| K-04 | Keys of a phone | Approval key and phone key, ES256; key for stored values, AES-256-GCM | Secure hardware of the phone | Runtime of the platform | Life of the registration |
 | K-05 | PIN envelope key | Opens the PIN sealed by the app or by `ussd`, HPKE | Key service, PIN service | `pin` | 1 year; both keys valid for 30 d |
 | K-06 | PIN verifier key | Keyed hash of PIN, party ID and salt, HMAC-SHA-256 | Key service, PIN service | `pin` | 2 years; new version for each new PIN and at each correct entry |
 | K-07 | PIN proof key | `wallet-pin-proof`, ES256 | Key service, PIN service | `pin` | 90 d |
@@ -253,6 +255,7 @@ A key has one purpose, one user and one cell. "Key service" means that the key i
 | K-11 | Pseudonym key | User ID given to the platform (`PLT-022`), HMAC-SHA-256 | Key service, persons | `identity` | Life of the app; exchanged only after a theft |
 | K-12 | File keys | One document or export, AES-256-GCM | Beside the file, wrapped by a key of the part that owns the file | The part that owns the file | Life of the file |
 | K-13 | Key of the operator's line | `wallet-ussd-input`, ES256 | Key service, cell | `ussd` | 90 d |
+| K-14 | Key of the approved list | Signs the list of permitted releases for the runtime (`PLT-075`), ES256 | Key service, cell | `staff`, module `configuration` | 90 d; both keys valid for 30 d |
 
 **Money and exit**
 
@@ -293,6 +296,7 @@ A key has one purpose, one user and one cell. "Key service" means that the key i
 | K-48 | Client keys, public | Check requests and tokens of merchants, companies and partners | Registration | `business` | At most 2 years; the client adds a second key, then removes the first |
 | K-49 | Partner token key | Access tokens of the partner interface, ES256 | Key service, persons | `identity` | 90 d |
 | K-50 | Assertion keys of the platform, public | Check of the gateway's assertion | Key set of the platform | `api` | Set by the platform (`PLT-003`) |
+| K-51 | Text pack keys of the platform, public | Check of a text pack | Key set of the platform | `configuration`, `messages`, `ussd`, `worker` | Set by the platform |
 
 No part, and no person, can read a key of value. There is no list of secrets to steal: database connections use K-45, the credentials of external systems lie at their gates, and what lies in a file is encrypted with a key that is not there.
 
@@ -313,7 +317,7 @@ The procedure `key.replace` ([recovery](recovery.md) §6, class `S3`) makes the 
 | Key | What happens |
 |---|---|
 | K-01 | The app trusts the second built-in key; an app release brings a new second one |
-| K-02 | Phones fetch the new key document; calls sealed with the old key are refused and sent again by the package |
+| K-02 | Phones fetch the new key document; calls sealed with the old key are refused and sent again by the runtime |
 | K-03 | Phones get a new token at the next call with the phone key and a refresh check; a session that cannot pass it must sign in |
 | K-05 | A PIN can be used again as soon as the app has the new signed document. Biometrics continue |
 | K-06 | A task in the key service binds every stored verifier to the new key as well. Customers notice nothing |
@@ -369,11 +373,12 @@ Everything that crosses the border of a cell is in this table. What is not in it
 
 | From | To | For |
 |---|---|---|
-| Gateway of the platform | `api` | Sealed calls, sign-in and storage of the USSD channel |
+| Gateway of the platform | `api` | Sealed calls |
+| USSD server of the platform | `api` | Calls of the USSD pages, sign-in on USSD |
 | Internet | `api`, second address | Sealed calls when the gateway does not answer |
 | `api` | Server of the platform | Public keys of the assertion |
 | Mobile operators, on private lines | `ussd` | Sessions |
-| `ussd` | USSD part of the platform | Inputs, never a secret one |
+| `ussd` | USSD server of the platform | Pages and inputs, a secret one only as an envelope |
 | Internet | `business` | Business portal, partner interface, checkout, `security.txt` |
 | Staff network | `portal` | Operations portal |
 | External systems | `callback` | Callbacks |
@@ -603,7 +608,7 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 | Attack test | Public interfaces, portals, partner interface, app, USSD, recovery by staff, and from inside each zone with the source code | Before the first live start, every year, after a major change | Independent testers |
 | Attack by programs | As above, from every position of `BRC-007` | Before every release and without pause on a copy | Agents with the strongest models available, directed by safety staff |
 | Test of people | False calls, messages and visitors with imitated voices and faces, at staff, agents and help line | Twice a year | Independent testers |
-| Code audit | `guard`, gates, PIN service, `engine`, `identity`, `watch`, `wallet_identity`, the library of proofs, use of keys | Before the first live start, after a major change of these parts | Independent experts |
+| Code audit | `guard`, gates, PIN service, `engine`, `identity`, `watch`, the USSD gateway and the functions of the runtime that hold keys, token and PIN, the library of proofs, use of keys | Before the first live start, after a major change of these parts | Independent experts |
 | Card statement of §1.3 | Every flow with a card | Before the first live start, every year, after a change of a flow | Qualified assessor |
 | Methods and register of keys | §3 | Every year | Head of security with an outside expert |
 | Playbooks | §8.2 | Every quarter one part, every playbook once a year | Persons of the contact list |
@@ -666,7 +671,7 @@ Error answers follow `ARC-031` and `ARC-062`: no internal detail, and the same t
 | `SCR-051` | An operation **MUST** read and change an object only through a query that contains the right of the principal to this object. A test generated from the declarations **MUST** try every operation as every kind of principal on a foreign object and find each attempt refused as if the object did not exist. | S, P | High | SPEC |
 | `SCR-052` | An operation **MUST** accept and return only the fields declared for the kind of principal. A field that it may not set **MUST** be refused with `WLT-0002`, and one that it may not see **MUST** be absent from the answer. | S, C | High | SPEC |
 | `SCR-053` | Every value **MUST** be encoded for the place where it is written: page, PDF, message, CSV, XML, log, web address. A cell of a spreadsheet file **MUST NOT** begin a formula. | U, P, S | High | SPEC |
-| `SCR-054` | SQL **MUST** run only from queries that are checked at build time, with bound parameters. A statement put together at run time **MUST** fail the build. | U, S | High | SPEC |
+| `SCR-054` | SQL **MUST** run only from queries that are checked at build time, with bound parameters. A statement put together at run time **MUST** fail the build. | U, S | High | WIP |
 | `SCR-055` | Every reader of outside data **MUST** have limits for size, depth, number of parts and time, and **MUST NOT** load external entities, follow references or execute content. When a limit is reached, it **MUST** stop and refuse. | P, S, F | High | SPEC |
 | `SCR-056` | Requests **MUST** be counted per person, phone, address and cell, and **MUST** be refused above the settings of §11 with `WLT-0009` and a retry time. If the shared count is unavailable, then each instance **MUST** count its share by itself and go on refusing. | S, F, L | High | SPEC |
 
@@ -715,12 +720,12 @@ Customers lose more money through deception than through a break-in, and program
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-100` | A library, base image, compiler, build tool or CI action **MUST** be on the approved list ([ADR W-0013](adr/w-0013-dependencies.md)) and be pinned by version and hash. Anything else **MUST** fail the build. | U, S | High | SPEC |
-| `SCR-101` | The components of the source and of every release in use **MUST** be compared with published weaknesses at every change and every hour. A critical one that can be reached in this product **MUST** be closed within 24 h of its publication, any other critical one within 72 h, a high one within 14 d and a medium one within 60 d. | S, R | High | SPEC |
+| `SCR-100` | A library, base image, compiler, build tool or CI action **MUST** be on the approved list ([ADR W-0013](adr/w-0013-dependencies.md)) and be pinned by version and hash. Anything else **MUST** fail the build. | U, S | High | WIP |
+| `SCR-101` | The components of the source and of every release in use **MUST** be compared with published weaknesses at every change and every hour. A critical one that can be reached in this product **MUST** be closed within 24 h of its publication, any other critical one within 72 h, a high one within 14 d and a medium one within 60 d. | S, R | High | WIP |
 | `SCR-102` | Every release **MUST** be built twice by builders under different administration at SLSA build level 3, give the same digest, and carry the signatures of its set (K-47), a proof of origin and a list of components for each file delivered. | S | High | SPEC |
-| `SCR-103` | Every change, build result and image **MUST** be searched for secrets before it is accepted. A secret that was found **MUST** be treated as stolen and exchanged within 1 h, also when the text has been removed; a key of §3.2 within the time of `SCR-034`. | S, R | High | SPEC |
+| `SCR-103` | Every change, build result and image **MUST** be searched for secrets before it is accepted. A secret that was found **MUST** be treated as stolen and exchanged within 1 h, also when the text has been removed; a key of §3.2 within the time of `SCR-034`. | S, R | High | WIP |
 | `SCR-104` | A change that touches a High-risk requirement **MUST NOT** be merged into the central branch without the record of a separate review session, and **MUST NOT** reach `main` without the approval of the maintainer as well. | S, R | High | SPEC |
-| `SCR-105` | A build **MUST NOT** have a connection to the internet; it takes libraries only from an own store. A version **MUST** enter the store no earlier than 14 d after its publication, after the difference to the version before has been read and recorded. Only a version that closes a weakness may enter earlier, with two readers. | S, R | High | SPEC |
+| `SCR-105` | A build **MUST NOT** have a connection to the internet; it takes libraries only from an own store. A version **MUST** enter the store no earlier than 14 d after its publication, after the difference to the version before has been read and recorded. Only a version that closes a weakness may enter earlier, with two readers. | S, R | High | WIP |
 | `SCR-106` | A release that closes a critical weakness **MUST** run in every cell within 4 h of its signatures, and the release before **MUST** be back within 5 min if a cell leaves its targets. | F, R | High | SPEC |
 
 ### 10.11 Work by AI agents
@@ -730,7 +735,7 @@ Customers lose more money through deception than through a break-in, and program
 | `SCR-110` | An AI agent that develops **MUST** work in an isolated environment that holds no key and no access to `live`, contains only synthetic data, and reaches only the listed hosts. | S, R | High | SPEC |
 | `SCR-111` | An AI agent **MUST NOT** be able to change its own permissions, the checks, the merge rules or the release line. A change of these files **MUST** need the approval of the maintainer. | S, R | High | SPEC |
 | `SCR-112` | Text from web pages, issues, comments, libraries, output of tools and files of others **MUST** be treated as information. An instruction found there **MUST NOT** be carried out and **MUST** be written into the note of the step. | R | High | SPEC |
-| `SCR-113` | Before a package, image or action is used for the first time, a check **MUST** confirm that it exists at its official source under the expected publisher and that its name is not a variation of a known one. An unknown name **MUST** fail the build. | U, R | High | SPEC |
+| `SCR-113` | Before a package, image or action is used for the first time, a check **MUST** confirm that it exists at its official source under the expected publisher and that its name is not a variation of a known one. An unknown name **MUST** fail the build. | U, R | High | WIP |
 | `SCR-114` | A session that has worked on one side of a check of §7 **MUST NOT** work on the other. The note of the step names the side, and the merge rules **MUST** compare author and reviewer with it. | S, R | High | SPEC |
 | `SCR-115` | A release **MUST NOT** be signed before attack programs have worked on exactly this build as in `BRC-006`, for at least the machine time of `testing.attackHours`, and every finding of class critical or high is closed. | S, R | High | SPEC |
 | `SCR-116` | A model that answers customers or staff **MUST** receive only text without personal values, **MUST** have no operation that changes anything, and its answer **MUST** be handled like text of an outsider: encoded, without links except registered ones, marked as written by a program. | S, E | High | SPEC |

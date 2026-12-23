@@ -48,31 +48,10 @@
       "note": "(staff)"
     },
     {
-      "code": "WLT-2471",
-      "reason": "USSD_SESSION_EXPIRED",
-      "when": "Resume too late",
-      "customer": "Session ended; start again",
-      "note": null
-    },
-    {
-      "code": "WLT-2472",
-      "reason": "USSD_CODE_INVALID",
-      "when": "Wrong direct code",
-      "customer": "Code not understood; use the menu",
-      "note": null
-    },
-    {
       "code": "WLT-2473",
       "reason": "USSD_NOT_ENABLED",
       "when": "Not allowed or no opt-in",
       "customer": "How to switch USSD on",
-      "note": null
-    },
-    {
-      "code": "WLT-2474",
-      "reason": "USSD_INPUT_INVALID",
-      "when": "Input not a choice or wrong format",
-      "customer": "The rule and the same page again",
       "note": null
     },
     {

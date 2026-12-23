@@ -30,9 +30,22 @@ Decisions, closed waves and the state of the specification. This file is changed
 | 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
 | 2026-12-23 | The wallet sessions make the small entries in platform files themselves | CR-0001; CR-0002 without its part about CI |
 | 2026-12-23 | No CI for the wallet system until the maintainer says so | All checks run through `make`. Rows and parts of `W0-01.4` that need CI stay `WIP` |
+| 2026-12-23 | At most seven sub-agents at the same time | [Build plan](docs/build-plan.md) §3.7 |
 | 2026-12-23 | The paths of the wallet system and of the letter box may stand in the list of files that start no CI job | `ci/affected.json`; nothing else in CI |
-| 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | CR-0007 is rewritten |
-| 2026-12-23 | Texts for customers come only from the translations of the platform; no package `wallet_identity` | CR-0009, CR-0010, contracts and modules are being adapted |
+| 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md) point 4, CR-0007 |
+| 2026-12-23 | Texts for customers come only from the translations of the platform; no package of the wallet system in the app | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md), CR-0007, CR-0009, CR-0010, CR-0012 |
+
+## Settled while building
+
+Small gaps and contradictions of the documents that the leading session has closed. Each stands until the maintainer objects.
+
+| Date | Point | Settled |
+|---|---|---|
+| 2026-12-23 | `ARC-063` asks for the movement ID in an error, the form of errors had no field for it | Field `movement_id` and the value `read_state` of `retry` ([errors](docs/contracts/errors.md) §1) |
+| 2026-12-23 | The tables of errors name no retry advice, class and next step for each code | Each module must state them in code; the compiler refuses a forgotten one |
+| 2026-12-23 | Codes for the watch would tell a caller which check has failed (`ARC-064`) | They never leave a program by name |
+| 2026-12-23 | The form `async \|tx\|` cannot be used in a server with several threads | `transaction_boxed` and `read_boxed` ([Rust standards](docs/rust-standards.md) §5) |
+| 2026-12-23 | `tokio` 1.55 is younger than 14 days | 1.54 until 2027-01-03 |
 
 ## Waiting for the maintainer
 

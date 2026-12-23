@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Register of errors
 
-583 errors of 34 modules. A dash means that the customer sees no text. The error tables state no retry advice for a code: each answer carries it (`no`, `after` with a time, or `new_intention`), and it is `no` unless the module states otherwise.
+581 errors of 34 modules. A dash means that the customer sees no text. The error tables state no retry advice for a code: each answer carries it (`no`, `after` with a time, or `new_intention`), and it is `no` unless the module states otherwise.
 
 ## general (`WLT-0001` to `WLT-0099`)
 
@@ -174,6 +174,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 | `WLT-1363` | `FACE_CHECK_FAILED` | No match, or no proof of life | The face check did not work. Try again in good light or choose another way |  |
 | `WLT-1364` | `PASSKEY_INVALID` | `IDN-025` | The passkey was not accepted |  |
 | `WLT-1365` | `PROOF_INVALID` | Enrolment or proof of §4.6 does not hold | This step did not work. Start again or choose another way |  |
+| `WLT-1366` | `PIN_ENTRIES_DIFFER` | `IDN-115` | The two entries are not the same. Choose the PIN again |  |
 | `WLT-1370` | `DEVICE_NOT_TRUSTED` | Not registered for this person, or `IDN-040` | This phone is not registered. Sign in to register it |  |
 | `WLT-1371` | `DEVICE_LIMIT` | `IDN-041` | Choose the phone to be replaced |  |
 | `WLT-1372` | `DEVICE_BLOCKED` | The phone is `blocked` | This phone cannot be used for this service. Contact the bank |  |
@@ -562,7 +563,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 | Code | Reason | When | Customer sees | For staff |
 |---|---|---|---|---|
-| `WLT-2250` | `TEMPLATE_UNKNOWN` | No active template | — | (fault) |
+| `WLT-2250` | `TEMPLATE_UNKNOWN` | No rule, or no text in the approved text pack | — | (fault) |
 | `WLT-2251` | `PLACEHOLDER_INVALID` | Value missing or wrong type | — | (fault) |
 | `WLT-2252` | `NO_CHANNEL` | No address for an outside channel | — | (staff) |
 | `WLT-2253` | `CODE_LIMIT` | Too many codes for a number | Too many codes were requested. Try again at the time shown |  |
@@ -645,10 +646,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 | `WLT-2461` | `CATEGORY_NOT_PERMITTED` | Merchant category blocked in the window | This kind of seller is not allowed with this account |  |
 | `WLT-2462` | `WINDOW_SWITCH_BLOCKED` | Open interest-bearing products | The products to close first |  |
 | `WLT-2470` | `MENU_TOO_LONG` | A page breaks a length or choice rule | — | (staff) |
-| `WLT-2471` | `USSD_SESSION_EXPIRED` | Resume too late | Session ended; start again |  |
-| `WLT-2472` | `USSD_CODE_INVALID` | Wrong direct code | Code not understood; use the menu |  |
 | `WLT-2473` | `USSD_NOT_ENABLED` | Not allowed or no opt-in | How to switch USSD on |  |
-| `WLT-2474` | `USSD_INPUT_INVALID` | Input not a choice or wrong format | The rule and the same page again |  |
 | `WLT-2475` | `USSD_NOT_AVAILABLE` | A function not possible on USSD | Use the app or an agent |  |
 
 ## operations (`WLT-2500` to `WLT-2549`)

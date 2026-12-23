@@ -298,7 +298,7 @@ sequenceDiagram
   T->>N: CheckPayee (if due)
   T->>M: movement.Quote
   M-->>T: quote
-  T-->>P: quote, approval_summary, name check, route, arrival
+  T-->>P: quote with content, name check, route, arrival
   P->>M: movement.Submit or movement.ApproveWithPin
   M-->>T: movement.completed, failed, pending, awaitingApproval
 ```
@@ -335,7 +335,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-020` | `transfer.Prepare` **MUST** call `movement.Quote` and return the quote unchanged with its `approval_summary`, the route, the expected arrival, the name check and the warnings, and pass a limit refusal on with the amount still possible and the time of the reset. The module **MUST NOT** submit, change or approve a movement for a customer. | C, E | High | SPEC |
+| `TRF-020` | `transfer.Prepare` **MUST** call `movement.Quote` and return the quote unchanged with its `content`, the route, the expected arrival, the name check and the warnings, and pass a limit refusal on with the amount still possible and the time of the reset. The module **MUST NOT** submit, change or approve a movement for a customer. | C, E | High | SPEC |
 | `TRF-021` | A customer **MUST** be able to switch instant payments to other institutions off and on, each change with `approve+`; where the country pack asks for this choice (`devices.instantOptOut`), the institution **MUST NOT** be able to remove it. While it is off, the module **MUST** offer only the other routes and refuse an instant one with `WLT-1808`. | S, E | High | SPEC |
 | `TRF-022` | Between wallets and accounts of the same customer the module **MUST** prepare `own_transfer`, and between two currencies `fx_conversion`, without a payee and without a name check. | U, E | Medium | SPEC |
 | `TRF-023` | For a phone number without a wallet the module **MUST** prepare `claim_transfer` and, when the movement waits for the claim, publish `transfer.claimWaiting` so that an SMS with the amount, the deadline and the way to claim is sent. | E, I | High | SPEC |
@@ -516,7 +516,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `send` / `requests` | Ask, answer, remind, splits | signed in | Warning for unknown sender |
 | `send` / `recall` | Ask for money back and follow | signed in | Refused; no answer |
 
-**`send` / `review`.** From top to bottom: receiver with masked number or account (`MaskedText`, cards); the name check result, green for a match, and for a close match or no match both names and a `ConsentCheckbox` that must be set; amount, charges and total (`MoneyText`); rate and received amount where currencies differ; route and arrival date; warnings; the button that opens approval of the host package. States: quote expired shows the new price before approval; limit reached shows the amount still possible.
+**`send` / `review`.** From top to bottom: receiver with masked number or account (`MaskedText`, cards); the name check result, green for a match, and for a close match or no match both names and a `ConsentCheckbox` that must be set; amount, charges and total (`MoneyText`); rate and received amount where currencies differ; route and arrival date; warnings; the button that opens the confirmation of the platform. States: quote expired shows the new price before approval; limit reached shows the amount still possible.
 
 **`send` / `receiver`.** `SearchField`; `PhoneInput`; `IbanInput` or account and bank fields; `QrScanner` with torch and reading of a stored picture; contacts after consent; recent and saved payees (`InfiniteList`). Unreachable numbers show the other ways, including the claim transfer.
 

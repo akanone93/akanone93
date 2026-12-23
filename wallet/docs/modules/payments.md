@@ -258,7 +258,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-020` | `payment.PrepareBill` **MUST** call `movement.Quote` and return the quote unchanged with its `approval_summary`; the module **MUST NOT** submit a movement for a customer. | C | High | SPEC |
+| `PMT-020` | `payment.PrepareBill` **MUST** call `movement.Quote` and return the quote unchanged with its `content`; the module **MUST NOT** submit a movement for a customer. | C | High | SPEC |
 | `PMT-021` | If the amount breaks the amount rule, then the module **MUST** refuse with `WLT-1857` and the allowed range; part and over payment only where the biller allows. | U, P | High | SPEC |
 | `PMT-022` | While a purchase with the same `bill_key` of any party has an unexpired quote or a movement that is not final, another preparation **MUST** be refused with `WLT-1858`; for a biller without bill numbers this applies to the same party only. | P, F | High | SPEC |
 | `PMT-023` | While the movement is pending, the customer **MUST** see "Pending" with the expected time and the text that nothing must be paid twice. | E, F | High | SPEC |
