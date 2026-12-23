@@ -346,6 +346,7 @@ export const walletErrorCodes = {
     INSTITUTION_EXISTS: 'WLT-1567',
     UNKNOWN_KEY: 'WLT-1568',
     RELEASE_NOT_SIGNED: 'WLT-1569',
+    PLACE_NOT_SERVED: 'WLT-1570',
   },
   connectors: {
     CONNECTOR_UNKNOWN: 'WLT-1600',
@@ -448,6 +449,7 @@ export const walletErrorCodes = {
     CODE_NOT_PAYABLE: 'WLT-1869',
     CODE_NOT_SUPPORTED: 'WLT-1870',
     TIP_NOT_ALLOWED: 'WLT-1871',
+    DEBIT_NOT_RECLAIMABLE: 'WLT-1872',
   },
   cards: {
     CARD_STATE: 'WLT-1900',
@@ -537,6 +539,7 @@ export const walletErrorCodes = {
     OUTLET_NOT_AVAILABLE: 'WLT-2066',
     SERVICE_NOT_IN_CLASS: 'WLT-2067',
     REBALANCE_LIMIT: 'WLT-2068',
+    NOT_PAYABLE_IN_CASH: 'WLT-2069',
   },
   merchants: {
     MERCHANT_EXISTS: 'WLT-2100',
@@ -985,6 +988,7 @@ export const walletErrors: ReadonlyMap<WalletErrorCode, WalletErrorEntry> = new 
   ['WLT-1567', { module: 'configuration', reason: 'INSTITUTION_EXISTS', fallback: null }],
   ['WLT-1568', { module: 'configuration', reason: 'UNKNOWN_KEY', fallback: null }],
   ['WLT-1569', { module: 'configuration', reason: 'RELEASE_NOT_SIGNED', fallback: null }],
+  ['WLT-1570', { module: 'configuration', reason: 'PLACE_NOT_SERVED', fallback: 'This service is not offered at your place yet' }],
   ['WLT-1600', { module: 'connectors', reason: 'CONNECTOR_UNKNOWN', fallback: null }],
   ['WLT-1601', { module: 'connectors', reason: 'CONNECTOR_CLOSED', fallback: 'This service is not available at the moment. Nothing was changed' }],
   ['WLT-1602', { module: 'connectors', reason: 'CONNECTOR_BUSY', fallback: 'This service is busy. Try again in a moment' }],
@@ -1077,6 +1081,7 @@ export const walletErrors: ReadonlyMap<WalletErrorCode, WalletErrorEntry> = new 
   ['WLT-1869', { module: 'payments', reason: 'CODE_NOT_PAYABLE', fallback: 'This code cannot be paid' }],
   ['WLT-1870', { module: 'payments', reason: 'CODE_NOT_SUPPORTED', fallback: 'This code cannot be used here' }],
   ['WLT-1871', { module: 'payments', reason: 'TIP_NOT_ALLOWED', fallback: null }],
+  ['WLT-1872', { module: 'payments', reason: 'DEBIT_NOT_RECLAIMABLE', fallback: 'The last day on which it was possible, and the way to a dispute' }],
   ['WLT-1900', { module: 'cards', reason: 'CARD_STATE', fallback: 'This is not possible for this card now' }],
   ['WLT-1901', { module: 'cards', reason: 'CARD_COUNT', fallback: null }],
   ['WLT-1902', { module: 'cards', reason: 'CARD_NOT_OFFERED', fallback: null }],
@@ -1158,6 +1163,7 @@ export const walletErrors: ReadonlyMap<WalletErrorCode, WalletErrorEntry> = new 
   ['WLT-2066', { module: 'agents', reason: 'OUTLET_NOT_AVAILABLE', fallback: 'This outlet cannot serve now' }],
   ['WLT-2067', { module: 'agents', reason: 'SERVICE_NOT_IN_CLASS', fallback: 'This outlet does not offer this service' }],
   ['WLT-2068', { module: 'agents', reason: 'REBALANCE_LIMIT', fallback: 'Finish or cancel the open request first' }],
+  ['WLT-2069', { module: 'agents', reason: 'NOT_PAYABLE_IN_CASH', fallback: 'This amount cannot be paid in cash. The next possible amounts are shown' }],
   ['WLT-2100', { module: 'merchants', reason: 'MERCHANT_EXISTS', fallback: 'A merchant registration already exists' }],
   ['WLT-2101', { module: 'merchants', reason: 'CATEGORY_FORBIDDEN', fallback: 'This kind of business cannot be registered' }],
   ['WLT-2102', { module: 'merchants', reason: 'STRUCTURE_LIMIT', fallback: 'The largest number has been reached' }],

@@ -9,10 +9,10 @@ Every interface of the wallet system uses these types and rules. The definitions
 | `Money` | `currency_code` (ISO 4217, three letters), `minor_units` (signed 64-bit integer) | `minor_units` counts the smallest unit of the currency: 2 decimals for ETB and NGN, 0 for RWF, 3 for KWD. JSON carries the integer as a string. An amount in a request is positive; direction is given by the operation |
 | `Rate` | `base`, `quote` (currency codes), `value` (decimal string, at most 12 decimals), `valid_until` | 1 unit of `base` costs `value` units of `quote` |
 | `Ppm` | 32-bit integer | Parts per million: 1.5% is `15000`. Used for every percentage |
-| `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
+| `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals. The codes that ISO 4217 has given away (`XPD`, `XPF`, `XPT`) are not used | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
 
 - The number of decimals of a currency comes from the ISO 4217 table shipped with the release, never from the caller.
-- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The rounding difference of a split goes to the first receiver in the fixed order of the split, so that the parts always add up to the whole.
+- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The parts of a split are rounded down, and the units that are left go one each to the receivers in the fixed order of the split, beginning with the first. So the parts always add up to the whole, and no part is wrong by more than one unit.
 - A calculation that keeps fractions between days (interest, profit share) stores them as a decimal with 12 places in its own module and posts only whole minor units.
 
 ## 2. Identifiers
@@ -53,8 +53,15 @@ An entity ID is a three-letter prefix, an underscore and 26 characters: a UUIDv7
 | `itr_` | Instruction of the engine to an exit | `prm_` | Permit of the guard |
 | `cau_` | Cause of a change of data | `stp_` | Stop order of the watch |
 | `fnd_` | Finding of the watch | `frp_` | Report of a fraud |
+| `skl_` | List of the first staff keys | `ctr_` | Container of movements |
 
-A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PC`. It is unique within an institution. Entering it wrongly by one character or swapping two neighbours is detected.
+A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PW`. It is unique within an institution. Entering it wrongly by one character or swapping two of them is detected.
+
+Short numbers that are only digits (for example of an outlet) never begin with 0 and end with a check digit by the method of Damm.
+
+The check character belongs to all codes of this kind (movement reference, receipt code, number of a complaint, reference of a company). Each character stands for its value from 0 to 31 in the alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`. Beginning with 0, for each character from left to right the sum is doubled and joined with the value by exclusive or. Doubling shifts by one bit to the left; if the result has six bits, it is joined with `100101` (binary) by exclusive or. The check character is the one that makes the sum over all characters 0.
+
+An entity without a prefix in the table is named by a plain UUIDv7.
 
 ### 2.1 Codes that a camera reads
 
@@ -71,12 +78,27 @@ A **movement reference** is what people read, say and type: ten characters of Cr
 
 `<institution>` is its `code` ([configuration](../modules/configuration.md) §2.1). `<random>` is 128 random bits as 26 characters of Crockford Base32. The own codes are written in capitals, because QR codes hold capitals and digits in less space. A name never stands in a code: the page shows what the server answers.
 
+**The code of a till** holds these objects of the EMVCo format, each as two digits for its number, two digits for its length and the value:
+
+| Object | Value |
+|---|---|
+| `00` | `01` |
+| `01` | `11` for a poster, `12` for a code of one payment |
+| `26` | Template of the institution: `00` its web name in reverse order, for example `et.examplebank.wallet`, at most 32 characters; `01` the `qrc_` or `lnk_` ID |
+| `27` to `51` | Templates of the national scheme, as the country pack gives them |
+| `52`, `53`, `58`, `59`, `60` | Category, currency as three digits, country, public name (at most 25 characters), town (at most 15) |
+| `54` | Amount with a point, only in a code for one payment |
+| `62` | `05` reference, `07` number of the till |
+| `63` | CRC-16 (polynomial `1021`, start `FFFF`) over everything before, with `6304`, as four capital hexadecimal digits; always the last object |
+
+A reader accepts objects that it does not know, refuses a wrong length, a second object of the same number or a wrong CRC, and takes shop, till and amount from the ID, never from the text of the picture.
+
 ## 3. Time
 
 | Type | Rules |
 |---|---|
 | Instant | RFC 3339 in UTC with milliseconds: `2026-12-22T09:15:04.120Z` |
-| Business date | `YYYY-MM-DD` in the time zone of the institution. Changes at the institution's closing time, not at midnight |
+| Business date | `YYYY-MM-DD` in the time zone of the institution. Changes at the institution's closing time, not at midnight. A closing time from 00:00 to 11:59 ends the day before: with 02:00 the business date 23 December lasts from 02:00 on the 23rd to 02:00 on the 24th. A closing time from 12:00 to 23:59 ends the same day: with 18:00 the business date 23 December begins at 18:00 on the 22nd |
 | Calendar date | `YYYY-MM-DD`, Gregorian, for dates of birth and due dates. Other calendars exist only in the display |
 | Duration in settings | A number with a unit: `90 s`, `15 min`, `24 h`, `7 d`, `2 bd` (business days) |
 
@@ -96,6 +118,16 @@ A **movement reference** is what people read, say and type: ten characters of Cr
 - Request: `page_size` (1–100, default 20), `page_token`, filters named as in the entity, `order_by` from a fixed set.
 - Answer: entries, `next_page_token` (empty at the end), and `as_of`, the time to which the data is complete.
 - Totals are returned only by operations made for totals. A list never counts all matches.
+
+### 5.1 Files
+
+A file is handed over in parts by the operation that takes it, called once for each part with the same idempotency key.
+
+- Each part has a `position`, beginning with 0, and at most 1 MiB. The first also names kind, media type, whole size and SHA-256 of the file.
+- A part that was received before is confirmed again and not stored twice. Parts may arrive in any order.
+- The operation takes effect with the last missing part. If size or SHA-256 differ, or if a part is missing after 24 h, then the file is refused and its parts are deleted.
+- Until it is scanned, a file lies in quarantine (`ARC-089`, `SCR-060`), and no other operation gives it out.
+- An operation that gives out a file takes a `position` and answers with one part of at most 1 MiB; the first part names kind, media type, whole size and SHA-256. No operation answers with a web address of a file.
 
 ## 6. Repeats and concurrent changes
 

@@ -488,6 +488,9 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-081` | When a payment carries the reference of a payer, the module **MUST** book it to that payer only, once, including partial and excess amounts as for invoices. | I, F | High | SPEC |
 | `BUS-082` | Reminders **MUST** go only to payers with an open amount, and a payer **MUST** be able to see only the own line. If a user removes a payer who has paid, then the module **MUST** refuse with `WLT-2175`; money received stays recorded. | U, E, S | High | SPEC |
 | `BUS-083` | A user with `company.collections.create` **MUST** be able to add payers, and to change or remove lines on which nothing was paid, with `business.ChangeCollection`. A payer whose line changed **MUST** be told. | U, E | Medium | SPEC |
+| `BUS-084` | Where `debits.allowed` and the feature `direct_debit` are on, a company **MUST** be able to charge the payers of a collection through a network with `payment_network.CollectDebit`, only on a mandate that it has uploaded or that the payer has confirmed, announced `debits.noticeDays` before the day. The file **MUST** need the same approvals as a payment file. | E, S | High | SPEC |
+| `BUS-085` | Money of a debit **MUST** stay reserved in the amount that `business.debitReserve` sets, until the payer can no longer take it back; a debit that comes back **MUST** be booked against the reserve first, then against the wallet of the company, and reopen the line with the reason of the network. | P, F | High | SPEC |
+| `BUS-086` | An invoice or receipt of a kind that `taxes.documents` names **MUST** be registered through `tax_documents` before it is handed out, or within the period of the pack where the law allows it afterwards, and **MUST** carry the number, signature and code of the authority. While the authority is not reachable, the module **MUST** act as the pack says and register later, once each. | F, E | High | SPEC |
 
 ### 5.10 Statements, exports and cash position
 
@@ -555,7 +558,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.ConfirmSupplier` | `business` | Second person | `approve+` |
 | `business.ListInvoices`, `GetInvoice`, `ListUnmatched` | `business` | Invoices and credit notes with open amounts; payments that no invoice claims | `session` |
 | `business.CreateInvoice`, `ChangeInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
-| `business.OpenInvoice` | anyone | Read an invoice through its link | `none` |
+| `business.OpenInvoice` | `public` | Read an invoice through its link | `none` |
 | `business.CreateCollection`, `ChangeCollection`, `CloseCollection`, `ListCollections`, `GetCollection` | `business` | Collections | `session` |
 | `business.RequestExport`, `GetExport` | `business` | Statements and exports | `session` |
 | `business.SetDelivery`, `CreateTechnicalUser` | `business` | Delivery and interface | `approve+` |
@@ -634,6 +637,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.lateShift` | 14 d | 1–90 d | Customer | Live |
 | `business.technicalDailyLimit` | zero | zero to the country limit | Institution, Customer | Four-eyes |
 | `business.reminderPlan` | 3, 10 and 20 days after due date | 0–5 reminders | Institution, Customer | Live |
+| `business.debitReserve` | 10% of the debits that can still come back | 0–100% | Country, Institution | Four-eyes |
 
 A company (role Customer) may only make a setting stricter than the institution. The approval rules of one company are data of §2.4, not a setting.
 
@@ -655,6 +659,7 @@ Given to a user by the administrators (§2.3), for named accounts and up to an a
 |---|---|---|
 | `company.user` | See the company, what waits for the own person, messages, help; report fraud | `business.GetAccount`, `ListWaiting`, `AddComment`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop` |
 | `company.payments.view` | Accounts, entries, orders, standing orders, payees, limits | `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits` |
+| `company.debits` | See who may charge the account; confirm, block, allow, take back | `payment.ListDebits`, `AnswerDebitMandate`, `BlockDebits`, `AllowDebits`, `ReclaimDebit` |
 | `company.payments.create` | Prepare payments, standing orders, bills and requests for money; withdraw the own ones | `business.PreparePayment`, `WithdrawOrder`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning` |
 | `company.payments.approve` | Decide on payments and standing orders | `business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning` |
 | `company.files.view` | Files for suppliers, refunds and collections | `business.ListFiles`, `GetFile`, `movement.GetContainer` |

@@ -353,6 +353,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-097` | Settlement files of `merchant.GetSettlement` **MUST** list each movement with reference, order reference, gross, fee, tax and net, and add up to the payout. | P, C | High | SPEC |
 | `MER-098` | Each partner key **MUST** have limits on requests per minute and on amount per payment and day; a request above them **MUST** be refused with `WLT-0009` or `WLT-2115`. | S, L | Medium | SPEC |
 | `MER-099` | Each shop **MUST** have a test shop with its own keys, simulated payments that can succeed, fail or stay unclear, and signed notices, without any live money or data. | C, S | Medium | SPEC |
+| `MER-100` | A receipt or refund of a shop whose place asks for registered papers **MUST** follow `BUS-086`; the payer **MUST** get the number and the code with the receipt. | E, C | High | SPEC |
 
 ## 6. Operations
 
@@ -382,7 +383,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.RevokeKey` | `merchant`, `business` | End a key at once | `approve` |
 | `merchant.RepeatNotices` | `merchant`, `business` | Send failed notices of a web address again | `session` |
 | `merchant.ListKeys`, `ListWebhooks` | `merchant`, `business`, `staff` | Keys by name and fingerprint with last use; web addresses with the state of their deliveries. Never a secret | `session`, `permission` |
-| `merchant.OpenCheckout` | anyone | What the page of a link or an online payment shows | `none` |
+| `merchant.OpenCheckout` | `public` | What the page of a link or an online payment shows | `none` |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | `partner` | Online shop (§15) | `none` |
 | `merchant.SetStatus` | `staff` | Restrict or suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
 | `merchant.Close` | `merchant`, `business`, `staff` | End the merchant | `approve`, `four-eyes+reason` |

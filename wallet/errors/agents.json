@@ -194,6 +194,16 @@
       "described": false,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-2069",
+      "reason": "NOT_PAYABLE_IN_CASH",
+      "when": "The amount is no multiple of the smallest amount in cash",
+      "customer": "This amount cannot be paid in cash. The next possible amounts are shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

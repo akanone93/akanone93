@@ -359,6 +359,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-054` | The cash-in **MUST** be one `cash_in` movement from the float to the wallet, quoted by `movement.Quote` and submitted with the actor's own approval after the actor confirms that the cash was counted. | E, I | High | SPEC |
 | `AGT-055` | When the cash-in completes, the module **MUST** send the customer with `message.Send` the amount, the fee, the outlet number and public name and the reference. | E | High | SPEC |
 | `AGT-056` | If an actor deposits into a wallet of the actor, or an agent into its own wallet, above `agent.selfDealingLimit`, then the module **MUST** refuse with `WLT-2060` and report it with `risk.OpenCase`. | S, I | High | SPEC |
+| `AGT-123` | A cash-in or cash-out whose amount is no multiple of `money.cashStep` of the currency **MUST** be refused with `WLT-2069`, which names the next smaller and the next larger amount. | U, E | Medium | SPEC |
 
 ### 5.7 Cash-out
 
@@ -498,6 +499,7 @@ Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote 
 | `WLT-2066` | `OUTLET_NOT_AVAILABLE` | Suspended, paused, closed | This outlet cannot serve now |
 | `WLT-2067` | `SERVICE_NOT_IN_CLASS` | Service not allowed for the class or outlet | This outlet does not offer this service |
 | `WLT-2068` | `REBALANCE_LIMIT` | Too many open requests | Finish or cancel the open request first |
+| `WLT-2069` | `NOT_PAYABLE_IN_CASH` | The amount is no multiple of the smallest amount in cash | This amount cannot be paid in cash. The next possible amounts are shown |
 
 ## 9. Settings
 

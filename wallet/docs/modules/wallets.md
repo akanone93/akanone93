@@ -393,6 +393,13 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | SPEC |
 | `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | SPEC |
 
+### 5.8 Replacement of a currency
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | SPEC |
+| `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | SPEC |
+
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
@@ -505,6 +512,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | `WAL-071/a` | Estate of ETB 9,000 with shares of 50%, 30% and 20%; the program stops after the first payment | It starts again | ETB 4,500, 2,700 and 1,800, each paid once |
 | `WAL-081/a` | Balance 0 | Closing and a credit of ETB 50 arrive together | An open wallet with ETB 50 and `WLT-1010`, or a closed wallet and a refused credit |
 | `WAL-090/a` | The cell is in the level `safe` | Staff set one block and try to lift another | The block acts; lifting gets `WLT-0017`; balances stay readable |
+| `WAL-091/a` | 1,000 old units become 1 new unit; wallets with 1,499, 1,500 and 2,501 old units | The named day begins; the run is stopped after the first wallet and started again | 1.50, 1.50 and 2.50 new units; each carried over once; the difference is stated |
 
 ## 14. Decisions taken here
 

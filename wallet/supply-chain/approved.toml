@@ -31,6 +31,12 @@ tower-http = { versions = ["0.7"], at = "program" }
 connectrpc = { versions = ["0.10"], at = "program", not_in = ["proofs", "guard", "watch"], no_features = ["axum", "gzip", "zstd", "websocket", "tls", "client-tls", "server-tls"] }
 buffa = { versions = ["0.9.2"], at = "program", not_in = ["proofs", "guard", "watch"] }
 connectrpc-codegen = { versions = ["0.10"], at = "tool" }
+buffa-types = { versions = ["0.9.2"], at = "program", not_in = ["proofs", "guard", "watch"], no_features = ["chrono", "jiff", "arbitrary", "reflect"] }
+protoc-gen-buffa = { versions = ["0.9.2"], at = "tool" }
+protoc-gen-buffa-packaging = { versions = ["0.9.2"], at = "tool" }
+tonic = { versions = ["0.14"], at = "program", no_features = ["default", "router", "transport", "gzip", "deflate", "zstd", "tls-ring", "tls-aws-lc", "tls-native-roots", "tls-webpki-roots"] }
+tonic-prost = { versions = ["0.14"], at = "program" }
+prost = { versions = ["0.14"], at = "program", no_features = ["no-recursion-limit"] }
 
 # TLS, cryptography, certificates, keys
 rustls = { versions = ["0.23"], at = "program", no_features = ["ring", "brotli", "zlib"] }
@@ -49,6 +55,8 @@ tokio-postgres = { versions = ["0.7"], at = "program" }
 deadpool-postgres = { versions = ["0.15"], at = "program" }
 postgres-protocol = { versions = ["0.6"], at = "program" }
 cornucopia = { versions = ["1.1"], at = "tool" }
+futures = { versions = ["0.3"], at = "program", no_features = ["default", "executor", "thread-pool", "compat", "io-compat", "bilock", "unstable"] }
+postgres-types = { versions = ["0.2"], at = "program", no_features = ["with-bit-vec-0_6", "with-bit-vec-0_7", "with-bit-vec-0_8", "with-bit-vec-0_9", "with-chrono-0_4", "with-cidr-0_2", "with-cidr-0_3", "with-eui48-0_4", "with-eui48-1", "with-geo-types-0_6", "with-geo-types-0_7", "with-jiff-0_1", "with-jiff-0_2", "with-smol_str-01", "with-time-0_2", "with-time-0_3", "with-uuid-0_8", "array-impls", "js"] }
 object_store = { versions = ["0.14"], at = "program", no_features = ["azure", "gcp", "http", "fs"] }
 
 # Formats
@@ -62,6 +70,8 @@ csv = { versions = ["1.4"], at = "program" }
 uuid = { versions = ["1.29"], at = "program" }
 jiff = { versions = ["1.1"], at = "program" }
 icu = { versions = ["2.4"], at = "program" }
+# NFC only; guard, PIN and tap get it through `proofs` (README.md §2.6)
+icu_normalizer = { versions = ["2.4"], at = "program", only_in = ["proofs"], no_features = ["utf8_iter", "utf16_iter", "serde", "datagen", "icu_properties", "harfbuzz_traits", "write16"] }
 thiserror = { versions = ["2.0"], at = "program" }
 arc-swap = { versions = ["1.9"], at = "program" }
 
@@ -87,6 +97,8 @@ zune-jpeg = { versions = ["0.5"], not_versions = ["0.5.17"], at = "program", onl
 hayro = { versions = ["0.10"], at = "program", only_in = ["backend/parts/worker"] }
 calamine = { versions = ["0.40"], at = "program", only_in = ["backend/parts/worker"] }
 qrcode = { versions = ["0.15"], at = "program", only_in = ["backend/parts/worker"] }
+krilla = { versions = ["0.8"], at = "program", only_in = ["backend/parts/worker"], no_features = ["default", "raster-images", "simple-text", "pdf", "rayon", "comemo"] }
+parley = { versions = ["0.14"], at = "program", only_in = ["backend/parts/worker"], no_features = ["default", "system"] }
 
 # Tests
 proptest = { versions = ["1.12"], at = "test" }
@@ -110,7 +122,7 @@ russh-sftp = "start the `sftp` program of OpenSSH as a process of its own"
 # The shorter lists of ADR W-0013 §5. A folder named here may use only these
 # libraries, and those of `at = "test"` in its tests.
 [folders.proofs]
-only = ["aws-lc-rs", "ciborium", "zeroize", "subtle"]
+only = ["aws-lc-rs", "ciborium", "zeroize", "subtle", "icu_normalizer"]
 
 [folders.guard]
 only = [
@@ -119,6 +131,7 @@ only = [
     "rustls", "tokio-rustls", "rustls-webpki", "aws-lc-rs",
     "cryptoki", "zeroize", "subtle", "spiffe",
     "tokio-postgres", "deadpool-postgres", "postgres-protocol",
+    "futures", "postgres-types", "tonic", "tonic-prost", "prost",
     "rustix", "landlock", "seccompiler", "caps",
 ]
 
@@ -129,6 +142,7 @@ only = [
     "rustls", "tokio-rustls", "rustls-webpki", "aws-lc-rs",
     "cryptoki", "zeroize", "subtle", "spiffe",
     "tokio-postgres", "deadpool-postgres", "postgres-protocol",
+    "futures", "postgres-types", "tonic", "tonic-prost", "prost",
     "rustix", "landlock", "seccompiler", "caps",
     "object_store", "serde_json", "quick-xml",
 ]

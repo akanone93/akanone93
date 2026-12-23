@@ -189,6 +189,7 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-034` | If sending fails or no receipt arrives, then the module **MUST** repeat with the same reference so that the authority receives it once, and alert after `report.sendAlertAfter`. | F, C | High | SPEC |
 | `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | SPEC |
 | `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | SPEC |
+| `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | SPEC |
 
 ### 5.5 Suspicious-activity reports
 

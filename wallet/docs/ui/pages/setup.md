@@ -23,7 +23,7 @@ Everything on these pages ends in one way: draft, checks, release, signatures, t
 |---|---|
 | Reads | `config.ListVersions`, `config.GetVersion`, `staff.GetChange` |
 | Shows | Releases as a line in time: active, scheduled, waiting. For one release: documents it contains; `Diff` of all values; effect ("tightens", "neutral", "loosens") with the keys that decide it; preview of effects with products, roles and number of persons; results of trials; texts that customers will see; `Quorum`; time from which it acts; after the time, the parts that already use it |
-| Actions | "Ask for signatures" `config.Submit` (`S2`, `S4`); "Set the time" `config.Activate` (`S2`, `S4`) with `wallet.config.activate`; "Move to live" `config.Promote` (`S2`); "Return to the version before" `config.Rollback` (`S2`, `S4`) |
+| Actions | "Ask for signatures" `config.Submit` (`S2`, `S4`); "Set the time" `config.Activate` (`S2`, `S4`) with `wallet.config.activate`; in `test` "Make the package for live" `config.Export`, in `live` "Take in a tested release" `config.Promote` (`S2`); "Return to the version before" `config.Rollback` (`S2`, `S4`) |
 | Rules | The page computes the effect itself and shows it beside the one that the server computed; if they differ, nothing can be signed. For a release that loosens, the waiting time stands at the top, and every person who may sign can object |
 | Faults | `WLT-1552` lists the country values without confirmation, each with its source and the name of the page where it is confirmed |
 

@@ -119,7 +119,7 @@ One file per module in `docs/modules/`, always with these sections in this order
 
 | Column | Values |
 |---|---|
-| Caller | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system`, `connector` |
+| Caller | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system`, `connector`, and `public`: a request without a signed-in person, only with the approval `none`. In brackets behind `system` stand only the modules that may call; without brackets every module may. Who among the callers may see or do something is said in the column Purpose |
 | Approval (customer side) | `none` (public), `session` (signed in), `approve` (payment-grade approval of the exact content), `approve+` (approval plus a second factor or a second person) |
 | Approval (staff side) | `permission` (the named permission), `four-eyes` (two people sign), `reason` (a written reason is recorded); combined with `+`. How they are signed is fixed in [staff](modules/staff.md) §4.4: an operation with `permission` that only reads or stops is of class `S0`, one that changes something of class `S1`; `four-eyes` is `S2`, or `S3` or `S4` where [staff](modules/staff.md) §15 names the action |
 | Several approvals in one row | For one kind of caller at most one approval stands without words; it is demanded before the module sees the call. Every other one carries the words that say when it counts; the module compares the content and refuses a weaker approval with `WLT-0012`. Of two that differ, the lighter one is demanded first, whichever stands without words. Each heavier one has an example in which the lighter one is refused. Operations with different approvals stand in rows of their own |

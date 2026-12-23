@@ -53,12 +53,12 @@ The schema holds party IDs, never a name, phone number or email address.
 
 | Field | Type | Notes |
 |---|---|---|
-| `preference.party_id`, `topic`, `channels`, `marketing_on`, `lock_screen_detail` | | One row per party and topic |
+| `preference.party_id`, `topic`, `channels`, `marketing_on`, `lock_screen_detail`, `quiet_from`, `quiet_to` | | One row per party and topic; the quiet hours stand once per party |
 | `push_address.party_id`, `device_id`, `token`, `platform`, `failures` | | `token` is `secret` |
 | `email_state.party_id`, `address_hash`, `confirmed_at`, `code_hash`, `code_expires_at`, `tries` | | Keyed hash of the address; `secret` code hash |
 | `code_counter.destination_hash`, `window`, `count` | | Keyed hash of a number; no number |
 | `letter.message_id`, `document_ref`, `document_hash`, `valid_from`, `valid_until`, `opened_at`, `confirmed_at`, `device_id` | | Proof of reading |
-| `campaign.id`, `template_key`, `criteria`, `estimate`, `cost_estimate`, `rate`, `state`, `sent`, `delivered`, `failed`, `skipped`, `created_by`, `approved_by` | | |
+| `campaign.id`, `template_key`, `criteria` (list of field, operation, value), `start_at`, `estimate`, `cost_estimate`, `rate`, `state`, `sent`, `delivered`, `failed`, `skipped`, `created_by`, `approved_by` | | |
 
 ## 3. States
 
@@ -228,7 +228,7 @@ sequenceDiagram
 | `MSG-050` | The inbox **MUST** give list, unread count, categories and search, newest first, only to its own person; another person's message **MUST** be answered with `WLT-0004`. | S, C | High | SPEC |
 | `MSG-051` | Messages and documents **MUST** be kept as long as `consent.retention` says and **MUST** remain after a change of phone or number. After erasure of the party they **MUST** be removed as that rule says. | I | High | SPEC |
 | `MSG-052` | A document **MUST** be given as a signed PDF with date and validity, after checking its hash. If the file is missing or the hash differs, then the module **MUST** answer `WLT-2257` and alert staff. | I, S | High | SPEC |
-| `MSG-053` | For a secure letter the module **MUST** record time and device of first opening and of the confirmation of reading, once. Staff **MUST** see whether it was read and **MUST NOT** mark it read. | I, S | Medium | SPEC |
+| `MSG-053` | For a secure letter the module **MUST** record time and device of first opening and of the confirmation of reading, once, with `message.MarkRead`, which the app calls when it shows the letter. Staff **MUST** see whether it was read and **MUST NOT** mark it read. | I, S | Medium | SPEC |
 
 ### 5.7 Bulk messages
 
@@ -248,7 +248,7 @@ sequenceDiagram
 | `message.ListInbox`, `GetMessage`, `MarkRead` | `customer`, `agent`, `merchant`, `business` | Read the inbox | `session` |
 | `message.ConfirmRead` | `customer` | Confirm a secure letter | `session` |
 | `message.GetDocument` | `customer`, `agent`, `merchant`, `business`, `staff` | A signed document | `session`, `permission+reason` |
-| `message.GetPreferences`, `SetPreferences` | `customer`, `agent`, `merchant`, `business` | Channels per topic, lock screen detail | `session` |
+| `message.GetPreferences`, `SetPreferences` | `customer`, `agent`, `merchant`, `business` | Channels per topic, lock screen detail, quiet hours | `session` |
 | `message.RegisterPushAddress`, `ReportShown` | `customer`, `agent`, `merchant`, `business` | Push token and receipt of the app | `session` |
 | `message.ConfirmEmail` | `customer` | Enter the email code | `session` |
 | `message.ReportDelivery` | `connector` | Receipts and replies of providers | `none` |

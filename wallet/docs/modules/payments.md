@@ -97,6 +97,16 @@ No field of this schema holds a name, a phone number, a customer reference or fr
 | `run.pay_date`, `run.amount`, `run.attempt`, `run.movement_id`, `run.reason` | | |
 | `favourite.party_id`, `favourite.number_ref`, `favourite.hash`, `favourite.nickname_ref`, `favourite.operator_code` | | Airtime and data |
 
+### 2.7 `debit_payee`, `debit`
+
+| Field | Type | Notes |
+|---|---|---|
+| `debit_payee.party_id`, `payee_id_hash`, `name`, `mandate_id`, `state` | ID, hash, text, `mnd_` ID or empty, `asked`, `allowed`, `blocked` | One row for each payee of a customer |
+| `debit_choice.party_id`, `mode` | ID, `all`, `named_only`, `off` | Own choice of the customer (`PMT-083`) |
+| `debit.id`, `external_ref`, `payee_id_hash`, `mandate_ref`, `amount`, `day` | UUID, text, hash, text, `Money`, date | `external_ref` is unique for the network |
+| `debit.state` | `announced`, `executed`, `refused`, `given_back` | Final: `refused`, `given_back`. `executed` becomes final when it can no longer be taken back |
+| `debit.movement_id`, `return_movement_id`, `reclaim_until` | `mov_` ID, `mov_` ID or empty, date | |
+
 ## 3. States
 
 ### 3.1 Biller
@@ -325,6 +335,19 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | SPEC |
 | `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | SPEC |
 
+### 5.9 Direct debits
+
+A payee charges the account of a customer through a network. The function exists only where `debits.allowed` of the pack and the feature `direct_debit` are on.
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-080` | When a network announces a debit of a payee without a mandate of the customer, the module **MUST** ask the customer to confirm a mandate with payee, largest amount and rhythm (act `mandate`). Without it the debit **MUST** be refused at the network on its day, and the customer **MUST** be told. | E, F | High | SPEC |
+| `PMT-081` | A debit **MUST** be executed as one `network_debit` movement that names the mandate, and **MUST** be refused if payee, amount, rhythm, number or end do not fit (`WLT-1121`). The same debit of the network **MUST** be executed at most once, however often it arrives. | P, F, S | High | SPEC |
+| `PMT-082` | Only where `debits.withoutConfirmation` is on, a debit without a mandate of the customer **MUST** be executed in the proof class `debit`, within `payment.debitMax` for each debit and day, and the customer **MUST** receive a message with payee, amount and the ways to block it and to take it back. | E, S | High | SPEC |
+| `PMT-083` | A customer **MUST** be able to block a payee, to allow only named payees, and to switch debits off completely, at once and with a session only. Allowing again **MUST** need an approval. | E, S | High | SPEC |
+| `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | SPEC |
+| `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | SPEC |
+
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
@@ -339,6 +362,11 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `payment.SaveBiller`, `ListSavedBillers`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite` | `customer`, `business` | Saved entries; the list names reminder, automatic payment with its limit, next run and last result | `session` |
 | `payment.SetAutoPay` | `customer`, `business` | Set up or change | `approve` |
 | `payment.SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` | `customer`, `business`, `staff` | Manage | `session`, `permission+reason` |
+| `payment.ListDebits` | `customer`, `business`, `staff` | Mandates and payees with their state, coming and executed debits | `session`, `permission` |
+| `payment.AnswerDebitMandate` | `customer`, `business` | Confirm or decline the mandate of a payee | `approve`, `session` to decline |
+| `payment.BlockDebits` | `customer`, `business` | Block a payee, allow only named ones, or switch debits off | `session` |
+| `payment.AllowDebits` | `customer`, `business` | Lift a block | `approve` |
+| `payment.ReclaimDebit` | `customer`, `business` | Take an executed debit back | `session` |
 | `payment.SetBillerState` | `staff` | Mark disturbed, stop, restore | `permission+reason` |
 | `payment.GetBillerStatistics` | `staff` | Service level | `permission` |
 
@@ -354,6 +382,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code |
 | `payment.billerFlagged` | A biller became disturbed by measurement | Biller ID, measure, value |
 | `payment.billMismatchReported` | A customer reported a wrong bill | Look-up ID, biller ID |
+| `payment.debitAnnounced`, `payment.debitExecuted`, `payment.debitRefused` | A debit was announced, executed or refused | Debit ID, party ID, payee name, amount, day, mandate ID where there is one, reason |
 
 ## 8. Errors
 
@@ -381,6 +410,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `WLT-1869` | `CODE_NOT_PAYABLE` | Expired, paid, unknown or inactive | This code cannot be paid |
 | `WLT-1870` | `CODE_NOT_SUPPORTED` | Other scheme or web address | This code cannot be used here |
 | `WLT-1871` | `TIP_NOT_ALLOWED` | Not accepted or too high | The largest tip, or that tips are not accepted |
+| `WLT-1872` | `DEBIT_NOT_RECLAIMABLE` | The period to take a debit back has passed, or it was given back already | The last day on which it was possible, and the way to a dispute |
 
 ## 9. Settings
 
@@ -405,13 +435,15 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `payment.autoPayPauseAfter` | 3 | 1–10 | Institution | Live |
 | `payment.favouritesMax` | 20 | 1–100 | Institution | Live |
 | `payment.newMerchantAge` | 30 d | 1–365 d | Institution | Live |
+| `payment.debitMax` | 1,000 in the main unit | 1 up to the daily limit of the level | Country, Institution, Customer | Four-eyes |
+| `payment.debitNotice` | 1 bd | 1–5 bd | Country, Institution | Live |
 | `payment.tipMax` | 30% | 0–100% | Country, Institution | Four-eyes |
 
 ## 10. Permissions
 
 | Permission | Allows | Operations |
 |---|---|---|
-| `wallet.payment.view` | Read purchases, automatic payments and billers, masked | `payment.ListBillers`, `ListProducts`, `ListPurchases` |
+| `wallet.payment.view` | Read purchases, automatic payments and billers, masked | `payment.ListBillers`, `ListProducts`, `ListPurchases`, `ListDebits` |
 | `wallet.payment.support` | Read and resend a token, manage a customer's automatic payment, with a reason | `payment.GetToken`, `SendToken`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` |
 | `wallet.payment.biller` | Set the state of a biller and read service levels | `payment.SetBillerState`, `GetBillerStatistics` |
 
@@ -427,6 +459,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `pay` / `saved` | Saved billers, reminders, automatic payment | signed in, `approve` to set up | Paused; upcoming with skip |
 | `pay` / `airtime` | Number, amount or bundle | signed in | Operator not found |
 | `pay` / `scan` | Merchant code, till number, picture | signed in | Camera refused; code not payable; receive code of a person |
+| `pay` / `debits` | Payees that may charge the account, coming and executed debits; block, take back | signed in, `approve` to allow | Function off; confirmation needed; money missing |
 | `pay` / `mycode` | Code shown to a merchant | signed in, `approve` | Offline; lifetime ended; phone locked |
 
 **`pay` / `bill`.** Biller with logo and state; its fields with labels and example pictures (`WizardForm`); after the check a card with masked name, amount and due date, a link to report a mismatch; `AmountInput` within the rule; official fields such as student number or tax period as defined by the biller.
@@ -465,6 +498,9 @@ Billers, their state and service level, catalogue documents, purchases and token
 | `PMT-064/a` | A code containing a web address | It is scanned | `WLT-1870`; nothing is opened |
 | `PMT-065/a` | A single-use code of ETB 75.00 | Two customers prepare and submit it | One payment completes; the other is refused with `WLT-1869` |
 | `PMT-071/a` | A USSD session drops after submission | The payment completes | The result and token arrive by SMS |
+| `PMT-081/a` | Mandate for a payee, at most XTS 5,000 a month | The network brings a debit of XTS 5,001 | Refused at the network, `WLT-1121`; no money moves; the customer is told |
+| `PMT-082/a` | The pack obliges to execute; the customer has no mandate; a payee charges XUS 40.00 | The debit arrives | Executed in the class `debit`; the message names payee and amount and offers "Block" and "Take back" |
+| `PMT-084/a` | An executed debit of XUS 40.00, 55 days old, period 56 days | The customer takes it back, twice at the same moment | One `return` of XUS 40.00 |
 
 ## 14. Decisions taken here
 

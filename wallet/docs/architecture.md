@@ -144,7 +144,7 @@ A **cell** serves one institution in one environment. It has its own programs, d
 
 Because programs are small (about 20 MB of memory each at rest), a cell needs little: a cell of the level `own` for 100,000 customers runs on three machines with 4 processor cores and 16 GB each, and two small ones for guard, PIN service and gates (`QLT-019`). A shared installation is many cells beside each other, not one system with many customers inside.
 
-A cell lies in one country. Where data may be stored, processed and copied is decided by the residency table of [security](security.md) §6.4, which is signed configuration; a program refuses to write a class of data at a place that the table does not allow.
+A cell lies in one country, that of the licence, and may serve customers in further places: regions with rules of their own, and other countries under the same licence ([W-0020](adr/w-0020-every-country.md)). An institution with licences in several countries runs one cell for each. Where data may be stored, processed and copied is decided by the residency table of [security](security.md) §6.4, which is signed configuration; a program refuses to write a class of data at a place that the table does not allow.
 
 ## 6. Life of a payment
 

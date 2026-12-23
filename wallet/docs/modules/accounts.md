@@ -241,8 +241,11 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `account.List`, `Get` | `customer`, `merchant`, `business`, `staff` | The view and one account | `session`, `permission` |
 | `account.ListEntries`, `GetEntry`, `Search` | `customer`, `merchant`, `business`, `staff` | History | `session`, `permission` |
 | `account.GetReceipt` | `customer`, `merchant`, `business`, `staff` | Receipt of a payment | `session`, `permission` |
-| `account.VerifyDocument` | anyone | Check a receipt or letter | `none` |
+| `account.VerifyDocument` | `public` | Check a receipt or letter | `none` |
 | `account.RequestStatement`, `GetStatement` | `customer`, `business`, `staff` | Statements | `session`, `permission+reason` |
+| `account.RequestMiniStatement` | `customer` | Mini statement by SMS, on USSD only | `session` |
+| `account.ListDocuments` | `customer`, `business`, `staff` | Statements and letters of a link with their state | `session`, `permission` |
+| `account.ListBankAccounts` | `customer` | Accounts at the institution that can be linked, masked | `session` |
 | `account.PrepareDocument` | `customer`, `business` | Quote for a paid letter | `session` |
 | `account.LinkBankAccount` | `customer` | Link a bank account | `approve` |
 | `account.UnlinkBankAccount` | `customer` | Remove a link | `session` |
@@ -303,7 +306,7 @@ The page that verifies a receipt is served by `business` without sign-in; it cal
 
 | Permission | Allows | Operations |
 |---|---|---|
-| `wallet.account.view` | Read the view, history and receipts of a customer opened in operations | `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt` |
+| `wallet.account.view` | Read the view, history and receipts of a customer opened in operations | `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `ListDocuments` |
 | `wallet.account.documents` | Produce a statement or letter for a customer, with a reason | `account.RequestStatement`, `GetStatement` |
 | `wallet.account.reindex` | Rebuild a history index | `account.RebuildIndex` |
 

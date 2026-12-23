@@ -10,13 +10,13 @@ The plan has no state of its own: a requirement is finished when its row says `D
 |---|---|
 | Waves | 9 |
 | Packages | 84 |
-| Steps | 650 |
-| Requirements, with those of this file | 2,481 |
-| Operations | 1,018 |
-| Movement types | 60 |
+| Steps | 653 |
+| Requirements, with those of this file | 2,512 |
+| Operations | 1,028 |
+| Movement types | 63 |
 | Page cards of portals and console | 221 |
-| Pages of the app | 154 |
-| Connector types, delivered connector programs | 26, 12 |
+| Pages of the app | 155 |
+| Connector types, delivered connector programs | 27, 12 |
 | Journeys, faults, load profiles | 83, 60, 17 |
 
 ### 1.1 Waves
@@ -24,13 +24,13 @@ The plan has no state of its own: a requirement is finished when its row says `D
 | Wave | Subject | Packages | Steps | Rows | What can be shown at its end |
 |---|---|---|---|---|---|
 | [W0](waves/w0.md) | Foundation | 13 | 96 | 255 | One command starts an empty cell with simulators, guard and watch on a laptop. A sample module answers a call through every layer; an intruder inside it tries all attempts and gets nowhere; two builders give the same digest. |
-| [W1](waves/w1.md) | Money with proof | 12 | 111 | 549 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
-| [W2](waves/w2.md) | Persons and decisions | 10 | 82 | 415 | A person registers on a test phone, sets a PIN, signs in, and confirms a payment with PIN and phone key. The platform between phone and cell sees only sealed calls. |
-| [W3](waves/w3.md) | First customers and first staff | 11 | 85 | 315 | A customer of the invented country `XT` registers, receives and sends money and asks for help in the app. A member of staff finds the customer with a reason, sees the record and prepares an action that a second person signs. The safety staff stop one exit and open it again. |
-| [W4](waves/w4.md) | Agents, shops, bills, and the first break-in | 9 | 84 | 303 | An agent registers a customer, takes cash in and pays cash out; the customer pays in a shop by code and buys electricity; in the evening the day is closed and shop and agent are paid. The shop sees its sales in the browser and releases a refund on the phone. A cell with 200 false payments is stopped, rebuilt and continued, with a report that names each of them. |
+| [W1](waves/w1.md) | Money with proof | 12 | 112 | 559 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
+| [W2](waves/w2.md) | Persons and decisions | 10 | 82 | 418 | A person registers on a test phone, sets a PIN, signs in, and confirms a payment with PIN and phone key. The platform between phone and cell sees only sealed calls. |
+| [W3](waves/w3.md) | First customers and first staff | 11 | 86 | 316 | A customer of the invented country `XT` registers, receives and sends money and asks for help in the app. A member of staff finds the customer with a reason, sees the record and prepares an action that a second person signs. The safety staff stop one exit and open it again. |
+| [W4](waves/w4.md) | Agents, shops, bills, and the first break-in | 9 | 85 | 311 | An agent registers a customer, takes cash in and pays cash out; the customer pays in a shop by code and buys electricity; in the evening the day is closed and shop and agent are paid. The shop sees its sales in the browser and releases a refund on the phone. A cell with 200 false payments is stopped, rebuilt and continued, with a report that names each of them. |
 | [W5](waves/w5.md) | The real bank | 6 | 23 | 2 | The same app and portals run once with the own ledger and once with the wallets of a simulated bank; the operator watches the connection of each outside system and pauses one. |
-| [W6](waves/w6.md) | Products and companies | 9 | 88 | 345 | A company pays 10,000 salaries with two approvers who release on their phones; an employee freezes a card, takes a small loan, saves for a goal and pays in a mini app of a partner. |
-| [W7](waves/w7.md) | Reach, protection and reports | 8 | 51 | 203 | A person with a simple phone sends money, sees the balance and stops the own account with USSD. Another reports a fraud, and the money still at the receiver is kept. The compliance officer submits the monthly return. |
+| [W6](waves/w6.md) | Products and companies | 9 | 88 | 351 | A company pays 10,000 salaries with two approvers who release on their phones; an employee freezes a card, takes a small loan, saves for a goal and pays in a mini app of a partner. |
+| [W7](waves/w7.md) | Reach, protection and reports | 8 | 51 | 206 | A person with a simple phone sends money, sees the balance and stops the own account with USSD. Another reports a fraud, and the money still at the receiver is kept. The compliance officer submits the monthly return. |
 | [W8](waves/w8.md) | Proof and launch | 6 | 30 | 94 | The figures of [quality](quality.md) stand beside the measured ones, on the reference installation. Then the launch checklist of the first institution is signed point by point. |
 
 ### 1.2 Reasons for this order
@@ -136,7 +136,7 @@ The note is written while working, not at the end. After a compaction of its con
 
 A step with a row of High or Medium risk is reviewed by a separate session ([testing](testing.md) §13). A step without rows, such as a group of pages or a connector program, is reviewed like one with Medium risk. It writes `wallet/test/reviews/w1-01-3.json` on the same branch and changes no code. The author corrects, the reviewer closes the findings. After that the rows become `DONE`, except those that the note names under `DLV-014`.
 
-447 of the 650 steps contain a row with High risk. They too are merged into `plux3_cld` after checks and review. The maintainer approves them together at the pull request from there to `main` (`SCR-104`), with the page of [testing](testing.md) §13.4 for each.
+449 of the 653 steps contain a row with High risk. They too are merged into `plux3_cld` after checks and review. The maintainer approves them together at the pull request from there to `main` (`SCR-104`), with the page of [testing](testing.md) §13.4 for each.
 
 ### 3.5 Merging
 
@@ -170,7 +170,7 @@ The parts that check each other have different authors ([testing](testing.md) §
 
 | Side | Writes | Packages | Steps | Not together with |
 |---|---|---|---|---|
-| A | The engine with its modules, services, `identity`, connectors, app and portals | All others | 534 | B, W, T |
+| A | The engine with its modules, services, `identity`, connectors, app and portals | All others | 537 | B, W, T |
 | B | The guard, the PIN service and the gates | W1-09, W1-11 | 13 | A, W, T |
 | W | `tap`, the watch, `wallet-verify` and the safety console | W1-10, W3-10 | 17 | A, B, T |
 | R | The release line and the builders | W0-10, W8-05 | 7 | M |
@@ -183,13 +183,13 @@ The parts that check each other have different authors ([testing](testing.md) §
 
 | Sessions at the same time | Rounds until the end |
 |---|---|
-| 1 | 650 |
-| 2 | 327 |
+| 1 | 653 |
+| 2 | 328 |
 | 4 | 166 |
-| 6 | 112 |
-| 8 | 87 |
-| 12 | 66 |
-| 16 | 60 |
+| 6 | 113 |
+| 8 | 88 |
+| 12 | 67 |
+| 16 | 61 |
 | 24 and more | 60 |
 
 One round is the time for one step with its review and merge; all steps are counted as equally long. The longest chain has 60 steps, so more than about 16 sessions bring nothing. The time until a review and a merge matters as much as the number of sessions: a step that waits a day for its merge holds up every step behind it.
@@ -211,32 +211,32 @@ One round is the time for one step with its review and merge; all steps are coun
 |---|---|---|---|---|---|
 | [W0-01](waves/w0.md#w0-01-workspace-and-supply-chain) | Workspace and supply chain | N | 5 | 29 | — |
 | [W0-02](waves/w0.md#w0-02-reqcheck) | `reqcheck` | N | 5 | 21 | W0-01.1 |
-| [W0-03](waves/w0.md#w0-03-values-identifiers-and-errors) | Values, identifiers and errors | A | 4 | 17 | W0-01.1, W0-01.3 |
+| [W0-03](waves/w0.md#w0-03-values-identifiers-and-errors) | Values, identifiers and errors | A | 4 | 16 | W0-01.1, W0-01.3 |
 | [W0-04](waves/w0.md#w0-04-database-kit) | Database kit | A | 8 | 28 | W0-03 |
 | [W0-05](waves/w0.md#w0-05-library-proofs) | Library `proofs` | S | 4 | 8 | W0-03.1, W0-03.2 |
 | [W0-06](waves/w0.md#w0-06-frame-of-every-program) | Frame of every program | A | 8 | 33 | W0-03, W0-04.4, W0-05.2 |
-| [W0-07](waves/w0.md#w0-07-records-telemetry-and-signals) | Records, telemetry and signals | A | 4 | 10 | W0-06.1 |
+| [W0-07](waves/w0.md#w0-07-records-telemetry-and-signals) | Records, telemetry and signals | A | 4 | 11 | W0-06.1 |
 | [W0-08](waves/w0.md#w0-08-local-cell-simulators-and-test-data) | Local cell, simulators and test data | A | 4 | 8 | W0-04, W0-06.3 |
 | [W0-09](waves/w0.md#w0-09-test-tools) | Test tools | T | 7 | 14 | W0-08.1, W0-08.2, W0-06 |
 | [W0-10](waves/w0.md#w0-10-release-line) | Release line | R | 4 | 8 | W0-01 |
 | [W0-11](waves/w0.md#w0-11-machines-network-and-keys) | Machines, network and keys | M | 9 | 32 | W0-06.2 |
 | [W0-12](waves/w0.md#w0-12-portal-kit) | Portal kit | A | 8 | 43 | W0-01.1 |
 | [W0-13](waves/w0.md#w0-13-interfaces-of-all-modules) | Interfaces of all modules | A | 26 | 4 | W0-01.3, W0-03 |
-| [W1-01](waves/w1.md#w1-01-ledger) | Ledger | A | 9 | 60 | W0-04, W0-06, W0-07.1, W0-13.1 |
+| [W1-01](waves/w1.md#w1-01-ledger) | Ledger | A | 9 | 61 | W0-04, W0-06, W0-07.1, W0-13.1 |
 | [W1-02](waves/w1.md#w1-02-formal-models-and-money-model) | Formal models and money model | T | 6 | 6 | W0-01.1, W0-13.2, W0-13.3, W0-13.5 |
-| [W1-03](waves/w1.md#w1-03-wallets) | Wallets | A | 8 | 50 | W1-01.4 |
-| [W1-04](waves/w1.md#w1-04-pricing-and-limits) | Pricing and limits | A | 8 | 34 | W0-04, W0-06, W0-13.2 |
+| [W1-03](waves/w1.md#w1-03-wallets) | Wallets | A | 9 | 52 | W1-01.4 |
+| [W1-04](waves/w1.md#w1-04-pricing-and-limits) | Pricing and limits | A | 8 | 36 | W0-04, W0-06, W0-13.2 |
 | [W1-05](waves/w1.md#w1-05-movement) | Movement | A | 13 | 84 | W1-01.4, W1-02.1, W1-03.2, W1-04.4 |
 | [W1-06](waves/w1.md#w1-06-connectors) | Connectors | A | 18 | 78 | W0-05, W0-06, W0-07, W0-13.4, W0-13.24, W0-13.25, W0-13.26 |
-| [W1-07](waves/w1.md#w1-07-configuration) | Configuration | A | 10 | 63 | W0-04, W0-06, W0-13.6 |
+| [W1-07](waves/w1.md#w1-07-configuration) | Configuration | A | 10 | 67 | W0-04, W0-06, W0-13.6 |
 | [W1-08](waves/w1.md#w1-08-access-of-staff) | Access of staff | A | 8 | 42 | W0-04, W0-06, W0-13.5, W1-02.2 |
-| [W1-09](waves/w1.md#w1-09-guard-and-gates) | Guard and gates | B | 10 | 56 | W0-05, W0-11.5, W0-13.3, W1-02.2 |
+| [W1-09](waves/w1.md#w1-09-guard-and-gates) | Guard and gates | B | 10 | 57 | W0-05, W0-11.5, W0-13.3, W1-02.2 |
 | [W1-10](waves/w1.md#w1-10-watch) | Watch | W | 12 | 51 | W0-05, W0-07.1, W0-13.6, W1-02.3 |
 | [W1-11](waves/w1.md#w1-11-pin-service) | PIN service | B | 3 | 16 | W0-05, W0-11.5, W0-13.9 |
 | [W1-12](waves/w1.md#w1-12-breach-suite-money-and-exit) | Breach suite: money and exit | T | 6 | 9 | W0-09.5, W1-01.4, W1-09.3 |
-| [W2-01](waves/w2.md#w2-01-parties) | Parties | A | 10 | 63 | gate of wave 0 |
-| [W2-02](waves/w2.md#w2-02-consent-and-privacy) | Consent and privacy | A | 7 | 51 | gate of wave 0, W2-01.1 |
-| [W2-03](waves/w2.md#w2-03-identity) | Identity | A | 15 | 77 | gate of wave 0, W1-09.1 |
+| [W2-01](waves/w2.md#w2-01-parties) | Parties | A | 10 | 64 | gate of wave 0 |
+| [W2-02](waves/w2.md#w2-02-consent-and-privacy) | Consent and privacy | A | 7 | 52 | gate of wave 0, W2-01.1 |
+| [W2-03](waves/w2.md#w2-03-identity) | Identity | A | 15 | 78 | gate of wave 0, W1-09.1 |
 | [W2-04](waves/w2.md#w2-04-risk) | Risk | A | 11 | 69 | gate of wave 0 |
 | [W2-05](waves/w2.md#w2-05-messages) | Messages | A | 7 | 47 | gate of wave 0 |
 | [W2-06](waves/w2.md#w2-06-onboarding) | Onboarding | A | 11 | 60 | gate of wave 0, W2-01.1 |
@@ -247,18 +247,18 @@ One round is the time for one step with its review and merge; all steps are coun
 | [W3-01](waves/w3.md#w3-01-app-of-the-institution-and-service-plugins) | App of the institution and service plugins | A | 7 | 21 | gate of wave 1, W2-07.2 |
 | [W3-02](waves/w3.md#w3-02-confirmation-with-finger-or-face) | Confirmation with finger or face | A | 2 | 1 | gate of wave 1, W2-08.6 |
 | [W3-03](waves/w3.md#w3-03-accounts) | Accounts | A | 10 | 52 | gate of wave 1 |
-| [W3-04](waves/w3.md#w3-04-transfers) | Transfers | A | 11 | 61 | gate of wave 1 |
+| [W3-04](waves/w3.md#w3-04-transfers) | Transfers | A | 11 | 62 | gate of wave 1 |
 | [W3-05](waves/w3.md#w3-05-operations) | Operations | A | 13 | 66 | gate of wave 1 |
 | [W3-06](waves/w3.md#w3-06-help-conversations-and-calls) | Help, conversations and calls | A | 7 | 36 | gate of wave 1 |
 | [W3-07](waves/w3.md#w3-07-languages-scripts-and-accessibility) | Languages, scripts and accessibility | A | 6 | 35 | gate of wave 1 |
 | [W3-08](waves/w3.md#w3-08-operations-portal-first-areas) | Operations portal, first areas | A | 16 | 37 | gate of wave 1 |
-| [W3-09](waves/w3.md#w3-09-country-packs) | Country packs | A | 4 | 1 | gate of wave 1 |
+| [W3-09](waves/w3.md#w3-09-country-packs) | Country packs | A | 5 | 1 | gate of wave 1 |
 | [W3-10](waves/w3.md#w3-10-safety-console) | Safety console | W | 5 | 5 | gate of wave 1 |
 | [W3-11](waves/w3.md#w3-11-breach-suite-services-and-staff-pages) | Breach suite: services and staff pages | T | 4 | — | gate of wave 1, W2-10.1, W3-04.1, W3-05.1 |
 | [W4-01](waves/w4.md#w4-01-settlement) | Settlement | A | 10 | 60 | gate of wave 2 |
-| [W4-02](waves/w4.md#w4-02-payments) | Payments | A | 11 | 54 | gate of wave 2 |
-| [W4-03](waves/w4.md#w4-03-agents) | Agents | A | 15 | 66 | gate of wave 2 |
-| [W4-04](waves/w4.md#w4-04-merchants) | Merchants | A | 13 | 70 | gate of wave 2 |
+| [W4-02](waves/w4.md#w4-02-payments) | Payments | A | 12 | 60 | gate of wave 2 |
+| [W4-03](waves/w4.md#w4-03-agents) | Agents | A | 15 | 67 | gate of wave 2 |
+| [W4-04](waves/w4.md#w4-04-merchants) | Merchants | A | 13 | 71 | gate of wave 2 |
 | [W4-05](waves/w4.md#w4-05-business-portal-frame-own-work-and-shops) | Business portal: frame, own work and shops | A | 11 | 23 | gate of wave 2 |
 | [W4-06](waves/w4.md#w4-06-operations-portal-money-agents-and-shops) | Operations portal: money, agents and shops | A | 7 | — | gate of wave 2, W3-08.4 |
 | [W4-07](waves/w4.md#w4-07-recovery-and-replay) | Recovery and replay | A | 10 | 24 | gate of wave 2 |
@@ -271,19 +271,19 @@ One round is the time for one step with its review and merge; all steps are coun
 | [W5-05](waves/w5.md#w5-05-operations-portal-systems-and-connectors) | Operations portal: systems and connectors | A | 3 | — | gate of wave 3 |
 | [W5-06](waves/w5.md#w5-06-breach-suite-connector-programs) | Breach suite: connector programs | T | 3 | — | gate of wave 3, W4-09.1, W5-01.1, W5-02.1, W5-03.1, W5-04.1 |
 | [W6-01](waves/w6.md#w6-01-cards) | Cards | A | 10 | 55 | gate of wave 4 |
-| [W6-02](waves/w6.md#w6-02-lending) | Lending | A | 15 | 75 | gate of wave 4 |
-| [W6-03](waves/w6.md#w6-03-savings-insurance-and-investments) | Savings, insurance and investments | A | 11 | 58 | gate of wave 4 |
-| [W6-04](waves/w6.md#w6-04-business-banking) | Business banking | A | 16 | 77 | gate of wave 4 |
-| [W6-05](waves/w6.md#w6-05-marketplace) | Marketplace | A | 14 | 66 | gate of wave 4 |
+| [W6-02](waves/w6.md#w6-02-lending) | Lending | A | 15 | 76 | gate of wave 4 |
+| [W6-03](waves/w6.md#w6-03-savings-insurance-and-investments) | Savings, insurance and investments | A | 11 | 59 | gate of wave 4 |
+| [W6-04](waves/w6.md#w6-04-business-banking) | Business banking | A | 16 | 80 | gate of wave 4 |
+| [W6-05](waves/w6.md#w6-05-marketplace) | Marketplace | A | 14 | 67 | gate of wave 4 |
 | [W6-06](waves/w6.md#w6-06-business-portal-payments-income-money-and-company) | Business portal: payments, income, money and company | A | 10 | 8 | gate of wave 4 |
 | [W6-07](waves/w6.md#w6-07-pages-without-a-sign-in) | Pages without a sign-in | A | 3 | 6 | gate of wave 4 |
 | [W6-08](waves/w6.md#w6-08-operations-portal-products-companies-and-partners) | Operations portal: products, companies and partners | A | 6 | — | gate of wave 4 |
 | [W6-09](waves/w6.md#w6-09-breach-suite-products-companies-and-partners) | Breach suite: products, companies and partners | T | 3 | — | gate of wave 4, W5-06.1, W6-01.1, W6-02.1, W6-03.1, W6-04.1, W6-05.1 |
 | [W7-01](waves/w7.md#w7-01-insights) | Insights | A | 7 | 40 | gate of wave 5 |
 | [W7-02](waves/w7.md#w7-02-security-centre) | Security centre | A | 12 | 58 | gate of wave 5 |
-| [W7-03](waves/w7.md#w7-03-complaints-and-disputes) | Complaints and disputes | A | 7 | 27 | gate of wave 5 |
+| [W7-03](waves/w7.md#w7-03-complaints-and-disputes) | Complaints and disputes | A | 7 | 29 | gate of wave 5 |
 | [W7-04](waves/w7.md#w7-04-ussd) | USSD | A | 6 | 24 | gate of wave 5 |
-| [W7-05](waves/w7.md#w7-05-reporting) | Reporting | A | 7 | 42 | gate of wave 5 |
+| [W7-05](waves/w7.md#w7-05-reporting) | Reporting | A | 7 | 43 | gate of wave 5 |
 | [W7-06](waves/w7.md#w7-06-islamic-finance) | Islamic finance | A | 3 | 12 | gate of wave 5 |
 | [W7-07](waves/w7.md#w7-07-operations-portal-risk-control-and-reports) | Operations portal: risk, control and reports | A | 6 | — | gate of wave 5 |
 | [W7-08](waves/w7.md#w7-08-breach-suite-ussd-protection-and-reports) | Breach suite: USSD, protection and reports | T | 3 | — | gate of wave 5, W6-09.1, W7-01.1, W7-02.1, W7-04.1, W7-05.1 |
@@ -399,9 +399,9 @@ with the correction, which another session writes.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | WIP |
-| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | WIP |
-| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | WIP |
+| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | SPEC |
+| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | SPEC |
+| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | SPEC |
 
 ### 8.2 Interfaces
 
@@ -420,15 +420,15 @@ with the correction, which another session writes.
 | `DLV-011` | The merge gate **MUST** refuse the branch of a step if its note is missing or incomplete, if the change touches a row of another step without a reason in the note, or if author and reviewer break `VER-123`. | U, S | High | SPEC |
 | `DLV-012` | If a branch has had no new commit for 3 d, then another session **MAY** continue it. It **MUST** first enter itself in the note and **MUST** keep every commit that is there. | R | Low | SPEC |
 | `DLV-013` | If a step grows beyond about 800 changed lines, then it **MUST** be divided into parts with the letters a, b, c. Each part **MUST** pass `make wallet-check`, and the note **MUST** name the rows of each part. | R | Low | SPEC |
-| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | WIP |
-| `DLV-015` | Where a package names others under "Joins with", its last step **MUST** wait for all its other steps, replace every fake by their real programs, run the journeys of the package from end to end, and measure the intruder in its part against the row of the [breach analysis](breach-analysis.md). | U, E, S | High | WIP |
+| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | SPEC |
+| `DLV-015` | Where a package names others under "Joins with", its last step **MUST** wait for all its other steps, replace every fake by their real programs, run the journeys of the package from end to end, and measure the intruder in its part against the row of the [breach analysis](breach-analysis.md). | U, E, S | High | SPEC |
 
 ### 8.4 Waves and sessions
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-020` | A wave **MUST** count as closed only when all its steps are finished, every condition of its gate has a result on the merged state, and the maintainer has entered the decision in [WORKLOG.md](../WORKLOG.md). | U, R | High | WIP |
-| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | WIP |
+| `DLV-020` | A wave **MUST** count as closed only when all its steps are finished, every condition of its gate has a result on the merged state, and the maintainer has entered the decision in [WORKLOG.md](../WORKLOG.md). | U, R | High | SPEC |
+| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | SPEC |
 | `DLV-022` | The review of a step with a High-risk row **SHOULD** be done by a session with another model than the author's, where one is available. The note **MUST** say whether it was. | R | Medium | SPEC |
 
 ## 9. Acceptance examples

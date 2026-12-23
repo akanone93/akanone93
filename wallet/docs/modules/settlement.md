@@ -356,7 +356,7 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `settlement.EndPayoutAccount` | `system` (`merchants`, `agents`) | End a payout account | `session` |
 | `settlement.ApproveBatch` | `staff` | Release held batches, or carry them to the next one | `four-eyes+reason` |
 | `settlement.HoldBatch` | `staff` | Stop a batch before its payout | `permission+reason` |
-| `settlement.ListPositions`, `GetPosition` | `system`, `staff` | Exposure, cap, state and proposals | `none`, `permission` |
+| `settlement.ListPositions`, `GetPosition` | `system`, `staff` | Exposure, cap, state and proposals; the agreement in force | `none`, `permission` |
 | `settlement.PayCounterparty` | `staff` | Net payment, supply, money in advance, cost, withdrawal of income, booking of the day | `four-eyes+reason` |
 | `settlement.ImportStatement` | `system`, `staff` | Fetch a statement, or accept one brought by hand | `none`, `four-eyes+reason` |
 | `settlement.ListStatements`, `GetStatement` | `staff` | Statements with lines and results | `permission` |

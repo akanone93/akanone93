@@ -119,9 +119,12 @@ The module stores party IDs, codes and references; free text of requests and inc
 |---|---|---|
 | `id`, `found_at` | | |
 | `categories`, `persons_count` | | |
+| `filter` | list of field, operation, value | Finds the persons concerned in the records (`CNS-082`) |
 | `affected_ref` | object reference | `personal`; list of party IDs |
 | `description`, `measures` | text | `personal` |
-| `authority_deadline_at`, `authority_notified_at` | instant | |
+| `class` | code of [security](../security.md) §8.1 | Also incidents without personal data are recorded here |
+| `authority_deadline_at`, `authority_notified_at` | instant | The first step for the authority for data protection |
+| `steps` | list of receiver, form, `due_at`, `sent_at`, receipt | From `incidents.steps` of the country pack (`CNS-085`) |
 | `customer_text_id` | reference | |
 | `state` | `open`, `assessed`, `notified`, `closed` | §3.5 |
 
@@ -243,7 +246,7 @@ The last three are final.
 | `CNS-020` | Withdrawal **MUST** be possible in no more steps than giving, from the list of consents and from the list of partners, with `session` only and without a reason. | E, R | High | SPEC |
 | `CNS-021` | A withdrawal **MUST** apply to every `consent.Check` at once and **MUST** publish `consent.withdrawn` so that the receiver is informed within 10 s. | E, L | High | SPEC |
 | `CNS-022` | If the receiver does not confirm, then the module **MUST** keep the withdrawal valid, repeat the notice until `consent.receiverNoticeRetry` ends and then alert staff. | F | High | SPEC |
-| `CNS-023` | If a use of data arrives from a receiver after withdrawal, then the module **MUST** answer no, record the attempt and publish an alert to staff. | S | High | SPEC |
+| `CNS-023` | If a receiver uses data after a withdrawal, then `consent.ReportUse` **MUST** answer no, record the attempt and publish an alert to staff. `consent.Check` answers no and records nothing. | S | High | SPEC |
 | `CNS-024` | `consent.ListPartnerAccess` **MUST** show for each partner what it may access, since when, the last use, and the control to remove it. | E | Medium | SPEC |
 | `CNS-025` | When a partner is suspended or removed, the module **MUST** end every record with that receiver as `withdrawn` with reason `partner_removed` and inform the persons. | I | High | SPEC |
 
@@ -307,6 +310,7 @@ The last three are final.
 | `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | SPEC |
 | `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | SPEC |
 | `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | SPEC |
+| `CNS-085` | When an incident is recorded or its class changes, the module **MUST** open every step of `incidents.steps` for the class with receiver, form and deadline, counted in hours, business days or months as the pack says (a month ends on the same day of the next month, or on its last day), alert as in `CNS-081` for each, and keep what was sent with its receipt. A step with `without_delay` **MUST** be shown as due at once. An incident **MUST NOT** be closed while a step is open. | F, E | High | SPEC |
 | `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | SPEC |
 | `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | SPEC |
 
@@ -321,6 +325,7 @@ The last three are final.
 | `consent.ListPartnerAccess` | `customer`, `staff` | Partners with access | `session`, `permission` |
 | `consent.ReportUse` | `system` | Record the last use | `none` |
 | `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve` for a deletion, `permission+reason` |
+| `consent.PreviewDeletion` | `customer` | What a deletion removes at once, what is kept, by which law and until when (`CNS-050`) | `session` |
 | `consent.GetPrivacyRequest`, `consent.ListPrivacyRequests` | `customer`, `staff` | State and result | `session`, `permission` |
 | `consent.CancelPrivacyRequest` | `customer` | Withdraw a request | `session` |
 | `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |
@@ -403,7 +408,7 @@ The last three are final.
 
 **Partners with access.** Cards per partner from `consent.ListPartnerAccess`: name, what it may see, since when, last use, and "Remove access". Removal shows a confirmation sheet; the card then disappears and a message confirms it.
 
-**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
+**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm` with `consent.PreviewDeletion`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
 
 On USSD: withdrawal of marketing consent and the state of a request; no copy or deletion.
 
@@ -428,6 +433,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | `CNS-061/a` | The category `location` has no period | The nightly job runs | The run is `failed` with `WLT-1506`; no item of any category is deleted |
 | `CNS-063/a` | A hold covers a party and its movements period has ended | The job runs | The item is counted as held and stays |
 | `CNS-073/a` | A party aged 15 | The minor gives marketing consent alone | `WLT-1508` |
+| `CNS-085/a` | Steps 4 h, 72 h and 1 month to the supervisor, `without_delay` to the persons | An incident of class I1 is recorded at 09:00 | Four open steps, the one to the persons due at once; closing is refused until all are recorded |
 | `CNS-081/a` | An incident found on 1 March at 09:00 with 72 h | No notice is recorded | Alerts on 2 March at 21:00 and 4 March at 09:00 |
 | `CNS-084/a` | A customer withdrew SMS marketing yesterday | A campaign sends to the customer | The message is not sent and no record ID is held |
 

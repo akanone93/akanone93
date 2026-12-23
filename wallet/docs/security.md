@@ -593,6 +593,7 @@ Deadlines are values of the country pack. The record of the incident computes ea
 | Central bank or supervisor | I1, and what the pack names | `incidents.supervisorHours` |
 | Payment networks, banks, card processor | What concerns their side | As the contract says; at once if money can still be stopped |
 | Fraud office or police | Fraud and break-in | `incidents.fraudReportHours` |
+| Any receiver of a further step, for example an interim or final report | The same incident | `incidents.steps` (`CNS-085`) |
 | Owner of the plugin platform, other institutions of the installation | Signs that concern them, without names of persons or institutions | 1 h |
 
 ### 8.4 Contact list
@@ -621,7 +622,7 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 |---|---|---|---|---|
 | `SCR-001` | For each standard of §1 a mapping file **MUST** name, for every control, the requirements and the evidence, or the reason why the control does not apply. A control without an entry, or an entry without evidence, **MUST** fail `reqcheck`. | U, R | Medium | WIP |
 | `SCR-002` | The wallet system **MUST NOT** receive, store, process or transmit a full card number, a card security code or a card PIN in any part, connector, plugin, file or log. | S, E | High | SPEC |
-| `SCR-003` | If a free text contains 13 to 19 digits in a row, with or without spaces or hyphens, whose check digit is valid, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | WIP |
+| `SCR-003` | If a free text contains 13 to 19 digits in a row whose check digit is valid, also inside a longer row of digits, and also with one character between them that is neither a letter nor a digit, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | WIP |
 | `SCR-004` | The interfaces of merchants, companies and partners **MUST** follow the FAPI 2.0 Security Profile: the client proves its identity with a registered key or certificate, access tokens are bound to that key, and access granted by a customer uses pushed authorisation requests, PKCE and codes that work once and for at most 60 s. | C, S | High | SPEC |
 | `SCR-010` | When a change adds an interface, a file format, a connector type, a right or a place where data is stored, the same pull request **MUST** add its threats and controls to §2.4 and to the rows of the [breach analysis](breach-analysis.md), or record that the existing rows cover them. | R | High | WIP |
 

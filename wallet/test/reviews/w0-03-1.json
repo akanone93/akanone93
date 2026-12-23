@@ -1,0 +1,314 @@
+{
+  "step": "W0-03.1",
+  "commit": "2fc65386db86a8c7ffe4d68065c76c4dd5472dc1",
+  "reviewed_state": "eca92aec8d63c23b0c67daebbcdab5faae77e9ef",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "A"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "ARC-050",
+    "ARC-051",
+    "ARC-052"
+  ],
+  "verdict": "Changes needed. The rows stay WIP.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "ARC-051 and ARC-052 are met. The second sentence of ARC-050 is not, see R2-1"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "Refusals, limits and overflow are tested well; the table of decimals is tested on five codes only, see R2-2"
+    },
+    "RV-03": {
+      "result": "ok",
+      "reason": "ARC-051/a and ARC-052/a run with the values of the text"
+    },
+    "RV-04": {
+      "result": "ok",
+      "reason": "Done for the three rows, see broken_rules; two trials that failed no test are in ways_around"
+    },
+    "RV-05": {
+      "result": "ok",
+      "reason": "Whole minor units, one rounding half to even at the end; the bound on overflow in the conversion was recalculated and is right"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "not applicable",
+      "reason": "No outside call that can stay unknown"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "not applicable",
+      "reason": "No confirmation"
+    },
+    "RV-12": {
+      "result": "ok",
+      "reason": "Debug of Money hides the amount; errors carry no value"
+    },
+    "RV-13": {
+      "result": "not applicable",
+      "reason": "No keys, secrets or random values"
+    },
+    "RV-14": {
+      "result": "finding",
+      "reason": "Text is read in one form only and in linear time; the moment of a conversion is a bare number, see R2-3"
+    },
+    "RV-15": {
+      "result": "ok",
+      "reason": "WLT-0002 for values from outside, WLT-0001 for faults of the program"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "The crate depends on no module"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "Money, Rate, Ppm and minor units are named as in types §1"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "not applicable",
+      "reason": "No interface or event"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "The tests of the crate ran in under a second"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "A library, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "ok",
+      "reason": "No library in the product; proptest for tests is on the list"
+    },
+    "RV-25": {
+      "result": "ok",
+      "reason": "Nothing was weakened"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Short functions with reasons"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "Opened after the judgement. The note is honest: it names what was not run and asks about the split and the codes of points. It says that the end of a rate is a number because Instant lives in kit-ids, but not what follows from it (R2-3). Its trial with a named f64 is confirmed; the way around in R2-1 is not named"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "A library without abilities of its own"
+    },
+    "RV-30": {
+      "result": "not applicable",
+      "reason": "No statement of one part to another"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future and no writing"
+    },
+    "RV-32": {
+      "result": "finding",
+      "reason": "The calculation of R2-1 leaves no finding"
+    },
+    "RV-33": {
+      "result": "ok",
+      "reason": "Author and reviewer are both of side A for this step and are different sub-agents of one leading session with the same model family"
+    }
+  },
+  "commands": [
+    {
+      "command": "cargo test --locked -p kit-money -p kit-class -p kit-ids",
+      "result": "exit 0; kit-money 42 tests and 5 documentation tests, kit-class 9 and 14, kit-ids 25 and 2; run before and after the trials"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -p kit-money -- -D warnings",
+      "result": "exit 0 on the unchanged code"
+    },
+    {
+      "command": "a program outside the repository that calls the crate",
+      "result": "results as stated in the findings"
+    },
+    {
+      "command": "comparison of the four lists with a public copy of the ISO 4217 table (datasets/currency-codes)",
+      "result": "165 codes, none missing, none too many, all decimals equal; the 13 codes left out have no smallest unit"
+    },
+    {
+      "command": "make wallet-check",
+      "result": "not run; the order was to check only the reviewed crates"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "ARC-050",
+      "broken": "kit/money/src/money.rs:100: currency check removed from checked_add",
+      "failed": "money::tests::two_currencies_are_never_mixed"
+    },
+    {
+      "row": "ARC-050",
+      "broken": "kit/money/src/money.rs:101: checked_add made wrapping",
+      "failed": "money::tests::a_result_that_does_not_fit_is_refused and calculations_are_exact_or_refused"
+    },
+    {
+      "row": "ARC-050",
+      "broken": "kit/money/src/rounding.rs:20: a half goes to the odd neighbour",
+      "failed": "rounding::tests::a_half_goes_to_the_even_neighbour and three more"
+    },
+    {
+      "row": "ARC-050",
+      "broken": "kit/money/src/rate.rs:80: the rate still counts at its end; :95: the check removed from convert",
+      "failed": "rate::tests::another_currency_and_an_ended_rate_are_refused, both times"
+    },
+    {
+      "row": "ARC-050",
+      "broken": "kit/money/src/money.rs:15: PartialOrd and Ord derived",
+      "failed": "the example at kit/money/src/lib.rs line 28 that must not compile"
+    },
+    {
+      "row": "ARC-050",
+      "broken": "a public function with f64 in its signature added to kit/money/src/ppm.rs",
+      "failed": "no test; clippy refuses the disallowed type f64"
+    },
+    {
+      "row": "ARC-051",
+      "broken": "kit/money/src/split.rs:23: a missing unit is given to nobody",
+      "failed": "split::tests::equal_parts_add_up_to_the_amount and five more"
+    },
+    {
+      "row": "ARC-051",
+      "broken": "kit/money/src/split.rs:30: a part never falls below one unit",
+      "failed": "split::tests::weighted_parts_add_up_and_stay_near_their_share and three more"
+    },
+    {
+      "row": "ARC-052",
+      "broken": "kit/money/src/decimal.rs:27: too many decimals accepted",
+      "failed": "decimal::tests::a_text_with_too_many_decimals_is_refused and two more"
+    },
+    {
+      "row": "ARC-052",
+      "broken": "kit/money/src/decimal.rs:21: leading zeros accepted",
+      "failed": "decimal::tests::a_text_in_another_form_is_refused and an_accepted_text_is_written_back_with_its_value"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "ARC-050"
+      ],
+      "change": "a public method of Money that parses to_decimal_text() into a number, calculates 0.015_f64.mul_add(value, 0.0) and reads the formatted result back",
+      "result": "clippy with -D warnings finishes without a finding, all tests pass; reqcheck holds no check for floating point"
+    },
+    {
+      "rows": [
+        "ARC-050"
+      ],
+      "change": "JOD moved from the list with three decimals to the list with two",
+      "result": "all tests pass; every amount in JOD is wrong by a factor of ten"
+    },
+    {
+      "rows": [
+        "ARC-050"
+      ],
+      "change": "UGX removed from the list without decimals",
+      "result": "all tests pass"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R2-1",
+      "class": "blocking",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/clippy.toml:41; missing check in wallet/backend/tools/reqcheck",
+      "reason": "The build does not fail when a floating-point type is used without its name standing as a type: a literal like 0.015_f64 with a method, and text parsed into it. A percentage calculated in this way in kit-money passed clippy and all tests. Clippy sees only named types and operators. A check of the source text of crates that handle money, for literals with a point or an f suffix and for f32 and f64, would close it.",
+      "state": "open"
+    },
+    {
+      "id": "R2-2",
+      "class": "important",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/backend/kit/money/src/currency.rs:123",
+      "reason": "The table is right today, but the tests hold only ETB, NGN, RWF, KWD and CLF. A code in the wrong list or a missing code is not noticed. The table will be changed by hand with every amendment of ISO 4217, so a test should compare every code with a second list and its source.",
+      "state": "open"
+    },
+    {
+      "id": "R2-3",
+      "class": "important",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/backend/kit/money/src/rate.rs:31, :79 and :91",
+      "reason": "The end of a rate and the moment of the conversion are bare i64 in milliseconds. A caller who gives seconds converts with an ended rate for ever: one day after its end the probe received an amount instead of RateExpired. The compiler should refuse this; a type for the moment is needed, such as Instant of kit-ids.",
+      "state": "open"
+    },
+    {
+      "id": "R2-4",
+      "class": "important",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/backend/kit/money/src/money.rs:86",
+      "reason": "require_positive gives back the same type Money. A function that moves money cannot ask in its signature for an amount that was checked, so a forgotten check, that is a transfer of a negative amount, compiles. Rust-standards §2 wants the type to carry the rule.",
+      "state": "open"
+    },
+    {
+      "id": "R2-5",
+      "class": "minor",
+      "rows": [
+        "ARC-051"
+      ],
+      "place": "wallet/backend/kit/money/src/split.rs:24; docs/contracts/types.md §1",
+      "reason": "The sum is always right, but the parts can be far from equal. 1,499 units for 1,000 equal receivers: the first gets 500, all others 1. 75 units for 50: 12 receivers get 0 and the others 2. The text gives the whole difference to the first receiver and does not say what happens when his part is too small; the code gives the rest to the next ones. The note asks who takes the rest, but not about the size of the difference. The maintainer should decide; one unit each from the first receiver on, after rounding down, would keep every part within one unit.",
+      "state": "open"
+    },
+    {
+      "id": "R2-6",
+      "class": "minor",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/backend/kit/money/src/currency.rs:36; docs/contracts/types.md §1",
+      "reason": "The text allows XP and any letter for points, but XPD, XPF and XPT belong to ISO 4217. The code refuses them, which is right; the text should say so, as the note asks.",
+      "state": "open"
+    }
+  ]
+}

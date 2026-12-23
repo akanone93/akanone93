@@ -256,7 +256,7 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-050` | `config.Promote` **MUST** move a release from `test` to `live` as one package with the content hash, the list of documents, the test results and the signatures given in `test`. In `live` it **MUST** enter as `checked` after the checks run again with the values of `live`, and it **MUST** need its own signatures there. | E, S | High | SPEC |
+| `CFG-050` | `config.Promote` **MUST** move a release from `test` to `live` as one package with the content hash, the list of documents, the test results and the signatures given in `test`. `config.Export` makes the package in `test`; `config.Promote` is called in `live` and takes it in, so that no connection between the two is needed. In `live` it **MUST** enter as `checked` after the checks run again with the values of `live`, and it **MUST** need its own signatures there. | E, S | High | SPEC |
 | `CFG-051` | If the package was changed, has no valid signatures, belongs to another institution, or was not `active` in `test`, then the module **MUST** refuse it with `WLT-1558`. A promoted release **MUST NOT** be editable. | S | High | SPEC |
 | `CFG-052` | `config.Rollback` **MUST** create a new release with the content of an earlier one, with at most two steps (request with reason, signatures), active within 1 minute of the last signature; where the earlier content is looser, the class `S4` applies. All checks run; content no longer allowed by the country pack **MUST** be refused with `WLT-1551`. | E, U, I, L | High | SPEC |
 | `CFG-054` | `config.Export` and `config.Import` **MUST** write and read documents as canonical files, so that export, import and export give identical files. An import **MUST** create drafts only. | P, I | Medium | SPEC |
@@ -269,6 +269,10 @@ sequenceDiagram
 | `CFG-060` | A country pack **MUST** be a signed file of the release and **MUST** carry for each legal value the fields of §2.5. A pack with a missing field other than the verification, or with an invalid signature, **MUST** be refused at start. | U, S | High | SPEC |
 | `CFG-061` | A pack **MUST** be able to carry every kind of value of §16, and no code **MUST** depend on a particular country code. | U, R | High | SPEC |
 | `CFG-062` | When a software release brings a newer pack, the module **MUST** show each institution the differences, its values no longer allowed and the date of each. Moving to the pack **MUST NOT** remove a bound without a release approved by two people. | U, I, E | High | SPEC |
+| `CFG-063` | A key marked `customer`, `outlet` or `seller` **MUST** be resolved with the pack of that place, and with the values of the region where the pack has them; every other key with the pack of the home country. Where both have a value, the stricter one **MUST** hold, for a `fixed` key that of the place ([country packs](../countries/README.md) §2.1). | U, P, E | High | SPEC |
+| `CFG-064` | A place that the institution does not list **MUST** be refused with `WLT-1570` wherever a person, outlet or company is registered or moves to it. A listed place without a confirmed pack **MUST NOT** become active. | U, E | High | SPEC |
+| `CFG-065` | A service that a pack forbids, a channel that it does not allow and a level that it does not use **MUST NOT** be switched on (`WLT-1562`), and no page, message or list of the app and the portals **MUST** mention them. | U, E | High | SPEC |
+| `CFG-066` | A pack that names a base **MUST** take each value that it does not hold from the base, and `config.GetEffective` **MUST** name the one that decided. A chain of more than one base, or a base without its signature, **MUST** be refused at start. | U, S | High | SPEC |
 
 ### 5.8 Features and capabilities
 
@@ -294,7 +298,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | `CFG-090` | `walletctl cell create` **MUST** build an empty cell from the release line with databases, keys, first staff key list and first documents of the country pack, without manual work on a database, within the time that [recovery](../recovery.md) §1 sets for an empty cell. | E | Medium | SPEC |
 | `CFG-091` | If the set-up stops halfway, then a repeat with the same code **MUST** continue it and create nothing twice. A code that is used by a finished cell **MUST** be refused with `WLT-1567`. | F, I | High | SPEC |
-| `CFG-092` | The checklist **MUST** contain: country pack chosen, connectors passed, terms uploaded, limits verified, staff roles filled, reports set, policy of the guard signed with `guard.staffStep` not below `staff.moneyStep`, watch running with its drills passed, second place for the roots named, restore and replay test passed. A change to `live` with an item not `passed` **MUST** be refused with `WLT-1559`. | E, S | High | SPEC |
+| `CFG-092` | The checklist **MUST** contain: country pack chosen, connectors passed, terms uploaded, limits verified, staff roles filled, reports set, policy of the guard signed with `guard.staffStep` not below `staff.moneyStep`, watch running with its drills passed, second place for the roots named, restore and replay test passed. The module **MUST** work out every item itself, from its own documents and from what the owner modules, the guard, the watch and the recovery report; no operation sets an item by hand. A change to `live` with an item not `passed` **MUST** be refused with `WLT-1559`. | E, S | High | SPEC |
 | `CFG-093` | Every change of institution state **MUST** follow §3.3; any other **MUST** be refused with `WLT-1560`. A change to `live`, `suspended` or `closing` **MUST** need two people. | M, S | High | SPEC |
 | `CFG-094` | While an institution is `suspended`, the functions in `suspended_functions` **MUST** be refused with `WLT-1561`. The delivered setting **MUST** keep sign-in, viewing and withdrawing and refuse adding money. | E, S | High | SPEC |
 | `CFG-095` | While an institution is `closing`, only viewing and withdrawing **MUST** be possible; a change to `closed` with money or open obligations left **MUST** be refused with `WLT-1560`. | I | High | SPEC |
@@ -303,7 +307,7 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-100` | The `calendar` document **MUST** give weekend days, holidays including those that move and are entered yearly, cut-off times per network, closing time and planned maintenance, and the module **MUST** answer whether a date is a business day and which is the next one. | U, P | High | SPEC |
+| `CFG-100` | The `calendar` document **MUST** give weekend days, holidays including those that move and are entered yearly, cut-off times per network, closing time and planned maintenance, and one library function **MUST** answer from this document whether a date is a business day and which is the next one; every part calls it with the document of its snapshot. | U, P | High | SPEC |
 | `CFG-101` | If next year's calendar is missing `config.calendarWarning` before its start, then the module **MUST** publish `config.calendarMissing` and alert staff daily. For a date without a calendar it **MUST** apply weekend days only and mark the answer provisional. | U, F | Medium | SPEC |
 | `CFG-103` | A maintenance notice **MUST** carry services or all, start, end and a text in every language, and **MUST** be shown in the app, on USSD and in the portals. A missing translation or an end before the start **MUST** refuse it with `WLT-1550`. | E | Medium | SPEC |
 | `CFG-104` | While a notice is `running`, operations of the named services that change state **MUST** be refused with `WLT-0014` and the end time; reading **MUST** continue where possible. | E, F | Medium | SPEC |
@@ -328,7 +332,7 @@ sequenceDiagram
 | `config.PutTrial` | `system` (the owner module of the kind) | Result of a trial or silent run for one content hash | `none` |
 | `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
 | `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
-| `config.Promote` | `staff` | Move a release from `test` to `live` | `four-eyes+reason` |
+| `config.Promote` | `staff` | Take the package of a tested release into `live` | `four-eyes+reason` |
 | `config.Rollback` | `staff` | New release with earlier content | `four-eyes+reason` |
 | `config.Export`, `Import`, `CompareFiles` | `staff`, `system` | Files for version control | `permission` |
 | `config.SetFeature` | `staff` | Off at once; on after a second person | `permission+reason`, `four-eyes+reason` to switch on |
@@ -369,6 +373,7 @@ sequenceDiagram
 | `WLT-1567` | `INSTITUTION_EXISTS` | Code already used | — (staff) |
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — (fault) |
 | `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — (fault, signal to the watch) |
+| `WLT-1570` | `PLACE_NOT_SERVED` | A person, outlet or company from a place that the institution does not list | This service is not offered at your place yet |
 
 Missing signatures are answered with the errors of [staff](staff.md) §8, a missing trial or silent run with `WLT-1702` of [risk](risk.md) §8. The numbers 1554 and 1564 are not used.
 
@@ -439,6 +444,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `CFG-094/a` | An institution is `suspended` with the delivered setting | A customer tries a cash-in and then a cash-out | The cash-in gives `WLT-1561`; the cash-out is processed |
 | `CFG-101/a` | 2 November and no calendar for next year, warning 60 d | The daily check runs | `config.calendarMissing` is published and staff are alerted, again each day |
 | `CFG-111/a` | Snapshot 42 has a document that an instance cannot parse | The change event arrives | The instance keeps 41, alerts and reports not ready for changes after 10 s |
+| `CFG-063/a` | Home country with a complaint period of 10 days; the region of a customer has 7 | The customer complains | The date of the answer is 7 days ahead; a customer of another region gets 10 |
+| `CFG-065/a` | The pack forbids `cash_out` | A member of staff switches it on | `WLT-1562`; no page and no menu shows it |
 
 ## 14. Decisions taken here
 

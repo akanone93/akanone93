@@ -29,7 +29,7 @@ Fields marked `personal` are encrypted with a data key of the party (§4): names
 | `level` | `level0`–`level3` | Set only through `party.SetLevel` |
 | `language` | BCP 47 | Preferred language of messages |
 | `segment` | code | Set by the institution; used by pricing conditions |
-| `residence_country` | ISO 3166-1 | `personal` |
+| `residence_country`, `residence_region` | ISO 3166-1, ISO 3166-2 | `personal`; the place that decides ([country packs](../countries/README.md) §2.1). The region only where the pack has values for regions |
 | `date_of_birth` | calendar date | `personal`; persons only |
 | `birth_date_precision` | `day`, `month`, `year` | For records without a full date; the latest possible date is used for age rules |
 | `gender` | code of the country pack or empty | `personal` |
@@ -450,6 +450,7 @@ stateDiagram-v2
 | `PTY-105` | `party.PutExternalAccount` and `party.PutNote` **MUST** accept up to 500 entries in one call and answer it within 250 ms at the 95th percentile on the reference installation. | L | Medium | SPEC |
 | `PTY-106` | A text longer than `party.textMaxLength`, or with control characters other than line breaks, **MUST** be refused with `WLT-1301`; text **MUST** be returned exactly as stored and be shown as plain text only. | U, S | Medium | SPEC |
 | `PTY-107` | An entry **MUST** be deleted when its owning module calls `party.DeletePrivate` or `expires_at` is reached; a missing or deleted entry **MUST** be answered with `WLT-1320`, and the caller **MUST** then show the masked value alone. | I, E | Medium | SPEC |
+| `PTY-108` | Where the pack names `names.paymentScript`, a person **MUST** have a payment name in this script besides the official one, and networks, name checks and receipts of transfers **MUST** use it. | U, E | Medium | SPEC |
 
 ## 6. Operations
 
@@ -470,7 +471,7 @@ stateDiagram-v2
 | `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `permission` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
-| `party.SetLevel` | `system` | Level; only `onboarding` | `none` |
+| `party.SetLevel` | `system` (`onboarding`) | Level | `none` |
 | `party.SetStatus` | `system`, `staff` | State | `permission+reason`, `four-eyes+reason` for everything except a restriction |
 | `party.Merge`, `party.DecideDuplicate` | `staff` | Duplicates | `four-eyes+reason` |
 | `party.MatchContacts` | `customer` | Which contacts are customers | `session` |
@@ -492,7 +493,7 @@ stateDiagram-v2
 | `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
 | `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
 | `party.levelChanged` | Level changed | Party ID, old and new level |
-| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID, date |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID. The receiver asks for the day, because it gives away the date of birth |
 | `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
 | `party.merged` | Two parties became one | Alias ID, surviving ID |
 | `party.erased` | Data key destroyed | Party ID |

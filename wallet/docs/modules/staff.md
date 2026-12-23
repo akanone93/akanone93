@@ -147,7 +147,7 @@ Each operation of [operations](operations.md) §17 has its class. §15 names the
 
 ### 4.6 Emergency access
 
-There is no way to sign in to a machine. Emergency access means: a named procedure of [recovery](../recovery.md) §6 or `walletctl` may be run by a named person for a limited time, after two approvals, with every step recorded and checked on the next business day.
+There is no way to sign in to a machine. Emergency access means: a named procedure of [recovery](../recovery.md) §6 or `walletctl` may be run by a named person for a limited time, after two approvals, with every step recorded and checked on the next business day. The steps are not reported by an operation: the machine and `walletctl` write them into their chains ([proofs](../contracts/proofs.md) §12), and `staff.ListEmergencies` shows them from there.
 
 ### 4.7 Assistants and models
 
@@ -262,7 +262,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.signedIn`, `staff.signInRefused` | Sign-in succeeded or failed | Person ID, key ID, network, reason |
 | `staff.sessionEnded` | A session ended | Person ID, cause |
 | `staff.personChanged` | A state changed | Person ID, old and new state, by whom |
-| `staff.keyChanged` | A key was added or ended | Person ID, key ID |
+| `staff.keyChanged` | A key was added or ended | Person ID, key ID, `added` or `ended` |
 | `staff.rightsChanged` | A role or assignment changed | Person ID or role, digest |
 | `staff.changePrepared`, `staff.changeApproved`, `staff.changeObjected`, `staff.changeExpired` | Course of a change | Change ID, kind, class, digest, persons |
 | `staff.emergencyStarted`, `staff.emergencyEnded` | Emergency access | ID, person, procedure |
