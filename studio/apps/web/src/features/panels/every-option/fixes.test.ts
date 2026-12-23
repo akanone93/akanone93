@@ -4,6 +4,7 @@
 /** What the sweep found, each in one quick case. */
 
 import { describe, expect, test } from "bun:test";
+import { addStepRecipe, buildCatalogue } from "../../action-graph/graph-model.ts";
 import { bindFieldRecipe } from "../forms-model.ts";
 import { styleMessages } from "../style.messages.ts";
 import { emptyValue } from "../value-defaults.ts";
@@ -108,6 +109,26 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
       expect(doc.root.children[0]).toHaveProperty(["props", "value"], { $expr: "page.signup.values.name" });
       const found = (await validator()).validate(doc).filter((p) => p.path !== "/root");
       expect(found.map((p) => `${p.code} ${p.path} ${p.message}`)).toEqual([]);
+    }
+  });
+
+  test("a step just added reports each required input it still needs (E-A-L12) [STU-065]", async () => {
+    const id = "01e0c450-6c00-7000-8000-0000000000ab";
+    const doc = page([{ id, type: "TextButton", children: [] }]);
+    const catalogue = buildCatalogue();
+    const at = { kind: "inline", path: "", nodeId: id, event: "onPressed" } as const;
+    const added = ["dbUpsert", "dbUpdate", "dbDelete", "kvSet", "kvGet"].flatMap((key) =>
+      catalogue.filter((c) => c.key === key),
+    );
+    expect(added).toHaveLength(5);
+    for (const [i, entry] of added.entries()) {
+      addStepRecipe(at, entry, `s${i}`, catalogue)(doc);
+    }
+    const found = (await validator()).validate(doc).filter((p) => p.message.includes("needs input"));
+    for (const [i, entry] of added.entries()) {
+      expect(found.filter((p) => p.path.endsWith(`/steps/${i}`)).map((p) => p.message)).toContain(
+        `action ${entry.action} needs input "key"`,
+      );
     }
   });
 });

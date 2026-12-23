@@ -483,7 +483,8 @@ or target, or remove it. An arrow starts with a dot at its screen and ends with 
 the screens and their titles in its way; the arrows of the screen you are working in, and of a screen or target box
 you rest the pointer on, light up while the others fade.
 Arrows follow a screen while you drag it. Open the **Action graph** for anything a link cannot express:
-add built-in, host, function and flow steps and connect their ports. The **State designer** edits
+add built-in, host, function and flow steps and connect their ports; a step says which required inputs it still
+lacks. The **State designer** edits
 state entries (single value, list or map; in memory, for the session, saved on the device or in
 secure storage; sensitive or not), with the default of an entry of one of your own [types](#types) filled in field by
 field, and the **JSON editor** edits the document itself with a
