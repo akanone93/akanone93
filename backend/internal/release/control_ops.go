@@ -97,24 +97,35 @@ func (s *Service) ClearMandatoryUpdate(ctx context.Context, p auth.Principal, re
 // is an emergency action (GOV-024).
 //
 // The order also states the newest release it withdraws: the highest one a
-// device of the channel can have been offered. Giving it again writes a new
-// version only when a newer release has reached the channel since.
+// device of the channel can have been offered, leaving out the named release
+// and its repeats. When nothing newer than the named one is left, the order
+// is refused. Giving it again writes a new version only when a newer release
+// has reached the channel since.
 func (s *Service) SetForcedRollback(ctx context.Context, p auth.Principal, ref ChannelRef, sequence int64, opts ...ChangeOption) (ControlState, error) {
+	var through int64
 	return s.change(ctx, p, ref, controlChange{
 		emergency: emergencyOf(opts, breakglass.ActionForcedRollback, fmt.Sprintf("forced rollback to release %d on %s", sequence, channelName(ref)), emergencyHash("forcedRollback", fmt.Sprint(sequence))),
 		detail:    fmt.Sprintf("forced rollback to release %d", sequence),
+		more:      func() string { return fmt.Sprintf(", withdrawing the releases through %d", through) },
 		apply: func(ctx context.Context, q *dbgen.Queries, t controlTarget, c *controlContent) error {
 			rel, err := s.channelRelease(ctx, q, t, sequence, true)
 			if err != nil {
 				return err
 			}
-			offered, err := q.MaxChannelOfferedSequence(ctx, t.ch.ID)
+			// Only the server's own records count, never what a device
+			// reports: a forged report could block every update.
+			through, err = q.MaxChannelOfferedSequence(ctx, dbgen.MaxChannelOfferedSequenceParams{Named: rel.Sequence, AppID: t.app, ChannelID: t.ch.ID})
 			if err != nil {
 				return failure(err, "channel")
 			}
+			if through <= rel.Sequence {
+				return plxerr.New(plxerr.PreconditionFailed,
+					"channel %s already serves the content of release %d as release %d and nothing newer is left to withdraw; devices get it with the next manifest check",
+					t.ch.Key, rel.Sequence, t.ch.ReleaseSequence)
+			}
 			c.Rollback = &controldoc.ForcedRollback{
 				ReleaseID: storage.ID(rel.ID), ReleaseSequence: uint64(rel.Sequence), //nolint:gosec // a sequence is positive
-				WithdrawnThrough: uint64(max(offered, t.ch.ReleaseSequence)), //nolint:gosec // a sequence is positive
+				WithdrawnThrough: uint64(through), //nolint:gosec // greater than the sequence
 			}
 			return nil
 		},
@@ -162,6 +173,39 @@ func (*Service) channelRelease(ctx context.Context, q *dbgen.Queries, t controlT
 			"release %d is newer than the current release %d of channel %s; promote it first", sequence, t.ch.ReleaseSequence, t.ch.Key)
 	}
 	return rel, nil
+}
+
+// withdrawingOrder returns the standing forced rollback of a channel when it
+// withdraws the release, and nil otherwise. A repeat of the release the order
+// names has that release's content and is not withdrawn. An order stored
+// without WithdrawnThrough withdraws every later release. It takes the
+// channel's lock, so no order is given between this answer and the change.
+func (s *Service) withdrawingOrder(ctx context.Context, q *dbgen.Queries, env dbgen.Environment, channelKey string, row dbgen.Release) (*controldoc.ForcedRollback, error) {
+	ch, err := q.GetChannelForUpdate(ctx, dbgen.GetChannelForUpdateParams{EnvironmentID: env.ID, Key: channelOrDefault(channelKey)})
+	if err != nil {
+		return nil, failure(err, "channel")
+	}
+	_, content, err := s.newestContent(ctx, q, ch)
+	if err != nil {
+		return nil, err
+	}
+	order := content.Rollback
+	if order == nil || uint64(row.Sequence) <= order.ReleaseSequence || (order.WithdrawnThrough != 0 && uint64(row.Sequence) > order.WithdrawnThrough) { //nolint:gosec // a sequence is positive
+		return nil, nil
+	}
+	for row.RollbackOf != 0 {
+		if uint64(row.RollbackOf) == order.ReleaseSequence { //nolint:gosec // a sequence is positive
+			return nil, nil
+		}
+		row, err = q.GetRelease(ctx, dbgen.GetReleaseParams{AppID: row.AppID, Sequence: row.RollbackOf})
+		if errors.Is(err, pgx.ErrNoRows) {
+			break
+		}
+		if err != nil {
+			return nil, failure(err, "release")
+		}
+	}
+	return order, nil
 }
 
 // switchSubject names a kill-switch change for an emergency record, as the

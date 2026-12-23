@@ -103,7 +103,7 @@ func controlSubcommand(sub string) (usage string, positional int, known bool) {
 	case "mandatory":
 		return "Usage: plux control mandatory --env key [--channel key] (--release sequence [--message key] | --clear) [-C dir] [--json]\n\nMakes a release mandatory: devices activate it before they show another page. --clear withdraws it.", 0, true
 	case "rollback":
-		return "Usage: plux control rollback --env key [--channel key] (--release sequence | --clear) [--break-glass --justification text] [-C dir] [--json]\n\nForces devices back to an earlier release they retain, and keeps the releases it withdraws off them until --clear withdraws it. A newer release still reaches devices; giving the rollback again after one withdraws that release too.", 0, true
+		return "Usage: plux control rollback --env key [--channel key] (--release sequence | --clear) [--break-glass --justification text] [-C dir] [--json]\n\nForces devices back to an earlier release they retain, and keeps the releases it withdraws off them until --clear withdraws it. A release published after the order still reaches devices; giving the rollback again after one withdraws that release too.", 0, true
 	}
 	return "", 0, false
 }
