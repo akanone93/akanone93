@@ -1,0 +1,937 @@
+{
+  "$comment": "Conformance vectors of the storage delegate (CHN-017, CHN-031, ADR-0128), explained in docs/reference/ussd-storage-delegate.md and checked by backend/internal/userdata against both sides. Each exchange starts with nothing stored for its person: send its requests in order, each with an `id` of its own, and compare the replies. A version in double braces stands for whatever text the delegate returns there and for the same text in later requests; two names are two versions. `refused` holds replies, as text, that Plux does not accept: the get, put and delete are about the key `a` with the version {{1}}, the list begins after `a` and asks for two records.",
+  "exchanges": [
+    {
+      "name": "a record is made, read, changed and deleted",
+      "steps": [
+        {
+          "request": {
+            "v": 1,
+            "op": "get",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "found": false
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "{\"n\":1,\"row\":{\"title\":\"Rent\"}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "get",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "found": true,
+            "value": "{\"n\":1,\"row\":{\"title\":\"Rent\"}}",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "2",
+            "version": "{{1}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{2}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "delete",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "version": "{{2}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "get",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "found": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a write names a version that is not stored",
+      "steps": [
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "1"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "2"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "conflict"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "2",
+            "version": "{{1}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{2}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "3",
+            "version": "{{1}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "conflict"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "delete",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "version": "{{1}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "conflict"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "delete",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "version": "{{2}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "3",
+            "version": "{{2}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "conflict"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "delete",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "version": "{{2}}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "3"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{3}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a value is kept as it came",
+      "steps": [
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "exact",
+            "value": "{\"b\":1.0,\"a\":12345678901234567890,\"a \":null,\"t\":\"<&> \\u12a0 አ\"}"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "get",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "exact",
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "found": true,
+            "value": "{\"b\":1.0,\"a\":12345678901234567890,\"a \":null,\"t\":\"<&> \\u12a0 አ\"}",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "nothing",
+            "value": "null"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{2}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "get",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "nothing",
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "found": true,
+            "value": "null",
+            "version": "{{2}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a list goes by the bytes of the keys",
+      "steps": [
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "ä",
+            "value": "4"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "b",
+            "value": "3"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{2}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "",
+            "value": "0"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{3}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "B",
+            "value": "1"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{4}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "2"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{5}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "list",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "limit": 10,
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "records": [
+              {
+                "key": "",
+                "value": "0",
+                "version": "{{3}}"
+              },
+              {
+                "key": "B",
+                "value": "1",
+                "version": "{{4}}"
+              },
+              {
+                "key": "a",
+                "value": "2",
+                "version": "{{5}}"
+              },
+              {
+                "key": "b",
+                "value": "3",
+                "version": "{{2}}"
+              },
+              {
+                "key": "ä",
+                "value": "4",
+                "version": "{{1}}"
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "list",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "limit": 10,
+            "maxBytes": 262144,
+            "after": "a"
+          },
+          "reply": {
+            "v": 1,
+            "records": [
+              {
+                "key": "b",
+                "value": "3",
+                "version": "{{2}}"
+              },
+              {
+                "key": "ä",
+                "value": "4",
+                "version": "{{1}}"
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "list",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "limit": 10,
+            "maxBytes": 262144,
+            "after": "aa"
+          },
+          "reply": {
+            "v": 1,
+            "records": [
+              {
+                "key": "b",
+                "value": "3",
+                "version": "{{2}}"
+              },
+              {
+                "key": "ä",
+                "value": "4",
+                "version": "{{1}}"
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "list",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "limit": 10,
+            "maxBytes": 262144,
+            "after": "ä"
+          },
+          "reply": {
+            "v": 1,
+            "records": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a person is exported and erased",
+      "steps": [
+        {
+          "request": {
+            "v": 1,
+            "op": "put",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "collection": "plugin.wallet/notes",
+            "key": "a",
+            "value": "1"
+          },
+          "reply": {
+            "v": 1,
+            "outcome": "ok",
+            "version": "{{1}}"
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "export",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "records": [
+              {
+                "collection": "plugin.wallet/notes",
+                "key": "a",
+                "value": "1",
+                "version": "{{1}}"
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "erase",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            }
+          },
+          "reply": {
+            "v": 1,
+            "erased": 1
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "export",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            },
+            "maxBytes": 262144
+          },
+          "reply": {
+            "v": 1,
+            "records": []
+          }
+        },
+        {
+          "request": {
+            "v": 1,
+            "op": "erase",
+            "app": "com.example.bank",
+            "environment": "production",
+            "person": {
+              "userId": "vector-person"
+            }
+          },
+          "reply": {
+            "v": 1,
+            "erased": 0
+          }
+        }
+      ]
+    }
+  ],
+  "refused": [
+    {
+      "name": "nothing",
+      "op": "get",
+      "reply": ""
+    },
+    {
+      "name": "no JSON",
+      "op": "get",
+      "reply": "SECRET-IN-REPLY"
+    },
+    {
+      "name": "an array",
+      "op": "get",
+      "reply": "[\"SECRET-IN-REPLY\"]"
+    },
+    {
+      "name": "null",
+      "op": "get",
+      "reply": "null"
+    },
+    {
+      "name": "something behind",
+      "op": "get",
+      "reply": "{\"v\":1,\"found\":false}SECRET-IN-REPLY"
+    },
+    {
+      "name": "a member twice",
+      "op": "get",
+      "reply": "{\"v\":1,\"found\":false,\"found\":true,\"value\":\"1\",\"version\":\"SECRET-IN-REPLY\"}"
+    },
+    {
+      "name": "no version of the contract",
+      "op": "get",
+      "reply": "{\"found\": false}"
+    },
+    {
+      "name": "a later version of the contract",
+      "op": "get",
+      "reply": "{\"v\": 2, \"found\": false}"
+    },
+    {
+      "name": "a version of the contract in a string",
+      "op": "get",
+      "reply": "{\"v\": \"1\", \"found\": false}"
+    },
+    {
+      "name": "found is missing",
+      "op": "get",
+      "reply": "{\"v\": 1, \"value\": \"1\", \"version\": \"a\"}"
+    },
+    {
+      "name": "found is null",
+      "op": "get",
+      "reply": "{\"v\":1,\"found\":null}"
+    },
+    {
+      "name": "found of a wrong type",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": \"SECRET-IN-REPLY\"}"
+    },
+    {
+      "name": "another case is another member",
+      "op": "get",
+      "reply": "{\"v\": 1, \"Found\": false}"
+    },
+    {
+      "name": "no value",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"version\": \"a\"}"
+    },
+    {
+      "name": "a value that is no string",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": {\"a\": \"SECRET-IN-REPLY\"}, \"version\": \"a\"}"
+    },
+    {
+      "name": "a value that is not JSON",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"SECRET-IN-REPLY\", \"version\": \"a\"}"
+    },
+    {
+      "name": "no version",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\"}"
+    },
+    {
+      "name": "an empty version",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\", \"version\": \"\"}"
+    },
+    {
+      "name": "a version that is a number",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\", \"version\": 7}"
+    },
+    {
+      "name": "a version with a control character",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\", \"version\": \"SECRET-IN-REPLY\\n\"}"
+    },
+    {
+      "name": "a version of 129 characters",
+      "op": "get",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\", \"version\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+    },
+    {
+      "name": "no outcome",
+      "op": "put",
+      "reply": "{\"v\": 1, \"version\": \"b\"}"
+    },
+    {
+      "name": "an unknown outcome",
+      "op": "put",
+      "reply": "{\"v\": 1, \"outcome\": \"SECRET-IN-REPLY\", \"version\": \"b\"}"
+    },
+    {
+      "name": "an outcome of a get",
+      "op": "put",
+      "reply": "{\"v\": 1, \"found\": true, \"value\": \"1\", \"version\": \"b\"}"
+    },
+    {
+      "name": "a write without its version",
+      "op": "put",
+      "reply": "{\"v\": 1, \"outcome\": \"ok\"}"
+    },
+    {
+      "name": "a write that keeps the version",
+      "op": "put",
+      "reply": "{\"v\": 1, \"outcome\": \"ok\", \"version\": \"{{1}}\"}"
+    },
+    {
+      "name": "no outcome",
+      "op": "delete",
+      "reply": "{\"v\": 1}"
+    },
+    {
+      "name": "an unknown outcome",
+      "op": "delete",
+      "reply": "{\"v\": 1, \"outcome\": \"OK\"}"
+    },
+    {
+      "name": "no records",
+      "op": "list",
+      "reply": "{\"v\": 1}"
+    },
+    {
+      "name": "records that are an object",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": {\"a\": \"SECRET-IN-REPLY\"}}"
+    },
+    {
+      "name": "a record that is null",
+      "op": "list",
+      "reply": "{\"v\":1,\"records\":[null]}"
+    },
+    {
+      "name": "a record that is a string",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [\"SECRET-IN-REPLY\"]}"
+    },
+    {
+      "name": "a record without a key",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"value\": \"1\", \"version\": \"a\"}]}"
+    },
+    {
+      "name": "a record without a value",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"version\": \"a\"}]}"
+    },
+    {
+      "name": "a record without a version",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\"}]}"
+    },
+    {
+      "name": "records out of order",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"c\", \"value\": \"1\", \"version\": \"a\"}, {\"key\": \"b\", \"value\": \"1\", \"version\": \"b\"}]}"
+    },
+    {
+      "name": "a record twice",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}, {\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}]}"
+    },
+    {
+      "name": "a record from before the list",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"a\", \"value\": \"1\", \"version\": \"a\"}]}"
+    },
+    {
+      "name": "more records than asked for",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}, {\"key\": \"c\", \"value\": \"1\", \"version\": \"b\"}, {\"key\": \"d\", \"value\": \"1\", \"version\": \"c\"}]}"
+    },
+    {
+      "name": "another page after an empty one",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [], \"next\": \"x\"}"
+    },
+    {
+      "name": "an empty cursor",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}], \"next\": \"\"}"
+    },
+    {
+      "name": "a cursor of a wrong type",
+      "op": "list",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}], \"next\": 7}"
+    },
+    {
+      "name": "a record without a collection",
+      "op": "export",
+      "reply": "{\"v\": 1, \"records\": [{\"key\": \"b\", \"value\": \"1\", \"version\": \"a\"}]}"
+    },
+    {
+      "name": "another page after an empty one",
+      "op": "export",
+      "reply": "{\"v\": 1, \"records\": [], \"next\": \"x\"}"
+    },
+    {
+      "name": "no number",
+      "op": "erase",
+      "reply": "{\"v\": 1}"
+    },
+    {
+      "name": "a negative number",
+      "op": "erase",
+      "reply": "{\"v\": 1, \"erased\": -1}"
+    },
+    {
+      "name": "a fraction",
+      "op": "erase",
+      "reply": "{\"v\": 1, \"erased\": 1.5}"
+    },
+    {
+      "name": "a number in a string",
+      "op": "erase",
+      "reply": "{\"v\": 1, \"erased\": \"3\"}"
+    }
+  ]
+}

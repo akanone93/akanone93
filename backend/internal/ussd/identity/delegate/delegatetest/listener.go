@@ -210,6 +210,7 @@ func (l *Listener) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if fault := l.record(request.Op, body); fault != nil {
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		fault(w, r)
 		return
 	}

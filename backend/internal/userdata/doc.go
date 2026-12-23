@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package userdata keeps for the people who use an app over a text channel
-// what a phone would keep in its own storage (CHN-015, ADR-0128). Hosted is
-// the store Plux hosts; it implements textrt.Store for one person.
+// what a phone would keep in its own storage (CHN-015, ADR-0128). There are
+// two stores, and each app chooses one (Stores): Hosted keeps the records
+// with Plux, Delegated has the institution keep them. Both implement
+// textrt.Store for one person, and one suite of tests holds for both.
+//
+// # Hosted by Plux
 //
 // Nothing in the database says who a person is or what they keep. The person
 // and the key of each record are stored as hashes under a data key of the
@@ -32,4 +36,18 @@
 // removed it. The quotas count one environment.
 //
 // Subjects exports and erases what is held about one person (SEC-162).
+//
+// # Kept by the institution
+//
+// Delegated passes each operation on to the storage delegate of the app, an
+// endpoint of the institution or a Plux Function, and stores nothing
+// (CHN-017). docs/reference/ussd-storage-delegate.md is the contract for
+// institutions, and package delegatetest implements it. A reply is trusted
+// for nothing the contract does not say: it is bounded in size and time,
+// and one that breaks the contract is PLX-5600.
+//
+// The versions of a delegate are texts whose form is its own. A
+// textrt.Record carries a number for each, computed from the text, so that a
+// session can go on in another process; the store reads the record again
+// when it has not the text at hand.
 package userdata
