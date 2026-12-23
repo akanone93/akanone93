@@ -787,6 +787,15 @@ export function pluginCanvasMessages(i18n: I18n) {
         comment:
           "Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.",
       }),
+    unsizedWidget: (type: string) =>
+      i18n._({
+        id: "pluginCanvas.unsizedWidget",
+        message:
+          "This {type} has no limit on its size here, as inside a scroll view, and a device then shows the whole page blank. Give it a width and height, for example with a SizedBox around it. For a Stack, a child that is not positioned also gives it a size.",
+        values: { type },
+        comment:
+          "Problems list: a widget that takes all the space it gets stands where the space has no end, for example a Stack with only positioned children, or a sideways list, inside a scroll view. The canvas draws it small; Flutter on a device cannot lay the page out. {type} is the widget type (Stack, ListView); SizedBox and Stack are widget names and stay in English.",
+      }),
     flexOverflow: (widget: string, side: string, pixels: number, width: number, height: number) =>
       i18n._({
         id: "pluginCanvas.flexOverflow",
