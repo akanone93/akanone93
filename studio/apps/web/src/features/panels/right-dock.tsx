@@ -1290,7 +1290,6 @@ function PropertySections(props: {
   );
 }
 
-/** The rows the filter and "set only" leave, with the selection's shared value of each. */
 /** Whether a property's name, as written or as shown, holds the filter's text. */
 const names = (name: string, q: string): boolean =>
   name.toLowerCase().includes(q) || propLabel(name).toLowerCase().includes(q);
@@ -1321,6 +1320,7 @@ export function inspectorSections(
   }));
 }
 
+/** The rows the filter and "set only" leave, with the selection's shared value of each. */
 function shownRows(
   props: readonly PropDescriptor[],
   selected: readonly Obj[],
