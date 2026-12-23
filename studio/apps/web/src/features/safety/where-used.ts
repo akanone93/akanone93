@@ -24,9 +24,10 @@ export type UseKind =
   | "usesAsset"
   | "usesState"
   | "usesFlow"
+  | "usesType"
   | "entryPage"
   | "entryRoute";
-export type TargetKind = "page" | "component" | "asset" | "state" | "flow";
+export type TargetKind = "page" | "component" | "asset" | "state" | "flow" | "type";
 
 /** One reference: the document and JSON pointer that holds it, and what it points at. */
 export interface Use {
@@ -206,6 +207,105 @@ function graphUses(value: Json, pointer: string, base: UseBase, flowByName: Flow
   return id === undefined ? [] : [use("input/flow", id)];
 }
 
+/** The lists of a document whose items hold type expressions (SCH-010). */
+const TYPED_LISTS = [
+  "types",
+  "state",
+  "collections",
+  "dataSources",
+  "params",
+  "forms",
+  "props",
+  "events",
+  "hostEvents",
+] as const;
+
+/** Where in such an item an expression is, by its pointer; anything else called `type` there is a value. */
+const TYPED: Readonly<Record<(typeof TYPED_LISTS)[number], RegExp>> = {
+  types: /^\/fields\/\d+\/type$/,
+  state: /^\/(type|migration\/from)$/,
+  collections: /^\/fields\/\d+\/type$/,
+  dataSources: /^\/(type|config\/responseType|config\/operations\/[^/]+\/(input|output))$/,
+  params: /^\/type$/,
+  forms: /^\/fields\/\d+\/type$/,
+  props: /^\/type$/,
+  events: /^\/payload$/,
+  hostEvents: /^\/fields\/\d+\/type$/,
+};
+
+interface TypeExpression {
+  readonly at: string;
+  readonly expr: string;
+  /** The name of the item of a list it belongs to. */
+  readonly item?: string | undefined;
+}
+
+/** The type expressions of one item of such a list. */
+function itemExpressions(list: (typeof TYPED_LISTS)[number], item: unknown, index: number): TypeExpression[] {
+  const name = isObject(item) ? (str(item["name"]) ?? str(item["key"])) : undefined;
+  const out: TypeExpression[] = [];
+  walk(item, "", (value, pointer) => {
+    for (const [key, expr] of Object.entries(value)) {
+      const at = `${pointer}/${escapeToken(key)}`;
+      if (typeof expr === "string" && TYPED[list].test(at)) {
+        out.push({ at: `/${list}/${index}${at}`, expr, item: name });
+      }
+    }
+  });
+  return out;
+}
+
+/** Every type expression of a document with its pointer: a page's result, a flow's output, and those of its lists. */
+function typeExpressions(json: Json): TypeExpression[] {
+  return [
+    ...["result", "output"].flatMap((key) => {
+      const expr = str(json[key]);
+      return expr === undefined ? [] : [{ at: `/${key}`, expr }];
+    }),
+    ...TYPED_LISTS.flatMap((list) => {
+      const items = json[list];
+      return Array.isArray(items) ? items.flatMap((item: unknown, i) => itemExpressions(list, item, i)) : [];
+    }),
+  ];
+}
+
+/** The names of the types each plugin declares, and the app under "" (SCH-010). */
+function declaredNames(docs: readonly LoadedDoc[]): ReadonlyMap<string, ReadonlySet<string>> {
+  return new Map(
+    docs
+      .filter((d) => d.kind === "plugin" || d.kind === "app")
+      .map((d) => {
+        const types = isObject(d.json) && Array.isArray(d.json["types"]) ? (d.json["types"] as unknown[]) : [];
+        return [d.pluginId, new Set(types.flatMap((t) => (isObject(t) ? (str(t["name"]) ?? []) : [])))];
+      }),
+  );
+}
+
+/**
+ * The declared types a document's type expressions name; `targetPluginId` is the plugin that declares one, "" for the
+ * app. A use inside the declaration of a type comes from that type.
+ */
+function typeUses(json: Json, base: UseBase, declared: ReadonlyMap<string, ReadonlySet<string>>): Use[] {
+  return typeExpressions(json).flatMap(({ at, expr, item }) =>
+    [...new Set(expr.match(/[A-Za-z][A-Za-z0-9]*/g) ?? [])].flatMap((name): Use[] => {
+      const owner = [base.pluginId, ""].find((o) => declared.get(o)?.has(name) === true);
+      return owner === undefined
+        ? []
+        : [
+            {
+              ...base,
+              kind: "usesType",
+              ...(item === undefined ? {} : { fromTitle: `${base.fromTitle} › ${item}` }),
+              ...(at.startsWith("/types/") && item !== undefined ? { fromId: item } : {}),
+              pointer: at,
+              target: { kind: "type", id: name },
+              targetPluginId: owner,
+            },
+          ];
+    }),
+  );
+}
+
 /** The references one object of a document holds: a route action, a component use, an asset, an action graph. */
 function objectUses(
   value: Json,
@@ -259,6 +359,7 @@ export function buildWhereUsed(docs: readonly LoadedDoc[]): WhereUsedIndex {
   }
   const byRoute = routesOf(pages.values());
   const flowByName = flowNames(docs);
+  const declared = declaredNames(docs);
   const uses: Use[] = [];
   for (const d of docs) {
     const json = d.json;
@@ -271,7 +372,7 @@ export function buildWhereUsed(docs: readonly LoadedDoc[]): WhereUsedIndex {
       fromId: str(json["id"]) ?? d.path,
       fromTitle: str(json["title"]) ?? str(json["name"]) ?? str(json["key"]) ?? d.path,
     };
-    uses.push(...entryUses(d, json, base, byRoute));
+    uses.push(...entryUses(d, json, base, byRoute), ...typeUses(json, base, declared));
     walk(json, "", (value, pointer) => {
       uses.push(...objectUses(value, pointer, base, byRoute, flowByName));
     });
@@ -358,6 +459,19 @@ export function checkFlowDelete(index: WhereUsedIndex, id: string): DeleteCheck 
 /** A state entry of a plugin cannot be removed while a PXL expression in that plugin reads it (STU-063, STA-002). */
 export function checkStateDelete(index: WhereUsedIndex, pluginId: string, name: string): DeleteCheck {
   return { entry: false, incoming: index.usesOf("state", name).filter((u) => u.pluginId === pluginId), outgoing: [] };
+}
+
+/**
+ * A type cannot be deleted while a type expression names it (STU-072, SCH-010); `owner` is the plugin that declares
+ * it, "" for the app. A type that names itself is no use of it.
+ */
+export function checkTypeDelete(index: WhereUsedIndex, owner: string, name: string): DeleteCheck {
+  const uses = index.usesOf("type", name).filter((u) => u.targetPluginId === owner);
+  return {
+    entry: false,
+    incoming: uses.filter((u) => !(u.pointer.startsWith("/types/") && u.pluginId === owner && u.fromId === name)),
+    outgoing: [],
+  };
 }
 
 /** A generated API or deep link a key or route change affects (D27, STU-076). */

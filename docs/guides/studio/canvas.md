@@ -107,6 +107,9 @@ Every change is saved at once and is one step of the app canvas's undo; what the
   tab has a page, a key for the `switchTab` action, a label (text, a translated text or a PXL expression) and an icon;
   the arrows put it earlier or later. The host app shows a shell with `PluxShell('<key>')`.
 
+**App canvas › Overview › App types…** lists the types the app declares for all its plugins, made and edited as a
+[plugin's own](#types).
+
 How routes, links and shells behave on the device is in the [routing guide](../routing.md) §5 to §7.
 
 ## Edit a plugin
@@ -490,6 +493,15 @@ whether it holds steps other actions run (`callFlow`, whose step then offers it)
 by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
+
+### Types
+
+Under **Editors** › **Data**, **Types** lists the types the plugin declares. **New type** makes an object, whose fields
+each have a name, a type (built in, or another of your types; one, a list or a map; with or without nothing) and may be
+sensitive, or an enum, which is a list of values. Everywhere a type is chosen, in the State designer, the data source
+designer and a page's parameters, it is offered at once. **Rename** takes everything that names the type along, and a
+type that is in use cannot be deleted: Studio lists where it is used instead, and each entry goes there. A plugin's types
+and the app's share their names, so no two can have the same one.
 
 ## Undo, locks and conflicts
 

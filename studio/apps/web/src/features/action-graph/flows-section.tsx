@@ -17,8 +17,7 @@ import {
   checkFlowDelete,
   type DeleteCheck,
   isBlocked,
-  type LoadedDoc,
-  loadedDocs,
+  projectOf,
   renameFlow,
   type Use,
   useChangeSets,
@@ -34,17 +33,6 @@ export interface FlowsSectionProps {
   readonly editorSessionId: string;
   /** Opens the action graph editor on a flow's document. */
   readonly onOpenFlow: (path: string) => void;
-}
-
-/** The app's documents: the open plugin's as its own, newer list has them, the others as the project's. */
-function projectOf(
-  own: readonly Document[] | undefined,
-  app: readonly Document[] | undefined,
-  pluginId: string,
-): LoadedDoc[] {
-  const mine = loadedDocs(own ?? []).map((d) => ({ ...d, pluginId }));
-  const paths = new Set(mine.map((d) => d.path));
-  return [...mine, ...loadedDocs(app ?? []).filter((d) => d.pluginId !== pluginId && !paths.has(d.path))];
 }
 
 type Open =

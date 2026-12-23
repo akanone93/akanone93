@@ -35,7 +35,7 @@ export const lifecycleEvents = ["onInit", "onEnter", "onResume", "onLeave", "onD
 /** The assurance levels a page can require (`requiresAssurance`, SEC-090). */
 export const assuranceLevels = ["AL0", "AL1", "AL2", "AL3"] as const;
 
-/** The base types of SCH-010, offered for a parameter or a result; any type expression is accepted. */
+/** The base types of SCH-010, offered for a parameter or a result after the declared ones; any type expression is accepted. */
 export const baseTypes = [
   "string",
   "int",
