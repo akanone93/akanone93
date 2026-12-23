@@ -4,33 +4,7 @@
 //! The register of currencies with the size of their smallest unit.
 
 use crate::MoneyError;
-
-// The lists hold every code of the ISO 4217 table of 2026-01-01 that has a smallest unit. Codes
-// without one (precious metals, units of account, test codes) are not money here. Each list is
-// sorted, because it is searched by halves.
-
-const NO_DECIMALS: &[&str] = &[
-    "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND",
-    "VUV", "XAF", "XOF", "XPF",
-];
-
-const TWO_DECIMALS: &[&str] = &[
-    "AED", "AFN", "ALL", "AMD", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BMD",
-    "BND", "BOB", "BOV", "BRL", "BSD", "BTN", "BWP", "BYN", "BZD", "CAD", "CDF", "CHE", "CHF",
-    "CHW", "CNY", "COP", "COU", "CRC", "CUP", "CVE", "CZK", "DKK", "DOP", "DZD", "EGP", "ERN",
-    "ETB", "EUR", "FJD", "FKP", "GBP", "GEL", "GHS", "GIP", "GMD", "GTQ", "GYD", "HKD", "HNL",
-    "HTG", "HUF", "IDR", "ILS", "INR", "IRR", "JMD", "KES", "KGS", "KHR", "KPW", "KYD", "KZT",
-    "LAK", "LBP", "LKR", "LRD", "LSL", "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU",
-    "MUR", "MVR", "MWK", "MXN", "MXV", "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD",
-    "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "QAR", "RON", "RSD", "RUB", "SAR", "SBD", "SCR",
-    "SDG", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SSP", "STN", "SVC", "SYP", "SZL", "THB",
-    "TJS", "TMT", "TOP", "TRY", "TTD", "TWD", "TZS", "UAH", "USD", "USN", "UYU", "UZS", "VED",
-    "VES", "WST", "XAD", "XCD", "XCG", "YER", "ZAR", "ZMW", "ZWG",
-];
-
-const THREE_DECIMALS: &[&str] = &["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"];
-
-const FOUR_DECIMALS: &[&str] = &["CLF", "UYW"];
+use crate::iso4217::CURRENCIES;
 
 // Private codes for loyalty points. ISO 4217 gives `XPD`, `XPF` and `XPT` another meaning.
 const POINTS: &[&str] = &[
@@ -44,7 +18,8 @@ const POINTS: &[&str] = &[
 pub struct Currency {
     code: &'static str,
     decimals: u8,
-    points: bool,
+    // Loyalty points have no number.
+    number: Option<u16>,
 }
 
 impl Currency {
@@ -55,21 +30,16 @@ impl Currency {
     ///
     /// [`MoneyError::UnknownCurrency`] if the code is not in the table of this release.
     pub fn parse(code: &str) -> Result<Self, MoneyError> {
-        [
-            (0, NO_DECIMALS),
-            (2, TWO_DECIMALS),
-            (3, THREE_DECIMALS),
-            (4, FOUR_DECIMALS),
-        ]
-        .into_iter()
-        .find_map(|(decimals, codes)| {
-            find(codes, code).map(|code| Self {
+        CURRENCIES
+            .binary_search_by_key(&code, |(letters, _, _)| *letters)
+            .ok()
+            .and_then(|place| CURRENCIES.get(place))
+            .map(|(code, number, decimals)| Self {
                 code,
-                decimals,
-                points: false,
+                decimals: *decimals,
+                number: Some(*number),
             })
-        })
-        .ok_or(MoneyError::UnknownCurrency)
+            .ok_or(MoneyError::UnknownCurrency)
     }
 
     /// Reads the private code of a kind of points, `XP` and one letter. Points have no decimals.
@@ -79,11 +49,14 @@ impl Currency {
     ///
     /// [`MoneyError::UnknownCurrency`] if the code does not name points.
     pub fn parse_points(code: &str) -> Result<Self, MoneyError> {
-        find(POINTS, code)
+        POINTS
+            .binary_search(&code)
+            .ok()
+            .and_then(|place| POINTS.get(place))
             .map(|code| Self {
                 code,
                 decimals: 0,
-                points: true,
+                number: None,
             })
             .ok_or(MoneyError::UnknownCurrency)
     }
@@ -103,13 +76,14 @@ impl Currency {
     /// Whether this is a kind of loyalty points and not money.
     #[must_use]
     pub const fn is_points(self) -> bool {
-        self.points
+        self.number.is_none()
     }
-}
 
-fn find(codes: &'static [&'static str], code: &str) -> Option<&'static str> {
-    let place = codes.binary_search(&code).ok()?;
-    codes.get(place).copied()
+    /// The number of the currency in ISO 4217, as codes for a camera carry it. Points have none.
+    #[must_use]
+    pub const fn number(self) -> Option<u16> {
+        self.number
+    }
 }
 
 #[cfg(test)]
@@ -163,23 +137,15 @@ mod tests {
     // Verifies: ARC-050.
     #[test]
     fn every_code_of_the_lists_is_found_once() {
-        let lists = [
-            NO_DECIMALS,
-            TWO_DECIMALS,
-            THREE_DECIMALS,
-            FOUR_DECIMALS,
-            POINTS,
-        ];
-        for list in lists {
-            assert!(list.is_sorted_by(|left, right| left < right));
+        let letters = CURRENCIES.iter().map(|(code, _, _)| *code);
+        assert!(letters.clone().is_sorted_by(|left, right| left < right));
+        assert!(POINTS.is_sorted_by(|left, right| left < right));
+        for code in letters.chain(POINTS.iter().copied()) {
+            let (money, points) = (Currency::parse(code), Currency::parse_points(code));
+            assert_eq!(money.is_ok(), points.is_err(), "{code}");
         }
-        for code in lists.concat() {
-            assert_eq!(lists.iter().filter(|list| list.contains(&code)).count(), 1);
-            assert!(
-                Currency::parse(code)
-                    .or_else(|_| Currency::parse_points(code))
-                    .is_ok()
-            );
-        }
+        let mut numbers: Vec<u16> = CURRENCIES.iter().map(|(_, number, _)| *number).collect();
+        numbers.sort_unstable();
+        assert!(numbers.is_sorted_by(|left, right| left < right));
     }
 }

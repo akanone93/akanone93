@@ -52,6 +52,7 @@
 mod currency;
 mod decimal;
 mod error;
+mod iso4217;
 mod money;
 mod ppm;
 mod rate;
