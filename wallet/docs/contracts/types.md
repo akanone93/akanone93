@@ -126,9 +126,9 @@ Every request is handled for one principal. Each part builds it itself from sour
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a crate that handles money. | U | High | SPEC |
-| `ARC-051` | Splitting an amount **MUST** always give parts whose sum is the amount, for every amount, currency and number of parts. | P | High | SPEC |
-| `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | SPEC |
+| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a crate that handles money. | U | High | WIP |
+| `ARC-051` | Splitting an amount **MUST** always give parts whose sum is the amount, for every amount, currency and number of parts. | P | High | WIP |
+| `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | WIP |
 | `ARC-053` | An ID with a wrong prefix, length or character **MUST** be refused before any look-up. | U | Low | SPEC |
 | `ARC-054` | A movement reference with one wrong character or two swapped neighbours **MUST** be reported as mistyped and never as another movement. | P | Medium | SPEC |
 | `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | SPEC |
