@@ -2,7 +2,7 @@
 
 Every entry was reproduced and its cause read in the code before it was written down. IDs: `E-A…` canvas and apps, `E-B…` platform; the part in the middle names the agent that found it, and commits refer to these IDs. The text of an entry is as it was written when the finding was made; the Status line is the current one. Security findings that are not fixed yet were given to the maintainer directly.
 
-**179 findings:** 141 fixed, 12 need a decision, 24 open.
+**194 findings:** 167 fixed, 18 need a decision, 8 open.
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
@@ -12,10 +12,11 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-L14 | high | The canvas freezes once enough texts were measured, when one weight is written as a word | fixed 8a9dccf1 |
 | E-A-L17 | high | A kill switch from the manifest acts only at the app's next start | fixed 96dcbadf |
 | E-A-L2 | high | A widget dropped on a page's "App bar" button, or on the floating toolbar, is lost without a word | fixed f6441733 |
-| E-A-L21 | high | A page's closing steps (onDispose) always fail | fixed 0375eb4b |
+| E-A-L21 | high | A page's closing steps (onDispose) always fail | fixed 0375eb4b, 414463bd |
 | E-A-L22 | high | A GraphQL source imported from a schema never finds its data on a device | fixed b4e087d2 |
+| E-A-L23 | high | A text field bound to state loses its caret, or its text, while it is typed in | fixed a05d0f26 |
 | E-A-L6 | high | One property change renders the whole plugin editor eight times | fixed 34c71aa2, 63e1c701 |
-| E-A-L7 | high | A list tile's look on the canvas ignores most of its properties | open, partly fixed: a test lists every property the canvas does not draw yet |
+| E-A-L7 | high | A list tile's look on the canvas ignores most of its properties | open, mostly fixed: a test lists every property the canvas does not draw yet |
 | E-A-L9 | high | A padding on a CupertinoSlidingSegmentedControl stops the whole screen from being laid out | fixed e5f0f39b |
 | E-A-d1-02 | high | The data source designer has no fields for a source's configuration | fixed 155ca595, 23fea341 |
 | E-A-d1-06 | high | A Match's branches cannot be filled in Studio | fixed ad1747fb |
@@ -66,9 +67,11 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-L16 | medium | Studio's dependencies carry 11 published advisories, one critical | fixed 0adfbe5a |
 | E-A-L19 | medium | setLocale with a locale the app does not have compiles and then does nothing on the device | needs maintainer |
 | E-A-L20 | medium | A picture, media or map address outside the declared domains compiles and then does nothing on the device | needs maintainer |
+| E-A-L25 | medium | Studio cannot put a line break in a text, so Markdown has no headings, lists or paragraphs | fixed abdc5d55, aee24489 |
 | E-A-L4 | medium | Two reference bundle goldens were stale since 14 December, so TestReferenceAppsCompileTheirP9Scenarios_DX_004 failed on the branch | fixed e6ff966e |
 | E-A-L5 | medium | An untouched canvas asks the browser for frames for ever | fixed 55b1e295 |
 | E-A-L8 | medium | A hex colour typed or pasted in a colour picker is lost without a word | fixed 09a890f8 |
+| E-A-a2-F14-03 | medium | A rotated widget is not drawn rotated on the canvas | open |
 | E-A-c3-01 | medium | The canvas drops a SliverAppBar's `bottom` | fixed 9e2761d9 |
 | E-A-d1-12 | medium | "Let this plugin reach localhost" writes a domain the schema refuses | fixed 325350d3 |
 | E-A-d1-13 | medium | An imported or wrong base URL cannot be corrected from the data source form | fixed 7d948c41 |
@@ -76,7 +79,7 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-d2-03 | medium | Only seven widgets can be bound to a form field, none of the form-specific ones | fixed daba33fd |
 | E-A-d2-06 | medium | Changing a form field's type leaves an initial value the new type refuses | fixed 043dcbb0 |
 | E-A-d2-07 | medium | A range or an amount cannot be bound to state in Properties | fixed 2047a632 |
-| E-A-f1-01 | medium | A data source of kind `function` compiles but never loads | open |
+| E-A-f1-01 | medium | A data source of kind `function` compiles but never loads | needs maintainer |
 | E-A-f1-02 | medium | The live validator missed the compiler's findings in a data source | fixed 23fea341 |
 | E-A-f1-06 | medium | A click on Apply is lost when the previous save lands | fixed 9b7437d9 |
 | E-A-f5-01 | medium | Three more inputs whose event is sensitive bind to a field that is not marked | fixed d4247a31 |
@@ -103,10 +106,14 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-x1-01 | medium | Quick action "Set state" writes the typed value as a literal string only | fixed ddb9ad82 |
 | E-A-x2-01 | medium | A SettingsList's rows are not drawn in the canvas | fixed 8384d5c2, db859c5d |
 | E-A-x3-01 | medium | invokeFunction taken from the built-in list cannot be completed, and deployed functions are not offered | fixed b0db2143 |
-| E-A-x3-02 | medium | A blank app has no way in Studio to declare native routes, slots, actions or host events | partly fixed (host events, c4edccfe), the rest needs maintainer |
+| E-A-x3-02 | medium | A blank app has no way in Studio to declare native routes, slots, actions or host events | needs maintainer (host events fixed in c4edccfe) |
+| E-A-x5-01 | medium | The action graph says "The validator is not available." once an emitEvent step is added on a page | fixed 0e47e940 |
 | E-A1-02 | medium | Actions tab names a link target by a button's label | fixed 24c30cf7 |
 | E-A2-02 | medium | The action graph editor cannot set retry, timeout, concurrency or detached | needs maintainer |
 | E-A3-03 | medium | Link targets and ghost screens are named by the first text on the page | fixed 15d339db |
+| E-B-x6-01 | medium | Audit log: date and actor filters, and Export CSV, work only on the 100 loaded rows | fixed 40ffa36c |
+| E-B-x6-02 | medium | Audit entries for secrets and variables do not say which one changed | fixed d3f96eb1 |
+| E-B-x6-03 | medium | Installation > Job queues calls failing jobs "waiting" and hides discarded jobs | open |
 | E-B1-02 | medium | Refusals the caller can act on were answered as an internal error | fixed 9cf75d41 |
 | E-B1-03 | medium | An invitation is a bare code | fixed c84893da |
 | E-B1-04 | medium | Search is refused to Admin and Developer | needs maintainer |
@@ -130,46 +137,54 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-B4-09 | medium | Flags and experiments look live in an environment whose control document is never signed (not fixed) | needs maintainer |
 | E-A-L1 | low | Counts without a plural form | fixed 9892bd3f |
 | E-A-L11 | low | The runtime benchmark's baseline bundle was stale, so TestRuntimeBaseline failed on the branch | fixed 63c5899a |
+| E-A-L24 | low | A device cannot reach the development server by its IP address | needs maintainer |
+| E-A-L26 | low | The terms viewer's scrollbar throws or never shows in a page that scrolls | fixed df95210b |
 | E-A-L3 | low | "Wrap in" offers no scroll view, although Studio marks content that runs past the screen | fixed c6ed451f |
-| E-A-c2-01 | low | Cupertino button defaults on the canvas differ from Flutter 3.47.5, and tests pin them | open |
-| E-A-c2-02 | low | a Cupertino label inside a Material screen inherits Material's letterSpacing and line height | open |
-| E-A-c3-02 | low | An AppBar's `flexibleSpace` is not laid out on the canvas | open |
-| E-A-c3-03 | low | Scaffold persistent footer has no top divider on the canvas | fixed on fix/e2e-a2, not merged yet |
+| E-A-a2-F14-01 | low | A line or bar chart's value axis is not drawn on the canvas | open |
+| E-A-a2-F14-02 | low | A CountdownTimer shows zero on the canvas | open |
+| E-A-c2-01 | low | Cupertino button defaults on the canvas differ from Flutter 3.47.5, and tests pin them | fixed ff4ef6e0 |
+| E-A-c2-02 | low | a Cupertino label inside a Material screen inherits Material's letterSpacing and line height | fixed 3192f52a |
+| E-A-c3-02 | low | An AppBar's `flexibleSpace` is not laid out on the canvas | fixed 44a4f38a |
+| E-A-c3-03 | low | Scaffold persistent footer has no top divider on the canvas | fixed 3d84369c |
 | E-A-c3-04 | low | Fixed here: SliverAppBar had no surface, ignored toolbarHeight in its header; NavigationDrawer destinations drew no icons or labels. | fixed (same commits as the canvas gaps of E-A-L7) |
 | E-A-d1-01 | low | A new data source gets a name the compiler refuses (source-1) | fixed ef4588ab |
 | E-A-d1-05 | low | Paste does nothing, silently, when the browser refuses to read the clipboard | fixed db3de647 |
-| E-A-d1-10 | low | kvGet of a key no kvSet writes yet reports a missing field "output" | open |
+| E-A-d1-10 | low | kvGet of a key no kvSet writes yet reports a missing field "output" | fixed 8277e37d |
 | E-A-d1-14 | low | Unapplied data source edits are lost on reload without warning | fixed b71db57d |
 | E-A-d2-01 | low | Importing a GraphQL schema without operations blames the query's variables | fixed 2fe58131 |
 | E-A-d2-04 | low | Problem codes and data source kinds are cut to two letters | fixed 68d10d8a |
 | E-A-d2-05 | low | "Add item" on a table's rows adds a text instead of a row | fixed 5c2a4d71 |
-| E-A-d2-09 | low | The canvas draws chart keys and timelines differently from the app | open |
-| E-A-f1-03 | low | A page's own data sources have no form | open |
-| E-A-f1-04 | low | The Problems test of a finding's link depends on the machine's load (test only) | open |
-| E-A-f1-05 | low | A page file not named after its key loses its error in Studio | open |
+| E-A-d2-09 | low | The canvas draws chart keys and timelines differently from the app | fixed c692d408 |
+| E-A-f1-03 | low | A page's own data sources have no form | needs maintainer |
+| E-A-f1-04 | low | The Problems test of a finding's link depends on the machine's load (test only) | fixed c4470768 |
+| E-A-f1-05 | low | A page file not named after its key loses its error in Studio | fixed f3541615 |
 | E-A-f3-02 | low | A tab on a page with required parameters compiles without a finding | fixed ad25cd57 |
 | E-A-f4-01 | low | The empty value of a date, colour, asset, route or money field does not compile | fixed b2b4e5d6 |
 | E-A-f4-02 | low | A flow can be deleted before Studio knows whether another plugin calls it | fixed 0ec39aa7 |
-| E-A-f4-03 | low | A form field and a database column do not offer the declared types | open |
+| E-A-f4-03 | low | A form field and a database column do not offer the declared types | fixed 48231309 |
 | E-A-f4-04 | low | The JSON editor and the Rust editor close with unapplied text without asking | fixed 0cfc2dda |
 | E-A-f4-05 | low | The wheel zoom test of the plugin canvas fails on a busy machine | fixed 39b8457b |
 | E-A-p2-03 | low | A negative duration can be typed | fixed bf2604d2 |
 | E-A-p2-08 | low | A closed set of words is a free text field | fixed f2cf335e |
 | E-A-w1-01 | low | The image picker offers Studio's screen thumbnails as app images | fixed f43be54a |
 | E-A-w1-08 | low | Changing a state entry's type keeps the old default | fixed b2b4e5d6 |
-| E-A-w1-10 | low | Writing a checkbox's new value to a bool entry needs "event ?? false" | open |
-| E-A-w2-05 | low | The example in "Visible when" does not compile | open |
-| E-A-w2-06 | low | A text state's default typed as text is refused or becomes a number | open |
-| E-A-w2-07 | low | "Filter properties" finds no condition or motion field | open |
+| E-A-w1-10 | low | Writing a checkbox's new value to a bool entry needs "event ?? false" | needs maintainer |
+| E-A-w2-05 | low | The example in "Visible when" does not compile | fixed 0864eb11 |
+| E-A-w2-06 | low | A text state's default typed as text is refused or becomes a number | fixed f3efb5da |
+| E-A-w2-07 | low | "Filter properties" finds no condition or motion field | fixed e13aeb8c |
 | E-A-w2-08 | low | A back or close button is reported as unnamed | fixed add99956, df00f2f7 |
-| E-A-w2-11 | low | The labels of a CupertinoSlidingSegmentedControl wrap on the canvas | open |
-| E-A-w2-14 | low | The palette fills the neighbour of a full slot without a word | open |
-| E-A-x1-04 | low | The invokeFunction step has no field for its function when the app has none, and says nothing | open |
+| E-A-w2-11 | low | The labels of a CupertinoSlidingSegmentedControl wrap on the canvas | fixed 679f584e, fe0bcdd9 |
+| E-A-w2-14 | low | The palette fills the neighbour of a full slot without a word | fixed 92ca50bc |
+| E-A-x1-04 | low | The invokeFunction step has no field for its function when the app has none, and says nothing | fixed 492ab685 |
+| E-A-x5-02 | low | A page cannot send an event to other pages, and nothing can listen to one (design gap, not a defect) | needs maintainer |
 | E-A1-04 | low | The canvas does not draw the buttons of a RatingBar and a QuantityStepper as the device does | fixed e163575a |
 | E-A3-01 | low | App canvas dialogs style Cancel as the primary action | fixed 5391848d |
 | E-A3-04 | low | `plux codegen` names its component class like the plux_components package's class | needs maintainer |
-| E-B1-06 | low | Licence and retention pages show stored values instead of words | open |
-| E-B1-08 | low | The page that accepts an invitation says little | open |
+| E-B-x6-04 | low | Installation > Storage says database and object store, shows only the database | open |
+| E-B-x6-05 | low | Segments and Feature flags: a refused save says only "The action failed. Nothing was changed." | open |
+| E-B-x6-06 | low | New experiment: a bad key is reported only on the last of six steps | open |
+| E-B1-06 | low | Licence and retention pages show stored values instead of words | fixed efff352c |
+| E-B1-08 | low | The page that accepts an invitation says little | fixed c4470768 |
 | E-B2-01 | low | `plux <command> -h` prints its usage on standard error | fixed 2d55bc29, 6b4a55e4 |
 | E-B2-02 | low | `plux version -h` is a usage error | fixed 2d55bc29 |
 | E-B2-07 | low | A release's changelog is raw English ("added page main home") in every language | fixed e1cd2284 |
@@ -177,13 +192,13 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-B2-11 | low | "Filter properties" does not find nested fields | fixed 1f8b1d46 |
 | E-B2-16 | low | The CLI reference lacks 22 commands, and two guides use http for the local server | fixed ad525cec |
 | E-B2-18 | low | A function call can fail when `gateway.userTokenBytes` is raised | needs maintainer |
-| E-B2-19 | low | Small points seen on the way, not fixed (low, each seen once) | open |
+| E-B2-19 | low | Small points seen on the way, not fixed (low, each seen once) | fixed c4470768 |
 | E-B3-04 | low | Analytics overview lists apps by UUID, and every app of the organisation on one app's page | fixed 1c0f3caa |
-| E-B3-06 | low | The device page leaves out the key storage the guide promises | open |
-| E-B3-10 | low | Small wrong or internal texts in Functions and Security | open |
+| E-B3-06 | low | The device page leaves out the key storage the guide promises | fixed ecf83bb1 |
+| E-B3-10 | low | Small wrong or internal texts in Functions and Security | fixed c4470768 |
 | E-B3-12 | low | (dropped) A response over the size limit on the streaming route | not confirmed, withdrawn |
 | E-B4-06 | low | At the plugin limit Studio does not say why, and limits in time are called a count | fixed 763f4340 |
-| E-B4-07 | low | Environments and secrets opens on another app than the one in use (not fixed) | open |
+| E-B4-07 | low | Environments and secrets opens on another app than the one in use (not fixed) | fixed 8dcb2697 |
 | E-B4-08 | low | A confidential release cannot be asked for in Studio (not fixed) | needs maintainer |
 
 ## E-A-d1-03 No state entry can be added: "value matches none of the allowed forms (stateEntry)"
@@ -260,7 +275,7 @@ Evidence: events `dragover: SPAN.App bar accepted=false`, `dragend`; only the `<
 
 ## E-A-L21 A page's closing steps (onDispose) always fail
 
-**Status:** fixed 0375eb4b
+**Status:** fixed 0375eb4b, 414463bd
 
 - Severity: high (every page with an onDispose graph; a page's WebSocket or event stream is never ended by its own step, and the failure is reported as an error)
 - Steps: in Studio give a page "On open: subscribe presence" and "On close: unsubscribe presence" (e2e-a2-chat, Conversation), release, open the page on a device, go Back.
@@ -280,6 +295,17 @@ Evidence: events `dragover: SPAN.App bar accepted=false`, `dragend`; only the `<
 - Evidence: device log of e2e-a2-dashboard release 1 against a local GraphQL server; releases 2 and 3 with the path corrected show the figures.
 - Fix: b4e087d2 (the import writes no path; the reference says where a GraphQL path starts). A project imported before must remove the leading `data` from "Take the value from" by hand.
 
+## E-A-L23 A text field bound to state loses its caret, or its text, while it is typed in
+
+**Status:** fixed a05d0f26
+
+- Severity: high (every TextField, TextFormField, CupertinoTextField, PhoneInput and IbanInput whose value is bound to the state its onChanged writes, which is how Studio binds a form)
+- Steps: open e2e-a2-signup on the desktop test device, step 2 of 3, type test@example.com in Email.
+- Expected (WGT-002, STA-010): the field holds test@example.com.
+- Actual: it holds "@example.com": each key writes the text back and drops the selection, and the next key replaces everything. On a phone the caret and the keyboard's composing text are lost instead. PhoneInput and IbanInput also empty themselves when a valid number loses a digit.
+- Evidence: photo of the device; red tests in bound_text_field_test.dart and bound_input_test.dart.
+- Fix: fix/e2e-lead (the field takes a value only when it differs from what is typed).
+
 ## E-A-L6 One property change renders the whole plugin editor eight times
 
 **Status:** fixed 34c71aa2, 63e1c701
@@ -288,7 +314,7 @@ Severity: high (performance; STU-121 asks for 50 ms p95, spec §30). Steps: plug
 
 ## E-A-L7 A list tile's look on the canvas ignores most of its properties
 
-**Status:** open, partly fixed: a test lists every property the canvas does not draw yet
+**Status:** open, mostly fixed: a test lists every property the canvas does not draw yet
 
 Severity: high (to be sized by the property probe). STU-005, STU-067.
 Steps: insert a SwitchListTile without an action, or a ListTile, and set `enabled` off, `textColor`, `iconColor`, `tileColor`, `contentPadding`, `horizontalTitleGap`, `controlAffinity`, `selected`.
@@ -705,6 +731,17 @@ Checked in the code at db859c5d; both gaps still exist (no check of these proper
 - E-A-L20, what goes through the runtime's domain check (renderer.dart `_allowed`): AudioPlayer.url, VideoPlayer.url (mediaSource); LottieView.url, RiveView.url (remoteBytes); every ImageSource.url (Image, CircleAvatar, Switch, SwitchListTile, CupertinoSwitch, ProfileHeader, PromoBanner, ImageGallery, ProductCard); MapView and OrderTrackerMap tileUrlTemplate; images inside Markdown text (not a property of their own). `asset:` goes another way.
 - E-A-L19: the runtime asks `resolve(tag, supported, '')` (locale_controller.dart `request`); Go has the same rule as l10n.Resolve(tag, supported, ""), which returns ErrNoLocale.
 
+## E-A-L25 Studio cannot put a line break in a text, so Markdown has no headings, lists or paragraphs
+
+**Status:** fixed abdc5d55, aee24489
+
+- Severity: medium (MarkdownView and TermsViewer are of no use when authored in the properties panel)
+- Steps: insert a MarkdownView or TermsViewer; paste or type a text of several lines in `source`.
+- Expected (STU-121, WGT-020): the lines stay, and the device shows headings, lists and paragraphs.
+- Actual: the field has one line and drops the breaks. On the device e2e-a2-signup's terms are one large heading with "## Your card" in the middle; the magazine's contents show "[the editor's blog](…)" the same way.
+- Evidence: device photo; exports hold "## Account terms  The account is free …"; red test in properties.test.tsx.
+-
+
 ## E-A-L4 Two reference bundle goldens were stale since 14 December, so TestReferenceAppsCompileTheirP9Scenarios_DX_004 failed on the branch
 
 **Status:** fixed e6ff966e
@@ -724,6 +761,12 @@ Severity: medium (performance: battery and heat for every developer; STU-120, §
 Severity: medium (every colour property of every widget). STU-062. Steps: select a widget > a colour property > type CC0000 in Hex > Enter; or paste #CC0000 > click elsewhere.
 Expected: the colour is set. Actual: Enter does nothing and Escape then drops the text; the field keeps six characters, so a pasted #CC0000 becomes #CC000 and is dropped in silence; three-digit and eight-digit codes are dropped too; leaving the untouched field of a property without a colour sets black.
 Evidence: (`typed: CC0000 … row: error`). Failing before the fix: `Expected: [ "#CC0000" ]`, not called.
+
+## E-A-a2-F14-03 A rotated widget is not drawn rotated on the canvas
+
+**Status:** open
+
+Severity: medium (canvas only). Steps: put a Transform with `angle` 0.5 around a Container of 100 by 40. Expected (STU-005): the box turned, as Flutter paints it. Actual: an upright box between the two turned corners, its text upright; AnimatedRotation and RotationTransition are drawn unturned. Cause: `globalRects` (studio/packages/layout/src/node-rects.ts) keeps upright rects, and the canvas' items have no rotation. `Transform.flipX`/`flipY` likewise mirror nothing. Fix: open; it needs a transform on `Placed` and on the canvas' items.
 
 ## E-A-c3-01 The canvas drops a SliverAppBar's `bottom`
 
@@ -785,7 +828,7 @@ Cause: `studio/apps/web/src/features/panels/right-dock.tsx` `BoundValueEditor` o
 
 ## E-A-f1-01 A data source of kind `function` compiles but never loads
 
-**Status:** open
+**Status:** needs maintainer
 
 Severity: Medium. Steps: Data sources > Add data source > Kind: Plux Function, any config; compile; open the page. (Read in the code, not run on a device.)
 Expected (DAT-001, status WIP): a Plux Function works as a source, or the compiler refuses it. Actual: the compiler accepts any `config`; the runtime fails the source with "source <name> is of a kind this runtime does not load".
@@ -1008,12 +1051,23 @@ Cause: `studio/apps/web/src/features/action-graph/graph-model.ts:145` hides the 
 
 ## E-A-x3-02 A blank app has no way in Studio to declare native routes, slots, actions or host events
 
-**Status:** partly fixed (host events, c4edccfe), the rest needs maintainer
+**Status:** needs maintainer (host events fixed in c4edccfe)
 
 - Failing before the fix: `Unable to find role="button" and name "Host events…"` (3 fail); green: 3 pass (app-canvas/host-events.test.tsx).
 - Open: native routes, slots and actions, as planned.
 
 Severity: medium. Steps: blank app, add emitHostEvent (event "jobStarted") and callNative. Expected (SCH-032, ACT-060): declare them, or pick from the host's catalogue. Actual: `no hostEvent is named "jobStarted"` (PLX-1102) and `action callNative needs input "action"` (PLX-1107); no form declares either (`app-canvas/app-logic.tsx:27` only reads `hostEvents`; `action-graph/use-native-actions.ts` only reads the host build's catalogue). Fix: open (upload of the host catalogue, or a form).
+
+## E-A-x5-01 The action graph says "The validator is not available." once an emitEvent step is added on a page
+
+**Status:** fixed 0e47e940
+
+Severity: medium. Reproduced twice.
+Steps: e2e-a2-flows > Settings; add a button; Editors > Action graph (header: "No problems found."); add the step `emitEvent`.
+Expected (STU-065): the graph shows the step's finding, as the canvas Problems panel does (PLX-1107 `action emitEvent needs input "event"`).
+Actual: the header changes to "The validator is not available." and stays so after "Remove step", while the dialog is open. The canvas Problems count stays right.
+Cause: the canvas and the open graph check the same edit of the page at the same time, and the second request for a file cancelled the first (`ValidatorHost`); the graph shows a cancelled check as "not available".
+Fix: fix/e2e-lead (a check of the same content still under way answers both), red then green in validator.test.ts.
 
 ## E-A1-02 Actions tab names a link target by a button's label
 
@@ -1042,6 +1096,41 @@ Severity: medium. Steps: put a Text "Text" on the home screen; select a button >
 Expected: the screen's title (STU-047, STU-052), as the canvas header shows. Actual: first Text content.
 Evidence: plugin-canvas/ghosts.ts readAppScreens used `firstText(p.root) ?? p.title`.
 Fix: fix(studio) "name link targets and ghost screens by their title" (ghosts.test.ts failed first: Expected "Detail" Received "Hello").
+
+## E-B-x6-01 Audit log: date and actor filters, and Export CSV, work only on the 100 loaded rows
+
+**Status:** fixed 40ffa36c
+
+Severity: medium (an auditor gets "Nothing to show" for days that have thousands of entries, and an export that looks complete but is not).
+Steps: Administration > Audit log. (a) Set From and To to 2026-12-22 (or only To), Apply. (b) Clear the filters, press Export CSV.
+Expected: SEC-140 / STU-116 "audit log search and export": every matching entry, or a clear statement that only the loaded rows are covered.
+Actual: (a) no rows, "Nothing to show", although the database holds 10,035 entries of 22 Dec for this organisation (only a "Load more" button remains, 100 rows per press, newest first). (b) audit.csv has 100 rows; the organisation has 17,691 entries; nothing says so.
+Evidence: ?from=2026-12-22&to=2026-12-22 and ?to=2026-12-22 (both empty);  (100 rows). The action=secret.set filter (server side) exported exactly the 1 row the page showed.
+Cause: studio/apps/web/src/features/admin/audit-page.tsx:50-52 filters the loaded pages in the browser (keepEntry: from, to, actor); line 106 exports that same `shown` list. Only action and resource go to the server.
+Note: the Actor filter matches the display name; typing the account's e-mail address gives no rows.
+
+## E-B-x6-02 Audit entries for secrets and variables do not say which one changed
+
+**Status:** fixed d3f96eb1
+
+Severity: medium.
+Steps: Administration > Environments and secrets, set then delete a secret; open Audit log.
+Expected: SEC-140: actor, action, target. The target identifies what was changed.
+Actual: "secret.set  environment <uuid>" and "secret.deleted  environment <uuid>"; the key name is nowhere (detail empty), so two secrets of one environment cannot be told apart.
+Evidence: audit_log rows of 23 Dec 16:12 and 16:14 (detail length 0).
+Cause: backend/internal/tenancy/apps.go:763 and :855 (and :698 for variable.set) call s.record(..., "environment", envID) without the key.
+
+## E-B-x6-03 Installation > Job queues calls failing jobs "waiting" and hides discarded jobs
+
+**Status:** open
+
+Severity: medium (an operator cannot see that work is failing).
+Steps: as installation administrator open /installation/jobs.
+Expected: STU-116: installation health and jobs.
+Actual: one row "maintenance waiting 111". In river_job all 111 are `retryable` (99 attestation.status_list, 14 attempts, TLS error fetching the list; 12 maintenance.sweep), and 10 `discarded` jobs (9 maintenance.sweep, 1 publish manifest.sign) are not shown at all.
+Evidence: select queue,state,kind,count(*) from river_job where state<>'completed'.
+Cause: backend/internal/jobs/jobs.go:201 counts state IN ('available','retryable') only; backend/internal/api/installation.go (ListInstallationJobs) labels every count "waiting".
+Note: the underlying TLS failures are probably this sandbox's network proxy, not a product fault.
 
 ## E-B1-02 Refusals the caller can act on were answered as an internal error
 
@@ -1211,15 +1300,48 @@ Needs maintainer: A: document in the guide that the environment needs its root f
 
 Severity: low (a red gate hides new breaks; no user sees it). Steps: `go test ./internal/benchproject`. Expected: green. Actual: baseline.json and bundles/_app.pxb differ. Cause: the locale changes of 14 and 15 December regenerated the compiler's goldens only (as E-A-L4). Fix: "regenerate the runtime benchmark's app bundle".
 
+## E-A-L24 A device cannot reach the development server by its IP address
+
+**Status:** needs maintainer
+
+- Severity: low
+- Steps: with `make dev`'s certificates, open https://10.0.2.2:8080 or https://127.0.0.1:8080 from Dart (the Dev app on an emulator without adb).
+- Expected (deploy/compose/README.md: "10.0.2.2 is in the certificate too"): it connects.
+- Actual: CERTIFICATE_VERIFY_FAILED, "IP address mismatch"; with the certificate that names the addresses, "unsupported name constraint type": Dart's TLS library does not support the IP limits of the development authority. https://localhost:8080 through `adb reverse` works.
+- Fix: open. Option A (recommended): correct the README sentence, since `make dev` keeps `adb reverse` on. Option B: a development authority without IP limits, which would weaken it.
+
+## E-A-L26 The terms viewer's scrollbar throws or never shows in a page that scrolls
+
+**Status:** fixed df95210b
+
+- Severity: low
+- Steps: e2e-a2-signup, page Terms, on the desktop device: scroll the terms with the mouse wheel.
+- Expected (WGT-020): the terms scroll and the scrollbar shows.
+- Actual: they scroll, and each wheel step logs "The Scrollbar's ScrollController has no ScrollPosition attached"; on a phone no scrollbar shows.
+- Evidence: device log; red test on Android and Linux in plux_markdown_test.dart.
+-
+
 ## E-A-L3 "Wrap in" offers no scroll view, although Studio marks content that runs past the screen
 
 **Status:** fixed c6ed451f
 
 Severity: low. Steps: add widgets until the page shows content beyond the screen > select the Column > Wrap in. Expected: a way to make it scroll. Actual: ten containers, no scroll view. Fix: in a commit that names this finding.
 
-## E-A-c2-01 Cupertino button defaults on the canvas differ from Flutter 3.47.5, and tests pin them
+## E-A-a2-F14-01 A line or bar chart's value axis is not drawn on the canvas
 
 **Status:** open
+
+Severity: low (canvas only). Steps: place a LineChart or a BarChart. Expected (STU-005; packages/plux_charts/lib/src/painters.dart:97-190): grid lines at the ticks of `ChartAxis.fit`, each with its number left of the plot; bars 0.8 of their slot, square, from the zero line. Actual: one baseline, no numbers, bars 0.7 of their slot with round tops, a margin of 8 and 20 instead of 10 and 24 (`media.test.ts` pins "120 high, 8 above, 20 for the labels below"). Cause: `barChart` and `lineChart` in studio/packages/layout/src/paint/media.ts are an approximation; the numbers' width needs measuring in the layout. Fix: open. A failed step's label in a StatusTimeline is also not red: a component's texts have one colour each for titles and the rest (`partColors`).
+
+## E-A-a2-F14-02 A CountdownTimer shows zero on the canvas
+
+**Status:** open
+
+Severity: low (canvas only; part of E-A-d2-09). Expected: the time left until its date. Actual: 00:00:00, by design ("a design-time screen has no clock", layer2-a.ts): a layout that reads the clock draws differently each time, which its tests and the worker's caches do not allow for. Options: A keep it and show a sample such as 23:59:59; B give the layout a `now` from the worker and lay the screen out again each second. Recommendation: A, or B only in the live preview.
+
+## E-A-c2-01 Cupertino button defaults on the canvas differ from Flutter 3.47.5, and tests pin them
+
+**Status:** fixed ff4ef6e0
 
 - Severity: low
 Steps: place a filled CupertinoButton (`color` set), size large. Expected (STU-005; cupertino/button.dart): corner radius 12 large, 40 small/medium; disabled fill `quaternarySystemFill`.
@@ -1227,7 +1349,7 @@ Actual: radius 8; disabled fill 0x7676801f (tertiary). Evidence: studio/packages
 
 ## E-A-c2-02 a Cupertino label inside a Material screen inherits Material's letterSpacing and line height
 
-**Status:** open
+**Status:** fixed 3192f52a
 
 - Severity: low
 Steps: a CupertinoButton with a Text of fontSize 17 in a screen that also has Material widgets. Expected (STU-005): Cupertino's text theme replaces the ambient style. Actual: canvas label is 0.5 px wider and 1 px taller than Flutter (bodyMedium's values).
@@ -1235,13 +1357,13 @@ Evidence: conformance diff when both stood in one scene (small: 23.16x24 against
 
 ## E-A-c3-02 An AppBar's `flexibleSpace` is not laid out on the canvas
 
-**Status:** open
+**Status:** fixed 44a4f38a
 
 Severity: low. The scene `AppBar` builder (scene/material-scene.ts) reads leading, title, actions and bottom only. Seen in code, not reproduced. Not fixed.
 
 ## E-A-c3-03 Scaffold persistent footer has no top divider on the canvas
 
-**Status:** fixed on fix/e2e-a2, not merged yet
+**Status:** fixed 3d84369c
 
 Severity: low. Flutter draws `Border(top: Divider)` over `persistentFooterButtons` by default and applies `persistentFooterDecoration`/`Alignment`; `footerOf` (widgets/page-scaffold.ts) draws neither. Seen in code. Not fixed.
 
@@ -1267,7 +1389,7 @@ Expected (STU-067): the paste lands or Studio says why. Cause: studio/apps/web/s
 
 ## E-A-d1-10 kvGet of a key no kvSet writes yet reports a missing field "output"
 
-**Status:** open
+**Status:** fixed 8277e37d
 
 Severity: Low (seen once; cause is deterministic in code)
 Steps: add kvGet (key tipSeen) then setState using =steps.kvGet1.output before any kvSet of that key.
@@ -1275,6 +1397,7 @@ Expected (ACT-002): the problem says that no kvSet fixes the key's type.
 Actual: PLX-2012 `PluxStepKvGet1 has no field "output"`; it disappears once a kvSet for the key exists.
 Cause: backend/internal/compiler/kv.go:98-106 (kvOutput returns "" when the key has no stored type, so the step gets no output field).
 Fix: not fixed; emit a dedicated diagnostic there (option A, recommended) or type the output as dynamic (option B).
+- Failing before the fix: `want a problem that says "no kvSet of the plugin writes key \"draft\" with a known type", got … PLX-2012 PluxStepG has no field "output"`. Status: fixed, 8277e37d on fix/e2e-b2 (option A, same code PLX-2012).
 
 ## E-A-d1-14 Unapplied data source edits are lost on reload without warning
 
@@ -1313,37 +1436,45 @@ Cause: `studio/apps/web/src/features/panels/right-dock.tsx` `emptyItem` knows no
 
 ## E-A-d2-09 The canvas draws chart keys and timelines differently from the app
 
-**Status:** open
+**Status:** fixed c692d408
 
 Severity: low (canvas only; the device was not checked). Steps: LineChart with two series, PieChart with three slices, StatusTimeline with bound steps. Expected (STU-040): the canvas looks like the app. Actual: the line chart's key lies on the axis labels, the pie chart's key lies on the pie and has no colour marks, the timeline has no markers; CountdownTimer shows 00:00:00 for a date in the future.
 Cause: not traced; the widgets are laid out in `studio/packages/layout/src/widgets/layer2-*.ts`. Fix: open.
 
 ## E-A-f1-03 A page's own data sources have no form
 
-**Status:** open
+**Status:** needs maintainer
 
 Severity: Low. Steps: a page document with `dataSources`; open the data source designer.
 Expected (STU-063): the same form for a page's sources. Actual: the designer edits the plugin's sources only, so a source that reads the page's `params.*` is written in the page's JSON.
 Cause: studio/apps/web/src/features/designers/data-source-overlay.tsx reads and writes plugin.json only.
 Fix: open; the form takes its document from the caller, for plugin and page.
+Not fixed (F12): it needs a design, not a parameter. The designer's draft (`use-source-draft.ts`) is the plugin document, with the app's variables beside it. A page's source writes up to three documents: the page (`dataSources`, and its events under the page's own `triggers.dataSources`), the plugin (`capabilities.networkDomains`, imported `types`) and the app (variables). The compiler's findings come from `checkPlugin`, which takes a manifest only; a page's come from `validatePage`.
+Option A: one designer for all sources: its list has a heading per document (the plugin, then each page), Add asks where, and the draft holds the plugin and the touched pages, applied as one undo step. One place for every source; the draft, the discard guard and Apply change to any number of documents.
+Option B: the page's Data section opens the same designer for that page: the draft is the page, and new domains and imported types go to the plugin beside it, as the variables go to the app today. The list, the form and Apply stay as they are; a page's sources are reached from the page only, and the plugin's designer names the pages that have their own.
+Recommendation: B, because it extends what the draft already does and shows the source where `params.*` can be read; its cost is that no list shows every source of a plugin.
 
 ## E-A-f1-04 The Problems test of a finding's link depends on the machine's load (test only)
 
-**Status:** open
+**Status:** fixed c4470768
 
 Severity: Low (no person sees it). Steps: four copies of studio/apps/web/src/features/problems/problems.test.tsx at once.
 Expected (STU-062, PC-34): passes in any order. Actual: `Expected ["home/hello"], Received []` in 9 of 12 runs at d0e0b91b, before the data source forms, and in most runs after them.
 Cause: the stub's `load` found problems in the page and its `validatePage` found none; `usePageChecks` puts the page's check in place of the load's findings 300 ms later, so the links left the list, correctly.
 Fix: the test commit for this finding. Not fixed: the file's first test ("loads app.json…") can still pass its 5 s wait for the console when the machine is overloaded (1 of 8 runs after the fix, load about 30). Its time is the same with and without the forms (4 runs each, alternating: 2.1–3.2 s with, 2.5–3.6 s without).
+Fix of the rest: `c4470768`: the lazy canvas page's modules load before the first test waits. First test 4.9 and 5.1 s before, 4.1 and 4.2 s after; eight runs, four at a time, none failed.
+
+The first Problems test still renders the whole canvas page inside its five-second wait (about 1.5 to 2 s of rendering at load 20); only the modules' loading (0.7 to 0.9 s) was taken out of it.
 
 ## E-A-f1-05 A page file not named after its key loses its error in Studio
 
-**Status:** open
+**Status:** fixed f3541615
 
 Severity: Low (the server refuses such a file on save, so only a project that got it another way shows it). Steps, with the real validator: schema/testdata/documents/data, change `key` of plugins/shop/pages/tasks.page.json to "other". The load reports PLX-1020 at /key; the page's own check reports nothing.
 Expected (SCH-006, SCH-040): the error stays in the Problems list. Actual (from both results and the merge rule, not seen in a browser): it leaves the list when the page's check answers.
 Cause: `mergedProblems` (studio/apps/web/src/features/problems/use-page-checks.ts:29) drops every load finding of a checked page, and `ValidatePage` does not check the file's name, as `ValidateDocument` does for other kinds (backend/internal/compiler/validate.go).
 Fix: open; the name check in `ValidatePage`, with a Go test. Not done here: outside E-A-d1-02.
+- Failing before the fix: `page: want PLX-1020 at plugins/loans/pages/calculator.page.json#/key, got` nothing. Status: fixed, f3541615 on fix/e2e-b2 in `ValidatePage`; Studio shows it once its validator module is built again.
 
 ## E-A-f3-02 A tab on a page with required parameters compiles without a finding
 
@@ -1381,13 +1512,14 @@ Fix: open; the name check in `ValidatePage`, with a Go test. Not done here: outs
 
 ## E-A-f4-03 A form field and a database column do not offer the declared types
 
-**Status:** open
+**Status:** fixed 48231309
 
 - **Severity**: minor. Not fixed: not among the pickers in scope.
 - **Steps**: declare an enum; Page > Forms > a field's type, or DB schema > a column's type.
 - **Expected**: the enum is offered (SCH-010; the compiler takes it, `forms.go:108`).
 - **Actual**: the form field has a fixed list of six types (`panels/forms-model.ts:47`), the column a text field without suggestions (`designers/db-schema-overlay.tsx:277`).
 - **Flow output**: Studio has no field for a flow's `output` at all; New flow > Page guard sets it. Where-used and rename do cover it.
+- **Red**: `Unable to find role="option" and name "Priority?"`; column: `Expected ["Priority", "string", "int"], Received []`. **Status**: fixed, 48231309 on fix/e2e-b2 (form fields and columns). Open: the flow's `output` still has no field.
 
 ## E-A-f4-04 The JSON editor and the Rust editor close with unapplied text without asking
 
@@ -1436,27 +1568,30 @@ Severity: minor. Steps: State designer, entry of type map (default {}), change T
 
 ## E-A-w1-10 Writing a checkbox's new value to a bool entry needs "event ?? false"
 
-**Status:** open
+**Status:** needs maintainer
 
 Severity: minor. Steps: CheckboxListTile (tristate off) onChanged > setState a bool entry, value PXL "event". Expected: accepted. Actual: PLX-1106 "expected bool, the expression is bool?"; "event ?? false" passes. SwitchListTile and Slider accept "event". Cause: payload typed nullable regardless of tristate (not traced to a line). Fix: not made when written.
 
 ## E-A-w2-05 The example in "Visible when" does not compile
 
-**Status:** open
+**Status:** fixed 0864eb11
 
 Severity: low. Steps: select a widget, Conditions; the empty field says "Always (e.g. page.items.isNotEmpty)"; type an expression of that form. Expected (PXL-007): the example works. Actual: `PLX-2002 a string has no fields` (`plugin.query.isNotEmpty`). PXL has `isEmpty(x)`; the canvas's own evaluator (`plugin-canvas/conditions.ts:78`) also accepts the invalid form, so the canvas looks right and publish is refused. Cause: `studio/apps/web/src/features/panels/condition-panel.messages.ts:21`. Fix: the text becomes `!isEmpty(page.items)` in en, de and ar; `emptiness()` reads the function form.
+- Failing before the fix: `Expected "Always (e.g. !isEmpty(page.items))", Received "Always (e.g. page.items.isNotEmpty)"`. Status: fixed, 0864eb11 on fix/e2e-b2.
 
 ## E-A-w2-06 A text state's default typed as text is refused or becomes a number
 
-**Status:** open
+**Status:** fixed f3efb5da
 
 Severity: low. Steps: State designer, entry of type string, Default: `hot` gives "not JSON" and keeps the old default; `3.20` is stored as the number 3.2 (`PLX-1117 3.2 is not a string`). Expected (STA-002): for a string entry, the text as typed. Cause: `studio/apps/web/src/features/state-designer/state-model.ts` `parseDefault` does not know the type. Fix: for `string` and `string?`, text that is not a JSON string or null is the value itself.
+- Failing before the fix: `Expected {"value": "hot"}, Received undefined`. Status: fixed, f3efb5da on fix/e2e-b2 (string, decimal, date, dateTime and color; the State tab too).
 
 ## E-A-w2-07 "Filter properties" finds no condition or motion field
 
-**Status:** open
+**Status:** fixed e13aeb8c
 
-Severity: low. Steps: select a widget, type `visible` (or `enter`) in Filter properties. Expected (STU-062): "Visible when". Actual: "No property matches.". The Conditions and Motion sections are left out of the filter (`studio/apps/web/src/features/panels/right-dock.tsx`). Fix: not made when written.
+Severity: low. Steps: select a widget, type `visible` (or `enter`) in Filter properties. Expected (STU-062): "Visible when". Actual: "No property matches.". The Conditions and Motion sections are left out of the filter (`studio/apps/web/src/features/panels/right-dock.tsx`). Proposed fix:
+- Failing before the fix: `Unable to find role="textbox" and name "Visible when"`. Status: fixed, e13aeb8c on fix/e2e-b2.
 
 ## E-A-w2-08 A back or close button is reported as unnamed
 
@@ -1466,19 +1601,20 @@ Severity: low (a warning in the standard profile, an error that blocks publish i
 
 ## E-A-w2-11 The labels of a CupertinoSlidingSegmentedControl wrap on the canvas
 
-**Status:** open
+**Status:** fixed 679f584e, fe0bcdd9
 
 Severity: low. Steps: a control with the segments "Haircuts" and "Shaves", or "Light", "Dark", "Auto". Expected (STU-005): one line each, as on the device. Actual: "Haircut/s" and "Dar/k", also in Arabic. A layout test gives one line (height 19) and a width of 52.6 for "Haircuts", so the layout is right for the font it measures and the painted text is wider than the measured one. Cause: not found (paint, not `packages/layout/src/flutter/cupertino-sliding.ts`). Fix: not made when written.
 
 ## E-A-w2-14 The palette fills the neighbour of a full slot without a word
 
-**Status:** open
+**Status:** fixed 92ca50bc
 
 Severity: low. Steps: a new SliverList or PageView (it starts with a ListTile in `item`); choose the row `item` in Layers; click Card in the palette. Expected: a refusal, or the new widget replaces the starter (requirement ID not looked up). Actual: the Card lands in `empty`, and its texts fail with `"item" is not available here PLX-2003`. Seen on build 4205dd22, before 395eaf6f; not tried again with that fix. Open.
+- Failing before the fix: `Unable to find an element with the text: /› title is full/`. Status: fixed, 92ca50bc on fix/e2e-b2: a palette click with a full slot's row chosen inserts nothing and names the slot. A click with the widget itself selected still takes its next empty slot, as the guide says.
 
 ## E-A-x1-04 The invokeFunction step has no field for its function when the app has none, and says nothing
 
-**Status:** open
+**Status:** fixed 492ab685
 
 - Severity: low (follows E-B3-01: Studio cannot create a function, so most apps have none).
 - Steps: action graph › add invokeFunction in an app without functions: inputs show only `input`; Problems says `action invokeFunction needs input "function"`.
@@ -1486,6 +1622,17 @@ Severity: low. Steps: a new SliverList or PageView (it starts with a ListTile in
 - Actual: no control for `function`; the graph cannot be made valid.
 - Cause: the function comes only from the `function:<name>` catalogue entries (studio/apps/web/src/features/action-graph/graph-model.ts `entryOf`).
 - Fix: open.
+- Failing before the fix: `Unable to find an element with the role "combobox" and name /^function/`. Status: fixed, 492ab685 on fix/e2e-b2: the step lists the functions the plugin may call; without one, the step and the catalogue say how to get one.
+
+## E-A-x5-02 A page cannot send an event to other pages, and nothing can listen to one (design gap, not a defect)
+
+**Status:** needs maintainer
+
+Severity: low (question for the maintainer).
+Steps: e2e-a2-flows, page button > Editors > Action graph > add `emitEvent`: the event list is empty and disabled ("No event is declared here ... only its own widgets can send them"). Look for a listener: a page offers onInit/onEnter/onResume/onLeave/onDispose; the app's handlers offer onAppResume, onAppPause, onPushOpened, onError, host events (sent by the host app) and data-source events.
+Expected (SCH-030, ACT-002): as built. `emitEvent` belongs to components; a page or flow using it is refused (`backend/internal/compiler/flows.go:105`). No requirement asks for page-to-page events.
+Actual: "a button tells the other screens, the home page reacts" cannot be built with an event. The nearest route is a plugin or app state entry with a state watcher.
+Note: Studio still offers the `emitEvent` tile in a page's graph, where it can never be valid. Hiding it or saying why on the tile would avoid the dead end.
 
 ## E-A1-04 The canvas does not draw the buttons of a RatingBar and a QuantityStepper as the device does
 
@@ -1515,17 +1662,54 @@ Expected: generated names do not clash with a first-party package (HST-030, HST-
 Evidence: backend/internal/codegen/codegen.go:383 `abstract final class PluxComponents`; packages/plux_components/lib/src/package.dart:38 `final class PluxComponents implements PluxWidgetPackage`.
 Needs maintainer: the generated API is used by hosts (apps/starter `PluxComponents.counterBadge`). A: document `import ... as` / `hide`. B: rename the generated class (e.g. `PluxExports`), changing starter. Recommendation: B before 0.0.1.
 
-## E-B1-06 Licence and retention pages show stored values instead of words
+## E-B-x6-04 Installation > Storage says database and object store, shows only the database
 
 **Status:** open
 
+Severity: low.
+Steps: open /installation/storage.
+Expected: STU-116 "storage"; the page's caption "How much space the database and the object store use."
+Actual: one row, database 58.9 MiB. No object-store row (the database lists 9,644 blobs, 28.5 MB).
+Cause: backend/internal/api/installation.go, GetInstallationStorage returns only the "database" area.
+
+## E-B-x6-05 Segments and Feature flags: a refused save says only "The action failed. Nothing was changed."
+
+**Status:** open
+
+Severity: low-medium.
+Steps: Experiments > Segments: save a segment with a key that exists already. Feature flags: save a flag with key "a3-new-checkout".
+Expected: the server's reason is shown, as the Administration pages do (error-handling.md: code and reason).
+Actual: the generic sentence only. The server said "PLX-1030: segments/a3-beta.segment.json already exists..." and "PLX-1005: ... is not a flag key: a lowerCamelCase name". The flag form states no key rule, while the segment form next to it asks for lower case and hyphens.
+Cause: flags-page.tsx:354 and segments-page.tsx:241 render m.actionFailed and drop the error.
+
+## E-B-x6-06 New experiment: a bad key is reported only on the last of six steps
+
+**Status:** open
+
+Severity: low.
+Steps: New experiment (from "Experiment on data" in a plugin), key "a3-headline", press Next five times.
+Expected: STU-103; the key is checked on the step where it is typed.
+Actual: Next works on every step; on Schedule "An experiment key starts with a lower-case letter and has only letters and digits." and Create is disabled. Opened from the Experiments page, the "Subject of the experiment" field is an empty free text with no hint that it expects page:<uuid> or prop:<uuid>/<name> (seen once; format from experiments.schema.ts:69-78).
+Cause: new-experiment-page.tsx: Next is not gated on the step's problems (experiments.schema.ts:270 "key").
+
+## E-B1-06 Licence and retention pages show stored values instead of words
+
+**Status:** fixed efff352c
+
 - Severity: low. Not fixed. Without a licence: State "absent", Expires "Never" (seen as two people). Retention: rollups "0" days, which means kept without limit, and raw class names such as `audit_production`.
+- Fix: `efff352c`. Failing before the fix: `Unable to find an element with the text: No licence`; green 5 of 5 (O29, O30).
 
 ## E-B1-08 The page that accepts an invitation says little
 
-**Status:** open
+**Status:** fixed c4470768
 
 - Severity: low. Not fixed. It names neither the organisation nor the email address, shows the password rule only after a failed try, and gives no confirmation before the sign-in page.
+- Fix: `c4470768` (rule, explanation, confirmation with the address). Failing before the fix: `Unable to find an element with the text: /sign in with that password …/`; green 2 of 2. Naming the organisation: see f13.md.
+
+Severity: low. The page now shows the rule at once and says, once accepted, which address to sign in with. It still names neither the organisation nor the address before that: no RPC reads an invitation without accepting it.
+- A: a read-only RPC (`GetInvitation`: organisation name, address, expiry) for whoever holds the token, rate-limited like `AcceptInvitation`. Needs `proto/` and a security look: a leaked link would then name a person and an organisation without being used.
+- B: leave it. The administrator sends the link themselves, and the page names the address after acceptance.
+Recommendation: B until invitations are sent by mail; then A.
 
 ## E-B2-01 `plux <command> -h` prints its usage on standard error
 
@@ -1573,13 +1757,18 @@ Severity: low, by code reading only (not reproduced). `gateway.userTokenBytes` g
 
 ## E-B2-19 Small points seen on the way, not fixed (low, each seen once)
 
-**Status:** open
+**Status:** fixed c4470768
 
 Severity: low.
 - The rollout form asks for the health gate in "basis points" with "0: off"; the Target step lists environments alphabetically, not in promotion order.
 - "Audit record 599" on a request and "opened in Approvals" after a held promotion are plain text, not links.
 - `plux release list -h` prints flags of the other release commands (-break-glass, -format, -kind, -notes, -wait).
 - `plux publish` in a folder without a project says "PLX-1002: the import holds no documents" without naming the folder.
+Fix: help flags `c4470768`, folder without documents `c4470768`, health gate in percent `c4470768`, link to Approvals `c4470768`. Left: environment order, audit record link (f13.md).
+
+Severity: low.
+- The Target step lists environments by key, not in promotion order. An environment stores no order (`proto/plux/v1/app.proto`: key, name, `production`). A: a position on the environment (`proto/`, a migration). B: Studio puts `development` first and `production` environments last. Recommendation: B, unless teams chain custom environments.
+- "Audit record 599" on a request stays plain text: the audit log filters by time, person, action and resource, not by sequence, so no address shows that record. A: a sequence filter in the audit log and its address, then the link. B: leave the number. Recommendation: A, with the next change to the audit log. The comment on `AuditRecords` in `features/approvals/evidence.tsx` says that the log searches by sequence; it does not.
 
 ## E-B3-04 Analytics overview lists apps by UUID, and every app of the organisation on one app's page
 
@@ -1589,15 +1778,17 @@ Severity: low. Steps: app > Analytics. Actual: the table's App column shows `01a
 
 ## E-B3-06 The device page leaves out the key storage the guide promises
 
-**Status:** open
+**Status:** fixed ecf83bb1
 
 Severity: low. Steps: Devices > open one. Expected: guide security-and-admin.md "Open one for its key storage". Actual: no key storage, installed release or time of revocation, though the API returns all three. Evidence: `features/security/device-page.tsx`. Fix: open. Also here: the revoke dialog is titled "Break-glass justification" (`components/dialogs/dialogs.messages.ts`).
+Fix: `ecf83bb1`. Failing before the fix: `Unable to find an element with the text: Key storage`, `Unable to find role="dialog" and name "Revoke device"`; green 26 of 26.
 
 ## E-B3-10 Small wrong or internal texts in Functions and Security
 
-**Status:** open
+**Status:** fixed c4470768
 
 Severity: low. (a) The version column of a function's Versions and Logs tables and of its Dependencies is headed "Latest version" (`functions.colVersion` is reused). (b) Security > Capability grants says "What plugins of this app may do (SEC-080)."; a requirement ID means nothing to a developer. Fix: (b) `3358652a`; (a) open.
+Fix (a): `c4470768`. Failing before the fix: `Expected to contain: "Version", Received: [ "Latest version", … ]`; green 13 of 13.
 
 ## E-B3-12 (dropped) A response over the size limit on the streaming route
 
@@ -1615,9 +1806,10 @@ Fix: 763f4340. Failing before the fix: `tenancy_integration_test.go:544: the uni
 
 ## E-B4-07 Environments and secrets opens on another app than the one in use (not fixed)
 
-**Status:** open
+**Status:** fixed 8dcb2697
 
 Severity: low. Steps: work in e2e-b4-harbour; Administration, Environments and secrets. Actual: the page shows the first app of the organisation (demo), and falls back to it after a reload, while the sidebar still names e2e-b4-harbour; a secret is easily set in the wrong app. Cause: `environments-page.tsx`, `chosenApp ?? apps[0]`, not kept in the URL. Proposed: keep app and environment in the search parameters.
+Fix: `8dcb2697`. Failing before the fix: `Expected to contain: "Harbour", Received: "Demo"`; green 36 of 36.
 
 ## E-B4-08 A confidential release cannot be asked for in Studio (not fixed)
 

@@ -8,10 +8,10 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 
 | Area | Rows | Results |
 |---|---|---|
-| Widgets | 208 | 145 pass, 63 built, not run on the device |
-| Actions | 58 | 42 pass, 15 built, not run on the device, 1 gap |
-| Data sources and state | 23 | 9 partial, 8 built, 3 pass, 3 gap |
-| Navigation | 16 | 5 tests only, 4 partial, 3 pass, 3 built, 1 gap |
+| Widgets | 208 | 199 pass, 9 built, not run on the device |
+| Actions | 58 | 47 pass, 10 built, not run on the device, 1 gap |
+| Data sources and state | 23 | 8 partial, 8 built, 5 pass, 1 gap, 1 fixed |
+| Navigation | 16 | 10 pass, 3 built, 2 partial, 1 tests only |
 | Native interop | 14 | 12 pass, 2 partial |
 | Identity, access and tenancy | 13 | 10 partial, 2 gap, 1 pass |
 | Releases and delivery | 18 | 6 partial, 5 gap, 3 pass, 3 fixed, 1 fail |
@@ -24,24 +24,24 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 |---|---|---|---|---|
 | e2e-a1-habits | habit tracker, motion and gestures | 42 | 9 | pass: installed: release 1 left one page blank (E-A-L18), release 2 came as a delta and shows it |
 | e2e-a1-shop | corner shop | 34 | 6 | pass: installed release 1: search, basket, checkout message, Back; sharing needs a phone |
-| e2e-l-tea | tea bar, material buttons and menus | 37 | 5 | pass: installed release 1: seven steps from the list to the order; one canvas difference (E-A-L7) |
+| e2e-l-tea | tea bar, material buttons and menus | 37 | 6 | pass: release 2: from the list to the order, and a web page opened by the system |
 | e2e-l-barber | barber shop with an iOS look | 23 | 7 | pass: installed release 1: two service lists, booking with wheels and slider, free time, shop tab |
-| e2e-l-magazine | magazine, layout | 45 | 4 | installed: tour pending |
+| e2e-l-magazine | magazine, layout | 45 | 4 | pass: release 1: cover story, contents, Back, German and English |
 | e2e-l-coffee-shop | coffee shop, scrolling | 38 | 4 | pass: release 2: favourite, paged beans, error screen |
 | e2e-a2-todo | todo list on the local database | 22 | 14 | pass: installed release 1: add, tick, hide, delete, tip, sample task; tasks kept after a restart |
-| e2e-a2-chat | chat | 17 | 7 | pass: release 1: list, conversation, send, back; SSE and WebSocket connected |
+| e2e-a2-chat | chat | 17 | 7 | pass: release 2: list, conversation, send, Back; SSE and WebSocket connected; a message sent without a network went out 2 s after it came back |
 | e2e-a2-flows | home automation, long action flows | 12 | 12 | pass: rooms, scenes, evening mode, good night |
-| e2e-a2-signup | account opening, every form field | 40 | 10 | partly: onboarding and the first form page with its checks; the later pages not run |
-| e2e-a2-dashboard | sales dashboard | 30 | 5 | pass: release 3: week, month, year, regions and channels |
+| e2e-a2-signup | account opening, every form field | 40 | 10 | pass: release 1: every page from the introduction to the finished account: names, e-mail, phone, country, currency, IBAN, date, signature, password, PIN pad, code, terms; the photo and file pickers need a phone |
+| e2e-a2-dashboard | sales dashboard | 30 | 5 | pass: release 3: week, month, year, regions and channels, sorted orders, two orders, packed and Undo |
 | e2e-a3-quiz | quiz, dialogs and sheets | 15 | 5 | pass: installed release 1: rules dialog, hint sheet, wrong answer, three questions, result |
 | e2e-a3-routine | daily routine, tabs and drawers | 25 | 7 | pass: 8 steps: detail, snackbars, sheet, dialog, Back; no error in the log (dev session) |
 | e2e-a3-clinic | clinic booking, guards and links | 15 | 5 | pass: installed release 1: booking in three steps, dialogs, Back twice, appointments |
-| e2e-a3-native | field service, inside the host app | 16 | 9 | cannot be released: E-A-x3-02 |
+| e2e-a3-native | field service, inside the host app | 16 | 9 | cannot be released: E-A-x3-02; its host app was run with the plugin of apps/e2e_native instead |
 | e2e-b3-bank | bank | 28 | 14 | partly: the login screen; its secure screen needs a phone |
-| e2e-functions | city guide with functions | 7 | 3 | installed: tour pending |
+| e2e-functions | city guide with functions | 7 | 3 | pass: release 1: visitor status, walking tours, reserve |
 | e2e-b2-invoices | invoices and deliveries, maps | 17 | 3 | pass: installed release 1: list, new invoice, save message, cancel; maps not opened yet |
-| e2e-b2-habits | meditation, media | 18 | 3 | installed: tour pending |
-| e2e-release | news reader, the release walk | 15 | 2 | pass: installed release 2: three articles, profile, sign out message, Back |
+| e2e-b2-habits | meditation, media | 18 | 3 | pass: release 1: week, Back, mark all, meditate; the players do not play on the desktop, plux_rive is not in the desktop build |
+| e2e-release | news reader, the release walk | 15 | 2 | pass: release 3: three articles, profile, sign out message, Back, and the page of the other plugin |
 
 
 ## Widgets
@@ -51,7 +51,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Widget | Layer | Apps | Canvas | Panel | Device | Result |
 |---|---|---|---|---|---|---|
 | ActionChip | layer1 | e2e-l-tea | 18/18 | gap | pass | pass |
-| Align | layer1 | e2e-l-magazine | 3/3 | 99 | gap | built, not run on the device |
+| Align | layer1 | e2e-l-magazine | 3/3 | 99 | pass | pass |
 | AnimatedAlign | layer1 | e2e-a1-habits | 5/5 | gap | pass | pass |
 | AnimatedContainer | layer1 | e2e-a1-habits | 10/13 | 479 | pass | pass |
 | AnimatedCrossFade | layer1 | e2e-a1-habits | 6/9 | gap | pass | pass |
@@ -59,20 +59,20 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | AnimatedPadding | layer1 | e2e-a1-habits | 3/3 | gap | pass | pass |
 | AnimatedPositioned | layer1 | e2e-a1-habits | 8/8 | 107 | pass | pass |
 | AnimatedRotation | layer1 | e2e-a1-habits | 3/5 | gap | pass | pass |
-| AnimatedScale | layer1 | e2e-a1-habits | 3/5 | 80 | pass | pass |
+| AnimatedScale | layer1 | e2e-a1-habits | 5/5 | 80 | pass | pass |
 | AnimatedSize | layer1 | e2e-a1-habits | 3/5 | gap | pass | pass |
-| AnimatedSlide | layer1 | e2e-a1-habits | 2/3 | 63 | pass | pass |
+| AnimatedSlide | layer1 | e2e-a1-habits | 3/3 | 63 | pass | pass |
 | AnimatedSwitcher | layer1 | e2e-a1-habits | 4/4 | gap | pass | pass |
 | AppBar | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 24/24 | 468 | pass | pass |
-| AspectRatio | layer1 | e2e-l-magazine | 1/1 | gap | gap | built, not run on the device |
+| AspectRatio | layer1 | e2e-l-magazine | 1/1 | gap | pass | pass |
 | Autocomplete | layer1 | e2e-l-tea | 4/4 | 90 | pass | pass |
 | BackButton | layer1 | e2e-l-tea, e2e-a2-signup, e2e-a2-dashboard | 2/2 | gap | pass | pass |
-| BackdropFilter | layer1 | e2e-l-magazine | 0/3 | 113 | gap | built, not run on the device |
+| BackdropFilter | layer1 | e2e-l-magazine | 0/3 | 113 | pass | pass |
 | Badge | layer1 | e2e-a1-shop | 9/9 | gap | pass | pass |
-| Baseline | layer1 | e2e-l-magazine | 1/2 | 59 | gap | built, not run on the device |
+| Baseline | layer1 | e2e-l-magazine | 1/2 | 59 | pass | pass |
 | BottomAppBar | layer1 | e2e-l-tea | 8/8 | gap | pass | pass |
 | BottomNavigationBar | layer1 | e2e-a3-routine | 12/12 | 556 | pass | pass |
-| CalendarDatePicker | layer1 | e2e-a2-signup | 0/4 | gap | gap | built, not run on the device |
+| CalendarDatePicker | layer1 | e2e-a2-signup | 0/4 | gap | pass | pass |
 | Card | layer1 | e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-b3-bank, e2e-b2-invoices, e2e-b2-habits, e2e-release | 9/9 | 342 | pass | pass |
 | Center | layer1 | e2e-l-magazine, e2e-l-coffee-shop, e2e-b3-bank | 2/2 | 60 | pass | pass |
 | Checkbox | layer1 | e2e-a2-todo | 17/17 | gap | pass | pass |
@@ -81,13 +81,13 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | ChoiceChip | layer1 | e2e-a1-shop | 24/24 | 480 | pass | pass |
 | CircleAvatar | layer1 | e2e-a2-chat | 7/7 | gap | pass | pass |
 | CircularProgressIndicator | layer1 | e2e-l-coffee-shop, e2e-a2-dashboard, e2e-b3-bank | 12/12 | 145 | pass | pass |
-| ClipOval | layer1 | e2e-l-magazine | 1/1 | gap | gap | built, not run on the device |
-| ClipRRect | layer1 | e2e-l-magazine | 2/2 | 23 | gap | built, not run on the device |
+| ClipOval | layer1 | e2e-l-magazine | 1/1 | gap | pass | pass |
+| ClipRRect | layer1 | e2e-l-magazine | 2/2 | 23 | pass | pass |
 | CloseButton | layer1 | e2e-l-tea | 2/2 | gap | pass | pass |
-| ColoredBox | layer1 | e2e-l-magazine | 2/2 | gap | gap | built, not run on the device |
-| Column | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 3/7 | 89 | pass | pass |
-| ConstrainedBox | layer1 | e2e-l-magazine | 1/1 | gap | gap | built, not run on the device |
-| Container | layer1 | e2e-l-magazine | 10/12 | 72 | gap | built, not run on the device |
+| ColoredBox | layer1 | e2e-l-magazine | 2/2 | gap | pass | pass |
+| Column | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 4/7 | 89 | pass | pass |
+| ConstrainedBox | layer1 | e2e-l-magazine | 1/1 | gap | pass | pass |
+| Container | layer1 | e2e-l-magazine | 10/12 | 72 | pass | pass |
 | CupertinoActivityIndicator | layer1 | e2e-l-barber | 3/3 | gap | pass | pass |
 | CupertinoButton | layer1 | e2e-l-barber | 12/12 | gap | pass | pass |
 | CupertinoContextMenu | layer1 | e2e-l-barber | 2/2 | gap | pass | pass |
@@ -104,7 +104,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | CustomScrollView | layer1 | e2e-l-coffee-shop | 7/12 | gap | pass | pass |
 | DataScope | layer1 | e2e-a2-todo, e2e-a2-chat, e2e-a2-dashboard | 0/3 | gap | pass | pass |
 | DataTable | layer1 | e2e-a2-dashboard | 4/21 | gap | pass | pass |
-| DecoratedBox | layer1 | e2e-l-magazine | 2/2 | gap | gap | built, not run on the device |
+| DecoratedBox | layer1 | e2e-l-magazine | 2/2 | gap | pass | pass |
 | Dismissible | layer1 | e2e-a1-habits | 2/6 | gap | pass | pass |
 | Divider | layer1 | e2e-a1-shop, e2e-l-tea, e2e-l-coffee-shop, e2e-a2-todo, e2e-a3-routine, e2e-a3-clinic, e2e-b2-habits | 6/6 | gap | pass | pass |
 | DragTarget | layer1 | e2e-a1-habits | 2/4 | gap | pass | pass |
@@ -117,13 +117,13 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | FadeTransition | layer1 | e2e-a1-habits | 1/3 | gap | pass | pass |
 | FilledButton | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 4/4 | 319 | pass | pass |
 | FilterChip | layer1 | e2e-a1-shop | 27/27 | gap | pass | pass |
-| FittedBox | layer1 | e2e-l-magazine | 0/3 | gap | gap | built, not run on the device |
-| Flex | layer1 | e2e-l-magazine | 5/9 | gap | gap | built, not run on the device |
-| Flexible | layer1 | e2e-l-magazine | 1/2 | gap | gap | built, not run on the device |
+| FittedBox | layer1 | e2e-l-magazine | 2/3 | gap | pass | pass |
+| Flex | layer1 | e2e-l-magazine | 6/9 | gap | pass | pass |
+| Flexible | layer1 | e2e-l-magazine | 1/2 | gap | pass | pass |
 | FloatingActionButton | layer1 | e2e-l-tea | 22/22 | gap | pass | pass |
 | ForEach | layer1 | e2e-a2-todo, e2e-a2-chat, e2e-b3-bank | 0/1 | gap | pass | pass |
 | FormScope | layer1 | e2e-a2-todo, e2e-a2-chat, e2e-a2-signup | 0/1 | gap | pass | pass |
-| FractionallySizedBox | layer1 | e2e-l-magazine | 2/3 | gap | gap | built, not run on the device |
+| FractionallySizedBox | layer1 | e2e-l-magazine | 3/3 | gap | pass | pass |
 | GestureDetector | layer1 | e2e-a1-habits | 3/5 | gap | pass | pass |
 | GridView | layer1 | e2e-a1-shop | 11/23 | gap | pass | pass |
 | Hero | layer1 | e2e-a1-habits | 2/4 | gap | pass | pass |
@@ -131,11 +131,11 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | IconButton | layer1 | e2e-a1-shop, e2e-l-tea, e2e-l-coffee-shop, e2e-a2-dashboard | 18/18 | gap | pass | pass |
 | If | layer1 | e2e-a2-todo, e2e-b3-bank | 1/1 | gap | pass | pass |
 | Image | layer1 | e2e-a1-shop | 13/17 | 60 | pass | pass |
-| IndexedStack | layer1 | e2e-l-magazine | 3/5 | gap | gap | built, not run on the device |
+| IndexedStack | layer1 | e2e-l-magazine | 3/5 | gap | pass | pass |
 | InkWell | layer1 | e2e-a1-shop, e2e-l-coffee-shop | 13/13 | gap | pass | pass |
 | InputChip | layer1 | e2e-l-tea | 28/28 | gap | pass | pass |
-| InteractiveViewer | layer1 | e2e-l-magazine | 0/12 | gap | gap | built, not run on the device |
-| LimitedBox | layer1 | e2e-l-magazine | 1/2 | gap | gap | built, not run on the device |
+| InteractiveViewer | layer1 | e2e-l-magazine | 0/12 | gap | pass | pass |
+| LimitedBox | layer1 | e2e-l-magazine | 1/2 | gap | pass | pass |
 | LinearProgressIndicator | layer1 | e2e-a1-habits, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-b2-habits | 10/10 | gap | pass | pass |
 | ListTile | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 26/26 | gap | pass | pass |
 | ListView | layer1 | e2e-l-coffee-shop, e2e-b3-bank | 13/18 | gap | pass | pass |
@@ -147,30 +147,30 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | NavigationDrawer | layer1 | e2e-a3-routine | 7/7 | gap | pass | pass |
 | NavigationRail | layer1 | e2e-a3-routine | 11/11 | gap | pass | pass |
 | NestedScrollView | layer1 | e2e-l-coffee-shop | 3/7 | gap | pass | pass |
-| Opacity | layer1 | e2e-l-magazine | 2/2 | gap | gap | built, not run on the device |
+| Opacity | layer1 | e2e-l-magazine | 2/2 | gap | pass | pass |
 | OutlinedButton | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-magazine, e2e-a2-todo, e2e-a2-flows, e2e-a2-signup, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-b2-invoices, e2e-b2-habits, e2e-release | 4/4 | gap | pass | pass |
 | Padding | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-b2-invoices, e2e-b2-habits, e2e-release | 1/1 | gap | pass | pass |
 | PageView | layer1 | e2e-l-coffee-shop | 5/12 | gap | pass | pass |
 | PopupMenuButton | layer1 | e2e-l-tea | 9/9 | gap | pass | pass |
-| Positioned | layer1 | e2e-l-magazine | 6/6 | gap | gap | built, not run on the device |
-| PositionedDirectional | layer1 | e2e-l-magazine | 6/6 | gap | gap | built, not run on the device |
-| Radio | layer1 | e2e-a2-signup | 18/18 | gap | gap | built, not run on the device |
-| RadioListTile | layer1 | e2e-a2-signup | 32/32 | gap | gap | built, not run on the device |
-| RangeSlider | layer1 | e2e-a2-signup | 8/9 | gap | gap | built, not run on the device |
+| Positioned | layer1 | e2e-l-magazine | 6/6 | gap | pass | pass |
+| PositionedDirectional | layer1 | e2e-l-magazine | 6/6 | gap | pass | pass |
+| Radio | layer1 | e2e-a2-signup | 18/18 | gap | pass | pass |
+| RadioListTile | layer1 | e2e-a2-signup | 32/32 | gap | pass | pass |
+| RangeSlider | layer1 | e2e-a2-signup | 8/9 | gap | pass | pass |
 | RefreshIndicator | layer1 | e2e-l-coffee-shop | 9/9 | gap | pass | pass |
 | ReorderableListView | layer1 | e2e-a1-habits | 6/14 | gap | pass | pass |
-| Responsive | layer1 | e2e-l-magazine | 0/0 | gap | gap | built, not run on the device |
-| RichText | layer1 | e2e-l-magazine | 9/12 | gap | gap | built, not run on the device |
+| Responsive | layer1 | e2e-l-magazine | 0/0 | gap | pass | pass |
+| RichText | layer1 | e2e-l-magazine | 9/12 | gap | pass | pass |
 | RotationTransition | layer1 | e2e-a1-habits | 1/4 | gap | pass | pass |
-| Row | layer1 | e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-routine, e2e-b3-bank | 4/7 | 22 | pass | pass |
+| Row | layer1 | e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-routine, e2e-b3-bank | 5/7 | 22 | pass | pass |
 | SafeArea | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-native, e2e-b2-invoices, e2e-b2-habits, e2e-release | 6/6 | gap | pass | pass |
-| Scaffold | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 9/14 | gap | pass | pass |
+| Scaffold | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 11/14 | gap | pass | pass |
 | ScaleTransition | layer1 | e2e-a1-habits | 1/4 | gap | pass | pass |
 | Scrollbar | layer1 | e2e-l-coffee-shop | 0/6 | gap | pass | pass |
 | SearchAnchor | layer1 | e2e-l-tea | 4/4 | gap | pass | pass |
 | SearchBar | layer1 | e2e-l-tea | 2/2 | gap | pass | pass |
 | SegmentedButton | layer1 | e2e-l-tea, e2e-a2-dashboard | 8/8 | gap | pass | pass |
-| SelectableText | layer1 | e2e-l-magazine | 15/20 | gap | gap | built, not run on the device |
+| SelectableText | layer1 | e2e-l-magazine | 15/20 | gap | pass | pass |
 | SingleChildScrollView | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-chat, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-b2-invoices, e2e-b2-habits, e2e-release | 7/9 | gap | pass | pass |
 | SizedBox | layer1 | e2e-a1-habits, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-signup, e2e-b3-bank | 2/2 | gap | pass | pass |
 | SlideTransition | layer1 | e2e-a1-habits | 1/5 | gap | pass | pass |
@@ -179,61 +179,61 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | SliverFillRemaining | layer1 | e2e-l-coffee-shop | 0/2 | gap | pass | pass |
 | SliverGrid | layer1 | e2e-l-coffee-shop | 6/13 | gap | pass | pass |
 | SliverList | layer1 | e2e-l-coffee-shop | 4/7 | gap | pass | pass |
-| SliverPadding | layer1 | e2e-l-coffee-shop | 0/1 | gap | pass | pass |
+| SliverPadding | layer1 | e2e-l-coffee-shop | 1/1 | gap | pass | pass |
 | SliverPersistentHeader | layer1 | e2e-l-coffee-shop | 2/4 | gap | pass | pass |
 | SliverToBoxAdapter | layer1 | e2e-l-coffee-shop | 0/0 | gap | pass | pass |
-| Slot | layer1 | e2e-l-magazine | 0/1 | gap | gap | built, not run on the device |
-| Spacer | layer1 | e2e-l-magazine | 1/1 | gap | gap | built, not run on the device |
+| Slot | layer1 | e2e-l-magazine | 0/1 | gap | pass | pass |
+| Spacer | layer1 | e2e-l-magazine | 1/1 | gap | pass | pass |
 | Stack | layer1 | e2e-a1-habits, e2e-l-magazine | 2/4 | 180 | pass | pass |
-| Stepper | layer1 | e2e-a2-signup | 5/15 | gap | gap | built, not run on the device |
+| Stepper | layer1 | e2e-a2-signup | 5/15 | gap | pass | pass |
 | Switch | layer1 | e2e-a2-flows | 21/21 | gap | pass | pass |
 | SwitchListTile | layer1 | e2e-a1-habits, e2e-l-tea, e2e-a2-todo, e2e-a2-flows, e2e-a2-signup, e2e-a3-routine, e2e-a3-clinic, e2e-release | 32/32 | gap | pass | pass |
 | TabBar | layer1 | e2e-l-coffee-shop | 8/8 | gap | pass | pass |
 | TabBarView | layer1 | e2e-l-coffee-shop | 1/2 | gap | pass | pass |
-| Table | layer1 | e2e-l-magazine | 2/7 | gap | gap | built, not run on the device |
+| Table | layer1 | e2e-l-magazine | 2/7 | gap | pass | pass |
 | Text | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | 8/12 | 10 | pass | pass |
 | TextButton | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-magazine, e2e-a2-todo, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices | 5/5 | gap | pass | pass |
-| TextField | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a3-routine, e2e-a3-clinic, e2e-b2-invoices | 38/47 | 248 | pass | pass |
-| TextFormField | layer1 | e2e-a2-signup, e2e-b3-bank | 40/49 | gap | gap | built, not run on the device |
+| TextField | layer1 | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a3-routine, e2e-a3-clinic, e2e-b2-invoices | 43/47 | 248 | pass | pass |
+| TextFormField | layer1 | e2e-a2-signup, e2e-b3-bank | 45/49 | gap | pass | pass |
 | Timeline | layer1 | e2e-a1-habits | 0/3 | gap | pass | pass |
 | Tooltip | layer1 | e2e-l-tea | 18/18 | gap | pass | pass |
-| Transform | layer1 | e2e-l-magazine | 8/11 | gap | gap | built, not run on the device |
+| Transform | layer1 | e2e-l-magazine | 9/11 | gap | pass | pass |
 | VerticalDivider | layer1 | e2e-l-tea | 6/6 | gap | pass | pass |
-| Wrap | layer1 | e2e-a1-shop | 4/9 | gap | pass | pass |
+| Wrap | layer1 | e2e-a1-shop | 7/9 | gap | pass | pass |
 | AccountCard | layer2 | e2e-b3-bank | 4/5 | gap | gap | built, not run on the device |
-| AmountInput | layer2 | e2e-a2-signup, e2e-b3-bank | 1/6 | gap | gap | built, not run on the device |
-| AudioPlayer | layer2 | e2e-b2-habits | 1/7 | gap | gap | built, not run on the device |
+| AmountInput | layer2 | e2e-a2-signup, e2e-b3-bank | 1/6 | gap | pass | pass |
+| AudioPlayer | layer2 | e2e-b2-habits | 1/7 | gap | pass | pass |
 | BarChart | layer2 | e2e-a1-habits, e2e-a2-dashboard | 3/5 | gap | pass | pass |
 | BarcodeScanner | layer2 | e2e-a3-native | 2/7 | gap | gap | built, not run on the device |
 | BiometricButton | layer2 | e2e-b3-bank | 1/2 | gap | gap | built, not run on the device |
 | Carousel | layer2 | e2e-a1-shop | 1/4 | gap | pass | pass |
 | CartSummary | layer2 | e2e-a1-shop | 6/8 | gap | pass | pass |
-| ConsentCheckbox | layer2 | e2e-a2-signup | 2/4 | gap | gap | built, not run on the device |
+| ConsentCheckbox | layer2 | e2e-a2-signup | 2/4 | gap | pass | pass |
 | CountdownTimer | layer2 | e2e-a2-dashboard | 1/2 | gap | pass | pass |
-| CountryPicker | layer2 | e2e-a2-signup | 1/2 | gap | gap | built, not run on the device |
-| CurrencyPicker | layer2 | e2e-a2-signup | 3/3 | gap | gap | built, not run on the device |
-| DualCalendarDatePicker | layer2 | e2e-a2-signup, e2e-b3-bank | 4/5 | gap | gap | built, not run on the device |
+| CountryPicker | layer2 | e2e-a2-signup | 1/2 | gap | pass | pass |
+| CurrencyPicker | layer2 | e2e-a2-signup | 3/3 | gap | pass | pass |
+| DualCalendarDatePicker | layer2 | e2e-a2-signup, e2e-b3-bank | 4/5 | gap | pass | pass |
 | EmptyState | layer2 | e2e-a2-todo, e2e-a2-chat, e2e-a2-dashboard | 3/3 | gap | pass | pass |
 | ErrorState | layer2 | e2e-a2-todo, e2e-a2-chat, e2e-a2-dashboard | 4/4 | gap | pass | pass |
-| FileUploader | layer2 | e2e-a2-signup | 1/6 | gap | gap | built, not run on the device |
+| FileUploader | layer2 | e2e-a2-signup | 1/6 | gap | pass | pass |
 | FilterBar | layer2 | e2e-a1-shop | 1/1 | gap | pass | pass |
-| IbanInput | layer2 | e2e-a2-signup | 1/3 | gap | gap | built, not run on the device |
+| IbanInput | layer2 | e2e-a2-signup | 1/3 | gap | pass | pass |
 | ImageGallery | layer2 | e2e-a1-shop | 2/4 | gap | pass | pass |
 | InfiniteList | layer2 | e2e-l-coffee-shop | 1/4 | gap | pass | pass |
 | KycCameraCapture | layer2 | e2e-a3-native | 1/1 | gap | gap | built, not run on the device |
 | LineChart | layer2 | e2e-a2-dashboard | 3/5 | gap | pass | pass |
 | LiveEtaCard | layer2 | e2e-b2-invoices | 4/5 | gap | pass | pass |
-| LottieView | layer2 | e2e-b2-habits | 1/10 | gap | gap | built, not run on the device |
+| LottieView | layer2 | e2e-b2-habits | 1/10 | gap | pass | pass |
 | MapView | layer2 | e2e-b2-invoices | 1/11 | gap | pass | pass |
-| MarkdownView | layer2 | e2e-l-magazine | 1/1 | gap | gap | built, not run on the device |
-| MaskedText | layer2 | e2e-a2-signup | 3/5 | gap | gap | built, not run on the device |
+| MarkdownView | layer2 | e2e-l-magazine | 1/1 | gap | pass | pass |
+| MaskedText | layer2 | e2e-a2-signup | 3/5 | gap | pass | pass |
 | MoneyText | layer2 | e2e-a1-shop, e2e-b3-bank | 1/4 | gap | pass | pass |
 | OfflineBanner | layer2 | e2e-a2-chat | 0/2 | gap | pass | pass |
-| OnboardingPager | layer2 | e2e-a2-signup | 2/3 | gap | gap | built, not run on the device |
+| OnboardingPager | layer2 | e2e-a2-signup | 2/3 | gap | pass | pass |
 | OrderTrackerMap | layer2 | e2e-b2-invoices | 1/12 | gap | pass | pass |
-| OtpInput | layer2 | e2e-a2-signup, e2e-b3-bank | 0/3 | gap | gap | built, not run on the device |
+| OtpInput | layer2 | e2e-a2-signup, e2e-b3-bank | 0/3 | gap | pass | pass |
 | PaymentCard | layer2 | e2e-b3-bank | 5/6 | gap | gap | built, not run on the device |
-| PhoneInput | layer2 | e2e-a2-signup | 1/4 | gap | gap | built, not run on the device |
+| PhoneInput | layer2 | e2e-a2-signup | 1/4 | gap | pass | pass |
 | PieChart | layer2 | e2e-a2-dashboard | 2/4 | gap | pass | pass |
 | PriceTag | layer2 | e2e-a1-shop | 2/3 | gap | pass | pass |
 | ProductCard | layer2 | e2e-a1-shop | 4/6 | gap | pass | pass |
@@ -244,20 +244,20 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | QuantityStepper | layer2 | e2e-a1-shop, e2e-l-coffee-shop | 6/6 | gap | pass | pass |
 | RatingBar | layer2 | e2e-a1-habits, e2e-a1-shop | 4/4 | gap | pass | pass |
 | RatingInput | layer2 | e2e-a1-shop | 3/3 | gap | pass | pass |
-| RiveView | layer2 | e2e-b2-habits | 1/9 | gap | gap | built, not run on the device |
+| RiveView | layer2 | e2e-b2-habits | 1/9 | gap | pass | pass |
 | SearchField | layer2 | e2e-a1-shop | 2/4 | gap | pass | pass |
-| SecurePinPad | layer2 | e2e-a2-signup, e2e-b3-bank | 1/3 | gap | gap | built, not run on the device |
-| SecureTextField | layer2 | e2e-a2-signup | 3/4 | gap | gap | built, not run on the device |
+| SecurePinPad | layer2 | e2e-a2-signup, e2e-b3-bank | 1/3 | gap | pass | pass |
+| SecureTextField | layer2 | e2e-a2-signup | 3/4 | gap | pass | pass |
 | SettingsList | layer2 | e2e-release | 1/1 | gap | pass | pass |
-| SignaturePad | layer2 | e2e-a2-signup | 3/5 | gap | gap | built, not run on the device |
+| SignaturePad | layer2 | e2e-a2-signup | 3/5 | gap | pass | pass |
 | SkeletonLoader | layer2 | e2e-a2-todo, e2e-a2-chat, e2e-a2-dashboard | 1/3 | gap | pass | pass |
 | SortSheet | layer2 | e2e-a1-shop | 2/3 | gap | pass | pass |
 | Sparkline | layer2 | e2e-a2-dashboard | 2/3 | gap | pass | pass |
 | StatusTimeline | layer2 | e2e-a2-dashboard | 1/1 | gap | pass | pass |
-| TermsViewer | layer2 | e2e-a2-signup | 3/4 | gap | gap | built, not run on the device |
+| TermsViewer | layer2 | e2e-a2-signup | 3/4 | gap | pass | pass |
 | TransactionListItem | layer2 | e2e-b3-bank | 5/6 | gap | gap | built, not run on the device |
-| VideoPlayer | layer2 | e2e-b2-habits | 2/10 | gap | gap | built, not run on the device |
-| WizardForm | layer2 | e2e-a2-signup | 3/6 | gap | gap | built, not run on the device |
+| VideoPlayer | layer2 | e2e-b2-habits | 2/10 | gap | pass | pass |
+| WizardForm | layer2 | e2e-a2-signup | 3/6 | gap | pass | pass |
 
 
 ## Actions
@@ -292,11 +292,11 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | navigate | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-l-coffee-shop, e2e-a2-todo, e2e-a2-chat, e2e-a2-flows, e2e-a2-signup, e2e-a2-dashboard, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-b3-bank, e2e-functions, e2e-b2-invoices, e2e-b2-habits, e2e-release | apps/e2e_native/test/navigation_test; e2e-a3-routine: pass | pass | pass |
 | openBottomSheet | e2e-a3-quiz, e2e-a3-routine | apps/e2e_native/test/navigation_test; e2e-a3-routine: pass; e2e-a3-quiz: partial | pass | pass |
 | openDialog | e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic | apps/e2e_native/test/navigation_test; e2e-a3-routine: pass | pass | pass |
-| openUrl | e2e-l-magazine | -: gap | gap | built, not run on the device |
+| openUrl | e2e-l-tea, e2e-l-magazine | -: gap | pass | pass |
 | parallel | e2e-a2-flows | - | pass | pass |
 | patchState | e2e-a1-shop | - | pass | pass |
-| pickFile | e2e-a2-signup | - | gap | built, not run on the device |
-| pickImage | e2e-a2-signup | - | gap | built, not run on the device |
+| pickFile | e2e-a2-signup | - | pass | pass |
+| pickImage | e2e-a2-signup | - | pass | pass |
 | pop | e2e-a1-habits, e2e-a1-shop, e2e-l-tea, e2e-l-barber, e2e-l-magazine, e2e-a2-todo, e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic, e2e-a3-native, e2e-functions, e2e-b2-invoices, e2e-b2-habits | apps/e2e_native/test/navigation_test: pass | pass | pass |
 | readConfig | e2e-a2-flows | - | pass | pass |
 | refreshData | e2e-l-coffee-shop, e2e-a2-dashboard, e2e-b3-bank | - | pass | pass |
@@ -314,17 +314,19 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | startAnimation | e2e-a1-habits | - | pass | pass |
 | startPayment | e2e-b3-bank | - | gap | built, not run on the device |
 | stop | e2e-a2-flows, e2e-b3-bank | - | pass | pass |
-| submitForm | e2e-a2-signup, e2e-b3-bank | - | gap | built, not run on the device |
+| submitForm | e2e-a2-signup, e2e-b3-bank | - | pass | pass |
 | subscribe | e2e-a2-chat, e2e-b3-bank | - | pass | pass |
 | switch | e2e-a2-flows | - | pass | pass |
 | switchTab | e2e-a3-routine | apps/e2e_native/test/navigation_test: pass; -: gap | pass | pass |
 | sync | e2e-a2-chat | - | pass | pass |
 | trackEvent | e2e-a2-flows | - | pass | pass |
 | unsubscribe | e2e-a2-chat | - | pass | pass |
-| validateForm | e2e-a2-signup | - | gap | built, not run on the device |
+| validateForm | e2e-a2-signup | - | pass | pass |
 
 
 ## Data sources and state
+
+A result is the one of the day the row was tested. Most findings it names were fixed afterwards; [findings.md](findings.md) has their current status.
 
 | Row | Spec | Where | Result | Device | Performance | Security | Note |
 |---|---|---|---|---|---|---|---|
@@ -335,13 +337,13 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Plux Function source | DAT-001 | none | gap | not run | - | - | a source of kind function compiles but never loads (E-A-f1-01) |
 | Local database query | DB-006 | e2e-a2-todo (main: collection tasks, page home) | built | not checked for this row | - | - | the app's own device run (table Apps) added and deleted tasks and kept them after a restart |
 | Static data | DAT-001 | e2e-a2-flows (main: scenes); e2e-l-coffee-shop (main: menu, offers, visits); e2e-a2-chat (main: replies, recent) | built | not checked for this row | - | - | the apps' device runs show these lists (table Apps) |
-| OpenAPI or GraphQL import | DAT-002 | e2e-a2-dashboard (main: sales, imported from a GraphQL schema) | partial | pass after the response path was corrected by hand (release 3) | - | - | E-A-L22; OpenAPI import was not tried in an app; the repaired import was not run again on a device |
+| OpenAPI or GraphQL import | DAT-002 | e2e-a2-dashboard (main: sales, imported from a GraphQL schema) | fixed E-A-L22 | pass after the response path was corrected by hand (release 3) | - | - | an imported GraphQL query found no data until the path was corrected by hand; fixed in the importer |
 | Base URLs per environment | DAT-003 | e2e-a2-chat, e2e-a2-dashboard, e2e-a2-signup, e2e-l-coffee-shop, e2e-b3-bank (app.json environments; sources name a variable) | partial | pass for one environment (chat, coffee shop, dashboard) | - | - | switching between environments not run |
 | Selectors and typed mapping | DAT-004 | e2e-a2-dashboard (main: sales, select); e2e-b3-bank (banking: api, accounts, transactions) | partial | pass for the dashboard's selector | - | - | typed mapping beyond a response path not checked |
 | Caching policies | DAT-010 | e2e-a2-chat (main: chat, stale while revalidate); e2e-a2-dashboard (main: sales, network first) | built | not run | - | - | no caching behaviour was observed |
 | Pagination and infinite scroll | DAT-011 | e2e-l-coffee-shop (main: beans, page beans-and-visits); e2e-b3-bank (banking: transactions, cursor) | pass | pass: page 2 loads at the end of the list | - | - | cursor paging (bank) not run on a device |
-| Offline mutations and outbox | DAT-020 | none | gap | not run | - | - | no exported app holds an offline mutation |
-| Undeclared network domain refused | DAT-030, SEC-080 | none | gap | not run | - | - | apps declare their domains; a call to an undeclared one was not tried in an app |
+| Offline mutations and outbox | DAT-020 | e2e-a2-chat, sendMessage with "Queue while offline" | pass | pass: sent with the server gone, delivered 2 s after it came back | - | - | one message; order and conflicts of several not tried in an app |
+| Undeclared network domain refused | DAT-030, SEC-080 | e2e-l-tea, openUrl | partial | not run | - | - | Studio refused an address outside the declared domains (PLX-1232) until the domain was allowed on the Plugin requests page; the refusal on the device is covered by runtime tests only |
 | File upload with progress and cancel | DAT-031 | e2e-a2-signup (main: papers.sendPaper, page documents, FileUploader) | built | not run | - | - | progress and cancel not observed |
 | Design-time mock states | DAT-080 | e2e-a2-chat, e2e-l-coffee-shop, e2e-a2-dashboard (also an error mock), e2e-b3-bank (plugin.json) | built | not run | - | - | design-time data; the mock states were not checked one by one |
 | Optimistic update, error and retry | ACT | e2e-a2-chat (conversation: error state with retry); e2e-a2-dashboard (order: failed change shows a message) | partial | not run | - | - | no optimistic update is built in any app |
@@ -350,7 +352,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Collections and migrations | DB-004, DB-005 | e2e-a2-todo (main: collection tasks, version 1) | partial | not checked for this row | - | - | no migration to a second version was built or run |
 | Start with no connection | SYN | e2e-l-coffee-shop (main: beans) | partial | pass: error screen when offline | - | - | offline start of a release is in the row on sync |
 | Live configuration values | DAT-094 | e2e-a2-flows (main, page settings: readConfig) | built | not run | - | - | a changed value reaching a running app was not tried |
-| Page lifecycle handlers | ACT-002 | e2e-a2-chat (pages home and conversation); e2e-a2-todo (page home); e2e-b3-bank (banking: dashboard, transfer) | partial | pass for opening steps (chat connects); closing steps failed (E-A-L21) | - | - | the repaired closing steps were not run again on a device |
+| Page lifecycle handlers | ACT-002 | e2e-a2-chat (pages home and conversation); e2e-a2-todo (page home); e2e-b3-bank (banking: dashboard, transfer) | pass | pass: opening and closing steps (chat connects and disconnects) | - | - | closing steps failed before E-A-L21 |
 
 
 ## Navigation
@@ -358,19 +360,19 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Row | Spec | Where | Result | Device | Performance | Security | Note |
 |---|---|---|---|---|---|---|---|
 | Typed page parameters, missing or wrong | NAV-001, NAV-007 | e2e-a3-clinic (page pick-a-time); apps/e2e_native/test/navigation_test | partial | not run | - | - | a missing parameter from the host was refused in a test (PLX-4101); wrong types not reachable from the UI |
-| Push, replace, pop with result, pop until, clear | NAV-005 | e2e-a3-quiz, e2e-a3-routine; e2e-b3-bank (popUntil); apps/e2e_native/test/navigation_test | partial | pass for push and Back (quiz, clinic, routine) | - | - | pop with a result not built in a Studio app; popUntil and replace not run on a device |
+| Push, replace, pop with result, pop until, clear | NAV-005 | e2e-a3-quiz, e2e-a3-routine; e2e-b3-bank (popUntil); apps/e2e_native/test/navigation_test | pass | pass: push, replace, clear, Back, and a page that returns a result (the host app apps/e2e_native on the desktop, outside a dev session); push and Back also in quiz, clinic, routine | - | - | popUntil (e2e-b3-bank) not run on a device |
 | Dialog and full-screen dialog | NAV-005 | e2e-a3-quiz (rules, full screen), e2e-a3-routine, e2e-a3-clinic | pass | pass: quiz rules dialog, clinic and routine dialogs | - | - | - |
 | Bottom sheet | NAV-005 | e2e-a3-quiz (hint), e2e-a3-routine (new habit) | pass | pass: quiz hint sheet, routine sheet | - | - | - |
-| Tabs and shell with own stacks | NAV-005 | e2e-a3-routine (app.json shell help with two tabs, switchTab on page tips); apps/e2e_native/test/navigation_test | partial | not run | - | - | tabbed shells could not be built in Studio until afe1500e (E-A-n1-04) |
+| Tabs and shell with own stacks | NAV-005 | e2e-a3-routine (app.json shell help with two tabs, switchTab on page tips); apps/e2e_native/test/navigation_test | pass | pass: two tabs, each keeps its page (the host app apps/e2e_native on the desktop, outside a dev session) | - | - | tabbed shells could not be built in Studio until afe1500e (E-A-n1-04) |
 | Drawer and rail | NAV-005 | e2e-a3-routine (NavigationDrawer, Drawer, NavigationRail) | built | not run | - | - | - |
 | System Back at every depth | NAV-010 | e2e-a3-quiz, e2e-a3-clinic, e2e-a3-routine; apps/e2e_native/test/navigation_test | pass | pass: Back in routine, shop, clinic (twice) | - | - | predictive back not run |
-| Deep links | NAV-008 | apps/e2e_native/test/navigation_test | tests only | not run | - | - | no Studio-built app has a deep link; Studio could not author one until afe1500e (E-A-n1-04) |
-| Sign-in guard with fallback | NAV-009 | apps/e2e_native/test/mixed_test | tests only | not run | - | - | no Studio-built app has a guard; Studio could not create one until 67ac11d7 (E-A-n1-07) |
-| Guards run again on sign-in change | NAV-013 | apps/e2e_native/test/mixed_test | tests only | not run | - | - | embedded view only; no Studio-built app has a guard (E-A-n1-07) |
+| Deep links | NAV-008 | a Plux module with typed links in the host app apps/e2e_native on the desktop, outside a dev session | pass | pass: a cold start with a link to an item and to a guarded page | - | - | through the desktop start link; app links of Android and iOS need a phone |
+| Sign-in guard with fallback | NAV-009 | page account in the host app apps/e2e_native on the desktop, outside a dev session | pass | pass: signed out it shows Login, signed in the page | - | - | no Studio-built app has a guard; Studio could not create one until 67ac11d7 (E-A-n1-07) |
+| Guards run again on sign-in change | NAV-013 | page account in the host app apps/e2e_native on the desktop, outside a dev session | pass | pass: signing out and in changes the open page at once | - | - | embedded view only; no Studio-built app has a guard (E-A-n1-07) |
 | Assurance, flag, kill switch and PXL guards | NAV-009 | apps/e2e_native/test/navigation_test | tests only | not run | - | - | flag guard only; assurance, kill switch and PXL guards not run |
 | Page transitions per route | NAV-010 | e2e-a3-routine (progress: fade), e2e-a3-clinic (your-details: slide) | built | not run | - | - | how the transitions look was not checked on a device |
-| Unknown route | NAV-011 | apps/e2e_native/test/navigation_test | tests only | not run | - | - | no Studio-built app has a not-found page; Studio could not set one until afe1500e (E-A-n1-04) |
-| Navigation between two plugins | NAV-001 | none | gap | not run | - | - | e2e-release and e2e-b4-harbour hold two plugins each, but no link leads from one to the other |
+| Unknown route | NAV-011 | the host app apps/e2e_native on the desktop, outside a dev session | pass | pass: an unmapped link is refused with PLX-4103 and the app stays on its start page | - | - | a not-found page made in Studio not tried on a device |
+| Navigation between two plugins | NAV-001 | e2e-release: Settings to the offers plugin | pass | pass: opened and Back | - | - | - |
 | Experiments and variants on screens | EXP | e2e-b4-harbour (experiment greetingTest, plugin main, page home) | built | not run | - | - | see E-B4-09 |
 | screen_view events | NAV-012 | e2e-a3-quiz, e2e-a3-routine, e2e-a3-clinic | partial | not run | - | - | screen_view on every screen; the events themselves were not checked |
 
@@ -379,17 +381,17 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 
 | Row | Spec | Where | Result | Device | Performance | Security | Note |
 |---|---|---|---|---|---|---|---|
-| Native screen opens a Plux page, with params and result | NAV-003 | apps/e2e_native/test/navigation_test | pass | not run | - | - | - |
+| Native screen opens a Plux page, with params and result | NAV-003 | apps/e2e_native/test/navigation_test | pass | pass: opened with a parameter, the result came back | - | - | - |
 | Plux page opens a native screen, with params and result | NAV-002 | apps/e2e_native/test/navigation_test | pass | not run | - | - | - |
-| PluxView inside a native screen | NAV-004 | apps/e2e_native/test/mixed_test | pass | not run | - | - | - |
-| Native widget inside a Plux page | HST-021 | apps/e2e_native/test/mixed_test | pass | not run | - | - | - |
-| Back stack across the boundary | NAV-006 | apps/e2e_native/test/navigation_test | pass | not run | - | - | - |
-| Auth delegate and notifyAuthChanged | HST-010, NAV-013 | apps/e2e_native/test/mixed_test | pass | not run | - | - | - |
-| Typed events both ways | HST-013 | apps/e2e_native/test/mixed_test, codegen_test | partial | not run | - | - | plugin to host only; host sendEvent not run |
-| Exposed state both ways | HST-021 | apps/e2e_native/test/mixed_test, codegen_test | pass | not run | - | - | - |
+| PluxView inside a native screen | NAV-004 | apps/e2e_native/test/mixed_test | pass | pass | - | - | - |
+| Native widget inside a Plux page | HST-021 | apps/e2e_native/test/mixed_test | pass | pass: a native counter keeps its count | - | - | - |
+| Back stack across the boundary | NAV-006 | apps/e2e_native/test/navigation_test | pass | pass: Back crosses from Plux pages to the native screen | - | - | - |
+| Auth delegate and notifyAuthChanged | HST-010, NAV-013 | apps/e2e_native/test/mixed_test | pass | pass: sign in and out change the open page | - | - | - |
+| Typed events both ways | HST-013 | apps/e2e_native/test/mixed_test, codegen_test | partial | pass: plugin to host | - | - | plugin to host only; host sendEvent not run |
+| Exposed state both ways | HST-021 | apps/e2e_native/test/mixed_test, codegen_test | pass | partial: shown, not changed from both sides | - | - | - |
 | Host action called from Plux | HST-001 | apps/e2e_native/test/mixed_test | pass | not run | - | - | - |
 | Background, resume and kill | SYN | apps/e2e_native/test/lifecycle_test | pass | not run | - | - | - |
-| Deep link into the host app | NAV-008 | apps/e2e_native/test/navigation_test | pass | not run | - | - | - |
+| Deep link into the host app | NAV-008 | apps/e2e_native/test/navigation_test | pass | pass: start with a link | - | - | - |
 | Plugin update while the app runs | SYN | apps/e2e_native/test/lifecycle_test | pass | not run | - | - | - |
 | plux codegen and init | HST-030, HST-032 | apps/e2e_native/test/codegen_test | partial | not run | - | - | codegen pass, E-A3-04; plux init not run |
 | Wipe on logout | DB-008 | apps/e2e_native/test/codegen_test | pass | not run | - | - | state defaults only |
@@ -409,9 +411,9 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | API tokens | GOV | internal/auth TestPersonalAccessTokens, TestResolveTokenScopes_GOV_003, TestOwnerFloorAndTokenScopes_GOV_006 | partial | not run | not measured | existing tests pass | creating, using and revoking a token in Studio or the CLI not tried |
 | Isolation between organisations on every RPC | SEC | a throwaway test of the RPCs with identifiers of another organisation and another app, 1183 and 595 calls | partial | not run | not measured | no foreign data read or changed | GetReplay, GetTemplate, Instantiate, DeleteAsset, RevokeAccessToken, streams and other routes not proved |
 | Role checks on every RPC | SEC | internal/api TestAuthorisationMatrix_QA_008 (whole package, after the merge) | pass | not run | not measured | every RPC against the roles of the matrix | - |
-| Audit log completeness and export | SEC | Studio: the audit log page as Admin and Auditor | gap | not run | not measured | - | completeness per RPC, chain verification and export not tested; internal/auth TestIdentityEventsAreAudited passes |
+| Audit log completeness and export | SEC | Studio: the audit log page as Admin and Auditor; Studio Administration > Audit log; plux-server audit verify (SEC-140, SEC-141) | gap; partial E-B-x6-01, E-B-x6-02 | not run | not measured | - | completeness per RPC, chain verification and export not tested; internal/auth TestIdentityEventsAreAudited passes; changes shown with actor, action, target; action filter and its export match; verify ok: 2 organisations, 17711 entries, 22 checkpoints; export destinations, tamper detection, completeness per RPC and audit reconstruct not tested |
 | Administration area | STU | Studio: administration pages as Admin, Developer and Auditor; admin.test.tsx | partial E-B1-04 to E-B1-06 | not run | not measured | pages outside a role are refused | not walked as Owner to the end, in German or Arabic, or by keyboard |
-| Installation area | STU | Studio: /installation as Developer, Admin and Auditor | gap | not run | not measured | refused to people who are not installation administrators | the area was not walked as an administrator |
+| Installation area | STU | Studio: /installation as Developer, Admin and Auditor; /installation (all 7 pages) as dev (users.installation_admin=true); admin.b1 and auditor.b1 (STU-116) | gap; partial E-B-x6-03, E-B-x6-04 | not run | not measured | refused to people who are not installation administrators; admin and auditor refused on /installation, /jobs, /audit (You do not have access) | the area was not walked as an administrator; health, organisations (acme 54 apps), backups, issuers, chain page open with values; API refusal not called directly |
 
 
 ## Releases and delivery
@@ -422,15 +424,15 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Signing and key handling (review) | SEC | code reading of release/manifest.go, metadata.go, publish.go; river_job and manifests tables of e2e-release | partial E-B2-12 | not run | - | file backend refuses production (SEC-056) as documented | review only; key rotation, Vault and PKCS11 not reviewed |
 | Publish | SRV | e2e-release v1 in Studio, all 9 steps, Development; publish.test.tsx | partial E-B2-13 | not run | - | step-up asked (SEC-103) | second publish (delta), two publishes at once and crash recovery not run |
 | Approvals | GOV | e2e-release release 1 to Production in Studio with a second account; approvals.test.tsx | partial E-B2-14, E-B2-15 | not run | - | own approval refused with PLX-8003; decision audited | Standard policy only; Strict (two approvers), Maximum, reject, break-glass not run |
-| Staged rollout, pause, resume, abort | GOV | harbour at 50 % | fixed E-B4-02, E-B4-04 | pass: the device in the half got it, the other did not | - | - | advancing to 100 % not yet run on a device |
+| Staged rollout, pause, resume, abort | GOV | harbour at 50 %, then advanced to 100 % in Studio | fixed E-B4-02, E-B4-04 | pass: at 50 % one of three devices got the release; after advancing, the other two got it too | - | - | - |
 | Deltas | BND | harbour release 7 to 8, e2e-a1-habits release 1 to 2 | pass | pass | delta 1,434 B of 18,936 B; 1,280 B of 22,216 B | - | - |
 | Device sync outside a dev session | SYN | app e2e-b4-harbour, releases 1 to 8, and 12 apps of this audit installed from their release on the development environment | pass | pass: first start loads the release, a second start 0 bytes, two releases in one sync, offline start shows the last release and syncs again when the network is back | - | - | desktop test devices outside a dev session, debug builds under load, so no times; phones and background sync not run |
 | Rollback | REL | harbour, during a rollout | fixed E-B4-03 | pass: old content back with 0 bytes to load | - | - | - |
 | Kill switch | GOV | harbour, plugin tickets | fixed E-A-L17, E-B4-09 open | pass: content unavailable 19 s after switching off, back 27 s after switching on | - | Studio asks for the security key both ways | before E-A-L17 the running app followed only at its next start |
 | Confidential releases | SEC | CreateRelease with confidential while off: PLX-8033; internal/release Confidential tests | gap; partial E-B4-08 | not run | - | refused while off, as documented | no live confidential release: the setting needs a CLI step-up this browser cannot give |
 | Environments | GOV | e2e-release: Development, Staging, Production in Studio; plux keys, config list, security config show per environment | partial E-B2-05, E-B2-12 | not run | - | unknown environment refused | creating, renaming and deleting an environment not run |
-| Secrets never shown or logged | SEC-092 | Studio set, change, short value, wrong key, delete; ListSecrets answer; audit page; server log | gap; pass, E-B4-07 open | not run; not needed | - | no secret was set or searched for in logs, traces or audit; value in no answer, no audit row and no server log line; a short value shows no hint | use of a secret by a function not run |
-| Experiments and flags | EXP | Studio wizard from a Text, start, stop, reload, double click; experiments.test | gap; fixed E-B4-05, E-B4-09 open | not run | - | - | only plux experiment and flags list/get on an app without any; changing a running experiment and shipping a variant not done; flags page only opened |
+| Secrets never shown or logged | SEC-092 | Studio set, change, short value, wrong key, delete; ListSecrets answer; audit page; server log; e2e-l-sweep Development secret set and deleted with a made-up marker (SEC-092) | gap; pass, E-B4-07 open; pass | not run; not needed | - | no secret was set or searched for in logs, traces or audit; value in no answer, no audit row and no server log line; a short value shows no hint; marker in no log of 12 containers, no row of a data dump (audit included), not in the API answers or the page; page shows last 4 characters only | use of a secret by a function not run; audit entry does not name the key (E-B-x6-02); secrets used by a function or gateway, and trace backends, not tested |
+| Experiments and flags | EXP | Studio wizard from a Text, start, stop, reload, double click; experiments.test; e2e-l-sweep: segment a3-beta, flag a3NewCheckout, experiment a3Headline start and stop (ABT-006, STU-103) | gap; fixed E-B4-05, E-B4-09 open; partial E-B-x6-05, E-B-x6-06 | not run | - | - | only plux experiment and flags list/get on an app without any; changing a running experiment and shipping a variant not done; flags page only opened; CLI reads flag and state; start and stop each publish a new control document without a release; CLI get shows only id, key, state; on a device, results with data, promote and holdout not tested; flag and segment deleted after, stopped experiment remains |
 | plux CLI end to end | CLI | plux: about 70 calls, most groups, right and wrong input; go cmd/plux | partial E-B2-01, E-B2-02, E-B2-16 | not run | - | no token seen in any output | writing subcommands, login and logout not run; restrictions list and sessions list need a step-up and were not confirmed |
 | Limits from the registry | LIM-001 | static scan of backend/internal and packages/plux_flutter/lib for constants outside schema/limits.json | fail E-B2-17, E-B2-18 | not run | - | - | scan by name pattern; both findings by code reading |
 | Quotas | LIM | app settings, Administration limits; app.plugins at 2 of 2, then back to 200 | gap; fixed E-B4-06 | not run; not needed | - | - | one limit tried live |
@@ -445,7 +447,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | DPoP | SEC | local server, black-box client with 54 cases | pass | not run | bench-dpop not run (machine too loaded) | replay, claims, algorithm, keys, nonce, foreign key and token faults refused with their PLX codes | review and black box only, no code changed |
 | Attestation and assurance levels | SEC-007 | local server, black-box client; go internal/function TestInvokeAssurance_FN_020, TestInvokeAttestation_FN_020 | partial | not run | - | development evidence refused in production; levels of a function enforced at invoke in the Go tests | live levels above AL0 not reached (software keys); live invoke is a gap (blocked by E-B3-08/09 until Studio is rebuilt) |
 | Device registry and revocation | SEC | e2e-functions, Studio Devices (list, search, detail, revoke); black-box client | partial E-B3-06 | not run | - | a revoked device is refused for its old token, refresh and re-attestation | key storage, release and time of revocation are missing on the page |
-| Function authoring and build | FN-030 | e2e-functions, e2e-b3-bank; plux fn new, build, deploy, one failing build (PLX-7200); Studio Functions pages | fail E-B3-01, E-B3-10 (E-B3-03 fixed) | not run | - | crates outside the allowlist refused (PLX-7202) | Studio cannot create or deploy a function; roll back and aliases in Studio not run |
+| Function authoring and build | FN-030 | e2e-functions, e2e-b3-bank; plux fn new, build, deploy, one failing build (PLX-7200); Studio Functions pages | fail E-B3-01 (E-B3-03, E-B3-10 fixed) | not run | - | crates outside the allowlist refused (PLX-7202) | Studio cannot create or deploy a function; roll back and aliases in Studio not run |
 | WebAssembly sandbox | FN | go internal/fnhost, internal/fnrunner (all tests), internal/function -run Invoke/Runner/Pin/Assurance | partial E-B3-14 | not run | TestFunctionInvocationOverhead_NFR_022 skipped by default; bench-fn not run (load) | time, memory, input, output, HTTP and log limits and fresh instances hold in the tests | live check: gap (blocked by E-B3-08/09) |
 | Egress allowlist | FN-012 | go internal/egress, internal/httpx (all tests) | partial | not run | - | - | live check: gap (blocked by E-B3-08/09) |
 | Functions on the device | FN | packages/plux_functions, flutter test: 147 of 147 tests, on the host | partial | not run | - | - | no app with a device function was built; no run on a device |
@@ -483,5 +485,8 @@ Each needs a change that `AGENTS.md` §3 and §7 reserve for you. Security findi
 | 17 | E-A-f10-01 | STU-084: "Extract component" saves the component to the library only, so no document of the app holds it and the compiler reports that it does not exist (read in the code, not run). ADR-0098 says nothing about it. | Extracting (and adopting a version) also writes the component into the plugin through the edit session; the copy and the library's version can drift apart. | The server adds the adopted library versions to the project it compiles; this keeps one store, but it is backend work, and events are then edited as a new library version. | A for now, with adoption rewriting the copy. |
 | 18 | E-A-x3-02 | SCH-032, ACT-060: a blank app has no way in Studio to declare native routes, slots or actions (host events now have a form). | A form in Studio for native routes, slots and actions. | An upload of the host build's declarations. | A. |
 | 19 | E-A-w1-10 | Writing a checkbox's new value to a bool state entry is refused (`PLX-1106`, the value is `bool?`) unless it is written as `event ?? false`, even with the third state off; switches and sliders accept `event`. | A compiler rule that lets a checkbox's new value be written to a bool entry. | A schema change. | A. |
+| 20 | E-A-f1-03 | STU-063: a page's own data sources have no form; the designer edits the plugin's sources only. | One designer that lists the sources of the plugin and of every page. | The page's Data section opens the same designer for that page. | B: it extends what the draft already does, and shows the source where `params.*` can be read. |
+| 21 | E-A-x5-02 | SCH-030: `emitEvent` runs only inside a component, yet Studio offers it in a page's graph, where it never compiles; no requirement asks for events between pages. | Keep it so, and do not offer the action outside a component. | Add events between pages. | A. |
+| 22 | E-A-L24 | `deploy/compose/README.md` says a device can use `https://10.0.2.2:8080`. A Flutter app cannot: its TLS library does not support the IP limits of the development authority. `adb reverse` with `localhost` works. | Correct the sentence. | A development authority without IP limits. | A: B would weaken a security control. |
 
 Incompatible changes to call out before 0.0.1: a `GridView` or `SliverGrid` with neither `crossAxisCount` nor `maxCrossAxisExtent` no longer compiles (`PLX-1107`). It could not be drawn on a device before either. A tab or a not-found page that opens a page with a required parameter no longer compiles (`PLX-1203`); it could not open before either.
