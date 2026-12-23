@@ -178,6 +178,15 @@ describe("[STU-121] panels: editors", () => {
     fireEvent.click(screen.getByText("Add item"));
     expect(changes).toEqual([["a", ""]]);
   });
+  test("a list entry's fields stand under their names, which leave them no room beside (E-A-n1-03)", () => {
+    const rows = () => [...document.querySelectorAll(".prop-row")].map((r) => (r as HTMLElement).dataset["long"]);
+    editor({ type: "list<IndexFlag>", name: "flags", value: [{ index: 1 }] });
+    expect(rows()).toEqual(["true", "true"]);
+    cleanup();
+    // Outside a list a short name keeps its editor beside it.
+    editor({ type: "IndexFlag", name: "flag", value: { index: 1 } });
+    expect(rows()).toEqual([undefined, undefined]);
+  });
   test("a table's rows add a row, not a text", () => {
     const changes = editor({ type: "list<list<string>>", name: "rows", value: [["a"]] });
     fireEvent.click(screen.getAllByText("Add item").at(-1) as HTMLElement);

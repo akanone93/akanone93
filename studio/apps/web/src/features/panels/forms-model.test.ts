@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
+import { widget } from "@plux/schema";
 import { designScopes, formKey } from "../plugin-canvas/design-scope.ts";
 import {
   addFieldRecipe,
@@ -12,6 +13,7 @@ import {
   FIELD_TYPES,
   formState,
   formsOf,
+  INPUT_TYPES,
   ibanValid,
   removeValidatorRecipe,
   sampleValue,
@@ -159,6 +161,24 @@ describe("PC-26 forms at design time [STA-020]", () => {
     expect(bound("SecureTextField", "name").marked).toEqual(["name"]);
     const plain = bound("TextField", "name");
     expect(plain.after).toEqual(plain.before);
+  });
+
+  test("a field takes the mark of the registry's event that writes it (E-A-f5-01) [SCH-012] [SEC-092]", () => {
+    // The secure text field's registry entry says so in words only.
+    const inWords = ["SecureTextField"];
+    const marked = Object.keys(INPUT_TYPES).filter((type) => {
+      const draft = {
+        root: { id: "in", type },
+        forms: [{ id: "f", name: "g", fields: [{ name: "x", type: "string" }] }],
+      };
+      bindFieldRecipe("in", "g", "x")(draft);
+      return formsOf(draft)[0]?.fields[0]?.sensitive === true;
+    });
+    const declared = Object.entries(INPUT_TYPES)
+      .filter(([type, b]) => widget(type)?.events?.find((e) => e.name === b.event)?.sensitive === true)
+      .map(([type]) => type);
+    expect(declared).toContain("IbanInput");
+    expect(marked.sort()).toEqual([...declared, ...inWords].sort());
   });
 
   test("a sensitive field stays so, whatever input it is bound to (E-A-L15) [SCH-012]", () => {

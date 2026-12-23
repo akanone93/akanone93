@@ -171,4 +171,45 @@ describe("S2.6 right dock on the plugin canvas", () => {
     // The first state that holds the binding holds the mark, so one undo takes both away.
     expect(steps.find((x) => x.includes("page.login.values.pin"))).toContain('"sensitive":true');
   });
+
+  test("a text moved to a translation key is checked with that key at once (E-A-w2-10) [I18N-007]", async () => {
+    const appDocuments = [
+      {
+        kind: "app",
+        path: "app.json",
+        json: { id: "app", kind: "app", key: "a", defaultLocale: "en", supportedLocales: ["en"] },
+      },
+      {
+        kind: "translationKeys",
+        path: "translations/keys.json",
+        json: { id: "k", kind: "translationKeys", schemaVersion: "1.0.0", keys: [] },
+      },
+      {
+        kind: "translations",
+        path: "translations/en.json",
+        json: { id: "en", kind: "translations", schemaVersion: "1.0.0", locale: "en", messages: {} },
+      },
+    ];
+    const loads: string[] = [];
+    const keysOf = (files: readonly { path: string; data: string }[]) =>
+      files.find((f) => f.path === "translations/keys.json")?.data ?? "";
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments,
+      surface: surface({ current: ["t1"] }),
+      validator: () => ({
+        load: async (files) => {
+          loads.push(keysOf(files));
+          return [];
+        },
+        validatePage: async () => [],
+        dispose: () => undefined,
+      }),
+    });
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    fireEvent.click(await screen.findByRole("button", { name: "Move to a translation key" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create key" }));
+    await waitFor(() => expect(loads.at(-1)).toContain("text.hello"), { timeout: 10_000 });
+  }, 40_000);
 });

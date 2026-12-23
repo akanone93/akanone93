@@ -6,12 +6,14 @@ import { useLingui } from "@lingui/react";
 import type { Document } from "@plux/api";
 import { limitDefault, type PermissionName } from "@plux/schema";
 import { notify } from "@plux/ui";
+import type { QueryClient } from "@tanstack/react-query";
 import { createContext, type ReactElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { lockWorkerScriptURL } from "../../lib/trusted-worker.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
+import { pluginDocumentsKey, projectDocumentsKey, withParsedDocument } from "../plugin-canvas/use-plugin-documents.ts";
 import { ConflictDialog } from "./conflict-dialog.tsx";
 import { documentTransport, loadSessionEntries, tabEditorSession, toServerDocument } from "./document-transport.ts";
 import { type EditRecord, EditSession, type EditState } from "./edit-session.ts";
@@ -117,6 +119,9 @@ export function flushed(edit: EditSession): Promise<void> {
 
 export const CanEditContext = createContext(false);
 
+/** A document as the cached lists hold it. */
+type Listed = Document & { readonly parsed?: unknown };
+
 const LOCK_OVERRIDE: PermissionName = "plugin.lock.override";
 
 /** Editable when this tab holds the lock or can take it on the first edit (nobody else holds it). */
@@ -124,8 +129,21 @@ export function editableWhile(status: LockStatus): boolean {
   return status === "held" || status === "free" || status === "acquiring";
 }
 
-function documentsKey(appId: string, pluginId: string) {
-  return ["plugin-documents", appId, pluginId] as const;
+/**
+ * Writes what a save left into the cached lists. The app's own documents (its settings, theme and translations) are
+ * read from the project's list, by the validator and the pickers: without it there, a text moved to a translation key
+ * was reported as naming a key that does not exist until the page was loaded again (E-A-w2-10).
+ */
+function updateLists(
+  client: QueryClient,
+  appId: string,
+  pluginId: string,
+  change: (docs: readonly Listed[]) => readonly Listed[],
+): void {
+  const keys = [pluginDocumentsKey(appId, pluginId), ...(pluginId === "" ? [projectDocumentsKey(appId)] : [])];
+  for (const key of keys) {
+    client.setQueryData<readonly Listed[]>(key, (old) => (old === undefined ? old : change(old)));
+  }
 }
 
 /**
@@ -163,14 +181,13 @@ export function EditorProvider(props: EditorProviderProps): ReactElement {
     // The confirmed document goes into the cached list, added when it is new: a list that only updated existing
     // entries forgot a document this session created, so an editor mounted again from the cache (after a rename, or on
     // coming back to the canvas) tried to create it again and every save was refused as a conflict.
-    const confirmed = (doc: Document) =>
-      session.queryClient.setQueryData<Document[]>(documentsKey(appId, pluginId), (old) =>
-        old === undefined
-          ? old
-          : old.some((d) => d.path === doc.path)
-            ? old.map((d) => (d.path === doc.path ? doc : d))
-            : [...old, doc],
+    const confirmed = (doc: Document) => {
+      updateLists(session.queryClient, appId, pluginId, (old) =>
+        old.some((d) => d.path === doc.path)
+          ? old.map((d) => (d.path === doc.path ? withParsedDocument(doc) : d))
+          : [...old, withParsedDocument(doc)],
       );
+    };
     // Every write is tagged with the tab's editor session: the server refuses an undo step without one (PLX-1005), and
     // an editor whose caller passed none (the app's translations and theme) still groups its edits into undo steps.
     const base = documentTransport(
@@ -186,9 +203,7 @@ export function EditorProvider(props: EditorProviderProps): ReactElement {
         // opened it again from there, so undoing the step that made a document did not take it away.
         async remove(path, ifRevision) {
           await base.remove(path, ifRevision);
-          session.queryClient.setQueryData<Document[]>(documentsKey(appId, pluginId), (old) =>
-            old?.filter((d) => d.path !== path),
-          );
+          updateLists(session.queryClient, appId, pluginId, (old) => old.filter((d) => d.path !== path));
         },
         // F1.1: a save the lock refuses undoes its edit; a save refused because the lock moved keeps
         // its edits in memory while the lock is checked (F1.4).
