@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { Code } from "@connectrpc/connect";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
@@ -38,6 +38,12 @@ async function choose(option: HTMLElement): Promise<void> {
 }
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+
+async function chooseRole(name: string): Promise<void> {
+  fireEvent.click(screen.getByRole("combobox", { name: "Role to grant" }));
+  await choose(await screen.findByRole("option", { name }));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain(name));
+}
 
 describe("[STU-116] organisation administration", () => {
   test("O15 renames the organisation and the area's navigation lists every page", async () => {
@@ -115,6 +121,42 @@ describe("[STU-116] organisation administration", () => {
     await screen.findByText("Your role does not include the permission this page needs.");
   });
 
+  test("O16 preselects no role and asks for one before inviting", async () => {
+    const state: Upstream = { admin: { calls: [], roles: [{ key: "admin", name: "Admin", permissions: [] }] } };
+    open("/members", state);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain("Choose a role");
+    type("Email address to invite", "new@example.org");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("alert").textContent).toContain("Choose a role");
+    expect(calls(state)).toEqual([]);
+  });
+
+  test("O16 says that an address is already a member, links to them and changes nothing", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        roles: [{ key: "viewer", name: "Viewer", permissions: [] }],
+        members: [{ userId: "u2", displayName: "Grace", email: "grace@example.org", role: "admin" }],
+      },
+    };
+    open("/members", state);
+    await screen.findByRole("link", { name: "Grace" });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    await chooseRole("Viewer");
+    type("Email address to invite", " Grace@Example.org ");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    const link = await screen.findByRole("link", { name: "Open this member" });
+    expect(link.getAttribute("href")).toBe(`${base}/members/u2`);
+    expect(screen.getByRole("alert").textContent).toContain("already a member");
+    expect(calls(state)).toEqual([]);
+  });
+
   test("O16 lists members and shows an invitation once, never again", async () => {
     const state: Upstream = {
       admin: {
@@ -131,12 +173,25 @@ describe("[STU-116] organisation administration", () => {
     );
     // A member's role reads as its name, not its key (build log row 312).
     await screen.findByRole("cell", { name: "Editor" });
+    const { happyDOM } = window as unknown as { readonly happyDOM: { readonly setURL: (url: string) => void } };
+    const before = window.location.href;
+    happyDOM.setURL("https://studio.example.org/");
+    await chooseRole("Editor");
     type("Email address to invite", "new@example.org");
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
-    await screen.findByText("invite-secret-1");
+    // The link to send, not the bare code, with a word on what it is for and a way to copy it.
+    const link = "https://studio.example.org/invite/invite-secret-1";
+    await screen.findByText(link);
+    expect(screen.getByText(/Send this link to the person you invited/)).toBeDefined();
+    const copy = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await screen.findByText("Link copied");
+    expect(copy).toHaveBeenCalledWith(link);
+    copy.mockRestore();
     expect(calls(state)).toEqual(['addMember:{"email":"new@example.org","role":"editor"}']);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    await waitFor(() => expect(screen.queryByText("invite-secret-1") === null).toBe(true));
+    await waitFor(() => expect(screen.queryByText(link) === null).toBe(true));
+    happyDOM.setURL(before);
   });
 
   test("O16 removes a member only after the person types the confirmation", async () => {

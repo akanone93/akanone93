@@ -295,10 +295,44 @@ export function adminMessages(i18n: I18n) {
       comment: "Text in the organisation administration area.",
     }),
     invite: i18n._({ id: "admin.invite", message: "Invite", comment: "Text in the organisation administration area." }),
+    chooseRole: i18n._({
+      id: "admin.chooseRole",
+      message: "Choose a role",
+      comment: "Placeholder of the invitation form's role list, and the error when none is chosen.",
+    }),
+    alreadyMember: (email: string) =>
+      i18n._({
+        id: "admin.alreadyMember",
+        message:
+          "{email} is already a member of this organisation, so nothing changed. To change their role, remove them and invite them again.",
+        values: { email },
+        comment: "Shown in the invitation form. email is the address that was typed or the member's address.",
+      }),
+    openMember: i18n._({
+      id: "admin.openMember",
+      message: "Open this member",
+      comment: "Link from the invitation form to the page of the existing member.",
+    }),
     inviteLink: i18n._({
       id: "admin.inviteLink",
-      message: "Invitation (shown once)",
+      message: "Invitation link (shown once)",
       comment: "Text in the organisation administration area.",
+    }),
+    inviteNote: i18n._({
+      id: "admin.inviteNote",
+      message:
+        "Send this link to the person you invited: it opens the page where they choose their name and password. Copy it now. It is never shown again.",
+      comment: "Under the invitation link that the invitation form returns.",
+    }),
+    copyLink: i18n._({
+      id: "admin.copyLink",
+      message: "Copy link",
+      comment: "Button that copies the invitation link.",
+    }),
+    linkCopied: i18n._({
+      id: "admin.linkCopied",
+      message: "Link copied",
+      comment: "Shown after the invitation link was copied to the clipboard.",
     }),
     secretNote: i18n._({
       id: "admin.secretNote",

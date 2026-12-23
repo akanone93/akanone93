@@ -550,6 +550,12 @@ msgstr "{edge, select, left {Links anheften} top {Oben anheften} right {Rechts a
 msgid "panel.editorShort"
 msgstr "{editor, select, json {JSON} l10n {Übersetzungen} state {Zustand} data {Datenquellen} db {Datenbank} theme {Design} graph {Aktionsgraph} rust {Rust} other {Editor}}"
 
+#. Shown in the invitation form. email is the address that was typed or the member's address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.alreadyMember"
+msgstr "{email} ist bereits Mitglied dieser Organisation, daher wurde nichts geändert. Um die Rolle zu ändern, entfernen Sie das Mitglied und laden Sie es erneut ein."
+
 #. Error under the name field: the environment already has a value for this variable; edit it instead.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -4854,6 +4860,12 @@ msgstr "Passwort wählen"
 msgid "apps.settings.plugin-usage-caption"
 msgstr "Wählen Sie ein Plugin, um zu sehen, was es von den Limits für Plugins nutzt."
 
+#. Placeholder of the invitation form's role list, and the error when none is chosen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.chooseRole"
+msgstr "Rolle wählen"
+
 #. Error when Next is pressed without choosing a sample app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -5849,6 +5861,12 @@ msgstr "Aus Quelle kopieren"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.secretNote"
 msgstr "Kopiere es jetzt. Es wird nicht noch einmal angezeigt."
+
+#. Button that copies the invitation link.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.copyLink"
+msgstr "Link kopieren"
 
 #. D35 button: copy your version of the document to the clipboard before choosing.
 #. js-lingui-explicit-id
@@ -10418,7 +10436,7 @@ msgstr "Ungültige Daten"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.inviteLink"
-msgstr "Einladung (wird einmal angezeigt)"
+msgstr "Einladungslink (wird nur einmal angezeigt)"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -11554,6 +11572,12 @@ msgstr "Verknüpfung {title}"
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.cancelled"
 msgstr "Link abgebrochen"
+
+#. Shown after the invitation link was copied to the clipboard.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.linkCopied"
+msgstr "Link kopiert"
 
 #. Accessible name of the handle on the selected widget that starts a link by dragging or by keyboard.
 #. js-lingui-explicit-id
@@ -14788,6 +14812,12 @@ msgstr "Öffnen Sie die Plux-Dev-App auf dem Telefon und scannen Sie diesen Code
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.openState"
 msgstr "Zustands-Designer öffnen"
+
+#. Link from the invitation form to the page of the existing member.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.openMember"
+msgstr "Dieses Mitglied öffnen"
 
 #. Name of the OpenAPI format in the import list.
 #. js-lingui-explicit-id
@@ -19202,6 +19232,12 @@ msgstr "Datei senden"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.auth"
 msgstr "Anmeldung des Benutzers mitsenden"
+
+#. Under the invitation link that the invitation form returns.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.inviteNote"
+msgstr "Senden Sie diesen Link an die eingeladene Person: Er öffnet die Seite, auf der sie Namen und Passwort festlegt. Kopieren Sie ihn jetzt, er wird nie wieder angezeigt."
 
 #. Title of the dialog that opens a screen on a paired device.
 #. js-lingui-explicit-id
