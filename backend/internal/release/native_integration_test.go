@@ -100,6 +100,31 @@ func TestNativeCatalogues(t *testing.T) {
 	}
 }
 
+// giveSlugADefault gives the parameter slug of the routing project's page tag
+// a default. The page leaves it out so that a runtime test can miss it, which
+// the compiler warns about (PLX-1132); the host builds' warnings are to be the
+// only ones here.
+func (f *fixture) giveSlugADefault(t *testing.T) {
+	t.Helper()
+	const path = "plugins/nav/pages/tag.page.json"
+	page, err := f.docs.GetDocument(context.Background(), f.owner, f.app, f.loans, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(page.Content, &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["params"].([]any)[0].(map[string]any)["default"] = "bank"
+	content, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.docs.PutDocument(context.Background(), f.owner, f.app, f.loans, "edit", path, content, page.Revision); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestHostBuildCompatibility publishes the routing project against two
 // host builds, one lacking the slot Counter: publishing the plugin that
 // uses it warns at the use's JSON path, the release reports the build as
@@ -142,6 +167,7 @@ func TestHostBuildCompatibility(t *testing.T) {
 	if _, err := f.docs.PutDocument(ctx, f.owner, f.app, f.loans, "edit", path, plain, page.Revision); err != nil {
 		t.Fatal(err)
 	}
+	f.giveSlugADefault(t)
 	for _, id := range []string{"", f.loans} {
 		if j := f.publish(t, id, false); j.State != release.StateSucceeded {
 			t.Fatalf("publish %q without the slot: %+v", id, j)
