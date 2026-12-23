@@ -21,7 +21,7 @@ declares a REST or GraphQL source requires the feature `data.v1`, first in runti
 | `params` | both | Literals or `$expr` bindings in the declaring scope: path placeholders, then the query (`GET`) or a JSON body (`POST`); GraphQL variables. |
 | `headers` | both | Literal headers; credentials (`Authorization`, `Cookie`, API keys, tokens) are refused (`PLX-1174`). |
 | `auth` | both | Sends the auth delegate's token; one refresh on `401`, then one retry (`HST-010`). |
-| `select` | both | A dot path (`items`, `data.0.name`) to the value (`DAT-004`). |
+| `select` | both | A dot path (`items`, `data.0.name`) to the value (`DAT-004`). For GraphQL it starts inside the response's `data`: `accounts`, not `data.accounts`. |
 | `responseType`, `transform` | both | Together: the selected value is read as `responseType` and `transform` (PXL over `response`) returns the source's type (`PLX-1172`). |
 | `cache` | both | `policy` (`networkOnly`, `cacheFirst`, `networkFirst`, `staleWhileRevalidate`), `ttlSeconds` (required except for `networkOnly`), `key`, `encrypted` (`DAT-010`). Responses of `auth` sources are always encrypted at rest. |
 | `pagination` | both | `style` (`cursor`, `page`, `offset`), `pageSize` ≤ `data.pageSize`, `sizeParam`, `cursorParam` and `nextCursor`, `pageParam` and `firstPage`, `offsetParam`, `hasMore` (`DAT-011`, `PLX-1173`). The source's type is a list. |

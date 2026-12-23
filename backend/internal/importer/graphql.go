@@ -58,7 +58,7 @@ func ImportGraphQL(schemaSrc Source, docs []Source) Result {
 	}
 	rc := ops[read].(map[string]any)
 	delete(ops, read)
-	config := map[string]any{"baseUrl": variable, "path": "/graphql", "query": rc["query"], "select": "data"}
+	config := map[string]any{"baseUrl": variable, "path": "/graphql", "query": rc["query"]}
 	if len(ops) > 0 {
 		config["operations"] = ops
 	}
@@ -262,7 +262,9 @@ func (g *gqlConv) operation(doc *ast.QueryDocument, op *ast.OperationDefinition)
 		return "", nil, gqlProblem(plxerr.ImportConstructUnsupported, op, "%s has directives, which have no Plux type", op.Name)
 	}
 	oc := &opCtx{name: upperCamel(op.Name), pending: map[string]map[string]any{}}
-	cfg := map[string]any{"select": "data"}
+	// No select: the runtime reads the response's "data" itself, and the
+	// output type is that object.
+	cfg := map[string]any{}
 
 	var fields []map[string]any
 	for _, v := range op.VariableDefinitions {
