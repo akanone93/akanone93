@@ -33,9 +33,7 @@ func (u *unit) resolveNavigation() {
 		return
 	}
 	if nav.NotFound != "" {
-		if _, ok := u.routes[nav.NotFound]; !ok {
-			u.report(plxerr.UnknownRoute, "app.json", "/navigation/notFound", "no page or native route is named %q", nav.NotFound)
-		}
+		u.opensAlone(nav.NotFound, "/navigation/notFound", "the not-found page")
 	}
 	if nav.DeepLinks != nil {
 		shapes := u.newKeys("deep-link path")
@@ -51,9 +49,22 @@ func (u *unit) resolveNavigation() {
 		for j, tab := range sh.Tabs {
 			tptr := ptr + plxerr.Pointer("tabs", strconv.Itoa(j))
 			tabs.claim(tab.Key, "app.json", tptr+"/key")
-			if _, ok := u.routes[tab.InitialRoute]; !ok {
-				u.report(plxerr.UnknownRoute, "app.json", tptr+"/initialRoute", "no page or native route is named %q", tab.InitialRoute)
-			}
+			u.opensAlone(tab.InitialRoute, tptr+"/initialRoute", "a tab")
+		}
+	}
+}
+
+// opensAlone checks a route that the navigation itself opens, which passes it
+// no parameters: it exists and requires none (NAV-001, NAV-006, NAV-008).
+func (u *unit) opensAlone(name, ptr, what string) {
+	r := u.routes[name]
+	if r == nil {
+		u.report(plxerr.UnknownRoute, "app.json", ptr, "no page or native route is named %q", name)
+		return
+	}
+	for _, p := range r.params() {
+		if p.Required != nil && *p.Required && len(p.Default) == 0 {
+			u.report(plxerr.RouteParameterMissing, "app.json", ptr, "%s passes no parameters, and route %q needs %q", what, name, p.Name)
 		}
 	}
 }

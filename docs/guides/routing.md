@@ -117,5 +117,6 @@ such a parameter (`PLX-1132`); give it a default, mark it required, or make its 
 ## 7. Shells and tabs
 
 `navigation.shells` declares tabbed shells; `PluxShell('main')` shows one, each tab with its
-own stack, and the `switchTab` action selects a tab. Transitions follow the platform, or
+own stack, and the `switchTab` action selects a tab. A tab and the not-found page pass no
+parameters, so the route they open may not need one (`PLX-1203`). Transitions follow the platform, or
 each route's `routeOptions.transition` (`NAV-010`).
