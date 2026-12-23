@@ -1,0 +1,193 @@
+{
+  "collections": [
+    {
+      "id": "01e0c450-6c00-7000-8000-000000000606",
+      "key": "tasks",
+      "version": 1,
+      "primaryKey": ["id"],
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "title", "type": "string" },
+        { "name": "done", "type": "bool" }
+      ]
+    }
+  ],
+  "dataSources": [
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c01",
+      "name": "openTasks",
+      "kind": "rest",
+      "type": "list<Task>",
+      "mock": [],
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "path": "/users/{user}/tasks",
+        "params": { "user": "me", "size": { "$expr": "10 + 5" } },
+        "headers": { "Accept-Language": "en" },
+        "auth": true,
+        "select": "items"
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c02",
+      "name": "taskCount",
+      "kind": "rest",
+      "type": "int",
+      "mock": 0,
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "method": "POST",
+        "path": "/tasks/count",
+        "responseType": "Count",
+        "transform": { "$expr": "response.total" }
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c03",
+      "name": "categories",
+      "kind": "static",
+      "type": "list<Profile>",
+      "mock": [],
+      "config": { "value": [{ "name": "Education" }] }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c04",
+      "name": "saved",
+      "kind": "database",
+      "type": "list<Task>",
+      "mock": [],
+      "config": {
+        "collection": "tasks",
+        "params": { "words": "plux" },
+        "filter": {
+          "and": [
+            { "field": "done", "op": "eq", "value": false },
+            { "field": "title", "op": "contains", "param": "words" }
+          ]
+        },
+        "orderBy": "title",
+        "descending": true,
+        "limit": 20
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c05",
+      "name": "pagedTasks",
+      "kind": "rest",
+      "type": "list<Task>",
+      "mock": [],
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "path": "/tasks",
+        "select": "items",
+        "cache": { "policy": "cacheFirst", "ttlSeconds": 60, "encrypted": true },
+        "pagination": {
+          "style": "cursor",
+          "pageSize": 10,
+          "sizeParam": "limit",
+          "cursorParam": "after",
+          "nextCursor": "next",
+          "hasMore": "more"
+        },
+        "mocks": { "empty": [], "error": { "kind": "http", "status": 503, "message": "unavailable" } },
+        "operations": {
+          "createTask": {
+            "method": "POST",
+            "path": "/tasks",
+            "input": "NewTask",
+            "output": "Task",
+            "offlineCapable": true
+          },
+          "deleteTask": { "method": "DELETE", "path": "/tasks/{id}", "input": "Task", "auth": true },
+          "attach": {
+            "method": "POST",
+            "path": "/tasks/{id}/file",
+            "input": "Task",
+            "transfer": { "kind": "upload", "body": "multipart", "fileParam": "title", "field": "file" }
+          },
+          "export": {
+            "method": "GET",
+            "path": "/tasks/{id}/export",
+            "input": "Task",
+            "transfer": { "kind": "download", "fileParam": "title" }
+          }
+        }
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c06",
+      "name": "me",
+      "kind": "graphql",
+      "type": "Profile",
+      "mock": { "name": "" },
+      "config": {
+        "baseUrl": "graphUrl",
+        "path": "/graphql",
+        "query": "query Me { me { name } }",
+        "subscription": "subscription OnMe { me { name } }",
+        "select": "me",
+        "operations": {
+          "rename": {
+            "query": "mutation Rename($title: String!) { rename(title: $title) { name } }",
+            "input": "NewTask",
+            "output": "Profile",
+            "select": "rename"
+          }
+        }
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c07",
+      "name": "ticker",
+      "kind": "websocket",
+      "type": "Count",
+      "mock": { "total": 0 },
+      "config": {
+        "baseUrl": "graphUrl",
+        "path": "/ticker",
+        "auth": true,
+        "subscribeMessage": { "channel": "tasks", "size": 5 }
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c08",
+      "name": "feed",
+      "kind": "sse",
+      "type": "Task",
+      "mock": { "id": "", "title": "", "done": false },
+      "config": { "baseUrl": "apiBaseUrl", "path": "/events", "params": { "topic": "tasks" } }
+    }
+  ],
+  "triggers": {
+    "dataSources": {
+      "pagedTasks": {
+        "onLoaded": { "$graph": "01e0c450-6c00-7000-8000-000000000607" },
+        "onSynced": { "$graph": "01e0c450-6c00-7000-8000-000000000608" }
+      },
+      "ticker": { "onMessage": { "$graph": "01e0c450-6c00-7000-8000-000000000609" } }
+    }
+  },
+  "actionGraphs": [
+    {
+      "id": "01e0c450-6c00-7000-8000-000000000607",
+      "key": "tasks-loaded",
+      "kind": "actionGraph",
+      "schemaVersion": "1.0.0",
+      "steps": [{ "id": "wait", "action": "delay", "input": { "duration": 100 } }]
+    },
+    {
+      "id": "01e0c450-6c00-7000-8000-000000000608",
+      "key": "change-sent",
+      "kind": "actionGraph",
+      "schemaVersion": "1.0.0",
+      "steps": [{ "id": "wait", "action": "delay", "input": { "duration": 100 } }]
+    },
+    {
+      "id": "01e0c450-6c00-7000-8000-000000000609",
+      "key": "message-arrived",
+      "kind": "actionGraph",
+      "schemaVersion": "1.0.0",
+      "steps": [{ "id": "wait", "action": "delay", "input": { "duration": 100 } }]
+    }
+  ]
+}

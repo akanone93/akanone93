@@ -22,9 +22,10 @@ export interface ProjectFile {
 
 /**
  * The pure tools the Go module offers beside validation (L-12): `import` reads an OpenAPI or GraphQL source into
- * data sources, `collections` previews the migration between two versions of a plugin's collections (DB-005).
+ * data sources, `collections` previews the migration between two versions of a plugin's collections (DB-005), and
+ * `plugin` checks an edited plugin manifest against the loaded project as a release build does (DAT-001).
  */
-export type ToolName = "import" | "collections";
+export type ToolName = "import" | "collections" | "plugin";
 
 /** What the PXL language service answers (PXL-007). */
 export type PxlOp = "check" | "complete" | "hover" | "signature";
@@ -71,7 +72,8 @@ export interface ValidatorEngine {
   pxlEval?(request: string): string;
   /**
    * A pure tool as JSON. `import`: `[kind, JSON of [{file, data}]]` gives `{fragment, diagnostics}`;
-   * `collections`: `[previous, current, dropped]` as JSON arrays gives diagnostics.
+   * `collections`: `[previous, current, dropped]` as JSON arrays gives diagnostics;
+   * `plugin`: `[file, data, app]` gives diagnostics, `app` being the app document of the draft or empty.
    */
   tool(name: ToolName, args: readonly string[]): string;
 }
@@ -85,7 +87,12 @@ export function parseProblems(json: string): Problem[] {
     const message = (v as { error?: unknown } | null)?.error;
     throw new Error(typeof message === "string" ? message : "unexpected validator output");
   }
-  return v.map((d: Record<string, unknown>) => ({
+  return toProblems(v);
+}
+
+/** The engine's diagnostics as Problems. */
+export function toProblems(list: readonly unknown[]): Problem[] {
+  return (list as readonly Record<string, unknown>[]).map((d) => ({
     code: String(d["code"] ?? ""),
     severity: SEVERITIES.has(String(d["severity"])) ? (d["severity"] as Problem["severity"]) : "error",
     file: typeof d["file"] === "string" ? d["file"] : "",

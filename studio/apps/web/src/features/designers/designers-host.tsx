@@ -39,6 +39,8 @@ export const DesignersHost = memo(function DesignersHost(props: DesignersHostPro
         appDocuments={props.appDocuments}
         validatePage={done?.validatePage}
         tool={done?.tool}
+        checkPlugin={done?.checkPlugin}
+        language={done?.language}
       />
       <DbSchemaOverlay
         open={props.open === "db"}

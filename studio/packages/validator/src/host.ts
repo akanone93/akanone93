@@ -1,7 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Problem, ProjectFile, PxlOp, ToolName, ValidatorRequest, ValidatorResponse } from "./protocol.ts";
+import {
+  type Problem,
+  type ProjectFile,
+  type PxlOp,
+  type ToolName,
+  toProblems,
+  type ValidatorRequest,
+  type ValidatorResponse,
+} from "./protocol.ts";
 
 /** The part of a Worker the host uses; a stub implements it in tests. */
 export interface ValidatorWorkerLike {
@@ -74,6 +82,20 @@ export class ValidatorHost {
   /** A pure tool of the Go module (L-12); answers pile up, none supersedes another. */
   tool(name: ToolName, args: readonly string[]): Promise<unknown> {
     return this.#send<unknown>(null, (id) => ({ type: "tool", id, name, args }));
+  }
+
+  /**
+   * Checks an edited plugin manifest against the loaded project as a release build does (DAT-001): `app` is the app
+   * document the draft goes with, or empty for the loaded one. A newer check of the same manifest supersedes this one.
+   */
+  async checkPlugin(file: string, data: string, app: string): Promise<readonly Problem[]> {
+    const found = await this.#send<unknown>(`plugin:${file}`, (id) => ({
+      type: "tool",
+      id,
+      name: "plugin",
+      args: [file, data, app],
+    }));
+    return Array.isArray(found) ? toProblems(found) : [];
   }
 
   dispose(): void {
