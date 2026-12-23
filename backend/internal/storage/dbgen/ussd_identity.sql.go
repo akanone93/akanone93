@@ -85,31 +85,6 @@ func (q *Queries) DeleteUssdDelegateSecrets(ctx context.Context, delegateID pgty
 	return err
 }
 
-const deleteUssdRiskLimit = `-- name: DeleteUssdRiskLimit :execrows
-DELETE FROM ussd_risk_limits
- WHERE app_id = $1 AND environment_id = $2 AND operation IS NOT DISTINCT FROM $3 AND version = $4
-`
-
-type DeleteUssdRiskLimitParams struct {
-	AppID           pgtype.UUID
-	EnvironmentID   pgtype.UUID
-	Operation       *string
-	ExpectedVersion int64
-}
-
-func (q *Queries) DeleteUssdRiskLimit(ctx context.Context, arg DeleteUssdRiskLimitParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteUssdRiskLimit,
-		arg.AppID,
-		arg.EnvironmentID,
-		arg.Operation,
-		arg.ExpectedVersion,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const endUssdException = `-- name: EndUssdException :one
 UPDATE ussd_exceptions
    SET state = $5::text, ended_by = $2, ended_reason = $3, ended_at = $4, version = version + 1
@@ -455,64 +430,6 @@ func (q *Queries) InsertUssdException(ctx context.Context, arg InsertUssdExcepti
 	return i, err
 }
 
-const insertUssdRiskLimit = `-- name: InsertUssdRiskLimit :one
-INSERT INTO ussd_risk_limits (id, organization_id, app_id, environment_id, operation, currency, max_amount, max_per_day, reduced_amount,
-                              reduced_per_day, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-ON CONFLICT ON CONSTRAINT ussd_risk_limits_one DO NOTHING
-RETURNING id, organization_id, app_id, environment_id, operation, currency, max_amount, max_per_day, reduced_amount, reduced_per_day, version, updated_at, updated_by
-`
-
-type InsertUssdRiskLimitParams struct {
-	ID             pgtype.UUID
-	OrganizationID pgtype.UUID
-	AppID          pgtype.UUID
-	EnvironmentID  pgtype.UUID
-	Operation      *string
-	Currency       string
-	MaxAmount      string
-	MaxPerDay      int64
-	ReducedAmount  string
-	ReducedPerDay  int64
-	UpdatedAt      pgtype.Timestamptz
-	UpdatedBy      string
-}
-
-// Answers no row when the operation has one.
-func (q *Queries) InsertUssdRiskLimit(ctx context.Context, arg InsertUssdRiskLimitParams) (UssdRiskLimit, error) {
-	row := q.db.QueryRow(ctx, insertUssdRiskLimit,
-		arg.ID,
-		arg.OrganizationID,
-		arg.AppID,
-		arg.EnvironmentID,
-		arg.Operation,
-		arg.Currency,
-		arg.MaxAmount,
-		arg.MaxPerDay,
-		arg.ReducedAmount,
-		arg.ReducedPerDay,
-		arg.UpdatedAt,
-		arg.UpdatedBy,
-	)
-	var i UssdRiskLimit
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.AppID,
-		&i.EnvironmentID,
-		&i.Operation,
-		&i.Currency,
-		&i.MaxAmount,
-		&i.MaxPerDay,
-		&i.ReducedAmount,
-		&i.ReducedPerDay,
-		&i.Version,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-	)
-	return i, err
-}
-
 const listInstitutionKeys = `-- name: ListInstitutionKeys :many
 SELECT id, organization_id, delegate_id, key_use, key_id, public_key, not_before, retired_at, created_at, created_by FROM institution_keys WHERE delegate_id = $1 ORDER BY key_use, not_before DESC, id DESC
 `
@@ -684,49 +601,6 @@ func (q *Queries) ListUssdExceptions(ctx context.Context, arg ListUssdExceptions
 			&i.EndedReason,
 			&i.EndedAt,
 			&i.Version,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listUssdRiskLimits = `-- name: ListUssdRiskLimits :many
-SELECT id, organization_id, app_id, environment_id, operation, currency, max_amount, max_per_day, reduced_amount, reduced_per_day, version, updated_at, updated_by FROM ussd_risk_limits WHERE app_id = $1 AND environment_id = $2 ORDER BY operation NULLS FIRST
-`
-
-type ListUssdRiskLimitsParams struct {
-	AppID         pgtype.UUID
-	EnvironmentID pgtype.UUID
-}
-
-func (q *Queries) ListUssdRiskLimits(ctx context.Context, arg ListUssdRiskLimitsParams) ([]UssdRiskLimit, error) {
-	rows, err := q.db.Query(ctx, listUssdRiskLimits, arg.AppID, arg.EnvironmentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []UssdRiskLimit{}
-	for rows.Next() {
-		var i UssdRiskLimit
-		if err := rows.Scan(
-			&i.ID,
-			&i.OrganizationID,
-			&i.AppID,
-			&i.EnvironmentID,
-			&i.Operation,
-			&i.Currency,
-			&i.MaxAmount,
-			&i.MaxPerDay,
-			&i.ReducedAmount,
-			&i.ReducedPerDay,
-			&i.Version,
-			&i.UpdatedAt,
-			&i.UpdatedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -996,53 +870,6 @@ func (q *Queries) ReadUssdExceptions(ctx context.Context, arg ReadUssdExceptions
 	return items, nil
 }
 
-const readUssdRiskLimits = `-- name: ReadUssdRiskLimits :many
-SELECT operation, currency, max_amount, max_per_day, reduced_amount, reduced_per_day
-  FROM ussd_risk_limits
- WHERE app_id = $1 AND environment_id = $2
-`
-
-type ReadUssdRiskLimitsParams struct {
-	AppID         pgtype.UUID
-	EnvironmentID pgtype.UUID
-}
-
-type ReadUssdRiskLimitsRow struct {
-	Operation     *string
-	Currency      string
-	MaxAmount     string
-	MaxPerDay     int64
-	ReducedAmount string
-	ReducedPerDay int64
-}
-
-func (q *Queries) ReadUssdRiskLimits(ctx context.Context, arg ReadUssdRiskLimitsParams) ([]ReadUssdRiskLimitsRow, error) {
-	rows, err := q.db.Query(ctx, readUssdRiskLimits, arg.AppID, arg.EnvironmentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ReadUssdRiskLimitsRow{}
-	for rows.Next() {
-		var i ReadUssdRiskLimitsRow
-		if err := rows.Scan(
-			&i.Operation,
-			&i.Currency,
-			&i.MaxAmount,
-			&i.MaxPerDay,
-			&i.ReducedAmount,
-			&i.ReducedPerDay,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const retireInstitutionKey = `-- name: RetireInstitutionKey :one
 UPDATE institution_keys SET retired_at = $2 WHERE id = $1 RETURNING id, organization_id, delegate_id, key_use, key_id, public_key, not_before, retired_at, created_at, created_by
 `
@@ -1139,61 +966,6 @@ func (q *Queries) UpdateUssdDelegate(ctx context.Context, arg UpdateUssdDelegate
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CreatedBy,
-		&i.UpdatedBy,
-	)
-	return i, err
-}
-
-const updateUssdRiskLimit = `-- name: UpdateUssdRiskLimit :one
-UPDATE ussd_risk_limits
-   SET version = version + 1, currency = $4, max_amount = $5, max_per_day = $6, reduced_amount = $7, reduced_per_day = $8,
-       updated_at = $9, updated_by = $10
- WHERE app_id = $1 AND environment_id = $2 AND operation IS NOT DISTINCT FROM $3 AND version = $11
-RETURNING id, organization_id, app_id, environment_id, operation, currency, max_amount, max_per_day, reduced_amount, reduced_per_day, version, updated_at, updated_by
-`
-
-type UpdateUssdRiskLimitParams struct {
-	AppID           pgtype.UUID
-	EnvironmentID   pgtype.UUID
-	Operation       *string
-	Currency        string
-	MaxAmount       string
-	MaxPerDay       int64
-	ReducedAmount   string
-	ReducedPerDay   int64
-	UpdatedAt       pgtype.Timestamptz
-	UpdatedBy       string
-	ExpectedVersion int64
-}
-
-func (q *Queries) UpdateUssdRiskLimit(ctx context.Context, arg UpdateUssdRiskLimitParams) (UssdRiskLimit, error) {
-	row := q.db.QueryRow(ctx, updateUssdRiskLimit,
-		arg.AppID,
-		arg.EnvironmentID,
-		arg.Operation,
-		arg.Currency,
-		arg.MaxAmount,
-		arg.MaxPerDay,
-		arg.ReducedAmount,
-		arg.ReducedPerDay,
-		arg.UpdatedAt,
-		arg.UpdatedBy,
-		arg.ExpectedVersion,
-	)
-	var i UssdRiskLimit
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.AppID,
-		&i.EnvironmentID,
-		&i.Operation,
-		&i.Currency,
-		&i.MaxAmount,
-		&i.MaxPerDay,
-		&i.ReducedAmount,
-		&i.ReducedPerDay,
-		&i.Version,
-		&i.UpdatedAt,
 		&i.UpdatedBy,
 	)
 	return i, err

@@ -96,6 +96,10 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 			_, err := svc.BreakGlass.Escalate(ctx, org)
 			return err //nolint:wrapcheck // a domain error
 		}},
+		scheduler.JobFunc{Label: "USSD exceptions", F: func(ctx context.Context, org string) error {
+			_, err := svc.Identities.Settle(ctx, org)
+			return err //nolint:wrapcheck // a domain error
+		}},
 		scheduler.JobFunc{Label: "compliance report signatures", F: func(ctx context.Context, org string) error {
 			_, err := svc.Reports.Sign(ctx, org)
 			return err //nolint:wrapcheck // a domain error

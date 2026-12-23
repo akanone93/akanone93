@@ -2242,22 +2242,6 @@ type UssdException struct {
 	Version              int64
 }
 
-type UssdRiskLimit struct {
-	ID             pgtype.UUID
-	OrganizationID pgtype.UUID
-	AppID          pgtype.UUID
-	EnvironmentID  pgtype.UUID
-	Operation      *string
-	Currency       string
-	MaxAmount      string
-	MaxPerDay      int64
-	ReducedAmount  string
-	ReducedPerDay  int64
-	Version        int64
-	UpdatedAt      pgtype.Timestamptz
-	UpdatedBy      string
-}
-
 type UssdSetting struct {
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID

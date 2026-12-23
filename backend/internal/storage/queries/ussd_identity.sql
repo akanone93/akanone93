@@ -106,28 +106,6 @@ UPDATE ussd_exceptions
  WHERE id = $1 AND state IN ('requested', 'active')
 RETURNING *;
 
--- name: ListUssdRiskLimits :many
-SELECT * FROM ussd_risk_limits WHERE app_id = $1 AND environment_id = $2 ORDER BY operation NULLS FIRST;
-
--- name: InsertUssdRiskLimit :one
--- Answers no row when the operation has one.
-INSERT INTO ussd_risk_limits (id, organization_id, app_id, environment_id, operation, currency, max_amount, max_per_day, reduced_amount,
-                              reduced_per_day, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-ON CONFLICT ON CONSTRAINT ussd_risk_limits_one DO NOTHING
-RETURNING *;
-
--- name: UpdateUssdRiskLimit :one
-UPDATE ussd_risk_limits
-   SET version = version + 1, currency = $4, max_amount = $5, max_per_day = $6, reduced_amount = $7, reduced_per_day = $8,
-       updated_at = $9, updated_by = $10
- WHERE app_id = $1 AND environment_id = $2 AND operation IS NOT DISTINCT FROM $3 AND version = sqlc.arg(expected_version)
-RETURNING *;
-
--- name: DeleteUssdRiskLimit :execrows
-DELETE FROM ussd_risk_limits
- WHERE app_id = $1 AND environment_id = $2 AND operation IS NOT DISTINCT FROM $3 AND version = sqlc.arg(expected_version);
-
 -- name: ReadUssdDelegates :many
 -- The delegates in service, as the ussd role reads them.
 SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, version
@@ -146,8 +124,3 @@ SELECT id, channel, guards, factors, accept_unknown_sim_swap, expires_at
   FROM ussd_exceptions
  WHERE app_id = $1 AND environment_id = $2 AND state = 'active' AND expires_at > sqlc.arg(now)
  ORDER BY id;
-
--- name: ReadUssdRiskLimits :many
-SELECT operation, currency, max_amount, max_per_day, reduced_amount, reduced_per_day
-  FROM ussd_risk_limits
- WHERE app_id = $1 AND environment_id = $2;

@@ -409,10 +409,6 @@ const (
 	// the institution came into use or stops being used.
 	USSDInstitutionKeyAdded   Action = "ussd.institution_key_added"
 	USSDInstitutionKeyRetired Action = "ussd.institution_key_retired"
-	// USSDRiskLimitSet and USSDRiskLimitDeleted: what a sensitive action may
-	// move was changed or withdrawn.
-	USSDRiskLimitSet     Action = "ussd.risk_limit_set"
-	USSDRiskLimitDeleted Action = "ussd.risk_limit_deleted"
 	// USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked and
 	// USSDExceptionExpired: the life of an exception. One whose approval was
 	// refused counts as revoked.
@@ -627,6 +623,8 @@ var actions = sorted(
 	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
 	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
+	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
+	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,

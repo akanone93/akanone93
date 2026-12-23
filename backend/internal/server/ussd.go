@@ -29,6 +29,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -61,6 +62,22 @@ func buildConnections(k *serviceKit, ten *tenancy.Service) (*connections.Service
 		ResidencyRegion: k.cfg.USSD.DataResidencyRegion, AllowSimulator: k.cfg.USSD.AllowSimulator,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// buildIdentities builds the control plane of what an app says about identity
+// on a text channel (USSD-020, USSD-026).
+func buildIdentities(k *serviceKit, ten *tenancy.Service, drafts registry.Drafts) (*registry.Service, error) {
+	s, err := registry.New(registry.Options{
+		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals, Drafts: drafts,
+		ResidencyRegion: k.cfg.USSD.DataResidencyRegion,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+			return ten.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
 		},
 	})
 	if err != nil {

@@ -90,6 +90,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -158,6 +159,9 @@ type Services struct {
 	// Connections keeps the connections to operators and says which serves a
 	// short code (USSD-002, USSD-010).
 	Connections *connections.Service
+	// Identities keeps the delegates and keys of institutions and the
+	// exceptions of apps on a text channel (USSD-020, USSD-026).
+	Identities *registry.Service
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -671,6 +675,9 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 	}
 	svc.BreakGlass, svc.Freezes, svc.Reports = governed.breakGlass, governed.freezes, governed.reports
 	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
+		return err
+	}
+	if svc.Identities, err = buildIdentities(k, svc.Tenancy, svc.Documents); err != nil {
 		return err
 	}
 	if svc.Runtimes, err = k.buildRuntimes(svc); err != nil {
@@ -1276,7 +1283,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		Limiter: limiter, Limits: s.limits, Edition: s.edition,
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
-		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Runtimes: svc.Runtimes,
+		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1318,6 +1325,9 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdIdentityServiceHandler(h.UssdIdentity(), opts)
 		},
 		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
