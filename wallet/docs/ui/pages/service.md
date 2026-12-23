@@ -102,16 +102,16 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 | Shows | `DocumentView` with watermark; number, date, code by which anybody can check the document, state of its signature |
 | Rules | Opens with a reason, from the customer view only. The file comes from the separate address for documents (`SCR-061`). "Download" does not exist; "Send to the customer again" does |
 
-### OP-81 Templates
+### OP-81 Message rules
 
 `/messages/templates`, `/messages/templates/:key` · Editor · `wallet.message.template`
 
 | | |
 |---|---|
 | Reads | `config.ListVersions`, `config.GetVersion`, `message.PreviewTemplate` |
-| Shows | Grid of templates and languages; for one template the text with its placeholders, a preview for push, inbox, SMS with number of parts and cost, e-mail and letter, each in every language |
-| Actions | "Send a test to me" `message.TestTemplate`; "Save as draft" `config.PutDraft`; "Send for release" `config.Submit` (`S2`) |
-| Rules | A security message with an address or a telephone number is marked as an error while typing. The longest value of each placeholder is used in the preview |
+| Shows | Rules as a grid of events and template keys with topic, channels and "can be switched off"; for one key its text in the approved and in a proposed text pack, as a preview for push, inbox, SMS with number of parts and cost, e-mail and letter, each in every language |
+| Actions | "Send a test to me" `message.TestTemplate`; for the rules "Save as draft" `config.PutDraft` and "Send for release" `config.Submit` (`S2`) |
+| Rules | The texts can be read here and not changed; they come with the release of the plugin `inbox` (OP-116). A security message with an address or a telephone number, or a rule whose text is missing, is marked as an error. The longest value of each placeholder is used in the preview |
 
 ### OP-82 Campaigns
 

@@ -29,7 +29,7 @@ Which module does what, in which part it runs, and whom it may call. The tables 
 |---|---|---|---|---|---|---|
 | [parties](modules/parties.md) | `PTY` | `party` (vault) | `people` | 1300–1349 | — | Persons, organisations, roles, relations, personal data |
 | [consent](modules/consent.md) | `CNS` | `consent` (vault) | `people` | 1500–1549 | parties | Consents, privacy requests, retention |
-| [identity](modules/identity.md) | `IDN` | `identity` (vault), `pin` (vault, only the PIN service) | `identity`, `pin` | 1350–1449 | parties, guard, connectors, risk, messages | Sign-in, devices, PIN, check of confirmations, recovery |
+| [identity](modules/identity.md) | `IDN` | `identity` (vault), `pin` (vault, only the PIN service) | `identity`, `pin` | 1350–1449 | parties, guard, connectors, risk, messages, reach (access to USSD) | Sign-in, devices, PIN, check of confirmations, recovery |
 
 ### Control
 
@@ -46,7 +46,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 
 | Module | Prefix | Package and schema | Errors `WLT-` | May call | Responsible for |
 |---|---|---|---|---|---|
-| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors | Push, SMS, email, inbox, templates |
+| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors | Push, SMS, email, inbox, message rules |
 | [onboarding](modules/onboarding.md) | `ONB` | `onboarding` (vault) | 1450–1499 | parties, identity, consent, risk, wallets, connectors, messages | Registration, identity checks, levels, closing |
 | [accounts](modules/accounts.md) | `ACC` | `account` (core; names for the search in vault) | 1750–1799 | wallets, movement, connectors, parties | One view of everything held; history, statements |
 | [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages | Payees, transfers, schedules, requests, splits |
@@ -90,6 +90,7 @@ The customer-facing part of a module is delivered as plugins of one platform app
 
 | Plugin | Pages for | Shown to | USSD |
 |---|---|---|---|
+| `access` | Sign-in, registration of a phone, new PIN, recovery, questions that wait, payer code, change of number and role, "Stop everything". Part of the installed app | Everyone | Sign-in, new PIN, payer code |
 | `starter` | Before sign-in: language, branch and agent finder, exchange rates, help, first steps | Everyone | Yes |
 | `onboarding` | Registration, identity check, level upgrade | Signed out, or signed in with an open application | Phone check and basic registration |
 | `home` | Overview, search, notifications, switch of role | Customers | Yes |
@@ -107,7 +108,7 @@ The customer-facing part of a module is delivered as plugins of one platform app
 | `merchant_tools` | Accept, refund, tills, settlement, reports | Merchants and cashiers | Payment status |
 | `business_tools` | Approvals, bulk status, team, invoices | Business users | Approvals |
 
-Three things are never plugin pages: sign-in and PIN entry belong to the host package `wallet_identity`, and the confirmation of a payment is a sheet of the platform's runtime ([platform-integration.md](platform-integration.md) §5, §6).
+Two things are never plugin pages: the input of a PIN and the confirmation of a payment or change. Both belong to the platform's runtime ([platform-integration.md](platform-integration.md) §5, §6).
 
 ## 3. Order of dependency
 
@@ -139,8 +140,8 @@ The module `movement` calls `risk`, `identity` and `guard`; none of them calls `
 
 | From | Part | Modules behind it |
 |---|---|---|
-| The app, through the gateway of the platform or the second address | `api` | identity, parties, consent, all services except operations, reporting, migration |
-| The operator's line for USSD | `ussd` | identity; the menus come from the platform |
+| The app, through the gateway of the platform or the second address; the USSD server of the platform | `api` | identity, parties, consent, all services except operations, reporting, migration |
+| The operator's line for USSD, through the USSD gateway | `ussd` | None: pages and calls go through the USSD server of the platform |
 | Browsers and software of companies, merchants and partners | `business` | identity, parties, business, accounts, transfers, payments, lending, merchants, marketplace, onboarding, support, trust, messages, reach |
 | Browsers of staff | `portal` | staff, operations, configuration, reporting, migration |
 | Browsers of safety staff, of the administrators of the guard, and of staff who approve actions of the classes `S3` and `S4` | `watch` | guard |

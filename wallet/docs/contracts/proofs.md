@@ -138,7 +138,7 @@ The rows of each act:
 | `payer_code` | Making a payer code | `purpose` (`code`), `most` (`amount`), and `to_account` where only one place may use it | Yes |
 | `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
 | `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. The types stand in the declaration of the operation | Yes |
-| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys | No |
+| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
 | `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
 | `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
 
@@ -227,7 +227,7 @@ A simple phone has no key and shows a page of plain text. The page and the PIN p
 | `to_name` | Only with a payee: the name in full, as the receiving side gave it. The checking part masks it again and compares |
 | `pin_proof` | Statement of §3 with `channel` `ussd` |
 
-**The gateway writes the page itself.** From the USSD server of the platform it gets the page, the content, the language and the digest of the release. It takes the words from the text pack of this release, which it holds with the signatures of its approval, writes the page from content and words, and compares. If one character differs, or if the release is not approved, then it sends nothing to the phone and ends the session.
+**The gateway writes the page itself.** From the USSD server of the platform it gets the page, the content, the language, the digest of the release, and one-time number and party ID for the envelope. It takes the words from the text pack of this release, whose digest must stand on the approved list, writes the page from content and words, and compares. If one character differs, or if the release is not approved, then it sends nothing to the phone and ends the session.
 
 | `act` | Page in English, as an example |
 |---|---|
@@ -288,7 +288,7 @@ The PIN service answers a right PIN with a statement. A wrong PIN gives no state
 
 The purpose follows from the act: `sign_in` for `sign_in`, `view` for `view`, `change` for the three acts of a new PIN, `approve` for every other one.
 
-**New PIN.** Each entry has an envelope of its own. The first is made for the content `pin_new`. The contents `pin_again` and, where there is one, `pin_present` are made after it and name the hash of the first envelope in `hash`. The PIN service compares the two entries of the new PIN; neither the plugin nor the USSD gateway does. A part between the person and the PIN service can therefore not put a PIN of its own in place of the new one.
+**New PIN.** Each entry has an envelope of its own. The first is made for the content `pin_new`. The contents `pin_again` and, where there is one, `pin_present` are made after it and name the hash of the first envelope in `hash`. At a registration the content `phone_add` takes the place of `pin_again` in the same way. The PIN service compares the two entries of the new PIN; neither the plugin nor the USSD gateway does. A part between the person and the PIN service can therefore not put a PIN of its own in place of the new one.
 
 Evidence of an approval with a PIN has `method` `pin`, `content`, `shown`, the statement, and from the app also the signature of the phone key over the signed bytes of §2.2. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the evidence is that of §2.5, and the low caps of [guard](../modules/guard.md) §4.5 apply.
 

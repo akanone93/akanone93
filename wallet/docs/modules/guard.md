@@ -81,9 +81,9 @@ Last statement of the watch for each ledger account: `account`, `owner`, `amount
 | `at`, `expires` | instants | |
 | `prev`, `hash` | | Linked list; its last hash is a root ([proofs](../contracts/proofs.md) §12) |
 
-### 2.10 `staff_key`, `stop`
+### 2.10 `staff_key`, `release`, `stop`
 
-Copies of the staff key list ([proofs](../contracts/proofs.md) §4), each entry checked by the guard itself, and the active stop orders with their numbers.
+Copies of the staff key list ([proofs](../contracts/proofs.md) §4) and of the approved releases of the plugins with their languages ([platform integration](../platform-integration.md) §9), each entry checked by the guard itself, and the active stop orders with their numbers.
 
 ## 3. States
 
@@ -117,8 +117,8 @@ The engine sends the instruction it has signed, and the evidence. The guard goes
 | 1 | Is the instruction signed by the engine of this cell, complete, in time, and is its request key new? A repeat gets the stored answer | `INSTRUCTION_INVALID` |
 | 2 | Is there a stop order for the cell, exit, connector, person, account or key? | `STOPPED` |
 | 3 | May this movement type use this exit, and is the class of the evidence one of those listed for it? | `CLASS_NOT_ALLOWED` |
-| 4 | Is the evidence genuine (§4.2)? | `EVIDENCE_INVALID` |
-| 5 | Does the content, written again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
+| 4 | Is the evidence genuine, and was it shown by an approved release (§4.2)? | `EVIDENCE_INVALID` |
+| 5 | Does the content, computed again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
 | 6 | Is this confirmation unused, or within its number and amount? | `ALREADY_USED` |
 | 7 | Does the account belong to the payer, and is its proven money enough (§4.3)? | `NOT_OWNER`, `NOT_COVERED` |
 | 8 | Is everything within the caps (§4.5)? | `CAP_REACHED` |
@@ -130,7 +130,7 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 
 | Class | Checked by the guard itself |
 |---|---|
-| `person` | Signature of an `active` or `quiet` approval key of the payer over challenge and content ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD over the page of [proofs](../contracts/proofs.md) §2.5; content or page; for `approve+` two different proofs |
+| `person` | Signature of an `active` or `quiet` approval key of the payer over the signed bytes ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD ([proofs](../contracts/proofs.md) §2.5); content; `shown` with a release on the guard's own approved list; for `approve+` two different proofs |
 | `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content. Where the rule names a technical user: its statement `wallet-software` ([proofs](../contracts/proofs.md) §2.6), to a destination the administrators have confirmed, within its daily amount |
 | `mandate` | Mandate in its own register: destination, amount, rhythm, number, end |
 | `code` | Confirmation that made the payer code, and the confirmation of the agent who hands over the cash; ceiling and purpose |
@@ -184,7 +184,9 @@ The amounts are computed once, shown to two staff, signed and then fixed. They d
 
 ### 4.6 Cash and cards
 
-**Cash.** When an agent is to hand over cash, the package on the agent's phone checks the permit with the guard's public key before it shows "Hand over the cash" with the amount. On USSD the part `ussd` makes the check and shows the text.
+**Cash.** When an agent is to hand over cash, the plugin `agent_tools` on the agent's phone checks the permit with the guard's public key, in a WebAssembly function with the library of [proofs](../contracts/proofs.md), before it shows "Hand over the cash" with the amount.
+
+On USSD no program on the phone can check. The outlet therefore gives cash only when the page and an SMS to its registered number show the same amount and reference (`MSG-034`). The SMS comes under a sender name that is used for nothing else, and the gate of the message provider sends under this name only with the permit for this cash (`GRD-077`). Where no provider offers sender names, outlets give no cash on USSD.
 
 **Cards.** The processor asks for each card payment and gets its answer within `guard.cardDeadline`. The guard gives the permit in the same way. If it cannot answer in time, the answer to the processor is a refusal. The limits up to which the processor may decide by itself are 0 as delivered (`CRD-049`). An institution that raises them accepts that such payments are seen only afterwards.
 
@@ -246,7 +248,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-001` | The guard **MUST** go through the steps of §4.1 in their order, and **MUST** give a permit only when every step has succeeded. A fault, a time-out or an unknown value in a step **MUST** be a refusal. | U, P, F | High | SPEC |
 | `GRD-002` | The guard **MUST** check every signature and every PIN proof itself with keys from its own registers. It **MUST NOT** use a result, mark or key that arrives with the instruction. | S, R | High | SPEC |
-| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `confirmation`, for evidence from USSD the page with `ussd_page`, and compare every byte with what was confirmed. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | SPEC |
+| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `content`, for evidence from USSD in the form of this channel, and compare every byte with what was confirmed. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | SPEC |
 | `GRD-004` | When the same instruction arrives again, the guard **MUST** return the stored answer. When the same request key arrives with another instruction, it **MUST** refuse and raise an alarm. | P, S | High | SPEC |
 | `GRD-005` | A confirmation **MUST** lead to money leaving at most once, for a container at most once for each item, and for a mandate at most once for each period, whatever the engine sends and however many instances of the guard run. | P, M, F | High | SPEC |
 | `GRD-006` | A new permit for a movement whose first request may have been executed **MUST NOT** be given before the first permit has expired, the connector's signed statement says that it was not executed, and the statement of the gate does not contradict it. | P, F, S | High | SPEC |
@@ -267,6 +269,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-016` | The register of staff keys **MUST** be built only from entries with the signatures that [proofs](../contracts/proofs.md) §4 names for their kind, starting from the list of the key ceremony. Entries for the group `guard` **MUST** act only after `guard.loosenWait` in sight of all who may sign a policy. | S, U | High | SPEC |
 | `GRD-017` | More new approval keys in an hour than the cap `new_keys_hour` **MUST** put all of them in a waiting list and raise an alarm; the keys known before continue. | S, L | High | SPEC |
 | `GRD-018` | The guard **MUST** accept the lift of an emergency stop only with evidence that it checks itself: two staff signatures, or `approve+` of this person with a key that was active before the stop. | S, U | High | SPEC |
+| `GRD-019` | The guard **MUST** keep its own copy of the approved releases, enter one only with the two signatures of a change of class `S2`, and end one at once with one signature or a stop order. Evidence with a release that is not on it **MUST** be refused with `EVIDENCE_INVALID`. | S, U | High | SPEC |
 
 ### 5.3 Cover and caps
 
@@ -301,6 +304,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-074` | The gate **MUST** sign what it sent and received, and store the messages encrypted for the watch, before it hands the answer to the connector program. Of a message without money that is registered with `record: hash` it **MUST** store only size and hash. | I, F | High | SPEC |
 | `GRD-075` | The gate **MUST** act on stop orders itself, also when the connector program does not. | S, F | High | SPEC |
 | `GRD-076` | The gate **MUST NOT** contain code for a single external system. What differs between systems **MUST** be registration. | R, U | Medium | SPEC |
+| `GRD-077` | The gate of a message provider **MUST** send a text under the sender name registered for cash only with the permit for this cash, after it has found amount and reference in the finished text and compared them. A text under another name needs no permit. | S, C | High | SPEC |
 
 ### 5.6 Independence
 
@@ -345,6 +349,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.EndDestination` | `system` (`engine`), `staff` | Ends a payout account at once, also while it waits | `permission`+`reason` |
 | `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |
+| `guard.ApplyReleases` | `system` (`staff`) | Approved and ended releases of the plugins, with their signatures | `none` |
 | `guard.PutCover` | `system` (watch) | Cover statements | `none` |
 | `guard.PutStop` | `system` (watch) | Stop orders | `none` |
 | `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` | `staff` | New policy, signatures; objection to a policy or to a new administrator of the guard (`GRD-016`) | `four-eyes` |
@@ -439,6 +444,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-009/b` | The module `settlement` is taken over; a batch for a merchant is worth ETB 40,000 | It submits ETB 2,900,000 with the class `rule` and no signature | `EVIDENCE_INVALID`; below the step the money could reach only the registered account of this merchant, up to its cap |
 | `GRD-011/a` | A person sets a new PIN through recovery at 10:00 | At 10:30 a transfer above the quiet cap is confirmed | `CAP_REACHED` with the time 72 h later; a small transfer succeeds |
 | `GRD-013/a` | A merchant's payout account is changed by a taken-over module without the merchant's confirmation | The entry reaches the guard | Refused with `EVIDENCE_INVALID`. With a genuine confirmation it waits 24 h and the merchant is told at once |
+| `GRD-019/a` | The plugin platform is taken over and publishes a release that shows another amount beside the true content | A customer confirms with it; the evidence reaches the guard | `EVIDENCE_INVALID`: the release is not on the list; nothing leaves |
 | `GRD-020/a` | An intruder writes a journal of ETB 1,000,000 into the ledger for a wallet of his own | He confirms a transfer to another bank correctly on his own phone | The watch does not count the journal; the answer is `NOT_COVERED` |
 | `GRD-020/b` | An intruder uses his own confirmation with the account of another customer | The instruction arrives | `NOT_OWNER` |
 | `GRD-021/a` | A person receives ETB 300 and sends ETB 300 one second later | The first request finds the old cover | The guard waits, the new cover arrives after 0.8 s and the permit is given |
@@ -450,6 +456,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-052/a` | Every instance of the guard is stopped for 4 min | Customers send money inside and outside the bank | Transfers inside complete. The others show "will be sent shortly" and complete after the return, each once |
 | `GRD-071/a` | A connector program that is taken over has a permit for ETB 500 to account A | It hands the gate a message with ETB 500 to account B | The gate reads B, refuses, and the network receives nothing |
 | `GRD-073/a` | The same program sends a message to the path for changing the settlement account | The path is not registered | Refused; alarm within 1 s |
+| `GRD-077/a` | The parts `service` and `engine` are taken over; an accomplice waits at an outlet that works on USSD | An SMS "Hand over ETB 20,000" is to go out under the sender name for cash | The gate finds no permit and sends nothing; the outlet has only the page and gives no cash |
 | `GRD-053/a` | The database is restored to a state one hour old | An instruction arrives whose confirmation was used 20 min ago | The guard has read the later uses from the watch and answers `ALREADY_USED` |
 
 ## 14. Decisions taken here

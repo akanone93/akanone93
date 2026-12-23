@@ -125,13 +125,13 @@ The level of a cell is one signed value that every part reads from the stop orde
 | Staff: money and configuration | yes | every action one class higher | only stopping | no | no |
 | Emergency stop, blocking a card, status page | yes | yes | yes | yes | yes |
 
-The app and USSD show a text for each level, written in advance in every language: what works, what does not, that the money is safe, and when the next news comes. Agents and merchants get their own text. The texts lie on the phone already, so they appear also when nothing can be reached.
+The app and USSD show a text for each level, written in advance in every language: what works, what does not, that the money is safe, and when the next news comes. Agents and merchants get their own text. The texts belong to the plugin `access`, which is part of the installed app, so they appear also when nothing can be reached. On USSD they come from the plugins of the menu.
 
 ### 5.1 What still works when something is missing
 
 | Missing | Effect |
 |---|---|
-| Plugin platform | The app opens with the last plugins. If the gateway is missing, the phone reaches `api` through a second address of the cell with the same sealed calls. New releases wait |
+| Plugin platform | The app opens with the last plugins. If the gateway is missing, the phone reaches `api` through a second address of the cell with the same sealed calls. USSD is closed until its server is back. New releases wait |
 | Release line | Nothing for running parts. A program that ends is started again from the store of the machine, with its approved build |
 | Watch | Reduced caps after 10 min, `safe` after 60 min. Actions of the classes `S3` and `S4` wait for their second look (`STF-038`) |
 | Guard, PIN service | [guard](modules/guard.md) §4.8. Without the PIN service, confirmation with biometrics continues |
