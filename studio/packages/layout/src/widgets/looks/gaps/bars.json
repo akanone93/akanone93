@@ -1,47 +1,28 @@
 {
   "AppBar": [],
-  "BottomAppBar": ["color", "elevation", "clipBehavior", "notchMargin", "surfaceTintColor", "shadowColor"],
+  "BottomAppBar": [],
   "BottomNavigationBar": [],
   "CupertinoNavigationBar": [
     "automaticallyImplyLeading",
     "automaticallyImplyMiddle",
     "previousPageTitle",
-    "automaticBackgroundVisibility",
-    "enableBackgroundFilterBlur",
-    "brightness",
-    "transitionBetweenRoutes"
+    "automaticBackgroundVisibility"
   ],
   "CupertinoTabBar": ["iconSize"],
-  "Drawer": ["elevation", "shadowColor", "surfaceTintColor", "shape", "clipBehavior"],
-  "MaterialBanner": [
-    "contentTextStyle",
-    "elevation",
-    "backgroundColor",
-    "surfaceTintColor",
-    "shadowColor",
-    "dividerColor",
-    "margin",
-    "forceActionsBelow",
-    "overflowAlignment"
-  ],
-  "NavigationBar": ["elevation", "shadowColor", "surfaceTintColor", "indicatorColor"],
-  "NavigationDrawer": ["selectedIndex", "shadowColor", "surfaceTintColor", "elevation", "indicatorColor"],
-  "NavigationRail": ["elevation", "groupAlignment", "minExtendedWidth", "useIndicator", "indicatorColor"],
-  "SafeArea": ["left", "top", "right", "bottom", "maintainBottomViewPadding"],
+  "Drawer": [],
+  "MaterialBanner": [],
+  "NavigationBar": [],
+  "NavigationDrawer": [],
+  "NavigationRail": [],
+  "SafeArea": [],
   "Scaffold": [
     "persistentFooterAlignment",
     "persistentFooterDecoration",
-    "resizeToAvoidBottomInset",
-    "drawerDragStartBehavior",
     "extendBody",
-    "drawerBarrierDismissible",
     "extendBodyBehindAppBar",
-    "drawerScrimColor",
-    "drawerEdgeDragWidth",
-    "drawerEnableOpenDragGesture",
-    "endDrawerEnableOpenDragGesture"
+    "drawerScrimColor"
   ],
   "SliverAppBar": [],
-  "TabBar": ["indicatorColor", "indicatorSize", "dividerColor", "labelColor", "unselectedLabelColor"],
+  "TabBar": [],
   "TabBarView": ["viewportFraction"]
 }

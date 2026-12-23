@@ -54,6 +54,7 @@ import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
 import { checkboxMark } from "./selection.ts";
 import { stepperPaint } from "./stepper.ts";
+import { bottomAppBarPaint, drawerPaint } from "./surfaces.ts";
 import { TILE_TYPES, tileForeground, tilePaint } from "./tiles.ts";
 
 type Obj = Record<string, unknown>;
@@ -513,6 +514,9 @@ function slotForeground(
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
   // An expansion tile's children are no part of its header: they keep the colours of where the tile sits.
+  if (node.type === "MaterialBanner" && slot === "content" && isObj(node.props?.["contentTextStyle"])) {
+    return { ...above, text: resolveColor(node.props["contentTextStyle"]["color"], theme) ?? 0xffffffff };
+  }
   if (APP_BAR_TYPES.has(node.type ?? "")) {
     return appBarForeground(node, slot, theme) ?? above;
   }
@@ -825,6 +829,8 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   const control = controlPainters.get(type);
   return (
     partsPaintOf(node, r, theme, rects) ??
+    (type === "Drawer" ? drawerPaint(node.props ?? {}, r, theme) : undefined) ??
+    (type === "BottomAppBar" ? bottomAppBarPaint(node.props ?? {}, r, theme) : undefined) ??
     (APP_BAR_TYPES.has(type) ? appBarPaint(node, r, theme, (id) => rects.get(id)) : undefined) ??
     commercePaint(node, r, theme) ??
     tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??

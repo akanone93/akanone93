@@ -130,6 +130,21 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     scrolledUnderElevation: "applies only while content is scrolled under the bar",
     animateColor: "how the colour changes as content scrolls under the bar",
   },
+  SafeArea: { maintainBottomViewPadding: "only differs while the keyboard is up" },
+  Scaffold: {
+    resizeToAvoidBottomInset: "only differs while the keyboard is up",
+    drawerDragStartBehavior: "how a drag on the drawer starts",
+    drawerBarrierDismissible: "what a tap on the scrim does",
+    drawerEdgeDragWidth: "how wide the edge that opens the drawer by a drag is",
+    drawerEnableOpenDragGesture: "whether a drag opens the drawer",
+    endDrawerEnableOpenDragGesture: "whether a drag opens the end drawer",
+  },
+  CupertinoNavigationBar: {
+    enableBackgroundFilterBlur: "the blur of what scrolls under the bar; nothing does at rest",
+    brightness: "only sets the style of the system's status bar",
+    transitionBetweenRoutes: "how the bar moves from one page to the next",
+  },
+  BottomAppBar: { notchMargin: "the runtime sets no shape, so there is no notch" },
   SliverAppBar: {
     elevation: "a bar at rest has none, and one scrolled under takes `scrolledUnderElevation` (3 by default)",
     floating: "what scrolling does; at rest the bar looks the same",
