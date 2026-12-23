@@ -70,8 +70,22 @@ const searchBar: LeafBuilder = () =>
     child: expanding("horizontal", 56),
   });
 
+/** `CircleAvatar`'s diameter: 40, or between twice its `minRadius` and `maxRadius` (`radius` sets both). */
+function avatarConstraints(props: Record<string, unknown>): BoxConstraints {
+  const given = (name: string) => (typeof props[name] === "number" ? (props[name] as number) : undefined);
+  const radius = given("radius");
+  const low = given("minRadius");
+  const high = given("maxRadius");
+  if (radius === undefined && low === undefined && high === undefined) {
+    return BoxConstraints.tightFor({ width: 40, height: 40 });
+  }
+  const min = 2 * (radius ?? low ?? 0);
+  const max = 2 * (radius ?? high ?? Number.POSITIVE_INFINITY);
+  return new BoxConstraints({ minWidth: min, minHeight: min, maxWidth: max, maxHeight: max });
+}
+
 /** A `BoxConstraints` value: unset minimums are 0, unset maximums unbounded. */
-function boxConstraints(value: unknown): BoxConstraints {
+export function boxConstraints(value: unknown): BoxConstraints {
   const sides = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   const side = (name: string, unset: number) => (typeof sides[name] === "number" ? sides[name] : unset);
   return new BoxConstraints({
@@ -102,10 +116,9 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   VerticalDivider: (node) => expanding("vertical", number(node, "width", 16)),
   /** A circle of the radius, its child (initials, an icon) centred in it as Flutter's avatar centres it. */
   CircleAvatar: (node, ctx) => {
-    const side = 2 * number(node, "radius", 20);
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
     return new RenderConstrainedBox({
-      additionalConstraints: BoxConstraints.tightFor({ width: side, height: side }),
+      additionalConstraints: avatarConstraints(node.props),
       child:
         child === undefined
           ? null

@@ -26,7 +26,7 @@ type TileBuilder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 /** The fields a tile's text style sets, as the layout's `TextStyle`. */
-function ownFields(value: unknown, ctx: MaterialContext): TextStyle {
+export function ownFields(value: unknown, ctx: MaterialContext): TextStyle {
   const own = ownTextStyle(value, ctx.text?.paint);
   const fields: [keyof TextStyle, unknown][] = [
     ["fontSize", own.size],

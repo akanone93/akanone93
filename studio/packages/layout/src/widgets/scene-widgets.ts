@@ -18,6 +18,7 @@ import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import { RenderIntrinsicWidth } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { TextScaler, type TextStyle } from "../flutter/text-style.ts";
+import { CHIP_TYPES } from "../paint/chips.ts";
 import { fieldModel, fieldSceneProps } from "../paint/fields.ts";
 import { type PaintTheme, resolveColor } from "../paint/paint.ts";
 import { ownTextStyle, resolveTextStyle, typeRoleOf } from "../paint/text-style.ts";
@@ -438,18 +439,30 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
     if (type === "SafeArea") {
       return safeAreaScene(node.id, literal, sceneChildren(node, bridge, inner), bridge.ctx.viewPadding);
     }
-    return faithfulScene(node, literal, sceneChildren(node, bridge, inner));
+    return withDeletable(node, faithfulScene(node, literal, sceneChildren(node, bridge, inner)));
   }
-  // A list tile's insets and sizes may be dimension tokens.
-  const source = paint !== undefined && TILE_TYPES.has(type) ? (literalProps(raw, paint) as typeof raw) : raw;
+  const source = tokenised(type, raw, paint);
   const props = withScrollPadding(
     type,
     type === "Text" ? textProps(node, sceneProps(type, raw), bridge) : sceneProps(type, source),
     bridge.ctx.viewPadding,
   );
   const children = sceneChildren(node, bridge, inner);
-  const scene: SceneNode = { id: node.id, type, props, ...(children.length === 0 ? {} : { children }) };
+  const scene = withDeletable(node, { id: node.id, type, props, ...(children.length === 0 ? {} : { children }) });
   return boundedHeight.has(type) ? inViewportHeight(scene, bridge) : scene;
+}
+
+/** A list tile's and a chip's insets and sizes may be dimension tokens: on a painted screen, their literals. */
+function tokenised(type: string, raw: Record<string, unknown>, paint: PaintTheme | undefined) {
+  const resolved = TILE_TYPES.has(type) || CHIP_TYPES.has(type);
+  return paint !== undefined && resolved ? (literalProps(raw, paint) as typeof raw) : raw;
+}
+
+/** A chip that handles `onDeleted` shows its delete icon (`RawChip`). */
+function withDeletable(node: WidgetNode, scene: SceneNode): SceneNode {
+  const events = (node.events ?? {}) as Record<string, unknown>;
+  const deletes = CHIP_TYPES.has(node.type ?? "") && events["onDeleted"] !== undefined;
+  return deletes ? { ...scene, props: { ...scene.props, deletable: true } } : scene;
 }
 
 /** A text's scene props, marking it as a text; on a painted screen, in the style it is drawn in (STU-006). */

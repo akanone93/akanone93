@@ -133,6 +133,28 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     clipBehavior: "a base section's group has square corners, which its rows never overflow",
   },
   CupertinoListTile: { backgroundColorActivated: "the colour while the tile is being tapped" },
+  ActionChip: {
+    clipBehavior: "a chip's label and icons stay inside its padding, clear of its outline",
+    tooltip: "seen only on a long press or hover",
+  },
+  Chip: {
+    clipBehavior: "a chip's label and icons stay inside its padding, clear of its outline",
+    deleteButtonTooltipMessage: "seen only on a long press or hover",
+  },
+  ChoiceChip: {
+    clipBehavior: "a chip's label and icons stay inside its padding, clear of its outline",
+    tooltip: "seen only on a long press or hover",
+  },
+  FilterChip: {
+    clipBehavior: "a chip's label and icons stay inside its padding, clear of its outline",
+    tooltip: "seen only on a long press or hover",
+    deleteButtonTooltipMessage: "seen only on a long press or hover",
+  },
+  InputChip: {
+    clipBehavior: "a chip's label and icons stay inside its padding, clear of its outline",
+    tooltip: "seen only on a long press or hover",
+    deleteButtonTooltipMessage: "seen only on a long press or hover",
+  },
   RadioListTile: { toggleable: "what a tap on the selected radio does" },
   // Flutter's default (2023) progress indicators take these and draw nothing for them.
   CircularProgressIndicator: { trackGap: "Flutter draws the gap only on its 2024 indicator" },

@@ -61,10 +61,10 @@ import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { dropdownFieldProps } from "../paint/fields.ts";
 import { buildFabNode, buildIconButtonNode } from "./material-buttons.ts";
-import { leafBuilders } from "./material-leaves.ts";
+import { boxConstraints, leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
-import type { SceneNode, SceneText, TextDefaults, ViewPadding } from "./scene.ts";
-import { tileBuilders } from "./tiles.ts";
+import { padding, type SceneNode, type SceneText, type TextDefaults, type ViewPadding } from "./scene.ts";
+import { ownFields, tileBuilders } from "./tiles.ts";
 
 /** The theme's font family, as `ThemeData(fontFamily:)` in the golden writer. */
 export const materialFontFamily = "NotoSans";
@@ -156,17 +156,47 @@ function preferredHeight(node: SceneNode | null): number {
   return num(node.props, "height", 0);
 }
 
+/** The label's style: `labelLarge` with the chip's `labelStyle` over it. */
+function labelStyleOf(p: Record<string, unknown>, ctx: MaterialContext): TextStyle {
+  const given = p["labelStyle"];
+  const base = style("labelLarge");
+  return typeof given === "object" && given !== null ? { ...base, ...ownFields(given, ctx) } : base;
+}
+
+/** The room of a chip's own delete icon (`Icons.cancel`), which the canvas draws into. */
+function defaultDelete(node: SceneNode, ctx: MaterialContext): RenderBox {
+  const box = new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: 18, height: 18 }) });
+  box.debugId = ctx.text?.parts === true ? `${node.id}#delete` : null;
+  return box;
+}
+
+/** A chip's own `padding`, `labelPadding` and slot constraints. */
+function chipInsets(p: Record<string, unknown>) {
+  const insets = (value: unknown) => (typeof value === "object" && value !== null ? padding(value) : null);
+  const boxed = (value: unknown) => (typeof value === "object" && value !== null ? boxConstraints(value) : null);
+  return {
+    padding: insets(p["padding"]),
+    labelPadding: insets(p["labelPadding"]),
+    avatarBoxConstraints: boxed(p["avatarBoxConstraints"]),
+    deleteIconBoxConstraints: boxed(p["deleteIconBoxConstraints"]),
+  };
+}
+
 /** `Chip`, `FilterChip` and `InputChip`: all build `RawChip`, with the label, an avatar and an optional delete icon. */
 function buildChipNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   const p = node.props;
   const avatar = only(node, "avatar");
-  const deleteIcon = prop(p, "deletable") === true ? required(node, "deleteIcon") : null;
+  const deletable = prop(p, "deletable") === true;
+  const deleteIcon = deletable ? only(node, "deleteIcon") : null;
   return buildChip({
-    label: ctx.build(required(node, "label"), style("labelLarge"), {
+    ...chipInsets(p),
+    showCheckmark: p["showCheckmark"] !== false,
+    parts: ctx.text?.parts === true ? node.id : null,
+    label: ctx.build(required(node, "label"), labelStyleOf(p, ctx), {
       defaults: { softWrap: false, overflow: "fade", maxLines: 1 },
     }),
     avatar: avatar === null ? null : ctx.build(avatar),
-    deleteIcon: deleteIcon === null ? null : ctx.build(deleteIcon),
+    deleteIcon: deleteIcon === null ? (deletable ? defaultDelete(node, ctx) : null) : ctx.build(deleteIcon),
     selected: prop(p, "selected") === true,
     tapTargetSize: tapTarget(p),
     density: density(p),

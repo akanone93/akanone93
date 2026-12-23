@@ -11,6 +11,7 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
+import { CHIP_TYPES, chipBoxes, chipDelete, chipMarks, tinted } from "./chips.ts";
 import { buttonGlyph, controlForeground, controlPainters, disabledControl } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
@@ -126,6 +127,15 @@ function coloredBox(props: Obj, r: Rect, theme: PaintTheme): Painted {
   return { boxes: fill === undefined ? [] : [{ ...r, fill }] };
 }
 
+/** A card's shape under its child, and the side `borderOnForeground` (true by default) draws over it. */
+function cardOutline(props: Obj, r: Rect, shape: ReturnType<typeof shapePaint>) {
+  const { border, ...outline } = shape;
+  if (border === undefined || props["borderOnForeground"] === false) {
+    return { under: shape, over: [] };
+  }
+  return { under: outline, over: [{ ...r, ...outline, border, foreground: true }] };
+}
+
 /** Material 3's card: `surfaceContainerLow`, 12-pixel corners, elevation 1 in the scheme's shadow, a 4-pixel margin. */
 function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   const inner = deflate(
@@ -135,16 +145,18 @@ function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   const fill = resolveColor(props["color"], theme) ?? roleColor(theme, "surfaceContainerLow");
   const shadow = resolveColor(props["shadowColor"], theme) ?? roleColor(theme, "shadow");
   const elevation = num(props["elevation"]) ?? 1.0;
+  const tint = resolveColor(props["surfaceTintColor"], theme);
   const shape = shapePaint(props["shape"], inner, theme, CARD_RADII);
   const clipped = props["clipBehavior"] !== undefined && props["clipBehavior"] !== "none";
+  const { under, over } = cardOutline(props, inner, shape);
   const box: BoxPaint = {
     ...inner,
-    fill,
-    ...shape,
+    fill: tint === undefined || elevation <= 0 ? fill : tinted(fill, tint, elevation),
+    ...under,
     ...(elevation > 0 ? { shadows: elevationShadows(elevation, shadow) } : {}),
   };
   return {
-    boxes: [box],
+    boxes: [box, ...over],
     ...(clipped
       ? {
           clip: {
@@ -462,6 +474,12 @@ const ICON_THEMES: Readonly<Record<string, readonly [ColorRole, number]>> = {
  * bar's foregroundColor, which Flutter's AppBar gives its title and its icons (build log #85).
  */
 function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): IconContext | undefined {
+  // `CircleAvatar.foregroundColor` colours its texts and icons; a badge's `textColor` its label.
+  const named = { CircleAvatar: "foregroundColor", Badge: "textColor" }[node.type ?? ""];
+  const given = named === undefined ? undefined : resolveColor(node.props?.[named], theme);
+  if (given !== undefined) {
+    return { ...above, color: given, text: given };
+  }
   const control = controlForeground(node, theme) ?? cupertinoForeground(node, theme);
   if (control !== undefined) {
     return {
@@ -478,13 +496,26 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
   return bar === undefined ? undefined : { ...above, color: bar, size: 24, text: bar };
 }
 
+/** What a widget sets for its child in `slot`: its own foreground, a chip's `deleteIconColor` for its delete icon. */
+function slotForeground(
+  node: PaintNode,
+  slot: string | undefined,
+  theme: PaintTheme,
+  above: IconContext,
+): IconContext | undefined {
+  const own = ownForeground(node, theme, above);
+  const deleted = slot === "deleteIcon" && CHIP_TYPES.has(node.type ?? "");
+  const color = deleted ? resolveColor(node.props?.["deleteIconColor"], theme) : undefined;
+  return own !== undefined && color !== undefined ? { ...own, color } : own;
+}
+
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
   // An expansion tile's children are no part of its header: they keep the colours of where the tile sits.
+  const own = slotForeground(node, slot, theme, above);
   if (TILE_TYPES.has(node.type ?? "") && (slot !== undefined || node.type !== "ExpansionTile")) {
     return tileForeground(node, slot, theme);
   }
-  const own = ownForeground(node, theme, above);
   if (own !== undefined) {
     return own;
   }
@@ -763,6 +794,26 @@ function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly B
   return [{ x: card.x, y: card.y, w: card.w, h, radii: [12, 12, 0, 0], image }];
 }
 
+/** A chip's container, its checkmark and the scrim over its avatar; undefined for any other widget. */
+function chipPaint(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted | undefined {
+  if (!CHIP_TYPES.has(node.type ?? "")) {
+    return undefined;
+  }
+  const avatar = node.slots?.["avatar"];
+  const avatarId = isObj(avatar) && typeof avatar["id"] === "string" ? avatar["id"] : undefined;
+  const marks = chipMarks(
+    node,
+    theme,
+    rects.get(`${node.id}#checkmark`),
+    avatarId === undefined ? undefined : rects.get(avatarId),
+  );
+  // The container is the chip's own height inside its tap target.
+  const height = rects.get(`${node.id}#container`)?.h ?? 32;
+  const remove = chipDelete(node, theme, rects.get(`${node.id}#delete`));
+  const glyphs = remove === undefined ? marks.glyphs : [...marks.glyphs, remove];
+  return { boxes: [...chipBoxes(node, r, theme, height), ...marks.boxes], glyphs };
+}
+
 function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted {
   const type = node.type ?? "";
   const surface = barSurface(node, r, theme);
@@ -771,6 +822,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   return (
     partsPaintOf(node, r, theme, rects) ??
     tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??
+    chipPaint(node, r, theme, rects) ??
     (surface === undefined ? undefined : { boxes: surface }) ??
     (layer2 === undefined
       ? undefined

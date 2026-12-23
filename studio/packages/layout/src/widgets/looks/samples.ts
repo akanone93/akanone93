@@ -142,8 +142,18 @@ export interface Base {
   readonly platform?: "cupertino";
 }
 
+/** A chip's further states: raised with a shadow to tint and cast, and selected without an avatar. */
+const chipStates: readonly (Props & { readonly without?: readonly string[]; readonly idle?: boolean })[] = [
+  { selected: false, elevation: 4, shadowColor: "#000000FF" },
+  { selected: false, idle: true },
+  { selected: true, elevation: 4, shadowColor: "#000000FF", selectedShadowColor: "#000000FF" },
+  { selected: true, without: ["avatar"] },
+];
+
 /** Further states a widget needs to show some of its properties: a value inside its range, a selected radio. */
-const extraStates: Readonly<Record<string, readonly (Props & { readonly without?: readonly string[] })[]>> = {
+const extraStates: Readonly<
+  Record<string, readonly (Props & { readonly without?: readonly string[]; readonly idle?: boolean })[]>
+> = {
   CupertinoSlider: [{ value: 5 }],
   CupertinoSwitch: [{ value: false }, { trackOutlineColor: "#000000FF" }],
   FloatingActionButton: [{ without: ["label"] }, { mini: true, without: ["label"] }],
@@ -152,6 +162,13 @@ const extraStates: Readonly<Record<string, readonly (Props & { readonly without?
   RangeSlider: [{ values: { start: 2, end: 5 } }],
   Slider: [{ value: 5 }, { value: 0.2 }],
   Switch: [{ value: false }],
+  ActionChip: chipStates,
+  Chip: chipStates,
+  Badge: [{ without: ["label"] }],
+  Card: [{ shape: { side: { color: "#000000FF", width: 2 } } }],
+  ChoiceChip: chipStates,
+  FilterChip: chipStates,
+  InputChip: chipStates,
   SwitchListTile: [{ value: false }],
 };
 
@@ -185,9 +202,9 @@ export function basesOf(d: Descriptor): readonly Base[] {
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
   const more = extraBases[d.name]?.map((b) => ({ ...b, props: { ...required, ...b.props }, acts: true, icons: true }));
-  const extra = (extraStates[d.name] ?? []).map(({ without, ...props }) => ({
+  const extra = (extraStates[d.name] ?? []).map(({ without, idle, ...props }) => ({
     props: { ...required, ...filled, ...switched, ...props },
-    acts: true,
+    acts: idle !== true,
     icons: true,
     ...(without === undefined ? {} : { without }),
   }));
