@@ -1,0 +1,34 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000001",
+  "type": "ledger.journalPosted.v1",
+  "source": "cel_01m8qedc00e008000000000001/ledger",
+  "subject": "jnl_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000001",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "journalId": "jnl_01m8qedc00e008000000000001",
+    "movementId": "mov_01m8qedc00e008000000000001",
+    "kind": "transfer",
+    "lines": [
+      {
+        "accountId": "lac_01m8qedc00e008000000000001",
+        "side": "LEDGER_SIDE_DEBIT",
+        "amount": {
+          "currencyCode": "XAF",
+          "minorUnits": "300"
+        }
+      },
+      {
+        "accountId": "lac_01m8qedc00e008000000000002",
+        "side": "LEDGER_SIDE_CREDIT",
+        "amount": {
+          "currencyCode": "XAF",
+          "minorUnits": "300"
+        }
+      }
+    ]
+  }
+}

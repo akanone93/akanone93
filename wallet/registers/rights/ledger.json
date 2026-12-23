@@ -1,0 +1,38 @@
+{
+  "module": "ledger",
+  "permissions": [
+    {
+      "allows": "Read accounts, journals, lines and days",
+      "name": "wallet.ledger.view",
+      "operations": [
+        "ledger.ListAccounts",
+        "ledger.GetBalance",
+        "ledger.GetBalances",
+        "ledger.GetBalanceAt",
+        "ledger.ListLines",
+        "ledger.GetJournal",
+        "ledger.ListDays",
+        "ledger.GetDay"
+      ],
+      "text": "`ledger.ListAccounts`, `GetBalance`, `GetBalances`, `GetBalanceAt`, `ListLines`, `GetJournal`, `ListDays`, `GetDay`"
+    },
+    {
+      "allows": "Start a proof and read results",
+      "name": "wallet.ledger.prove",
+      "operations": [
+        "ledger.RunProof",
+        "ledger.GetProof"
+      ],
+      "text": "`ledger.RunProof`, `GetProof`"
+    },
+    {
+      "allows": "Produce and download day exports",
+      "name": "wallet.ledger.export",
+      "operations": [
+        "ledger.ExportDay"
+      ],
+      "text": "`ledger.ExportDay`"
+    }
+  ],
+  "rights": []
+}
