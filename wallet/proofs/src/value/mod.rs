@@ -3,6 +3,7 @@
 
 //! The values of a confirmation, each with the one text form of its type.
 
+mod alphabet;
 pub(crate) mod calendar;
 pub(crate) mod codes;
 pub(crate) mod letters;

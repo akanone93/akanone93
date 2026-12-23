@@ -233,7 +233,7 @@ impl Visitor for Longest {
         if body.life().is_some() || T::TYP == Instruction::TYP {
             return;
         }
-        let days = match T::TYP {
+        let days: u64 = match T::TYP {
             "wallet-software" => 1,
             "wallet-root" => 366,
             "wallet-witness" => 732,
@@ -242,7 +242,10 @@ impl Visitor for Longest {
         };
         let right = common_of(jti, &body);
         let after = |millis: u64| {
-            let end = right.iat.as_millis().saturating_add(days * 86_400_000);
+            let end = right
+                .iat
+                .as_millis()
+                .saturating_add(days.saturating_mul(86_400_000));
             Common {
                 exp: proofs::Instant::from_millis(end.saturating_add(millis)).unwrap(),
                 ..right.clone()

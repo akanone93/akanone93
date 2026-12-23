@@ -5,10 +5,11 @@
 
 use proofs::{
     Account, Act, Binding, CardOnline, Channel, CodePurpose, Entry, Exchange, Hash, LoanAccept,
-    Mandate, Money, MovementType, Payee, PayeeName, PayerCode, Payment, PaymentFile, PhoneAdd,
-    Rate, Step,
+    Mandate, Money, MovementType, Payee, PayeeName, PayerCode, Payment, PaymentFile, PayoutNow,
+    PhoneAdd, Rate, Step,
 };
 
+use super::values::{DEVANAGARI, TAMIL, YORUBA};
 use super::w;
 
 pub const UNTIL: &str = "2026-12-22T09:20:04.120Z";
@@ -84,7 +85,7 @@ pub const DESTINATIONS: &[(&str, &str, &str, &str, &str)] = &[
         "account",
         "4T2X9P",
     ),
-    ("origin:K7QM4T2X9PC", "", "refund", "account", "K7QM4T2X9PC"),
+    ("origin:K7QM4T2X9PW", "", "refund", "account", "K7QM4T2X9PW"),
     (
         "bank:CBETETAA:1000123456789",
         "",
@@ -136,6 +137,18 @@ pub const DESTINATIONS: &[(&str, &str, &str, &str, &str)] = &[
     ),
 ];
 
+/// Movements of the other acts, with a destination for each.
+const MORE_MOVEMENTS: &[(&str, &str)] = &[
+    ("airtime_purchase", "phone:+251911223344"),
+    ("float_topup", "number:471930582684"),
+    ("cash_in", "number:471930582684"),
+    ("float_transfer", "number:471930582684"),
+    ("float_withdrawal", "number:471930582684"),
+    ("loan_cancellation", "held:lon_01jv00000000000000004t2x9p"),
+    ("savings_withdrawal", "number:471930582684"),
+    ("points_redeem", "number:471930582684"),
+];
+
 /// Gets one sample of every act.
 pub trait ActVisitor {
     fn visit<A: Act + Clone>(&mut self, name: &str, facts: &A, reference: &str, channel: Channel);
@@ -169,12 +182,22 @@ pub fn every_act(visitor: &mut impl ActVisitor) {
             )),
         };
         visitor.visit("payer code for one outlet", &code, APPROVAL, channel);
-        let balance = PayerCode {
-            purpose: CodePurpose::BalancePrint,
-            most: money(0, "ETB"),
-            only: None,
-        };
-        visitor.visit("payer code without money", &balance, APPROVAL, channel);
+        for (name, purpose, most) in [
+            (
+                "payer code for a shop",
+                CodePurpose::MerchantPayment,
+                50_000,
+            ),
+            ("payer code without money", CodePurpose::BalancePrint, 0),
+            ("payer code for a card", CodePurpose::CardHandout, 0),
+        ] {
+            let code = PayerCode {
+                purpose,
+                most: money(most, "ETB"),
+                only: None,
+            };
+            visitor.visit(name, &code, APPROVAL, channel);
+        }
         let envelope = Hash::of(b"envelope");
         for (name, entry) in [
             ("new PIN", Entry::PinNew),
@@ -191,6 +214,14 @@ pub fn every_act(visitor: &mut impl ActVisitor) {
 
 fn every_payment(visitor: &mut impl ActVisitor, channel: Channel) {
     visitor.visit("payment with charges", &payment(), QUOTE, channel);
+    for (movement, to) in MORE_MOVEMENTS {
+        let facts = Payment {
+            movement: w(movement),
+            payee: payee(to, None),
+            ..payment()
+        };
+        visitor.visit(movement, &facts, QUOTE, channel);
+    }
     let free = Payment {
         charges: money(0, "ETB"),
         ..payment()
@@ -225,6 +256,24 @@ fn every_payment(visitor: &mut impl ActVisitor, channel: Channel) {
         ..payment()
     };
     visitor.visit("payment with every row", &full, QUOTE, channel);
+    for (language, name) in [("Yoruba", YORUBA), ("Hindi", DEVANAGARI), ("Tamil", TAMIL)] {
+        let named = Payment {
+            name: PayeeName::Differs(w(name)),
+            ..payment()
+        };
+        let line = format!("payment to a name in {language}");
+        visitor.visit(&line, &named, QUOTE, channel);
+    }
+}
+
+/// ETB 500.00 of an open batch to an account at a bank, for ETB 5.00.
+pub fn payout() -> PayoutNow {
+    PayoutNow {
+        amount: money(50_000, "ETB"),
+        charges: money(500, "ETB"),
+        payee: payee("bank:CBETETAA:1000123456789", None),
+        day: w("2026-12-23"),
+    }
 }
 
 fn only_in_the_app(visitor: &mut impl ActVisitor) {
@@ -252,6 +301,7 @@ fn only_in_the_app(visitor: &mut impl ActVisitor) {
         total: Some(money(114_443, "ETB")),
     };
     visitor.visit("online card payment", &card, APPROVAL, Channel::App);
+    visitor.visit("payout at once", &payout(), APPROVAL, Channel::App);
     let phone = PhoneAdd {
         model: w("Model 7"),
         phone_key: Hash::of(b"phone key"),

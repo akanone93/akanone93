@@ -46,9 +46,7 @@ fn words(text: &str) -> Vec<String> {
         let last = words.last_mut().unwrap();
         if letter.is_alphanumeric() || letter == '_' {
             last.push(letter);
-        } else if last.is_empty() {
-            continue;
-        } else {
+        } else if !last.is_empty() {
             words.push(String::new());
         }
     }
