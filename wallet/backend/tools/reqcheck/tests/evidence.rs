@@ -137,16 +137,34 @@ fn record(session: &str, state: &str) -> String {
     )
 }
 
+/// A note of a step with every field and section.
+fn complete_note() -> String {
+    let fields = "| State | `complete` |\n| Side | N |\n| Author sessions | author |\n";
+    let sections = [
+        "Built",
+        "Proven",
+        "Rows that stay `WIP`",
+        "Rows of other steps that were touched",
+        "Breach analysis",
+        "Choices made while building",
+        "For the next session",
+        "Questions and requests",
+    ];
+    sections
+        .iter()
+        .fold(format!("# W1-01.1\n\n{fields}"), |note, s| {
+            note + "\n## " + s + "\n\nnone\n"
+        })
+}
+
 // Verifies: VER-013
 #[test]
 fn a_high_row_needs_a_review_of_a_separate_session_without_open_findings() {
     let mut tree = done("I", "High", "Verifies: LED-001");
     let results = xml("now", "");
     assert!(has(&judge(&tree, &results, false), "RC-12", "LED-001"));
-    tree.files.insert(
-        "wallet/notes/w1-01-1.md".into(),
-        "| Author sessions | author |\n".into(),
-    );
+    tree.files
+        .insert("wallet/notes/w1-01-1.md".into(), complete_note());
     for bad in [record("author", "closed"), record("other", "open")] {
         tree.files.insert(REVIEW.into(), bad);
         assert!(has(&judge(&tree, &results, false), "RC-12", "LED-001"));

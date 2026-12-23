@@ -619,11 +619,11 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-001` | For each standard of §1 a mapping file **MUST** name, for every control, the requirements and the evidence, or the reason why the control does not apply. A control without an entry, or an entry without evidence, **MUST** fail `reqcheck`. | U, R | Medium | SPEC |
+| `SCR-001` | For each standard of §1 a mapping file **MUST** name, for every control, the requirements and the evidence, or the reason why the control does not apply. A control without an entry, or an entry without evidence, **MUST** fail `reqcheck`. | U, R | Medium | WIP |
 | `SCR-002` | The wallet system **MUST NOT** receive, store, process or transmit a full card number, a card security code or a card PIN in any part, connector, plugin, file or log. | S, E | High | SPEC |
 | `SCR-003` | If a free text contains 13 to 19 digits in a row, with or without spaces or hyphens, whose check digit is valid, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | WIP |
 | `SCR-004` | The interfaces of merchants, companies and partners **MUST** follow the FAPI 2.0 Security Profile: the client proves its identity with a registered key or certificate, access tokens are bound to that key, and access granted by a customer uses pushed authorisation requests, PKCE and codes that work once and for at most 60 s. | C, S | High | SPEC |
-| `SCR-010` | When a change adds an interface, a file format, a connector type, a right or a place where data is stored, the same pull request **MUST** add its threats and controls to §2.4 and to the rows of the [breach analysis](breach-analysis.md), or record that the existing rows cover them. | R | High | SPEC |
+| `SCR-010` | When a change adds an interface, a file format, a connector type, a right or a place where data is stored, the same pull request **MUST** add its threats and controls to §2.4 and to the rows of the [breach analysis](breach-analysis.md), or record that the existing rows cover them. | R | High | WIP |
 
 ### 10.2 Methods
 

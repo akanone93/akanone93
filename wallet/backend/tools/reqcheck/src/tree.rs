@@ -24,6 +24,8 @@ const SKIPPED: [&str; 6] = [
     "build",
     "results",
 ];
+/// Documents with faults on purpose; a run over the repository does not judge them.
+const SAMPLES: &str = "wallet/backend/tools/reqcheck/tests/samples";
 const READ: [&str; 12] = [
     "md", "rs", "ts", "tsx", "dart", "tla", "js", "mk", "proto", "json", "toml", "sh",
 ];
@@ -48,7 +50,7 @@ impl Tree {
             let name = entry.file_name().to_string_lossy().into_owned();
             let path = format!("{folder}/{name}");
             let kind = entry.file_type()?;
-            if kind.is_dir() && !SKIPPED.contains(&name.as_str()) {
+            if kind.is_dir() && !SKIPPED.contains(&name.as_str()) && path != SAMPLES {
                 self.walk(root, &path)?;
             } else if kind.is_file() && is_read(&name) {
                 let text = std::fs::read_to_string(entry.path())

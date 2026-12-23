@@ -399,9 +399,9 @@ with the correction, which another session writes.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | SPEC |
-| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | SPEC |
-| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | SPEC |
+| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | WIP |
+| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | WIP |
+| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | WIP |
 
 ### 8.2 Interfaces
 
@@ -420,15 +420,15 @@ with the correction, which another session writes.
 | `DLV-011` | The merge gate **MUST** refuse the branch of a step if its note is missing or incomplete, if the change touches a row of another step without a reason in the note, or if author and reviewer break `VER-123`. | U, S | High | SPEC |
 | `DLV-012` | If a branch has had no new commit for 3 d, then another session **MAY** continue it. It **MUST** first enter itself in the note and **MUST** keep every commit that is there. | R | Low | SPEC |
 | `DLV-013` | If a step grows beyond about 800 changed lines, then it **MUST** be divided into parts with the letters a, b, c. Each part **MUST** pass `make wallet-check`, and the note **MUST** name the rows of each part. | R | Low | SPEC |
-| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | SPEC |
-| `DLV-015` | Where a package names others under "Joins with", its last step **MUST** wait for all its other steps, replace every fake by their real programs, run the journeys of the package from end to end, and measure the intruder in its part against the row of the [breach analysis](breach-analysis.md). | U, E, S | High | SPEC |
+| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | WIP |
+| `DLV-015` | Where a package names others under "Joins with", its last step **MUST** wait for all its other steps, replace every fake by their real programs, run the journeys of the package from end to end, and measure the intruder in its part against the row of the [breach analysis](breach-analysis.md). | U, E, S | High | WIP |
 
 ### 8.4 Waves and sessions
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-020` | A wave **MUST** count as closed only when all its steps are finished, every condition of its gate has a result on the merged state, and the maintainer has entered the decision in [WORKLOG.md](../WORKLOG.md). | U, R | High | SPEC |
-| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | SPEC |
+| `DLV-020` | A wave **MUST** count as closed only when all its steps are finished, every condition of its gate has a result on the merged state, and the maintainer has entered the decision in [WORKLOG.md](../WORKLOG.md). | U, R | High | WIP |
+| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | WIP |
 | `DLV-022` | The review of a step with a High-risk row **SHOULD** be done by a session with another model than the author's, where one is available. The note **MUST** say whether it was. | R | Medium | SPEC |
 
 ## 9. Acceptance examples
