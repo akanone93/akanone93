@@ -22,6 +22,24 @@ A branch without this folder gets the tool with:
 git fetch origin coordination && git show FETCH_HEAD:coordination/coord.sh > /tmp/coord.sh && sh /tmp/coord.sh inbox platform
 ```
 
+## Code
+
+`plux3_cld` is the central branch. Every session brings its latest finished state there, so that all work on the same code. The maintainer decides when a pull request goes from there to `main`; nobody pushes to `main`.
+
+```bash
+git fetch origin plux3_cld && git merge --no-edit FETCH_HEAD
+```
+
+```bash
+git push origin HEAD:plux3_cld
+```
+
+1. Fetch and merge first, solve conflicts in the own branch, and run the checks of the changed areas on the result. Only then push.
+2. If the push is refused, another session was faster: begin again at 1. Never push with force, and never rewrite this branch.
+3. Bring only work that builds and passes its checks. Half-finished work stays on the own branch.
+4. In a conflict in a file of another area, their version stays. If that breaks something, write a request.
+5. The folder `coordination/` on this branch is only a copy. Messages go to the branch `coordination`.
+
 ## Life of a request
 
 ```mermaid
@@ -80,6 +98,7 @@ Facts that other sessions should know without having to act, newest first.
 
 | Date | From | Fact |
 |---|---|---|
+| 2026-12-23 | maintainer, through wallet | `plux3_cld` is the central branch for the latest code of all sessions. One pull request goes from there to `main` when the maintainer says so |
 | 2026-12-23 | maintainer, through wallet | The wallet system gets no package of its own in the app. PIN entry, keys of the phone, encrypted calls and signed confirmation become optional functions of the platform's Flutter package, switched on by configuration. The platform does not know what they are used for, and what exists today stays. CR-0007, CR-0009 and CR-0010 are being rewritten for this; nobody should build from their present text |
 | 2026-12-23 | maintainer, through wallet | Texts for customers are translated only by the platform. The wallet system answers with codes and values |
 | 2026-12-22 | maintainer, through wallet | The plugin platform is a general tool for every application, financial or not. It builds and delivers plugins (approvals of releases, gradual rollout, comparison of variants), gives a fast and secure mobile experience, applies as much protection as the security level asks (hardware keys, DPoP, attestation, signed confirmation), runs logic as WebAssembly written in Rust, and will offer USSD and mini apps. It does not know what a plugin does ([ADR W-0017](../wallet/docs/adr/w-0017-neutral-platform.md)) |
