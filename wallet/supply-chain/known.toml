@@ -1,0 +1,599 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# Every library, direct or indirect, whose name may stand in a Cargo.lock of the
+# wallet system, with its repository and everybody who had released a version of
+# it at crates.io ("user:" a person, "job:" the release job of a repository,
+# "not recorded" for releases of the first years of crates.io;
+# SCR-113). Another name fails `make wallet-supply`; another publisher fails
+# `make wallet-store`. `make wallet-supply-learn` adds names; whoever runs it
+# reads the difference: right repository, plausible publishers, no name that
+# imitates another. The first content is the trees of the approved libraries on
+# 2026-12-23.
+
+[crates]
+ab_glyph_rasterizer = { repository = "https://github.com/alexheretic/ab-glyph", publishers = ["user:alexheretic"] }
+addr2line = { repository = "https://github.com/gimli-rs/addr2line", publishers = ["not recorded", "user:philipc"] }
+adler2 = { repository = "https://github.com/oyvindln/adler2", publishers = ["user:oyvindln"] }
+ahash = { repository = "https://github.com/tkaitchuck/ahash", publishers = ["user:tkaitchuck"] }
+aho-corasick = { repository = "https://github.com/BurntSushi/aho-corasick", publishers = ["not recorded", "user:BurntSushi"] }
+alloc-no-stdlib = { repository = "https://github.com/dropbox/rust-alloc-no-stdlib", publishers = ["not recorded", "user:danielrh"] }
+alloc-stdlib = { repository = "https://github.com/dropbox/rust-alloc-no-stdlib", publishers = ["not recorded", "user:danielrh"] }
+alloca = { repository = "https://github.com/playXE/alloca-rs", publishers = ["user:playXE"] }
+allocator-api2 = { repository = "https://github.com/zakarumych/allocator-api2", publishers = ["user:zakarumych"] }
+ambient-authority = { repository = "https://github.com/sunfishcode/ambient-authority", publishers = ["user:sunfishcode"] }
+android_system_properties = { repository = "https://github.com/nical/android_system_properties", publishers = ["user:nical"] }
+anes = { repository = "https://github.com/qwandor/anes-rs", publishers = ["user:qwandor", "user:zrzka"] }
+anstream = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+anstyle = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+anstyle-parse = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+anstyle-query = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+anstyle-wincon = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+anyhow = { repository = "https://github.com/dtolnay/anyhow", publishers = ["user:dtolnay"] }
+ar_archive_writer = { repository = "https://github.com/rust-lang/ar_archive_writer", publishers = ["job:rust-lang/ar_archive_writer", "user:bjorn3"] }
+arc-swap = { repository = "https://github.com/vorner/arc-swap", publishers = ["not recorded", "user:vorner"] }
+arrayvec = { repository = "https://github.com/bluss/arrayvec", publishers = ["not recorded", "user:bluss"] }
+asn1-rs = { repository = "https://github.com/rusticata/asn1-rs.git", publishers = ["user:chifflier"] }
+asn1-rs-derive = { repository = "https://github.com/rusticata/asn1-rs.git", publishers = ["user:chifflier"] }
+asn1-rs-impl = { repository = "https://github.com/rusticata/asn1-rs.git", publishers = ["user:chifflier"] }
+assoc = { repository = "https://github.com/mingyli/assoc", publishers = ["user:mingyli"] }
+async-stream = { repository = "https://github.com/tokio-rs/async-stream", publishers = ["user:carllerche", "user:taiki-e"] }
+async-stream-impl = { repository = "https://github.com/tokio-rs/async-stream", publishers = ["user:carllerche", "user:taiki-e"] }
+async-trait = { repository = "https://github.com/dtolnay/async-trait", publishers = ["user:dtolnay"] }
+atoi_simd = { repository = "https://github.com/RoDmitry/atoi_simd", publishers = ["user:RoDmitry"] }
+atomic-waker = { repository = "https://github.com/smol-rs/atomic-waker", publishers = ["user:ghost_5153", "user:notgull", "user:taiki-e"] }
+autocfg = { repository = "https://github.com/cuviper/autocfg", publishers = ["not recorded", "user:cuviper"] }
+aws-lc-rs = { repository = "https://github.com/aws/aws-lc-rs", publishers = ["user:justsmth", "user:skmcgrail"] }
+aws-lc-sys = { repository = "https://github.com/aws/aws-lc-rs", publishers = ["user:justsmth", "user:samuel40791765", "user:skmcgrail"] }
+axum = { repository = "https://github.com/tokio-rs/axum", publishers = ["user:Darksonn", "user:davidpdrsn", "user:jplatte"] }
+axum-core = { repository = "https://github.com/tokio-rs/axum", publishers = ["user:davidpdrsn", "user:jplatte"] }
+backtrace = { repository = "https://github.com/rust-lang/backtrace-rs", publishers = ["job:rust-lang/backtrace-rs", "not recorded", "user:Amanieu", "user:alexcrichton", "user:cuviper", "user:rust-lang-owner", "user:the8472"] }
+backtrace-ext = { repository = "https://github.com/gankra/backtrace-ext", publishers = ["user:Gankra"] }
+base64 = { repository = "https://github.com/marshallpierce/rust-base64", publishers = ["not recorded", "user:marshallpierce"] }
+base64ct = { repository = "https://github.com/RustCrypto/formats", publishers = ["user:baloo", "user:newpavlov", "user:tarcieri"] }
+bit-set = { repository = "https://github.com/contain-rs/bit-vec", publishers = ["not recorded", "user:Gankra", "user:pczarn"] }
+bit-vec = { repository = "https://github.com/contain-rs/bit-vec", publishers = ["not recorded", "user:Gankra", "user:pczarn"] }
+bitflags = { repository = "https://github.com/bitflags/bitflags", publishers = ["not recorded", "user:KodrAus"] }
+bitvec = { repository = "https://github.com/bitvecto-rs/bitvec", publishers = ["not recorded", "user:myrrlyn"] }
+block-buffer = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "not recorded", "user:newpavlov", "user:tarcieri"] }
+bollard = { repository = "https://github.com/fussybeaver/bollard", publishers = ["not recorded", "user:fussybeaver"] }
+bollard-buildkit-proto = { repository = "https://github.com/fussybeaver/bollard", publishers = ["user:fussybeaver"] }
+bollard-llb = { repository = "https://github.com/fussybeaver/bollard", publishers = ["user:fussybeaver"] }
+bollard-stubs = { repository = "https://github.com/fussybeaver/bollard", publishers = ["user:fussybeaver"] }
+borrow-or-share = { repository = "https://github.com/yescallop/borrow-or-share", publishers = ["user:yescallop"] }
+borsh = { repository = "https://github.com/near/borsh-rs", publishers = ["user:evgenykuzyakov", "user:frol", "user:maxzaver", "user:mikhailOK", "user:nearprotocol-ci"] }
+borsh-derive = { repository = "https://github.com/near/borsh-rs", publishers = ["user:evgenykuzyakov", "user:frol", "user:maxzaver", "user:mikhailOK", "user:nearprotocol-ci"] }
+brotli = { repository = "https://github.com/dropbox/rust-brotli", publishers = ["not recorded", "user:danielrh"] }
+brotli-decompressor = { repository = "https://github.com/dropbox/rust-brotli-decompressor", publishers = ["not recorded", "user:danielrh"] }
+bs58 = { repository = "https://github.com/Nullus157/bs58-rs", publishers = ["not recorded", "user:Nemo157"] }
+buffa = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
+buffa-codegen = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
+buffa-descriptor = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
+bumpalo = { repository = "https://github.com/fitzgen/bumpalo", publishers = ["not recorded", "user:fitzgen"] }
+bytecount = { repository = "https://github.com/llogiq/bytecount", publishers = ["not recorded", "user:llogiq"] }
+bytemuck = { repository = "https://github.com/Lokathor/bytemuck", publishers = ["user:Lokathor"] }
+bytemuck_derive = { repository = "https://github.com/Lokathor/bytemuck", publishers = ["user:Lokathor"] }
+byteorder = { repository = "https://github.com/BurntSushi/byteorder", publishers = ["not recorded", "user:BurntSushi"] }
+byteorder-lite = { repository = "https://github.com/image-rs/byteorder-lite", publishers = ["user:fintelia"] }
+bytes = { repository = "https://github.com/tokio-rs/bytes", publishers = ["not recorded", "user:Darksonn", "user:carllerche", "user:seanmonstar"] }
+calamine = { repository = "https://github.com/tafia/calamine", publishers = ["not recorded", "user:jmcnamara", "user:tafia"] }
+calendrical_calculations = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+cap-fs-ext = { repository = "https://github.com/bytecodealliance/cap-std", publishers = ["user:sunfishcode"] }
+cap-primitives = { repository = "https://github.com/bytecodealliance/cap-std", publishers = ["user:sunfishcode"] }
+cap-std = { repository = "https://github.com/bytecodealliance/cap-std", publishers = ["user:sunfishcode"] }
+caps = { repository = "https://github.com/lucab/caps-rs", publishers = ["not recorded", "user:lucab"] }
+cargo_toml = { repository = "https://gitlab.com/lib.rs/cargo_toml", publishers = ["not recorded", "user:kornelski"] }
+cast = { repository = "https://github.com/japaric/cast.rs", publishers = ["not recorded", "user:japaric"] }
+cc = { repository = "https://github.com/rust-lang/cc-rs", publishers = ["job:rust-lang/cc-rs", "not recorded", "user:Amanieu", "user:alexcrichton", "user:rust-lang-owner", "user:thomcc"] }
+cfb = { repository = "https://github.com/mdsteele/rust-cfb", publishers = ["not recorded", "user:mdsteele"] }
+cfg-if = { repository = "https://github.com/rust-lang/cfg-if", publishers = ["not recorded", "user:alexcrichton", "user:rust-lang-owner"] }
+cfg_aliases = { repository = "https://github.com/katharostech/cfg_aliases", publishers = ["user:zicklag"] }
+chacha20 = { repository = "https://github.com/RustCrypto/stream-ciphers", publishers = ["job:RustCrypto/stream-ciphers", "not recorded", "user:newpavlov", "user:tarcieri"] }
+chrono = { repository = "https://github.com/chronotope/chrono", publishers = ["not recorded", "user:djc", "user:pitdicker", "user:quodlibetor"] }
+chumsky = { repository = "https://codeberg.org/zesterer/chumsky", publishers = ["user:zesterer"] }
+ciborium = { repository = "https://github.com/enarx/ciborium", publishers = ["user:npmccallum", "user:rjzak"] }
+ciborium-io = { repository = "https://github.com/enarx/ciborium", publishers = ["user:npmccallum", "user:rjzak"] }
+ciborium-ll = { repository = "https://github.com/enarx/ciborium", publishers = ["user:npmccallum", "user:rjzak"] }
+clap = { repository = "https://github.com/clap-rs/clap", publishers = ["not recorded", "user:CreepySkeleton", "user:epage", "user:kbknapp", "user:pksunkara"] }
+clap_builder = { repository = "https://github.com/clap-rs/clap", publishers = ["user:epage"] }
+clap_derive = { repository = "https://github.com/clap-rs/clap", publishers = ["user:epage", "user:pksunkara"] }
+clap_lex = { repository = "https://github.com/clap-rs/clap", publishers = ["user:epage"] }
+cmake = { repository = "https://github.com/rust-lang/cmake-rs", publishers = ["not recorded", "user:Mark-Simulacrum", "user:alexcrichton", "user:rust-lang-owner"] }
+cmov = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:tarcieri", "user:tony-iqlusion"] }
+codepage = { repository = "https://github.com/hsivonen/codepage", publishers = ["not recorded", "user:hsivonen"] }
+color = { repository = "https://github.com/linebender/color", publishers = ["not recorded", "user:raphlinus", "user:tomcur", "user:waywardmonkeys", "user:xStrom"] }
+colorchoice = { repository = "https://github.com/rust-cli/anstyle.git", publishers = ["user:epage"] }
+connectrpc = { repository = "https://github.com/connectrpc/connect-rust", publishers = ["job:anthropics/connect-rust", "job:connectrpc/connect-rust", "user:iainmcgin", "user:nikola-jokic"] }
+connectrpc-codegen = { repository = "https://github.com/connectrpc/connect-rust", publishers = ["job:anthropics/connect-rust", "job:connectrpc/connect-rust", "user:iainmcgin"] }
+const-oid = { repository = "https://github.com/RustCrypto/formats", publishers = ["job:RustCrypto/formats", "user:baloo", "user:tarcieri"] }
+const-siphasher = { repository = "https://github.com/Daniel-Aaron-Bloom/const-siphash-rs", publishers = ["user:Daniel-Aaron-Bloom"] }
+constant_time_eq = { repository = "https://codeberg.org/cesarb/constant_time_eq", publishers = ["not recorded", "user:cesarb"] }
+container_image_dist_ref = { repository = "https://github.com/skalt/container_image_dist_ref.git", publishers = ["user:SKalt"] }
+core-foundation = { repository = "https://github.com/servo/core-foundation-rs", publishers = ["not recorded", "user:jdm", "user:jrmuizel", "user:wusyong"] }
+core-foundation-sys = { repository = "https://github.com/servo/core-foundation-rs", publishers = ["not recorded", "user:jdm", "user:jrmuizel", "user:wusyong"] }
+core_detect = { repository = "https://github.com/thomcc/core_detect", publishers = ["user:thomcc"] }
+core_maths = { repository = "https://github.com/robertbastian/core_maths", publishers = ["user:Manishearth", "user:robertbastian"] }
+cornucopia = { repository = "https://github.com/cornucopia-rs/cornucopia", publishers = ["job:cornucopia-rs/cornucopia", "user:LouisGariepy"] }
+corosensei = { repository = "https://github.com/Amanieu/corosensei", publishers = ["user:Amanieu"] }
+cpufeatures = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:newpavlov", "user:tarcieri"] }
+crc-fast = { repository = "https://github.com/awesomized/crc-fast-rust", publishers = ["user:onethumb"] }
+crc32fast = { repository = "https://github.com/srijs/rust-crc32fast", publishers = ["job:srijs/rust-crc32fast", "not recorded", "user:srijs"] }
+criterion = { repository = "https://github.com/criterion-rs/criterion.rs", publishers = ["job:criterion-rs/criterion.rs", "not recorded", "user:bheisler", "user:lemmih"] }
+criterion-plot = { repository = "https://github.com/criterion-rs/criterion.rs", publishers = ["job:criterion-rs/criterion.rs", "not recorded", "user:bheisler", "user:lemmih"] }
+crunchy = { repository = "https://github.com/eira-fransham/crunchy", publishers = ["not recorded", "user:eira-fransham"] }
+crypto-common = { repository = "https://github.com/RustCrypto/traits", publishers = ["job:RustCrypto/traits", "user:newpavlov", "user:tarcieri"] }
+cryptoki = { repository = "https://github.com/parallaxsecond/rust-cryptoki", publishers = ["user:gowthamsk-arm", "user:hug-dev", "user:ionut-arm", "user:tgonzalezorlandoarm"] }
+cryptoki-sys = { repository = "https://github.com/parallaxsecond/rust-cryptoki", publishers = ["user:gowthamsk-arm", "user:hug-dev", "user:ionut-arm", "user:tgonzalezorlandoarm"] }
+csv = { repository = "https://github.com/BurntSushi/rust-csv", publishers = ["not recorded", "user:BurntSushi"] }
+csv-core = { repository = "https://github.com/BurntSushi/rust-csv", publishers = ["not recorded", "user:BurntSushi"] }
+ctutils = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:tarcieri"] }
+darling = { repository = "https://github.com/TedDriggs/darling", publishers = ["not recorded", "user:TedDriggs"] }
+darling_core = { repository = "https://github.com/TedDriggs/darling", publishers = ["not recorded", "user:TedDriggs"] }
+darling_macro = { repository = "https://github.com/TedDriggs/darling", publishers = ["not recorded", "user:TedDriggs"] }
+data-encoding = { repository = "https://github.com/ia0/data-encoding", publishers = ["not recorded", "user:ia0"] }
+deadpool = { repository = "https://github.com/deadpool-rs/deadpool", publishers = ["user:bikeshedder"] }
+deadpool-postgres = { repository = "https://github.com/deadpool-rs/deadpool", publishers = ["user:bikeshedder"] }
+deadpool-runtime = { repository = "https://github.com/deadpool-rs/deadpool", publishers = ["user:bikeshedder"] }
+debug_unsafe = { repository = "https://github.com/RoDmitry/debug_unsafe", publishers = ["user:RoDmitry"] }
+der = { repository = "https://github.com/RustCrypto/formats", publishers = ["job:RustCrypto/formats", "user:baloo", "user:tarcieri"] }
+der-parser = { repository = "https://github.com/rusticata/der-parser.git", publishers = ["not recorded", "user:chifflier"] }
+deranged = { repository = "https://github.com/jhpratt/deranged", publishers = ["job:jhpratt/deranged", "user:jhpratt"] }
+digest = { repository = "https://github.com/RustCrypto/traits", publishers = ["job:RustCrypto/traits", "not recorded", "user:newpavlov", "user:tarcieri"] }
+displaydoc = { repository = "https://github.com/yaahc/displaydoc", publishers = ["user:Manishearth", "user:yaahc"] }
+docker_credential = { repository = "https://github.com/keirlawson/docker_credential", publishers = ["user:keirlawson"] }
+dotenvy = { repository = "https://github.com/allan2/dotenvy", publishers = ["user:allan2"] }
+dtoa = { repository = "https://github.com/dtolnay/dtoa", publishers = ["not recorded", "user:dtolnay"] }
+dunce = { repository = "https://gitlab.com/kornelski/dunce", publishers = ["not recorded", "user:kornelski"] }
+dyn-clone = { repository = "https://github.com/dtolnay/dyn-clone", publishers = ["user:dtolnay"] }
+either = { repository = "https://github.com/rayon-rs/either", publishers = ["not recorded", "user:bluss", "user:cuviper"] }
+email_address = { repository = "https://github.com/johnstonskj/rust-email_address.git", publishers = ["user:johnstonskj"] }
+encoding_rs = { repository = "https://github.com/hsivonen/encoding_rs", publishers = ["not recorded", "user:hsivonen"] }
+enumflags2 = { repository = "https://github.com/meithecatte/enumflags2", publishers = ["not recorded", "user:meithecatte"] }
+enumflags2_derive = { repository = "https://github.com/meithecatte/enumflags2", publishers = ["not recorded", "user:meithecatte"] }
+equivalent = { repository = "https://github.com/indexmap-rs/equivalent", publishers = ["user:cuviper"] }
+errno = { repository = "https://github.com/lambda-fairy/rust-errno", publishers = ["not recorded", "user:lambda-fairy", "user:sunfishcode"] }
+etcetera = { repository = "https://github.com/lunacookies/etcetera", publishers = ["user:lunacookies", "user:utkarshgupta137"] }
+euclid = { repository = "https://github.com/servo/euclid", publishers = ["not recorded", "user:Manishearth", "user:nical"] }
+fallible-iterator = { repository = "https://github.com/sfackler/rust-fallible-iterator", publishers = ["not recorded", "user:dpc", "user:sfackler"] }
+fancy-regex = { repository = "https://github.com/fancy-regex/fancy-regex", publishers = ["not recorded", "user:keith-hall", "user:robinst"] }
+fast-float2 = { repository = "https://github.com/Alexhuszagh/fast-float-rust", publishers = ["user:Alexhuszagh"] }
+fastrand = { repository = "https://github.com/smol-rs/fastrand", publishers = ["user:ghost_5153", "user:notgull", "user:taiki-e"] }
+fdeflate = { repository = "https://github.com/image-rs/fdeflate", publishers = ["user:fintelia"] }
+fearless_simd = { repository = "https://github.com/linebender/fearless_simd", publishers = ["not recorded", "user:LaurenzV", "user:raphlinus"] }
+fearless_simd_macros = { repository = "https://github.com/linebender/fearless_simd", publishers = ["user:LaurenzV"] }
+ferroid = { repository = "https://github.com/s0l0ist/ferroid/blob/main/crates/ferroid", publishers = ["job:s0l0ist/ferroid", "user:s0l0ist"] }
+filetime = { repository = "https://github.com/alexcrichton/filetime", publishers = ["not recorded", "user:alexcrichton"] }
+find-msvc-tools = { repository = "https://github.com/rust-lang/cc-rs", publishers = ["job:rust-lang/cc-rs", "user:cuviper"] }
+fixed_decimal = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+flate2 = { repository = "https://github.com/rust-lang/flate2-rs", publishers = ["job:rust-lang/flate2-rs", "not recorded", "user:Byron", "user:alexcrichton", "user:joshtriplett", "user:rust-lang-owner"] }
+fluent-uri = { repository = "https://github.com/yescallop/fluent-uri-rs", publishers = ["user:yescallop"] }
+fnv = { repository = "https://github.com/servo/rust-fnv", publishers = ["not recorded", "user:Manishearth"] }
+foldhash = { repository = "https://github.com/orlp/foldhash", publishers = ["user:orlp"] }
+font-types = { repository = "https://github.com/googlefonts/fontations", publishers = ["user:anthrotype", "user:cmyr", "user:dfrg", "user:drott", "user:rsheeter", "user:wmedrano"] }
+form_urlencoded = { repository = "https://github.com/servo/rust-url", publishers = ["user:Manishearth", "user:SimonSapin", "user:valenting"] }
+fs-set-times = { repository = "https://github.com/bytecodealliance/fs-set-times", publishers = ["user:sunfishcode"] }
+funty = { repository = "https://github.com/ferrilab/ferrilab", publishers = ["user:myrrlyn"] }
+futures = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-channel = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-core = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-executor = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-io = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-macro = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["user:cramertj", "user:taiki-e"] }
+futures-sink = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+futures-task = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["user:cramertj", "user:taiki-e"] }
+futures-util = { repository = "https://github.com/rust-lang/futures-rs", publishers = ["not recorded", "user:cramertj", "user:taiki-e"] }
+generator = { repository = "https://github.com/Xudong-Huang/generator-rs.git", publishers = ["not recorded", "user:Xudong-Huang"] }
+generic-array = { repository = "https://github.com/fizyk20/generic-array.git", publishers = ["not recorded", "user:fizyk20", "user:novacrazy"] }
+getrandom = { repository = "https://github.com/rust-random/getrandom", publishers = ["job:rust-random/getrandom", "not recorded", "user:dhardy", "user:josephlr", "user:newpavlov"] }
+gimli = { repository = "https://github.com/gimli-rs/gimli", publishers = ["not recorded", "user:philipc"] }
+glifo = { repository = "https://github.com/linebender/vello", publishers = ["user:LaurenzV", "user:xStrom"] }
+glob = { repository = "https://github.com/rust-lang/glob", publishers = ["not recorded", "user:KodrAus", "user:rust-lang-owner"] }
+guillotiere = { repository = "https://github.com/nical/guillotiere", publishers = ["user:nical"] }
+h2 = { repository = "https://github.com/hyperium/h2", publishers = ["not recorded", "user:seanmonstar"] }
+half = { repository = "https://github.com/VoidStarKat/half-rs", publishers = ["not recorded", "user:VoidStarKat"] }
+hashbrown = { repository = "https://github.com/rust-lang/hashbrown", publishers = ["job:rust-lang/hashbrown", "not recorded", "user:Amanieu", "user:rust-lang-owner"] }
+hayro = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-ccitt = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-cmap = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-font = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-interpret = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-jbig2 = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-jpeg2000 = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-postscript = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+hayro-syntax = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
+heck = { repository = "https://github.com/withoutboats/heck", publishers = ["not recorded", "user:jplatte"] }
+hex = { repository = "https://github.com/KokaKiwi/rust-hex", publishers = ["not recorded", "user:KokaKiwi"] }
+hmac = { repository = "https://github.com/RustCrypto/MACs", publishers = ["job:RustCrypto/MACs", "not recorded", "user:newpavlov", "user:tarcieri"] }
+home = { repository = "https://github.com/rust-lang/cargo", publishers = ["not recorded", "user:LucioFranco", "user:brson", "user:ehuss", "user:tesuji"] }
+http = { repository = "https://github.com/hyperium/http", publishers = ["not recorded", "user:seanmonstar"] }
+http-body = { repository = "https://github.com/hyperium/http-body", publishers = ["user:LucioFranco", "user:carllerche", "user:davidpdrsn", "user:seanmonstar"] }
+http-body-util = { repository = "https://github.com/hyperium/http-body", publishers = ["user:seanmonstar"] }
+httparse = { repository = "https://github.com/seanmonstar/httparse", publishers = ["not recorded", "user:seanmonstar"] }
+httpdate = { repository = "https://github.com/pyfisch/httpdate", publishers = ["not recorded", "user:pyfisch"] }
+hybrid-array = { repository = "https://github.com/RustCrypto/hybrid-array", publishers = ["job:RustCrypto/hybrid-array", "user:tarcieri"] }
+hyper = { repository = "https://github.com/hyperium/hyper", publishers = ["not recorded", "user:seanmonstar"] }
+hyper-named-pipe = { repository = "https://github.com/fussybeaver/hyper-named-pipe", publishers = ["user:fussybeaver"] }
+hyper-rustls = { repository = "https://github.com/rustls/hyper-rustls", publishers = ["not recorded", "user:cpu", "user:ctz", "user:djc"] }
+hyper-timeout = { repository = "https://github.com/hjr3/hyper-timeout", publishers = ["not recorded", "user:hjr3"] }
+hyper-util = { repository = "https://github.com/hyperium/hyper-util", publishers = ["user:seanmonstar"] }
+hyperlocal = { repository = "https://github.com/softprops/hyperlocal", publishers = ["not recorded", "user:softprops"] }
+iana-time-zone = { repository = "https://github.com/strawlab/iana-time-zone", publishers = ["job:strawlab/iana-time-zone", "user:Kijewski", "user:astraw"] }
+iana-time-zone-haiku = { repository = "https://github.com/strawlab/iana-time-zone", publishers = ["user:astraw"] }
+icu = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_calendar = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_calendar_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_casemap = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_casemap_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_collator = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_collator_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_collections = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_datetime = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_datetime_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_decimal = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_decimal_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_experimental = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_experimental_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_list = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc"] }
+icu_list_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_locale = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_locale_core = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_locale_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_locale_fallback = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:robertbastian", "user:sffc"] }
+icu_locale_fallback_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:robertbastian", "user:sffc"] }
+icu_normalizer = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_normalizer_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_pattern = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_plurals = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_plurals_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_properties = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc"] }
+icu_properties_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_provider = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_segmenter = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+icu_segmenter_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_time = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+icu_time_data = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+ident_case = { repository = "https://github.com/TedDriggs/ident_case", publishers = ["not recorded", "user:TedDriggs"] }
+idna = { repository = "https://github.com/servo/rust-url/", publishers = ["not recorded", "user:Manishearth", "user:SimonSapin", "user:valenting"] }
+idna_adapter = { repository = "https://github.com/hsivonen/idna_adapter", publishers = ["user:hsivonen"] }
+image = { repository = "https://github.com/image-rs/image", publishers = ["not recorded", "user:197g", "user:fintelia"] }
+indexmap = { repository = "https://github.com/indexmap-rs/indexmap", publishers = ["not recorded", "user:bluss", "user:cuviper"] }
+insta = { repository = "https://github.com/mitsuhiko/insta", publishers = ["not recorded", "user:mitsuhiko"] }
+io-extras = { repository = "https://github.com/sunfishcode/io-extras", publishers = ["user:sunfishcode"] }
+io-lifetimes = { repository = "https://github.com/sunfishcode/io-lifetimes", publishers = ["user:sunfishcode"] }
+ipnet = { repository = "https://github.com/krisprice/ipnet", publishers = ["not recorded", "user:krisprice"] }
+is_ci = { repository = "https://github.com/zkat/is_ci", publishers = ["user:zkat"] }
+is_terminal_polyfill = { repository = "https://github.com/polyfill-rs/is_terminal_polyfill", publishers = ["user:epage"] }
+itertools = { repository = "https://github.com/rust-itertools/itertools", publishers = ["not recorded", "user:jswrenn"] }
+itoa = { repository = "https://github.com/dtolnay/itoa", publishers = ["not recorded", "user:dtolnay"] }
+jiff = { repository = "https://github.com/BurntSushi/jiff", publishers = ["job:BurntSushi/jiff", "user:BurntSushi"] }
+jiff-core = { repository = "https://github.com/BurntSushi/jiff", publishers = ["job:BurntSushi/jiff", "user:BurntSushi"] }
+jiff-static = { repository = "https://github.com/BurntSushi/jiff", publishers = ["job:BurntSushi/jiff", "user:BurntSushi"] }
+jiff-tzdb = { repository = "https://github.com/BurntSushi/jiff", publishers = ["job:BurntSushi/jiff", "user:BurntSushi"] }
+jiff-tzdb-platform = { repository = "https://github.com/BurntSushi/jiff", publishers = ["job:BurntSushi/jiff", "user:BurntSushi"] }
+jni = { repository = "https://github.com/jni-rs/jni-rs", publishers = ["not recorded", "user:dmitry-timofeev", "user:rib"] }
+jni-macros = { repository = "https://github.com/jni-rs/jni-rs", publishers = ["user:rib"] }
+jni-sys = { repository = "https://github.com/jni-rs/jni-sys", publishers = ["not recorded", "user:rib"] }
+jni-sys-macros = { repository = "https://github.com/jni-rs/jni-sys", publishers = ["user:rib"] }
+jobserver = { repository = "https://github.com/rust-lang/jobserver-rs", publishers = ["not recorded", "user:alexcrichton", "user:petrochenkov", "user:rust-lang-owner"] }
+js-sys = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+jsonschema = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
+jsonschema-graph = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
+jsonschema-regex = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
+jsonschema-value = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
+keccak = { repository = "https://github.com/RustCrypto/sponges", publishers = ["job:RustCrypto/sponges", "not recorded", "user:newpavlov", "user:tarcieri"] }
+kurbo = { repository = "https://github.com/linebender/kurbo", publishers = ["not recorded", "user:anthrotype", "user:cmyr", "user:dfrg", "user:raphlinus", "user:richard-uk1", "user:tomcur", "user:waywardmonkeys", "user:xorgy"] }
+landlock = { repository = "https://github.com/landlock-lsm/rust-landlock", publishers = ["user:l0kod"] }
+lazy_static = { repository = "https://github.com/rust-lang-nursery/lazy-static.rs", publishers = ["not recorded", "user:KodrAus", "user:LukasKalbertodt", "user:cuviper", "user:rust-lang-owner"] }
+libc = { repository = "https://github.com/rust-lang/libc", publishers = ["job:rust-lang/libc", "not recorded", "user:Amanieu", "user:JohnTitor", "user:alexcrichton", "user:gnzlbg", "user:joshtriplett", "user:rust-lang-owner", "user:the8472"] }
+libloading = { repository = "https://github.com/nagisa/rust_libloading/", publishers = ["not recorded", "user:nagisa"] }
+libm = { repository = "https://github.com/rust-lang/compiler-builtins", publishers = ["not recorded", "user:Amanieu", "user:alexcrichton", "user:rust-lang-owner"] }
+libredox = { repository = "https://gitlab.redox-os.org/redox-os/libredox.git", publishers = ["user:4lDO2", "user:jackpot51"] }
+linebender_resource_handle = { repository = "https://github.com/linebender/raw_resource_handle", publishers = ["user:DJMcNab"] }
+linux-raw-sys = { repository = "https://github.com/sunfishcode/linux-raw-sys", publishers = ["user:sunfishcode"] }
+litemap = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+lock_api = { repository = "https://github.com/Amanieu/parking_lot", publishers = ["not recorded", "user:Amanieu", "user:faern"] }
+log = { repository = "https://github.com/rust-lang/log", publishers = ["job:rust-lang/log", "not recorded", "user:KodrAus"] }
+loom = { repository = "https://github.com/tokio-rs/loom", publishers = ["not recorded", "user:Darksonn", "user:LucioFranco", "user:carllerche", "user:hawkw", "user:jonhoo", "user:taiki-e"] }
+lru-slab = { repository = "https://github.com/Ralith/lru-slab", publishers = ["user:Ralith"] }
+matchers = { repository = "https://github.com/hawkw/matchers", publishers = ["user:hawkw"] }
+matchit = { repository = "https://github.com/ibraheemdev/matchit", publishers = ["user:ibraheemdev"] }
+maybe-owned = { repository = "https://github.com/rustonaut/maybe-owned", publishers = ["not recorded", "user:rustonaut"] }
+md-5 = { repository = "https://github.com/RustCrypto/hashes", publishers = ["job:RustCrypto/hashes", "not recorded", "user:newpavlov", "user:tarcieri"] }
+memchr = { repository = "https://github.com/BurntSushi/memchr", publishers = ["not recorded", "user:BurntSushi"] }
+micromap = { repository = "https://github.com/yegor256/micromap", publishers = ["user:yegor256"] }
+miette = { repository = "https://github.com/zkat/miette", publishers = ["user:zkat"] }
+miette-derive = { repository = "https://github.com/zkat/miette", publishers = ["user:zkat"] }
+mime = { repository = "https://github.com/hyperium/mime", publishers = ["not recorded", "user:seanmonstar"] }
+minimal-lexical = { repository = "https://github.com/Alexhuszagh/minimal-lexical", publishers = ["user:Alexhuszagh"] }
+miniz_oxide = { repository = "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide", publishers = ["not recorded", "user:oyvindln"] }
+mio = { repository = "https://github.com/tokio-rs/mio", publishers = ["not recorded", "user:Thomasdezeeuw", "user:carllerche"] }
+ml-dsa = { repository = "https://github.com/RustCrypto/signatures", publishers = ["job:RustCrypto/signatures", "user:OussamaDanba", "user:tarcieri"] }
+module-lattice = { repository = "https://github.com/RustCrypto/KEMs", publishers = ["job:RustCrypto/KEMs", "user:tarcieri"] }
+moxcms = { repository = "https://github.com/awxkee/moxcms.git", publishers = ["user:awxkee"] }
+multiversion_no_op = { repository = "https://github.com/hsivonen/multiversion_no_op", publishers = ["user:hsivonen"] }
+nix = { repository = "https://github.com/nix-rust/nix", publishers = ["not recorded", "user:SteveLauC", "user:asomers", "user:kamalmarhubi", "user:rtzoeller"] }
+nom = { repository = "https://github.com/rust-bakery/nom", publishers = ["not recorded", "user:Geal"] }
+nu-ansi-term = { repository = "https://github.com/nushell/nu-ansi-term", publishers = ["user:ayax79", "user:cptpiepmatz", "user:kubouch", "user:sholderbach", "user:sophiajt"] }
+num = { repository = "https://github.com/rust-num/num", publishers = ["not recorded", "user:cuviper"] }
+num-bigint = { repository = "https://github.com/rust-num/num-bigint", publishers = ["not recorded", "user:cuviper"] }
+num-complex = { repository = "https://github.com/rust-num/num-complex", publishers = ["not recorded", "user:cuviper"] }
+num-conv = { repository = "https://github.com/jhpratt/num-conv", publishers = ["user:jhpratt"] }
+num-integer = { repository = "https://github.com/rust-num/num-integer", publishers = ["not recorded", "user:cuviper"] }
+num-iter = { repository = "https://github.com/rust-num/num-iter", publishers = ["not recorded", "user:cuviper"] }
+num-rational = { repository = "https://github.com/rust-num/num-rational", publishers = ["not recorded", "user:cuviper"] }
+num-traits = { repository = "https://github.com/rust-num/num-traits", publishers = ["not recorded", "user:cuviper"] }
+objc2-core-foundation = { repository = "https://github.com/madsmtm/objc2", publishers = ["user:madsmtm"] }
+objc2-system-configuration = { repository = "https://github.com/madsmtm/objc2", publishers = ["user:madsmtm"] }
+object = { repository = "https://github.com/gimli-rs/object", publishers = ["not recorded", "user:philipc"] }
+object_store = { repository = "https://github.com/apache/arrow-rs-object-store", publishers = ["user:alamb", "user:tustvold"] }
+oid-registry = { repository = "https://github.com/rusticata/oid-registry.git", publishers = ["user:chifflier"] }
+once_cell = { repository = "https://github.com/matklad/once_cell", publishers = ["not recorded", "user:matklad"] }
+once_cell_polyfill = { repository = "https://github.com/polyfill-rs/once_cell_polyfill", publishers = ["user:epage"] }
+oorandom = { repository = "https://hg.sr.ht/~icefox/oorandom", publishers = ["user:icefoxen"] }
+openssl-probe = { repository = "https://github.com/rustls/openssl-probe", publishers = ["not recorded", "user:alexcrichton", "user:djc"] }
+opentelemetry = { repository = "https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry", publishers = ["user:TommyCpp", "user:cijothomas", "user:jtescher", "user:lalitb"] }
+opentelemetry-otlp = { repository = "https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-otlp", publishers = ["user:TommyCpp", "user:cijothomas", "user:jtescher", "user:lalitb"] }
+opentelemetry-proto = { repository = "https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-proto", publishers = ["user:TommyCpp", "user:cijothomas", "user:jtescher", "user:lalitb"] }
+opentelemetry_sdk = { repository = "https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-sdk", publishers = ["user:GregBowyer", "user:TommyCpp", "user:cijothomas", "user:jtescher", "user:lalitb"] }
+outref = { repository = "https://github.com/Nugine/outref", publishers = ["user:Nugine"] }
+owo-colors = { repository = "https://github.com/owo-colors/owo-colors", publishers = ["job:owo-colors/owo-colors", "user:jam1garner", "user:sunshowers"] }
+page_size = { repository = "https://github.com/Elzair/page_size_rs", publishers = ["not recorded", "user:Elzair"] }
+parking_lot = { repository = "https://github.com/Amanieu/parking_lot", publishers = ["not recorded", "user:Amanieu", "user:faern"] }
+parking_lot_core = { repository = "https://github.com/Amanieu/parking_lot", publishers = ["not recorded", "user:Amanieu", "user:faern"] }
+parse-display = { repository = "https://github.com/frozenlib/parse-display", publishers = ["user:frozenlib"] }
+parse-display-derive = { repository = "https://github.com/frozenlib/parse-display", publishers = ["user:frozenlib"] }
+pem = { repository = "https://github.com/jcreekmore/pem-rs.git", publishers = ["not recorded", "user:jcreekmore"] }
+peniko = { repository = "https://github.com/linebender/peniko", publishers = ["user:DJMcNab", "user:waywardmonkeys", "user:xorgy"] }
+percent-encoding = { repository = "https://github.com/servo/rust-url/", publishers = ["not recorded", "user:SimonSapin", "user:valenting"] }
+phf = { repository = "https://github.com/rust-phf/rust-phf", publishers = ["not recorded", "user:JohnTitor", "user:abonander"] }
+phf_generator = { repository = "https://github.com/rust-phf/rust-phf", publishers = ["not recorded", "user:JohnTitor", "user:abonander"] }
+phf_macros = { repository = "https://github.com/rust-phf/rust-phf", publishers = ["not recorded", "user:JohnTitor", "user:abonander"] }
+phf_shared = { repository = "https://github.com/rust-phf/rust-phf", publishers = ["not recorded", "user:JohnTitor", "user:abonander"] }
+pic-scale = { repository = "https://github.com/awxkee/pic-scale", publishers = ["job:awxkee/pic-scale", "user:awxkee"] }
+pin-project = { repository = "https://github.com/taiki-e/pin-project", publishers = ["job:taiki-e/pin-project", "not recorded", "user:taiki-e"] }
+pin-project-internal = { repository = "https://github.com/taiki-e/pin-project", publishers = ["job:taiki-e/pin-project", "user:taiki-e"] }
+pin-project-lite = { repository = "https://github.com/taiki-e/pin-project-lite", publishers = ["job:taiki-e/pin-project-lite", "user:taiki-e"] }
+pkcs8 = { repository = "https://github.com/RustCrypto/formats", publishers = ["job:RustCrypto/formats", "user:baloo", "user:tarcieri"] }
+pkg-config = { repository = "https://github.com/rust-lang/pkg-config-rs", publishers = ["not recorded", "user:sdroege"] }
+png = { repository = "https://github.com/image-rs/image-png", publishers = ["not recorded", "user:197g", "user:fintelia"] }
+polycool = { repository = "https://github.com/linebender/kurbo", publishers = ["user:jneem"] }
+portable-atomic = { repository = "https://github.com/taiki-e/portable-atomic", publishers = ["job:taiki-e/portable-atomic", "user:taiki-e"] }
+portable-atomic-util = { repository = "https://github.com/taiki-e/portable-atomic-util", publishers = ["job:taiki-e/portable-atomic-util", "user:taiki-e"] }
+postgres-protocol = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["not recorded", "user:paolobarbolini", "user:sfackler"] }
+postgres-types = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["user:paolobarbolini", "user:sfackler"] }
+potential_utf = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:sffc"] }
+powerfmt = { repository = "https://github.com/jhpratt/powerfmt", publishers = ["user:jhpratt"] }
+ppv-lite86 = { repository = "https://github.com/cryptocorrosion/cryptocorrosion", publishers = ["not recorded", "user:kazcw"] }
+prettyplease = { repository = "https://github.com/dtolnay/prettyplease", publishers = ["user:dtolnay"] }
+proc-macro-crate = { repository = "https://github.com/bkchr/proc-macro-crate", publishers = ["not recorded", "user:bkchr"] }
+proc-macro2 = { repository = "https://github.com/dtolnay/proc-macro2", publishers = ["not recorded", "user:dtolnay"] }
+prometheus-client = { repository = "https://github.com/prometheus/client_rust", publishers = ["user:krisztianfekete", "user:mxinden"] }
+prometheus-client-derive-encode = { repository = "https://github.com/prometheus/client_rust", publishers = ["user:krisztianfekete", "user:mxinden"] }
+proptest = { repository = "https://github.com/proptest-rs/proptest", publishers = ["not recorded", "user:AltSysrq", "user:Centril", "user:cameron1024", "user:matthew-russo", "user:rex-remind101", "user:rexmas", "user:tzemanovic"] }
+prost = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
+prost-derive = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
+prost-types = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
+psm = { repository = "https://github.com/rust-lang/stacker/", publishers = ["not recorded", "user:nagisa"] }
+pxfm = { repository = "https://github.com/awxkee/pxfm", publishers = ["user:awxkee"] }
+qrcode = { repository = "https://github.com/kennytm/qrcode-rust", publishers = ["not recorded", "user:kennytm"] }
+quick-xml = { repository = "https://github.com/tafia/quick-xml", publishers = ["not recorded", "user:Mingun", "user:dralley", "user:tafia"] }
+quinn = { repository = "https://github.com/quinn-rs/quinn", publishers = ["not recorded", "user:Ralith", "user:djc"] }
+quinn-proto = { repository = "https://github.com/quinn-rs/quinn", publishers = ["not recorded", "user:Ralith", "user:djc"] }
+quinn-udp = { repository = "https://github.com/quinn-rs/quinn", publishers = ["user:Ralith", "user:djc", "user:mxinden"] }
+quote = { repository = "https://github.com/dtolnay/quote", publishers = ["not recorded", "user:dtolnay"] }
+r-efi = { repository = "https://github.com/r-efi/r-efi", publishers = ["not recorded", "user:dvdhrm"] }
+radium = { repository = "https://github.com/ferrilab/ferrilab", publishers = ["user:myrrlyn", "user:mystor"] }
+rand = { repository = "https://github.com/rust-random/rand", publishers = ["job:rust-random/rand", "not recorded", "user:dhardy"] }
+rand_chacha = { repository = "https://github.com/rust-random/rngs", publishers = ["not recorded", "user:dhardy"] }
+rand_core = { repository = "https://github.com/rust-lang-nursery/rand", publishers = ["job:rust-random/core", "job:rust-random/rand_core", "not recorded", "user:dhardy"] }
+rand_distr = { repository = "https://github.com/rust-random/rand_distr", publishers = ["user:dhardy", "user:vks"] }
+rand_pcg = { repository = "https://github.com/rust-random/rngs", publishers = ["job:rust-random/rand", "job:rust-random/rngs", "not recorded", "user:dhardy"] }
+rand_xorshift = { repository = "https://github.com/rust-random/rngs", publishers = ["not recorded", "user:dhardy"] }
+rcgen = { repository = "https://github.com/rustls/rcgen", publishers = ["not recorded", "user:cpu", "user:djc", "user:est31"] }
+read-fonts = { repository = "https://github.com/googlefonts/fontations", publishers = ["user:anthrotype", "user:cmyr", "user:dfrg", "user:drott", "user:rsheeter", "user:wmedrano"] }
+redox_syscall = { repository = "https://gitlab.redox-os.org/redox-os/kernel", publishers = ["not recorded", "user:4lDO2", "user:jackpot51"] }
+ref-cast = { repository = "https://github.com/dtolnay/ref-cast", publishers = ["not recorded", "user:dtolnay"] }
+ref-cast-impl = { repository = "https://github.com/dtolnay/ref-cast", publishers = ["not recorded", "user:dtolnay"] }
+referencing = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
+regex = { repository = "https://github.com/rust-lang/regex", publishers = ["not recorded", "user:BurntSushi"] }
+regex-automata = { repository = "https://github.com/rust-lang/regex", publishers = ["not recorded", "user:BurntSushi"] }
+regex-syntax = { repository = "https://github.com/rust-lang/regex", publishers = ["not recorded", "user:BurntSushi"] }
+reqwest = { repository = "https://github.com/seanmonstar/reqwest", publishers = ["not recorded", "user:seanmonstar"] }
+ring = { repository = "https://github.com/briansmith/ring", publishers = ["not recorded", "user:briansmith", "user:ctz"] }
+rustc-demangle = { repository = "https://github.com/rust-lang/rustc-demangle", publishers = ["not recorded", "user:Mark-Simulacrum", "user:alexcrichton", "user:rust-lang-owner"] }
+rustc-hash = { repository = "https://github.com/rust-lang/rustc-hash", publishers = ["job:rust-lang/rustc-hash", "not recorded", "user:Mark-Simulacrum", "user:Noratrieb", "user:davidtwco"] }
+rustc_version = { repository = "https://github.com/djc/rustc-version-rs", publishers = ["not recorded", "user:Kimundi", "user:djc"] }
+rusticata-macros = { repository = "https://github.com/rusticata/rusticata-macros.git", publishers = ["not recorded", "user:chifflier"] }
+rustix = { repository = "https://github.com/bytecodealliance/rustix", publishers = ["user:sunfishcode"] }
+rustix-linux-procfs = { repository = "https://github.com/sunfishcode/rustix-linux-procfs", publishers = ["user:sunfishcode"] }
+rustls = { repository = "https://github.com/rustls/rustls", publishers = ["not recorded", "user:cpu", "user:ctz", "user:djc"] }
+rustls-native-certs = { repository = "https://github.com/rustls/rustls-native-certs", publishers = ["user:cpu", "user:ctz", "user:djc"] }
+rustls-pki-types = { repository = "https://github.com/rustls/pki-types", publishers = ["user:cpu", "user:ctz", "user:djc"] }
+rustls-platform-verifier = { repository = "https://github.com/rustls/rustls-platform-verifier", publishers = ["user:complexspaces", "user:cpu", "user:ctz", "user:djc"] }
+rustls-platform-verifier-android = { repository = "https://github.com/rustls/rustls-platform-verifier", publishers = ["user:complexspaces", "user:cpu"] }
+rustls-webpki = { repository = "https://github.com/rustls/webpki", publishers = ["user:cpu", "user:ctz", "user:djc"] }
+rustversion = { repository = "https://github.com/dtolnay/rustversion", publishers = ["user:dtolnay"] }
+ryu = { repository = "https://github.com/dtolnay/ryu", publishers = ["not recorded", "user:dtolnay"] }
+same-file = { repository = "https://github.com/BurntSushi/same-file", publishers = ["not recorded", "user:BurntSushi"] }
+schannel = { repository = "https://github.com/steffengy/schannel-rs", publishers = ["not recorded", "user:steffengy"] }
+schemars = { repository = "https://github.com/GREsau/schemars", publishers = ["user:GREsau"] }
+scoped-tls = { repository = "https://github.com/alexcrichton/scoped-tls", publishers = ["not recorded", "user:alexcrichton"] }
+scopeguard = { repository = "https://github.com/bluss/scopeguard", publishers = ["not recorded", "user:Amanieu"] }
+seccompiler = { repository = "https://github.com/rust-vmm/seccompiler", publishers = ["user:alindima", "user:petreeftime"] }
+secrecy = { repository = "https://github.com/iqlusioninc/crates/tree/main/secrecy", publishers = ["not recorded", "user:tony-iqlusion"] }
+security-framework = { repository = "https://github.com/kornelski/rust-security-framework", publishers = ["not recorded", "user:kornelski"] }
+security-framework-sys = { repository = "https://github.com/kornelski/rust-security-framework", publishers = ["not recorded", "user:kornelski"] }
+semver = { repository = "https://github.com/dtolnay/semver", publishers = ["not recorded", "user:dtolnay", "user:steveklabnik"] }
+serde = { repository = "https://github.com/serde-rs/serde", publishers = ["not recorded", "user:dtolnay"] }
+serde_core = { repository = "https://github.com/serde-rs/serde", publishers = ["user:dtolnay"] }
+serde_derive = { repository = "https://github.com/serde-rs/serde", publishers = ["not recorded", "user:dtolnay"] }
+serde_json = { repository = "https://github.com/serde-rs/json", publishers = ["not recorded", "user:dtolnay"] }
+serde_repr = { repository = "https://github.com/dtolnay/serde-repr", publishers = ["not recorded", "user:dtolnay"] }
+serde_spanned = { repository = "https://github.com/toml-rs/toml", publishers = ["user:epage"] }
+serde_urlencoded = { repository = "https://github.com/nox/serde_urlencoded", publishers = ["not recorded", "user:nox"] }
+serde_with = { repository = "https://github.com/jonasbb/serde_with/", publishers = ["job:jonasbb/serde_with", "not recorded", "user:jonasbb"] }
+serde_with_macros = { repository = "https://github.com/jonasbb/serde_with/", publishers = ["job:jonasbb/serde_with", "user:jonasbb"] }
+sha2 = { repository = "https://github.com/RustCrypto/hashes", publishers = ["job:RustCrypto/hashes", "not recorded", "user:newpavlov", "user:tarcieri"] }
+shake = { repository = "https://github.com/RustCrypto/XOFs", publishers = ["job:RustCrypto/XOFs", "not recorded"] }
+sharded-slab = { repository = "https://github.com/hawkw/sharded-slab", publishers = ["user:hawkw"] }
+shlex = { repository = "https://github.com/comex/rust-shlex", publishers = ["not recorded", "user:comex", "user:fenhl"] }
+shuttle = { repository = "https://github.com/awslabs/shuttle", publishers = ["user:bkragl", "user:jamesbornholt", "user:jorajeev", "user:sarsko"] }
+shuttle-engine = { repository = "https://github.com/awslabs/shuttle", publishers = ["user:sarsko"] }
+shuttle-schedulers = { repository = "https://github.com/awslabs/shuttle", publishers = ["user:sarsko"] }
+shuttle-std = { repository = "https://github.com/awslabs/shuttle", publishers = ["user:sarsko"] }
+signal-hook-registry = { repository = "https://github.com/vorner/signal-hook", publishers = ["user:vorner"] }
+signature = { repository = "https://github.com/RustCrypto/traits", publishers = ["job:RustCrypto/traits", "not recorded", "user:newpavlov", "user:tarcieri"] }
+simd-adler32 = { repository = "https://github.com/mcountryman/simd-adler32", publishers = ["user:mcountryman"] }
+simd_cesu8 = { repository = "https://github.com/seancroach/simd_cesu8", publishers = ["user:seancroach"] }
+simdutf8 = { repository = "https://github.com/rusticstuff/simdutf8", publishers = ["user:hkratz"] }
+similar = { repository = "https://github.com/mitsuhiko/similar", publishers = ["job:mitsuhiko/similar", "user:mitsuhiko"] }
+siphasher = { repository = "https://github.com/jedisct1/rust-siphash", publishers = ["not recorded", "user:jedisct1"] }
+skrifa = { repository = "https://github.com/googlefonts/fontations", publishers = ["user:anthrotype", "user:cmyr", "user:dfrg", "user:drott", "user:rsheeter", "user:wmedrano"] }
+slab = { repository = "https://github.com/tokio-rs/slab", publishers = ["not recorded", "user:Darksonn", "user:taiki-e"] }
+smallvec = { repository = "https://github.com/smallvec/smallvec", publishers = ["job:smallvec/smallvec", "not recorded", "user:SimonSapin", "user:alejandro-vaz", "user:emilio", "user:jdm", "user:mbrubeck"] }
+smoothutf8 = { repository = "https://github.com/iainmcgin/smooth-utf8", publishers = ["job:iainmcgin/smooth-utf8", "user:iainmcgin"] }
+socket2 = { repository = "https://github.com/rust-lang/socket2", publishers = ["not recorded", "user:Thomasdezeeuw", "user:alexcrichton", "user:ghost_5153"] }
+spiffe = { repository = "https://github.com/maxlambrecht/rust-spiffe", publishers = ["job:maxlambrecht/rust-spiffe", "user:maxlambrecht"] }
+spin = { repository = "https://codeberg.org/zesterer/spin", publishers = ["not recorded", "user:mvdnes", "user:zesterer"] }
+spki = { repository = "https://github.com/RustCrypto/formats", publishers = ["job:RustCrypto/formats", "user:baloo", "user:tarcieri"] }
+sponge-cursor = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:newpavlov"] }
+stable_deref_trait = { repository = "https://github.com/storyyeller/stable_deref_trait", publishers = ["not recorded", "user:Storyyeller"] }
+stacker = { repository = "https://github.com/rust-lang/stacker", publishers = ["not recorded", "user:nagisa"] }
+stringprep = { repository = "https://github.com/sfackler/rust-stringprep", publishers = ["not recorded", "user:sfackler"] }
+strsim = { repository = "https://github.com/rapidfuzz/strsim-rs", publishers = ["not recorded", "user:dguo", "user:maxbachmann"] }
+structmeta = { repository = "https://github.com/frozenlib/structmeta", publishers = ["user:frozenlib"] }
+structmeta-derive = { repository = "https://github.com/frozenlib/structmeta", publishers = ["user:frozenlib"] }
+strum = { repository = "https://github.com/Peternator7/strum", publishers = ["not recorded", "user:Peternator7"] }
+strum_macros = { repository = "https://github.com/Peternator7/strum", publishers = ["not recorded", "user:Peternator7"] }
+subtle = { repository = "https://github.com/dalek-cryptography/subtle", publishers = ["not recorded", "user:hdevalence", "user:isislovecruft"] }
+supports-color = { repository = "https://github.com/zkat/supports-color", publishers = ["user:zkat"] }
+supports-hyperlinks = { repository = "https://github.com/zkat/supports-hyperlinks", publishers = ["user:zkat"] }
+supports-unicode = { repository = "https://github.com/zkat/supports-unicode", publishers = ["user:zkat"] }
+syn = { repository = "https://github.com/dtolnay/syn", publishers = ["not recorded", "user:dtolnay"] }
+sync_wrapper = { repository = "https://github.com/Actyx/sync_wrapper", publishers = ["user:rkuhn"] }
+synstructure = { repository = "https://github.com/mystor/synstructure", publishers = ["not recorded", "user:mystor"] }
+tap = { repository = "https://github.com/myrrlyn/tap", publishers = ["not recorded", "user:darfink", "user:myrrlyn"] }
+tar = { repository = "https://github.com/composefs/tar-rs", publishers = ["job:composefs/tar-rs", "not recorded", "user:alexcrichton"] }
+tempfile = { repository = "https://github.com/Stebalien/tempfile", publishers = ["not recorded", "user:Stebalien"] }
+terminal_size = { repository = "https://github.com/eminence/terminal-size", publishers = ["not recorded", "user:eminence"] }
+testcontainers = { repository = "https://github.com/testcontainers/testcontainers-rs", publishers = ["not recorded", "user:D4nte", "user:DDtKey", "user:bonomat", "user:thomaseizinger"] }
+textwrap = { repository = "https://github.com/mgeisler/textwrap", publishers = ["not recorded", "user:mgeisler"] }
+thiserror = { repository = "https://github.com/dtolnay/thiserror", publishers = ["user:dtolnay"] }
+thiserror-impl = { repository = "https://github.com/dtolnay/thiserror", publishers = ["user:dtolnay"] }
+thread_local = { repository = "https://github.com/Amanieu/thread_local-rs", publishers = ["not recorded", "user:Amanieu"] }
+time = { repository = "https://github.com/time-rs/time", publishers = ["job:time-rs/time", "not recorded", "user:jhpratt"] }
+time-core = { repository = "https://github.com/time-rs/time", publishers = ["user:jhpratt"] }
+time-macros = { repository = "https://github.com/time-rs/time", publishers = ["job:time-rs/time", "user:jhpratt"] }
+tinystr = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+tinytemplate = { repository = "https://github.com/bheisler/TinyTemplate", publishers = ["not recorded", "user:bheisler"] }
+tinyvec = { repository = "https://github.com/Lokathor/tinyvec", publishers = ["user:Lokathor"] }
+tokio = { repository = "https://github.com/tokio-rs/tokio", publishers = ["not recorded", "user:Darksonn", "user:LucioFranco", "user:bdonlan", "user:carllerche", "user:hawkw"] }
+tokio-macros = { repository = "https://github.com/tokio-rs/tokio", publishers = ["user:Darksonn", "user:LucioFranco", "user:carllerche", "user:taiki-e"] }
+tokio-postgres = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["not recorded", "user:paolobarbolini", "user:sfackler"] }
+tokio-rustls = { repository = "https://github.com/rustls/tokio-rustls", publishers = ["not recorded", "user:djc", "user:quininer"] }
+tokio-stream = { repository = "https://github.com/tokio-rs/tokio", publishers = ["user:Darksonn", "user:carllerche"] }
+tokio-util = { repository = "https://github.com/tokio-rs/tokio", publishers = ["not recorded", "user:Darksonn", "user:LucioFranco", "user:carllerche", "user:hawkw"] }
+toml = { repository = "https://github.com/toml-rs/toml", publishers = ["not recorded", "user:alexcrichton", "user:ehuss", "user:epage"] }
+toml_datetime = { repository = "https://github.com/toml-rs/toml", publishers = ["user:epage"] }
+toml_edit = { repository = "https://github.com/toml-rs/toml", publishers = ["not recorded", "user:epage", "user:ordian"] }
+toml_parser = { repository = "https://github.com/toml-rs/toml", publishers = ["user:epage"] }
+toml_writer = { repository = "https://github.com/toml-rs/toml", publishers = ["user:epage"] }
+tonic = { repository = "https://github.com/grpc/grpc-rust", publishers = ["job:grpc/grpc-rust", "job:hyperium/tonic", "not recorded", "user:LucioFranco", "user:davidpdrsn"] }
+tonic-prost = { repository = "https://github.com/grpc/grpc-rust", publishers = ["job:grpc/grpc-rust", "job:hyperium/tonic", "user:LucioFranco"] }
+tonic-types = { repository = "https://github.com/grpc/grpc-rust", publishers = ["job:grpc/grpc-rust", "job:hyperium/tonic", "user:LucioFranco"] }
+tower = { repository = "https://github.com/tower-rs/tower", publishers = ["not recorded", "user:LucioFranco", "user:carllerche", "user:davidpdrsn", "user:hawkw", "user:jonhoo", "user:seanmonstar"] }
+tower-http = { repository = "https://github.com/tower-rs/tower-http", publishers = ["not recorded", "user:LucioFranco", "user:davidpdrsn", "user:seanmonstar"] }
+tower-layer = { repository = "https://github.com/tower-rs/tower", publishers = ["user:LucioFranco", "user:carllerche", "user:davidpdrsn", "user:hawkw"] }
+tower-service = { repository = "https://github.com/tower-rs/tower", publishers = ["not recorded", "user:LucioFranco", "user:davidpdrsn", "user:hawkw"] }
+tracing = { repository = "https://github.com/tokio-rs/tracing", publishers = ["not recorded", "user:hawkw", "user:hds"] }
+tracing-attributes = { repository = "https://github.com/tokio-rs/tracing", publishers = ["user:hawkw", "user:hds"] }
+tracing-core = { repository = "https://github.com/tokio-rs/tracing", publishers = ["user:hawkw", "user:hds"] }
+tracing-log = { repository = "https://github.com/tokio-rs/tracing", publishers = ["user:hawkw"] }
+tracing-opentelemetry = { repository = "https://github.com/tokio-rs/tracing-opentelemetry", publishers = ["user:djc", "user:hawkw", "user:jtescher", "user:mladedav"] }
+tracing-subscriber = { repository = "https://github.com/tokio-rs/tracing", publishers = ["user:carllerche", "user:davidbarsky", "user:hawkw", "user:hds"] }
+try-lock = { repository = "https://github.com/seanmonstar/try-lock", publishers = ["not recorded", "user:seanmonstar"] }
+turmoil = { repository = "https://github.com/tokio-rs/turmoil", publishers = ["user:carllerche", "user:mcches"] }
+typed-path = { repository = "https://github.com/chipsenkbeil/typed-path", publishers = ["user:chipsenkbeil"] }
+typenum = { repository = "https://github.com/paholg/typenum", publishers = ["not recorded", "user:paholg"] }
+unarray = { repository = "https://github.com/cameron1024/unarray", publishers = ["user:cameron1024"] }
+unicode-bidi = { repository = "https://github.com/servo/unicode-bidi", publishers = ["not recorded", "user:Manishearth", "user:mbrubeck"] }
+unicode-general-category = { repository = "https://github.com/yeslogic/unicode-general-category", publishers = ["user:wezm"] }
+unicode-ident = { repository = "https://github.com/dtolnay/unicode-ident", publishers = ["user:dtolnay"] }
+unicode-normalization = { repository = "https://github.com/unicode-rs/unicode-normalization", publishers = ["not recorded", "user:Manishearth"] }
+unicode-properties = { repository = "https://github.com/unicode-rs/unicode-properties", publishers = ["user:Manishearth"] }
+unicode-segmentation = { repository = "https://github.com/unicode-rs/unicode-segmentation", publishers = ["not recorded", "user:Manishearth"] }
+unicode-width = { repository = "https://github.com/unicode-rs/unicode-width", publishers = ["not recorded", "user:Manishearth", "user:alexcrichton"] }
+untrusted = { repository = "https://github.com/briansmith/untrusted", publishers = ["not recorded", "user:briansmith"] }
+url = { repository = "https://github.com/servo/rust-url", publishers = ["not recorded", "user:Manishearth", "user:SimonSapin", "user:valenting"] }
+utf16_iter = { repository = "https://github.com/hsivonen/utf16_iter", publishers = ["user:hsivonen"] }
+utf8_iter = { repository = "https://github.com/hsivonen/utf8_iter", publishers = ["user:hsivonen"] }
+utf8parse = { repository = "https://github.com/alacritty/vte", publishers = ["not recorded", "user:chrisduerr"] }
+utf_types = { repository = "https://github.com/hsivonen/utf_types", publishers = ["user:hsivonen"] }
+uuid = { repository = "https://github.com/uuid-rs/uuid", publishers = ["not recorded", "user:KodrAus", "user:kinggoesgaming"] }
+uuid-simd = { repository = "https://github.com/Nugine/simd", publishers = ["user:Nugine"] }
+valuable = { repository = "https://github.com/tokio-rs/valuable", publishers = ["user:carllerche", "user:hawkw", "user:taiki-e"] }
+vello_common = { repository = "https://github.com/linebender/vello", publishers = ["user:DJMcNab", "user:LaurenzV", "user:grebmeg", "user:xStrom"] }
+vello_cpu = { repository = "https://github.com/linebender/vello", publishers = ["user:DJMcNab", "user:LaurenzV", "user:grebmeg", "user:xStrom"] }
+version_check = { repository = "https://github.com/SergioBenitez/version_check", publishers = ["not recorded", "user:SergioBenitez"] }
+vsimd = { repository = "https://github.com/Nugine/simd", publishers = ["user:Nugine"] }
+walkdir = { repository = "https://github.com/BurntSushi/walkdir", publishers = ["job:BurntSushi/walkdir", "not recorded", "user:BurntSushi"] }
+want = { repository = "https://github.com/seanmonstar/want", publishers = ["not recorded", "user:seanmonstar"] }
+wasi = { repository = "https://github.com/bytecodealliance/wasi-rs", publishers = ["user:alexcrichton", "user:richardanaya", "user:sunfishcode"] }
+wasip2 = { repository = "https://github.com/bytecodealliance/wasi-rs", publishers = ["user:alexcrichton"] }
+wasite = { repository = "https://github.com/ardaku/wasite", publishers = ["user:AldaronLau"] }
+wasm-bindgen = { repository = "https://github.com/wasm-bindgen/wasm-bindgen", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+wasm-bindgen-futures = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+wasm-bindgen-macro = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+wasm-bindgen-macro-support = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+wasm-bindgen-shared = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+wasm-streams = { repository = "https://github.com/MattiasBuelens/wasm-streams/", publishers = ["job:MattiasBuelens/wasm-streams", "user:MattiasBuelens"] }
+web-sys = { repository = "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys", publishers = ["job:wasm-bindgen/wasm-bindgen", "not recorded", "user:Pauan", "user:alexcrichton", "user:daxpedda", "user:guybedford"] }
+web-time = { repository = "https://github.com/daxpedda/web-time", publishers = ["user:daxpedda"] }
+webpki-root-certs = { repository = "https://github.com/rustls/webpki-roots", publishers = ["user:cpu", "user:ctz", "user:djc"] }
+whoami = { repository = "https://github.com/ardaku/whoami", publishers = ["job:ardaku/whoami", "not recorded", "user:AldaronLau"] }
+winapi = { repository = "https://github.com/retep998/winapi-rs", publishers = ["not recorded", "user:retep998"] }
+winapi-i686-pc-windows-gnu = { repository = "https://github.com/retep998/winapi-rs", publishers = ["not recorded"] }
+winapi-util = { repository = "https://github.com/BurntSushi/winapi-util", publishers = ["not recorded", "user:BurntSushi"] }
+winapi-x86_64-pc-windows-gnu = { repository = "https://github.com/retep998/winapi-rs", publishers = ["not recorded"] }
+windows-core = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows-implement = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows-interface = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows-link = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows-result = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows-strings = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows-sys = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows-targets = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows_aarch64_gnullvm = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows_aarch64_msvc = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows_i686_gnu = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows_i686_gnullvm = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows_i686_msvc = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows_x86_64_gnu = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+windows_x86_64_gnullvm = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr"] }
+windows_x86_64_msvc = { repository = "https://github.com/microsoft/windows-rs", publishers = ["user:kennykerr", "user:yoshuawuyts"] }
+winnow = { repository = "https://github.com/winnow-rs/winnow", publishers = ["user:epage"] }
+winx = { repository = "https://github.com/sunfishcode/winx", publishers = ["user:alexcrichton", "user:fitzgen", "user:sunfishcode"] }
+wit-bindgen = { repository = "https://github.com/bytecodealliance/wit-bindgen", publishers = ["job:bytecodealliance/wit-bindgen", "user:alexcrichton", "user:peterhuene", "user:sunfishcode", "user:wasmtime-publish"] }
+write16 = { repository = "https://github.com/hsivonen/write16", publishers = ["user:hsivonen"] }
+writeable = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
+wyz = { repository = "https://github.com/myrrlyn/wyz", publishers = ["user:myrrlyn"] }
+x509-parser = { repository = "https://github.com/rusticata/x509-parser.git", publishers = ["not recorded", "user:chifflier"] }
+xattr = { repository = "https://github.com/Stebalien/xattr", publishers = ["not recorded", "user:Stebalien"] }
+yasna = { repository = "https://github.com/qnighy/yasna.rs", publishers = ["not recorded", "user:est31"] }
+yoke = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+yoke-derive = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+zerocopy = { repository = "https://github.com/google/zerocopy", publishers = ["job:google/zerocopy", "not recorded", "user:joshlf"] }
+zerocopy-derive = { repository = "https://github.com/google/zerocopy", publishers = ["job:google/zerocopy", "user:joshlf"] }
+zerofrom = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+zerofrom-derive = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+zeroize = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "not recorded", "user:tarcieri", "user:tony-iqlusion"] }
+zeroize_derive = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:newpavlov", "user:tarcieri", "user:tony-iqlusion"] }
+zerotrie = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
+zerovec = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc"] }
+zerovec-derive = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc"] }
+zip = { repository = "https://github.com/zip-rs/zip2", publishers = ["job:zip-rs/zip2", "not recorded", "user:Plecra", "user:Pr0methean", "user:mvdnes"] }
+zlib-rs = { repository = "https://github.com/trifectatechfoundation/zlib-rs", publishers = ["user:folkertdev", "user:rnijveld"] }
+zmij = { repository = "https://github.com/dtolnay/zmij", publishers = ["user:dtolnay"] }
+zopfli = { repository = "https://github.com/zopfli-rs/zopfli", publishers = ["not recorded", "user:AlexTMjugador", "user:carols10cents"] }
+zune-core = { repository = "https://github.com/etemesi254/zune-image", publishers = ["user:etemesi254"] }
+zune-jpeg = { repository = "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg", publishers = ["user:etemesi254"] }
