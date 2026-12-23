@@ -22,6 +22,7 @@ import {
   removeValidatorRecipe,
   renameFormRecipe,
   setFieldKeyRecipe,
+  setFieldTypeRecipe,
   setValidatorRecipe,
   VALIDATOR_KINDS,
   VALIDATOR_OPTIONS,
@@ -196,7 +197,7 @@ function FieldRow(p: {
             options={[...new Set([...FIELD_TYPES, p.f.type])].map((t) => ({ value: t, label: t }))}
             value={p.f.type}
             disabled={ro}
-            onValueChange={(t) => p.change(setFieldKeyRecipe(form, field, "type", t), key("type"))}
+            onValueChange={(t) => p.change(setFieldTypeRecipe(form, field, t), key("type"))}
           />
         </div>
         {!p.only && !ro && (

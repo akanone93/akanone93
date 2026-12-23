@@ -15,6 +15,7 @@ import {
   ibanValid,
   removeValidatorRecipe,
   sampleValue,
+  setFieldTypeRecipe,
   setValidatorRecipe,
   type ValidatorTexts,
   validateField,
@@ -144,5 +145,16 @@ describe("PC-26 forms at design time [STA-020]", () => {
     for (const type of ["CountryPicker", "CurrencyPicker"]) {
       expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onSelected: write("event") } });
     }
+  });
+
+  test("a new type takes an initial value that fits it [STA-020]", () => {
+    const page = { forms: [{ id: "f", name: "signup", fields: [{ name: "x", type: "string", initial: "" }] }] };
+    const retype = (type: string) => {
+      setFieldTypeRecipe(0, 0, type)(page as unknown as Record<string, unknown>);
+      return (page.forms[0] as (typeof page.forms)[number]).fields[0];
+    };
+    expect(retype("date?")).toEqual({ name: "x", type: "date?" } as never);
+    expect(retype("bool")).toEqual({ name: "x", type: "bool", initial: false } as never);
+    expect(retype("string")).toEqual({ name: "x", type: "string", initial: "" });
   });
 });

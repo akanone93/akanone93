@@ -295,6 +295,15 @@ export const setFieldKeyRecipe =
     }
   };
 
+/** Gives a field another type; its initial value is that type's empty one, as the old one rarely fits. */
+export const setFieldTypeRecipe =
+  (form: number, field: number, type: string) =>
+  (page: Obj): void => {
+    setFieldKeyRecipe(form, field, "type", type)(page);
+    const empty = type === "string" ? "" : type === "bool" ? false : undefined;
+    setFieldKeyRecipe(form, field, "initial", empty)(page);
+  };
+
 export const addValidatorRecipe =
   (form: number, field: number, kind: ValidatorKind) =>
   (page: Obj): void => {
