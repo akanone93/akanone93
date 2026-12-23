@@ -39,6 +39,10 @@ var rights = []string{
 	"short_code_routes SELECT",
 	"short_codes SELECT",
 	"short_codes UPDATE proof,proof_reference,proven_at,state",
+	"user_data DELETE",
+	"user_data INSERT",
+	"user_data SELECT",
+	"user_data UPDATE expires_at,record,size,updated_at,version",
 	"ussd_settings SELECT",
 }
 
