@@ -76,10 +76,18 @@ export interface FormField {
   readonly required?: boolean;
   readonly options?: readonly { readonly value: string; readonly label: string }[];
   readonly initial?: string;
+  /** A choice with nothing preselected: what the closed list shows. The person has to choose before submitting. */
+  readonly placeholder?: string;
+  /** Shown at a choice left unmade when the form is submitted. */
+  readonly missing?: string;
 }
 
 function initialValues(fields: readonly FormField[]): Record<string, string> {
-  return Object.fromEntries(fields.map((f) => [f.name, f.initial ?? f.options?.[0]?.value ?? ""]));
+  return Object.fromEntries(fields.map((f) => [f.name, f.initial ?? defaultChoice(f)]));
+}
+
+function defaultChoice(field: FormField): string {
+  return field.placeholder === undefined ? (field.options?.[0]?.value ?? "") : "";
 }
 
 /**
@@ -93,6 +101,7 @@ export function CreateForm({
   deniedReason,
   onSubmit,
   children,
+  notice,
 }: {
   readonly fields: readonly FormField[];
   readonly submit: string;
@@ -100,20 +109,29 @@ export function CreateForm({
   readonly deniedReason: string;
   readonly onSubmit: (value: (name: string) => string) => Promise<boolean>;
   readonly children?: ReactNode;
+  /** What the form has to say about the last submission, shown below its fields. */
+  readonly notice?: ReactNode;
 }): ReactElement {
+  const [tried, setTried] = useState(false);
   const [values, setValues] = useState(() => initialValues(fields));
   // Options may arrive after the first render, so an unchosen field holds its first option.
-  const current = (field: FormField) => values[field.name] || field.options?.[0]?.value || "";
+  const current = (field: FormField) => values[field.name] || defaultChoice(field);
+  const unmade = (field: FormField) => field.placeholder !== undefined && current(field) === "";
   const send = async (event: FormEvent) => {
     event.preventDefault();
+    setTried(true);
+    if (fields.some(unmade)) {
+      return;
+    }
     if (await onSubmit((name) => current(fields.find((f) => f.name === name) ?? { name, label: name }))) {
       setValues(initialValues(fields));
+      setTried(false);
     }
   };
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={send}>
       {fields.map((f) => (
-        <Field key={f.name} label={f.label}>
+        <Field key={f.name} label={f.label} error={tried && unmade(f) ? f.missing : undefined}>
           {f.options === undefined ? (
             <Input
               type={f.type ?? "text"}
@@ -125,6 +143,7 @@ export function CreateForm({
             <Select
               label={f.label}
               options={f.options}
+              {...(f.placeholder !== undefined && { placeholder: f.placeholder })}
               value={current(f)}
               onValueChange={(v) => setValues({ ...values, [f.name]: v })}
             />
@@ -137,6 +156,7 @@ export function CreateForm({
           {submit}
         </Button>
       </Tooltip>
+      {notice !== undefined && <div className="w-full">{notice}</div>}
     </form>
   );
 }

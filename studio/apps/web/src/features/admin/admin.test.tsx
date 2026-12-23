@@ -39,6 +39,12 @@ async function choose(option: HTMLElement): Promise<void> {
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
 
+async function chooseRole(name: string): Promise<void> {
+  fireEvent.click(screen.getByRole("combobox", { name: "Role to grant" }));
+  await choose(await screen.findByRole("option", { name }));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain(name));
+}
+
 describe("[STU-116] organisation administration", () => {
   test("O15 renames the organisation and the area's navigation lists every page", async () => {
     const state: Upstream = { admin: { calls: [] } };
@@ -115,6 +121,42 @@ describe("[STU-116] organisation administration", () => {
     await screen.findByText("Your role does not include the permission this page needs.");
   });
 
+  test("O16 preselects no role and asks for one before inviting", async () => {
+    const state: Upstream = { admin: { calls: [], roles: [{ key: "admin", name: "Admin", permissions: [] }] } };
+    open("/members", state);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain("Choose a role");
+    type("Email address to invite", "new@example.org");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("alert").textContent).toContain("Choose a role");
+    expect(calls(state)).toEqual([]);
+  });
+
+  test("O16 says that an address is already a member, links to them and changes nothing", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        roles: [{ key: "viewer", name: "Viewer", permissions: [] }],
+        members: [{ userId: "u2", displayName: "Grace", email: "grace@example.org", role: "admin" }],
+      },
+    };
+    open("/members", state);
+    await screen.findByRole("link", { name: "Grace" });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    await chooseRole("Viewer");
+    type("Email address to invite", " Grace@Example.org ");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    const link = await screen.findByRole("link", { name: "Open this member" });
+    expect(link.getAttribute("href")).toBe(`${base}/members/u2`);
+    expect(screen.getByRole("alert").textContent).toContain("already a member");
+    expect(calls(state)).toEqual([]);
+  });
+
   test("O16 lists members and shows an invitation once, never again", async () => {
     const state: Upstream = {
       admin: {
@@ -131,6 +173,7 @@ describe("[STU-116] organisation administration", () => {
     );
     // A member's role reads as its name, not its key (build log row 312).
     await screen.findByRole("cell", { name: "Editor" });
+    await chooseRole("Editor");
     type("Email address to invite", "new@example.org");
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     await screen.findByText("invite-secret-1");

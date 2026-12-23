@@ -550,6 +550,12 @@ msgstr "{edge, select, left {تثبيت إلى اليسار} top {تثبيت إ�
 msgid "panel.editorShort"
 msgstr "{editor, select, json {JSON} l10n {الترجمات} state {الحالة} data {مصادر البيانات} db {قاعدة البيانات} theme {السمة} graph {مخطط الإجراءات} rust {Rust} other {محرر}}"
 
+#. Shown in the invitation form. email is the address that was typed or the member's address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.alreadyMember"
+msgstr "{email} عضو بالفعل في هذه المؤسسة، لذلك لم يتغير شيء. لتغيير دوره، أزله ثم ادعه من جديد."
+
 #. Error under the name field: the environment already has a value for this variable; edit it instead.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -4853,6 +4859,12 @@ msgstr "اختر كلمة مرور"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.plugin-usage-caption"
 msgstr "اختر إضافة لترى ما تستخدمه من الحدود المطبقة على الإضافات."
+
+#. Placeholder of the invitation form's role list, and the error when none is chosen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.chooseRole"
+msgstr "اختر دورًا"
 
 #. Error when Next is pressed without choosing a sample app.
 #. js-lingui-explicit-id
@@ -14788,6 +14800,12 @@ msgstr "افتح تطبيق Plux Dev على الهاتف وامسح هذا ال�
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.openState"
 msgstr "فتح مصمم الحالة"
+
+#. Link from the invitation form to the page of the existing member.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.openMember"
+msgstr "فتح صفحة هذا العضو"
 
 #. Name of the OpenAPI format in the import list.
 #. js-lingui-explicit-id

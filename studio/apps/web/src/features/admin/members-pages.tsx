@@ -24,6 +24,7 @@ export function MembersPage(): ReactElement {
   const { run, failed, error: saveError } = useRun();
   const [invitation, setInvitation] = useState<string>();
   const [removing, setRemoving] = useState<string>();
+  const [existing, setExisting] = useState<{ readonly userId: string; readonly email: string }>();
   const members = useAdminQuery(["members", organizationId], () =>
     orgApi.listMembers({ organizationId, page: { pageSize } }),
   );
@@ -31,6 +32,21 @@ export function MembersPage(): ReactElement {
   const roleOptions = (roles.data?.roles ?? []).map((r) => ({ value: r.key, label: r.name }));
   // A role is shown by its name (a predefined role's title, build log row 312), its key until the roles load.
   const roleName = (key: string) => roles.data?.roles.find((r) => r.key === key)?.name || key;
+  // Inviting an address that is already a member would replace their role on the server, so the form asks the server
+  // for the whole list first: the member may be beyond the page on screen.
+  const memberWith = async (email: string) => {
+    const wanted = email.trim().toLowerCase();
+    let pageToken = "";
+    do {
+      const res = await orgApi.listMembers({ organizationId, page: { pageSize, pageToken } });
+      const found = res.members.find((x) => x.email.toLowerCase() === wanted);
+      if (found !== undefined) {
+        return found;
+      }
+      pageToken = res.page?.nextPageToken ?? "";
+    } while (pageToken !== "");
+    return undefined;
+  };
   return (
     <Frame
       id="admin-members"
@@ -64,19 +80,45 @@ export function MembersPage(): ReactElement {
       <CreateForm
         fields={[
           { name: "email", label: m.inviteEmail, required: true },
-          { name: "role", label: m.grantRole, options: roleOptions },
+          {
+            name: "role",
+            label: m.grantRole,
+            options: roleOptions,
+            placeholder: m.chooseRole,
+            missing: m.chooseRole,
+          },
         ]}
         submit={m.invite}
         disabled={!can || roleOptions.length === 0}
         deniedReason={m.noPermission}
         onSubmit={async (v) => {
           let link = "";
+          let taken: { userId: string; email: string } | undefined;
+          setExisting(undefined);
           const ok = await run(async () => {
-            link = (await orgApi.addMember({ organizationId, email: v("email"), role: v("role") })).invitation;
+            taken = await memberWith(v("email"));
+            if (taken === undefined) {
+              link = (await orgApi.addMember({ organizationId, email: v("email"), role: v("role") })).invitation;
+            }
           });
+          setExisting(taken);
           setInvitation(ok && link !== "" ? link : undefined);
-          return ok;
+          return ok && taken === undefined;
         }}
+        notice={
+          existing === undefined ? undefined : (
+            <p role="alert" className="text-body">
+              {m.alreadyMember(existing.email)}{" "}
+              <Link
+                to="/o/$org/admin/members/$userId"
+                params={{ org, userId: existing.userId }}
+                className="font-medium text-(--link) underline underline-offset-4"
+              >
+                {m.openMember}
+              </Link>
+            </p>
+          )
+        }
       />
       {invitation !== undefined && (
         <SecretPanel
