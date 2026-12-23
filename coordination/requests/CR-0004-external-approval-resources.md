@@ -32,7 +32,12 @@ A local adapter with the same interface and rules in the wallet system, which re
 
 The contract suite creates a request, sees that the preparer cannot approve, approves with a second user, receives the decision with the same hash, and sees a changed content refused.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

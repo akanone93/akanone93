@@ -33,7 +33,12 @@ The root `AGENTS.md` carries one row and one reading step that name the new fold
 
 A search for `wallet/` in the three documents finds the texts, and the checks pass.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

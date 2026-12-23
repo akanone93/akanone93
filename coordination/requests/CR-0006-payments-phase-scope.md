@@ -33,7 +33,12 @@ The wallet system uses nothing of that phase.
 
 A search of the core for the words of point 1 finds nothing that is needed to run. The plan of the phase names the optional package and its limits.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

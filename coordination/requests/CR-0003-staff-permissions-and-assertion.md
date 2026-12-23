@@ -31,7 +31,12 @@ The wallet role `portal`, on the same web origin, calls `GetCurrentUser` and `Ge
 
 The contract suite signs in a staff member, issues the token, checks signature, audience and expiry, takes away a right and sees the refusal within 30 s, and ends the session with the same result.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

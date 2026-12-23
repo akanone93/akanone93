@@ -33,7 +33,12 @@ The marketplace is built with a simulator of these hooks.
 
 A test mini app calls a registered function with valid input and gets its result; is refused with an unregistered one, with invalid input and above the rate; cannot read another plugin's state; cannot draw over the host's page; and disappears after the stop.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

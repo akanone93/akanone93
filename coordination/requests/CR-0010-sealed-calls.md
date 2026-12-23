@@ -8,6 +8,8 @@
 | State | open |
 | Needed before | Simpler service plugins (package W3-01). Not blocking: a way without it exists |
 
+**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text.
+
 ## Need
 
 The gateway ends the encryption of the phone's connection and sends a new request to the application. For a moment the content of each call is readable in the platform's server. An application with the highest security level wants its content to be readable only in the app and in its own backend. The platform then carries it without being able to read or change it. This also makes the platform a smaller target: who takes it over finds nothing.
@@ -44,7 +46,12 @@ Service plugins call the host package through a custom native action and write t
 
 A test application seals with a simple test delegate. Its data source works with cache, refresh, paging and a stream. A record of all traffic, logs and traces of the platform's server contains neither path, operation nor content.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

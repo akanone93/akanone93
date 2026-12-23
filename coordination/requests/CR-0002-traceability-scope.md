@@ -31,7 +31,12 @@ Only documents are merged. They start no job except the always-running ones.
 
 A pull request that changes only `wallet/backend/kit/money/src/lib.rs` starts the wallet workflow and the always-running jobs, and nothing else. `make trace` passes with a test file that names `LED-012`.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

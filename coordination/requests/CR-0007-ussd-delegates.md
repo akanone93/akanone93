@@ -8,6 +8,8 @@
 | State | open |
 | Needed before | USSD in the wallet system (package W7-04) |
 
+**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text.
+
 ## Need
 
 USSD is a function of the platform: the same plugins, shown as text menus, for any application. Some inputs are secrets (a PIN, a one-time code). An application with a high security level wants the platform never to see them, not even for a moment. It also wants to recognise the caller and to keep the data of the channel itself. Requirements `PLT-040` to `PLT-044`.
@@ -33,7 +35,12 @@ The wallet system builds against an own simulator with the expected contract, an
 
 The contract suite of the wallet system passes against the platform's test kit. A search of the platform's logs, traces and memory after a session finds no digit of the PIN.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

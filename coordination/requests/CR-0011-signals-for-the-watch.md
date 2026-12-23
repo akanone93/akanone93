@@ -31,7 +31,12 @@ The watch reads the published release metadata like a phone, every 30 s, and com
 
 A release signed with a valid key but missing in the owner's list is reported in less than 60 s. A removed audit entry is noticed with the next checkpoint. A signed stop order closes a test plugin in less than 60 s; the same key cannot start anything.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

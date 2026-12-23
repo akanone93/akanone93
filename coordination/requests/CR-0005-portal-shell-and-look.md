@@ -34,7 +34,12 @@ The portals of the wallet system work alone, with a link to Studio.
 
 A staff member with accounts in both follows the link in both directions. With the OpenID Connect provider registered, the second sign-in needs one touch of the security key and no password.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

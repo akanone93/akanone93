@@ -8,6 +8,8 @@
 | State | open |
 | Needed before | Confirmation with finger or face in the wallet system (package W3-02). Not needed for a start with the PIN |
 
+**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text.
+
 ## Need
 
 The platform confirms today with a key in secure hardware that signs a summary with the fixed members `amount`, `currency`, `payee`, `summary` (`SEC-027`, `SEC-028`, [ADR-0056](../../docs/adr/0056-secure-gateway-and-sca.md)). Two things do not fit the maintainer's decision of 2026-12-22 that the platform is neutral and that approvals on the phone stay in the platform:
@@ -43,7 +45,12 @@ Payments are confirmed with the PIN and a key of the wallet system's own host pa
 
 A test application without any relation to payments confirms "Delete archive 2019" with three rows and verifies the signature with a few lines of code and the public key read on the phone. The wallet system's contract suite passes with `verify: application`. The same content with one changed byte fails. All tests of the present form pass unchanged.
 
-## Answer
+## Decisions
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
 
 —
 

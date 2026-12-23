@@ -28,9 +28,16 @@ What the sender does while waiting.
 
 How the sender will check the result.
 
-## Answer
+## Decisions
 
-Written by the receiver: accepted as proposed, changed (how), or declined (why); branch and pull request.
+Written by the receiver. One line for each point that the maintainer has to decide, answered in the receiver's own conversation.
+
+| No. | Question to the maintainer | Recommendation | Answer | Date |
+|---|---|---|---|---|
+
+## Delivered
+
+Written by the receiver: branch, commit or pull request; what differs from the proposal and why; files of the contract; tests with their commands and results; what the sender has to change now.
 
 ## History
 
