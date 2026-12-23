@@ -412,12 +412,17 @@ func TestSendSMS_CHN_027(t *testing.T) {
 	h.smsErr = plxerr.New(plxerr.SMSNotAllowed, "SECRET")
 	_, err = sms("receipt", params).run(t, s)
 	wantFailure(t, err, plxerr.SMSNotAllowed, "permission")
-	p.messaging = nil
+	h.smsErr = nil
 	before := len(h.sms)
+	secret := sms("receipt", params)
+	secret.sensitive = []string{"params"}
+	_, err = secret.run(t, s)
+	wantFailure(t, err, plxerr.SMSNotAllowed, "permission")
+	p.messaging = nil
 	_, err = sms("receipt", params).run(t, s)
 	wantFailure(t, err, plxerr.SMSNotAllowed, "permission")
 	if len(h.sms) != before {
-		t.Error("a plugin without the capability reached the host")
+		t.Error("a refused message reached the host")
 	}
 }
 
