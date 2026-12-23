@@ -496,7 +496,7 @@ field, and the **JSON editor** edits the document itself with a
 comparison against the last published version. Each object and list folds from the gutter, the path of the section
 you are in stays at the top while you scroll, and the bar above the text has **Collapse all**, **Expand all**,
 **Outline** (the document's top-level parts, folded), **Format** and **Find**. **Apply** writes only a valid document;
-closing the editor with text you have not applied asks first.
+closing the editor, or choosing another document, with text you have not applied asks first.
 
 Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
 whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts

@@ -378,9 +378,15 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
   const changed = text !== current;
   const canApply = canEdit && valid && changed;
   const status = statusOf(verdict, valid, changed, m);
-  // Text that was not applied lives in this overlay only: closing it, or leaving the page, asks first.
+  // Text that was not applied lives in this overlay only: closing it, choosing another document, or leaving the page
+  // asks first.
   const lost = useMemo(() => props.open && canEdit && unapplied(text, current), [props.open, canEdit, text, current]);
   const guard = useDiscardGuard(lost, props.onClose, designerMessages(i18n));
+  const choose = (next: string) => {
+    if (next !== path) {
+      guard.ask(() => setPath(next));
+    }
+  };
 
   // A note ("Applied") belongs to the text it was made for.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the note clears when the text or document changes
@@ -431,11 +437,11 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
             <SheetNavHead title={m.document} count={paths.length + appPaths.length} />
             {appPaths.length > 0 && <p className="sheet-nav-group">{m.pluginGroup}</p>}
             {paths.map((p) => (
-              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={choose} />
             ))}
             {appPaths.length > 0 && <p className="sheet-nav-group">{m.appGroup}</p>}
             {appPaths.map((p) => (
-              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={choose} />
             ))}
           </nav>
         }

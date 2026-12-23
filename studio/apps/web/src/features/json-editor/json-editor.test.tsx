@@ -220,6 +220,44 @@ describe("[STU-064] JSON editor V1", () => {
     await gone();
   });
 
+  test("choosing another document with unapplied text asks first; keeping it stays on the document (E-A-f7-02)", async () => {
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      surface: surface().factory,
+      validator: validator(() => []),
+    });
+    await openEditors();
+    fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
+    const text = await area();
+    const list = screen.getByRole("navigation", { name: "Document" });
+    const choose = (file: string) => fireEvent.click(within(list).getByRole("button", { name: file }));
+    const question = () => screen.queryByText("Discard the unapplied changes?");
+
+    const original = text.value;
+    const changed = original.replace('"route": "home"', '"route": "start"');
+    fireEvent.change(text, { target: { value: changed } });
+    choose("plugin.json");
+    await screen.findByText("Discard the unapplied changes?", undefined, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(question() === null).toBe(true));
+    expect((await area()).value).toBe(changed);
+
+    // The document already open is no other one: choosing it again asks nothing and keeps the text.
+    choose("home.page.json");
+    expect(question() === null).toBe(true);
+    expect((await area()).value).toBe(changed);
+
+    choose("plugin.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(async () => expect((await area()).value).toContain('"entryPage": "home"'));
+
+    // Nothing is unapplied now, so the next choice is made at once, and the dropped text is gone.
+    choose("home.page.json");
+    await waitFor(async () => expect((await area()).value).toBe(original));
+    expect(question() === null).toBe(true);
+  });
+
   test("read-only while someone else holds the lock: the text is read-only and Apply is off", async () => {
     renderApp(path, { documents, surface: surface().factory, lockHeldElsewhere: true });
     await openEditors();
