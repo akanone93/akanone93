@@ -245,6 +245,10 @@ func (s *Session) look() *viewed {
 		s.lookAtQuestion(now, q)
 		return now
 	}
+	if s.handedOff != nil {
+		s.lookAtHandoff(now)
+		return now
+	}
 	page := s.top()
 	if page == nil {
 		now.screen.Body = append(now.screen.Body, blocks(screen.BlockText, s.text(textInApp))...)
@@ -263,6 +267,30 @@ func (s *Session) look() *viewed {
 	}
 	s.lookAtPage(now)
 	return now
+}
+
+// lookAtHandoff shows the runtime's own page, which takes the place of one
+// that the person can only see in the app (CHN-008).
+func (s *Session) lookAtHandoff(now *viewed) {
+	now.screen.CanBack = len(s.pages) > 0
+	now.screen.Body = append(now.screen.Body, blocks(screen.BlockText, s.text(textInApp))...)
+	parts := []string{"handoff"}
+	if p := s.handedOff.target; p != nil {
+		// The page is not open, so only a title that reads nothing is shown.
+		if t := p.title; t != nil && t.kind != valueBinding && len(t.entries) == 0 {
+			env := s.app.view()
+			env.owner = &p.plugin.ownerModel
+			now.screen.Title = s.evalText(t, env)
+		}
+		parts = append(parts, p.id)
+	}
+	if s.offersAppLink() {
+		link := &option{key: sendAppLinkAction, label: s.text(textSendLink), do: s.sendAppLink}
+		now.options = []*option{link}
+		now.screen.Prompt = &screen.Prompt{Kind: screen.PromptChoice, Choices: choicesOf(now.options)}
+		parts = append(parts, link.key)
+	}
+	now.seen = seenHash(parts...)
 }
 
 // controlLabels are the app's own labels of the channel's controls.

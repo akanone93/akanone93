@@ -421,9 +421,9 @@ func scaled(n *big.Int, scale int) string {
 	return sign + digits[:cut] + "." + digits[cut:]
 }
 
-// pxlLimits reads the limits of one evaluation, tightened by those the app
-// was compiled with.
-func pxlLimits(set limits.Set, meta *fbs.Meta) pxl.Limits {
+// tightened is the installation's limits with the lower ones the app was
+// compiled with (LIM-004).
+func tightened(set limits.Set, meta *fbs.Meta) limits.Set {
 	for _, l := range items(meta.LimitsLength(), meta.Limits) {
 		k := limits.Key(l.Key())
 		if _, ok := limits.Lookup(k); !ok || l.Value() >= set.Get(k) {
@@ -433,5 +433,10 @@ func pxlLimits(set limits.Set, meta *fbs.Meta) pxl.Limits {
 			set = tighter
 		}
 	}
-	return pxl.LimitsFrom(set)
+	return set
+}
+
+// pxlLimits reads the limits of one evaluation.
+func pxlLimits(set limits.Set, meta *fbs.Meta) pxl.Limits {
+	return pxl.LimitsFrom(tightened(set, meta))
 }

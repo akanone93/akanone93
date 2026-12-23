@@ -28,6 +28,12 @@ func readApp(b *bundle.Bundle, settings *fbs.ChannelSettings, environment string
 	if l := m.Localisation(nil); l != nil && len(l.Calendar()) > 0 {
 		a.calendar = string(l.Calendar())
 	}
+	a.tabs = map[string]string{}
+	for _, shell := range items(m.ShellsLength(), m.Shells) {
+		for _, tab := range items(shell.TabsLength(), shell.Tabs) {
+			a.tabs[string(tab.Key())] = string(tab.InitialRoute())
+		}
+	}
 	d, declared := newDecoder(b, &a.ownerModel, nil)
 	d.readOwner()
 	t := d.table()

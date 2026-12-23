@@ -63,8 +63,11 @@ type scopeState struct {
 	// value computed from a sensitive one.
 	derived map[string]bool
 	changes []stateChange
-	outer   *scopeState
-	inner   []*scopeState
+	// loads names the data sources that setData was called for, for the
+	// triggers of ACT-002.
+	loads []string
+	outer *scopeState
+	inner []*scopeState
 }
 
 // openScope starts a scope inside those env sees. saved holds the values of
@@ -230,6 +233,7 @@ func (s *scopeState) setData(source string, v pxl.Map) {
 	next := maps.Clone(s.data)
 	next[source] = v
 	s.data = next
+	s.loads = append(s.loads, source)
 	s.refresh()
 }
 

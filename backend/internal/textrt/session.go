@@ -50,6 +50,9 @@ type Session struct {
 	handlers map[string]actionHandler
 	// notices are the lines the next screen begins with.
 	notices []notice
+	// handedOff is set while the runtime's own page, which says that the
+	// content is available in the app, stands on top of the stack.
+	handedOff *handoffState
 	// view is the person's place on the pages (view.go); nil until it is
 	// needed.
 	view *viewState

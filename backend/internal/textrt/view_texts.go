@@ -46,6 +46,8 @@ const (
 	textStepCurrent
 	textStepPending
 	textStepFailed
+	textSendLink
+	textLinkSent
 )
 
 // viewTexts are the texts in the languages the runtime speaks on a text
@@ -82,6 +84,8 @@ var viewTexts = [...]struct{ en, am string }{
 	textStepCurrent:   {"in progress", "በሂደት ላይ"},
 	textStepPending:   {"to do", "ይቀራል"},
 	textStepFailed:    {"failed", "አልተሳካም"},
+	textSendLink:      {"Send me the link by SMS", "ሊንኩን በኤስኤምኤስ ላክልኝ"},
+	textLinkSent:      {"The link was sent by SMS.", "ሊንኩ በኤስኤምኤስ ተልኳል።"},
 }
 
 // text gives a text of the runtime in the session's language, else in
