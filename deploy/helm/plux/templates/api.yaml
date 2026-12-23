@@ -50,7 +50,7 @@ spec:
           args: [serve, --config, /etc/plux/plux.yaml]
           ports:
             - {name: http, containerPort: 8080}
-            {{- if .Values.functions.enabled }}
+            {{- if or .Values.functions.enabled .Values.ussd.enabled }}
             - {name: internal, containerPort: 8443}
             {{- end }}
           env:
@@ -90,7 +90,7 @@ spec:
             {{- if include "plux.apiTLS" . }}
             - {name: tls, mountPath: /etc/plux/tls, readOnly: true}
             {{- end }}
-            {{- if .Values.functions.enabled }}
+            {{- if or .Values.functions.enabled .Values.ussd.enabled }}
             - {name: internal-tls, mountPath: /etc/plux/internal, readOnly: true}
             {{- end }}
             {{- include "plux.dataMounts" . | nindent 12 }}
@@ -104,7 +104,7 @@ spec:
         - name: tls
           secret: {secretName: {{ .Values.server.tls.existingSecret }}}
         {{- end }}
-        {{- if .Values.functions.enabled }}
+        {{- if or .Values.functions.enabled .Values.ussd.enabled }}
         - name: internal-tls
           secret: {secretName: {{ include "plux.tlsSecretName" (dict "root" . "role" "api") }}}
         {{- end }}
@@ -127,9 +127,9 @@ spec:
     {{- include "plux.selectorLabels" (dict "root" . "component" "api") | nindent 4 }}
   ports:
     - {name: http, port: {{ .Values.api.service.port }}, targetPort: http}
-{{- if .Values.functions.enabled }}
+{{- if or .Values.functions.enabled .Values.ussd.enabled }}
 ---
-# The internal listener, reached by the function runner alone (NetworkPolicy).
+# The internal listener, reached by the function runner and the ussd role (NetworkPolicy).
 apiVersion: v1
 kind: Service
 metadata:

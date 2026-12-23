@@ -60,6 +60,7 @@ Commands:
   tokens      revoke an access token
   notifications  inbox, subscriptions and channels for events
   webhooks    outbound webhooks (Standard Webhooks)
+  ussd        codes | adapters | runtimes | simulate of the USSD channel
   rollout     create | show | pause | resume | abort | list staged rollouts with health gates
   flags       list | get | set | delete an environment's feature flags
   experiment  create | start | stop | results | holdout | promote experiments
@@ -164,7 +165,7 @@ var groups = map[string]bool{
 	"flags": true, "freeze": true, "git": true, "golden": true, "grants": true, "l10n": true, "license": true,
 	"native": true, "notifications": true, "policies": true, "release": true, "render-worker": true,
 	"restrictions": true, "roles": true, "rollout": true, "security": true, "sessions": true, "teams": true,
-	"tokens": true, "webhooks": true,
+	"tokens": true, "ussd": true, "webhooks": true,
 }
 
 // isHelp reports whether a group's first argument asks for its usage.
@@ -212,6 +213,6 @@ func (e env) commands() map[string]func([]string) int {
 		"login": e.login, "logout": e.logout, "whoami": e.whoami, "init": e.initProject, "doctor": e.doctor,
 		"diff": e.diff, "publish": e.publish, "pull": e.pull, "release": e.release, "export": e.export,
 		"import": e.importCmd, "mock": e.mockCmd, "keys": e.keys, "native": e.native, "security": e.security, "config": e.config, "create": e.create, "completion": e.completion, "fn": e.fn, "l10n": e.l10n, "golden": e.golden, "render-worker": e.renderWorker, "license": e.license, "admin": e.admin, "roles": e.roles, "policies": e.policies, "approvals": e.approvals, "breakglass": e.breakglass, "freeze": e.freeze, "compliance": e.compliance, "grants": e.grants, "restrictions": e.restrictions, "access": e.access, "teams": e.teams, "sessions": e.sessions, "tokens": e.tokens, "notifications": e.notifications, "webhooks": e.webhooks, "dsr": e.dsr, "rollout": e.rollout, "audit": e.audit, "flags": e.flags, "experiment": e.experiment, "dev": e.dev,
-		"search": e.search, "git": e.git, "analytics": e.analytics, "control": e.control,
+		"search": e.search, "git": e.git, "analytics": e.analytics, "control": e.control, "ussd": e.ussd,
 	}
 }

@@ -412,6 +412,26 @@ const (
 	ChannelKeyRotated Action = "ussd.channel_key_rotated"
 )
 
+// The actions of a person's session on a text channel (USSD-023 to USSD-026,
+// ADR-0126, ADR-0127). An entry names the person by the keyed hash of the number
+// and never holds the number, a PIN or a token.
+const (
+	// PINVerified and PINFailed: the institution accepted a PIN, or did not.
+	PINVerified Action = "ussd.pin_verified"
+	PINFailed   Action = "ussd.pin_failed"
+	// PINLocked: a number was locked for an app after too many wrong PINs.
+	PINLocked Action = "ussd.pin_locked"
+	// SensitiveActionApproved, SensitiveActionRefused and
+	// SensitiveActionWithdrawn: a sensitive action was let through to the
+	// gateway, was refused, or did not happen after it had been let through.
+	SensitiveActionApproved  Action = "ussd.sensitive_action_approved"
+	SensitiveActionRefused   Action = "ussd.sensitive_action_refused"
+	SensitiveActionWithdrawn Action = "ussd.sensitive_action_withdrawn"
+	// ChannelExceptionUsed: an exception let a session do something for the
+	// first time.
+	ChannelExceptionUsed Action = "ussd.exception_used"
+)
+
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
 const (
 	// DevSessionCreated: a dev session was opened for a non-production
@@ -600,6 +620,8 @@ var actions = sorted(
 	ShortCodeRoutesSet, USSDSettingsSet,
 	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
+	PINVerified, PINFailed, PINLocked,
+	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,

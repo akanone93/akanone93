@@ -133,6 +133,33 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- join "," $hosts -}}
 {{- end -}}
 
+{{- /* The URL of the shared Valkey. Context: root. */ -}}
+{{- define "plux.valkeyEnv" -}}
+{{- $root := . -}}
+{{- if eq $root.Values.valkey.mode "sentinel" }}
+- name: PLUX_VALKEY_PASSWORD
+  valueFrom:
+    secretKeyRef: {name: {{ include "plux.valkeySecretName" $root }}, key: password}
+- name: PLUX_CACHE_VALKEY_URL
+  value: "{{ if $root.Values.valkey.sentinel.tls }}valkeys{{ else }}valkey{{ end }}+sentinel://:$(PLUX_VALKEY_PASSWORD)@{{ include "plux.sentinelHosts" $root }}/{{ $root.Values.valkey.sentinel.masterName }}?sentinelPassword=$(PLUX_VALKEY_PASSWORD)"
+{{- else }}
+- name: PLUX_CACHE_VALKEY_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "valkey.external.existingSecret is required when valkey.mode is external" $root.Values.valkey.external.existingSecret }}
+      key: {{ $root.Values.valkey.external.key }}
+{{- end }}
+{{- end -}}
+
+{{- /* Where the pod finds Valkey's CA. Context: root. */ -}}
+{{- define "plux.trustEnv" -}}
+{{- $root := . -}}
+{{- if or (include "plux.valkeyTLS" $root) $root.Values.valkey.external.caSecret }}
+- name: SSL_CERT_DIR
+  value: /etc/plux/trust
+{{- end }}
+{{- end -}}
+
 {{- /*
 Environment of the roles that hold data credentials (api, worker, migrate).
 Kubernetes expands $(NAME) in a value from variables defined before it, so the
@@ -157,19 +184,7 @@ Context: root, role.
       name: {{ required "postgresql.external.existingSecret is required when postgresql.mode is external" $root.Values.postgresql.external.existingSecret }}
       key: {{ $root.Values.postgresql.external.key }}
 {{- end }}
-{{- if eq $root.Values.valkey.mode "sentinel" }}
-- name: PLUX_VALKEY_PASSWORD
-  valueFrom:
-    secretKeyRef: {name: {{ include "plux.valkeySecretName" $root }}, key: password}
-- name: PLUX_CACHE_VALKEY_URL
-  value: "{{ if $root.Values.valkey.sentinel.tls }}valkeys{{ else }}valkey{{ end }}+sentinel://:$(PLUX_VALKEY_PASSWORD)@{{ include "plux.sentinelHosts" $root }}/{{ $root.Values.valkey.sentinel.masterName }}?sentinelPassword=$(PLUX_VALKEY_PASSWORD)"
-{{- else }}
-- name: PLUX_CACHE_VALKEY_URL
-  valueFrom:
-    secretKeyRef:
-      name: {{ required "valkey.external.existingSecret is required when valkey.mode is external" $root.Values.valkey.external.existingSecret }}
-      key: {{ $root.Values.valkey.external.key }}
-{{- end }}
+{{ include "plux.valkeyEnv" $root }}
 {{- $s3 := include "plux.s3SecretName" $root }}
 {{- if $s3 }}
 - name: PLUX_OBJECT_STORAGE_ACCESS_KEY_ID
@@ -186,14 +201,24 @@ Context: root, role.
       name: {{ required "signing.vault.tokenSecret.name is required when signing.backend is vault" $root.Values.signing.vault.tokenSecret.name }}
       key: {{ $root.Values.signing.vault.tokenSecret.key }}
 {{- end }}
-{{- if or (include "plux.valkeyTLS" $root) $root.Values.valkey.external.caSecret }}
-- name: SSL_CERT_DIR
-  value: /etc/plux/trust
-{{- end }}
+{{ include "plux.trustEnv" $root }}
 {{- end -}}
 
 {{- /* Volumes and mounts that go with plux.dataEnv. Context: root. */ -}}
 {{- define "plux.dataVolumes" -}}
+{{- include "plux.connectionVolumes" . }}
+{{- if eq .Values.signing.backend "file" }}
+- name: keys
+  {{- if .Values.signing.file.persistence.existingClaim }}
+  persistentVolumeClaim: {claimName: {{ .Values.signing.file.persistence.existingClaim }}}
+  {{- else }}
+  persistentVolumeClaim: {claimName: {{ include "plux.fullname" . }}-keys}
+  {{- end }}
+{{- end }}
+{{- end -}}
+
+{{- /* The CA certificates of PostgreSQL and Valkey. Context: root. */ -}}
+{{- define "plux.connectionVolumes" -}}
 {{- if eq .Values.postgresql.mode "cnpg" }}
 - name: postgres-ca
   secret:
@@ -214,14 +239,6 @@ Context: root, role.
           name: {{ .Values.valkey.external.caSecret }}
           items: [{key: {{ .Values.valkey.external.caKey }}, path: valkey-external-ca.crt}]
       {{- end }}
-{{- end }}
-{{- if eq .Values.signing.backend "file" }}
-- name: keys
-  {{- if .Values.signing.file.persistence.existingClaim }}
-  persistentVolumeClaim: {claimName: {{ .Values.signing.file.persistence.existingClaim }}}
-  {{- else }}
-  persistentVolumeClaim: {claimName: {{ include "plux.fullname" . }}-keys}
-  {{- end }}
 {{- end }}
 {{- end -}}
 
@@ -251,14 +268,18 @@ configuration file has no licence section. */ -}}
 {{- end -}}
 
 {{- define "plux.dataMounts" -}}
+{{- include "plux.connectionMounts" . }}
+{{- if eq .Values.signing.backend "file" }}
+- {name: keys, mountPath: /var/lib/plux/keys}
+{{- end }}
+{{- end -}}
+
+{{- define "plux.connectionMounts" -}}
 {{- if eq .Values.postgresql.mode "cnpg" }}
 - {name: postgres-ca, mountPath: /etc/plux/postgres, readOnly: true}
 {{- end }}
 {{- if or (include "plux.valkeyTLS" .) .Values.valkey.external.caSecret }}
 - {name: trust, mountPath: /etc/plux/trust, readOnly: true}
-{{- end }}
-{{- if eq .Values.signing.backend "file" }}
-- {name: keys, mountPath: /var/lib/plux/keys}
 {{- end }}
 {{- end -}}
 
@@ -444,4 +465,18 @@ The values schema admits no other form.
 {{- $unit := regexFind "[smh]$" . -}}
 {{- $n := int (trimSuffix $unit .) -}}
 {{- if eq $unit "h" -}}{{ mul $n 3600 }}{{- else if eq $unit "m" -}}{{ mul $n 60 }}{{- else -}}{{ $n }}{{- end -}}
+{{- end -}}
+
+{{- /* The Secret with the password of the database user plux_ussd (DEP-063). */ -}}
+{{- define "plux.ussdDBSecretName" -}}
+{{- default (printf "%s-ussd-db" (include "plux.fullname" .)) .Values.ussd.database.passwordSecret -}}
+{{- end -}}
+
+{{- /* The ServiceAccount of the ussd role alone. */ -}}
+{{- define "plux.ussdServiceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{- printf "%s-ussd" (include "plux.fullname" .) -}}
+{{- else -}}
+{{- include "plux.serviceAccountName" . -}}
+{{- end -}}
 {{- end -}}

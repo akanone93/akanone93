@@ -159,6 +159,14 @@ The image (`backend/Dockerfile`, target `builder`) pins Rust 1.97.0 with `wasm32
 Bun 1.3.11 running the npm package `binaryen@132.0.0`, and the SDK crate `sdk/fn/plux-fn`
 at `/opt/plux/sdk/plux-fn`, the same pins as `plux fn build` and `sdk/fn/rust-toolchain.toml`.
 
+## USSD role
+
+`plux-ussd` runs under the `ussd` profile: `docker compose --profile ussd up -d`. It listens on
+<https://localhost:8447> under the development certificate, apart from the API's port, and
+connects to PostgreSQL as `plux_ussd`. A `postgres` volume made before this role existed needs
+the role created by hand. [docs/operations/ussd.md](../../docs/operations/ussd.md) says how, and
+what the role does not do yet.
+
 ## Render worker
 
 `plux-render-worker` renders the visual diffs of release requests (`STU-100`, `O-9`,

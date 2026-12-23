@@ -145,4 +145,42 @@ if "$HELM" lint "$chart" -f "$chart/ci/default-values.yaml" --set devSession.idl
 	fail "values.schema.json accepted a devSession.idleTimeout that is not a duration"
 fi
 
+echo "── ussd role (DEP-061, DEP-062, DEP-063)"
+u=$out/ussd.yaml
+# Off, nothing of the role is rendered.
+if grep -v '^ *#' "$out/default.yaml" | grep -Eq 'plux-ussd|plux_ussd|component: ussd$'; then
+	fail "the ussd role is rendered although ussd.enabled is false"
+fi
+role=$(render -f "$chart/ci/ussd-values.yaml" --show-only templates/ussd.yaml)
+for kind in ServiceAccount Deployment Service PodDisruptionBudget HorizontalPodAutoscaler Ingress; do
+	grep -q "^kind: $kind$" <<<"$role" || fail "ussd: no $kind of its own"
+done
+grep -q 'serviceAccountName: plux-ussd$' <<<"$role" || fail "ussd: the pods use another ServiceAccount"
+grep -q 'path: /ussd/v1/gateways$' <<<"$role" || fail "ussd: the ingress routes more than the callbacks"
+# L-8, DEP-063: no credential of another role, and its own database user.
+if grep -En 'PLUX_DATABASE_URL|PLUX_OBJECT_STORAGE|PLUX_LICENSE|claimName|kind: PersistentVolumeClaim' <<<"$role"; then
+	fail "the ussd role holds a data credential of another role (L-8)"
+fi
+grep -q 'postgres://plux_ussd:' <<<"$role" || fail "ussd: the database URL does not name plux_ussd"
+grep -q 'name: plux-ussd-vault' <<<"$role" || fail "ussd: the role's own Vault token is not used"
+grep -Pzq 'managed:\n +roles:\n' "$u" || fail "ussd: CloudNativePG manages no role plux_ussd"
+grep -q 'CREATE ROLE plux_ussd LOGIN' "$u" || fail "ussd: the role is not created before the first migration"
+# DEP-062: in from the ingress controller; out to what is listed.
+np=$(render -f "$chart/ci/ussd-values.yaml" --show-only templates/networkpolicy.yaml | awk '/name: plux-ussd$/ {on = 1} on && /^---/ {exit} on')
+for want in 'ingress-nginx' 'port: 8447' 'component: postgresql' 'component: valkey' 'component: api' 'component: fnrunner' 'cidr: "196.188.0.10/32"' 'port: 2775'; do
+	grep -q "$want" <<<"$np" || fail "ussd: the NetworkPolicy lacks $want"
+done
+if grep -Eq 'cidr: "?0\.0\.0\.0/0|component: (worker|builder|egress|seaweedfs)$' <<<"$np"; then
+	fail "ussd: the NetworkPolicy lets the role reach more than DEP-062 allows"
+fi
+# Production refuses a plaintext listener; an external database needs its URL.
+if render -f "$chart/ci/ussd-values.yaml" --set ussd.tls.existingSecret= >/dev/null 2>&1; then
+	fail "the chart rendered a production ussd role without TLS"
+fi
+if render -f "$chart/ci/external-values.yaml" --set ussd.enabled=true --set ussd.tls.existingSecret=t >/dev/null 2>&1; then
+	fail "the chart rendered the ussd role without a database URL of its own"
+fi
+ext=$(render -f "$chart/ci/external-values.yaml" --set ussd.enabled=true --set ussd.tls.existingSecret=t --set ussd.database.existingSecret=plux-ussd-database)
+grep -q 'name: plux-ussd-database' <<<"$ext" || fail "ussd: the external database URL is not referenced"
+
 echo "✓ chart: ${#values[@]} values files rendered and validated"

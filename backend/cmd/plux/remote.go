@@ -71,6 +71,9 @@ type env struct {
 	// clone fetches a repository into an empty dir for plux git import;
 	// nil in tests that must not reach the network.
 	clone func(ctx context.Context, url, dir string) error
+	// simulator runs a compiled project's sessions for plux ussd simulate;
+	// nil means the build has no text executor.
+	simulator func(simProject) (simDriver, error)
 }
 
 // newEnv returns the environment of a real run.
