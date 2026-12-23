@@ -1793,6 +1793,9 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   /// for runs that triggers start outside a build.
   Map<String, Object?> Function() _roots = () => const {};
 
+  /// The page's state, once the page has been built.
+  PageStateNotifier? _pageState;
+
   /// The page's `device` root (Appendix E.2), which its bindings, its
   /// computed entries and its components' read: set by each build before
   /// the page's state is read, it keeps its map while the values are the
@@ -2033,8 +2036,12 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (page != null) {
       // The onDispose steps run on after the page and its state are gone, so
       // they see the page's values as they were last (ACT-002).
-      final last = _roots();
-      _roots = () => last;
+      // Once the runtime itself is closed, no step runs and nothing is left
+      // to read.
+      if (_pageState?.live ?? false) {
+        final last = _roots();
+        _roots = () => last;
+      }
       page.dispose();
     } else {
       _actions?.dispose();
@@ -2112,6 +2119,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (!sameValue(device, _device.value)) _device.value = device;
     // Keep the page's state alive while the page is shown.
     ref.listen(pageStateProvider(_instance), (_, _) {});
+    _pageState = _container.read(pageStateProvider(_instance).notifier);
     // Not before the release's locale is decoded: a page never shows in the
     // wrong formats and is never built twice for it (I18N-005).
     if (haveRelease && locales.loading) return const SizedBox.shrink();

@@ -233,4 +233,29 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'a page still shown when the runtime closes goes away without an error [ACT-002] (E-A-L21)',
+    (tester) async {
+      final bundles = await tester.runAsync(
+        () => compileDocuments(
+          'widgets',
+          (dir) => addPage(dir, 'gallery', _closingPage),
+        ),
+      );
+      await tester.runAsync(
+        () => h.startFrom(bundles!['']!, {
+          'gallery': bundles['gallery']!,
+        }, themeSource: PluxThemeSource.plux),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: PluxScope(child: PluxView('closing'))),
+      );
+      await settle(tester);
+      expect(find.text('then dark'), findsOneWidget);
+      await tester.runAsync(Plux.dispose);
+      await tester.pumpWidget(const SizedBox());
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
