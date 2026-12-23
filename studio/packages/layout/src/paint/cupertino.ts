@@ -10,7 +10,7 @@
 
 import { enabledOff, type Foreground } from "./controls.ts";
 import { listSection, listTile } from "./cupertino-list.ts";
-import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
+import { asMeasured, atScale, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
 import {
   type BoxPaint,
   borderRadius,
@@ -171,6 +171,7 @@ function cupertinoTextField(node: CupertinoNode, r: Rect, theme: PaintTheme): Pa
     typeof node.props?.["value"] === "string" && node.props["value"] !== "" ? node.props["value"] : undefined;
   const placeholder = typeof node.props?.["placeholder"] === "string" ? node.props["placeholder"] : undefined;
   const shown = value ?? placeholder;
+  const style = atScale(BODY, r);
   return {
     boxes: [
       {
@@ -186,9 +187,9 @@ function cupertinoTextField(node: CupertinoNode, r: Rect, theme: PaintTheme): Pa
             {
               text: shown,
               x: r.x + 7,
-              y: r.y + (r.h - BODY.size * BODY.height) / 2,
+              y: r.y + (r.h - style.size * style.height) / 2,
               w: Math.max(0, r.w - 14),
-              style: BODY,
+              style,
               color: value === undefined ? PLACEHOLDER(theme) : roleColor(theme, "onSurface"),
             },
           ],
@@ -277,7 +278,8 @@ function tabBar(node: CupertinoNode, r: Rect, theme: PaintTheme, rectOf: (id: st
     }
     const at = rectOf(`${node.id}.${i}#label`);
     if (at !== undefined && typeof item["label"] === "string") {
-      texts.push({ text: item["label"], x: at.x, y: at.y, w: at.w + 1, style: TAB_LABEL, color, align: "center" });
+      const drawn = asMeasured(TAB_LABEL, at);
+      texts.push({ text: item["label"], x: at.x, y: at.y, w: at.w + 1, ...drawn, color, align: "center" });
     }
   });
   return { boxes: bar(node, r, theme, "top"), texts, glyphs };

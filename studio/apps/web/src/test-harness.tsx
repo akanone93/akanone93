@@ -16,7 +16,7 @@ import { I18nProvider } from "./i18n-provider.tsx";
 import { createSession } from "./lib/session.ts";
 import { configureZod } from "./lib/zod.ts";
 import { createAppRouter } from "./router.tsx";
-import { createUpstream, type UpstreamData } from "./test-upstream.ts";
+import { createObjectStore, createUpstream, type UpstreamData } from "./test-upstream.ts";
 
 export { createUpstream, orgA, orgB, orgNew } from "./test-upstream.ts";
 
@@ -38,7 +38,7 @@ export interface Upstream extends UpstreamData {
 /** Renders the whole app at `path` against the in-memory upstream. */
 export function renderApp(path: string, state: Upstream = {}) {
   configureZod();
-  const session = createSession("/api", createUpstream(state));
+  const session = createSession("/api", createUpstream(state), createObjectStore(state));
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
   const history = createMemoryHistory({ initialEntries: [path] });
   const router = createAppRouter(

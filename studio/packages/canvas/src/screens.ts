@@ -69,7 +69,7 @@ function boxItem(s: ScreenDocument, b: Placed, style: FramedStyle): ItemSpec {
       kind: "text",
       ...common,
       text: b.text,
-      size: style.theme.fontSize,
+      size: style.theme.fontSize * (b.textScale ?? 1),
       families: style.theme.fontFamilies,
       color: beyond ? style.overflowText : style.text,
     };
@@ -90,10 +90,11 @@ export const LABEL_SUFFIX = "#label";
 
 /**
  * The label of a labelled box (a button's text, an input's hint, a placeholder's widget type), centred in it on one
- * line at the theme's control text size; a box too small to read a label in gets none.
+ * line at the theme's control text size, at the text scale it was measured at; a box too small to read a label in gets
+ * none.
  */
 function labelItem(s: ScreenDocument, b: Placed, style: FramedStyle): ItemSpec | null {
-  const size = Math.round(style.theme.fontSize * 0.875);
+  const size = Math.round(style.theme.fontSize * 0.875) * (b.textScale ?? 1);
   if (b.kind === "text" || b.text === undefined || b.text === "" || b.h < size * 1.5 || b.w < size * 2) {
     return null;
   }
@@ -138,6 +139,15 @@ function clipsOf(s: ScreenDocument, paint: NodePaint): { clips?: ClipSpec[] } {
       };
 }
 
+/** The clips of a text's item: its widget's and, where its lines run on past its box, the box the device cuts them at. */
+function textClipsOf(s: ScreenDocument, b: Placed, paint: NodePaint): { clips?: ClipSpec[] } {
+  const own = clipsOf(s, paint);
+  if (b.textStyle?.softWrap !== false || b.textStyle.overflow === "visible") {
+    return own;
+  }
+  return { clips: [...(own.clips ?? []), { x: s.x + b.x, y: s.y + b.y, w: b.w, h: b.h }] };
+}
+
 function sidesOf(border: Extract<BorderPaint, { kind: "sides" }>): SidesSpec {
   const { top, right, bottom, left } = border;
   return {
@@ -148,14 +158,18 @@ function sidesOf(border: Extract<BorderPaint, { kind: "sides" }>): SidesSpec {
   };
 }
 
-/** The style fields of a screen text's item: the style it was measured in, else the theme's. */
+/**
+ * The style fields of a screen text's item: the style it was measured in, else the theme's, its sizes at the text scale
+ * it was measured at (A11Y-005). As in Flutter's `TextScaler`, the tracking and the line height's factor are not scaled.
+ */
 function textStyleOf(b: Placed, style: ScreenStyle) {
   const t = b.textStyle;
+  const scale = b.textScale ?? 1;
   if (t === undefined) {
-    return { size: style.theme.fontSize, families: style.theme.fontFamilies };
+    return { size: style.theme.fontSize * scale, families: style.theme.fontFamilies };
   }
   return {
-    size: t.size,
+    size: t.size * scale,
     families: t.family === undefined ? style.theme.fontFamilies : [t.family, ...style.theme.fontFamilies],
     ...(t.weight === 400 ? {} : { weight: t.weight }),
     ...(t.italic ? { italic: true } : {}),
@@ -165,15 +179,16 @@ function textStyleOf(b: Placed, style: ScreenStyle) {
     ...(t.align === undefined ? {} : { align: t.align }),
     ...(t.maxLines === undefined ? {} : { maxLines: t.maxLines }),
     ...(t.overflow === undefined ? {} : { overflow: t.overflow }),
-    ...(t.spans === undefined ? {} : { spans: t.spans.map(runOf) }),
+    ...(t.softWrap === undefined ? {} : { softWrap: t.softWrap }),
+    ...(t.spans === undefined ? {} : { spans: t.spans.map((r) => runOf(r, scale)) }),
   };
 }
 
-/** A rich text's run as the canvas draws it; a run without a colour takes the text's. */
-function runOf(r: PlacedRun): TextRunSpec {
+/** A rich text's run as the canvas draws it, at the text's scale; a run without a colour takes the text's. */
+function runOf(r: PlacedRun, scale: number): TextRunSpec {
   return {
     text: r.text,
-    size: r.size,
+    size: r.size * scale,
     weight: r.weight,
     italic: r.italic,
     letterSpacing: r.letterSpacing,
@@ -360,7 +375,7 @@ function paintedItems(
         ...textStyleOf(b, style),
         color: paint.textColor ?? style.text,
         ...(paint.opacity < 1 ? { opacity: paint.opacity } : {}),
-        ...clipsOf(s, paint),
+        ...textClipsOf(s, b, paint),
       },
     ];
   }
@@ -407,7 +422,7 @@ function textPartItem(
     text: b.text,
     ...textStyleOf(b, style),
     color,
-    ...(owner === undefined ? {} : { z: PAINT_Z + owner.order + 0.5, ...clipsOf(s, owner) }),
+    ...(owner === undefined ? {} : { z: PAINT_Z + owner.order + 0.5, ...textClipsOf(s, b, owner) }),
     ...(b.y >= style.frameHeight ? {} : { frame: frameId(s.id) }),
     z: PAINT_Z + (owner?.order ?? 0) + 0.5,
   } as ItemSpec;
@@ -437,10 +452,16 @@ function partItems(
       ...(t.style.weight === 400 ? {} : { weight: t.style.weight }),
       ...(t.style.letterSpacing === 0 ? {} : { letterSpacing: t.style.letterSpacing }),
       height: t.style.height,
-      maxLines: 1,
+      maxLines: t.lines ?? 1,
       ...(t.align === undefined ? {} : { align: t.align }),
       color: t.color,
       ...fade,
+      ...(t.cut === undefined
+        ? {}
+        : {
+            overflow: "clip",
+            clips: [...(fade.clips ?? []), { x: s.x + t.cut.x, y: s.y + t.cut.y, w: t.cut.w, h: t.cut.h }],
+          }),
       z,
       ...frame,
     }),
@@ -808,9 +829,10 @@ function ghostItems(s: ScreenDocument, paint: NodePaint | undefined, made: reado
     rect: { x: s.x + b.rect.x, y: s.y + b.rect.y, w: b.rect.w, h: b.rect.h },
   }));
   return made.flatMap((item) => {
-    // An item clipped as its widget's paint says, one clip for each: the list's clip is at the same place.
+    // An item clipped as its widget's paint says, one clip for each: the list's clip is at the same place. A text cut
+    // at its own box has that clip after them.
     const kind = item.kind === "rect" || item.kind === "text";
-    if (!kind || item.clips === undefined || item.clips.length !== paint?.clips.length) {
+    if (!kind || item.clips === undefined || item.clips.length < (paint?.clips.length ?? 0)) {
       return [];
     }
     const { frame: _frame, ...free } = item;

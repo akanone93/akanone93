@@ -9,7 +9,7 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { bottomNavigationPaint } from "./bottom-nav.ts";
-import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
+import { asMeasured, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, resolveColor, roleColor } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
 
@@ -108,7 +108,8 @@ function destinationPaint(
   const at = rectOf(`${node.id}.${i}#label`);
   if (at !== undefined && at.h > 0 && typeof d["label"] === "string") {
     const color = roleColor(theme, on ? "onSurface" : "onSurfaceVariant");
-    texts.push({ text: d["label"], x: at.x, y: at.y, w: at.w + 1, style: styleOf(theme, "labelMedium"), color });
+    const drawn = asMeasured(styleOf(theme, "labelMedium"), at);
+    texts.push({ text: d["label"], x: at.x, y: at.y, w: at.w + 1, ...drawn, color });
   }
   return { boxes, texts, glyphs };
 }
@@ -129,7 +130,7 @@ function tabBarPaint(node: BarNode, r: Rect, theme: PaintTheme, rectOf: RectOf):
     const label = rectOf(`${node.id}.${i}#label`);
     const icon = rectOf(`${node.id}.${i}.icon`);
     if (label !== undefined && typeof t["label"] === "string") {
-      texts.push({ text: t["label"], x: label.x, y: label.y, w: label.w + 1, style: title, color });
+      texts.push({ text: t["label"], x: label.x, y: label.y, w: label.w + 1, ...asMeasured(title, label), color });
     }
     if (icon !== undefined) {
       glyphs.push(...glyphAt(icon, t["icon"], color));

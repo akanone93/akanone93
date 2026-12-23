@@ -216,7 +216,8 @@ func (s *Service) checkOnlineKeys(ctx context.Context, q *dbgen.Queries, env dbg
 // the environment, and signs the snapshot that pins it and the timestamp
 // that names the snapshot. A manifest for each channel keeps every one
 // equal to the version the snapshot pins, the exact match that defeats a
-// mix-and-match attack (SEC-050). The caller holds channel's lock.
+// mix-and-match attack (SEC-050). The caller holds channel's lock and
+// changes nothing after it (placeSigned).
 func (s *Service) publishMetadata(ctx context.Context, q *dbgen.Queries, channel dbgen.Channel, env dbgen.Environment, root updatemeta.Root) error {
 	at := s.now()
 	// The row lock orders this against every other signing of the
@@ -237,6 +238,7 @@ func (s *Service) publishMetadata(ctx context.Context, q *dbgen.Queries, channel
 	if err != nil {
 		return failure(err, "channel")
 	}
+	var signed []dbgen.Release
 	for _, c := range channels {
 		if c.ID == channel.ID {
 			c = channel
@@ -244,11 +246,16 @@ func (s *Service) publishMetadata(ctx context.Context, q *dbgen.Queries, channel
 		if c.ReleaseSequence == 0 {
 			continue
 		}
-		if err := s.signAndStore(ctx, q, c, env, targets); err != nil {
+		releases, err := s.signAndStore(ctx, q, c, env, targets)
+		if err != nil {
 			return err
 		}
+		signed = append(signed, releases...)
 	}
-	return s.signSnapshot(ctx, q, env, refs, targets, at)
+	if err := s.signSnapshot(ctx, q, env, refs, targets, at); err != nil {
+		return err
+	}
+	return s.placeSigned(ctx, q, env, signed)
 }
 
 // nextVersion is the version after the newest file of a role.

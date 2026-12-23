@@ -20,6 +20,7 @@ import {
   ComponentService,
   ControlSchema,
   ControlService,
+  CSRF_HEADER,
   DevDeviceSchema,
   type DevEvent,
   DeviceSchema,
@@ -357,6 +358,12 @@ export interface UpstreamData {
    * each; `uploaded` gets the name of every upload, which is then listed too (build log rows 25, 39).
    */
   svgAssets?: { name: string; processing?: string; problem?: string }[];
+  /**
+   * The stored objects Studio may read, by path below `/v1/objects/` (`assets/s0`), as `createObjectStore` serves them;
+   * `objectReads` gets every read, with the headers it sent.
+   */
+  objects?: Record<string, { type: string; body: BlobPart }>;
+  objectReads?: { path: string; csrf: string | null; organization: string | null }[];
   uploaded?: string[];
   /** The font files of the host app the app lists; `updateApp` replaces them when it sets them. */
   hostFonts?: { family: string; assetId: string }[];
@@ -679,6 +686,27 @@ function identityFactors(state: UpstreamData) {
       refusal(i.refuse?.deny);
       return {};
     },
+  };
+}
+
+/**
+ * The object route (`/v1/objects/…`) of the in-memory server, with every object readable by the signed-in person only
+ * (DEP-041): 403 without the session's CSRF token, and one 404 for an absent object and a call that names no
+ * organisation.
+ */
+export function createObjectStore(state: UpstreamData): (url: string, init: RequestInit) => Promise<Response> {
+  return async (url, init) => {
+    const headers = new Headers(init.headers);
+    const path = url.replace(/^\/api\/v1\/objects\//, "");
+    const read = { path, csrf: headers.get(CSRF_HEADER), organization: headers.get(ORGANIZATION_HEADER) };
+    state.objectReads?.push(read);
+    if ((state.csrfToken ?? "") !== "" && read.csrf !== state.csrfToken) {
+      return new Response("", { status: 403 });
+    }
+    const object = read.organization === null ? undefined : state.objects?.[path];
+    return object === undefined
+      ? new Response("404 page not found", { status: 404 })
+      : new Response(object.body, { headers: { "Content-Type": object.type } });
   };
 }
 

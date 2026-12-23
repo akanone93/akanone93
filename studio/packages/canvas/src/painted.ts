@@ -8,6 +8,7 @@
  * uniform stroke keep the batched path; these are the ones that cannot be batched.
  */
 
+import { weightAxis } from "@plux/layout";
 import type {
   BlendMode,
   Canvas,
@@ -353,10 +354,10 @@ const WEIGHTS = [
   "ExtraBlack",
 ] as const;
 
-const fontWeightName = (weight: TextSpec["weight"]): (typeof WEIGHTS)[number] => {
-  const n = weight === "bold" ? 700 : (weight ?? 400);
-  return WEIGHTS[Math.min(Math.max(Math.round(n / 100), 1), 9) - 1] ?? "Normal";
-};
+const weightNumber = (weight: TextSpec["weight"]): number => (weight === "bold" ? 700 : (weight ?? 400));
+
+const fontWeightName = (weight: TextSpec["weight"]): (typeof WEIGHTS)[number] =>
+  WEIGHTS[Math.min(Math.max(Math.round(weightNumber(weight) / 100), 1), 9) - 1] ?? "Normal";
 
 function decorationOf(ck: CanvasKit, d: TextSpec["decoration"]): number {
   switch (d) {
@@ -407,6 +408,8 @@ function textStyleOf(ck: CanvasKit, t: TextFields, opacity: number, fontFamilies
       weight: ck.FontWeight[fontWeightName(t.weight)],
       slant: t.italic === true ? ck.FontSlant.Italic : ck.FontSlant.Upright,
     },
+    // As it was measured, also at a weight a variable font names no instance of.
+    fontVariations: weightAxis(weightNumber(t.weight)),
     ...(t.letterSpacing === undefined ? {} : { letterSpacing: t.letterSpacing }),
     ...(t.height === undefined ? {} : { heightMultiplier: t.height, halfLeading: true }),
     decoration: decorationOf(ck, t.decoration),
@@ -426,7 +429,8 @@ export function runStyleOf(ck: CanvasKit, spec: TextSpec, run: TextRunSpec, font
 /** A text item's paragraph style: alignment, lines and ellipsis, and its text style as it was measured (STU-006). */
 export function paragraphStyleOf(ck: CanvasKit, spec: TextSpec, fontFamilies: string[]): ParagraphStyle {
   return {
-    textAlign: alignOf(ck, spec.align),
+    // A line longer than its box starts at the box's start, however the text is aligned.
+    textAlign: alignOf(ck, spec.softWrap === false ? undefined : spec.align),
     ...linesOf(spec),
     textStyle: textStyleOf(ck, spec, spec.opacity ?? 1, fontFamilies),
   };

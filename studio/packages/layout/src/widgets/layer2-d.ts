@@ -39,6 +39,7 @@ import {
   monthName,
   secondaryTitle,
 } from "./calendar.ts";
+import { chartDrawing } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function text(node: WidgetNode, name: string): string | undefined {
@@ -191,7 +192,7 @@ const lineChart: WidgetBuilder = (node, ctx) => {
     node,
     column(ctx, [
       ...chartTitle(node, ctx, "title"),
-      gap(220),
+      chartDrawing(node, ctx),
       ...(series.length > 1
         ? [
             key(

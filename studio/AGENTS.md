@@ -73,6 +73,12 @@ screen's labels or flow updates its guide in the same pull request.
   `protocol.test.ts` clones every message; add yours to both. Pass dimensions and ids, not objects
   that carry behaviour. Workers are created through `lib/trusted-worker.ts` (Trusted Types policy
   `plux-worker`, `worker-src 'self'`, no `blob:`).
+- **Stored objects.** An asset's file, a form of it, a font or a thumbnail (`/v1/objects/…`, `objectUrl`) is read
+  through `session.objects` only (`lib/stored-objects.ts`, `DEP-041`): it sends the CSRF token and the organisation,
+  shares one request per hash and keeps the bytes in memory only. A picture is `components/stored-image.tsx` (or
+  `useStoredObject`), always an `<img>` of a revoked-when-unused `blob:` URL; bytes for the canvas come from
+  `session.objects.bytes`, fonts too, since the CSP refuses a font or a `fetch` from `blob:`. Never give the address to
+  an `<img src>`, a `@font-face` or a plain `fetch`, and never open a `blob:` URL as a page.
 - **Canvas ownership.** The canvas draws and hit-tests; React does not render the scene. A property
   edit reaches the scene as a JSON Patch from the edit pipeline (`features/editor/`), never as props.
   Tests assert on the scene model (`packages/canvas`, `buildSceneModel`), not on pixels.

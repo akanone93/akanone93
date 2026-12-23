@@ -6,6 +6,7 @@ import { Input } from "@plux/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@plux/ui/components/popover";
 import { useParams } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { StoredImage } from "../../components/stored-image.tsx";
 import { UploadNewAsset } from "../assets/upload-new.tsx";
 import { useAppImages } from "../plugin-canvas/screen-images.ts";
 import { styleMessages } from "./style.messages.ts";
@@ -64,7 +65,7 @@ export function ImageSourceField({
         disabled={readOnly}
         render={
           <button type="button" className="color-field" aria-label={`${m.pick(name)}: ${label}`}>
-            {chosen === undefined ? null : <img className="image-thumb" src={chosen.url} alt="" />}
+            {chosen === undefined ? null : <StoredImage className="image-thumb" url={chosen.url} alt="" />}
             <span className="min-w-0 flex-1 truncate text-start" dir="ltr">
               {chosen?.name.replace(/^images\//, "") ?? current.url ?? label}
             </span>
@@ -139,7 +140,7 @@ function ImageGrid({
             aria-pressed={current === i.id}
             onClick={() => onPick(i.id)}
           >
-            <img src={i.url} alt="" />
+            <StoredImage url={i.url} alt="" />
           </button>
         </Tooltip>
       ))}

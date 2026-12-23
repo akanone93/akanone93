@@ -162,3 +162,21 @@ functions with Studio closed, as long as the server is reachable. Everything aft
 device's own authentication (a revoked device is refused before this), a server placement, the deployed version's
 module, and the assurance, attestation, idempotency and SCA checks as for a release. A release's pin is still asked
 first. Option B, rejected: require a Development release before a device can call a function.
+
+## Revision (2026-12-22: what a push leaves out, build log row 519)
+
+A push leaves out the bundles a device has from the push before. The server counted them as held once the frame was on
+its way, so after one refused frame (a file that did not arrive, a lost network) every later push named bundles the
+device never took, and the device refused each one until the app started again. Now what a device holds follows from the
+session's logs, on every `api` replica:
+
+- the replica that pushes reads the logs first and leaves out only what it sent in the device's newest frame, and nothing
+  once the device refused a frame, started afresh or had events dropped, when log entries were lost unread, or when its
+  frame did not go out. In doubt the frame carries every bundle, which costs bandwidth only;
+- a device refuses a frame by answering it with a `hotApply` event that names no page and no scope and an `error` event
+  right after it. `PLX-9231` names the scopes it reset and is no refusal. The frame format is unchanged;
+- the refused frame is sent again, with every bundle, when it was the device's newest, had left bundles out, and failed
+  for a reason that can pass (`PLX-9230`, `PLX-3045`, `PLX-3050`). What is sent again is complete, so it is sent once,
+  and a device that lacks a feature is not sent the same set for ever. The replica that signed the frame sends the signed
+  bundle again; another one compiles the Studio session's stored draft. A CLI session refused on a replica that did not
+  push waits for the next push.

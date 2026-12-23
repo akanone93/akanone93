@@ -8,7 +8,8 @@
  * Flutter's goldens have it; this draws it.
  */
 
-import type { PaintText, PlacedGlyph } from "./fields.ts";
+import { scaledPadding } from "../flutter/material/theme.ts";
+import { atScale, type PaintText, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, deflate, edgeInsets, type PaintTheme, type Rect, resolveColor, roleColor } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, resolveTextStyle, typeScaleOf } from "./text-style.ts";
 import { resolveState, type WidgetStateName } from "./widget-state.ts";
@@ -16,11 +17,15 @@ import { resolveState, type WidgetStateName } from "./widget-state.ts";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The track's height, the check's size and the room around the check, as Material 3's segmented button has them. */
+/** The track's height and the check's size, as Material 3's segmented button has them. */
 const TRACK = 40;
 const CHECK = 18;
-const PAD = 12;
-const GAP = 8;
+
+/** The room beside a segment's label and between its check and its label, which shrink as the text scale grows. */
+function roomOf(scale: number, check: boolean): { start: number; end: number; gap: number } {
+  const [start, , end] = scaledPadding([12, 8, 12, 8], check ? [4, 0, 4, 0] : [8, 0, 8, 0], [4, 0, 4, 0], scale);
+  return { start, end, gap: 8 - 4 * (Math.min(2, Math.max(1, scale)) - 1) };
+}
 
 /** What a segmented button paints: its boxes, its labels and its checks. */
 export interface SegmentedPaint {
@@ -84,20 +89,30 @@ function drawSegment(
     resolveColor(resolveState(t.own["foregroundColor"], states), theme) ??
     roleColor(theme, segment.selected ? "onSecondaryContainer" : "onSurface");
   const check = segment.selected && t.showCheck;
+  const room = roomOf(t.rect.textScale ?? 1, check);
   if (check) {
     const y = seg.y + (TRACK - CHECK) / 2;
-    out.glyphs.push({ name: "check", set: "material", size: CHECK, color, x: seg.x + PAD, y, w: CHECK, h: CHECK });
+    out.glyphs.push({
+      name: "check",
+      set: "material",
+      size: CHECK,
+      color,
+      x: seg.x + room.start,
+      y,
+      w: CHECK,
+      h: CHECK,
+    });
   }
   if (segment.label === "") {
     return;
   }
-  const start = seg.x + PAD + (check ? CHECK + GAP : 0);
+  const start = seg.x + room.start + (check ? CHECK + room.gap : 0);
   const lineHeight = t.style.size * t.style.height;
   out.texts.push({
     text: segment.label,
     x: start,
     y: seg.y + (TRACK - lineHeight) / 2,
-    w: Math.max(0, seg.x + seg.w - PAD - start),
+    w: Math.max(0, seg.x + seg.w - room.end - start),
     style: t.style,
     color,
     align: "center",
@@ -119,7 +134,7 @@ export function segmentedPaint(props: Obj, r: Rect, theme: PaintTheme): Segmente
     return undefined;
   }
   const room = props["expandedInsets"] === undefined ? r : deflate(r, edgeInsets(props["expandedInsets"]));
-  const rect: Rect = { x: room.x, y: r.y + (r.h - TRACK) / 2, w: room.w, h: TRACK };
+  const rect: Rect = { ...r, x: room.x, y: r.y + (r.h - TRACK) / 2, w: room.w, h: TRACK };
   const own = isObj(props["style"]) ? props["style"] : {};
   const label = typeScaleOf(theme).labelLarge ?? M3_TYPE_SCALE.labelLarge;
   const textStyle = resolveState(own["textStyle"], new Set());
@@ -128,9 +143,10 @@ export function segmentedPaint(props: Obj, r: Rect, theme: PaintTheme): Segmente
     width: rect.w / segments.length,
     count: segments.length,
     rtl: theme.rtl === true,
-    style: isObj(textStyle)
-      ? resolveTextStyle(textStyle, theme, { ...label, italic: false })
-      : { ...label, italic: false },
+    style: atScale(
+      isObj(textStyle) ? resolveTextStyle(textStyle, theme, { ...label, italic: false }) : { ...label, italic: false },
+      r,
+    ),
     own,
     showCheck: props["showSelectedIcon"] !== false,
   };

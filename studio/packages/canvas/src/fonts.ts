@@ -22,6 +22,11 @@
 export interface FontSource {
   readonly family: string;
   readonly url: string;
+  /**
+   * Reads the bytes of a file that `fetchFont(url)` alone cannot, such as one the server gives to a signed-in caller
+   * only; they are the canvas's to transfer. It rejects when they are unavailable.
+   */
+  readonly read?: () => Promise<ArrayBuffer>;
 }
 
 /** The fonts a canvas asks for. */
@@ -99,7 +104,7 @@ async function fetchAll(
   out: { family: string; bytes: ArrayBuffer }[],
   notices: CanvasNotice[],
 ): Promise<void> {
-  const results = await Promise.allSettled(sources.map((source) => deps.fetchFont(source.url)));
+  const results = await Promise.allSettled(sources.map((source) => source.read?.() ?? deps.fetchFont(source.url)));
   results.forEach((result, i) => {
     const family = sources[i]?.family ?? "";
     if (result.status === "fulfilled") {

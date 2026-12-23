@@ -1189,7 +1189,7 @@ func (s *Server) RegisterAPI(svc *Services) error {
 		s.Register("GET "+devsession.SocketPath, svc.DevSessions.SocketHandler(deviceAuth.AuthenticateProofRequest))
 	}
 	if s.objects != nil {
-		s.Register("GET "+release.ObjectsPath, s.objectHandler())
+		s.Register("GET "+release.ObjectsPath, s.objectHandler(s.objectAccess(svc, h, deviceAuth)))
 	}
 	if svc.Releases != nil {
 		s.Register(MetadataRoute, s.metadataHandler(svc.Releases))
@@ -1197,6 +1197,22 @@ func (s *Server) RegisterAPI(svc *Services) error {
 	s.Register(api.BackChannelLogoutRoute, h.BackChannelLogout())
 	s.Register(api.SCIMRoute, h.SCIM(svc.Identity.OrDefault().SCIM))
 	return nil
+}
+
+// objectAccess decides who may download a stored object with what the
+// process runs: without a release service nobody may.
+func (s *Server) objectAccess(svc *Services, h *api.Handlers, devices api.DeviceAuth) objectAccess {
+	if svc.Releases == nil {
+		return nil
+	}
+	a := api.ObjectAccess{Devices: devices, Handlers: h, Releases: svc.Releases}
+	if s.cache != nil {
+		a.Address = s.addressLimit()
+	}
+	if svc.DevSessions != nil {
+		a.Drafts = svc.DevSessions
+	}
+	return a
 }
 
 // stepUpProofs verifies the DPoP proofs a person's CLI sends to prove it holds

@@ -303,7 +303,13 @@ func newFake(t *testing.T) (*fake, string) {
 		p, h := r()
 		mux.Handle(p, h)
 	}
+	// The object route as it answers for what is not public: a signed-in caller gets the bundle, anybody else the 404 of
+	// an absent one (DEP-041).
 	mux.HandleFunc("GET /v1/objects/bundles/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+f.token {
+			http.NotFound(w, r)
+			return
+		}
 		if b, ok := f.blobs[path.Base(r.URL.Path)]; ok {
 			_, _ = w.Write(b)
 			return
