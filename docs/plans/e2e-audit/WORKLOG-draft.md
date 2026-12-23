@@ -19,8 +19,8 @@ SPDX-License-Identifier: Apache-2.0
   next start, and a staged rollout plan was ignored. Fixes name their finding in the commit; findings.md lists the commits.
   *Verified:* each entry in findings.md was reproduced, or says that it was only read in the code; most fixes carry a test
   seen failing before the change, as their entries say. Security findings that are not fixed yet were given to the maintainer
-  directly. *Not verified:* Studio's end-to-end suite, the coverage gates, `make check`, and anything on a phone; no server
-  benchmark gave a number (machine shared and loaded); no backup was restored; nine pictures of `plux_components` differ by one
+  directly. *Not verified:* Studio's end-to-end suite, the coverage gates, `make check`, and anything on a phone; server
+  benchmarks ran only in part, on a shared and loaded machine, so they prove nothing about the budgets; no backup was restored; nine pictures of `plux_components` differ by one
   row of pixels on this machine, before and after the changes. *Next:* the decisions in the matrix (README.md, "Decisions for
   the maintainer"); the open findings; the checks that need a phone (attestation, camera, biometrics, sharing, secure screens,
   permissions, app links); page functions on the device, confidential releases and quotas.
