@@ -142,7 +142,7 @@ fn rows(characters: &[char]) -> Vec<Vec<Digit>> {
 /// Whether a person could write these characters between two digits of one number.
 fn can_stand_inside(gap: &[char]) -> bool {
     match gap {
-        [one] => !one.is_alphanumeric(),
+        [one] if !one.is_alphanumeric() => true,
         several => several.iter().all(|character| is_separator(*character)),
     }
 }
@@ -172,7 +172,7 @@ fn digit_value(character: char) -> Option<u32> {
 }
 
 /// Spaces and hyphens in all their forms, and signs that cannot be seen or only change how the
-/// character before them looks.
+/// character before them looks. Four of them count as letters although they show nothing.
 fn is_separator(character: char) -> bool {
     character.is_whitespace()
         || matches!(
@@ -180,6 +180,8 @@ fn is_separator(character: char) -> bool {
             '-' | '\u{00ad}'
                 | '\u{034f}'
                 | '\u{061c}'
+                | '\u{115f}'
+                | '\u{1160}'
                 | '\u{180e}'
                 | '\u{200b}'..='\u{200f}'
                 | '\u{2010}'..='\u{2015}'
@@ -188,11 +190,13 @@ fn is_separator(character: char) -> bool {
                 | '\u{2060}'..='\u{206f}'
                 | '\u{20e3}'
                 | '\u{2212}'
+                | '\u{3164}'
                 | '\u{fe00}'..='\u{fe0f}'
                 | '\u{fe58}'
                 | '\u{fe63}'
                 | '\u{feff}'
                 | '\u{ff0d}'
+                | '\u{ffa0}'
         )
 }
 
@@ -299,6 +303,7 @@ mod tests {
             "4111\u{61c}1111\u{34f}1111\u{2043}1111",
             "4\u{fe0f}\u{20e3}111\u{2061} 1111 1111 1111",
             "\u{96a}\u{967}\u{967}\u{967}1111 1111 1111",
+            "4111\u{3164}1111\u{115f}1111\u{ffa0}1111",
             "\u{1d7d2}\u{1d7cf}\u{1d7cf}\u{1d7cf}1111 1111 1111",
         ];
         for text in texts {
