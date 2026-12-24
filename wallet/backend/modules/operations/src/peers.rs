@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module asks of others. Other modules are reached only through this trait, and
+//! each call hands on the pass of the person (`OPS-001`).
+
+use core::future::Future;
+
+use kit_contract::{Code, Principal};
+use kit_ids::{PartyId, StaffId};
+
+use crate::{OpsMatch, OpsSearchKind};
+
+/// Another part did not answer. Nothing is assumed about what it would have said.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Down;
+
+/// One exact value to find records by. `Debug` never shows the value.
+#[derive(Clone, Copy)]
+pub struct Criterion<'a> {
+    /// What kind of value it is.
+    pub kind: OpsSearchKind,
+    /// The value, checked for its exact form.
+    pub value: &'a str,
+    /// Part of a name; only with the last four digits of a card.
+    pub name_part: Option<&'a str>,
+    /// The most entries that may be returned.
+    pub limit: u32,
+}
+
+impl core::fmt::Debug for Criterion<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Criterion")
+            .field("kind", &self.kind)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The other parts of the system, and the settings.
+pub trait Peers: Send + Sync {
+    /// Records that have exactly this value, masked by the module that owns them.
+    fn find(
+        &self,
+        pass: &Principal,
+        criterion: Criterion<'_>,
+    ) -> impl Future<Output = Result<Vec<OpsMatch>, Down>> + Send;
+
+    /// Those of the parties that risk marks as of public interest, or the institution
+    /// marks as protected.
+    fn protected(
+        &self,
+        pass: &Principal,
+        parties: &[PartyId],
+    ) -> impl Future<Output = Result<Vec<PartyId>, Down>> + Send;
+
+    /// The branch or team of a member of staff; `None` if it is not known.
+    fn unit_of(
+        &self,
+        pass: &Principal,
+        person: StaffId,
+    ) -> impl Future<Output = Result<Option<Code>, Down>> + Send;
+
+    /// `ops.searchMaxResults`.
+    fn search_max_results(&self) -> u32;
+
+    /// `ops.searchDailyMax`.
+    fn search_daily_max(&self) -> u32;
+
+    /// Tells the compliance officer that a member of staff reached a limit or a record
+    /// that is closed to them.
+    fn alert(&self, person: StaffId, code: &'static str) -> impl Future<Output = ()> + Send;
+}

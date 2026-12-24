@@ -205,15 +205,15 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-010` | `ops.SearchCustomers` **MUST** accept exactly one of these exact values: telephone number, identity number, wallet number, card last four digits with a part of the name of at least 3 letters, movement reference, party ID. A search by part of another value **MUST** be refused with `WLT-2503`. | S, U | High | SPEC |
-| `OPS-011` | A search **MUST** return at most `ops.searchMaxResults` entries, masked, and **MUST NOT** say how many further records match. | S | High | SPEC |
-| `OPS-012` | Every search **MUST** be written to the audit log with the kind of value and the number of results, never the value, and counted; above `ops.searchDailyMax` for one person the module **MUST** refuse with `WLT-2504` and alert. | S, I | High | SPEC |
+| `OPS-010` | `ops.SearchCustomers` **MUST** accept exactly one of these exact values: telephone number, identity number, wallet number, card last four digits with a part of the name of at least 3 letters, movement reference, party ID. A search by part of another value **MUST** be refused with `WLT-2503`. | S, U | High | WIP |
+| `OPS-011` | A search **MUST** return at most `ops.searchMaxResults` entries, masked, and **MUST NOT** say how many further records match. | S | High | WIP |
+| `OPS-012` | Every search **MUST** be written to the audit log with the kind of value and the number of results, never the value, and counted; above `ops.searchDailyMax` for one person the module **MUST** refuse with `WLT-2504` and alert. | S, I | High | WIP |
 | `OPS-013` | A customer view **MUST** be opened only with one of the reasons `case`, `call`, `review`, `request` or `audit`, and, for `case` and `review`, with the ID of an open item that concerns this party; otherwise `WLT-2505`. | S, E | High | SPEC |
 | `OPS-014` | The view **MUST** show masked values and the sections overview, accounts, movements, devices, limits, consents, cases, messages and notes, each only with the right of the owner module. | S, E | High | SPEC |
 | `OPS-015` | When the view is older than `ops.customerViewLifetime`, further reads **MUST** be refused with `WLT-2506` and the portal **MUST** remove the data from the screen. | S, F | High | SPEC |
 | `OPS-016` | Full values **MUST** be shown one field at a time, with a reason, through `party.Get`, under the limits of PTY-043, and recorded in the view. | S | High | SPEC |
-| `OPS-017` | If the party is the staff member's own, that of a declared relative, or that of a colleague of the same unit, then the module **MUST** refuse with `WLT-2507`, on every operation that concerns this party, and alert the compliance officer. | S, I | High | SPEC |
-| `OPS-018` | If risk marks the party as a person of public interest or the institution marks it as protected, then the module **MUST** refuse with `WLT-2508` without `wallet.ops.view.protected`. | S | High | SPEC |
+| `OPS-017` | If the party is the staff member's own, that of a declared relative, or that of a colleague of the same unit, then the module **MUST** refuse with `WLT-2507`, on every operation that concerns this party, and alert the compliance officer. | S, I | High | WIP |
+| `OPS-018` | If risk marks the party as a person of public interest or the institution marks it as protected, then the module **MUST** refuse with `WLT-2508` without `wallet.ops.view.protected`. | S | High | WIP |
 | `OPS-019` | Every customer view **MUST** be recorded, publish `ops.customerOpened`, and, where `ops.customerViewVisibility` says so, be listed to the customer with date, time, role and reason code, never the name of the staff member. | I, E | High | SPEC |
 | `OPS-020` | Views with the reason `audit`, and views made for a suspicious-activity report, **MUST NOT** be shown to the customer. | S | High | SPEC |
 
@@ -668,3 +668,8 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | The claim timeout is 30 min and the view lifetime 15 min | Short enough to free work and screens, long enough for a call | `ops.claimIdleTimeout`, `ops.customerViewLifetime` |
 | A third person is needed above a money limit | Two persons who act together cannot move large sums | `ops.adjustmentLimit` |
 | The staff register of own and relative records is declared by staff and confirmed | No source of family relations of staff exists in the wallet system | Connector to the staff system, by decision record |
+| `ops.SearchCustomers` and `ops.OpenCustomer` act in their own transactions | A refusal must not take back the count or the record of the attempt | `operations.proto` |
+| The day of `ops.searchDailyMax` is the UTC day of the database | The database counts; no caller chooses the time | Business date from `configuration` |
+| A search with one closed record among its matches is refused as a whole, and counted | `OPS-017`, `OPS-018` say the module refuses | Decision record |
+| A staff member whose unit is not known is shown no record | Colleagues could not be told apart | Keep the unit known in `staff` |
+| A repeated `ops.SearchCustomers` searches and counts again; no answer is kept | A kept answer would store personal data | Keep a hash of the content and refuse `WLT-0007` |

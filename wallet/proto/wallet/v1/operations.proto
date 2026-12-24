@@ -20,7 +20,7 @@ service OpsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["search_customers"]
     };
   }
@@ -33,7 +33,7 @@ service OpsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["open_customer"]
     };
   }

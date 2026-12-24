@@ -6,12 +6,22 @@
 //! Other modules see [`OpsApi`], its types and [`OpsError`]. The operations stand in
 //! `docs/modules/operations.md`.
 
+mod fault;
 mod interface;
 mod module;
+mod peers;
 mod queries;
+mod search;
 
 pub use interface::*;
 pub use module::OpsModule;
+pub use peers::{Criterion, Down, Peers};
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "operations"
+);
+kit_events::published!(OpsEvent: source = "ops", module = crate::Storage, subscribers = []);
 
 use kit_db::Migration;
 use kit_errors::codes::operations::Operations as Codes;

@@ -16,9 +16,9 @@ kit_contract::interface! {
     /// Serves staff, and a customer only the own list of views. Every text ends its comment with "Type:".
     pub trait OpsApi, OpsDoor, crate::OpsError {
         /// `SearchCustomers`.
-        writes SearchCustomers(operations::SEARCH_CUSTOMERS) fn search_customers(SearchCustomersRequest) -> SearchCustomersResponse;
+        acts SearchCustomers(operations::SEARCH_CUSTOMERS) fn search_customers(SearchCustomersRequest) -> SearchCustomersResponse;
         /// `OpenCustomer`.
-        writes OpenCustomer(operations::OPEN_CUSTOMER) fn open_customer(OpenCustomerRequest) -> OpenCustomerResponse;
+        acts OpenCustomer(operations::OPEN_CUSTOMER) fn open_customer(OpenCustomerRequest) -> OpenCustomerResponse;
         /// `CloseCustomer`.
         writes CloseCustomer(operations::CLOSE_CUSTOMER) fn close_customer(CloseCustomerRequest) -> CloseCustomerResponse;
         /// `GetCustomerSection`.

@@ -1,23 +1,117 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! A database of its own for each test, made from the template.
+//! A database of its own for each test, and parts of the system that answer as told.
 
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the parts of a test answer at once"
+)]
+
+use std::sync::{Arc, Mutex};
+
+use kit_contract::{Admitted, Call, Code, Declared, Masked, Principal, Signed, UuidText};
 use kit_db::Context;
+use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
+use operations::{Criterion, Down, OpsMatch, OpsModule, Peers};
+
+pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
+pub(crate) const OTHER: &str = "stf_01m8qedc00e008000000000002";
+pub(crate) const PARTY: &str = "pty_01m8qedc00e008000000000001";
+
+/// What the other parts answer, and what they were told.
+#[derive(Default)]
+pub(crate) struct Others {
+    pub(crate) found: Mutex<usize>,
+    pub(crate) protected: Mutex<bool>,
+    pub(crate) down: Mutex<bool>,
+    pub(crate) unit: Mutex<Option<&'static str>>,
+    pub(crate) alerts: Mutex<Vec<&'static str>>,
+}
+
+impl Peers for Others {
+    async fn find(&self, _: &Principal, _: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        // A part that ignores the limit it was given.
+        let count = *self.found.lock().unwrap();
+        Ok((0..count)
+            .map(|_| OpsMatch {
+                party_id: PartyId::parse(PARTY).unwrap(),
+                masked_name: Masked::parse("A••• M•••").unwrap(),
+                masked_phone: None,
+            })
+            .collect())
+    }
+
+    async fn protected(&self, _: &Principal, parties: &[PartyId]) -> Result<Vec<PartyId>, Down> {
+        let marked = *self.protected.lock().unwrap();
+        Ok(if marked { parties.to_vec() } else { Vec::new() })
+    }
+
+    async fn unit_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
+        Ok(self
+            .unit
+            .lock()
+            .unwrap()
+            .map(|unit| Code::parse(unit).unwrap()))
+    }
+
+    fn search_max_results(&self) -> u32 {
+        // Beyond the bound of the setting: the module brings it inside.
+        500
+    }
+
+    fn search_daily_max(&self) -> u32 {
+        20
+    }
+
+    async fn alert(&self, _: StaffId, code: &'static str) {
+        self.alerts.lock().unwrap().push(code);
+    }
+}
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
+    pub(crate) others: Arc<Others>,
+    pub(crate) module: OpsModule<Others>,
 }
 
 impl World {
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(operations::MIGRATIONS).await;
-        Self { db }
+        let others = Arc::new(Others::default());
+        *others.unit.lock().unwrap() = Some("north");
+        let module = OpsModule::new(
+            Arc::clone(&others),
+            Arc::new(FixedClock::new(
+                Instant::from_unix_millis(1_800_000_000_000).unwrap(),
+            )),
+            Arc::new(SeededRandom::new(7)),
+        );
+        Self { db, others, module }
     }
 
     /// Connections that sign in as the module does.
     pub(crate) fn context(&self) -> Context {
-        self.db.context("operations", "stf_1")
+        self.db.context("operations", ME)
     }
+}
+
+/// A request of a member of staff who holds these permissions.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test builds the evidence that the request layer would"
+)]
+pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+    let rights = rights.iter().map(|right| Code::parse(right).unwrap());
+    let signed = Signed::proven(StaffId::parse(person).unwrap(), rights);
+    let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
+    let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
+    let asked = Call::new(Principal::staff(cell, signed), deadline)
+        .with_key(UuidText::parse("00000000-0000-4000-8000-000000000009").unwrap())
+        .with_features([O::OPERATION.feature]);
+    Admitted::check(&asked).unwrap()
 }

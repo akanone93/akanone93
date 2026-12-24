@@ -9,8 +9,8 @@
 kit_contract::fake! {
     /// Answers for `operations::OpsApi` as its script says.
     pub struct OpsFake for operations: OpsApi(OpsError);
-        writes SearchCustomers fn search_customers(SearchCustomersRequest) -> SearchCustomersResponse;
-        writes OpenCustomer fn open_customer(OpenCustomerRequest) -> OpenCustomerResponse;
+        acts SearchCustomers fn search_customers(SearchCustomersRequest) -> SearchCustomersResponse;
+        acts OpenCustomer fn open_customer(OpenCustomerRequest) -> OpenCustomerResponse;
         writes CloseCustomer fn close_customer(CloseCustomerRequest) -> CloseCustomerResponse;
         acts GetCustomerSection fn get_customer_section(GetCustomerSectionRequest) -> GetCustomerSectionResponse;
         acts RevealValue fn reveal_value(RevealValueRequest) -> RevealValueResponse;

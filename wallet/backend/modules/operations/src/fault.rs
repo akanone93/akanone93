@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Why a function of the module did not do what it was asked for.
+
+use core::time::Duration;
+
+use kit_contract::{Halt, Refusal};
+use kit_db::DbError;
+use kit_errors::GeneralError;
+
+use crate::OpsError;
+use crate::peers::Down;
+
+#[derive(Debug)]
+pub(crate) enum Fault {
+    Own(OpsError),
+    General(GeneralError),
+    /// Kept for a debugger; it is never logged or passed on.
+    Database(#[expect(dead_code, reason = "shown only in `Debug`")] DbError),
+}
+
+impl From<DbError> for Fault {
+    fn from(error: DbError) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl From<Down> for Fault {
+    fn from(_: Down) -> Self {
+        let after = Duration::from_secs(1);
+        Self::General(GeneralError::DependencyUnavailable { after })
+    }
+}
+
+/// A search changes nothing outside the own database, so a fault is a refusal: no answer
+/// leaves, and the count that was taken stays.
+pub(crate) fn halt(fault: Fault) -> Halt<OpsError> {
+    let refusal: Refusal<OpsError> = match fault {
+        Fault::Own(error) => error.into(),
+        Fault::General(error) => error.into(),
+        Fault::Database(_) => {
+            let after = Duration::from_secs(1);
+            GeneralError::DependencyUnavailable { after }.into()
+        }
+    };
+    refusal.into()
+}

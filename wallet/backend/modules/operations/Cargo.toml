@@ -17,13 +17,17 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
+
 [dev-dependencies]
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
 operations = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

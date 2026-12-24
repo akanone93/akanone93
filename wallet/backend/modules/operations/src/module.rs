@@ -10,9 +10,15 @@
 )]
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use kit_db::Context;
-use kit_errors::GeneralError;
+use std::sync::Arc;
 
+use kit_db::{Context, RowId};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+
+use crate::fault::halt;
+use crate::peers::Peers;
+use crate::search::search;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
     ApproveActionResponse, ApproveAdjustmentRequest, ApproveAdjustmentResponse, ApproveBulkRequest,
@@ -43,8 +49,28 @@ use crate::{
 };
 
 /// The module over its database.
-#[derive(Debug, Default)]
-pub struct OpsModule;
+pub struct OpsModule<P> {
+    peers: Arc<P>,
+    clock: Arc<dyn Clock>,
+    random: Arc<dyn Random>,
+}
+
+impl<P> core::fmt::Debug for OpsModule<P> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("OpsModule").finish_non_exhaustive()
+    }
+}
+
+impl<P: Peers> OpsModule<P> {
+    /// The module over the parts it asks, its clock and its source of random values.
+    pub fn new(peers: Arc<P>, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+        Self {
+            peers,
+            clock,
+            random,
+        }
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -81,8 +107,18 @@ macro_rules! unbuilt {
 
 macro_rules! operations {
     ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl OpsApi for OpsModule {
+        impl<P: Peers> OpsApi for OpsModule<P> {
             type Store = DbStore;
+
+            async fn search_customers(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::SearchCustomers>,
+                request: SearchCustomersRequest,
+            ) -> Result<SearchCustomersResponse, Halt<OpsError>> {
+                let id = RowId::new(kit_ids::AuditEntryId::new(&*self.clock, &*self.random).to_bytes());
+                search(&*self.peers, context, id, admitted, request).await.map_err(halt)
+            }
 
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
@@ -90,8 +126,7 @@ macro_rules! operations {
 }
 
 operations! {
-    writes search_customers(op::SearchCustomers, SearchCustomersRequest) -> SearchCustomersResponse;
-    writes open_customer(op::OpenCustomer, OpenCustomerRequest) -> OpenCustomerResponse;
+    acts open_customer(op::OpenCustomer, OpenCustomerRequest) -> OpenCustomerResponse;
     writes close_customer(op::CloseCustomer, CloseCustomerRequest) -> CloseCustomerResponse;
     acts get_customer_section(op::GetCustomerSection, GetCustomerSectionRequest) -> GetCustomerSectionResponse;
     acts reveal_value(op::RevealValue, RevealValueRequest) -> RevealValueResponse;

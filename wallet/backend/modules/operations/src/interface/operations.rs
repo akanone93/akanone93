@@ -13,7 +13,7 @@ use kit_contract::{Access, Approval, Assurance, Caller, Effect, Heavier, Operati
 pub(super) const SEARCH_CUSTOMERS: Operation = Operation {
     name: "SearchCustomers",
     full_name: "ops.SearchCustomers",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
@@ -32,7 +32,7 @@ pub(super) const SEARCH_CUSTOMERS: Operation = Operation {
 pub(super) const OPEN_CUSTOMER: Operation = Operation {
     name: "OpenCustomer",
     full_name: "ops.OpenCustomer",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
