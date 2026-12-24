@@ -30,3 +30,11 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 ## PIN service: an old reading of the enrolment (found 2026-12-24)
 
 - `guard/pin/src/content.rs`, `with_entry`: since `proofs` knows the member `hash` of `phone_add`, this second reading is not needed. It still accepts an enrolment with `hash` whose reference is no registration, which [proofs](../docs/contracts/proofs.md) (row `phone_add`) refuses. Remove it; a test must show the refusal. Waits for the maintainer (`wallet/AGENTS.md`: changes to PIN).
+
+## Permissions that only widen an answer (found 2026-12-24)
+
+- `wallet.ops.view.protected`, `wallet.report.confidential` and `wallet.report.secret` stand in the documents, but no declaration can name a permission that only widens the answer of an operation. The modules read them from the signed rights; if the frame signs only declared permissions, these records and reports stay refused. Teach the declaration such a permission (frame, next order).
+
+## Guard: size (found 2026-12-24)
+
+- The guard has 7,822 of 8,000 lines (`GRD-044`). Company rules, `GRD-061` and the learning after a restore (`GRD-053`) are missing and need more; a larger program needs a decision record.
