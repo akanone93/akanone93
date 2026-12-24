@@ -591,6 +591,10 @@ final class ActionHost {
     // ends, which may be after its owner is gone.
     final unlease = lease?.call();
     try {
+      // A detached run starts as its page is taken down, while the tree is
+      // still building; its steps may change state or the environment, which
+      // is refused mid-build, so they wait for the frame to end (ACT-002).
+      if (detached) await Future<void>.value();
       result = await run.execute();
     } finally {
       unlease?.call();

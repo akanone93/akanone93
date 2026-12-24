@@ -148,7 +148,7 @@ export function validatePlan(plan: PlanForm): PlanIssue[] {
     if (c.event === "" || new TextEncoder().encode(c.event).length > customEventBytes) {
       issues.push({ kind: "customEvent", index });
     }
-    if (!(number(c.maxIncrease) > 0)) {
+    if (!(basisPoints(c.maxIncrease) > 0)) {
       issues.push({ kind: "customThreshold", index });
     }
   });
@@ -164,6 +164,12 @@ function record<K extends string>(value: unknown): Partial<Record<K, unknown>> {
 
 function text(value: unknown, fallback: string): string {
   return typeof value === "number" || typeof value === "string" ? String(value) : fallback;
+}
+
+/** The percentage, as the form shows it, of a share the server keeps in basis points (hundredths of a percent). */
+function percentText(value: unknown, fallback: string): string {
+  const points = text(value, "");
+  return points === "" ? fallback : String(Number(points) / 100);
 }
 
 /** Local `datetime-local` text of an RFC 3339 instant; empty when there is none. */
@@ -212,7 +218,7 @@ export function planFromJson(bytes: Uint8Array): PlanForm {
   const custom = Array.isArray(health.custom)
     ? health.custom.map((c) => {
         const gate = record<"event" | "maxIncreaseBasisPoints">(c);
-        return { event: text(gate.event, ""), maxIncrease: text(gate.maxIncreaseBasisPoints, "") };
+        return { event: text(gate.event, ""), maxIncrease: percentText(gate.maxIncreaseBasisPoints, "") };
       })
     : [];
   return {
@@ -222,10 +228,10 @@ export function planFromJson(bytes: Uint8Array): PlanForm {
     action: health.action === "HEALTH_ACTION_ROLLBACK" ? "rollback" : "pause",
     minSample: text(health.minSample, "0"),
     windowMinutes: String(Number(text(health.windowSeconds, "0")) / 60),
-    crashFreeDrop: text(health.maxCrashFreeDropBasisPoints, "0"),
-    errorRateIncrease: text(health.maxErrorRateIncreaseBasisPoints, "0"),
-    actionErrorRateIncrease: text(health.maxActionErrorRateIncreaseBasisPoints, "0"),
-    functionErrorRateIncrease: text(health.maxFunctionErrorRateIncreaseBasisPoints, "0"),
+    crashFreeDrop: percentText(health.maxCrashFreeDropBasisPoints, "0"),
+    errorRateIncrease: percentText(health.maxErrorRateIncreaseBasisPoints, "0"),
+    actionErrorRateIncrease: percentText(health.maxActionErrorRateIncreaseBasisPoints, "0"),
+    functionErrorRateIncrease: percentText(health.maxFunctionErrorRateIncreaseBasisPoints, "0"),
     custom,
   };
 }
@@ -254,14 +260,14 @@ export function planToJson(plan: PlanForm): Uint8Array {
   };
   put("minSample", Math.round(number(plan.minSample)));
   put("windowSeconds", seconds(plan.windowMinutes));
-  put("maxCrashFreeDropBasisPoints", Math.round(number(plan.crashFreeDrop)));
-  put("maxErrorRateIncreaseBasisPoints", Math.round(number(plan.errorRateIncrease)));
-  put("maxActionErrorRateIncreaseBasisPoints", Math.round(number(plan.actionErrorRateIncrease)));
-  put("maxFunctionErrorRateIncreaseBasisPoints", Math.round(number(plan.functionErrorRateIncrease)));
+  put("maxCrashFreeDropBasisPoints", basisPoints(plan.crashFreeDrop));
+  put("maxErrorRateIncreaseBasisPoints", basisPoints(plan.errorRateIncrease));
+  put("maxActionErrorRateIncreaseBasisPoints", basisPoints(plan.actionErrorRateIncrease));
+  put("maxFunctionErrorRateIncreaseBasisPoints", basisPoints(plan.functionErrorRateIncrease));
   if (plan.custom.length > 0) {
     health.custom = plan.custom.map((c) => ({
       event: c.event,
-      maxIncreaseBasisPoints: Math.round(number(c.maxIncrease)),
+      maxIncreaseBasisPoints: basisPoints(c.maxIncrease),
     }));
   }
   if (plan.action === "rollback") {

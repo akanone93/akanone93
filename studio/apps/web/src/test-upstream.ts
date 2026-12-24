@@ -45,6 +45,7 @@ import {
   IdentityService,
   InboxItemSchema,
   InstallationService,
+  KeyStorage,
   KillSwitchScope,
   LanguageServerService,
   LicenseService,
@@ -99,7 +100,15 @@ export const orgNew = "0192f000-0000-7000-8000-0000000000c0";
 
 /** The Devices and security area (STU-115): what the device, security and manifest RPCs return, and what they receive. */
 export interface SecurityData {
-  devices?: { id: string; platform: string; hostBuild: string; assuranceLevel: string; revoked?: boolean }[];
+  devices?: {
+    id: string;
+    platform: string;
+    hostBuild: string;
+    assuranceLevel: string;
+    revoked?: boolean;
+    keyStorage?: KeyStorage;
+    installedSequence?: bigint;
+  }[];
   profile?: string;
   version?: number;
   settings?: Record<string, unknown>;
@@ -419,6 +428,8 @@ export interface UpstreamData {
     calls: string[];
     refuse?: Partial<Record<"register" | "delete" | "approve" | "deny", string>>;
   };
+  /** The one open invitation (P4) and what accepting it sent: the invitation, the name and the password's length. */
+  invitation?: { email: string; accepted: string[] };
   permissions?: string[];
   installationAdmin?: boolean;
   csrfToken?: string;
@@ -755,6 +766,13 @@ export function createUpstream(state: UpstreamData) {
         return {};
       },
       ...identityFactors(state),
+      acceptInvitation: (req) => {
+        state.invitation?.accepted.push(`${req.invitation}:${req.displayName}:${req.password.length}`);
+        if (state.invitation === undefined) {
+          throw new ConnectError("PLX-8002: the invitation is not valid", Code.InvalidArgument);
+        }
+        return { user: create(UserSchema, { id: "u9", displayName: req.displayName, email: state.invitation.email }) };
+      },
       getCurrentUser: (_req, ctx) => {
         if (state.signedIn === false) {
           throw new ConnectError("no session", Code.Unauthenticated);
@@ -1629,6 +1647,8 @@ function securityServices(
       platform: d.platform,
       hostBuild: d.hostBuild,
       assuranceLevel: d.assuranceLevel,
+      keyStorage: d.keyStorage ?? KeyStorage.UNSPECIFIED,
+      installedSequence: d.installedSequence ?? 0n,
       ...(d.revoked === true && { revokedAt: { seconds: 1n, nanos: 0 } }),
     });
   service(DeviceService, {

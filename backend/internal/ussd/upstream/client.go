@@ -55,18 +55,16 @@ type Client struct {
 
 // NewClient returns a client. It makes no call.
 func NewClient(o ClientOptions) (*Client, error) {
-	if o.HTTP == nil || o.GatewayURL == "" || o.APIURL == "" || o.RuntimeID == "" || o.Prover == nil {
-		return nil, errors.New("upstream: the HTTP client, the addresses of the gateway and of the api role, the runtime's identifier and the prover are required")
+	// The default transport shows no client certificate and is no registered
+	// destination (SEC-163), so there is nothing to fall back to.
+	if o.HTTP == nil || o.HTTP.Transport == nil || o.GatewayURL == "" || o.APIURL == "" || o.RuntimeID == "" || o.Prover == nil {
+		return nil, errors.New("upstream: the HTTP client with its transport, the addresses of the gateway and of the api role, the runtime's identifier and the prover are required")
 	}
 	if o.Limits.IsZero() {
 		o.Limits = limits.Defaults()
 	}
-	next := o.HTTP.Transport
-	if next == nil {
-		next = http.DefaultTransport
-	}
 	client := *o.HTTP
-	client.Transport = &transport{next: next, runtimeID: o.RuntimeID, prover: o.Prover}
+	client.Transport = &transport{next: o.HTTP.Transport, runtimeID: o.RuntimeID, prover: o.Prover}
 	most := connect.WithReadMaxBytes(int(min(max(
 		o.Limits.Get(limits.GatewayResponseBytes), o.Limits.Get(limits.FunctionOutputSize))+envelopeBytes, 1<<31-1)))
 	return &Client{

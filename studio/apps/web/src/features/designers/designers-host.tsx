@@ -46,6 +46,7 @@ export const DesignersHost = memo(function DesignersHost(props: DesignersHostPro
         open={props.open === "db"}
         onClose={props.onClose}
         documents={props.documents}
+        appDocuments={props.appDocuments}
         validatePage={done?.validatePage}
         tool={done?.tool}
         loadPublished={loadPublished}

@@ -115,6 +115,14 @@ async function openEditors(): Promise<void> {
 }
 
 describe("[STU-065] action graph editor", () => {
+  test("an invokeFunction step without a function says that there is none and how to make one (E-A-x1-04) [STU-065]", async () => {
+    await openEditor({ steps: [{ id: "call", action: "invokeFunction" }] });
+    const step = await screen.findByRole("region", { name: "call", hidden: true }, { timeout: 10_000 });
+    const choice = within(step).getByRole("combobox", { name: /^function/, hidden: true });
+    expect(choice.textContent).toContain("This plugin can call no function");
+    expect(within(step).getByText(/Deploy one with plux fn deploy/)).toBeTruthy();
+  }, 60_000);
+
   test("lists the catalogue, adds steps through the edit pipeline as a JSON Patch, and keeps them undoable", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     const s = await openEditor(undefined, { sent });
@@ -123,9 +131,10 @@ describe("[STU-065] action graph editor", () => {
     expect(within(catalogue).getByRole("region", { name: "Built-in" })).toBeTruthy();
     // Nothing in the step could name what it calls (E-A-x3-01).
     expect(within(catalogue).queryByRole("button", { name: "Add invokeFunction to the graph" })).toBeNull();
-    fireEvent.change(within(catalogue).getByRole("textbox", { name: "Search actions" }), {
-      target: { value: "kvget" },
-    });
+    const search = within(catalogue).getByRole("textbox", { name: "Search actions" });
+    fireEvent.change(search, { target: { value: "invokeFunction" } });
+    expect(within(catalogue).getByText(/This plugin can call no function yet/)).toBeTruthy();
+    fireEvent.change(search, { target: { value: "kvget" } });
     fireEvent.click(within(catalogue).getByRole("button", { name: "Add kvGet to the graph" }));
     await waitFor(() => expect(steps(s).map((x) => x.id)).toEqual(["kvGet1"]));
     s.flushAll();

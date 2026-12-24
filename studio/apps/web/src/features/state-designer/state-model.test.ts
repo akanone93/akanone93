@@ -61,9 +61,23 @@ describe("[STA-002] state entries", () => {
   });
 
   test("defaults are parsed as JSON", () => {
-    expect(parseDefault("  ")).toBeNull();
-    expect(parseDefault("[1,2]")).toEqual({ value: [1, 2] });
-    expect(parseDefault("{oops")).toBeUndefined();
+    expect(parseDefault("  ", "int")).toBeNull();
+    expect(parseDefault("[1,2]", "list<int>")).toEqual({ value: [1, 2] });
+    expect(parseDefault("{oops", "map<string,int>")).toBeUndefined();
+    expect(parseDefault("hot", "int")).toBeUndefined();
+  });
+
+  test("a text entry's default is the text as typed, quoted or not (E-A-w2-06) [STA-002]", () => {
+    expect(parseDefault("hot", "string")).toEqual({ value: "hot" });
+    expect(parseDefault("3.20", "string?")).toEqual({ value: "3.20" });
+    expect(parseDefault("true", "string")).toEqual({ value: "true" });
+    expect(parseDefault('"hot"', "string")).toEqual({ value: "hot" });
+    expect(parseDefault('""', "string")).toEqual({ value: "" });
+    expect(parseDefault("null", "string?")).toEqual({ value: null });
+    expect(parseDefault("3.20", "decimal")).toEqual({ value: "3.20" });
+    expect(parseDefault("2026-01-31", "date")).toEqual({ value: "2026-01-31" });
+    expect(parseDefault("3.20", "double")).toEqual({ value: 3.2 });
+    expect(parseDefault("hot", "list<string>")).toBeUndefined();
   });
 
   test("a default nobody has changed follows the type (E-A-w1-08) [STA-002]", () => {

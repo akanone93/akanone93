@@ -751,7 +751,7 @@ function applyAnimatedPositioned(node: SceneNode, child: RenderBox | null, t: nu
   return child;
 }
 
-/** Transform: translate, then rotate, then scale, about the alignment. */
+/** Transform: translate, then rotate, then scale, about the alignment and the origin. */
 function buildTransform(node: SceneNode, textDirection: TextDirection, child: RenderBox | null): RenderBox {
   const props = node.props;
   const translate = (field(props, "translate") ?? [0, 0]) as unknown[];
@@ -762,8 +762,10 @@ function buildTransform(node: SceneNode, textDirection: TextDirection, child: Re
   const matrix = Affine.translation(num(translate[0], "dx"), num(translate[1], "dy"))
     .multiply(Affine.rotation(optionalNum(props, "rotate") ?? 0))
     .scale(sx, sy);
+  const origin = field(props, "origin") as unknown[] | undefined;
   return new RenderTransform({
     transform: matrix,
+    origin: origin === undefined ? null : new Offset(num(origin[0], "origin.dx"), num(origin[1], "origin.dy")),
     alignment: "alignment" in props ? alignment(field(props, "alignment")) : null,
     textDirection,
     child,

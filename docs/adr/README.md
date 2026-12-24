@@ -26,7 +26,7 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0014](0014-studio-stack.md) | The Studio stack | P11 | Accepted |
 | [0015](0015-single-draft-with-snapshots-and-locks.md) | Single draft with snapshots and exclusive plugin locks | P2 | Accepted |
 | 0016 | Local database adapter model with Drift as default | P5 | Covered by [ADR-0049](0049-local-persistence.md) |
-| 0017 | AI provider abstraction with structured output and validation-driven repair | P12 | Planned |
+| [0017](0017-ai-generation.md) | AI generation: any OpenAI-compatible model, edit operations and validation-driven repair | P12 | Accepted |
 | [0018](0018-unified-error-model.md) | Unified error model with registered codes and reasons | P1 | Accepted |
 | 0019 | Approvals bound to artifact content hashes | P9 | Planned |
 | [0020](0020-build-once-promote-releases.md) | Build-once-promote app releases as the unit of activation | P2 | Accepted |
@@ -140,5 +140,10 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0129](0129-gateway-adapters-and-smpp.md) | Gateway adapters: two complete interfaces, a profile per operator, an SMPP client of our own | P17 | Accepted |
 | [0130](0130-ussd-push-and-sms.md) | USSD push, SMS and `sendSms`: off by default, templates only | P17 | Accepted |
 | [0131](0131-short-codes-routing-and-handoff.md) | Short codes belong to organisations, open apps, and can continue a flow from the app | P17 | Accepted |
+| [0132](0132-payments-collaboration-multi-tenant-parked.md) | Phases P13, P14 and P15 are parked, to be reviewed; `SAAS-001` moves to P16 | P11 | Accepted |
+| [0133](0133-free-models-and-the-evaluation-gate.md) | A free model is one with open weights, and what the evaluation gate proves | P12 | Accepted (the gate's model and rule proposed) |
+| [0134](0134-the-ai-role-and-the-way-to-providers.md) | The `ai` role: no listener, no signer, and providers reached only through `egress` | P12 | Proposed |
+| [0135](0135-ai-output-is-a-reviewed-proposal.md) | AI output is a proposal that a person accepts, change by change | P12 | Proposed |
+| [0136](0136-mcp-server-as-a-local-command.md) | The MCP server is a local command that reads and proposes | P12 | Proposed |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

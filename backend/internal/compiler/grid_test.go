@@ -10,7 +10,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 )
 
-// Verifies: WGT-012, CMP-011.
+// Verifies: WGT-012, CMP-004.
 // A grid with neither a column count nor a maximum column width cannot be
 // drawn on the device, so it is a compile error at the widget.
 func TestGridNeedsAColumnCountOrExtent(t *testing.T) {

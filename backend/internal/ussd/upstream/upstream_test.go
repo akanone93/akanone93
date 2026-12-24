@@ -93,7 +93,7 @@ func start(t *testing.T, r *role) (address string, received func() (http.Header,
 
 func host(t *testing.T, gatewayURL, apiURL string, p upstream.Prover, evidence func(context.Context) (upstream.Evidence, error)) *upstream.Host {
 	t.Helper()
-	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{}, GatewayURL: gatewayURL, APIURL: apiURL, RuntimeID: "runtime-1", Prover: p})
+	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: gatewayURL, APIURL: apiURL, RuntimeID: "runtime-1", Prover: p})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +289,7 @@ func TestNewClient_USSD_022(t *testing.T) {
 	if _, err := upstream.NewClient(upstream.ClientOptions{}); err == nil {
 		t.Error("a client that cannot reach or prove anything was made")
 	}
-	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{}, GatewayURL: "http://g", APIURL: "http://a", RuntimeID: "r", Prover: spy{}})
+	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: "http://g", APIURL: "http://a", RuntimeID: "r", Prover: spy{}})
 	if err != nil {
 		t.Fatal(err)
 	}
