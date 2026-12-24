@@ -14,9 +14,7 @@ service MigrationService {
   // StartRun.
   rpc StartRun(MigrationServiceStartRunRequest) returns (MigrationServiceStartRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -27,9 +25,7 @@ service MigrationService {
   // UploadFile.
   rpc UploadFile(MigrationServiceUploadFileRequest) returns (MigrationServiceUploadFileResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -40,9 +36,7 @@ service MigrationService {
   // CheckRun.
   rpc CheckRun(MigrationServiceCheckRunRequest) returns (MigrationServiceCheckRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -53,9 +47,7 @@ service MigrationService {
   // StartTrial.
   rpc StartTrial(MigrationServiceStartTrialRequest) returns (MigrationServiceStartTrialResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -66,9 +58,7 @@ service MigrationService {
   // ApproveRun.
   rpc ApproveRun(MigrationServiceApproveRunRequest) returns (MigrationServiceApproveRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.approve"
-      ]
+      permission: ["wallet.migration.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -79,9 +69,7 @@ service MigrationService {
   // ListRuns.
   rpc ListRuns(MigrationServiceListRunsRequest) returns (MigrationServiceListRunsResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -92,9 +80,7 @@ service MigrationService {
   // GetRun.
   rpc GetRun(MigrationServiceGetRunRequest) returns (MigrationServiceGetRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -105,9 +91,7 @@ service MigrationService {
   // GetErrorFile.
   rpc GetErrorFile(MigrationServiceGetErrorFileRequest) returns (MigrationServiceGetErrorFileResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -118,9 +102,7 @@ service MigrationService {
   // GetQualityReport.
   rpc GetQualityReport(MigrationServiceGetQualityReportRequest) returns (MigrationServiceGetQualityReportResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -131,9 +113,7 @@ service MigrationService {
   // ListMatches.
   rpc ListMatches(MigrationServiceListMatchesRequest) returns (MigrationServiceListMatchesResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.match"
-      ]
+      permission: ["wallet.migration.match"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -144,9 +124,7 @@ service MigrationService {
   // ListWaves.
   rpc ListWaves(MigrationServiceListWavesRequest) returns (MigrationServiceListWavesResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -157,9 +135,7 @@ service MigrationService {
   // GetWave.
   rpc GetWave(MigrationServiceGetWaveRequest) returns (MigrationServiceGetWaveResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -170,9 +146,7 @@ service MigrationService {
   // GetLaunchList.
   rpc GetLaunchList(MigrationServiceGetLaunchListRequest) returns (MigrationServiceGetLaunchListResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.view"
-      ]
+      permission: ["wallet.migration.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -183,9 +157,7 @@ service MigrationService {
   // SignLaunchPoint.
   rpc SignLaunchPoint(MigrationServiceSignLaunchPointRequest) returns (MigrationServiceSignLaunchPointResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.launch"
-      ]
+      permission: ["wallet.migration.launch"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -196,9 +168,7 @@ service MigrationService {
   // PauseRun.
   rpc PauseRun(MigrationServicePauseRunRequest) returns (MigrationServicePauseRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -209,9 +179,7 @@ service MigrationService {
   // ResumeRun.
   rpc ResumeRun(MigrationServiceResumeRunRequest) returns (MigrationServiceResumeRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.run"
-      ]
+      permission: ["wallet.migration.run"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -222,9 +190,7 @@ service MigrationService {
   // RollbackRun.
   rpc RollbackRun(MigrationServiceRollbackRunRequest) returns (MigrationServiceRollbackRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.approve"
-      ]
+      permission: ["wallet.migration.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -235,9 +201,7 @@ service MigrationService {
   // AcceptRun.
   rpc AcceptRun(MigrationServiceAcceptRunRequest) returns (MigrationServiceAcceptRunResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.approve"
-      ]
+      permission: ["wallet.migration.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -248,9 +212,7 @@ service MigrationService {
   // SignOpeningBalances.
   rpc SignOpeningBalances(MigrationServiceSignOpeningBalancesRequest) returns (MigrationServiceSignOpeningBalancesResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.finance"
-      ]
+      permission: ["wallet.migration.finance"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -261,9 +223,7 @@ service MigrationService {
   // LinkParty.
   rpc LinkParty(MigrationServiceLinkPartyRequest) returns (MigrationServiceLinkPartyResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.match"
-      ]
+      permission: ["wallet.migration.match"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -274,9 +234,7 @@ service MigrationService {
   // DecideMatch.
   rpc DecideMatch(MigrationServiceDecideMatchRequest) returns (MigrationServiceDecideMatchResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.match"
-      ]
+      permission: ["wallet.migration.match"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -287,9 +245,7 @@ service MigrationService {
   // StartSwitch.
   rpc StartSwitch(MigrationServiceStartSwitchRequest) returns (MigrationServiceStartSwitchResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.switch"
-      ]
+      permission: ["wallet.migration.switch"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -301,9 +257,7 @@ service MigrationService {
   // GoBack.
   rpc GoBack(MigrationServiceGoBackRequest) returns (MigrationServiceGoBackResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.switch"
-      ]
+      permission: ["wallet.migration.switch"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -326,9 +280,7 @@ service MigrationService {
   // PlanWave.
   rpc PlanWave(MigrationServicePlanWaveRequest) returns (MigrationServicePlanWaveResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.waves"
-      ]
+      permission: ["wallet.migration.waves"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -339,9 +291,7 @@ service MigrationService {
   // AdvanceWave.
   rpc AdvanceWave(MigrationServiceAdvanceWaveRequest) returns (MigrationServiceAdvanceWaveResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.waves"
-      ]
+      permission: ["wallet.migration.waves"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -352,9 +302,7 @@ service MigrationService {
   // ResumeRollout.
   rpc ResumeRollout(MigrationServiceResumeRolloutRequest) returns (MigrationServiceResumeRolloutResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.waves"
-      ]
+      permission: ["wallet.migration.waves"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -365,9 +313,7 @@ service MigrationService {
   // StopRollout.
   rpc StopRollout(MigrationServiceStopRolloutRequest) returns (MigrationServiceStopRolloutResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.stop"
-      ]
+      permission: ["wallet.migration.stop"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -378,9 +324,7 @@ service MigrationService {
   // StartFullExport.
   rpc StartFullExport(MigrationServiceStartFullExportRequest) returns (MigrationServiceStartFullExportResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.leave"
-      ]
+      permission: ["wallet.migration.leave"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -391,9 +335,7 @@ service MigrationService {
   // ConfirmDeletion.
   rpc ConfirmDeletion(MigrationServiceConfirmDeletionRequest) returns (MigrationServiceConfirmDeletionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.migration.leave"
-      ]
+      permission: ["wallet.migration.leave"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
