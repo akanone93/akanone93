@@ -7,7 +7,7 @@ use deadpool_postgres::Transaction;
 use proofs::{Effect, Instant, Language, StaffKind, Text};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer, within};
+use super::{Clock, Guard, Operation, Signer};
 use crate::canonical::Sheet;
 use crate::refusal::GuardError;
 use crate::request::StaffSignature;
@@ -70,7 +70,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         changes: &[ReleaseChange],
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ApplyReleases, caller)?;
             let mut client = self.pool.get().await?;
             let (transaction, now) = if changes.iter().all(|change| change.ended) {

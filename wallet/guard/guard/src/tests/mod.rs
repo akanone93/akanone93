@@ -33,6 +33,7 @@ pub(crate) mod pack;
 mod people;
 mod policy_register;
 mod proven;
+mod records;
 mod registers;
 mod staff;
 mod staff_register;

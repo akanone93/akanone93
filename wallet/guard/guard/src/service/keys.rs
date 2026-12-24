@@ -93,7 +93,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         enrolment: &Enrolment,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::RegisterKey, caller)?;
             let keys = keys_of(&self.home.cell, enrolment)?;
             let mut client = self.pool.get().await?;
@@ -122,7 +122,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID` for a wrong caller; `GUARD_UNAVAILABLE`.
     pub async fn end_key(&self, caller: &str, thumbprint: Hash) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::EndKey, caller)?;
             let mut client = self.pool.get().await?;
             let (transaction, now) = self.taking(&mut client).await?;
@@ -151,7 +151,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         set_at: Instant,
         way: PinWay,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ReportPinSet, caller)?;
             if way != PinWay::Recovered {
                 return Ok(());
@@ -172,7 +172,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         party: &PartyId,
         changed_at: Instant,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ReportPhoneChange, caller)?;
             self.quiet(party, "phone", changed_at).await
         })

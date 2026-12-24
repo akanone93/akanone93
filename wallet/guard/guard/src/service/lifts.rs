@@ -8,7 +8,7 @@
 use proofs::{Effect, Instant, LiftProof, StaffKind, Stop, StopAction, Word as _};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer, within};
+use super::{Clock, Guard, Operation, Signer};
 use crate::canonical::Sheet;
 use crate::home::Desk;
 use crate::refusal::GuardError;
@@ -48,7 +48,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         statement: &str,
         signatures: &[StaffSignature],
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::PutStop, caller)?;
             let body_n = self.lift_order(statement, self.clock.now())?.n;
             let mut client = self.pool.get().await?;

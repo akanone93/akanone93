@@ -6,9 +6,10 @@
 use proofs::{Hash, Stop, StopAction};
 
 use super::{Clock, Guard, Signed, Signer, within};
-use crate::decision::order;
+use crate::decision::order::{self, Order};
 use crate::home::{Desk, Home};
 use crate::refusal::GuardError;
+use crate::store::alarms::{self, Alarm, Notice};
 use crate::store::{record, watch};
 
 /// The operations that this program serves.
@@ -105,6 +106,18 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         }
     }
 
+    /// The instruction of a caller that may ask for this.
+    pub(super) fn opened(
+        &self,
+        operation: Operation,
+        caller: &str,
+        instruction: &str,
+    ) -> Result<Order, GuardError> {
+        self.may(operation, caller)?;
+        let mut desk = Desk::new(&self.home, self.clock.now());
+        order::open(&mut desk, instruction)
+    }
+
     /// The signed permit that was given for this instruction, if there is one.
     ///
     /// # Errors
@@ -114,10 +127,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         instruction: &str,
     ) -> Result<Option<Signed>, GuardError> {
+        let order = self.opened(Operation::GetPermit, caller, instruction);
+        let order = self.watched(caller, order).await?;
         within(async move {
-            self.may(Operation::GetPermit, caller)?;
-            let mut desk = Desk::new(&self.home, self.clock.now());
-            let order = order::open(&mut desk, instruction)?;
             let client = self.pool.get().await?;
             let Some(stored) = record::stored(&**client, &order).await? else {
                 return Ok(None);
@@ -143,7 +155,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID` for what the watch has not signed; `GUARD_UNAVAILABLE`.
     pub async fn put_cover(&self, caller: &str, statement: &str) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::PutCover, caller)?;
             let now = self.clock.now();
             let mut desk = Desk::new(&self.home, now);
@@ -168,7 +180,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID`; `GUARD_UNAVAILABLE`.
     pub async fn put_stop(&self, caller: &str, statement: &str) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::PutStop, caller)?;
             let now = self.clock.now();
             let mut desk = Desk::new(&self.home, now);
@@ -191,6 +203,42 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         .await
     }
 
+    /// The alarms after a number, at most so many.
+    ///
+    /// # Errors
+    /// `GUARD_UNAVAILABLE`.
+    pub async fn alarms(
+        &self,
+        caller: &str,
+        after: u64,
+        most: u32,
+    ) -> Result<Vec<Alarm>, GuardError> {
+        self.serve(caller, async move {
+            self.may(Operation::ReadRecords, caller)?;
+            let client = self.pool.get().await?;
+            Ok(alarms::alarms(&**client, after, most).await?)
+        })
+        .await
+    }
+
+    /// The notices to the owners of destinations after a number, at most so many.
+    ///
+    /// # Errors
+    /// `GUARD_UNAVAILABLE`.
+    pub async fn notices(
+        &self,
+        caller: &str,
+        after: u64,
+        most: u32,
+    ) -> Result<Vec<Notice>, GuardError> {
+        self.serve(caller, async move {
+            self.may(Operation::ReadRecords, caller)?;
+            let client = self.pool.get().await?;
+            Ok(alarms::notices(&**client, after, most).await?)
+        })
+        .await
+    }
+
     /// The records after a number, at most so many.
     ///
     /// # Errors
@@ -201,7 +249,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         after: u64,
         most: u32,
     ) -> Result<Vec<Record>, GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ReadRecords, caller)?;
             let client = self.pool.get().await?;
             Ok(watch::records(&**client, after, most).await?)

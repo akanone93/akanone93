@@ -8,7 +8,7 @@ use deadpool_postgres::Transaction;
 use proofs::{Hash, Instant, StaffContent, StaffKeys, Statement, Word as _};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer, within};
+use super::{Clock, Guard, Operation, Signer};
 use crate::refusal::GuardError;
 use crate::staff::StaffList;
 use crate::staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
@@ -30,7 +30,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         first: &str,
         second: &str,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ApplyStaffKeys, caller)?;
             let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
@@ -84,7 +84,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         entries: &[StaffEntry],
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ApplyStaffKeys, caller)?;
             let ends = |entry: &StaffEntry| {
                 matches!(

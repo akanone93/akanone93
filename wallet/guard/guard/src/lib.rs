@@ -42,6 +42,7 @@ pub use service::{
 };
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};
+pub use store::alarms::{Alarm, Notice};
 pub use table::Mode;
 
 /// The schema of the guard, in its order.
@@ -58,4 +59,8 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     ),
     ("0005_doors", include_str!("../migrations/0005_doors.sql")),
     ("0006_proven", include_str!("../migrations/0006_proven.sql")),
+    (
+        "0007_records",
+        include_str!("../migrations/0007_records.sql"),
+    ),
 ];

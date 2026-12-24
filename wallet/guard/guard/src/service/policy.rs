@@ -9,7 +9,7 @@ use proofs::{Effect, Hash, Instant, StaffContent, StaffKind, Text};
 use tokio_postgres::types::ToSql;
 
 use super::proven::{Proven, Version};
-use super::{Clock, Guard, Operation, Signer, within};
+use super::{Clock, Guard, Operation, Signer};
 use crate::policy::PolicyContent;
 use crate::policy::bounds::{hold, loosens};
 use crate::refusal::GuardError;
@@ -67,7 +67,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         content: &str,
         signature: &StaffSignature,
     ) -> Result<u32, GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::ProposePolicy, caller)?;
             let proposed = PolicyContent::read(content).ok_or(REFUSED)?;
             let mut client = self.pool.get().await?;
@@ -105,7 +105,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         signature: &StaffSignature,
     ) -> Result<u32, GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::SignPolicy, caller)?;
             let named = Hash::of(signature.content.as_bytes());
             let mut client = self.pool.get().await?;
@@ -152,7 +152,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         reason: &Text,
         signature: &StaffSignature,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
         self.may(Operation::ObjectPolicy, caller)?;
         let mut client = self.pool.get().await?;
         let (transaction, now) = self.taking(&mut client).await?;

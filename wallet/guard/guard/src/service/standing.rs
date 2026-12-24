@@ -12,7 +12,7 @@ use proofs::{
 };
 
 use super::proven::{Proven, unproven};
-use super::{Clock, Guard, Operation, Signer, within};
+use super::{Clock, Guard, Operation, Signer};
 use crate::canonical::Sheet;
 use crate::decision::facts::{Mandate, Registered};
 use crate::home::{Desk, UsedStatement};
@@ -20,6 +20,7 @@ use crate::people::{self, KnownKeys, Register};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, ConfirmationMethod, StaffSignature};
 use crate::staff::StaffList;
+use crate::store::alarms;
 use crate::store::journal::{self, record};
 use crate::store::{self, Fault, maybe, run};
 use crate::time::after;
@@ -94,7 +95,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         grant: &MandateGrant,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::RegisterMandate, caller)?;
             let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
@@ -142,7 +143,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID` for a wrong caller; `GUARD_UNAVAILABLE`.
     pub async fn end_mandate(&self, caller: &str, id: &MandateId) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::EndMandate, caller)?;
             self.ended("mandate_end", &id.write()).await
         })
@@ -159,7 +160,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         grant: &DestinationGrant,
     ) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::RegisterDestination, caller)?;
             let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
@@ -173,6 +174,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let wait = proven.policy(now)?.content.destination_wait;
             self.granted(&proven.staff, grant, now)?;
             let proof = (now, wait, grant.clone());
+            let told = (Some(grant.owner.write()), Some(grant.exit.write()));
+            alarms::tell(&*transaction, id, told, "registered", now).await?;
             self.entered(transaction, ("destination", id), &proof, true)
                 .await
         })
@@ -185,7 +188,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID` for a wrong caller; `GUARD_UNAVAILABLE`.
     pub async fn end_destination(&self, caller: &str, id: &Text) -> Result<(), GuardError> {
-        within(async move {
+        self.serve(caller, async move {
             self.may(Operation::EndDestination, caller)?;
             self.ended("destination_end", id.as_str()).await
         })
@@ -194,7 +197,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
 
     async fn ended(&self, register: &str, id: &str) -> Result<(), GuardError> {
         let mut client = self.pool.get().await?;
-        let (transaction, _) = self.taking(&mut client).await?;
+        let (transaction, now) = self.taking(&mut client).await?;
+        if register == "destination_end" {
+            alarms::tell(&*transaction, id, (None, None), "ended", now).await?;
+        }
         self.entered(transaction, (register, id), &(), false).await
     }
 

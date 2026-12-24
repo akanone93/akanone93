@@ -137,7 +137,7 @@ async fn a_mandate_that_is_forged_or_altered_in_the_chain_is_never_used() {
 }
 
 /// An account of the institution, signed by these two.
-fn account(world: &World, signers: [u8; 2]) -> DestinationGrant {
+pub(super) fn account(world: &World, signers: [u8; 2]) -> DestinationGrant {
     let mut grant = DestinationGrant {
         id: text("destination-1"),
         owner: world.cell.home.institution.clone(),

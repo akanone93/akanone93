@@ -11,8 +11,7 @@ use proofs::{Algorithm, Amount, Common, Draft, Hash, Instant, Text, Word as _};
 use super::{Clock, Guard, Operation, Signed, Signer, within};
 use crate::decision::decide::{Prepared, prepare};
 use crate::decision::facts::Registers;
-use crate::decision::order::{self, Order};
-use crate::home::Desk;
+use crate::decision::order::Order;
 use crate::refusal::GuardError;
 use crate::request::PermitRequest;
 use crate::store::record::{self, Answer, Granted, Stored};
@@ -60,14 +59,21 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         request: &PermitRequest,
     ) -> Result<Signed, GuardError> {
-        self.may(Operation::RequestPermit, caller)?;
-        let mut desk = Desk::new(&self.home, self.clock.now());
-        let order = order::open(&mut desk, &request.instruction)?;
+        let order = self.opened(Operation::RequestPermit, caller, &request.instruction);
+        let order = self.watched(caller, order).await?;
         let (mut waited, mut again) = (0_u64, 0_u32);
         loop {
-            match within(self.decide_once(request, &order, waited)).await? {
+            // A stored refusal has its alarm already; every other refusal is raised here.
+            match self
+                .serve(caller, Box::pin(self.decide_once(request, &order, waited)))
+                .await?
+            {
+                Outcome::Stored(stored) if stored.result == "granted" => {
+                    let answer = Box::pin(self.answer(*stored, request, &order));
+                    return self.serve(caller, answer).await;
+                }
                 Outcome::Stored(stored) => {
-                    return within(self.answer(*stored, request, &order)).await;
+                    return within(Box::pin(self.answer(*stored, request, &order))).await;
                 }
                 Outcome::Wait(most) if waited < most => {
                     tokio::time::sleep(Duration::from_millis(STEP)).await;
