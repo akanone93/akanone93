@@ -136,6 +136,12 @@
     },
     {
       "acts": [
+        "change:caller_identification:code"
+      ],
+      "operation": "support.AnswerCallConfirmation"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"
