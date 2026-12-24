@@ -9,12 +9,28 @@ use tokio_postgres::Row;
 use super::{Entered, Proven, Version, unproven};
 use crate::home::Desk;
 use crate::refusal::GuardError;
+use crate::request::StaffSignature;
 use crate::service::releases::ReleaseChange;
-use crate::service::{Clock, Guard, Signer};
-use crate::staff::When;
-use crate::staff::entries::{Taking, take_ceremony};
-use crate::store::journal::Unpack;
+use crate::service::{Clock, DestinationGrant, Guard, Signer};
+use crate::staff::entries::{StaffEntry, Taking, take_ceremony};
+use crate::store::journal::{self, Field};
 use crate::store::{self, Fault};
+
+/// The registers: whether their entries add power and so count only under the seal, and the
+/// name under which one that does not prove itself is reported.
+const REGISTERS: [(&str, bool, &str); 11] = [
+    ("approval_key", true, "approval_key"),
+    ("staff_ceremony", true, "staff_ceremony"),
+    ("staff_entry", true, "staff_entry"),
+    ("release", false, "release"),
+    ("policy", true, "policy"),
+    ("policy_objection", false, "policy_objection"),
+    ("mandate", true, "mandate"),
+    ("destination", true, "destination"),
+    ("lift", true, "stop"),
+    ("stop", false, "stop"),
+    ("", false, "journal"),
+];
 
 pub(super) struct Entry {
     pub(super) n: u64,
@@ -45,62 +61,66 @@ impl Entry {
         Hash::of(&bytes).as_bytes() == &self.hash
     }
 
-    fn proof(&self) -> Result<Unpack<'_>, Fault> {
-        self.proof.as_deref().map(Unpack).ok_or(Fault)
+    fn proof<T: Field>(&self) -> Option<T> {
+        journal::unpack(self.proof.as_deref()?).ok()
+    }
+
+    fn register(&self) -> (bool, &'static str) {
+        let found = REGISTERS.iter().find(|one| one.0 == self.register);
+        found.map_or((false, "journal"), |one| (one.1, one.2))
     }
 
     /// An approval of a release adds power; its end does not.
-    pub(super) fn adds_release(&self) -> Result<bool, Fault> {
+    pub(super) fn adds(&self) -> Result<bool, Fault> {
         if self.register != "release" {
-            return Ok(false);
+            return Ok(self.register().0);
         }
-        let mut proof = self.proof()?;
-        proof.at()?;
-        Ok(proof.number()? == 0)
+        let (_, change) = self.proof::<(Instant, ReleaseChange)>().ok_or(Fault)?;
+        Ok(!change.ended)
     }
 }
 
 impl<S: Signer, C: Clock> Guard<S, C> {
+    /// Checks one entry as it was checked when it came, and takes what it says.
     pub(super) fn replay(&self, proven: &mut Proven, entry: &Entry) -> Result<(), GuardError> {
-        let register = match entry.register.as_str() {
-            "approval_key" => key(proven, entry).map(|()| "approval_key"),
-            "ended_key" | "quiet" | "waiting" => report(proven, entry).map(|()| "quiet"),
-            "staff_ceremony" => return self.ceremony(proven, entry).ok_or_else(|| alarm(entry)),
-            "staff_entry" => return self.entries(proven, entry).ok_or_else(|| alarm(entry)),
-            "release" => return self.release(proven, entry).ok_or_else(|| alarm(entry)),
-            "policy" => return self.policy(proven, entry).ok_or_else(|| alarm(entry)),
-            "policy_objection" => return self.objection(proven, entry).ok_or_else(|| alarm(entry)),
-            "mandate" => mandate(proven, entry).map(|()| "mandate"),
+        let taken = match entry.register.as_str() {
+            "approval_key" => key(proven, entry),
+            "ended_key" => {
+                proven.ended.insert(entry.name.clone());
+                Some(())
+            }
+            "quiet" => entry.proof::<Instant>().map(|since| {
+                let held = proven.reported.entry(entry.name.clone()).or_insert(since);
+                *held = (*held).max(since);
+            }),
+            "waiting" => entry
+                .proof()
+                .map(|since| proven.held.push((since, entry.n))),
+            "staff_ceremony" => self.ceremony(proven, entry),
+            "staff_entry" => self.entries(proven, entry),
+            "release" => self.release(proven, entry),
+            "policy" => self.policy(proven, entry),
+            "policy_objection" => self.objection(proven, entry),
+            "mandate" => mandate(proven, entry),
             "mandate_end" => {
                 proven.ended_mandates.insert(entry.name.clone());
-                Ok("mandate")
+                Some(())
             }
-            "destination" => return self.destined(proven, entry).ok_or_else(|| alarm(entry)),
+            "destination" => self.destined(proven, entry),
             "destination_end" => {
                 proven.ended_destinations.insert(entry.name.clone());
-                Ok("destination")
+                Some(())
             }
-            "stop" | "lift" => return self.order(proven, entry).ok_or_else(|| alarm(entry)),
+            "stop" | "lift" => self.order(proven, entry),
             #[cfg(test)]
-            "fixture_key" | "fixture_release" | "fixture_policy" => {
-                fixture(proven, entry).map(|()| "fixture")
-            }
-            _ => return Err(alarm(entry)),
+            "fixture_key" | "fixture_release" | "fixture_policy" => fixtures::take(proven, entry),
+            _ => None,
         };
-        register.map(|_| ()).map_err(|Fault| alarm(entry))
-    }
-
-    fn when(&self, now: Instant) -> When<'_> {
-        When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        }
+        taken.ok_or_else(|| unproven(entry.register().1, &entry.name))
     }
 
     fn ceremony(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let (now, first, second) = (proof.at().ok()?, proof.text().ok()?, proof.text().ok()?);
+        let (now, first, second) = entry.proof::<(Instant, String, String)>()?;
         let custodians = &self.home.custodians;
         let desk = Desk::new(&self.home, now);
         let second = Statement::received(second);
@@ -119,11 +139,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     fn entries(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let (now, wait) = (proof.at().ok()?, proof.number().ok()?);
-        let mut taking = Taking::new(self.when(now), wait);
-        for _ in 0..proof.number().ok()? {
-            let one = crate::service::staff::unpack(&mut proof).ok()?;
+        let (now, wait, entries) = entry.proof::<(Instant, u64, Vec<StaffEntry>)>()?;
+        let mut taking = Taking::new(self.home.when(now), wait);
+        for one in entries {
             let content = Hash::of(one.signatures.first()?.content.as_bytes());
             if !proven.contents.insert(*content.as_bytes()) {
                 return None;
@@ -140,9 +158,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     fn release(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let now = proof.at().ok()?;
-        let change = ReleaseChange::unpack(&mut proof).ok()?;
+        let (now, change) = entry.proof::<(Instant, ReleaseChange)>()?;
         self.signed(&proven.staff, &change, now).ok()?;
         let digest = change.digest.as_str();
         if digest != entry.name {
@@ -156,9 +172,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     fn policy(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let (now, content) = (proof.at().ok()?, proof.text().ok()?);
-        let signatures = proof.signatures().ok()?;
+        let (now, content, signatures) = entry.proof::<(Instant, String, Vec<StaffSignature>)>()?;
         let [first, second] = signatures.as_slice() else {
             return None;
         };
@@ -167,21 +181,18 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if entry.name != version.to_string() {
             return None;
         }
-        proven.policies.insert(
-            version,
-            Version {
-                content,
-                effective,
-                loosens,
-                objected: false,
-            },
-        );
+        let held = Version {
+            content,
+            effective,
+            loosens,
+            objected: false,
+        };
+        proven.policies.insert(version, held);
         Some(())
     }
 
     fn objection(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let (now, signature) = (proof.at().ok()?, proof.signature().ok()?);
+        let (now, signature) = entry.proof::<(Instant, StaffSignature)>()?;
         let version: u32 = entry.name.parse().ok()?;
         let signer = self.administrator(&proven.staff, &signature, now).ok()?;
         let held = proven.policies.get_mut(&version)?;
@@ -194,25 +205,24 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     fn destined(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let held = self.destination_entry(&proven.staff, &mut proof).ok()?;
-        let fits = held.entry.id == entry.name;
-        fits.then_some(())?;
+        let proof = entry.proof::<(Instant, u64, DestinationGrant)>()?;
+        let held = self.destination_entry(&proven.staff, proof).ok()?;
+        (held.entry.id == entry.name).then_some(())?;
         let entered = proven.destinations.insert(entry.name.clone(), held);
         entered.is_none().then_some(())
     }
 
     fn order(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
-        let mut proof = entry.proof().ok()?;
-        let (now, statement) = (proof.at().ok()?, proof.text().ok()?);
         let n: u64 = entry.name.parse().ok()?;
-        let (number, scope, what, level, until) = if entry.register == "lift" {
-            let signatures = proof.signatures().ok()?;
-            let order = self
-                .lifted(&proven.staff, &statement, &signatures, now)
-                .ok()?;
-            (order.n, order.scope, "lift".to_owned(), order.level, None)
+        let (number, statement, scope, what, level, until) = if entry.register == "lift" {
+            let proof = entry.proof::<(Instant, String, Vec<StaffSignature>)>();
+            let (now, statement, signatures) = proof?;
+            let order = self.lifted(&proven.staff, &statement, &signatures, now);
+            let order = order.ok()?;
+            let what = "lift".to_owned();
+            (order.n, statement, order.scope, what, order.level, None)
         } else {
+            let (now, statement) = entry.proof::<(Instant, String)>()?;
             let mut desk = Desk::new(&self.home, now);
             let stop = desk.open::<Stop>(&statement, &self.home.watch, false)?;
             let body = stop.body();
@@ -220,8 +230,15 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 return None;
             };
             let until = body.until.map(store::millis).transpose().ok()?;
-            let restriction = order.restriction.write();
-            (body.n, order.scope.clone(), restriction, order.level, until)
+            let what = order.restriction.write();
+            (
+                body.n,
+                statement,
+                order.scope.clone(),
+                what,
+                order.level,
+                until,
+            )
         };
         let level = level.map(|level| level.write());
         let row = (statement, scope.write(), what, level, until);
@@ -230,109 +247,41 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 }
 
-fn alarm(entry: &Entry) -> GuardError {
-    let register = match entry.register.as_str() {
-        "staff_ceremony" => "staff_ceremony",
-        "staff_entry" => "staff_entry",
-        "release" => "release",
-        "policy" => "policy",
-        "policy_objection" => "policy_objection",
-        "stop" | "lift" => "stop",
-        "approval_key" => "approval_key",
-        "destination" => "destination",
-        "mandate" => "mandate",
-        _ => "journal",
-    };
-    unproven(register, &entry.name)
-}
-
 /// `thumbprint party millis`: enough to know whose key it is without reading its proof.
-fn key(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
+fn key(proven: &mut Proven, entry: &Entry) -> Option<()> {
     let mut parts = entry.name.splitn(3, ' ');
-    let thumb = parts.next().ok_or(Fault)?;
-    let whose = parts.next().ok_or(Fault)?;
-    let number: u64 = parts.next().ok_or(Fault)?.parse().map_err(|_| Fault)?;
-    let since = Instant::from_millis(number).map_err(|_| Fault)?;
+    let (thumb, whose) = (parts.next()?, parts.next()?);
+    let since = Instant::from_millis(parts.next()?.parse().ok()?).ok()?;
     let added = proven.added_keys.entry(whose.to_owned()).or_insert(since);
     *added = (*added).max(since);
-    let one = Entered {
-        n: entry.n,
-        party: whose.to_owned(),
-        at: since,
-        proof: Hash::from(entry.digest),
-    };
-    match proven.keys.insert(thumb.to_owned(), one) {
-        None => Ok(()),
-        Some(_) => Err(Fault),
-    }
+    let one = entered(entry, whose, since);
+    proven
+        .keys
+        .insert(thumb.to_owned(), one)
+        .is_none()
+        .then_some(())
 }
 
 /// `mandate party`: its evidence is read and checked when it is used.
-fn mandate(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
-    let (id, party) = entry.name.split_once(' ').ok_or(Fault)?;
-    let one = Entered {
+fn mandate(proven: &mut Proven, entry: &Entry) -> Option<()> {
+    let (id, party) = entry.name.split_once(' ')?;
+    let one = entered(entry, party, Instant::from_millis(0).ok()?);
+    proven
+        .mandates
+        .insert(id.to_owned(), one)
+        .is_none()
+        .then_some(())
+}
+
+fn entered(entry: &Entry, party: &str, at: Instant) -> Entered {
+    Entered {
         n: entry.n,
         party: party.to_owned(),
-        at: Instant::from_millis(0).map_err(|_| Fault)?,
+        at,
         proof: Hash::from(entry.digest),
-    };
-    match proven.mandates.insert(id.to_owned(), one) {
-        None => Ok(()),
-        Some(_) => Err(Fault),
     }
 }
 
-/// What only takes away: the end of a key, a report, and the waiting of an hour of keys.
-fn report(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
-    let mut proof = entry.proof()?;
-    match entry.register.as_str() {
-        "ended_key" => {
-            proven.ended.insert(entry.name.clone());
-        }
-        "quiet" => {
-            let since = proof.at()?;
-            let held = proven.reported.entry(entry.name.clone()).or_insert(since);
-            *held = (*held).max(since);
-        }
-        _ => proven.held.push((proof.at()?, entry.n)),
-    }
-    Ok(())
-}
-
-/// Rows that a test has put down without the ceremonies that make them. No such entry is read by
-/// the program that is built.
 #[cfg(test)]
-fn fixture(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
-    match entry.register.as_str() {
-        "fixture_key" => {
-            key(proven, entry)?;
-            let mut proof = entry.proof()?;
-            let kind = if proof.number()? == 0 {
-                "approval"
-            } else {
-                "phone"
-            };
-            let thumb = entry.name.split(' ').next().ok_or(Fault)?;
-            let one = (kind, proof.vec()?);
-            proven.fixtures.insert(thumb.to_owned(), one);
-            Ok(())
-        }
-        "fixture_release" => {
-            let languages = vec!["en".to_owned()];
-            proven
-                .releases
-                .insert(entry.name.clone(), (languages, false));
-            Ok(())
-        }
-        _ => {
-            let version = Version {
-                content: entry.proof()?.text()?,
-                effective: Instant::from_millis(0).map_err(|_| Fault)?,
-                loosens: false,
-                objected: false,
-            };
-            proven.policies.insert(1, version);
-            Ok(())
-        }
-    }
-}
+#[path = "../../tests/replay_fixtures.rs"]
+mod fixtures;

@@ -29,7 +29,8 @@ pub use standing::{DestinationGrant, MandateGrant};
 
 use crate::home::Home;
 use crate::refusal::GuardError;
-use crate::store::{self, Fault};
+use crate::store::journal::{self, Field};
+use crate::store::{self, alarms};
 
 /// The time of the instance.
 pub trait Clock: Send + Sync {
@@ -97,7 +98,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         client: &'a mut Object,
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let last = store::hold(&*transaction).await?;
         self.advance(&*transaction, &mut *self.proven.lock().await)
             .await?;
@@ -113,12 +114,59 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         Ok((transaction, now))
     }
 
+    /// One operation: in time, and a sign of a break-in is kept with the part that asked.
+    async fn serve<T>(
+        &self,
+        caller: &str,
+        work: impl Future<Output = Result<T, GuardError>>,
+    ) -> Result<T, GuardError> {
+        self.watched(caller, within(work).await).await
+    }
+
+    /// Raises the alarm that names the part, before the refusal is answered. Where the alarm
+    /// cannot be kept, the answer is `GUARD_UNAVAILABLE` and the refusal comes with the next try.
+    async fn watched<T>(
+        &self,
+        caller: &str,
+        result: Result<T, GuardError>,
+    ) -> Result<T, GuardError> {
+        let Err(error) = &result else { return result };
+        if !error.is_alarm() {
+            return result;
+        }
+        let part = caller.rsplit('/').next().unwrap_or(caller);
+        let reason = match error {
+            GuardError::Unproven { register, .. } => register,
+            other => other.reason(),
+        };
+        within(async {
+            let client = self.pool.get().await?;
+            Ok(alarms::raise(&**client, part, reason, self.clock.now()).await?)
+        })
+        .await?;
+        result
+    }
+
+    /// Adds the entry to the chain, seals the chain and commits the change.
+    async fn entered(
+        &self,
+        transaction: Transaction<'_>,
+        (register, name): (&str, &str),
+        proof: &impl Field,
+        adds: bool,
+    ) -> Result<(), GuardError> {
+        journal::note(&*transaction, register, name, proof).await?;
+        self.seal(&*transaction, adds).await?;
+        transaction.commit().await?;
+        Ok(())
+    }
+
     /// As [`Guard::adding`], for what only takes away: it is never refused for the clock.
     async fn taking<'a>(
         &self,
         client: &'a mut Object,
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let last = store::hold(&*transaction).await?;
         Ok((transaction, self.clock.now().max(last)))
     }

@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use proofs::{Hash, Instant, Language, PersonKey, Release, Releases, Text, Word as _};
+use proofs::{Hash, Instant, Language, PersonKey, Release, Releases, Scope, Text, Word as _};
 use tokio_postgres::GenericClient;
 
 use super::keys::Verified;
@@ -16,7 +16,9 @@ use super::standing::Held;
 use super::{Clock, Guard, Signer};
 use crate::decision::facts::Registers;
 use crate::decision::order::Order;
+use crate::decision::stops::Stops;
 use crate::people::KeyKind;
+use crate::policy::{Policy, PolicyContent};
 use crate::refusal::{GuardError, RowName};
 use crate::request::{Evidence, PermitRequest};
 use crate::staff::StaffList;
@@ -77,17 +79,6 @@ pub(super) struct Proven {
     pub(super) fixtures: BTreeMap<String, (&'static str, Vec<u8>)>,
 }
 
-/// The registers that add power: their entries count only under the seal.
-const ADDING: [&str; 7] = [
-    "approval_key",
-    "staff_ceremony",
-    "staff_entry",
-    "policy",
-    "lift",
-    "mandate",
-    "destination",
-];
-
 /// The alarm for a row that does not prove itself.
 pub(super) fn unproven(register: &'static str, row: &str) -> GuardError {
     GuardError::Unproven {
@@ -113,14 +104,14 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// `GUARD_UNAVAILABLE`, with the register and the row that do not prove themselves.
     pub async fn check_registers(&self) -> Result<(), GuardError> {
         super::within(async move {
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let builder = client.build_transaction();
             let builder = builder.isolation_level(tokio_postgres::IsolationLevel::RepeatableRead);
             // The cache is held before the snapshot is taken: it is never ahead of it.
             let mut proven = self.proven.lock().await;
-            let transaction = builder.read_only(true).start().await.map_err(Fault::from)?;
+            let transaction = builder.read_only(true).start().await?;
             self.advance(&*transaction, &mut proven).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -158,7 +149,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let query = "SELECT hash FROM guard.journal WHERE n = $1";
             let row = maybe(client, query, &[&store::signed(proven.n)?]).await?;
             let same = match row {
-                Some(row) => row.try_get::<_, &[u8]>(0).map_err(Fault::from)? == proven.hash,
+                Some(row) => row.try_get::<_, &[u8]>(0)? == proven.hash,
                 None => false,
             };
             if !same {
@@ -168,8 +159,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let query = "SELECT n, signature FROM guard.seal";
         let seal = match maybe(client, query, &[]).await? {
             Some(row) => {
-                let n: i64 = row.try_get(0).map_err(Fault::from)?;
-                let signature: Vec<u8> = row.try_get(1).map_err(Fault::from)?;
+                let n: i64 = row.try_get(0)?;
+                let signature: Vec<u8> = row.try_get(1)?;
                 Some((store::unsigned(n)?, signature))
             }
             None => None,
@@ -190,7 +181,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 return Err(unproven("journal", &entry.n.to_string()));
             }
             self.replay(proven, &entry)?;
-            if ADDING.contains(&entry.register.as_str()) || entry.adds_release()? {
+            if entry.adds()? {
                 proven.added = entry.n;
             }
             (proven.n, proven.hash) = (entry.n, entry.hash);
@@ -237,8 +228,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let Some(row) = maybe(client, query, &[]).await? else {
             return Ok(());
         };
-        let n: i64 = row.try_get(0).map_err(Fault::from)?;
-        let hash = store::hash(row.try_get(1).map_err(Fault::from)?)?;
+        let n: i64 = row.try_get(0)?;
+        let hash = store::hash(row.try_get(1)?)?;
         let bytes = sealed_bytes(store::unsigned(n)?, hash.as_bytes());
         match self.signer.sign(&bytes).await {
             Some(signature) => {
@@ -265,15 +256,35 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let builder = client.build_transaction();
         let builder = builder.isolation_level(tokio_postgres::IsolationLevel::RepeatableRead);
         let mut proven = self.proven.lock().await;
-        let transaction = builder.read_only(true).start().await.map_err(Fault::from)?;
+        let transaction = builder.read_only(true).start().await?;
         self.advance(&*transaction, &mut proven).await?;
         let named = request.evidence.iter().flat_map(|one| one.confirmations());
         let named: Vec<String> = named
             .filter_map(|one| one.key)
             .map(|key| key.write())
             .collect();
-        let mut registers =
-            store::registers::load(&*transaction, request, payer.clone(), now).await?;
+        // The number is read first: a change while the rest is read gives another number.
+        let row = maybe(&*transaction, "SELECT version FROM guard.registers", &[]).await?;
+        let version: i64 = row.ok_or(Fault)?.try_get(0)?;
+        let policy = proven.policy(now)?;
+        let quiet_period = policy.content.quiet_period;
+        let (keys, quiet) =
+            store::registers::keys(&*transaction, request, payer.clone(), quiet_period).await?;
+        let stops = store::registers::stops(&*transaction, now).await?;
+        let mut registers = Registers {
+            version,
+            keys,
+            quiet,
+            releases: proven.releases_now(&stops, now)?,
+            staff: proven.staff.clone(),
+            stops,
+            mandate: None,
+            rule: None,
+            destination: None,
+            labels: BTreeMap::new(),
+            debits: None,
+            policy,
+        };
         self.keys_proven(&*transaction, &proven, &registers, (&named, payer))
             .await?;
         for evidence in &request.evidence {
@@ -284,7 +295,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         registers.destination = proven
             .destination(order.to_hash, order.exit)
             .map(|held| held.entry.clone());
-        transaction.commit().await.map_err(Fault::from)?;
+        transaction.commit().await?;
         Ok(registers)
     }
 
@@ -354,7 +365,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         }
         let query = "SELECT proof FROM guard.journal WHERE n = $1";
         let row = maybe(client, query, &[&store::signed(entered.n)?]).await?;
-        let proof: Vec<u8> = row.ok_or_else(alarm)?.try_get(0).map_err(Fault::from)?;
+        let proof: Vec<u8> = row.ok_or_else(alarm)?.try_get(0)?;
         if Hash::of(&proof) != entered.proof {
             return Err(alarm());
         }
@@ -375,15 +386,53 @@ fn waited(proven: &Proven, entered: &Entered) -> bool {
 impl Proven {
     /// Every release that was ever approved, to check what was confirmed earlier.
     pub(super) fn all_releases(&self) -> Result<Releases, Fault> {
-        let releases = self.releases.iter().map(|(digest, (languages, _))| {
-            let languages = languages.iter().map(|one| Language::read(one));
-            Ok(Release {
-                digest: Text::read(digest).map_err(|_| Fault)?,
-                languages: languages.collect::<Result<_, _>>().map_err(|_| Fault)?,
-            })
-        });
+        self.releases_where(|_, _| true)
+    }
+
+    /// The approved releases that have not ended and that no order of the watch holds back.
+    pub(super) fn releases_now(&self, stops: &Stops, now: Instant) -> Result<Releases, Fault> {
+        self.releases_where(|digest, ended| {
+            !ended && !stops.stopped(&Scope::Release(digest.clone()), now)
+        })
+    }
+
+    fn releases_where(&self, counts: impl Fn(&Text, bool) -> bool) -> Result<Releases, Fault> {
+        let releases = self
+            .releases
+            .iter()
+            .filter_map(|(digest, (languages, ended))| {
+                let Ok(digest) = Text::read(digest) else {
+                    return Some(Err(Fault));
+                };
+                if !counts(&digest, *ended) {
+                    return None;
+                }
+                let languages = languages.iter().map(|one| Language::read(one));
+                let languages = languages.collect::<Result<_, _>>().map_err(|_| Fault);
+                Some(languages.map(|languages| Release { digest, languages }))
+            });
         let releases = releases.collect::<Result<Vec<_>, Fault>>()?;
         Releases::new(releases).map_err(|_| Fault)
+    }
+
+    /// The latest version that acts: nobody has objected to it, and it only tightens or its
+    /// waiting is over.
+    pub(super) fn acting(&self, now: Instant) -> Option<(u32, &Version)> {
+        let mut latest = self.policies.iter().rev();
+        let acting =
+            latest.find(|(_, one)| !one.objected && (!one.loosens || one.effective <= now))?;
+        Some((*acting.0, acting.1))
+    }
+
+    /// The policy that acts; without one nothing is decided.
+    pub(super) fn policy(&self, now: Instant) -> Result<Policy, Fault> {
+        let (version, held) = self.acting(now).ok_or(Fault)?;
+        Ok(Policy {
+            version,
+            content: PolicyContent::read(&held.content).ok_or(Fault)?,
+            digest: Hash::of(held.content.as_bytes()),
+            effective_at: Some(held.effective),
+        })
     }
 
     /// The destination that has not ended for this account and exit.
