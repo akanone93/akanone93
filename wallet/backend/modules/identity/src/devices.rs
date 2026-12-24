@@ -15,6 +15,7 @@ use crate::op;
 use crate::queries::{DeviceRow, DeviceView, FindAccess, ListDevices, LockAccess};
 use crate::queries::{LockDeviceAlone, RemovePhone, UsableKeys};
 use crate::session::{Asking, Need, own_beside};
+use crate::tell::tell;
 use crate::{IdentityAccess, IdentityAccessState, IdentityActor, IdentityAssurance};
 use crate::{IdentityDevice, IdentityDeviceState, IdentityError, IdentityProofKind};
 use crate::{ListDevicesRequest, ListDevicesResponse, RemoveDeviceRequest, RemoveDeviceResponse};
@@ -290,7 +291,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                             reason
                         }
                     };
-                    Ok::<_, Fault>(Ok(tx.run::<RemovePhone>((phone, reason)).await?))
+                    let done = tx.run::<RemovePhone>((phone, reason)).await?;
+                    tell(tx).await?;
+                    Ok::<_, Fault>(Ok(done))
                 })
             })
             .await??;

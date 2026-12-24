@@ -15,9 +15,10 @@ use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
 
 use crate::confirm::{Sent, enrolled};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
-use crate::queries::{ActivateSession, EndedKey, FindDevice, LockAccess};
+use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
 use crate::secrets::{base64, hex};
+use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
 use crate::{IdentitySession, IdentitySessionState, IdentityToken, IdentityWay, op};
@@ -87,7 +88,14 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let of = (session, &binding, "identity.CompleteSignIn");
         let confirmed = self
             .confirmed(ctx, deadline, of, (&phone, confirmation))
-            .await?;
+            .await;
+        let confirmed = match confirmed {
+            Ok(confirmed) => confirmed,
+            Err(fault) => {
+                failed(ctx, session, &phone, &fault).await?;
+                return Err(fault);
+            }
+        };
         if self.outside.allows(confirmed.party, session).await != Some(true) {
             return Err(IdentityError::RefusedByCheck.into());
         }
@@ -326,7 +334,9 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     return Err(Fault::Refused(IdentityError::DeviceNotTrusted));
                 }
                 tx.lock::<LockSession>(&[id]).await?;
-                become_active(tx, id, confirmed, seconds).await
+                let times = become_active(tx, id, confirmed, seconds).await?;
+                tell(tx).await?;
+                Ok(times)
             })
         })
         .await
@@ -354,6 +364,36 @@ pub(crate) async fn become_active(
     let (At(created), At(signed_in), At(expires)) =
         row.ok_or(Fault::Refused(IdentityError::SignInFailed))?;
     Ok((created, signed_in, expires))
+}
+
+/// Notes a sign-in that was refused after a proof was tried.
+pub(crate) async fn failed(
+    ctx: &mut Context,
+    session: SessionId,
+    phone: &Phone,
+    fault: &Fault,
+) -> Result<(), Fault> {
+    // Only refusals of the proof itself; an outage is not a failed sign-in.
+    let code = match fault {
+        Fault::Refused(IdentityError::ProofInvalid) => "WLT-1365",
+        Fault::Refused(IdentityError::BiometricsChanged) => "WLT-1360",
+        Fault::Below(_) => "WLT-1350",
+        _ => return Ok(()),
+    };
+    let id = row(session.to_bytes());
+    let (person, device) = (
+        row(phone.party.to_bytes()),
+        Some(row(phone.device.to_bytes())),
+    );
+    ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
+        Box::pin(async move {
+            // The phone of a new sign-in is not yet one of the person.
+            let values = ("sign_in_failed", person, Some(id), device, Some(code));
+            tx.run::<AddSignal>(values).await?;
+            tell(tx).await
+        })
+    })
+    .await
 }
 
 /// A trusted phone with what its confirmation is checked against.

@@ -24,6 +24,7 @@ mod secrets;
 mod session;
 mod sets;
 mod sign_in;
+mod tell;
 
 pub use errors::IdentityError;
 pub use interface::*;
@@ -31,6 +32,11 @@ pub use module::{Outside, Settings, SignIn, Sim, TokenClaims, Trust};
 pub use secrets::Secrets;
 
 use kit_db::Migration;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "identity"
+);
 
 macro_rules! migration {
     ($number:literal, $name:literal) => {
@@ -48,6 +54,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(81, "0081_identity_sessions"),
     migration!(82, "0082_identity_renewal"),
     migration!(83, "0083_identity_phones"),
+    migration!(84, "0084_identity_signals"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

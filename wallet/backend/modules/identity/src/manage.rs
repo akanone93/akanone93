@@ -13,6 +13,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{EndPosition, EndSessions, EndedRecent, EndedRow, EndedSince, ListedSessions};
 use crate::queries::{LiveSessions, LockAccess, LockSession, SessionOwner};
 use crate::session::{Asking, Need, own, view};
+use crate::tell::tell;
 use crate::{EndSessionRequest, EndSessionResponse, IdentityEnded, IdentityEndedKind};
 use crate::{
     IdentityError, IdentitySessionChoice, IdentitySessionState, ListSessionsRequest,
@@ -107,6 +108,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                         return Ok::<_, Fault>(Err(error));
                     }
                     let ended = tx.run::<EndSessions>((&targets, "signed_out")).await?;
+                    tell(tx).await?;
                     Ok(Ok(ended))
                 })
             })
@@ -260,7 +262,9 @@ async fn end_of(
                 let live = tx.all::<LiveSessions>((owner,)).await?;
                 let targets = chosen(&live, which);
                 tx.lock::<LockSession>(&targets).await?;
-                Ok(tx.run::<EndSessions>((&targets, reason)).await?)
+                let ended = tx.run::<EndSessions>((&targets, reason)).await?;
+                tell(tx).await?;
+                Ok(ended)
             })
         })
         .await?;

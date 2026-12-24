@@ -12,7 +12,7 @@ use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
 
-use crate::complete::{Case, Confirmed, Phone, answer, become_active};
+use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::TrustDevice;
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
@@ -21,6 +21,7 @@ use crate::queries::{LockDeviceAlone, LockSession, RemovePhone, SetFaceProof, St
 use crate::secrets::{base64, to_base64};
 use crate::sets::missing_kinds;
 use crate::sign_in::{Found, given};
+use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityProofKind, IdentityWay};
 use crate::{RegisterDeviceRequest, RegisterDeviceResponse, op};
@@ -256,9 +257,14 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             proofs: handed_on(&given, &pending)?,
         };
         let step = (session, "identity.CompleteSignIn");
-        let sent = self
-            .with_pin(deadline, step, case, (&phone, sealed))
-            .await?;
+        let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;
+        let sent = match sent {
+            Ok(sent) => sent,
+            Err(fault) => {
+                failed(ctx, session, &phone, &fault).await?;
+                return Err(fault);
+            }
+        };
         sent.check(facts, &of, (&phone.person, &self.trust, self.now()?))?;
         if self.outside.allows(party, session).await != Some(true) {
             return Err(IdentityError::RefusedByCheck.into());
@@ -340,6 +346,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 tx.run::<BindSession>((id, person, phone)).await?;
                 let times = become_active(tx, id, confirmed, seconds).await?;
                 tx.run::<DropPending>((id,)).await?;
+                tell(tx).await?;
                 Ok(times)
             })
         })

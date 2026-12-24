@@ -12,6 +12,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{CloseAccess, EndSessions, LiveSessions, LockAccessAlone, LockDeviceAlone};
 use crate::queries::{LockSession, OpenAccess, ReadOnlyAccess, UnblockPhones};
 use crate::session::{Asking, Need};
+use crate::tell::tell;
 use crate::{BlockAccessRequest, BlockAccessResponse, UnblockAccessRequest, UnblockAccessResponse};
 use crate::{IdentityError, op};
 
@@ -122,7 +123,7 @@ async fn store_block(
                 }
                 _ => {}
             }
-            Ok(())
+            tell(tx).await
         })
     })
     .await
@@ -146,7 +147,7 @@ async fn store_unblock(ctx: &mut Context, request: &UnblockAccessRequest) -> Res
             tx.run::<OpenAccess>((person, reason)).await?;
             tx.lock::<LockDeviceAlone>(&phones).await?;
             tx.run::<UnblockPhones>((person, phones)).await?;
-            Ok(())
+            tell(tx).await
         })
     })
     .await

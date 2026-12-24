@@ -15,6 +15,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddApprovalKey, EndApprovalKey, FindSession, LockAccess};
 use crate::queries::{LockDevice, SetPhoneGuardState, UsableKeys};
 use crate::secrets::{base64, hex};
+use crate::tell::tell;
 use crate::{IdentityError, ReplaceKeyRequest, ReplaceKeyResponse, op};
 
 const CAUSE: Cause = Cause::operation("identity.ReplaceKey");
@@ -170,6 +171,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx.transaction_boxed(CAUSE, |tx| {
             Box::pin(async move {
                 tx.run::<SetPhoneGuardState>((id, state)).await?;
+                tell(tx).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -210,6 +212,7 @@ async fn store(ctx: &mut Context, party: PartyId, key: &NewKey) -> Result<(), Fa
                 key.enrolment.as_slice(),
             );
             tx.optional::<AddApprovalKey>(values).await?.ok_or(WRONG)?;
+            tell(tx).await?;
             Ok(())
         })
     })

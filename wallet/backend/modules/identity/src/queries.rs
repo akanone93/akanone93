@@ -125,6 +125,15 @@ kit_db::queries! {
     write OpenAccess = "queries/unblock_access.sql": (RowId, &'a str) -> ();
     /// Trusts blocked phones of a person again.
     write UnblockPhones = "queries/unblock_phones.sql": (RowId, Vec<RowId>) -> ();
+    /// Writes a signal that no change of a row writes.
+    write AddSignal = "queries/add_signal.sql":
+        (&'a str, RowId, Option<RowId>, Option<RowId>, Option<&'a str>) -> ();
+    /// The signals of this transaction, for their events.
+    write TakeSignals = "queries/take_signals.sql": () -> (
+        String, RowId, Option<RowId>, Option<RowId>, Option<String>, bool, Option<String>,
+        Option<String>, Option<String>, Option<String>, Option<String>, Option<String>,
+        Option<String>, Option<String>, Option<At>
+    );
     /// Who a session belongs to.
     read SessionOwner = "queries/session_owner.sql": (RowId) -> (Option<RowId>,);
     /// The position from which a later reading misses nothing.
@@ -173,4 +182,23 @@ pub(crate) type DeviceRow = (
     Option<At>,
     bool,
     bool,
+);
+
+/// A signal with what its event tells.
+pub(crate) type SignalRow = (
+    String,
+    RowId,
+    Option<RowId>,
+    Option<RowId>,
+    Option<String>,
+    bool,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<At>,
 );
