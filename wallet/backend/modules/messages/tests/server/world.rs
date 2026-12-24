@@ -5,7 +5,7 @@
 //! of the test.
 
 use core::time::Duration;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, Language};
@@ -13,13 +13,14 @@ use kit_db::Context;
 use kit_ids::{FixedClock, Instant, PartyId, SeededRandom};
 use kit_testdb::TestDb;
 use messages::{
-    Book, Keys, Kind, MessageCategory, MessageChannel, MessageModule, MessageTopic, People, Reach,
-    Rule, Standing, Step, Timing, Waiting,
+    Answer, Book, Keys, Kind, MessageCategory, MessageChannel, MessageModule, MessageTopic, Parcel,
+    People, Provider, Reach, Rule, Standing, Step, Timing, Waiting,
 };
 
 pub(crate) struct Texts {
     pub(crate) rules: Mutex<Vec<(String, Rule)>>,
-    pub(crate) texts: Mutex<BTreeMap<(String, &'static str, String), String>>,
+    pub(crate) stored: Mutex<BTreeMap<(String, &'static str, String), String>>,
+    pub(crate) expiry: Mutex<Option<Duration>>,
 }
 
 pub(crate) fn rule(key: &str, topic: MessageTopic, channels: &[MessageChannel]) -> Rule {
@@ -73,7 +74,7 @@ impl Texts {
 
     pub(crate) fn text_of(&self, key: &str, channel: MessageChannel, language: &str, text: &str) {
         let at = (key.to_owned(), channel.code(), language.to_owned());
-        self.texts.lock().unwrap().insert(at, text.into());
+        self.stored.lock().unwrap().insert(at, text.into());
     }
 }
 
@@ -106,7 +107,7 @@ impl Book for Texts {
         language: &Language,
     ) -> Option<String> {
         let at = (key.to_owned(), channel.code(), language.as_str().to_owned());
-        self.texts.lock().unwrap().get(&at).cloned()
+        self.stored.lock().unwrap().get(&at).cloned()
     }
 
     fn timing(&self) -> Timing {
@@ -114,7 +115,9 @@ impl Book for Texts {
         Timing {
             push_wait: Duration::from_secs(60),
             expiry_security: hour,
-            expiry_money: hour,
+            expiry_money: self.expiry.lock().unwrap().unwrap_or(hour),
+            codes_short: 3,
+            codes_day: 8,
             expiry_service: hour,
             expiry_offers: hour,
             resend_limit: 2,
@@ -139,11 +142,78 @@ impl People for Persons {
     }
 }
 
+/// A provider that answers as the test says, and accepts where it says nothing.
+pub(crate) struct Line {
+    name: &'static str,
+    channel: MessageChannel,
+    /// Answers to hand-overs; nothing means that no answer ever comes.
+    pub(crate) sends: Mutex<VecDeque<Option<Answer>>>,
+    pub(crate) states: Mutex<VecDeque<Answer>>,
+    /// What was handed over: key and text.
+    pub(crate) taken: Mutex<Vec<(String, String)>>,
+}
+
+struct Test;
+
+impl kit_class::Purpose for Test {
+    fn name(&self) -> &'static str {
+        "message.Send"
+    }
+}
+
+impl Line {
+    fn new(name: &'static str, channel: MessageChannel) -> Self {
+        Self {
+            name,
+            channel,
+            sends: Mutex::default(),
+            states: Mutex::default(),
+            taken: Mutex::default(),
+        }
+    }
+
+    pub(crate) fn sent(&self) -> usize {
+        self.taken.lock().unwrap().len()
+    }
+}
+
+impl Provider for Line {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn channel(&self) -> MessageChannel {
+        self.channel
+    }
+
+    fn send<'a>(&'a self, parcel: &'a Parcel) -> Waiting<'a, Answer> {
+        let text = parcel.text.reveal_for(&Test).clone();
+        let mut taken = self.taken.lock().unwrap();
+        taken.push((parcel.key.clone(), text));
+        let reference = Code::parse(&format!("r{}-{}", self.name, taken.len())).unwrap();
+        let answer = self.sends.lock().unwrap().pop_front();
+        Box::pin(async move {
+            match answer {
+                Some(Some(answer)) => answer,
+                Some(None) => core::future::pending().await,
+                None => Answer::Accepted(reference),
+            }
+        })
+    }
+
+    fn status<'a>(&'a self, _: &'a str) -> Waiting<'a, Answer> {
+        let answer = self.states.lock().unwrap().pop_front();
+        Box::pin(async move { answer.unwrap_or(Answer::NotReceived) })
+    }
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) book: Arc<Texts>,
     pub(crate) people: Arc<Persons>,
     pub(crate) module: Arc<MessageModule>,
+    /// `push-1`, `sms-1` and `sms-2`.
+    pub(crate) providers: Vec<Arc<Line>>,
     clock: Arc<FixedClock>,
     random: Arc<SeededRandom>,
 }
@@ -153,16 +223,29 @@ impl World {
         let db = TestDb::new(messages::MIGRATIONS).await;
         let book = Arc::new(Texts {
             rules: Mutex::default(),
-            texts: Mutex::default(),
+            stored: Mutex::default(),
+            expiry: Mutex::default(),
         });
         let people = Arc::new(Persons::default());
         let start = Instant::from_unix_millis(1_800_000_000_000).unwrap();
         let clock = Arc::new(FixedClock::new(start));
         let random = Arc::new(SeededRandom::new(1));
+        let providers: Vec<_> = [
+            ("push-1", MessageChannel::Push),
+            ("sms-1", MessageChannel::Sms),
+            ("sms-2", MessageChannel::Sms),
+        ]
+        .map(|(name, channel)| Arc::new(Line::new(name, channel)))
+        .into();
         let module = Arc::new(MessageModule::new(
             book.clone(),
             people.clone(),
             Keys::new(&[1; 32], &[2; 32]).unwrap(),
+            providers
+                .iter()
+                .cloned()
+                .map(|p| -> Arc<dyn Provider> { p })
+                .collect(),
             clock.clone(),
             random.clone(),
         ));
@@ -171,6 +254,7 @@ impl World {
             book,
             people,
             module,
+            providers,
             clock,
             random,
         }
@@ -178,7 +262,10 @@ impl World {
 
     /// A customer with a push address and a phone number.
     pub(crate) fn person(&self) -> PartyId {
-        let party = PartyId::new(&*self.clock, &*self.random);
+        self.register(PartyId::new(&*self.clock, &*self.random))
+    }
+
+    pub(crate) fn register(&self, party: PartyId) -> PartyId {
         let reach = Reach {
             standing: Standing::Active,
             language: Language::parse("en").unwrap(),
@@ -193,6 +280,28 @@ impl World {
 
     pub(crate) fn change(&self, party: PartyId, change: impl FnOnce(&mut Reach)) {
         change(self.people.0.lock().unwrap().get_mut(&party).unwrap());
+    }
+
+    /// Runs a statement as the role of the module.
+    pub(crate) fn by_hand(&self, statement: &str) -> Result<(), String> {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'message.Send', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE message_write";
+        let batch = ["BEGIN", cause, role, statement, "COMMIT"];
+        self.db.psql("message", &batch).map(drop)
+    }
+
+    /// The waits of everything that is queued are over.
+    pub(crate) fn pass_time(&self) {
+        let now = "UPDATE message.delivery SET due_at = now() - interval '1 second' \
+                   WHERE state = 'queued'";
+        self.by_hand(now).unwrap();
+    }
+
+    /// Hands over all that is due.
+    pub(crate) async fn deliver(&self) {
+        let mut context = self.context();
+        while self.module.deliver_next(&mut context).await.unwrap() {}
     }
 
     pub(crate) fn count(&self, what: &str) -> String {

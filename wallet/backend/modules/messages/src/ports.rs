@@ -9,7 +9,7 @@ use core::future::Future;
 use core::pin::Pin;
 use core::time::Duration;
 
-use kit_contract::{Code, Language};
+use kit_contract::{Code, Language, PersonalText};
 use kit_ids::{Instant, PartyId};
 
 use crate::{MessageCategory, MessageChannel, MessageTopic, MessageValue};
@@ -79,6 +79,10 @@ pub struct Timing {
     pub expiry_offers: Duration,
     /// `message.resendLimit`.
     pub resend_limit: u32,
+    /// `message.codeLimit` in 10 minutes.
+    pub codes_short: u32,
+    /// `message.codeLimit` in 24 hours.
+    pub codes_day: u32,
     /// How long a provider may take to answer.
     pub provider_timeout: Duration,
     /// The first pause before a repeat; each further one is twice as long.
@@ -185,4 +189,49 @@ impl fmt::Debug for Happening {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Happening({} {})", self.event, self.id)
     }
+}
+
+/// One text to hand over.
+pub struct Parcel {
+    /// The same key for the same content; a provider that accepts it twice hands over once.
+    pub key: String,
+    /// The person, whose address the provider connection knows.
+    pub party: Option<PartyId>,
+    /// The number, for a code to a person without a party.
+    pub number: Option<PersonalText>,
+    /// The text.
+    pub text: PersonalText,
+    /// Staff send the message again.
+    pub again: bool,
+}
+
+impl fmt::Debug for Parcel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Parcel({})", self.key)
+    }
+}
+
+/// What a provider said.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Answer {
+    /// Taken over, under this reference.
+    Accepted(Code),
+    /// Never will be taken with this content.
+    Refused,
+    /// The provider has nothing under this key.
+    NotReceived,
+    /// Nobody knows.
+    Unclear,
+}
+
+/// A provider of one channel.
+pub trait Provider: Send + Sync {
+    /// Its code.
+    fn name(&self) -> &str;
+    /// Its channel.
+    fn channel(&self) -> MessageChannel;
+    /// Hands one text over.
+    fn send<'a>(&'a self, parcel: &'a Parcel) -> Waiting<'a, Answer>;
+    /// Asks for the state of an earlier hand-over (`GetStatus`).
+    fn status<'a>(&'a self, key: &'a str) -> Waiting<'a, Answer>;
 }

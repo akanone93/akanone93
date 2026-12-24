@@ -24,7 +24,7 @@ use crate::{
     ListCampaignsResponse, ListInboxRequest, ListInboxResponse, MarkReadRequest, MarkReadResponse,
     MessageApi, MessageError, PauseCampaignRequest, PauseCampaignResponse, People,
     PrepareCampaignRequest, PrepareCampaignResponse, PreviewTemplateRequest,
-    PreviewTemplateResponse, RegisterPushAddressRequest, RegisterPushAddressResponse,
+    PreviewTemplateResponse, Provider, RegisterPushAddressRequest, RegisterPushAddressResponse,
     ReportDeliveryRequest, ReportDeliveryResponse, ReportShownRequest, ReportShownResponse,
     ResumeCampaignRequest, ResumeCampaignResponse, SendAgainRequest, SendAgainResponse,
     SendRequest, SendResponse, SetPreferencesRequest, SetPreferencesResponse, StartTrialRequest,
@@ -37,6 +37,7 @@ pub struct MessageModule {
     pub(crate) book: Arc<dyn Book>,
     pub(crate) people: Arc<dyn People>,
     pub(crate) keys: Keys,
+    pub(crate) providers: Vec<Arc<dyn Provider>>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
 }
@@ -54,6 +55,7 @@ impl MessageModule {
         book: Arc<dyn Book>,
         people: Arc<dyn People>,
         keys: Keys,
+        providers: Vec<Arc<dyn Provider>>,
         clock: Arc<dyn Clock>,
         random: Arc<dyn Random>,
     ) -> Self {
@@ -61,6 +63,7 @@ impl MessageModule {
             book,
             people,
             keys,
+            providers,
             clock,
             random,
         }
@@ -113,7 +116,28 @@ macro_rules! operations {
                 admitted: &Admitted<op::Send>,
                 request: SendRequest,
             ) -> Result<SendResponse, Halt<MessageError>> {
+                if request.number.is_some() || request.code.is_some() {
+                    return self.code(ctx, admitted, &request).await;
+                }
                 Ok(self.asked(ctx, admitted, &request).await?)
+            }
+
+            async fn report_shown(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReportShown>,
+                request: ReportShownRequest,
+            ) -> Result<ReportShownResponse, Refusal<MessageError>> {
+                Ok(self.shown(tx, admitted, &request).await?)
+            }
+
+            async fn report_delivery(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReportDelivery>,
+                request: ReportDeliveryRequest,
+            ) -> Result<ReportDeliveryResponse, Refusal<MessageError>> {
+                Ok(self.receipt(tx, admitted, &request).await?)
             }
 
             async fn send_again(
@@ -137,9 +161,7 @@ operations! {
     reads get_preferences(op::GetPreferences, GetPreferencesRequest) -> GetPreferencesResponse;
     writes set_preferences(op::SetPreferences, SetPreferencesRequest) -> SetPreferencesResponse;
     writes register_push_address(op::RegisterPushAddress, RegisterPushAddressRequest) -> RegisterPushAddressResponse;
-    writes report_shown(op::ReportShown, ReportShownRequest) -> ReportShownResponse;
     writes confirm_email(op::ConfirmEmail, ConfirmEmailRequest) -> ConfirmEmailResponse;
-    writes report_delivery(op::ReportDelivery, ReportDeliveryRequest) -> ReportDeliveryResponse;
     reads get_status(op::GetStatus, GetStatusRequest) -> GetStatusResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     reads preview_template(op::PreviewTemplate, PreviewTemplateRequest) -> PreviewTemplateResponse;

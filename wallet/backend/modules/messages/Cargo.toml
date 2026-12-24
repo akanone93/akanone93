@@ -19,8 +19,10 @@ suite = ["kit-contract/suite"]
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-class = { path = "../../kit/class" }
+kit-events = { path = "../../kit/events" }
 kit-jobs = { path = "../../kit/jobs" }
 serde_json = "1"
+tokio = { version = "~1.54", default-features = false, features = ["time"] }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }

@@ -9,6 +9,8 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod codes;
+mod delivery;
 mod intake;
 mod world;
 

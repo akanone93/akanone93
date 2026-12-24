@@ -7,19 +7,26 @@
 //! `docs/modules/messages.md`.
 
 mod again;
+mod code;
 mod content;
+mod deliver;
 mod fault;
 mod intake;
 mod interface;
 mod module;
 mod ports;
 mod queries;
+mod report;
 mod seal;
 mod send;
+mod tell;
 
 pub use interface::*;
 pub use module::MessageModule;
-pub use ports::{Book, Happening, Kind, People, Reach, Rule, Standing, Step, Timing, Waiting};
+pub use ports::{
+    Answer, Book, Happening, Kind, Parcel, People, Provider, Reach, Rule, Standing, Step, Timing,
+    Waiting,
+};
 pub use seal::Keys;
 
 pub(crate) use fault::Fault;
@@ -33,11 +40,18 @@ use kit_db::Migration;
 use kit_errors::codes::messages::Messages as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    120,
-    "0120_messages",
-    include_str!("../../../migrations/0120_messages.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        120,
+        "0120_messages",
+        include_str!("../../../migrations/0120_messages.sql"),
+    ),
+    Migration::new(
+        121,
+        "0121_messages_delivery",
+        include_str!("../../../migrations/0121_messages_delivery.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -187,7 +187,11 @@ impl MessageModule {
         if let Some(barred) = barred(rule, &reach) {
             return Err(barred);
         }
-        let steps = plan(rule, &reach, self.book.timing().push_wait);
+        let mut steps = plan(rule, &reach, self.book.timing().push_wait);
+        // Voice only where a connector offers it (MSG-014).
+        steps.retain(|(step, _)| {
+            step.channel != MessageChannel::Voice || !self.of(step.channel).is_empty()
+        });
         let release = self.book.release();
         let mut channels: Vec<_> = steps.iter().map(|(step, _)| step.channel).collect();
         if channels.is_empty() {
@@ -295,16 +299,16 @@ impl MessageModule {
             if reachable {
                 tx.optional::<Settle>((id,)).await?;
             } else {
-                self.unreachable(tx, id).await?;
+                self.unreachable(tx, id, new).await?;
             }
         }
         Ok(new)
     }
 
     /// No outside channel can reach this person: the inbox copy stays, delivery failed.
-    async fn unreachable(&self, tx: &mut Tx<'_>, id: RowId) -> Result<(), Fault> {
+    async fn unreachable(&self, tx: &mut Tx<'_>, id: RowId, new: MessageId) -> Result<(), Fault> {
         tx.run::<FailMessage>((id,)).await?;
-        Ok(())
+        crate::tell::failed(tx, new, "no_channel").await
     }
 
     /// The message that is there already for this origin, person and key.

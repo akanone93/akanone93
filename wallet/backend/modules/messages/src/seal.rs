@@ -4,7 +4,7 @@
 //! The keys of the module: values are sealed for their own message, content and numbers are
 //! looked up by a keyed hash.
 
-use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
+use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
 use aws_lc_rs::hmac;
 use kit_class::Purpose;
 use kit_contract::{PersonalText, Wire};
@@ -70,5 +70,19 @@ impl Keys {
         let mut stored = nonce.as_ref().to_vec();
         stored.append(&mut sealed);
         Ok(stored)
+    }
+
+    pub(crate) fn open(&self, id: RowId, stored: &[u8]) -> Result<Vec<MessageValue>, Fault> {
+        let damaged = || Fault::Damaged("values");
+        let (nonce, sealed) = stored.split_at_checked(NONCE_LEN).ok_or_else(damaged)?;
+        let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| damaged())?;
+        let mut text = sealed.to_vec();
+        let aad = Aad::from(*id.as_bytes());
+        let plain = self
+            .seal
+            .open_in_place(nonce, aad, &mut text)
+            .map_err(|_| damaged())?;
+        let value: Value = serde_json::from_slice(plain).map_err(|_| damaged())?;
+        Vec::<MessageValue>::accept(value).map_err(|_| damaged())
     }
 }

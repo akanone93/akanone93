@@ -4,12 +4,13 @@
 //! `message.Send`: a module asks for a message by its key.
 
 use kit_contract::{Admitted, Declared, Wire};
-use kit_db::Context;
+use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
-use kit_ids::Instant;
+use kit_ids::{Instant, MessageId};
 
 use crate::fault::Fault;
 use crate::intake::{Made, Wish};
+use crate::queries::FindMessage;
 use crate::{MessageError, MessageModule, SendRequest, SendResponse, op};
 
 const fn invalid(field: &'static str) -> Fault {
@@ -26,9 +27,6 @@ impl MessageModule {
         let key = admitted.key().ok_or_else(|| invalid("key"))?;
         let module = admitted.principal().calling_module();
         let module = module.ok_or(Fault::General(GeneralError::NotAllowed))?;
-        if request.number.is_some() || request.code.is_some() {
-            return Err(Fault::General(GeneralError::FeatureDisabled));
-        }
         if !request.document_refs.is_empty() {
             // Documents are built later; a message must not silently lose one.
             return Err(invalid("document_refs"));
@@ -53,6 +51,25 @@ impl MessageModule {
             happened: now.unix_millis(),
             values: &request.values,
         };
+        // A repeat gets its first answer, whatever has changed since.
+        let row = RowId::new(party.to_bytes());
+        let found = ctx
+            .read_boxed(|tx| {
+                let (origin, key) = (&wish.origin, rule.template_key.as_str());
+                Box::pin(async move {
+                    Ok::<_, Fault>(tx.optional::<FindMessage>((origin, row, key)).await?)
+                })
+            })
+            .await?;
+        if let Some((id, content)) = found {
+            if content != wish.content {
+                return Err(Fault::General(GeneralError::KeyReused));
+            }
+            let id = MessageId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))?;
+            return Ok(SendResponse {
+                message_id: Some(id),
+            });
+        }
         match self.make(ctx, &rule, wish).await? {
             Made::Message(id) => Ok(SendResponse {
                 message_id: Some(id),

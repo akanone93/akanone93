@@ -260,6 +260,13 @@ async fn a_repeated_request_and_a_message_sent_again() {
         .await
         .unwrap();
     assert_eq!(first, again);
+    world.change(party, |reach| reach.standing = Standing::Deceased);
+    let later = module
+        .send(&mut context, &identity, send(party, "a"))
+        .await
+        .unwrap();
+    assert_eq!(first, later);
+    world.change(party, |reach| reach.standing = Standing::Active);
     let other = module
         .send(&mut context, &identity, send(party, "b"))
         .await
@@ -331,8 +338,6 @@ async fn the_database_refuses_changes_that_are_not_drawn() {
         .take_event(&mut context, &happening("evt_1", party, "x"))
         .await
         .unwrap();
-    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'message.Send', \
-                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
     for statement in [
         "UPDATE message.message SET state = 'created'",
         "UPDATE message.message SET state = 'read'",
@@ -343,13 +348,6 @@ async fn the_database_refuses_changes_that_are_not_drawn() {
          template_key, subject, topic, category, closure, language, release, sealed, \
          happened, 'sent' FROM message.message",
     ] {
-        let batch = [
-            "BEGIN",
-            cause,
-            "SET LOCAL ROLE message_write",
-            statement,
-            "COMMIT",
-        ];
-        assert!(world.db.psql("message", &batch).is_err(), "{statement}");
+        assert!(world.by_hand(statement).is_err(), "{statement}");
     }
 }
