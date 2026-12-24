@@ -13,7 +13,7 @@ use kit_contract::{Access, Approval, Assurance, Caller, Effect, Module, Operatio
 pub(super) const BEGIN_SIGN_IN: Operation = Operation {
     name: "BeginSignIn",
     full_name: "staff.BeginSignIn",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Public, &[Approval::None]),
     ],
@@ -32,7 +32,7 @@ pub(super) const BEGIN_SIGN_IN: Operation = Operation {
 pub(super) const FINISH_SIGN_IN: Operation = Operation {
     name: "FinishSignIn",
     full_name: "staff.FinishSignIn",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Public, &[Approval::None]),
     ],
@@ -51,7 +51,7 @@ pub(super) const FINISH_SIGN_IN: Operation = Operation {
 pub(super) const RENEW_TOKEN: Operation = Operation {
     name: "RenewToken",
     full_name: "staff.RenewToken",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Session]),
     ],

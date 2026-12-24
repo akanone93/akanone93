@@ -6,15 +6,33 @@
 //! Other modules see the trait and types of the interface and [`StaffError`]. The operations
 //! stand in `docs/modules/staff.md` and `proto/wallet/v1/staff.proto`.
 
+mod changes;
+mod fault;
 mod interface;
+mod keys;
 mod module;
+mod once;
+mod outside;
+mod persons;
+mod ports;
 mod queries;
+mod secrets;
+mod settings;
+mod signin;
+mod webauthn;
 
 pub use interface::*;
 pub use module::StaffModule;
+pub use ports::{Attested, DirectoryReport, Loaded, Outside, SettingsVersion, TokenClaims, Trust};
+pub use secrets::Secrets;
 
 use kit_db::Migration;
 use kit_errors::codes::staff::Staff;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "staff"
+);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[Migration::new(

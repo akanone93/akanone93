@@ -1601,12 +1601,17 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 name = "staff"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
  "kit-money",
  "kit-testdb",
+ "proofs",
+ "serde_json",
  "staff",
  "tokio",
 ]

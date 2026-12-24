@@ -16,11 +16,11 @@ kit_contract::interface! {
     /// Signs staff in, keeps their keys and rights, and collects signatures on changes.
     pub trait StaffApi, StaffDoor, crate::StaffError {
         /// Gives the challenge of a sign-in with a security key.
-        writes BeginSignIn(operations::BEGIN_SIGN_IN) fn begin_sign_in(BeginSignInRequest) -> BeginSignInResponse;
+        acts BeginSignIn(operations::BEGIN_SIGN_IN) fn begin_sign_in(BeginSignInRequest) -> BeginSignInResponse;
         /// Checks the signature of the key and opens a session.
-        writes FinishSignIn(operations::FINISH_SIGN_IN) fn finish_sign_in(FinishSignInRequest) -> FinishSignInResponse;
+        acts FinishSignIn(operations::FINISH_SIGN_IN) fn finish_sign_in(FinishSignInRequest) -> FinishSignInResponse;
         /// Gives a new token to the session that signs with its browser key.
-        writes RenewToken(operations::RENEW_TOKEN) fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
+        acts RenewToken(operations::RENEW_TOKEN) fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
         /// Ends an own session.
         writes EndSession(operations::END_SESSION) fn end_session(EndSessionRequest) -> EndSessionResponse;
         /// The own sessions with place and time.

@@ -9,9 +9,9 @@
 kit_contract::fake! {
     /// Answers for `staff::StaffApi` as its script says.
     pub struct StaffFake for staff: StaffApi(StaffError);
-        writes BeginSignIn fn begin_sign_in(BeginSignInRequest) -> BeginSignInResponse;
-        writes FinishSignIn fn finish_sign_in(FinishSignInRequest) -> FinishSignInResponse;
-        writes RenewToken fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
+        acts BeginSignIn fn begin_sign_in(BeginSignInRequest) -> BeginSignInResponse;
+        acts FinishSignIn fn finish_sign_in(FinishSignInRequest) -> FinishSignInResponse;
+        acts RenewToken fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
         writes EndSession fn end_session(EndSessionRequest) -> EndSessionResponse;
         reads ListSessions fn list_sessions(ListSessionsRequest) -> ListSessionsResponse;
         writes StartDisplay fn start_display(StartDisplayRequest) -> StartDisplayResponse;
