@@ -53,6 +53,7 @@ var notEgress = map[string]string{
 	"internal/server/function.go":           "mutual TLS between the roles of one installation",
 	"internal/server/releasereq.go":         "mutual TLS between the roles of one installation (the render worker)",
 	"internal/server/runtimesync.go":        "hands requests to a handler of the same process; nothing leaves it",
+	"internal/server/ussdruntime.go":        "mutual TLS between the roles of one installation, or a handler of the same process",
 	"internal/signing/pkcs11.go":            "a local unix socket to the PKCS#11 module",
 	"internal/signing/vault.go":             "the operator's Vault; infrastructure, listed as not egress",
 }
