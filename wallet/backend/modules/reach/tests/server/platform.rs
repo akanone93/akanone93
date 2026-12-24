@@ -21,6 +21,8 @@ pub(crate) struct State {
     pub(crate) step: u32,
     /// What was typed so far; never a PIN.
     pub(crate) typed: Vec<String>,
+    /// What the PIN was given for.
+    pub(crate) confirmed: Option<String>,
     pub(crate) interrupted_at: Option<u64>,
 }
 
@@ -54,7 +56,8 @@ impl Store {
         let interrupted = state
             .interrupted_at
             .map_or(String::new(), |at| at.to_string());
-        let mut fields = vec![state.step.to_string(), interrupted];
+        let confirmed = state.confirmed.clone().unwrap_or_default();
+        let mut fields = vec![state.step.to_string(), interrupted, confirmed];
         fields.extend(state.typed.iter().cloned());
         let key = RandomizedNonceKey::new(&AES_256_GCM, &self.key).unwrap();
         let mut text = fields.join("\u{1f}").into_bytes();
@@ -80,6 +83,7 @@ impl Store {
             session: session.clone(),
             step: fields.next()?.parse().ok()?,
             interrupted_at: fields.next()?.parse().ok(),
+            confirmed: fields.next().filter(|c| !c.is_empty()).map(str::to_owned),
             typed: fields.map(str::to_owned).collect(),
         })
     }
@@ -90,6 +94,7 @@ impl Store {
             session: session.to_owned(),
             step: 0,
             typed: Vec::new(),
+            confirmed: None,
             interrupted_at: None,
         };
         self.keep(number, &state);
@@ -117,6 +122,18 @@ impl Store {
             self.keep(number, &state);
         }
         Ok(state.step)
+    }
+
+    pub(crate) fn confirmed(&mut self, number: &str, of: &str) {
+        if let Some(mut state) = self.load(number) {
+            state.confirmed = Some(of.to_owned());
+            self.keep(number, &state);
+        }
+    }
+
+    /// How many sessions are held.
+    pub(crate) fn places(&self) -> usize {
+        self.sealed.len()
     }
 
     pub(crate) fn interrupt(&mut self, number: &str) {
