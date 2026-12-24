@@ -545,7 +545,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Until the uses of other modules (`WalletUse`) are connected, no wallet is closed | Nobody can tell that nothing is tied to it | `Wallets::with_uses` |
 | A person closes only a wallet of their own, no wallet of a child, and a joint wallet only where one holder is enough; obstacles of holds alone are named `WLT-1062`, money left `WLT-1010` | No rule says who of several holders may close; the stricter reading | A row in §5.8 |
 | A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
-| The time of `wallet.dormantAfter` starts at the opening. A confirmation counts when it is of the owner or of a joint holder, or when the wallet has no holder; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
+| The time of `wallet.dormantAfter` starts at the opening. A confirmation counts only when it is of the owner or of a joint holder, also where a wallet has no holder; so the wallet of an owner that is no person is kept awake by no confirmation that this module can check; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
 | Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |
 | A statement is taken only for an account of `wallet.safeguardAccounts` and in its currency. A version is the next of its day, and its opening balance is the closing balance of the latest version of the day before it; the first statement of an account starts where it starts | `WAL-054` names no rule for the first one | — |
 

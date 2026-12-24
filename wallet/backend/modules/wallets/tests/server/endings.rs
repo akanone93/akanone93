@@ -5,12 +5,13 @@
 
 use std::sync::Arc;
 
+use kit_contract::EntityRef;
 use kit_db::{DbError, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{PartyId, RelationId, WalletId};
 use wallets::{
-    About, Fault, Identities, Place, Proposed, Settings, WalletError, WalletHolderRight,
-    WalletPurpose, WalletSigning, Wallets,
+    About, Fault, Identities, Opening, Place, Proposed, Settings, WalletError, WalletHolderRight,
+    WalletKind, WalletPurpose, WalletSigning, Wallets,
 };
 
 use crate::interface::Cards;
@@ -348,4 +349,38 @@ async fn only_an_empty_wallet_that_nothing_uses_is_closed() {
          WHERE w.state = 'closed' AND b.booked_credit <> b.booked_debit",
     );
     assert_eq!(lost.trim(), "0");
+}
+
+/// The days since the last act of a wallet's owner.
+fn idle(world: &World, wallet: WalletId) -> i64 {
+    let days = world.db.ask(&format!(
+        "SELECT current_date - acted_on FROM wallet.activity WHERE wallet_id = '{}'",
+        crate::stage::uuid(&wallet.to_string())
+    ));
+    days.trim().parse().unwrap()
+}
+
+// Verifies: WAL-060.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_confirmation_of_somebody_else_keeps_no_wallet_awake() {
+    let world = World::with(settings(false)).await;
+    let (owner, wallet) = main_of(&world, 1).await;
+    let stranger = world.party();
+    let shop = EntityRef::parse(&crate::stage::sample("mer", "01")).unwrap();
+    let opening = Opening {
+        kind: WalletKind::Merchant,
+        owner: shop,
+        ..world.main(2, owner)
+    };
+    let merchant = world.open(&opening).await.unwrap().wallet_id;
+    fund(&world, "a", wallet, 10).await.unwrap();
+    fund(&world, "b", merchant, 10).await.unwrap();
+    age(&world, 100);
+    spend(&world, "c", merchant, 1, &[stranger]).await.unwrap();
+    spend(&world, "d", wallet, 1, &[stranger]).await.unwrap();
+    assert_eq!(idle(&world, merchant), 100);
+    assert_eq!(idle(&world, wallet), 100);
+    spend(&world, "e", wallet, 1, &[owner]).await.unwrap();
+    assert_eq!(idle(&world, wallet), 0);
+    assert_eq!(idle(&world, merchant), 100);
 }
