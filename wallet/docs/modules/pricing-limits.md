@@ -162,6 +162,8 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 |---|---|---|---|
 | `pricing.Calculate` | `system` | Charges, tax, commission, rate for a planned movement | `none` |
 | `pricing.CheckLimits`, `ReserveLimits`, `ConfirmLimits`, `ReleaseLimits` | `system` | Limits along the life of a movement | `none` |
+| `pricing.BookCommission`, `TakeBackCommission` | `system (movement)` | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
+| `pricing.ReturnLimits` | `system (movement)` | Counters are freed for a movement that was reversed or returned as a whole | `none` |
 | `pricing.GetRemainingLimits` | `customer`, `agent`, `merchant`, `business`, `staff` | What is still possible | `session`, `permission` |
 | `pricing.GetFeeList`, `GetRates` | `public` | Public fees and rates | `none` |
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |
@@ -248,4 +250,9 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | The delay for raising own limits is 4 hours by default | The EU payment rules approved in December 2026 use this value; it protects customers under pressure from a fraudster | `pricing.limitRaiseDelay` |
 | Rules use the life cycle of configuration | One way to draft, approve, date and undo every rule | [ADR W-0008](../adr/w-0008-structured-rules.md) |
 | A quote does not reserve a limit | Otherwise open quotes would block other payments | — |
+| Two changes of an own limit at once leave the lower value in force; a higher one that waits beside it can be cancelled | The stricter reading of a race | — |
+| Hours that are longer hold at once, shorter ones wait | The stricter reading of "a wider choice" in `PRL-054` | — |
+| A grant of staff is of two people other than the customer; the newest running grant of a limit holds | One exception per limit, never two added up | — |
+| A rate entered or confirmed by two people also lifts a suspension; one person can suspend | Refusing needs less than allowing | — |
+| A movement that is given back in part keeps counting for its pair | Never more commission after a partial return | — |
 | A counter is changed only by the functions of its owner: triggers refuse every other change, because a module role cannot have rights on single columns | The rule that protects money stands in the database | a change of the kit |

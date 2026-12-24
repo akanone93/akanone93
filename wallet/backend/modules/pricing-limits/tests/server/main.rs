@@ -12,6 +12,7 @@
     reason = "tests may stop"
 )]
 
+mod commission;
 mod harness;
 mod limits;
 mod limits_database;

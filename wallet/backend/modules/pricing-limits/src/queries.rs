@@ -108,6 +108,48 @@ kit_db::queries! {
     read PositionEntries = "queries/position_entries.sql": (RowId) -> (String, i64);
     /// Every open position.
     read Positions = "queries/positions.sql": () -> (String, i64);
+    /// Adds the sum of a pair, or locks it.
+    write OpenPairSum = "queries/open_pair_sum.sql": (&'a str, &'a str, &'a str, i64) -> ();
+    /// What a pair has added up to.
+    read PairSum = "queries/pair_sum.sql": (&'a str, &'a str, &'a str, i64) -> (i64, i64, i64);
+    /// Adds the debts of parties, or locks them.
+    write OpenDebts = "queries/open_debts.sql": (&'a [&'a str], &'a str) -> ();
+    /// What parties owe.
+    read Debts = "queries/debts.sql": (&'a [&'a str], &'a str) -> (String, i64);
+    /// Books a commission.
+    write AddCommission = "queries/add_commission.sql":
+        (RowId, &'a str, &'a str, i64, &'a str, &'a str, i64, i64, i64, &'a str, Option<&'a str>,
+        Option<i64>) -> ();
+    /// The commission of a movement.
+    read FindCommission = "queries/find_commission.sql":
+        (RowId) -> (String, String, i64, i64, String);
+    /// Adds the lines of a commission.
+    write AddCommissionLines = "queries/add_commission_lines.sql":
+        (RowId, &'a [&'a str], &'a [&'a str], &'a [i64], &'a [i64], &'a [i64]) -> ();
+    /// Adds the taxes of a commission.
+    write AddCommissionTaxes = "queries/add_commission_taxes.sql":
+        (RowId, &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [i64]) -> ();
+    /// The lines of a commission.
+    read CommissionLines = "queries/commission_lines.sql":
+        (RowId) -> (String, String, i64, i64, i64);
+    /// The taxes of a commission.
+    read CommissionTaxes = "queries/commission_taxes.sql": (RowId) -> (String, String, String, i64);
+    /// What earlier returns have given back.
+    read ReturnedBefore = "queries/returned_before.sql": (RowId) -> (i64,);
+    /// Whether a return is known with this content.
+    read FindReturn = "queries/find_return.sql": (RowId, RowId, i64) -> (bool,);
+    /// Adds a return.
+    write AddReturn = "queries/add_return.sql": (RowId, RowId, i64) -> ();
+    /// Adds what a return takes back.
+    write AddReturnLines = "queries/add_return_lines.sql":
+        (RowId, RowId, &'a [&'a str], &'a [i64], &'a [i64], &'a [i64], &'a [i64]) -> ();
+    /// Adds the taxes that a return takes back.
+    write AddReturnTaxes = "queries/add_return_taxes.sql":
+        (RowId, &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [i64]) -> ();
+    /// What a return has taken.
+    read ReturnLines = "queries/return_lines.sql": (RowId) -> (String, String, i64, i64, i64);
+    /// The taxes of a return.
+    read ReturnTaxes = "queries/return_taxes.sql": (RowId) -> (String, String, String, i64);
 }
 
 /// Every statement of the module, for the check against a migrated database.

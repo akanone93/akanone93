@@ -10,11 +10,13 @@ use kit_ids::{Clock, Instant, MovementId};
 
 use crate::PricingError;
 
+mod commission;
 mod limits;
 mod personal;
 mod rates;
 mod remaining;
 
+pub use commission::{CommissionBooking, Payable, Taken};
 pub use limits::{LimitReached, LockedLimits, Reserved};
 pub use personal::{OwnChange, OwnLimitChange, TemporaryGrant};
 pub use rates::{NewRate, StoredRate, TwoPeople, UsableRate};
@@ -31,6 +33,11 @@ pub const MIGRATIONS: &[Migration] = &[
         31,
         "0031_pricing_rates",
         include_str!("../../../migrations/0031_pricing_rates.sql"),
+    ),
+    Migration::new(
+        32,
+        "0032_pricing_commission",
+        include_str!("../../../migrations/0032_pricing_commission.sql"),
     ),
     Migration::new(
         33,
