@@ -1790,6 +1790,69 @@ jobs:
         if: always()
         run: cat "$PLUX_BENCH_SYNC_OUT" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
+  # The text channels under the race detector, with the loss of an instance.
+  ussd:
+    name: USSD tests
+    needs: changes
+    if: fromJSON(needs.changes.outputs.jobs)['ussd']
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      # Go's module and build caches, one per OS (header).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/Library/Caches/go-build
+            ~/AppData/Local/go-build
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.work', 'backend/go.mod', 'backend/go.sum', 'tools/go.mod', 'test/refapi/go.mod') }}
+          restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
+      # Verifies: NFR-054.
+      - name: Session, contract and chaos tests
+        run: make test-ussd
+
+  # Key presses through the USSD simulator. Path-selected, and on the daily
+  # and manual runs.
+  bench-ussd:
+    name: USSD benchmark
+    needs: changes
+    if: fromJSON(needs.changes.outputs.jobs)['bench-ussd']
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      # Go's module and build caches, one per OS (header).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/Library/Caches/go-build
+            ~/AppData/Local/go-build
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.work', 'backend/go.mod', 'backend/go.sum', 'tools/go.mod', 'test/refapi/go.mod') }}
+          restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
+      # Verifies: NFR-050, NFR-052, NFR-053.
+      - name: Key presses and action steps
+        run: make bench-ussd
+
   # The dev loop's latency (NFR-030, DEV-010): the server and transport part,
   # measured apart from the device's so a regression is attributable. Path-
   # selected, and on the daily and manual runs (P10 plan, section 2.3).
@@ -2638,6 +2701,8 @@ jobs:
       - go-lint
       - api-contract
       - go-test
+      - ussd
+      - bench-ussd
       - compose
       - helm
       - kind
