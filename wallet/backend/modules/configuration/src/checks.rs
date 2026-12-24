@@ -219,6 +219,27 @@ pub fn places_and_levels(day: &str, pack: &Pack, all: &Documents, found: &mut Ve
     }
 }
 
+/// Every switch has an owner and a day for its removal, unless it is a setting of the
+/// institution (CFG-070, QLT-055); fonts come from the delivered list (CFG-080).
+pub fn owners_and_fonts(all: &Documents, found: &mut Vec<Finding>) {
+    for ((kind, name), document) in all {
+        let features = document.get("features").and_then(Value::as_object);
+        for (feature, value) in features
+            .into_iter()
+            .flatten()
+            .filter(|_| kind == "features")
+        {
+            let setting = value.get("setting").and_then(Value::as_bool) == Some(true);
+            if value.get("owner").is_none() || (!setting && value.get("removeBy").is_none()) {
+                fail(found, "owner", kind, name, feature);
+            }
+        }
+        if kind == "brand" && !crate::brand::foreign_fonts(document).is_empty() {
+            fail(found, "font", kind, name, "fonts");
+        }
+    }
+}
+
 /// Every text map of a document, with its path.
 fn texts<'a>(kind: &str, document: &'a Value) -> Vec<(String, &'a Value)> {
     let mut found: Vec<(String, &Value)> = Vec::new();
@@ -293,6 +314,7 @@ pub fn all_of(day: &str, pack: &Pack, all: &Documents) -> (Vec<Finding>, Vec<Bro
     places_and_levels(day, pack, all, &mut found);
     translations(all, &mut found);
     contrast(all, &mut found);
+    owners_and_fonts(all, &mut found);
     found.sort();
     found.dedup();
     (found, broken)

@@ -62,12 +62,79 @@
         "additionalProperties": false
       },
       "maxItems": 100
+    },
+    "logo": {
+      "type": "object",
+      "properties": {
+        "square": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "wide": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "monochrome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "square",
+        "wide",
+        "monochrome"
+      ],
+      "additionalProperties": false
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 4
+    },
+    "appIcon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "store": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    },
+    "support": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    },
+    "imprint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
     }
   },
   "required": [
     "names",
     "light",
-    "dark"
+    "dark",
+    "logo",
+    "fonts",
+    "appIcon",
+    "store",
+    "support",
+    "imprint"
   ],
   "additionalProperties": false
 }

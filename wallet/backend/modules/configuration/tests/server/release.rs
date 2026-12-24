@@ -185,7 +185,7 @@ async fn a_release_that_fails_at_its_time_returns_whole_to_draft() {
     let mut more = draft(
         "features",
         "default",
-        r#"{"features":{"b":{"on":true,"requires":["c"]}}}"#,
+        r#"{"features":{"b":{"on":true,"owner":"ops","setting":true,"requires":["c"]}}}"#,
     );
     more.release_id = Some(release);
     let etag = tag(&world, "second");

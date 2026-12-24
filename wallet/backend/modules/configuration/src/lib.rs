@@ -11,7 +11,9 @@
 mod activate;
 mod api;
 mod base64;
+pub mod brand;
 pub mod calendar;
+pub mod capabilities;
 pub mod checks;
 mod contrast;
 pub mod features;

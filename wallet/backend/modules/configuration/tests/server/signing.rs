@@ -19,7 +19,7 @@ use crate::release::{PAST, approve, put};
 use crate::staff::{Mode, Staff, trust_with};
 use crate::{AUTHOR, Failed, Rules, SIGNER_1, World, admitted, clock, module_with, pack, serving};
 
-const FEATURES: &str = r#"{"features":{"pay":{"on":true},"loan":{"on":false},"more":{"on":false,"requires":["loan"]}}}"#;
+const FEATURES: &str = r#"{"features":{"pay":{"on":true,"owner":"ops","setting":true},"loan":{"on":false,"owner":"ops","setting":true},"more":{"on":false,"owner":"ops","setting":true,"requires":["loan"]}}}"#;
 
 /// A module with a `staff` of its own over the serving world, and a checked release.
 async fn checked(

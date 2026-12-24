@@ -17,6 +17,61 @@
               "maxLength": 64
             },
             "maxItems": 20
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "setting": {
+            "type": "boolean"
+          },
+          "removeBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "starts": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "ends": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 20
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 20
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 20
+          },
+          "share": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
           }
         },
         "required": [

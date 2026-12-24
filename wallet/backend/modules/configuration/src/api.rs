@@ -194,6 +194,24 @@ impl ConfigApi for Configuration {
         self.roll_back(ctx, admitted, request).await
     }
 
+    fn get_capabilities(
+        &self,
+        _: &mut Context,
+        admitted: &Admitted<op::GetCapabilities>,
+        request: GetCapabilitiesRequest,
+    ) -> impl Future<Output = Result<GetCapabilitiesResponse, Refusal<ConfigError>>> + Send {
+        ready(self.capabilities(admitted, &request))
+    }
+
+    fn get_brand(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::GetBrand>,
+        request: GetBrandRequest,
+    ) -> impl Future<Output = Result<GetBrandResponse, Refusal<ConfigError>>> + Send {
+        ready(self.brand_of(&request))
+    }
+
     fn get_effective(
         &self,
         _: &mut Context,
@@ -204,8 +222,6 @@ impl ConfigApi for Configuration {
     }
 
     later! { Context, Refusal<ConfigError>, LATER.into();
-        get_capabilities(GetCapabilities, GetCapabilitiesRequest) -> GetCapabilitiesResponse;
-        get_brand(GetBrand, GetBrandRequest) -> GetBrandResponse;
         get_institution(GetInstitution, GetInstitutionRequest) -> GetInstitutionResponse;
     }
     later! { <DbStore as Store>::Transaction<'_>, Refusal<ConfigError>, LATER.into();
