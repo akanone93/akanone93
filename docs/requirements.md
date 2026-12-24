@@ -2024,11 +2024,11 @@ One Plux installation can serve many independent organisations — for example a
 | `DEP-051` | P9 | MUST | A sizing guide **MUST** document resource needs by active devices, apps and publish frequency, backed by load-test results (`QA-007`). | DONE |
 | `DEP-060` | P5 | — | Withdrawn: the maintainer deploys the product for its market, so no public demonstration environment is built (maintainer, 2026-10-18, ADR-0072). *Original text:* A public demonstration environment **SHOULD** run the latest release with the reference apps, reset nightly, with abuse and cost controls. *Note: deferred to P9, which brings HA deployment and cost controls (maintainer, 2026-10-04, P5 plan B1).* | WITHDRAWN |
 | `DEP-061` | P17 | MUST | The Helm chart and the Compose stack **MUST** run the `ussd` role as its own deployment, with a gateway ingress separate from the API's and drained sessions on shutdown. | SPEC |
-| `DEP-062` | P17 | MUST | Network policies **MUST** limit the role to its gateways, Valkey, PostgreSQL and the internal ports of `api`, `gateway` and `fnrunner`; outbound SMPP is allowed only to the configured hosts. | SPEC |
+| `DEP-062` | P17 | MUST | Network policies **MUST** limit the role to its gateways, Valkey, PostgreSQL and the internal ports of `api`, `gateway` and `fnrunner`; outbound SMPP is allowed only to the configured hosts. | DONE |
 | `DEP-063` | P17 | MUST | The role **MUST** use its own database role, granted only the tables L-8 names, created by the migrations and checked in the integration suite. | SPEC |
 | `DEP-064` | P17 | MUST | The chart **MUST** enrol server runtimes without placing a private key in a Kubernetes secret when the signing backend is Vault or PKCS#11. | SPEC |
-| `DEP-065` | P17 | MUST | The deployment guide **MUST** state how to keep USSD sessions, user data and backups inside a country, with Ethiopia as the worked example. | SPEC |
-| `DEP-066` | P17 | MUST | Runbooks **MUST** cover: gateway or provider outage and provider switch, SMPP bind failure, Valkey outage, HSM or Vault outage, runtime revocation, outage of the SIM-swap source, push abuse and SMS cost spikes. | SPEC |
+| `DEP-065` | P17 | MUST | The deployment guide **MUST** state how to keep USSD sessions, user data and backups inside a country, with Ethiopia as the worked example. | DONE |
+| `DEP-066` | P17 | MUST | Runbooks **MUST** cover: gateway or provider outage and provider switch, SMPP bind failure, Valkey outage, HSM or Vault outage, runtime revocation, outage of the SIM-swap source, push abuse and SMS cost spikes. | DONE |
 
 ---
 
@@ -2420,7 +2420,7 @@ Every widget and action has one class per text channel:
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `CHN-001` | P17 | MUST | One set of documents and one signed release **MUST** serve the Flutter channel and every enabled text channel. Pages, actions, state, data sources, functions and translations are never authored a second time for a channel. | SPEC |
+| `CHN-001` | P17 | MUST | One set of documents and one signed release **MUST** serve the Flutter channel and every enabled text channel. Pages, actions, state, data sources, functions and translations are never authored a second time for a channel. | DONE |
 | `CHN-002` | P17 | MUST | Every widget and action descriptor **MUST** declare, for each text channel, one class: `native` (runs as it is), `silent` (dropped, children kept), `mapped` (an automatic equivalent, named in the descriptor) or `blocked` (needs a developer decision, with its reason). `make gen` **MUST** fail when a descriptor lacks the class of a registered channel. | SPEC |
 | `CHN-003` | P17 | MUST | Each `mapped` element **MUST** have one specified equivalent (Appendix C and D), pinned by render vectors. | SPEC |
 | `CHN-004` | P17 | MUST | `silent` elements **MUST** be dropped with their children kept; `silent` actions **MUST** complete as successful no-ops and appear in traces. | SPEC |
@@ -2483,9 +2483,9 @@ No operator publishes its gateway specification, and no contract is assumed. Wha
 | `USSD-004` | P17 | MUST | A configurable **HTTP gateway adapter** **MUST** support JSON, XML and form requests and replies, field mapping, continue and end markers, mutual TLS, HMAC request signatures and an IP allowlist. XML is parsed without external entities, and size and depth are bounded. | SPEC |
 | `USSD-005` | P17 | MUST | An **SMPP** 3.4 and 5.0 client **MUST** support USSD sessions: `bind_transceiver`, `enquire_link`, `deliver_sm`, `submit_sm`, `data_sm`, the parameters `ussd_service_op` and `its_session_info`, windowing, reconnection with back-off, and TLS where the operator offers it. Its decoder is bounded and fuzzed. | SPEC |
 | `USSD-006` | P17 | MUST | An **Africa's Talking** adapter **MUST** support USSD and SMS over the provider's public API. | SPEC |
-| `USSD-007` | P17 | MUST | An **Ethio Telecom** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | SPEC |
+| `USSD-007` | P17 | MUST | An **Ethio Telecom** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | DONE |
 | `USSD-008` | P17 | MUST | A **Safaricom Ethiopia** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | SPEC |
-| `USSD-009` | P17 | MUST | An operator onboarding guide **MUST** state what to request from each operator, how to fill in and test each profile, the acceptance tests to run, and the steps to production. | SPEC |
+| `USSD-009` | P17 | MUST | An operator onboarding guide **MUST** state what to request from each operator, how to fill in and test each profile, the acceptance tests to run, and the steps to production. | DONE |
 | `USSD-010` | P17 | MUST | A short code **MUST** have exactly one active provider. A standby provider **MAY** be configured; switching is an approved and audited configuration change, never automatic. Adapter instances of one provider stand in for each other. | SPEC |
 | `USSD-011` | P17 | MUST | Gateway traffic **MUST** be accepted only from an authenticated connection (mutual TLS or SMPP credentials, plus the IP allowlist, plus the provider's signature where it signs; `PLX-3202`). The caller's number is trusted only from such a connection and normalised to E.164. | SPEC |
 | `USSD-040` | P17 | MUST | The role **MUST** resist abuse and overload: sessions per number and hour, rate limits per code, connection limits per adapter, and back-pressure that ends new sessions with a short message while running ones continue. | SPEC |
