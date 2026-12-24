@@ -82,6 +82,13 @@ impl<O: Declared> Admitted<O> {
         if access.caller.is_person() && level < operation.assurance {
             return Err(GeneralError::AssuranceTooLow);
         }
+        // A row of a module that asks for the session asks for the person's pass.
+        if access.caller == Caller::System
+            && access.needs == [Approval::Session]
+            && evidence.session().is_none()
+        {
+            return Err(GeneralError::NotAuthenticated);
+        }
         shown(operation, evidence, access.needs)?;
         if operation.changes() && call.key().is_none() {
             let field = "idempotency_key";
@@ -153,7 +160,12 @@ impl<O: Declared> Admitted<O> {
     pub fn scope(&self) -> Option<Scope> {
         let principal = self.principal();
         let whom = principal.acting_for().map(ActingFor::whom);
-        let whom = whom.map_or_else(String::new, |whom| format!(" for {whom}"));
+        let mut whom = whom.map_or_else(String::new, |whom| format!(" for {whom}"));
+        // A module on behalf of a person keeps the answers of each person apart.
+        let behalf = principal.calling_module().and(principal.party());
+        if let Some(party) = behalf {
+            whom = format!(" by {party}{whom}");
+        }
         self.key().map(|key| Scope {
             principal: format!("{} {}{whom}", principal.caller().word(), principal.name()),
             operation: O::OPERATION.full_name,

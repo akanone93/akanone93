@@ -14,8 +14,17 @@
 //!
 //! The network itself stands behind [`Certificate`], [`Registers`] and [`SharedCount`].
 
+mod b64;
+mod pass;
+mod passed;
 mod peer;
+mod register;
 mod table;
 
+pub use pass::{
+    Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, signed_bytes,
+};
+pub use passed::Passed;
 pub use peer::{Certificate, Home, LONGEST_CERTIFICATE, Peer, admit};
+pub use register::{PASS_MIGRATION, UseFault, forget_passes, pass_checks, record};
 pub use table::{Edge as EdgePart, Part, belongs, may_call, passes_on, permits};
