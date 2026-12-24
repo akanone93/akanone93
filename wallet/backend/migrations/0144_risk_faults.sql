@@ -123,7 +123,14 @@ BEGIN
         IF NOT (NEW.kind = 'screening' AND NEW.result = 'no_match' AND NOT NEW.remember
             OR NEW.kind = 'held_movement' AND NEW.result = 'reject' AND NOT NEW.stays
                 AND NEW.due_at <= transaction_timestamp()
+            -- Without a person only where the screening was the one reason: in the case
+            -- and in the latest hold, without a rule (RSK-063).
             OR NEW.kind = 'held_movement' AND NEW.result = 'release'
+                AND NEW.covered = ARRAY['SCREENING_UNCLEAR']
+                AND coalesce((SELECT d.held = ARRAY['SCREENING_UNCLEAR']
+                        AND cardinality(d.rules) = 0
+                    FROM risk.decision AS d WHERE d.subject = NEW.subject AND d.decision = 'hold'
+                    ORDER BY d.at DESC LIMIT 1), false)
                 AND EXISTS (SELECT 1 FROM risk.screening AS s
                     WHERE s.movement = NEW.subject AND s.state = 'clear')
                 AND NOT EXISTS (SELECT 1 FROM risk.screening AS s WHERE s.movement = NEW.subject

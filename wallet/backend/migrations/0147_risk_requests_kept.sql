@@ -102,17 +102,60 @@ CREATE TABLE risk.kept (
     at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     ends_at timestamptz NOT NULL,
     state text NOT NULL DEFAULT 'placing' CHECK (state IN ('placing', 'kept', 'free')),
-    free_due boolean NOT NULL DEFAULT false,
-    case_id uuid,
-    first_staff text,
-    second_staff text,
-    CONSTRAINT kept_two CHECK (first_staff <> second_staff)
+    free_due boolean NOT NULL DEFAULT false
 );
 CREATE INDEX kept_reporter ON risk.kept (reporter, at);
 CREATE INDEX kept_report ON risk.kept (report);
 CREATE INDEX kept_due ON risk.kept (ends_at) WHERE state <> 'free';
 CREATE INDEX kept_free ON risk.kept (restriction) WHERE free_due AND state <> 'free';
 SELECT kit.keep('risk.kept', 'state');
+
+-- Every prolongation, only ever added: the new end, the case, the reason and the two persons.
+CREATE TABLE risk.prolongation (
+    cause_id uuid NOT NULL,
+    movement text NOT NULL REFERENCES risk.kept (movement),
+    ends_at timestamptz NOT NULL,
+    case_id uuid NOT NULL REFERENCES risk.case_file (id),
+    reason text NOT NULL CHECK (reason <> ''),
+    first_staff text NOT NULL CHECK (first_staff LIKE 'stf\_%'),
+    second_staff text NOT NULL CHECK (second_staff LIKE 'stf\_%'),
+    at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    PRIMARY KEY (movement, ends_at),
+    CONSTRAINT prolongation_two CHECK (first_staff <> second_staff)
+);
+SELECT kit.keep('risk.prolongation', 'history');
+
+-- Two persons who are not concerned prolong an amount that is still kept, with the case of
+-- its report that is open or confirmed (RSK-099).
+CREATE FUNCTION risk.guard_prolongation() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    held risk.kept;
+    holder text;
+BEGIN
+    SELECT k.* INTO held FROM risk.kept AS k WHERE k.movement = NEW.movement FOR UPDATE;
+    IF held.state IS DISTINCT FROM 'kept' OR held.free_due
+        OR held.ends_at <= transaction_timestamp() OR NEW.ends_at <= held.ends_at
+        OR NEW.ends_at > transaction_timestamp() + interval '72 hours' THEN
+        RAISE EXCEPTION 'only a kept amount is prolonged, before its end' USING ERRCODE = 'WC003';
+    END IF;
+    SELECT m.destination INTO holder FROM risk.completed AS m WHERE m.movement = NEW.movement;
+    IF holder IS NULL
+        OR risk.conflicted(NEW.first_staff, ARRAY[held.reporter, holder])
+        OR risk.conflicted(NEW.second_staff, ARRAY[held.reporter, holder]) THEN
+        RAISE EXCEPTION 'a person concerned does not prolong' USING ERRCODE = 'WC003';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM risk.case_file AS c WHERE c.id = NEW.case_id
+        AND c.kind = 'customer_report' AND c.subject = held.report
+        AND (c.state <> 'decided' OR c.result = 'confirmed')) THEN
+        RAISE EXCEPTION 'only the case of this report prolongs' USING ERRCODE = 'WC003';
+    END IF;
+    NEW.at := transaction_timestamp();
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT ON risk.prolongation
+    FOR EACH ROW EXECUTE FUNCTION risk.guard_prolongation();
 
 -- 72 h is the most that trust.keepTime may be.
 CREATE FUNCTION risk.guard_kept() RETURNS trigger
@@ -123,7 +166,7 @@ BEGIN
         RAISE EXCEPTION 'an amount is kept for a limited time' USING ERRCODE = 'WC003';
     END IF;
     IF TG_OP = 'INSERT' THEN
-        IF NEW.state <> 'placing' OR NEW.case_id IS NOT NULL OR NOT EXISTS (
+        IF NEW.state <> 'placing' OR NOT EXISTS (
             SELECT 1 FROM risk.completed AS m WHERE m.movement = NEW.movement
                 AND m.amount >= NEW.amount AND m.source = NEW.reporter) THEN
             RAISE EXCEPTION 'no more is kept than was paid' USING ERRCODE = 'WC003';
@@ -140,9 +183,15 @@ BEGIN
                 OLD.currency, OLD.at) THEN
         RAISE EXCEPTION 'a freed amount stays free' USING ERRCODE = 'WC003';
     END IF;
-    IF NEW.ends_at > OLD.ends_at AND (NEW.case_id IS NULL OR NEW.first_staff IS NULL
-        OR NEW.second_staff IS NULL OR NEW.first_staff = NEW.second_staff
-        OR OLD.ends_at <= transaction_timestamp() OR OLD.free_due) THEN
+    IF NEW.state <> OLD.state AND (NEW.state = 'placing' OR NEW.state = 'kept'
+        AND (NEW.free_due OR NEW.ends_at <= transaction_timestamp())) THEN
+        RAISE EXCEPTION 'an amount is not kept after its end' USING ERRCODE = 'WC003';
+    END IF;
+    -- The end grows only with the prolongation that this same transaction has added.
+    IF NEW.ends_at > OLD.ends_at AND (OLD.state <> 'kept' OR OLD.free_due
+        OR OLD.ends_at <= transaction_timestamp() OR NOT EXISTS (
+            SELECT 1 FROM risk.prolongation AS p WHERE p.movement = NEW.movement
+                AND p.ends_at = NEW.ends_at AND p.cause_id = kit.current_cause())) THEN
         RAISE EXCEPTION 'two persons prolong it with a case' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
@@ -167,3 +216,29 @@ END;
 $$;
 CREATE TRIGGER ended AFTER UPDATE ON risk.case_file
     FOR EACH ROW WHEN (NEW.state = 'decided') EXECUTE FUNCTION risk.end_of_case();
+
+-- A change with steps outside the database holds its key before its first effect, so that one
+-- key never carries two contents, also in two calls at the same moment.
+CREATE TABLE risk.started (
+    cause_id uuid NOT NULL,
+    caller text NOT NULL, operation text NOT NULL, key uuid NOT NULL,
+    content bytea NOT NULL CHECK (octet_length(content) = 32),
+    PRIMARY KEY (caller, operation, key)
+);
+SELECT kit.keep('risk.started', 'history');
+REVOKE INSERT ON risk.started FROM risk_write;
+
+CREATE FUNCTION risk.start_key(p_caller text, p_operation text, p_key uuid, p_content text)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    hash bytea := sha256(convert_to(p_content, 'UTF8'));
+BEGIN
+    PERFORM pg_advisory_xact_lock(7371, hashtext(p_caller || ' ' || p_operation || ' ' || p_key));
+    INSERT INTO risk.started (caller, operation, key, content)
+        VALUES (p_caller, p_operation, p_key, hash) ON CONFLICT DO NOTHING;
+    RETURN EXISTS (SELECT 1 FROM risk.started AS s WHERE s.caller = p_caller
+        AND s.operation = p_operation AND s.key = p_key AND s.content = hash);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION risk.start_key(text, text, uuid, text) TO risk_write;

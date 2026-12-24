@@ -4,11 +4,11 @@
 //! One answer for each key of a caller and an operation.
 
 use kit_contract::{Admitted, Declared, Wire};
-use kit_db::{RowId, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::Fault;
-use crate::queries::{KeepAnswer, TakeKey};
+use crate::queries::{KeepAnswer, StartKey, TakeKey};
 
 /// A change asked for under a key: either its first answer, or the right to make it.
 pub(crate) struct Once {
@@ -38,6 +38,19 @@ pub(crate) fn uuid(row: RowId) -> String {
         part(20, 32),
     ]
     .join("-")
+}
+
+/// The first answer of this key, asked before work that goes on outside a transaction. The
+/// transaction of the change asks again, so that there is one effect.
+pub(crate) async fn first_answer<A: Wire + Send>(
+    ctx: &mut Context,
+    once: &Once,
+    operation: &'static str,
+) -> Result<Option<A>, Fault> {
+    ctx.transaction_boxed(Cause::operation(operation), |tx| {
+        Box::pin(async move { once.first(tx).await })
+    })
+    .await
 }
 
 impl Once {
@@ -72,6 +85,18 @@ impl Once {
             ("KEY_REUSED", None) => Err(Fault::General(GeneralError::KeyReused)),
             _ => Err(Fault::Damaged),
         }
+    }
+
+    /// Holds the key for this content before the first effect of a change that also has steps
+    /// outside the database. The same content may start again.
+    pub(crate) async fn start(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        let params = (&*self.caller, self.operation, self.key, &*self.content);
+        let (held,) = tx
+            .optional::<StartKey>(params)
+            .await?
+            .ok_or(Fault::Damaged)?;
+        held.then_some(())
+            .ok_or(Fault::General(GeneralError::KeyReused))
     }
 
     pub(crate) async fn keep(&self, tx: &mut Tx<'_>, answer: &impl Wire) -> Result<(), Fault> {

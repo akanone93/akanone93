@@ -273,11 +273,7 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if outcome.decision == RiskOutcome::Refuse && kinds.iter().any(|k| refuses_all(&when, k)) {
         return Err("refuses every act of a kind");
     }
-    let priority = object.get("priority").and_then(Value::as_u64);
-    let priority = priority.and_then(|p| u32::try_from(p).ok());
-    let priority = priority
-        .filter(|p| (1..=1_000).contains(p))
-        .ok_or("priority")?;
+    let priority = priority(object)?;
     Ok(Rule {
         id: name(object, "id")?,
         pack: name(object, "pack")?,
@@ -287,24 +283,40 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
             None => Vec::new(),
         },
         when,
-        unknown_matches: match object.get("when_unknown").map(Value::as_str) {
-            None | Some(Some("no_match")) => false,
-            Some(Some("match")) => true,
-            Some(_) => return Err("when_unknown"),
-        },
+        unknown_matches: unknown_matches(object.get("when_unknown"))?,
         outcome,
         reason: name(object, "reason_code")?,
         priority,
-        mode: match text(object, "mode")? {
-            "silent" => RiskRuleMode::Silent,
-            "active" => RiskRuleMode::Active,
-            _ => return Err("mode"),
-        },
+        mode: mode(text(object, "mode")?)?,
         from: instant(object.get("valid_from"))?.ok_or("valid_from")?,
         until: instant(object.get("valid_until"))?,
         mandatory,
         alert,
     })
+}
+
+fn priority(object: &serde_json::Map<String, Value>) -> Result<u32, &'static str> {
+    let priority = object.get("priority").and_then(Value::as_u64);
+    let priority = priority.and_then(|p| u32::try_from(p).ok());
+    priority
+        .filter(|p| (1..=1_000).contains(p))
+        .ok_or("priority")
+}
+
+fn unknown_matches(given: Option<&Value>) -> Result<bool, &'static str> {
+    match given.map(Value::as_str) {
+        None | Some(Some("no_match")) => Ok(false),
+        Some(Some("match")) => Ok(true),
+        Some(_) => Err("when_unknown"),
+    }
+}
+
+fn mode(word: &str) -> Result<RiskRuleMode, &'static str> {
+    match word {
+        "silent" => Ok(RiskRuleMode::Silent),
+        "active" => Ok(RiskRuleMode::Active),
+        _ => Err("mode"),
+    }
 }
 
 /// A rule that watches knows only signals of the owner of money; another field would

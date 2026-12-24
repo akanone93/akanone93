@@ -805,6 +805,12 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A rule that watches completed movements uses signals of the owner of money only; a movement belongs to the period in which it was taken in | Any other field would never be known; a late event is examined once | New fields |
 | A report that the second person does not approve leaves the decided case and opens a linked one for its preparer | A decided case stays (`RSK-097`) | — |
 | A trial with less than 30 days of history uses the reference data and is refused without them | `RSK-030` | — |
+| A held movement is released without a person only where `SCREENING_UNCLEAR` is the one reason of the case and of the latest hold, and no rule matched | `RSK-063`: whatever else holds it needs its person | — |
+| Every prolongation of a kept amount is an added row with end, case, reason and two persons, neither of them concerned with the reporter or the holder of the wallet; the end grows only with the row of the same transaction | `RSK-099`; history is never changed | — |
+| `risk.ReturnCase` and `risk.LinkCases` ask what claiming asks: the right of the kind, no relation and no preparer; linking carries no right of screening, so such a case is not linked | The stricter reading of `RSK-092` | Permissions of the operations |
+| The decision `match` needs a note, and the report of suspicion of a match carries it | `RSK-066` asks for the report, `RSK-083` for its reasoning | — |
+| A match that is lifted before the party is restricted restricts nothing | It proved wrong | — |
+| A preview keeps nothing under its key, but is refused under a key that stands for other content | `types.md` §3: one key is one intention | — |
 | A key that was answered with "no decision" may be asked again: nothing of the missing decision is kept, and a decision that was stored after all is the first answer of the key | `RSK-005`; a fault is never read as a yes | — |
 | A rule "refuses every act of a kind" also if it names types, and if its condition holds when only the kind is known | A type is a kind of act of its own; unknown facts must not refuse everything | — |
 | The amount and the parties of a held movement come from the stored decision; without a readable amount or `risk.releaseLimit` two persons release it; the lower of the limit at the hold and now counts | `RSK-093` in the database | — |

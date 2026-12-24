@@ -139,7 +139,8 @@ impl RiskModule {
         let new = New {
             id: RowId::new(id.to_bytes()),
             kind: "aml",
-            subject: &case.subject,
+            // The case of a match is about a screening; the new one is about its party.
+            subject: case.party.as_deref().unwrap_or(&case.subject),
             party: case.party.as_deref(),
             parties: &case.parties,
             seconds: settings.cases.deadline("aml"),
