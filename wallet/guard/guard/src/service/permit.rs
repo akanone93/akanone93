@@ -11,8 +11,7 @@ use proofs::{Algorithm, Amount, Common, Draft, Hash, Instant, Text, Word as _};
 use super::{Clock, Guard, Operation, Signed, Signer, within};
 use crate::decision::decide::{Prepared, prepare};
 use crate::decision::facts::Registers;
-use crate::decision::order::{self, Order};
-use crate::home::Desk;
+use crate::decision::order::Order;
 use crate::refusal::GuardError;
 use crate::request::PermitRequest;
 use crate::store::record::{self, Answer, Granted, Stored};
@@ -29,6 +28,18 @@ enum Outcome {
     Wait(u64),
     /// The registers have changed.
     Again,
+}
+
+impl From<tokio_postgres::Error> for GuardError {
+    fn from(_: tokio_postgres::Error) -> Self {
+        Self::GuardUnavailable
+    }
+}
+
+impl From<deadpool_postgres::PoolError> for GuardError {
+    fn from(_: deadpool_postgres::PoolError) -> Self {
+        Self::GuardUnavailable
+    }
 }
 
 impl From<Fault> for GuardError {
@@ -48,14 +59,21 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         request: &PermitRequest,
     ) -> Result<Signed, GuardError> {
-        self.may(Operation::RequestPermit, caller)?;
-        let mut desk = Desk::new(&self.home, self.clock.now());
-        let order = order::open(&mut desk, &request.instruction)?;
+        let order = self.opened(Operation::RequestPermit, caller, &request.instruction);
+        let order = self.watched(caller, order).await?;
         let (mut waited, mut again) = (0_u64, 0_u32);
         loop {
-            match within(self.decide_once(request, &order, waited)).await? {
+            // A stored refusal has its alarm already; every other refusal is raised here.
+            match self
+                .serve(caller, Box::pin(self.decide_once(request, &order, waited)))
+                .await?
+            {
+                Outcome::Stored(stored) if stored.result == "granted" => {
+                    let answer = Box::pin(self.answer(*stored, request, &order));
+                    return self.serve(caller, answer).await;
+                }
                 Outcome::Stored(stored) => {
-                    return within(self.answer(*stored, request, &order)).await;
+                    return within(Box::pin(self.answer(*stored, request, &order))).await;
                 }
                 Outcome::Wait(most) if waited < most => {
                     tokio::time::sleep(Duration::from_millis(STEP)).await;
@@ -74,7 +92,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         order: &Order,
         waited: u64,
     ) -> Result<Outcome, GuardError> {
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
+        let mut client = self.pool.get().await?;
         if let Some(stored) = record::stored(&**client, order).await? {
             return Ok(Outcome::Stored(Box::new(stored)));
         }
@@ -83,12 +101,12 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             .proven_registers(&mut client, request, order, now)
             .await?;
         let prepared = prepare(&self.home, now, request, &registers);
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let head = crate::store::maybe(&*transaction, "SELECT * FROM guard.lock_head()", &[])
             .await?
             .ok_or(Fault)?;
-        let last_at: i64 = head.try_get(0).map_err(Fault::from)?;
-        let version: i64 = head.try_get(1).map_err(Fault::from)?;
+        let last_at: i64 = head.try_get(0)?;
+        let version: i64 = head.try_get(1)?;
         if version != registers.version {
             return Ok(Outcome::Again);
         }
@@ -102,7 +120,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             return Ok(Outcome::Wait(most));
         }
         let stored = record::stored(&*transaction, order).await?.ok_or(Fault)?;
-        transaction.commit().await.map_err(Fault::from)?;
+        transaction.commit().await?;
         Ok(Outcome::Stored(Box::new(stored)))
     }
 
@@ -127,33 +145,24 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                     // The key of one instruction with another: nothing to store, and an alarm.
                     return Err(GuardError::InstructionInvalid);
                 }
-                let part = prepared.backed.part(&prepared.order);
-                let evidence = prepared.backed.evidence;
-                let replaced = prepared.backed.dead.as_ref().map(|dead| dead.0);
-                let prepared_relied = prepared.backed.relied.clone();
-                let prepared_keys = prepared.backed.keys.clone();
+                let backed = prepared.backed.clone();
+                let part = backed.part(&prepared.order);
                 prepared
                     .settle(&self.home, registers, &books, now)
-                    .map(|permit| {
-                        let relied = (prepared_relied, prepared_keys);
-                        (permit, part, evidence, replaced, relied)
-                    })
+                    .map(|permit| (permit, part, backed))
                     .map_err(|refused| refused.error)
             }
             Err(error) => Err(error),
         };
         let id;
         let answer = match &decided {
-            Ok((permit, part, evidence, replaced, (relied, keys))) => {
+            Ok((permit, part, backed)) => {
                 id = permit_id(permit.instruction, now)?;
                 Answer::Granted(Granted {
                     permit,
                     id: &id,
                     part,
-                    relied,
-                    keys,
-                    evidence: *evidence,
-                    replaced: *replaced,
+                    backed,
                     policy: registers.policy.version,
                 })
             }
@@ -192,7 +201,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if self.proven.lock().await.withdrawn(request, order) {
             return Err(GuardError::EvidenceInvalid);
         }
-        let client = self.pool.get().await.map_err(Fault::from)?;
+        let client = self.pool.get().await?;
         // What the decision relied on is read from the record, not from the repeated request.
         let stops = registers::stops(&**client, now).await?;
         let known = crate::people::KnownKeys::new();

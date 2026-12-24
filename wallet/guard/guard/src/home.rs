@@ -181,6 +181,15 @@ pub(crate) fn put_down(entry: &RegisterEntry<StatementName>, shared: bool) -> Us
 }
 
 impl Home {
+    /// What a signature of staff is checked against at this moment.
+    pub(crate) fn when(&self, now: Instant) -> crate::staff::When<'_> {
+        crate::staff::When {
+            now,
+            day_begins: self.day_begins(),
+            origins: &self.origins,
+        }
+    }
+
     /// The beginning of the business day in milliseconds after midnight, below 24 h.
     pub(crate) fn day_begins(&self) -> u64 {
         self.day_begins.checked_rem(DAY).unwrap_or(0)
