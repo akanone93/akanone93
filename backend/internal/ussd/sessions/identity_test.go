@@ -21,6 +21,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
+	storagedelegate "github.com/nightCode42/plux3/backend/internal/userdata/delegatetest"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate/delegatetest"
@@ -41,6 +42,8 @@ const (
 // its systems, and what Plux has registered of it.
 type institution struct {
 	server *delegatetest.Server
+	// storage keeps the records of its customers, where it does.
+	storage *storagedelegate.Server
 
 	mu         sync.Mutex
 	none       bool
@@ -51,14 +54,28 @@ type institution struct {
 	calls      []textrt.Call
 	// refuse is what the gateway says to the next call.
 	refuse error
+
+	// people is the identity part of the last instance.
+	people *people.People
 }
 
 func (b *institution) AuthDelegate(context.Context, string, string) (registry.ServiceDelegate, bool, error) {
-	cert := b.server.ClientCertificate()
+	return registered("auth", b.server.Listener), !b.none, nil
+}
+
+func (b *institution) StorageDelegate(context.Context, string, string) (registry.ServiceDelegate, bool, error) {
+	if b.storage == nil {
+		return registry.ServiceDelegate{}, false, nil
+	}
+	return registered("storage", b.storage.Listener), true, nil
+}
+
+// registered is a delegate as Plux has it.
+func registered(id string, l *delegatetest.Listener) registry.ServiceDelegate {
 	return registry.ServiceDelegate{
-		ID: "delegate", Transport: registry.TransportHTTPS, Endpoint: b.server.Endpoint(), ServerRoots: string(b.server.RootPEM()),
-		ClientCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})), Version: 1,
-	}, !b.none, nil
+		ID: id, Transport: registry.TransportHTTPS, Endpoint: l.Endpoint(), ServerRoots: string(l.RootPEM()),
+		ClientCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: l.ClientCertificate().Certificate[0]})), Version: 1,
+	}
 }
 
 func (b *institution) SealingKey(context.Context, string, string) (registry.SealingKey, error) {
@@ -86,15 +103,19 @@ func (b *institution) events() []string {
 	return out
 }
 
-// secrets are the keys of the apps with the secret of the delegate.
+// secrets are the keys of the apps with the secrets of the delegates.
 type secrets struct {
 	keys
 
 	bank *institution
 }
 
-func (s secrets) ConnectionSecrets(context.Context, runtimepb.ConnectionKind, string) (map[string]string, int64, error) {
-	der, err := x509.MarshalPKCS8PrivateKey(s.bank.server.ClientCertificate().PrivateKey)
+func (s secrets) ConnectionSecrets(_ context.Context, kind runtimepb.ConnectionKind, _ string) (map[string]string, int64, error) {
+	l := s.bank.server.Listener
+	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
+		l = s.bank.storage.Listener
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(l.ClientCertificate().PrivateKey)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -151,7 +172,7 @@ func withInstitution(t *testing.T) (*institution, func(*sessions.Options)) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o.Parts.People = who
+		o.Parts.People, b.people = who, who
 		o.Parts.Upstream = func(s upstream.Session) (sessions.Calls, error) { return gateway{bank: b, s: s}, nil }
 	}
 }

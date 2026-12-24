@@ -83,6 +83,15 @@ func callerOf(ctx context.Context) (*caller, bool) {
 	return c, ok
 }
 
+// Current returns the step ctx belongs to, for a part that is not handed it.
+func Current(ctx context.Context) (Step, bool) {
+	c, ok := callerOf(ctx)
+	if !ok {
+		return Step{}, false
+	}
+	return c.at(), true
+}
+
 // person names the caller by the hash their app has for them (USSD-038).
 func (v *visit) person(ctx context.Context, known *entry) (context.Context, *caller, error) {
 	app := known.App

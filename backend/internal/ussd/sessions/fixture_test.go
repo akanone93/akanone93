@@ -21,7 +21,7 @@ import (
 var documents = map[string]string{
 	"app.json": `{"id": "@500", "key": "bank", "kind": "app", "name": "Bank", "schemaVersion": "1.0.0", "defaultLocale": "en", "supportedLocales": LOCALES,
 		"minRuntimeVersion": "0.6.0", "entryRoute": "balance", "plugins": ["wallet", "loans", "vault"], "icon": {"monogram": {"background": "#0B6E4F", "text": "B"}},
-		"channels": {"ussd": {"title": "Abay Bank", "userData": "plux", CHANNEL"riskLimits": [{"dataSource": "payments", "operation": "pay", "currency": "ETB", "maxAmount": "500", "maxAmountUnverifiedSim": "50", "perDay": 2}]}},
+		"channels": {"ussd": {"title": "Abay Bank", "userData": "USERDATA", CHANNEL"riskLimits": [{"dataSource": "payments", "operation": "pay", "currency": "ETB", "maxAmount": "500", "maxAmountUnverifiedSim": "50", "perDay": 2}]}},
 		"variables": [{"name": "api", "type": "string"}], "userContext": [{"name": "tier", "type": "int?"}],
 		"securityProfile": "standard", "sync": {"activation": "atSafePoint", "startup": {"mode": "useCacheThenSync"}}, "theme": "01f0c450-6c00-7000-8000-000000000502",
 		"environments": [{"key": "production", "name": "Production", "values": {"api": "https://api.example.com"}}]}`,
@@ -91,6 +91,9 @@ type fixture struct {
 	// channel are more settings of the app on the channel, each followed by a
 	// comma.
 	channel string
+	// userData is where the app keeps what it stores of people; the default is
+	// Plux.
+	userData string
 }
 
 func (f fixture) release(t testing.TB) *textrt.Release {
@@ -101,11 +104,14 @@ func (f fixture) release(t testing.TB) *textrt.Release {
 	if f.balance == "" {
 		f.balance = "Birr 100"
 	}
+	if f.userData == "" {
+		f.userData = textrt.UserDataPlux
+	}
 	theme, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "schema", "testdata", "documents", "state", "theme.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	fill := strings.NewReplacer("LOCALES", f.locales, "BALANCE", f.balance, "CHANNEL", f.channel)
+	fill := strings.NewReplacer("LOCALES", f.locales, "BALANCE", f.balance, "CHANNEL", f.channel, "USERDATA", f.userData)
 	project := fstest.MapFS{"theme.json": {Data: theme}}
 	for name, text := range documents {
 		project[name] = &fstest.MapFile{Data: []byte(identifier.ReplaceAllStringFunc(fill.Replace(text), func(m string) string {

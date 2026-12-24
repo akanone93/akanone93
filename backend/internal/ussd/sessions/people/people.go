@@ -25,6 +25,7 @@ import (
 	channels "github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
@@ -36,6 +37,7 @@ import (
 // Registry is what the apps have registered; registry.Reader implements it.
 type Registry interface {
 	AuthDelegate(ctx context.Context, app, environment string) (d registry.ServiceDelegate, ok bool, err error)
+	StorageDelegate(ctx context.Context, app, environment string) (d registry.ServiceDelegate, ok bool, err error)
 	SealingKey(ctx context.Context, app, environment string) (registry.SealingKey, error)
 	Exceptions(ctx context.Context, app, environment string) ([]registry.ActiveException, error)
 }
@@ -156,7 +158,7 @@ func (p *People) delegate(ctx context.Context, s sessions.Step) (session.Delegat
 	if d.Transport != registry.TransportHTTPS {
 		return nobody{why: "this server does not call an auth delegate that is a function"}, nil
 	}
-	transport, err := p.line(ctx, d)
+	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE)
 	if err != nil {
 		// The person is told that the institution does not answer; what is
 		// wrong with the connection is for the operator of the server.
@@ -174,23 +176,47 @@ func (p *People) delegate(ctx context.Context, s sessions.Step) (session.Delegat
 	return out, nil
 }
 
+// Storage returns the storage delegate of the app of a step, where its
+// institution keeps the user data (CHN-017). PLX-5600 when it has none this
+// server can call.
+func (p *People) Storage(ctx context.Context, s sessions.Step) (userdata.Delegate, error) {
+	d, ok, err := p.o.Registry.StorageDelegate(ctx, s.App, s.Environment)
+	if err != nil {
+		return userdata.Delegate{}, fmt.Errorf("people: read the storage delegate: %w", err)
+	}
+	if !ok || d.Transport != registry.TransportHTTPS {
+		return userdata.Delegate{}, plxerr.New(plxerr.UserDataDelegateFailed, "the app has no storage delegate in service that this server can call")
+	}
+	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE)
+	if err != nil {
+		return userdata.Delegate{}, plxerr.Wrap(plxerr.UserDataDelegateFailed, err, "the storage delegate cannot be called")
+	}
+	return userdata.Delegate{EnvironmentID: s.Environment, App: s.App, Environment: s.Environment, Transport: transport}, nil
+}
+
 // line returns the connection to a delegate. No error of it holds a secret.
-func (p *People) line(ctx context.Context, d registry.ServiceDelegate) (delegate.Transport, error) {
+func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runtimepb.ConnectionKind) (delegate.Transport, error) {
 	p.mu.Lock()
 	known, ok := p.lines[d.ID]
 	p.mu.Unlock()
 	if ok && known.version == d.Version {
 		return known.transport, nil
 	}
-	var key string
+	l := registry.Line{Endpoint: d.Endpoint, ServerRoots: d.ServerRoots, ClientCertificate: d.ClientCertificate}
 	if d.ClientCertificate != "" {
-		secrets, _, err := p.o.Keys.ConnectionSecrets(ctx, runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE, d.ID)
+		secrets, _, err := p.o.Keys.ConnectionSecrets(ctx, kind, d.ID)
 		if err != nil {
 			return nil, fmt.Errorf("people: fetch the secret of the delegate: %w", err)
 		}
-		key = secrets[registry.SecretClientKey]
+		l.ClientKey = secrets[registry.SecretClientKey]
 	}
-	transport, err := registry.Dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, key, p.o.Policy, p.o.Limits)
+	var transport *delegate.HTTPS
+	var err error
+	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
+		transport, err = registry.DialStorage(l, p.o.Policy, p.o.Limits)
+	} else {
+		transport, err = registry.Dial(l.Endpoint, l.ServerRoots, l.ClientCertificate, l.ClientKey, p.o.Policy, p.o.Limits)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)
 	}
