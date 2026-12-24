@@ -13,11 +13,12 @@ Per-requirement implementation status is **not** tracked here; it lives only in 
 | Phase | P11 — Plux Studio, **in progress on `feat/phase-11` (started 2026-10-24)**; P10 is merged to `main` ([#44](https://github.com/nightCode42/plux3/pull/44)) |
 | Active branch | `feat/phase-11`, pushed; agent worktrees under `.claude/worktrees/` (branches `p11/<slice>`) |
 | Active work | Session 3: PR [#45](https://github.com/nightCode42/plux3/pull/45) green; manual-check guide layers 1 and 2 written; the exit report remains (P11 at ~99 %) |
+| Beside it | **P12 — AI generation, started 2026-12-24 on `plux3_cld`:** [plans/p12.md](plans/p12.md) |
 | Requirement IDs | P11: [plans/p11.md](plans/p11.md) §3, §5; statuses set in S9.7 (82 DONE, 15 WIP, 2 withdrawn of 99 P11 rows) |
 
 ## Next up
 
-**After P11:** P17 (USSD, prepared in its own session on `claude/magical-goldberg-isfxbm`), then P12 (AI generation, [plans/p12.md](plans/p12.md); ten decisions open in its [record](plans/p12-decisions.md) §3), then P16 (super-app and partner mini-apps). P13, P14 and P15 are parked, to be reviewed ([ADR-0132](adr/0132-payments-collaboration-multi-tenant-parked.md)).
+**After P11:** P12 (AI generation, [plans/p12.md](plans/p12.md), started 2026-12-24 on `plux3_cld`) and P17 (USSD, in its own session on `claude/magical-goldberg-isfxbm`) are built side by side, then P16 (super-app and partner mini-apps). P13, P14 and P15 are parked, to be reviewed ([ADR-0132](adr/0132-payments-collaboration-multi-tenant-parked.md)).
 
 **P11 (in progress):** [plans/p11.md](plans/p11.md) on `feat/phase-11`; agents per [sub-agents.md](engineering/sub-agents.md) with the model tiers of M-10; the latest hand-off note says what is merged and what runs.
 

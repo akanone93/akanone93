@@ -3,7 +3,10 @@
 
 package schema
 
-import "embed"
+import (
+	"embed"
+	"io/fs"
+)
 
 // schemaFiles holds copies of schema/json written by `make gen`, so the
 // validator needs no file system access.
@@ -16,3 +19,14 @@ const CurrentVersion = "1.0.0"
 
 // schemaBase is the base URI of the schema files' $id.
 const schemaBase = "https://plux.dev/schema/v1/"
+
+// JSONSchemas returns the embedded JSON Schemas, one `<kind>.schema.json`
+// file each and the shared definitions in `common.schema.json`. The AI
+// frame describes the documents from them (AI-004).
+func JSONSchemas() fs.FS {
+	sub, err := fs.Sub(schemaFiles, "schemas")
+	if err != nil {
+		panic("schema: embedded JSON Schemas: " + err.Error()) // unreachable: the directory is embedded
+	}
+	return sub
+}

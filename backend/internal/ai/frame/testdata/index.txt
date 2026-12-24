@@ -1,0 +1,294 @@
+WIDGETS
+[animation]
+AnimatedAlign: Animates its child's alignment
+AnimatedContainer: A `Container` that animates to new values of its props
+AnimatedCrossFade: Cross-fades between two children, sizing to the one shown
+AnimatedOpacity: Animates its child's opacity
+AnimatedPadding: Animates the padding around its child
+AnimatedPositioned: Animates the position of its child in a `Stack`
+AnimatedRotation: Animates its child's rotation, in turns
+AnimatedScale: Animates its child's scale
+AnimatedSize: Animates its own size to its child's
+AnimatedSlide: Animates its child's offset, in multiples of its size
+AnimatedSwitcher: Cross-fades between its old and new child when the child changes
+FadeTransition: Fades its child by a track of a page timeline
+Hero: Marks its child as a shared element that flies between pages with the same `tag`
+RotationTransition: Rotates its child by a track of a page timeline, in turns
+ScaleTransition: Scales its child by a track of a page timeline
+SlideTransition: Slides its child by a track of a page timeline, in multiples of the child's size along `axis`
+[commerce]
+AccountCard: An account with its masked number and balance; flipping shows the back
+CartSummary: The lines, subtotal, tax and total of a cart, with a checkout action
+CountdownTimer: The time left until `endsAt`, updated once a second
+PaymentCard: A payment card: brand, masked number, expiry and holder; flipping shows the back
+PriceTag: A price, with the original price struck through and announced as the former price
+ProductCard: A product tile: image, title, price, an optional struck-through original price and badge, and an add-to-cart button. Prices arrive as formatted strings
+PromoBanner: A campaign banner: image, title, subtitle, a call to action and, when `endsAt` is set, a countdown
+QuantityStepper: A decrease button, the quantity and an increase button; screen readers adjust it with increase and decrease actions
+TransactionListItem: A transaction row: title, subtitle, signed amount in a credit or debit colour, status and date
+[cupertino]
+CupertinoActivityIndicator: An iOS-style activity indicator
+CupertinoButton: An iOS-style button
+CupertinoContextMenu: Shows `actions` when `child` is long-pressed; choosing one fires `onAction` with its index
+CupertinoDatePicker: An iOS-style date and time wheel; `onDateTimeChanged` carries the chosen dateTime in the offset of `initialDateTime`
+CupertinoListSection: An iOS-style list section with an optional header and footer
+CupertinoListTile: An iOS-style list row
+CupertinoNavigationBar: An iOS-style navigation bar with `leading`, `middle` and `trailing` slots
+CupertinoPicker: An iOS-style scrolling wheel over its children; `selectedIndex` is bound to state and `onSelectedItemChanged` reports the wheel
+CupertinoSlider: An iOS-style slider
+CupertinoSlidingSegmentedControl: An iOS-style sliding segmented control; `values[i]` identifies segment `children[i]`
+CupertinoSwitch: An iOS-style switch
+CupertinoTabBar: An iOS-style tab bar; bind `currentIndex` to a state key and `onTap` to the action that changes it
+CupertinoTextField: An iOS-style text input whose text is bound to `value`
+[display]
+ActionChip: A chip that triggers an action related to primary content
+AudioPlayer: Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion
+BackdropFilter: Blurs everything painted behind its child
+Badge: A small label, typically a count, on top of its child
+BarChart: Bars per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table
+Card: A Material card: a panel with slightly rounded corners and an elevation shadow
+Chip: A compact element representing an attribute, with an optional delete action
+ChoiceChip: A chip representing a single choice from a set
+CircleAvatar: A circle showing an image, initials or an icon, typically for a person
+CircularProgressIndicator: A circular progress indicator, determinate or indeterminate
+DataTable: A Material table with headings, sorting and optional row selection
+Divider: A thin horizontal line with padding on either side
+ExpansionTile: A list tile that expands to reveal its children
+FilterChip: A chip that filters content by a tag or description
+Icon: An icon from the Material or Cupertino icon set
+Image: An image from a bundled asset or a URL, with loading and error states
+ImageGallery: Swipeable images, each pinch-zoomable, with page indicators
+InputChip: A chip representing a complex piece of information, such as a contact
+LineChart: A line per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table
+LinearProgressIndicator: A linear progress indicator, determinate or indeterminate
+ListTile: A fixed-height row with leading and trailing content and one to three lines of text
+LottieView: A Lottie or dotLottie animation from an https address, controlled by props
+MapView: A map with markers and lines. Tiles come from `tileUrlTemplate`, fetched over HTTPS from a domain the plugin declares; the Google package ignores the template and uses the host's API key. Showing the user's location needs the `location` device API and its permission. Each marker is a semantics node with its title
+MarkdownView: Formatted text from Markdown: headings, paragraphs, emphasis, lists, quotes, code and links. Raw HTML is shown as text; images are bundle assets
+MaskedText: A sensitive number with all but its last digits hidden; the hidden digits never reach screen readers
+MaterialBanner: A banner with a message, an optional leading widget and actions
+MoneyText: An amount written for the locale and currency, read aloud with the currency's name
+OrderTrackerMap: A map of a delivery: origin, destination, route and a courier marker that glides between position updates. Tiles come from `tileUrlTemplate` as in `MapView`
+PieChart: A pie of labelled slices. Screen readers get a text summary per slice, and `showTable` adds a data table
+QrCodeView: Draws a QR code for a text, offline. Ships in `plux_scanner`
+RatingBar: A read-only row of stars; screen readers read `3.5 of 5`
+RichText: Text built from styled spans (Flutter `Text.rich`)
+RiveView: A Rive file from an https address whose state machine inputs follow Plux state
+SelectableText: Text the user can select and copy
+Sparkline: A small line of values with no axes, for lists and cards; screen readers get one text summary
+TermsViewer: Terms in Markdown that scroll, with an accept button that enables once the end was reached
+Text: A run of text with a single style
+Tooltip: Shows a text label when its child is long-pressed or hovered
+VerticalDivider: A thin vertical line with padding on either side
+VideoPlayer: A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion
+[feedback]
+EmptyState: A standard empty state: icon, title, message and an optional action
+ErrorState: A standard error state: icon, title, message and an optional retry action
+LiveEtaCard: A card with a live estimate of arrival: minutes left and a status line. Bind `etaMinutes` and `status` to a stream data source value; changes are announced
+OfflineBanner: A banner shown while the device is offline
+SkeletonLoader: Shimmering placeholder blocks shown while content loads
+StatusTimeline: A vertical timeline of steps, each done, current, pending or failed; the current step is announced
+[input]
+AmountInput: A money entry field: the locale's group and decimal separators, the currency's minor units, and a range
+BackButton: A back-arrow button that pops the current route
+BarcodeScanner: A live camera preview that reads QR codes and one-dimensional barcodes of the chosen formats. Needs the `camera` device API: the plugin declares it, the app approves it, and the host declares the camera usage description. Ships in `plux_scanner`
+Checkbox: A Material checkbox
+CheckboxListTile: A list tile with a checkbox
+CloseButton: A close button that pops the current route
+ConsentCheckbox: A checkbox that records consent to a versioned document, with a link to read it
+CountryPicker: A searchable list of countries named in the locale, with flags
+CurrencyPicker: A searchable list of currencies named in the locale
+DropdownMenu: A Material 3 dropdown menu with optional text filtering
+DualCalendarDatePicker: A month grid in one calendar with the day numbers of a second calendar beside them; Gregorian beside Hijri, Ethiopic or Persian
+ElevatedButton: A Material elevated button
+FileUploader: Pick a file, preview it and upload it with progress. Picking needs `plux_media`; without it the control is disabled and PLX-5401 is reported. The upload is a transfer operation of a data source
+FilledButton: A Material filled button; `tonal` selects the filled-tonal style
+FilterBar: A horizontally scrolling row of filter chips
+FloatingActionButton: A Material floating action button; `extended` shows an icon and a label
+IbanInput: An IBAN entry shown in groups of four, with the mod-97 check
+IconButton: A Material icon button
+KycCameraCapture: ID document and selfie capture with framing guides and quality checks. Ships in `plux_media`
+OtpInput: One-time code entry with platform autofill: SMS User Consent API on Android, one-time-code autofill on iOS
+OutlinedButton: A Material outlined button
+PhoneInput: A phone number entry in E.164 with a country picker and validation
+QrScanner: A live camera preview that reads QR codes. Needs the `camera` device API: the plugin declares it, the app approves it, and the host declares the camera usage description. Ships in `plux_scanner`
+Radio: A Material radio button, selected when `groupValue` equals `value`
+RadioListTile: A list tile with a radio button
+RangeSlider: Selects a range from a continuous or discrete set of values
+RatingInput: Stars the user taps to rate; each star is a button
+SearchField: A search box that reports the query once typing pauses, with optional suggestions
+SecurePinPad: PIN entry with an optional randomised layout and haptic-only key feedback
+SecureTextField: Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning
+SegmentedButton: Selects one or more options from a small set of segments
+SignaturePad: A box the user signs in with a finger. `onChanged` fires with SVG path data or a base64 PNG, and with an empty string when cleared
+Slider: Selects a value from a continuous or discrete range
+SortSheet: A list of radio rows to choose a sort order from; a page of kind bottom sheet hosts it
+Switch: A Material on/off switch
+SwitchListTile: A list tile with a switch
+TextButton: A Material text button
+TextField: A Material text input whose text is bound to `value`
+TextFormField: A text input for use inside a form (validation arrives with FormScope, P5)
+WizardForm: A multi-step form: one child per step, a progress indicator, and Back, Next and Submit buttons that validate the step through the enclosing form
+[interaction]
+BiometricButton: A button that triggers a biometric step-up
+Dismissible: Dismisses its child with a swipe and fires `onDismissed` with the direction
+DragTarget: Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers
+Draggable: Lets the user drag its child, carrying a typed `data` payload to a `DragTarget`
+GestureDetector: Detects taps, long presses, drags and scale gestures on its child
+InkWell: A rectangular area that responds to touch with a Material ink splash
+InteractiveViewer: Pans and zooms its child with gestures
+RefreshIndicator: Pull-to-refresh over a scrollable child; `onRefresh` runs its handlers
+[layout]
+Align: Aligns its child within itself and optionally sizes itself based on the child
+AspectRatio: Sizes its child to a specific aspect ratio
+Baseline: Positions its child according to the child's baseline
+Carousel: Pages of children swiped horizontally, with page indicators and optional autoplay. Autoplay stops when the device reduces motion
+Center: Centres its child within itself
+ClipOval: Clips its child to an oval
+ClipRRect: Clips its child to a rounded rectangle
+ColoredBox: Paints a colour behind its child
+Column: Lays out its children vertically
+ConstrainedBox: Imposes additional constraints on its child
+Container: A box with optional padding, margin, size constraints, alignment, colour and decoration
+DecoratedBox: Paints a decoration behind or in front of its child
+Expanded: Makes its child fill the available space along the main axis of a Row, Column or Flex
+FittedBox: Scales and positions its child within itself according to `fit`
+Flex: Lays out its children along a configurable axis
+Flexible: Controls how its child flexes along the main axis of a Row, Column or Flex
+FractionallySizedBox: Sizes its child to a fraction of the available space
+IndexedStack: Shows the child at `index` from a stack of children
+LimitedBox: Limits its size only when it is unconstrained
+Opacity: Makes its child partially transparent
+Padding: Insets its child by the given padding
+Positioned: Positions its child inside a Stack
+PositionedDirectional: Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic
+ProfileHeader: A person's avatar, name and subtitle with an actions row
+Row: Lays out its children horizontally
+SafeArea: Insets its child to avoid system intrusions such as the status bar and notch
+SettingsList: Settings rows grouped under section headers
+SizedBox: A box with a fixed width and height, or a spacer
+Spacer: Takes up flexible empty space in a Row, Column or Flex
+Stack: Places its children on top of each other
+Table: A grid of cells; `children` fill it row by row, `columns` to a row
+Transform: Rotates, scales, translates or flips its child before painting
+Wrap: Lays out its children in runs, wrapping to the next run when a run is full
+[navigation]
+Autocomplete: A text field that offers the `options` containing the typed text, ignoring case
+BottomNavigationBar: A bar of two or more items along the bottom; tapping one fires `onTap` with its index
+CalendarDatePicker: A month grid for picking a date in the Gregorian calendar
+Drawer: A panel that slides in from the edge; fill `Scaffold.drawer` or `Scaffold.endDrawer` with it
+MenuAnchor: Opens a menu of `items` from its anchor `child`; choosing one fires `onSelected` with its value
+NavigationBar: A bar of destinations along the bottom; choosing one fires `onDestinationSelected` with its index
+NavigationDrawer: A drawer of destinations; choosing one fires `onDestinationSelected` with its index
+NavigationRail: A column of destinations along the side; choosing one fires `onDestinationSelected` with its index
+OnboardingPager: Swipeable onboarding pages with page indicators and a Done button on the last page
+PopupMenuButton: A button that opens a menu of `items`; choosing one fires `onSelected` with its value
+SearchAnchor: A search bar that opens a view listing the `suggestions` that match the text; choosing one fires `onSelected`
+SearchBar: A text field styled as a search bar
+TabBar: A row of tabs; the selected one is `selectedIndex`, and tapping a tab fires `onTap` with its index
+TabBarView: Shows the child at `index`, and pages between children by swiping; `onIndexChanged` reports the page
+[scrolling]
+CustomScrollView: A scroll view composed of slivers
+GridView: A lazily built, scrollable grid of `item` templates over `items`
+InfiniteList: A lazily built, paginated list of `item` templates over `items`, with empty, loading and error states
+ListView: A lazily built, scrollable list of `item` templates over `items`, with empty, loading and error states
+NestedScrollView: A scroll view whose `headerSlivers` scroll together with a scrollable `body`
+PageView: Pages through `item` templates over `items`, one page at a time
+ReorderableListView: A list whose `item` templates the user can drag into a new order; the page updates its list on `onReorder`
+Scrollbar: Shows a Material scrollbar for its scrollable child
+SingleChildScrollView: Makes a single child scrollable
+SliverAppBar: A Material app bar that integrates with a CustomScrollView and can expand, float and pin
+SliverFillRemaining: Fills the remaining space of a CustomScrollView with its child
+SliverGrid: A lazily built grid of `item` templates inside a CustomScrollView
+SliverList: A lazily built list of `item` templates inside a CustomScrollView
+SliverPadding: Insets a sliver by the given padding
+SliverPersistentHeader: A sliver header between `minExtent` and `maxExtent` tall that can stay pinned or float
+SliverToBoxAdapter: Places an ordinary widget inside a CustomScrollView
+[structure]
+AppBar: A Material top app bar
+BottomAppBar: A Material bottom app bar
+DataScope: Shows one of `loading`, `empty`, `error` or `success` for a data source. Set `source` to derive the state from the named data source: loading and error from its status, empty when its value is null, an empty list or an empty map. An explicit `status` or `isEmpty` overrides what `source` derives. The subtree reads the source as `data.<source>`
+ForEach: Repeats its `item` template for every element of a bounded list, eagerly; use ListView for long or lazy lists
+FormScope: Scopes a form declared on the page or component to its subtree: below it the `form` root is that form's state (`form.values.<field>`, `form.errors.<field>`, `form.valid`, `form.status`), kept up to date as the form changes
+If: Renders its `then` slot while `condition` is true, otherwise its optional `else` slot
+Match: Renders the branch whose case equals `value`, or `otherwise`. `cases[i]` selects `branches[i]`
+NativeSlot: Places a host-app native slot, named by the literal `name`, with the props and events that slot declares. Equivalent to a node whose `type` is that name
+Responsive: Renders a different subtree per window-size class: `compact`, `medium` (600–839 dp) and `expanded` (≥ 840 dp)
+Scaffold: The basic Material page structure: app bar, body, floating action button, bottom bar
+Slot: Inside a component, the place where an instance's slot fill is rendered; `fallback` renders when the instance leaves it empty
+Stepper: A sequence of steps; the child at each step's index is its content
+Timeline: Plays a page timeline for its subtree: it starts the named timeline when shown, and optionally restarts it when it ends
+ACTIONS
+[analytics]
+trackEvent: Records a custom telemetry event with typed properties
+[animation]
+controlAnimation: Plays, pauses, reverses, seeks or stops a timeline
+startAnimation: Plays a timeline from the start
+[app]
+setLocale: Changes the app's locale to one it supports
+setThemeMode: Changes the app's theme mode
+[component]
+emitEvent: Inside a component, emits one of the component's declared events with a payload of its declared type, to the instance's handler or to PluxView.onEvent
+[compute]
+invokeFunction: Calls a Plux Function with typed input and output, on the device or the server according to its placement
+[control]
+callFlow: Runs a reusable named action graph with typed input and returns its output
+condition: Takes the then branch when a PXL condition holds, otherwise the else branch
+delay: Waits for a duration; the wait is cancelled with the run
+forEach: Runs the body branch once per item of a list, in order, bounded by the list length and the action.forEachItems limit
+parallel: Runs the named branches concurrently and continues when all have finished; the first error cancels the others
+stop: Ends the run, returning an optional result or failing with a custom error
+switch: Takes the branch named by the value of a PXL expression, or the default branch
+[data]
+apiCall: Calls a declared REST or GraphQL operation and returns its typed response
+readConfig: Reads a live server-held configuration value of the app's environment; a strict value is read from the server each time and fails closed when it cannot be
+refreshData: Reloads a data source, bypassing its cache, or loads the next page of a paginated source
+subscribe: Opens a WebSocket or server-sent-events stream; messages arrive as the stream's events
+unsubscribe: Closes a stream opened by subscribe
+[device]
+capturePhoto: Takes a photo with the camera
+copyToClipboard: Copies text to the clipboard; blocked on secure pages
+getLocation: Reads the device's current position once
+pickFile: Lets the user pick files
+pickImage: Lets the user pick images from the photo library
+requestPermission: Requests a device permission the plugin declares; takes the granted or denied branch
+scanCode: Scans a QR code or barcode with the camera
+share: Opens the platform share sheet with text, a URL or a picked file
+[feedback]
+announce: Has the screen reader announce a message without moving focus
+haptic: Plays a haptic feedback pattern
+showSnackbar: Shows a transient message at the bottom of the screen, with an optional action
+showToast: Shows a short transient message
+[forms]
+resetForm: Resets every field of a form to its initial value and clears its errors
+submitForm: Validates a form and, when valid, returns its values as a typed object
+validateForm: Validates every field of a form and shows the errors; takes the valid or invalid branch
+[host]
+callNative: Invokes a custom action the host app registered, with typed input and output
+emitHostEvent: Sends a typed event to the host app
+logout: Signals logout to the host app, which wipes plugin data according to its policy
+[localDb]
+dbDelete: Deletes the record with a key; deleting a missing record succeeds
+dbInsert: Inserts a record into a local collection and returns its key
+dbQuery: Returns the records of a collection that match a filter, in order
+dbUpdate: Updates fields of the record with a key; fails if it does not exist
+dbUpsert: Inserts a record, or replaces the record with the same key
+kvGet: Reads a value from the plugin's key-value store
+kvRemove: Removes a key from the plugin's key-value store
+kvSet: Writes a value to the plugin's key-value store
+[navigation]
+navigate: Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters
+openBottomSheet: Presents a bottom-sheet page and waits for its result
+openDialog: Presents a dialog page and waits for its result
+openUrl: Opens an external URL on an allowlisted domain, or a deep link, outside the app
+pop: Pops the current page, optionally returning a typed result to the page that opened it
+switchTab: Switches to a tab of the enclosing tabbed shell
+[plux]
+sync: Checks for new plugin releases now instead of waiting for the next scheduled sync
+[security]
+biometricAuth: Asks the user to confirm with a biometric or the device credential; takes the success or failure branch
+signTransaction: Signs a transaction for strong customer authentication with dynamic linking of amount and payee
+[state]
+patchState: Merges fields into an object state entry; with optimistic set, the patch is rolled back if a later step of the run fails
+resetState: Resets a state entry to its declared initial value
+setState: Writes a value to a state entry
