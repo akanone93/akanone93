@@ -7,7 +7,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use proofs::{Balance, Cover, Covered, Instant, Match, Owner, Text, Word as _};
+use aws_lc_rs::aead::{AES_256_GCM, Aad, Nonce, RandomizedNonceKey};
+use aws_lc_rs::hmac;
+use proofs::{Balance, Cover, Covered, Hash, Instant, Match, Owner, Text, Word as _};
 
 use super::bench::{Peer, Phone, RELEASE, TO, asks, id, noon, party, policy_content, text};
 use super::cell::Cell;
@@ -41,6 +43,45 @@ impl Signer for TestKey {
     fn sign(&self, bytes: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
         core::future::ready(self.1.as_ref().map(|peer| peer.sign_bytes(bytes)))
     }
+
+    fn keyed(&self, value: &[u8]) -> impl Future<Output = Option<Hash>> + Send {
+        core::future::ready(Some(keyed(value)))
+    }
+
+    fn seal(&self, clear: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
+        core::future::ready(Some(seal(clear)))
+    }
+
+    fn open(&self, sealed: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
+        core::future::ready(open(sealed))
+    }
+}
+
+/// What the key service of the tests does: a keyed hash and an authenticated cipher.
+pub(super) fn keyed(value: &[u8]) -> Hash {
+    let key = hmac::Key::new(hmac::HMAC_SHA256, &[7; 32]);
+    let tag = hmac::sign(&key, value);
+    Hash::from(<[u8; 32]>::try_from(tag.as_ref()).unwrap())
+}
+
+fn sealing() -> RandomizedNonceKey {
+    RandomizedNonceKey::new(&AES_256_GCM, &[9; 32]).unwrap()
+}
+
+pub(super) fn seal(clear: &[u8]) -> Vec<u8> {
+    let mut bytes = clear.to_vec();
+    let nonce = sealing()
+        .seal_in_place_append_tag(Aad::empty(), &mut bytes)
+        .unwrap();
+    [nonce.as_ref().as_slice(), &bytes].concat()
+}
+
+pub(super) fn open(sealed: &[u8]) -> Option<Vec<u8>> {
+    let (nonce, rest) = sealed.split_first_chunk::<12>()?;
+    let mut bytes = rest.to_vec();
+    let nonce = Nonce::assume_unique_for_key(*nonce);
+    let clear = sealing().open_in_place(nonce, Aad::empty(), &mut bytes);
+    clear.ok().map(|clear| clear.to_vec())
 }
 
 /// Says of a row that was put down by hand what the program would have noted.

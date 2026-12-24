@@ -12,7 +12,7 @@ use proofs::{Hash, Instant, Language, PersonKey, Release, Releases, Scope, Text,
 use tokio_postgres::GenericClient;
 
 use super::keys::Verified;
-use super::standing::Held;
+use super::standing::{Held, wipe};
 use super::{Clock, Guard, Signer};
 use crate::decision::facts::Registers;
 use crate::decision::order::Order;
@@ -175,13 +175,20 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                      FROM guard.journal WHERE n > $1 ORDER BY n";
         let mut under_seal = (proven.n == sealed).then_some(proven.hash);
         for row in rows(client, query, &[&store::signed(proven.n)?]).await? {
-            let entry = replay::Entry::read(&row)?;
+            let mut entry = replay::Entry::read(&row)?;
             let linked = entry.links(&proven.hash);
             if proven.n.checked_add(1) != Some(entry.n) || !linked {
                 return Err(unproven("journal", &entry.n.to_string()));
             }
-            self.replay(proven, &entry)?;
-            if entry.adds()? {
+            if entry.register == "destination" {
+                let stored = entry.proof.as_deref().unwrap_or_default();
+                entry.proof = self.unsealed(stored).await?;
+            }
+            let replayed = self.replay(proven, &entry);
+            let adds = entry.adds();
+            wipe(entry.proof.as_deref_mut().unwrap_or_default());
+            replayed?;
+            if adds? {
                 proven.added = entry.n;
             }
             (proven.n, proven.hash) = (entry.n, entry.hash);

@@ -18,7 +18,7 @@ use crate::policy::{CapKind, CapOf, Policy};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, ConfirmationMethod};
 use crate::store::journal::{self, record};
-use crate::store::{self, Fault, maybe, millis, run};
+use crate::store::{self, Fault, maybe, millis, record as answers, run};
 use crate::time::{HOUR, before};
 
 /// The keys of one phone with the evidence of its enrolment (`contracts/proofs.md` §2.3).
@@ -131,7 +131,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let row = maybe(&*transaction, query, &values).await?.ok_or(Fault)?;
             if row.try_get(0)? {
                 let name = thumbprint.write();
-                journal::note(&*transaction, "ended_key", &name, &()).await?;
+                journal::note(&*transaction, "ended_key", &name, &Vec::<u8>::new()).await?;
                 self.seal(&*transaction, false).await?;
             }
             transaction.commit().await?;
@@ -369,13 +369,8 @@ async fn spend(
         return Err(REFUSED);
     }
     let part = format!("key {}", keys.phone.thumbprint().write());
-    for one in statements {
-        let query = "INSERT INTO guard.statement_used (issuer, id, hash, part) \
-                     VALUES ($1, $2, $3, $4) ON CONFLICT (issuer, id) DO NOTHING";
-        let values: [&(dyn ToSql + Sync); 4] = [&one.issuer, &one.id, &one.hash.as_slice(), &part];
-        if run(&**transaction, query, &values).await? == 0 {
-            return Err(REFUSED);
-        }
+    if !answers::spend(&**transaction, statements, &part).await? {
+        return Err(REFUSED);
     }
     Ok(())
 }

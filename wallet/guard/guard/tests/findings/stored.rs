@@ -55,6 +55,18 @@ impl Signer for Away {
     fn sign(&self, _: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
         core::future::ready(None)
     }
+
+    fn keyed(&self, value: &[u8]) -> impl Future<Output = Option<proofs::Hash>> + Send {
+        core::future::ready(Some(crate::tests::stored::keyed(value)))
+    }
+
+    fn seal(&self, clear: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
+        core::future::ready(Some(crate::tests::stored::seal(clear)))
+    }
+
+    fn open(&self, sealed: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
+        core::future::ready(crate::tests::stored::open(sealed))
+    }
 }
 
 // Verifies: GRD-001, GRD-015.

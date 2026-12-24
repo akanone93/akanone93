@@ -117,7 +117,7 @@ async fn a_mandate_without_the_confirmation_of_its_payer_is_refused() {
 async fn a_mandate_that_is_forged_or_altered_in_the_chain_is_never_used() {
     let world = World::new(1_000_000).await;
     let module = world.db.as_module().await;
-    let forged = "SELECT guard.note('mandate', 'mnd_x pty_x', decode('00', 'hex'))";
+    let forged = "SELECT guard.note('mandate', 'mnd_x pty_x', convert_to('0000sealed1:', 'UTF8'))";
     module.batch_execute(forged).await.unwrap();
     let answer = world.ask(&world.request(1, 1)).await;
     assert!(matches!(answer, Err(Unproven { .. })), "{answer:?}");
