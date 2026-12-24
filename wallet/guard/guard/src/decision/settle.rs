@@ -15,6 +15,7 @@ use super::stops::Stops;
 use crate::home::{Home, UsedStatement};
 use crate::policy::{Policy, PolicyContent};
 use crate::refusal::GuardError;
+use crate::table::Mode;
 use crate::time::{SECOND, after};
 
 /// How far the clocks of guard and watch may be apart.
@@ -183,7 +184,9 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
             || silent.is_none_or(|time| time > content.watch_silence)
             || case.stops.tightens(order, now),
         safe,
-        counted: backed.second,
+        // In connected mode all instructions of one movement count once (`GRD-026`).
+        counted: backed.second
+            || (case.home.mode == Mode::Connected && !books.attempts.is_empty()),
     };
     let counted_under =
         caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
