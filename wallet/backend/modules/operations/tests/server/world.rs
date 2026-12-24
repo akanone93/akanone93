@@ -46,6 +46,8 @@ pub(crate) struct Others {
     pub(crate) refuse: Mutex<bool>,
     pub(crate) asked: Mutex<Vec<String>>,
     pub(crate) role: Mutex<Option<&'static str>>,
+    /// Roles of single persons; the others have `role`.
+    pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
 }
 
@@ -199,8 +201,18 @@ impl Peers for Others {
         20
     }
 
-    async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
-        let role = self.role.lock().unwrap().unwrap_or("fraud_analyst");
+    async fn role_of(&self, _: &Principal, person: StaffId) -> Result<Option<Code>, Down> {
+        let person = person.to_string();
+        let own = self
+            .roles
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|r| r.0 == person)
+            .map(|r| r.1);
+        let role = own
+            .or(*self.role.lock().unwrap())
+            .unwrap_or("fraud_analyst");
         Ok(Some(Code::parse(role).unwrap()))
     }
 

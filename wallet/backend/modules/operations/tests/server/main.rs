@@ -14,6 +14,7 @@
 mod action;
 mod audit;
 mod decide;
+mod interface;
 mod queue;
 mod rights;
 mod search;

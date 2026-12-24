@@ -1,0 +1,393 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module passes the checks of its interface on a real database. A situation is made
+//! when the first operation of it is asked, since one ID of the samples stands for items in
+//! different states.
+
+use kit_contract::suite::Bench;
+use kit_contract::testing::{OTHER_STAFF, STAFF};
+use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
+use kit_db::{Cause, DbError};
+use kit_ids::Instant;
+use operations::{OPERATIONS, OpsApi, Root, op};
+use tokio::sync::OnceCell;
+
+use crate::world::World;
+
+const PARTY: &str = "pty_01m8qedc00e008000000000001";
+const FIRST: &str = "00000000-0000-4000-8000-000000000001";
+const CHANGE: &str = "chg_01m8qedc00e008000000000001";
+const SUBJECT: &str = "mov_01m8qedc00e008000000000001";
+
+/// Writes rows as the owner of the database, inside one cause.
+pub(crate) fn seed(world: &World, statements: &[String]) {
+    let cause = "SELECT kit.open_cause('bench', sha256('a'), 'ops.Seed', \
+                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+    let mut all = vec!["BEGIN", cause];
+    all.extend(statements.iter().map(String::as_str));
+    all.push("COMMIT");
+    world.db.psql("postgres", &all).unwrap();
+}
+
+fn view(age_seconds: u32) -> String {
+    format!(
+        "INSERT INTO operations.view (id, person_id, party_id, role_code, reason, subject_id,
+            opened_at, expires_at, shown, restriction)
+         VALUES ('{FIRST}', '{STAFF}', '{PARTY}', 'sample', 'call', '',
+            now() - interval '{age_seconds} seconds',
+            now() - interval '{age_seconds} seconds' + interval '900 seconds', 'all', '')"
+    )
+}
+
+/// An item, and the way to the state it is to be in.
+fn item(id: &str, state: &str, holder: &str) -> Vec<String> {
+    let mut all = vec![format!(
+        "INSERT INTO operations.item (id, kind, subject_id, party_id, priority, reason_code,
+            deadline_at) VALUES ('{id}', 'held_movements', '{SUBJECT}', '{PARTY}', 0,
+            'sample', '2099-12-01T09:15:04.120Z')"
+    )];
+    if state != "new" {
+        all.push(format!(
+            "UPDATE operations.item SET state = 'claimed', claimed_by = '{holder}',
+                claimed_at = now(), last_activity_at = now() WHERE id = '{id}'"
+        ));
+    }
+    if state == "proposed" {
+        all.push(format!(
+            "UPDATE operations.item SET state = 'proposed', proposal = 'release', proposed_by = '{holder}',
+                change_id = '{CHANGE}' WHERE id = '{id}'"
+        ));
+    }
+    all
+}
+
+fn situation(world: &World, operation: &str, given: &str) {
+    let others = &world.others;
+    *others.role.lock().unwrap() = Some(match operation {
+        "ApproveAction" | "RejectAction" => "support_lead",
+        "PrepareAction" => "support_agent",
+        _ => "sample",
+    });
+    if given != "item_claimed" {
+        let preparer = (OTHER_STAFF, "support_agent");
+        others.roles.lock().unwrap().push(preparer);
+    }
+    *others.found.lock().unwrap() = 1;
+    let mut rows = Vec::new();
+    match given {
+        // Only the owner of the table can make a view that began an hour ago.
+        "view_expired" => rows.extend([
+            "ALTER TABLE operations.view DISABLE TRIGGER guard_view".to_owned(),
+            view(3600),
+            "ALTER TABLE operations.view ENABLE TRIGGER guard_view".to_owned(),
+        ]),
+        "view_reason_invalid" => {}
+        _ => rows.push(view(0)),
+    }
+    match (operation, given) {
+        (_, "view_reason_invalid") => {}
+        (_, "item_claimed") => rows.extend(item("sample", "claimed", OTHER_STAFF)),
+        ("OpenCustomer", _) => rows.extend(item("sample", "claimed", STAFF)),
+        ("ReleaseItem" | "HandOverItem" | "EscalateItem" | "CommentItem", _)
+        | ("DecideItem", _) => rows.extend(item("sample", "claimed", STAFF)),
+        ("LinkItems", _) => {
+            rows.extend(item("sample", "claimed", STAFF));
+            rows.extend(item("sample2", "new", ""));
+        }
+        ("ApproveDecision" | "ReturnItem", _) => {
+            rows.extend(item("sample", "proposed", OTHER_STAFF));
+        }
+        _ => rows.extend(item("sample", "new", "")),
+    }
+    match given {
+        "search_limit" => rows.push(format!(
+            "INSERT INTO operations.search (id, person_id, kind, daily_max, at)
+             SELECT gen_random_uuid(), '{STAFF}', 'phone', 20, now() FROM generate_series(1, 20)"
+        )),
+        "own_or_related_record" => rows.push(format!(
+            "INSERT INTO operations.staff_link (id, person_id, party_id, kind, unit, from_at)
+             VALUES (gen_random_uuid(), '{STAFF}', '{PARTY}', 'own', 'north', now())"
+        )),
+        "protected_record" => *others.protected.lock().unwrap() = true,
+        "proposal_stale" => "changed".clone_into(&mut others.state.lock().unwrap()),
+        "own_decision" => rows.push(format!(
+            "INSERT INTO operations.decided (person_id, subject_id)
+             VALUES ('{STAFF}', '{SUBJECT}')"
+        )),
+        _ => {}
+    }
+    if matches!(operation, "ApproveAction" | "RejectAction") {
+        let mark: String = crate::world::mark(b"")
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        rows.push(format!(
+            "INSERT INTO operations.action (id, action, subject_id, party_id, view_id, class,
+                preparer, key, reason, change_id, subject_mark, content_mark)
+             VALUES ('{FIRST}', 'identity.UnblockAccess', '{PARTY}', '{PARTY}', '{FIRST}', 2,
+                '{OTHER_STAFF}', '{FIRST}', 'sample', '{CHANGE}', '\\x{mark}', '\\x00')"
+        ));
+    }
+    seed(world, &rows);
+    if operation == "VerifyAudit" {
+        witness(world);
+    }
+}
+
+/// One entry, and the root of its minute as the watch would hold it.
+fn witness(world: &World) {
+    seed(
+        world,
+        &[format!(
+            "INSERT INTO operations.audit (id, actor_kind, actor_id, channel, action,
+                subject_ids, party_id, result, restriction) VALUES
+             ('aud_01m8qedc00e008000000000001', 'staff', '{STAFF}', 'portal', 'ops.Seed',
+                '{{}}', '', 'ok', '')"
+        )],
+    );
+    let row = world.db.ask(
+        "SELECT encode(hash, 'hex') || ' ' || (extract(epoch FROM at) * 1000)::bigint
+         FROM operations.audit WHERE seq = 1",
+    );
+    let (hex, millis) = row.trim().split_once(' ').unwrap();
+    let mut hash = [0_u8; 32];
+    for (place, byte) in hash.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[2 * place..2 * place + 2], 16).unwrap();
+    }
+    let millis: u64 = millis.parse().unwrap();
+    let minute = Instant::from_unix_millis(i64::try_from(millis - millis % 60_000).unwrap());
+    let root = Root {
+        seq: 1,
+        minute: minute.unwrap(),
+        hash,
+    };
+    *world.others.roots.lock().unwrap() = Some(vec![root]);
+}
+
+/// What a second effect of a repeat would add to.
+fn effects(world: &World) -> usize {
+    let stored = world.db.ask("SELECT count(*) FROM operations.audit");
+    stored.trim().parse::<usize>().unwrap() + world.others.asked.lock().unwrap().len()
+}
+
+struct Real {
+    world: World,
+    given: String,
+    before: OnceCell<usize>,
+}
+
+enum Stop {
+    Halted(Halted),
+    Database(DbError),
+}
+
+impl From<DbError> for Stop {
+    fn from(error: DbError) -> Self {
+        Self::Database(error)
+    }
+}
+
+macro_rules! writes {
+    ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let name = <op::$op as Declared>::OPERATION.full_name;
+        let module = &$door.world.module;
+        let mut context = $door.world.context();
+        let answer = context
+            .transaction_boxed(Cause::operation(name), |tx| {
+                let (admitted, request) = (&admitted, request.clone());
+                Box::pin(async move {
+                    let answer = OpsApi::$method(module, tx, admitted, request).await;
+                    answer.map_err(|refusal| Stop::Halted(refusal.pass().into()))
+                })
+            })
+            .await
+            .map_err(|stop| match stop {
+                Stop::Halted(halted) => halted,
+                Stop::Database(error) => panic!("{error:?}"),
+            })?;
+        Ok(leave(&answer))
+    }};
+}
+
+macro_rules! reads {
+    ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let mut context = $door.world.context();
+        let answer = OpsApi::$method(&$door.world.module, &mut context, &admitted, request)
+            .await
+            .map_err(|refusal| Halted::from(refusal.pass()))?;
+        Ok(leave(&answer))
+    }};
+}
+
+macro_rules! acts {
+    ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let mut context = $door.world.context();
+        let answer = OpsApi::$method(&$door.world.module, &mut context, &admitted, request)
+            .await
+            .map_err(|halt| Halted::from(halt.pass()))?;
+        Ok(leave(&answer))
+    }};
+}
+
+macro_rules! door {
+    ($($effect:ident $op:ident $method:ident;)+) => {
+        async fn ask(
+            door: &Real,
+            call: &Call,
+            operation: &str,
+            request: Body,
+        ) -> Result<Body, Halted> {
+            match operation {
+                $(stringify!($op) => $effect!(door, call, request, $op, $method),)+
+                other => panic!("no operation {other}"),
+            }
+        }
+    };
+}
+
+door! {
+    acts SearchCustomers search_customers;
+    acts OpenCustomer open_customer;
+    writes CloseCustomer close_customer;
+    acts GetCustomerSection get_customer_section;
+    acts RevealValue reveal_value;
+    writes ConfirmPresence confirm_presence;
+    reads ListViews list_views;
+    acts PrepareAction prepare_action;
+    acts RejectAction reject_action;
+    acts ApproveAction approve_action;
+    reads ListQueue list_queue;
+    reads GetItem get_item;
+    reads GetQueueStats get_queue_stats;
+    acts ClaimItem claim_item;
+    acts TakeNext take_next;
+    writes ReleaseItem release_item;
+    writes HandOverItem hand_over_item;
+    writes EscalateItem escalate_item;
+    writes CommentItem comment_item;
+    writes LinkItems link_items;
+    acts DecideItem decide_item;
+    acts ApproveDecision approve_decision;
+    writes ReturnItem return_item;
+    reads ListAdjustments list_adjustments;
+    reads GetAdjustment get_adjustment;
+    acts PrepareAdjustment prepare_adjustment;
+    writes WithdrawAdjustment withdraw_adjustment;
+    writes EnterAmount enter_amount;
+    acts ApproveAdjustment approve_adjustment;
+    writes RejectAdjustment reject_adjustment;
+    reads ListAudit list_audit;
+    reads VerifyAudit verify_audit;
+    reads ListExports list_exports;
+    reads GetExport get_export;
+    acts RequestExport request_export;
+    writes DownloadExport download_export;
+    reads ListBulk list_bulk;
+    reads GetBulk get_bulk;
+    acts PrepareBulk prepare_bulk;
+    acts ApproveBulk approve_bulk;
+    reads GetSystemState get_system_state;
+    acts RepeatJob repeat_job;
+    acts StopJob stop_job;
+    writes SignChecklist sign_checklist;
+    writes WriteShiftNote write_shift_note;
+    writes AcknowledgeShiftNote acknowledge_shift_note;
+    writes PublishAnnouncement publish_announcement;
+    writes DeclareStaffLink declare_staff_link;
+    reads GetDay get_day;
+    reads ListFilters list_filters;
+    writes PutFilter put_filter;
+    writes EndFilter end_filter;
+}
+
+impl Door for Real {
+    fn operations(&self) -> &'static [Operation] {
+        OPERATIONS
+    }
+
+    async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        self.before
+            .get_or_init(|| async {
+                situation(&self.world, operation, &self.given);
+                effects(&self.world)
+            })
+            .await;
+        let answer = ask(self, call, operation, request).await;
+        if std::env::var_os("SHOW").is_some() {
+            let shown = answer
+                .as_ref()
+                .map(|body| body.clone().into_value().to_string());
+            eprintln!("SHOW {operation} {} {shown:?}", self.given);
+        }
+        answer
+    }
+}
+
+struct Database;
+
+impl Bench for Database {
+    type Door = Real;
+
+    async fn stage(&self, given: &str) -> Real {
+        Real {
+            world: World::new().await,
+            given: given.to_owned(),
+            before: OnceCell::new(),
+        }
+    }
+
+    async fn effects(&self, door: &Real) -> usize {
+        effects(&door.world) - door.before.get().copied().unwrap_or(0)
+    }
+}
+
+/// Operations that are not built yet; the list only gets shorter.
+const UNBUILT: &[&str] = &[
+    "ConfirmPresence",
+    "ListAdjustments",
+    "GetAdjustment",
+    "PrepareAdjustment",
+    "WithdrawAdjustment",
+    "EnterAmount",
+    "ApproveAdjustment",
+    "RejectAdjustment",
+    "ListExports",
+    "GetExport",
+    "RequestExport",
+    "DownloadExport",
+    "ListBulk",
+    "GetBulk",
+    "PrepareBulk",
+    "ApproveBulk",
+    "GetSystemState",
+    "RepeatJob",
+    "StopJob",
+    "SignChecklist",
+    "WriteShiftNote",
+    "AcknowledgeShiftNote",
+    "PublishAnnouncement",
+    "DeclareStaffLink",
+    "GetDay",
+    "ListFilters",
+    "PutFilter",
+    "EndFilter",
+];
+
+// Verifies: OPS-001, OPS-035.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_checks_of_its_interface() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(operations::CASES).unwrap();
+    let unbuilt: Vec<String> = cases
+        .iter()
+        .filter(|case| UNBUILT.contains(&case["operation"].as_str().unwrap()))
+        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
+        .chain(UNBUILT.iter().map(|name| format!("ops.{name}: ")))
+        .collect();
+    let mut findings = Box::pin(operations::suite::run(&Database)).await;
+    findings.retain(|finding| !unbuilt.iter().any(|name| finding.starts_with(name)));
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
