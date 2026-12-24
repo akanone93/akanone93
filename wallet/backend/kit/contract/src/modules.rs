@@ -242,6 +242,86 @@ impl Module {
         }
     }
 
+    /// The parts in which it runs, the first being its home.
+    #[must_use]
+    pub const fn parts(self) -> &'static [&'static str] {
+        match self {
+            Self::Ledger => &["engine"],
+            Self::Wallets => &["engine"],
+            Self::Movement => &["engine"],
+            Self::PricingLimits => &["engine"],
+            Self::Settlement => &["engine"],
+            Self::Guard => &["guard", "gate"],
+            Self::Connectors => &["connector"],
+            Self::Parties => &["people"],
+            Self::Consent => &["people"],
+            Self::Identity => &["identity", "pin"],
+            Self::Staff => &["staff"],
+            Self::Configuration => &["staff"],
+            Self::Risk => &["risk"],
+            Self::Watch => &["watch", "tap"],
+            Self::Messages => &["service"],
+            Self::Onboarding => &["service"],
+            Self::Accounts => &["service"],
+            Self::Transfers => &["service"],
+            Self::Payments => &["service"],
+            Self::Cards => &["service"],
+            Self::Lending => &["service"],
+            Self::Savings => &["service"],
+            Self::Agents => &["service"],
+            Self::Merchants => &["service"],
+            Self::Business => &["service"],
+            Self::Marketplace => &["service"],
+            Self::Support => &["service"],
+            Self::Insights => &["service"],
+            Self::Trust => &["service"],
+            Self::Reach => &["service"],
+            Self::Operations => &["staff"],
+            Self::Reporting => &["staff"],
+            Self::Migration => &["staff"],
+        }
+    }
+
+    /// Its operations that change something. What is not known to change is not listed.
+    #[must_use]
+    pub const fn changing(self) -> &'static [&'static str] {
+        match self {
+            Self::Ledger => &["ledger.OpenAccount", "ledger.SetAccountStatus", "ledger.CloseAccount", "ledger.Post", "ledger.PostAll", "ledger.PlaceHold", "ledger.CaptureHold", "ledger.ReleaseHold", "ledger.ExtendHold", "ledger.RunProof"],
+            Self::Wallets => &["wallet.Open", "wallet.AnswerInvitation", "wallet.SetHolders", "wallet.SetRestriction", "wallet.LiftRestriction", "wallet.Reactivate", "wallet.Claim", "wallet.DecideClaim", "wallet.ReleaseEstate", "wallet.ReleaseHandOver", "wallet.Close", "wallet.PutStatement", "wallet.RunSafeguarding"],
+            Self::Movement => &["movement.Quote", "movement.Submit", "movement.ApproveWithPin", "movement.Cancel", "movement.DecideApproval", "movement.Resolve", "movement.Reverse", "movement.SubmitContainer", "movement.PutMandate", "movement.EndMandate", "movement.ReportResult", "movement.ReceivePayment", "movement.ApproveOnlineCard", "movement.Replay"],
+            Self::PricingLimits => &[],
+            Self::Settlement => &[],
+            Self::Guard => &["guard.RequestPermit", "guard.RegisterKey", "guard.EndKey", "guard.ReportPinSet", "guard.ReportPhoneChange", "guard.RegisterMandate", "guard.EndMandate", "guard.RegisterCompanyRule", "guard.EndCompanyApprover", "guard.RegisterDestination", "guard.EndDestination", "guard.ApplyStaffKeys", "guard.ApplyReleases", "guard.PutCover", "guard.PutStop", "guard.ProposePolicy", "guard.SignPolicy", "guard.ObjectPolicy"],
+            Self::Connectors => &["connector.StoreCall", "connector.CallDirect", "connector.Enquire", "connector.CloseCall", "connector.PutTarget", "connector.TestTarget", "connector.RemoveTarget", "connector.ReceiveCallback", "connector.Deliver", "connector.OpenMessage", "connector.AddFile", "connector.DecideOpenItem", "connector.RepeatHandOver", "connector.Pause", "connector.Resume", "connector.RotateCredential", "connector.StartConformance", "connector.ImportReport"],
+            Self::Parties => &["party.Create", "party.Update", "party.AddDocument", "party.SetIdentityNumber", "party.AddContact", "party.ChangePhone", "party.CancelPhoneChange", "party.ClaimNumber", "party.ConfirmNumber", "party.DecideNumberClaim", "party.AddRelation", "party.AcceptRelation", "party.EndRelation", "party.SetOwnership", "party.PutNominee", "party.SetLevel", "party.SetStatus", "party.Merge", "party.DecideDuplicate", "party.ReportDeath", "party.CancelDeath", "party.Erase", "party.PutExternalAccount", "party.PutNote", "party.DeletePrivate"],
+            Self::Consent => &["consent.Give", "consent.Withdraw", "consent.ReportUse", "consent.StartPrivacyRequest", "consent.CancelPrivacyRequest", "consent.DecidePrivacyRequest", "consent.SubmitPart", "consent.ConfirmClosed", "consent.PlaceHold", "consent.LiftHold", "consent.RecordIncident", "consent.UpdateIncident"],
+            Self::Identity => &["identity.StartSignIn", "identity.AddProof", "identity.CompleteSignIn", "identity.SendCode", "identity.GetChallenge", "identity.RenewToken", "identity.UnlockSession", "identity.SignOut", "identity.SwitchRole", "identity.RegisterDevice", "identity.ReplaceKey", "identity.RemoveDevice", "identity.EndSession", "identity.SetPin", "identity.ChangePin", "identity.AddPasskey", "identity.RemovePasskey", "identity.PrepareApproval", "identity.RequestSecondProof", "identity.AnswerApproval", "identity.VerifyApproval", "identity.GetEvidence", "identity.CreatePayerCode", "identity.CancelPayerCode", "identity.RedeemPayerCode", "identity.ScanWebCode", "identity.StartUssdSession", "identity.VerifyUssdPin", "identity.ChangePhone", "identity.StartRecovery", "identity.StopRecovery", "identity.ConfirmPerson", "identity.DecideRecovery", "identity.CompleteRecovery", "identity.BlockAccess", "identity.UnblockAccess", "identity.ExpectPerson", "identity.SetConfirmer", "pin.GetNumber", "pin.CheckPin", "pin.SetPin", "pin.OpenRecovery", "pin.StopRecovery", "pin.ExpectPerson", "pin.ApplyEntries", "pin.EndPin", "pin.EndPhone"],
+            Self::Staff => &["staff.BeginSignIn", "staff.FinishSignIn", "staff.RenewToken", "staff.EndSession", "staff.StartDisplay", "staff.InvitePerson", "staff.ActivatePerson", "staff.ResumePerson", "staff.SuspendPerson", "staff.EndPerson", "staff.AddKey", "staff.EndKey", "staff.PutRole", "staff.AssignRole", "staff.EndAssignment", "staff.PrepareChange", "staff.SignChange", "staff.ObjectChange", "staff.WithdrawChange", "staff.RequestEmergency", "staff.ApproveEmergency", "staff.CheckEmergency", "staff.DecideReview", "staff.PutClient"],
+            Self::Configuration => &["config.PutDraft", "config.Validate", "config.Withdraw", "config.PutTrial", "config.Submit", "config.Activate", "config.Promote", "config.Rollback", "config.Import", "config.SetFeature", "config.AnnounceMaintenance", "config.EndMaintenance", "config.SetInstitutionStatus"],
+            Self::Risk => &["risk.Decide", "risk.SetProtection", "risk.RecordWarningAnswer", "risk.KeepAmount", "risk.ReleaseAmount", "risk.Screen", "risk.SetRating", "risk.OpenCase", "risk.AssignCase", "risk.ReturnCase", "risk.LinkCases", "risk.AddEvidence", "risk.DecideCase", "risk.RequestInformation", "risk.CloseInformationRequest", "risk.AnswerInformationRequest", "risk.PutListEntry", "risk.ConfirmListEntry", "risk.EndListEntry", "risk.TrialRules", "risk.StartSilentRun", "risk.StopSilentRun", "risk.ApproveSuspicionReport", "risk.GetSuspicionReport", "risk.PutStaffLink", "risk.ReceiveListUpdate", "risk.ReceiveScreeningResult"],
+            Self::Watch => &[],
+            Self::Messages => &["message.Send", "message.MarkRead", "message.ConfirmRead", "message.SetPreferences", "message.RegisterPushAddress", "message.ReportShown", "message.ConfirmEmail", "message.ReportDelivery", "message.SendAgain", "message.TestTemplate", "message.PrepareCampaign", "message.StartTrial", "message.ApproveCampaign", "message.PauseCampaign", "message.ResumeCampaign", "message.StopCampaign"],
+            Self::Onboarding => &[],
+            Self::Accounts => &[],
+            Self::Transfers => &[],
+            Self::Payments => &[],
+            Self::Cards => &[],
+            Self::Lending => &[],
+            Self::Savings => &[],
+            Self::Agents => &[],
+            Self::Merchants => &[],
+            Self::Business => &[],
+            Self::Marketplace => &[],
+            Self::Support => &[],
+            Self::Insights => &[],
+            Self::Trust => &[],
+            Self::Reach => &[],
+            Self::Operations => &[],
+            Self::Reporting => &[],
+            Self::Migration => &[],
+        }
+    }
+
     /// The module of a name; nothing for every other text.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {

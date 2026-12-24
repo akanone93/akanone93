@@ -52,7 +52,11 @@ fn table(
     writeln!(out, "        }}\n    }}\n")
 }
 
-fn modules(map: &Map, purposes: &[Vec<String>]) -> Result<String, std::fmt::Error> {
+fn modules(
+    map: &Map,
+    purposes: &[Vec<String>],
+    changing: &[(String, String)],
+) -> Result<String, std::fmt::Error> {
     let mut out = head("the module map and the operations of every document");
     writeln!(
         out,
@@ -94,6 +98,7 @@ fn modules(map: &Map, purposes: &[Vec<String>]) -> Result<String, std::fmt::Erro
         let own = place.and_then(|place| purposes.get(place));
         format!("&{:?}", own.map_or(&[][..], Vec::as_slice))
     })?;
+    tables_of_calls(&mut out, map, changing)?;
     writeln!(
         out,
         "    /// The module of a name; nothing for every other text.\n    #[must_use]\n    \
@@ -101,6 +106,21 @@ fn modules(map: &Map, purposes: &[Vec<String>]) -> Result<String, std::fmt::Erro
          Self::ALL.iter().copied().find(|module| module.name() == name)\n    }}\n}}"
     )?;
     Ok(out)
+}
+
+/// What the call table needs beyond whom a module may call: where it runs, and which
+/// operations change something.
+fn tables_of_calls(out: &mut String, map: &Map, changing: &[(String, String)]) -> Written {
+    let about = "The parts in which it runs, the first being its home.";
+    let signature = "parts(self) -> &'static [&'static str]";
+    table(out, about, signature, map, |m| format!("&{:?}", m.parts()))?;
+    let about = "Its operations that change something. What is not known to change is not listed.";
+    let signature = "changing(self) -> &'static [&'static str]";
+    table(out, about, signature, map, |m| {
+        let held = changing.iter().filter(|(module, _)| *module == m.name);
+        let own: Vec<&String> = held.map(|(_, name)| name).collect();
+        format!("&{own:?}")
+    })
 }
 
 fn acts(acts: &Acts) -> Result<String, std::fmt::Error> {
@@ -136,11 +156,15 @@ fn acts(acts: &Acts) -> Result<String, std::fmt::Error> {
 pub(crate) fn render(
     map: &Map,
     purposes: &[Vec<String>],
+    changing: &[(String, String)],
     all: &Acts,
     files: &mut Files,
 ) -> Result<(), String> {
     let folder = "backend/kit/contract/src";
-    for (name, text) in [("modules", modules(map, purposes)), ("acts", acts(all))] {
+    for (name, text) in [
+        ("modules", modules(map, purposes, changing)),
+        ("acts", acts(all)),
+    ] {
         let text = text.map_err(|e| e.to_string())?;
         files.insert(format!("{folder}/{name}.rs"), text);
     }

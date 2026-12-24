@@ -61,8 +61,9 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
         let text = output::load(&root.join(&file))?;
         purposes.push(document::purposes(&module.package, &file, &text)?);
     }
-    library::render(&map, &purposes, &acts, &mut files)?;
     let mut declared = acts::Declared::default();
+    // The module that holds an operation, and the full name of each that changes something.
+    let mut changing = Vec::new();
     for interface in &interfaces {
         let home = document::home(&interface.module);
         let holder = home.map_or(interface.module.as_str(), |home| home.module);
@@ -73,6 +74,12 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
             None => document::read(&interface.module, &file, &text, &map)?,
         };
         agree::check(root, &document, interface)?;
+        for method in &interface.methods {
+            if method.effect != kit_contract::Effect::Reads {
+                let name = format!("{}.{}", document.package, method.name);
+                changing.push((holder.to_owned(), name));
+            }
+        }
         registers::render(&document, &mut files)?;
         render::render(&document, interface, &mut files)?;
         for method in interface.methods.iter().filter(|m| !m.acts.is_empty()) {
@@ -80,6 +87,8 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
             declared.add(name, method.acts.clone());
         }
     }
+    library::render(&map, &purposes, &changing, &acts, &mut files)?;
+    changing.sort();
     declared.check(&acts)?;
     declared.render(&mut files)?;
     if check {
