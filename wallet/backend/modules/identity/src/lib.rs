@@ -14,6 +14,24 @@ mod interface;
 pub use errors::IdentityError;
 pub use interface::*;
 
+use kit_db::Migration;
+
+macro_rules! migration {
+    ($number:literal, $name:literal) => {
+        Migration::new(
+            $number,
+            $name,
+            include_str!(concat!("../../../migrations/", $name, ".sql")),
+        )
+    };
+}
+
+/// The migrations of the sign-in, after those of the kit.
+pub const MIGRATIONS: &[Migration] = &[
+    migration!(80, "0080_identity_access"),
+    migration!(81, "0081_identity_sessions"),
+];
+
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
