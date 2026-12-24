@@ -2,7 +2,7 @@
 
 Every entry was reproduced and its cause read in the code before it was written down. IDs: `E-A…` canvas and apps, `E-B…` platform; the part in the middle names the agent that found it, and commits refer to these IDs. The text of an entry is as it was written when the finding was made; the Status line is the current one. Security findings that are not fixed yet were given to the maintainer directly.
 
-**194 findings:** 167 fixed, 18 need a decision, 8 open.
+**201 findings:** 177 fixed, 20 need a decision, 3 open.
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
@@ -71,7 +71,9 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-L4 | medium | Two reference bundle goldens were stale since 14 December, so TestReferenceAppsCompileTheirP9Scenarios_DX_004 failed on the branch | fixed e6ff966e |
 | E-A-L5 | medium | An untouched canvas asks the browser for frames for ever | fixed 55b1e295 |
 | E-A-L8 | medium | A hex colour typed or pasted in a colour picker is lost without a word | fixed 09a890f8 |
-| E-A-a2-F14-03 | medium | A rotated widget is not drawn rotated on the canvas | open |
+| E-A-O1-02 | medium | A change of only a box's corners, opacity, shadow, gradient, arc or clip does not redraw it | fixed a7bfb40c |
+| E-A-O1-03 | medium | The lower lines of a text are outside its bounds | fixed d3d8fba1 |
+| E-A-a2-F14-03 | medium | A rotated widget is not drawn rotated on the canvas | fixed 4bd63dbb |
 | E-A-c3-01 | medium | The canvas drops a SliverAppBar's `bottom` | fixed 9e2761d9 |
 | E-A-d1-12 | medium | "Let this plugin reach localhost" writes a domain the schema refuses | fixed 325350d3 |
 | E-A-d1-13 | medium | An imported or wrong base URL cannot be corrected from the data source form | fixed 7d948c41 |
@@ -113,7 +115,7 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A3-03 | medium | Link targets and ghost screens are named by the first text on the page | fixed 15d339db |
 | E-B-x6-01 | medium | Audit log: date and actor filters, and Export CSV, work only on the 100 loaded rows | fixed 40ffa36c |
 | E-B-x6-02 | medium | Audit entries for secrets and variables do not say which one changed | fixed d3f96eb1 |
-| E-B-x6-03 | medium | Installation > Job queues calls failing jobs "waiting" and hides discarded jobs | open |
+| E-B-x6-03 | medium | Installation > Job queues calls failing jobs "waiting" and hides discarded jobs | fixed 29bb82be |
 | E-B1-02 | medium | Refusals the caller can act on were answered as an internal error | fixed 9cf75d41 |
 | E-B1-03 | medium | An invitation is a bare code | fixed c84893da |
 | E-B1-04 | medium | Search is refused to Admin and Developer | needs maintainer |
@@ -140,8 +142,13 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A-L24 | low | A device cannot reach the development server by its IP address | needs maintainer |
 | E-A-L26 | low | The terms viewer's scrollbar throws or never shows in a page that scrolls | fixed df95210b |
 | E-A-L3 | low | "Wrap in" offers no scroll view, although Studio marks content that runs past the screen | fixed c6ed451f |
-| E-A-a2-F14-01 | low | A line or bar chart's value axis is not drawn on the canvas | open |
-| E-A-a2-F14-02 | low | A CountdownTimer shows zero on the canvas | open |
+| E-A-O1-01 | low | The transitions a page timeline drives are drawn without the timeline's value | needs maintainer |
+| E-A-O1-04 | low | A bar chart of several series has no key on the canvas | fixed d7178f8e |
+| E-A-O1-05 | low | A sparkline is scaled from zero on the canvas, and its last value has no dot | fixed 2c6f0e5a |
+| E-A-O3-01 | low | A text in a box too low for it runs on past the box on the canvas; the device cuts it | open |
+| E-A-O3-02 | low | A click up to 32 beside a plugin box on the app canvas hits the box | open |
+| E-A-a2-F14-01 | low | A line or bar chart's value axis is not drawn on the canvas | fixed 8e78ec12 |
+| E-A-a2-F14-02 | low | A CountdownTimer shows zero on the canvas | needs maintainer |
 | E-A-c2-01 | low | Cupertino button defaults on the canvas differ from Flutter 3.47.5, and tests pin them | fixed ff4ef6e0 |
 | E-A-c2-02 | low | a Cupertino label inside a Material screen inherits Material's letterSpacing and line height | fixed 3192f52a |
 | E-A-c3-02 | low | An AppBar's `flexibleSpace` is not laid out on the canvas | fixed 44a4f38a |
@@ -180,9 +187,9 @@ Every entry was reproduced and its cause read in the code before it was written 
 | E-A1-04 | low | The canvas does not draw the buttons of a RatingBar and a QuantityStepper as the device does | fixed e163575a |
 | E-A3-01 | low | App canvas dialogs style Cancel as the primary action | fixed 5391848d |
 | E-A3-04 | low | `plux codegen` names its component class like the plux_components package's class | needs maintainer |
-| E-B-x6-04 | low | Installation > Storage says database and object store, shows only the database | open |
-| E-B-x6-05 | low | Segments and Feature flags: a refused save says only "The action failed. Nothing was changed." | open |
-| E-B-x6-06 | low | New experiment: a bad key is reported only on the last of six steps | open |
+| E-B-x6-04 | low | Installation > Storage says database and object store, shows only the database | fixed ba7a339a |
+| E-B-x6-05 | low | Segments and Feature flags: a refused save says only "The action failed. Nothing was changed." | fixed b0c8d0f2 |
+| E-B-x6-06 | low | New experiment: a bad key is reported only on the last of six steps | fixed fcc06319 |
 | E-B1-06 | low | Licence and retention pages show stored values instead of words | fixed efff352c |
 | E-B1-08 | low | The page that accepts an invitation says little | fixed c4470768 |
 | E-B2-01 | low | `plux <command> -h` prints its usage on standard error | fixed 2d55bc29, 6b4a55e4 |
@@ -762,11 +769,26 @@ Severity: medium (every colour property of every widget). STU-062. Steps: select
 Expected: the colour is set. Actual: Enter does nothing and Escape then drops the text; the field keeps six characters, so a pasted #CC0000 becomes #CC000 and is dropped in silence; three-digit and eight-digit codes are dropped too; leaving the untouched field of a property without a colour sets black.
 Evidence: (`typed: CC0000 … row: error`). Failing before the fix: `Expected: [ "#CC0000" ]`, not called.
 
+## E-A-O1-02 A change of only a box's corners, opacity, shadow, gradient, arc or clip does not redraw it
+
+**Status:** fixed a7bfb40c
+
+Severity: medium (canvas, not verified in the browser). Steps (scene model): replace a painted rect by one that differs only in `radii` (also `opacity`, `shadows`, `arc`, `clips`). Expected: its bounds are damaged. Actual: 0 damaged rectangles, so its tiles stay as they were until something else touches them. Cause: `damageOf` in studio/packages/canvas/src/scene.ts: `sameBoxStyle` compares fill, stroke and radius only, then damages the edges that moved, which are none. Fix: `sameBoxStyle` false when either box `isPainted` and the painted fields differ.
+Fixed (O3, a7bfb40c). Failing before the fix: "(fail) [STU-121] an item that changed in how it is painted is redrawn where it was and is > the scene redraws a box whose corners, opacity, shadow, gradient, arc or clip alone changed". A widget's own box shadows were outside its bounds too; they are inside now, not part of the hit shape.
+
+## E-A-O1-03 The lower lines of a text are outside its bounds
+
+**Status:** fixed d3d8fba1
+
+Severity: medium (canvas, not verified in the browser). Steps (scene model): a text item of six lines at size 14; query the tile 64 to 128 below its top. Expected: the text. Actual: none; its bounds are 19.6 high, one line (`uprightBoundsOf`, `size * TEXT_HEIGHT_FACTOR`). So a tile that holds only the lower lines does not draw them, and a click on them misses the text. Fix: give the text's item the height its layout measured (`Placed.h`).
+Fixed (O3, d3d8fba1). Failing before the fix: "(fail) [STU-003] a text of several lines is as high as its lines > a change of it redraws every line, also those it no longer has. Expected: 220, Received: 119.6". Left: E-A-O3-01.
+
 ## E-A-a2-F14-03 A rotated widget is not drawn rotated on the canvas
 
-**Status:** open
+**Status:** fixed 4bd63dbb
 
 Severity: medium (canvas only). Steps: put a Transform with `angle` 0.5 around a Container of 100 by 40. Expected (STU-005): the box turned, as Flutter paints it. Actual: an upright box between the two turned corners, its text upright; AnimatedRotation and RotationTransition are drawn unturned. Cause: `globalRects` (studio/packages/layout/src/node-rects.ts) keeps upright rects, and the canvas' items have no rotation. `Transform.flipX`/`flipY` likewise mirror nothing. Fix: open; it needs a transform on `Placed` and on the canvas' items.
+FIXED (O1, 24 Dec, fix/e2e-o1): `Placed.turn`, `turn` on the canvas' boxes, texts and clips; `flipX`/`flipY` and `AnimatedRotation` too. Failing before the fix: 13 fail of 19 in turned.test.ts and transform-look.test.ts ("(fail) its box is drawn turned about its middle, in and out of tiles"); green: 19 pass. Left: RotationTransition, see E-A-O1-01 (needs a decision).
 
 ## E-A-c3-01 The canvas drops a SliverAppBar's `bottom`
 
@@ -1122,7 +1144,7 @@ Cause: backend/internal/tenancy/apps.go:763 and :855 (and :698 for variable.set)
 
 ## E-B-x6-03 Installation > Job queues calls failing jobs "waiting" and hides discarded jobs
 
-**Status:** open
+**Status:** fixed 29bb82be
 
 Severity: medium (an operator cannot see that work is failing).
 Steps: as installation administrator open /installation/jobs.
@@ -1131,6 +1153,7 @@ Actual: one row "maintenance waiting 111". In river_job all 111 are `retryable` 
 Evidence: select queue,state,kind,count(*) from river_job where state<>'completed'.
 Cause: backend/internal/jobs/jobs.go:201 counts state IN ('available','retryable') only; backend/internal/api/installation.go (ListInstallationJobs) labels every count "waiting".
 Note: the underlying TLS failures are probably this sandbox's network proxy, not a product fault.
+Fixed (29bb82be, fix/e2e-o2; server and Studio, no proto change). Failing before the fix: "c.StateCounts undefined"; "Unable to find an element with the text: Retrying after a failure". The queue depth metric is unchanged.
 
 ## E-B1-02 Refusals the caller can act on were answered as an internal error
 
@@ -1327,15 +1350,49 @@ Severity: low (a red gate hides new breaks; no user sees it). Steps: `go test ./
 
 Severity: low. Steps: add widgets until the page shows content beyond the screen > select the Column > Wrap in. Expected: a way to make it scroll. Actual: ten containers, no scroll view. Fix: in a commit that names this finding.
 
-## E-A-a2-F14-01 A line or bar chart's value axis is not drawn on the canvas
+## E-A-O1-01 The transitions a page timeline drives are drawn without the timeline's value
+
+**Status:** needs maintainer
+
+Severity: low (canvas only). Steps: put a RotationTransition (or a Scale-, Slide- or FadeTransition) on a page with a timeline whose track starts at 0.25. Expected: the child at the track's value; on the device it is the first keyframe's until the timeline runs (plux_flutter animation.dart `_TrackValue`), then the running value. Actual: the child as it is. Listed as a known gap (looks/gaps/layout.json: `timeline`, `track`, `alignment`). Cause: the canvas' layout gets a page's root only, not its timelines (`ScreenDocument`), and structural.ts passes the child through. The turn of E-A-a2-F14-03 can draw it once the value is there.
+Needs a decision, which moment to show: A (recommended): the first keyframe, as the device's first frame, and the open timeline's moment while it is scrubbed; use-preview-scene.ts marks the node with the value (`x-studio.track`), the four builders read it. B: the last keyframe, as the implicit animations show their end. C: keep the child as it is.
+
+## E-A-O1-04 A bar chart of several series has no key on the canvas
+
+**Status:** fixed d7178f8e
+
+Severity: low (canvas only). Steps: a BarChart with two series. Expected (packages/plux_charts/lib/src/charts.dart): a dot and the name of each series under the drawing, as a LineChart has on the canvas; the chart is that much higher. Actual: none. Cause: `barChart` in studio/packages/layout/src/widgets/layer2-a.ts lays out the title and the drawing only (its comment says so). Fix: the `key` of layer2-d.ts there too.
+Fixed (O3, d7178f8e). Failing before the fix: "(fail) [STU-005] a chart's key > a BarChart's stands below its 220 high drawing, a dot in each series' colour before its name".
+
+## E-A-O1-05 A sparkline is scaled from zero on the canvas, and its last value has no dot
+
+**Status:** fixed 2c6f0e5a
+
+Severity: low (canvas only). Expected (`SparklinePainter`): scaled from the lowest to the highest value, 3 inside its box, a flat line in the middle, a dot of radius 3 at the last value. Actual: from the lowest value or zero, 2 inside, no dot. Cause: `sparkline` in studio/packages/layout/src/paint/media.ts; `media.test.ts` pins no boxes.
+Fixed (O3, 2c6f0e5a). Failing before the fix: "(fail) [WGT-021] [WGT-031] charts from their data, previews of what the device shows > a sparkline goes from its lowest to its highest value, 3 inside its box, with a dot at its last".
+
+## E-A-O3-01 A text in a box too low for it runs on past the box on the canvas; the device cuts it
 
 **Status:** open
 
+Severity: low (canvas only, seen in the scene model, not in the browser). Steps: a painted page, SizedBox 120 by 30 around a Text of twelve words. Expected: the lines are cut at 30, as `RenderParagraph` cuts what does not fit unless `overflow` is `visible`. Actual: the text's item is 30 high and has no clip, so its further lines are drawn over what follows; they are outside its bounds, so a tile that holds only them leaves them out and a change can leave them behind (what is left of E-A-O1-03). Cause: `textClipsOf` in studio/packages/canvas/src/screens.ts cuts only a text whose lines do not wrap (`softWrap` false); the paragraph's `needsClipping` (layout/src/flutter/paragraph.ts) does not reach `Placed`. Fix: carry it in the text's measure (`drawnAsMeasured`, layout/src/widgets/screen.ts) and add the box's clip in `textClipsOf` when it is set.
+
+## E-A-O3-02 A click up to 32 beside a plugin box on the app canvas hits the box
+
+**Status:** open
+
+Severity: low (hit index, not in the browser). Steps: a box with the soft `shadow` at (100, 100), 100 by 50; `hitPoint(150, 175)`. Expected: nothing, "its shape, without shadow" (`shapeOf`, studio/packages/canvas/src/hit.ts). Actual: the box. Cause: `shapeOf` leaves out the shadow of a device frame only; `uprightBoundsOf` (scene.ts) adds `SOFT_SHADOW_MARGIN` to a box's. The selection outline (`CanvasHost.boundsOf`) uses the same shape. Fix: the soft shadow belongs in `withShadows`, beside the shadows a widget paints.
+
+## E-A-a2-F14-01 A line or bar chart's value axis is not drawn on the canvas
+
+**Status:** fixed 8e78ec12
+
 Severity: low (canvas only). Steps: place a LineChart or a BarChart. Expected (STU-005; packages/plux_charts/lib/src/painters.dart:97-190): grid lines at the ticks of `ChartAxis.fit`, each with its number left of the plot; bars 0.8 of their slot, square, from the zero line. Actual: one baseline, no numbers, bars 0.7 of their slot with round tops, a margin of 8 and 20 instead of 10 and 24 (`media.test.ts` pins "120 high, 8 above, 20 for the labels below"). Cause: `barChart` and `lineChart` in studio/packages/layout/src/paint/media.ts are an approximation; the numbers' width needs measuring in the layout. Fix: open. A failed step's label in a StatusTimeline is also not red: a component's texts have one colour each for titles and the rest (`partColors`).
+FIXED (O1, 24 Dec, fix/e2e-o1): the axis, grid, numbers (in the preview's locale), labels, bars and lines as `CartesianPainter` places them, from texts the layout measures. Failing before the fix: 5 fail of 10 in data-look.test.ts ("(fail) a grid line at each tick across the plot, its number 6 left of it and on its middle"); green: 10 pass. `media.test.ts` pinned the old plot (8 above, 20 below) and now pins the runtime's. Left as it was: a failed step's label in a StatusTimeline (`partColors`), E-A-O1-04 and -05.
 
 ## E-A-a2-F14-02 A CountdownTimer shows zero on the canvas
 
-**Status:** open
+**Status:** needs maintainer
 
 Severity: low (canvas only; part of E-A-d2-09). Expected: the time left until its date. Actual: 00:00:00, by design ("a design-time screen has no clock", layer2-a.ts): a layout that reads the clock draws differently each time, which its tests and the worker's caches do not allow for. Options: A keep it and show a sample such as 23:59:59; B give the layout a `now` from the worker and lay the screen out again each second. Recommendation: A, or B only in the live preview.
 
@@ -1664,33 +1721,37 @@ Needs maintainer: the generated API is used by hosts (apps/starter `PluxComponen
 
 ## E-B-x6-04 Installation > Storage says database and object store, shows only the database
 
-**Status:** open
+**Status:** fixed ba7a339a
 
 Severity: low.
 Steps: open /installation/storage.
 Expected: STU-116 "storage"; the page's caption "How much space the database and the object store use."
 Actual: one row, database 58.9 MiB. No object-store row (the database lists 9,644 blobs, 28.5 MB).
 Cause: backend/internal/api/installation.go, GetInstallationStorage returns only the "database" area.
+Caption fixed. Failing before the fix: "Unable to find an element with the text: /The object store, where uploaded files are kept, is not measured/".
+Open, object store size: A) the server adds a second StorageArea named after the bucket (the message already allows it, so no proto change; e.g. sum of the recorded blob sizes, which is what the database lists, not what the bucket holds); B) keep the caption. Recommendation: A, as its own change, since STU-116 says "storage".
 
 ## E-B-x6-05 Segments and Feature flags: a refused save says only "The action failed. Nothing was changed."
 
-**Status:** open
+**Status:** fixed b0c8d0f2
 
 Severity: low-medium.
 Steps: Experiments > Segments: save a segment with a key that exists already. Feature flags: save a flag with key "a3-new-checkout".
 Expected: the server's reason is shown, as the Administration pages do (error-handling.md: code and reason).
 Actual: the generic sentence only. The server said "PLX-1030: segments/a3-beta.segment.json already exists..." and "PLX-1005: ... is not a flag key: a lowerCamelCase name". The flag form states no key rule, while the segment form next to it asks for lower case and hyphens.
 Cause: flags-page.tsx:354 and segments-page.tsx:241 render m.actionFailed and drop the error.
+Fixed (b0c8d0f2, fix/e2e-o2). Failing before the fix: "Unable to find an element with the text: The action failed. Nothing was changed. PLX-1005: ..." and the same with PLX-1030. Not done: the flag form still states no key rule.
 
 ## E-B-x6-06 New experiment: a bad key is reported only on the last of six steps
 
-**Status:** open
+**Status:** fixed fcc06319
 
 Severity: low.
 Steps: New experiment (from "Experiment on data" in a plugin), key "a3-headline", press Next five times.
 Expected: STU-103; the key is checked on the step where it is typed.
 Actual: Next works on every step; on Schedule "An experiment key starts with a lower-case letter and has only letters and digits." and Create is disabled. Opened from the Experiments page, the "Subject of the experiment" field is an empty free text with no hint that it expects page:<uuid> or prop:<uuid>/<name> (seen once; format from experiments.schema.ts:69-78).
 Cause: new-experiment-page.tsx: Next is not gated on the step's problems (experiments.schema.ts:270 "key").
+Fixed (fcc06319, fix/e2e-o2) for the key. Failing before the fix: "Unable to find an element with the text: An experiment key starts with a lower-case letter ...". Not done: the subject field still has no hint about page:<uuid> or prop:<uuid>/<name>.
 
 ## E-B1-06 Licence and retention pages show stored values instead of words
 

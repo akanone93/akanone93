@@ -1,0 +1,335 @@
+type Page = {
+  kind: "page"
+  id?: Id
+  key: Key
+  route?: RouteName
+  pageKind: PageKind
+  title: PropValue
+  description?: string
+  params?: Param[]
+  result?: TypeExpr
+  state?: StateEntry[]
+  dataSources?: DataSource[]
+  lifecycle?: {
+    onInit?: EventHandler
+    onEnter?: EventHandler
+    onResume?: EventHandler
+    onLeave?: EventHandler
+    onDispose?: EventHandler
+  } // Lifecycle handlers
+  triggers?: Triggers
+  routeOptions?: {
+    transition?: Transition
+    guards?: {
+      $graph: Id
+    }[]
+    timeline?: Name // The route timeline of a custom transition
+  } // Route options
+  security?: {
+    secure?: boolean // Blocks screenshots and screen recording
+    requiresAssurance?: AssuranceLevel
+  } // Security flags
+  root: Node
+  forms?: Form[] // The forms of the page
+  animations?: Timeline[]
+}
+type ActionGraph = {
+  kind: "actionGraph"
+  id?: Id
+  key: Key
+  description?: string
+  page?: Id
+  exported?: boolean // Callable from other plugins
+  inputs?: Param[]
+  output?: TypeExpr
+  state?: StateEntry[] // The run's variables: state of scope `run`, read and written as `run.<name>` by the graph's steps and gone when the run ends
+  steps: Step[]
+}
+type Component = {
+  kind: "component"
+  id?: Id
+  key: Key
+  name: string
+  description?: string
+  props?: {
+    name: Name
+    type: TypeExpr
+    required?: boolean
+    default?: Value
+    description?: string
+  }[]
+  slots?: {
+    name: Name
+    required?: boolean
+    multiple?: boolean
+    description?: string
+  }[]
+  events?: {
+    name: string
+    payload?: TypeExpr
+    description?: string
+  }[]
+  state?: StateEntry[]
+  exported?: boolean // Embeddable by the host with `PluxView`
+  root: Node
+  forms?: Form[] // The forms of the component
+}
+type Id = string // The alias of an entity: n12 for one that exists, @name for one you create
+type Key = string // Human-readable lower-kebab slug, unique within its parent. Files in the Git layout are named after it
+type RouteName = string // App-wide unique route name
+type PageKind = "screen" | "dialog" | "bottomSheet" | "fullscreenDialog" // How the page is presented
+type PropValue = Binding | string | number | boolean | null | PropValue[] | { [name: string]: PropValue } // A prop value: a literal of the prop's type, or a binding. Literal objects and lists may contain bindings in their fields and items
+type Param = {
+  id?: Id
+  name: Name
+  type: TypeExpr
+  required?: boolean
+  default?: Value
+  mock?: Value
+  sensitive?: boolean
+  description?: string
+} // A typed parameter with an optional default and design-time mock
+type TypeExpr = string // A type: string, bool, int, double, decimal, money, date, dateTime, duration, color, a declared type, with `?` when it can be null, or list<T>, map<string,T>
+type StateEntry = { // set exactly one of default, computed
+  id?: Id
+  name: Name
+  type: TypeExpr
+  default?: Value
+  computed?: Expr
+  persistence?: Persistence
+  sensitive?: boolean
+  exposed?: boolean // Readable and writable by the host
+  migration?: StateMigration
+  description?: string
+} // A typed state entry with a default or a computed expression
+type DataSource = {
+  id?: Id
+  name: Name
+  kind: DataSourceKind
+  type: TypeExpr
+  mock: Value
+  config?: { [name: string]: Json } // Kind-specific configuration, validated from P5
+  route?: DataSourceRoute
+  transaction?: {
+    amount: string // Pointer to the amount
+    currency: string // Pointer to the currency
+    payee: string // Pointer to the payee
+    summary?: string // Pointer to a human-readable summary
+  } // JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking. Requires route `plux`; the compiler enforces that
+  requiresAssurance?: AssuranceLevel
+  description?: string
+} // A data source with its value type and design-time mock
+type EventHandler = { // set exactly one of $graph, steps
+  $graph?: Id
+  steps?: Step[]
+  concurrency?: Concurrency
+  detached?: boolean // Not cancelled when the owner is disposed
+} // A trigger's handler: a reference to an action graph or an inline graph
+type Triggers = {
+  timers?: TimerTrigger[]
+  watch?: StateWatcher[]
+  onAppResume?: EventHandler
+  onAppPause?: EventHandler
+  onPushOpened?: EventHandler
+  hostEvents?: { [name: string]: EventHandler } // Handlers of host events sent into Plux, by declared host event name; `event` is the event's payload
+  dataSources?: { [name: string]: DataSourceTriggers } // Handlers of data-source events, by data source name
+  onError?: EventHandler
+} // Triggers besides widget events and page lifecycle, and the owner's error handler. A page's runs are cancelled with the page; a plugin's and the app's run while the release is active
+type Transition = "platform" | "fade" | "slideLeft" | "slideRight" | "slideUp" | "slideDown" | "scale" | "sharedAxis" | "custom" | "none" // Page transition. `custom` plays the route timeline that `routeOptions.timeline` names
+type Name = string // Identifier used in PXL and generated code: lowerCamelCase
+type AssuranceLevel = "AL0" | "AL1" | "AL2" | "AL3"
+type Node = { // set exactly one of type, component
+  id?: Id
+  type?: string // Widget type from the registry or a native slot
+  component?: ComponentRef
+  props?: Props
+  events?: { [name: string]: EventHandler }
+  children?: Node[]
+  slots?: { [name: string]: SlotFill }
+  visible?: boolean | Expr // Rendered only while true
+  semantics?: Semantics
+  testId?: string // Stable identifier for tests
+  responsive?: Responsive
+  animation?: NodeAnimation
+  direction?: TextDirection
+  localeOverrides?: { [name: string]: Props } // Prop overrides per locale
+} // A node of a tree: a widget with `type`, or an instance of a component with `component`
+type Form = {
+  id?: Id
+  name: Name
+  fields: FormField[]
+  description?: string
+} // A form: typed fields with their initial values and validators. Its state lives in the declaring page's or component's scope under the form's name: `values`, `errors`, `dirty`, `touched`, `status`, `valid` and `validating`
+type Timeline = {
+  id?: Id
+  name: Name
+  durationMs: int // 1..600000
+  delayMs?: int
+  repeat?: int // Plays after the first. 0..1000
+  repeatForever?: boolean
+  reverse?: boolean // Each repeat plays backwards
+  staggerMs?: int // The delay per item index for nodes in item templates
+  autoplay?: boolean // Plays when the page is shown
+  scope?: TimelineScope
+  driver?: TimelineDriver
+  spring?: Spring
+  reduceMotion?: ReduceMotion
+  tracks: Track[]
+  description?: string
+} // An animation timeline a page owns: keyframes of props of its nodes, played by `startAnimation` and `controlAnimation`, on page enter, or by a driver
+type Step = {
+  id: Name
+  action: string // Action name from the catalogue
+  input?: Props
+  next?: Name
+  onSuccess?: Name
+  onError?: Name
+  branches?: { [name: string]: Name }
+  retry?: Retry
+  timeoutMs?: int // min 1
+  description?: string
+} // One step of an action graph; edges name other steps
+type Value = Json // A JSON value interpreted against a declared type (defaults, mocks, environment values)
+type Binding = Expr | TokenRef | TranslationRef | AssetRef // A binding: exactly one of `$expr`, `$token`, `$t` or `$asset`
+type Expr = {
+  $expr: string // PXL expression
+} // PXL binding
+type Persistence = "memory" | "session" | "persisted" | "secure" // Where a state entry lives
+type StateMigration = {
+  from?: TypeExpr
+  value?: Expr
+  reset?: boolean // Start from the declared default instead of the stored value
+  description?: string
+} // How a persisted state entry whose type changed since the previous release takes its stored value: with `from`, the entry's type in the previous release, and `value`, an expression over `previous` (the stored value, of type `from`) giving the new value; or with `reset`, the declared default
+type DataSourceKind = "rest" | "graphql" | "websocket" | "sse" | "function" | "database" | "static"
+type DataSourceRoute = "plux" | "direct" // Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it
+type Concurrency = string // Concurrency policy of a trigger: parallel, drop, restart, queue, debounce:<ms> or throttle:<ms>
+type TimerTrigger = {
+  name: Name
+  intervalMs: int // 1..86400000
+  repeat?: boolean // Fires every intervalMs; true when absent
+  handler: EventHandler
+  description?: string
+} // A timer: it fires every intervalMs while its owner lives, or once, intervalMs after its owner starts, when repeat is false; `event` is the number of times it has fired
+type StateWatcher = {
+  path: string // The state entry: <scope>.<name>
+  handler: EventHandler
+  description?: string
+} // Runs its handler when a state entry changes; `event` is the new value. A debounce policy on the handler waits for the value to settle
+type DataSourceTriggers = {
+  onLoaded?: EventHandler
+  onFailed?: EventHandler
+  onMessage?: EventHandler
+  onProgress?: EventHandler
+  onSynced?: EventHandler
+  onSyncFailed?: EventHandler
+  onConflict?: EventHandler
+} // Handlers of a data source's events: the loaded value is onLoaded's `event`, the error onFailed's; a stream's message, mapped to the source's type, is onMessage's; a transfer's progress is onProgress's; an offline mutation's replay ends in onSynced, onSyncFailed or onConflict, whose `event` names the operation, the idempotency key and the status
+type ComponentRef = {
+  id: Id
+} // The component, by its alias
+type Props = { [name: string]: PropValue } // Prop values by prop name
+type SlotFill = Node | Node[] // The content of a slot: one node, or a list of nodes for list slots
+type Semantics = {
+  label?: PropValue
+  hint?: PropValue
+  value?: PropValue
+  header?: boolean
+  button?: boolean
+  liveRegion?: boolean
+  excludeSemantics?: boolean
+  focusOrder?: number
+  group?: boolean
+  headingLevel?: int // 1..6
+  decorative?: boolean
+} // Accessibility semantics of a node
+type Responsive = {
+  medium?: Props
+  expanded?: Props
+} // Prop overrides per window size class; `compact` is the base and overrides cascade
+type NodeAnimation = {
+  durationMs?: int // 1..10000
+  curve?: Curve
+  cubic?: CubicCurve
+  delayMs?: int // 0..10000
+  props?: Name[] // The props to animate; all that can be, when absent
+  enter?: AnimTransition
+  exit?: AnimTransition
+  hero?: PropValue // The hero tag, a string
+  reduceMotion?: ReduceMotion
+} // The animations of a node: `durationMs` animates the node's animatable props (numbers and colours) whenever their bound value changes; `enter` and `exit` play when the node is inserted or its visibility changes; `hero` is the tag of a shared-element transition
+type TextDirection = "ltr" | "rtl" | "inherit" // Text direction of a subtree
+type FormField = {
+  name: Name
+  type: TypeExpr
+  initial?: Value
+  validators?: FormValidator[]
+  sensitive?: boolean // Absent means false. The value is sensitive: never logged, traced, persisted or sent to analytics
+  description?: string
+} // A field of a form: its type, initial value and validators, run in order
+type TimelineScope = "page" | "route" // What a timeline animates: nodes of its page, or the page itself in a route transition
+type TimelineDriver = {
+  kind: TimelineDriverKind
+  node: Id
+  extent: number // Logical pixels of scrolling or dragging that span the timeline. min 0.01
+} // Moves a timeline with the scroll offset or the drag of a node instead of time
+type Spring = {
+  stiffness?: number // min 0.01
+  damping?: number // min 0.01
+  mass?: number // min 0.01
+} // A spring that moves the timeline instead of its duration
+type ReduceMotion = "skip" | "shorten" | "ignore" // What an animation does when the platform asks to reduce motion: `skip` jumps to the final state, `shorten` plays at a quarter of the duration, `ignore` plays as declared (for motion that carries meaning)
+type Track = {
+  node?: Id
+  prop: Name
+  keyframes: Keyframe[]
+} // The keyframes of one prop of one node; a route timeline's tracks name no node and animate `opacity`, `scale`, `slideX` or `slideY`
+type Retry = {
+  count: int // 1..10
+  backoffMs?: int // 0..600000
+  maxBackoffMs?: int // 0..600000
+  jitter?: boolean
+  on?: ErrorKind[]
+} // Retry policy of a step
+type TokenRef = {
+  $token: TokenPath
+} // Design token reference
+type TranslationRef = {
+  $t: Id
+  args?: { [name: string]: PropValue }
+} // Translation reference with optional message arguments
+type AssetRef = {
+  $asset: Id
+} // Asset reference
+type Curve = "linear" | "easeIn" | "easeOut" | "easeInOut" | "fastOutSlowIn" | "decelerate" | "bounceIn" | "bounceOut" | "elasticOut" | "overshoot" // An animation curve
+type CubicCurve = number[] // A cubic Bézier curve by its control points x1, y1, x2, y2 (x between 0 and 1), as CSS's cubic-bezier(); the curve instead of `curve`
+type AnimTransition = {
+  kind: AnimTransitionKind
+  durationMs?: int // 1..10000
+  curve?: Curve
+  cubic?: CubicCurve
+} // An enter or exit transition of a node
+type FormValidator = {
+  kind: FormValidatorKind
+  message?: string | TranslationRef // The message shown when the value is invalid: a literal string or a translation reference resolved in the effective locale; the runtime's built-in message otherwise
+  min?: Value
+  max?: Value
+  pattern?: string // A pxl.regex.v1 pattern, checked at publish
+  region?: string // The ISO 3166-1 region of numbers written without a country calling code; the device locale's region when absent
+  maxScale?: int // The most digits after the decimal point
+  maxIntegerDigits?: int // The most digits before the decimal point. min 1
+  rule?: Expr
+  $graph?: Id
+  debounceMs?: int // How long the field stays unchanged before the asynchronous check runs
+} // A validator of a form field. Each kind takes its own options: `min` and `max` (length, range, dateRange), `pattern` (regex), `region` (phone), `maxScale` and `maxIntegerDigits` (decimalPrecision), `rule` (custom), `$graph` and `debounceMs` (async); the compiler checks them against the kind and the field's type
+type TimelineDriverKind = "scroll" | "drag" // What moves a driven timeline
+type Keyframe = {
+  atMs: int
+  value: PropValue
+  curve?: Curve // The curve into this keyframe
+  cubic?: CubicCurve
+} // A value of a track at a time
+type ErrorKind = "network" | "http" | "timeout" | "validation" | "function" | "permission" | "cancelled" | "custom"
+type TokenPath = string // Dotted path of a design token, e.g. `color.primary`
+type AnimTransitionKind = "fade" | "scale" | "slideUp" | "slideDown" | "slideLeft" | "slideRight" // How a node moves in or out
+type FormValidatorKind = "required" | "length" | "range" | "regex" | "email" | "phone" | "iban" | "dateRange" | "decimalPrecision" | "custom" | "async" // A built-in validator of a form field

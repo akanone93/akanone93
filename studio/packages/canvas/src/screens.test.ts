@@ -5,9 +5,10 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { argbToRgba, colorSchemeFromSeed, defaultScreenTheme, TextDirection, type WidgetNode } from "@plux/layout";
 import type { CanvasKit } from "canvaskit-wasm";
 import { fontBytes, loadCanvasKit, TestEnvironment } from "../test-support/canvaskit.ts";
-import { blurSigma, faded } from "./painted.ts";
+import { faded } from "./painted.ts";
 import { type ScreenStyle, PROTOCOL_VERSION as v, type WorkerMessage } from "./protocol.ts";
 import { textLayoutWidth } from "./renderer.ts";
+import { blurSigma } from "./scene.ts";
 import { layoutScreens, ScreenLayouts } from "./screens.ts";
 import { CanvasWorkerCore, canvasParagraphEngine, fallbackFamilies } from "./worker.ts";
 

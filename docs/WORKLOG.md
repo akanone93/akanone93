@@ -10,16 +10,17 @@ Per-requirement implementation status is **not** tracked here; it lives only in 
 
 | Item | Value |
 |---|---|
-| Phase | **P17 — Full USSD, in progress (approved 2026-12-22)**, before P12. P11 is merged to `main` ([#45](https://github.com/nightCode42/plux3/pull/45)); its open rows and the Apply Register fixes continue in the maintainer's own sessions |
+| Phase | **P17 — Full USSD, in progress (approved 2026-12-22)**, side by side with P12. P11 is merged to `main` ([#45](https://github.com/nightCode42/plux3/pull/45)); its open rows and the Apply Register fixes continue in the maintainer's own sessions |
 | Active branch | `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` (`1855c6a4`); `plux3_cld` is the central branch: finished work is merged, checked and pushed there (maintainer, 2026-12-23; [coordination/README.md](../coordination/README.md)) |
 | Active work | Waves 3 to 7 in parallel: the executor, the sync service, identity, the gateway, the storage delegate, SMS, Studio, the CLI and the deployment ([plans/pre-12-full-ussd.md](plans/pre-12-full-ussd.md) §6) |
+| Beside it | **P12 — AI generation, started 2026-12-24 on `plux3_cld`:** [plans/p12.md](plans/p12.md) |
 | Requirement IDs | P17: the plan's §3 (`CHN-001`–`033`, `USSD-001`–`040` and rows in `STU`, `CLI`, `DEP`, `NFR`) |
 
 ## Next up
 
 **P17 (current):** [plans/pre-12-full-ussd.md](plans/pre-12-full-ussd.md) with its decision record [plans/pre-12-full-ussd-decisions.md](plans/pre-12-full-ussd-decisions.md); milestones U0–U16 in the seven waves of §6.2. The texts below belong to earlier phases.
 
-**After P17:** P12 (AI generation, [plans/p12.md](plans/p12.md); ten decisions open in its [record](plans/p12-decisions.md) §3), then P16 (super-app and partner mini-apps). P13, P14 and P15 are parked, to be reviewed ([ADR-0132](adr/0132-payments-collaboration-multi-tenant-parked.md)).
+**Beside P17:** P12 (AI generation, [plans/p12.md](plans/p12.md), started 2026-12-24 on `plux3_cld` in its own session). **Then:** P16 (super-app and partner mini-apps). P13, P14 and P15 are parked, to be reviewed ([ADR-0132](adr/0132-payments-collaboration-multi-tenant-parked.md)).
 
 **P11 (in progress):** [plans/p11.md](plans/p11.md) on `feat/phase-11`; agents per [sub-agents.md](engineering/sub-agents.md) with the model tiers of M-10; the latest hand-off note says what is merged and what runs.
 

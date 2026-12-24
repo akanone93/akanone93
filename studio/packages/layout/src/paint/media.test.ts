@@ -38,13 +38,30 @@ describe("[WGT-021] [WGT-031] charts from their data, previews of what the devic
     }
   });
 
-  test("a line chart joins its values; a sparkline too, without dots", () => {
+  test("a line chart joins its values, a dot at each", () => {
     const line = mediaPaint({ type: "LineChart", props: { series: [{ values: [1, 3, 2] }] } }, r, theme);
     expect(line?.lines).toHaveLength(2);
     expect(line?.boxes.filter((b) => b.oval === true)).toHaveLength(3);
-    const spark = mediaPaint({ type: "Sparkline", props: { values: [1, 2, 3, 4] } }, r, theme);
-    expect(spark?.lines).toHaveLength(3);
-    expect(spark?.boxes).toEqual([]);
+  });
+
+  test("a sparkline goes from its lowest to its highest value, 3 inside its box, with a dot at its last", () => {
+    // SparklinePainter (packages/plux_charts/lib/src/painters.dart), in a box that is not at the origin.
+    const at = { x: 10, y: 20, w: 206, h: 32 };
+    const spark = (values: unknown) => mediaPaint({ type: "Sparkline", props: { values } }, at, theme);
+    const rising = spark([20, 25, 30]);
+    const color = role("primary");
+    expect(rising?.lines).toEqual([
+      { x1: 13, y1: 49, x2: 113, y2: 36, color, width: 2 },
+      { x1: 113, y1: 36, x2: 213, y2: 23, color, width: 2 },
+    ]);
+    expect(rising?.boxes).toEqual([{ x: 210, y: 20, w: 6, h: 6, oval: true, fill: color }]);
+    // Values below zero are scaled no other way.
+    expect(spark([-2, -4])?.lines).toEqual([{ x1: 13, y1: 23, x2: 213, y2: 49, color, width: 2 }]);
+    // Equal values are a flat line in the middle, one value its dot alone in the middle, none nothing.
+    expect(spark([5, 5])?.lines).toEqual([{ x1: 13, y1: 36, x2: 213, y2: 36, color, width: 2 }]);
+    expect(spark([5])).toMatchObject({ lines: [], boxes: [{ x: 110, y: 33, w: 6, h: 6, oval: true }] });
+    expect(spark([])).toEqual({ boxes: [], texts: [], glyphs: [], lines: [] });
+    expect(spark(undefined)).toEqual({ boxes: [], texts: [], glyphs: [], lines: [] });
   });
 
   test("a pie chart's wedges sweep the whole circle from 12 o'clock", () => {

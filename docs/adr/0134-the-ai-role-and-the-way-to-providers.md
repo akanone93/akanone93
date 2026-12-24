@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0134. The `ai` role: no listener, no signer, and providers reached only through `egress`
 
-- **Status:** Proposed. The role, its rights and the way through `egress` are accepted (maintainer, D-1 and D-2, October 2026); the exemption for local models waits for the maintainer (decision record, Q-7)
-- **Date:** 2026-12-23
+- **Status:** Accepted (maintainer: the role and the way through `egress` in October 2026, D-1 and D-2; the exemption for local models on 2026-12-24, Q-7)
+- **Date:** 2026-12-24
 - **Requirements:** `AI-001`, `AI-040`, `AI-041`, `SRV-001`, `SEC-105`, `SEC-106`, `SEC-163`, `FN-017`
 
 ## Context and problem
@@ -41,7 +41,7 @@ Chosen option: **1**.
 - **Providers and models** are rows: an installation administrator adds them for the installation, an organisation for itself. Credentials are sealed with the row's identity as binding and are never returned.
 - **Every call** goes through `egress`, which receives the provider's host as its allowlist, refuses addresses instead of names, and dials the address it checked.
 
-### Local models (proposed)
+### Local models
 
 `egress` refuses private addresses, and a local model usually has one. Today `egress` checks only that a caller's certificate comes from the internal CA; it cannot tell the `ai` role from the function runner.
 

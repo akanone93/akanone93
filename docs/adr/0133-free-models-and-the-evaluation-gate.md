@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0133. A free model is one with open weights, and what the evaluation gate proves
 
-- **Status:** Accepted for the definition (maintainer, 2026-10-29, OQ-1 option A). The model of the gate and the rule of five nights are proposed (decision record, Q-1 and Q-8)
-- **Date:** 2026-12-23
+- **Status:** Accepted for the definition (maintainer, 2026-10-29, OQ-1 option A). The model of the gate is accepted (maintainer, 2026-12-24, Q-1); the rule of five nights is proposed (Q-8)
+- **Date:** 2026-12-23, revised 2026-12-24
 - **Requirements:** `AI-007`, `AI-050`, `AI-051`
 
 ## Context and problem
@@ -34,10 +34,8 @@ Chosen option: **1**.
 - **Two tiers.** On every pull request, recorded answers are replayed through the whole pipeline. Every night, `make ai-eval` runs the prompts live. Only the replayed tier can fail a pull request.
 - **Publishable** means that the output passes the checks of the publish pipeline, short of signing and storing.
 
-Proposed, for the maintainer:
-
 - **The gate's model is a dated open-weight checkpoint,** `DeepSeek-V4-Flash-0731`, at a host that serves it by that name. DeepSeek's own API no longer allows this: the ID `deepseek-v4-flash` is forwarded to a checkpoint that changed three times between September and December 2026.
-- **1.0 needs five nights in a row** at 95 % or more, with 110 frozen prompts. A night on which more than 5 % of the calls fail at the provider counts neither way.
+- **Proposed: 1.0 needs five nights in a row** at 95 % or more, with 110 frozen prompts. A night on which more than 5 % of the calls fail at the provider counts neither way.
 
 ## Consequences
 
