@@ -298,7 +298,10 @@ async fn a_sign_out_ends_at_once_and_the_watchers_learn_it() {
     let named: Vec<_> = after.ended.iter().map(|e| (e.kind, e.session_id)).collect();
     assert_eq!(named, [(IdentityEndedKind::Session, Some(session))]);
     assert_eq!(watch(&world, None).await.ended.len(), 1);
-    assert_eq!(watch(&world, Some(after.position)).await.ended.len(), 0);
+    // A transaction that is still open anywhere on the server keeps the position back. The end is
+    // then named again; it is never left out.
+    let again = watch(&world, Some(after.position)).await;
+    assert!(again.ended.iter().all(|e| e.session_id == Some(session)));
 }
 
 #[tokio::test]
