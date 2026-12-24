@@ -18,7 +18,8 @@ use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Inquiry;
 use crate::queries::{
-    AddAttempt, Aged, CallJson, Enquirable, Handed, NotHanded, OpenItem, Over, RepeatCall, Settle,
+    AddAttempt, Aged, CallJson, Enquirable, Handed, NotHanded, Over, RepeatCall, RepeatCallback,
+    Settle,
 };
 use crate::records::{Call, Facts, facts, locked, row, uuid};
 use crate::registry::{OperationKind, read_json};
@@ -171,7 +172,7 @@ impl ConnectorModule {
         let done = ctx.transaction_boxed(Cause::operation("connector.ReportOpen"), |tx| {
             Box::pin(async move {
                 for (id, connector, operation, created) in tx.all::<Aged>((before, limit)).await? {
-                    self.open_item(tx, &connector, "outcome_unknown", id)
+                    self.open_item(tx, &connector, "outcome_unknown", &uuid(id))
                         .await?;
                     let seconds = millis(now).saturating_sub(created) / 1000;
                     let event = ConnectorEvent::OutcomeUnknown(ConnectorOutcomeUnknown {
@@ -188,18 +189,6 @@ impl ConnectorModule {
         done.await
     }
 
-    pub(crate) async fn open_item(
-        &self,
-        tx: &mut Tx<'_>,
-        connector: &str,
-        kind: &str,
-        call: RowId,
-    ) -> Result<(), Fault> {
-        let id = self.new_row();
-        tx.run::<OpenItem>((id, connector, kind, call)).await?;
-        Ok(())
-    }
-
     /// Hands the result of a final call to its owner again, after a fault of the owner.
     pub(crate) async fn repeated(
         &self,
@@ -210,6 +199,10 @@ impl ConnectorModule {
             (Some(call), None) => {
                 let id = row(call.as_str())?;
                 tx.run::<RepeatCall>((id, self.now())).await?
+            }
+            (None, Some(callback)) => {
+                let id = row(callback.as_str())?;
+                tx.run::<RepeatCallback>((id, self.now())).await?
             }
             _ => return Err(Fault::invalid("call_id")),
         };
@@ -317,7 +310,8 @@ impl ConnectorModule {
                 // Without a movement nobody else would look at a contradiction.
                 if contradicted && call.json.optional("movement_id").is_none() {
                     let connector = call.json.text("connector_id")?;
-                    self.open_item(tx, &connector, "contradiction", id).await?;
+                    self.open_item(tx, &connector, "contradiction", &uuid(id))
+                        .await?;
                 }
                 let shown: ConnectorCall = read_json(&text.ok_or(Fault::Damaged)?)?;
                 Ok::<_, Fault>((shown, contradicted, call.json.number("hand_overs")?))

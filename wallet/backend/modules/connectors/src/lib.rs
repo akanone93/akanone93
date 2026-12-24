@@ -9,11 +9,14 @@
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
 mod answer;
+mod callbacks;
 mod calls;
 mod classify;
 mod fault;
 mod gate;
+mod handover;
 mod interface;
+mod items;
 mod module;
 mod outcomes;
 mod outside;
@@ -23,6 +26,7 @@ mod queries;
 mod records;
 mod registry;
 mod rules;
+mod seal;
 mod send;
 mod slots;
 mod statements;
@@ -31,8 +35,8 @@ mod tell;
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
-    Alarm, Description, Exchange, HealthAnswer, HealthWord, Inquiry, Later, Owner, Ports, Program,
-    Reply, Settings,
+    Alarm, Description, Exchange, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, Owner,
+    Ports, Program, Raw, Reading, Receiver, Reply, Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
@@ -75,6 +79,11 @@ pub const MIGRATIONS: &[Migration] = &[
         184,
         "0184_connector_rules",
         include_str!("../../../migrations/0184_connector_rules.sql"),
+    ),
+    Migration::new(
+        185,
+        "0185_connector_callbacks",
+        include_str!("../../../migrations/0185_connector_callbacks.sql"),
     ),
 ];
 

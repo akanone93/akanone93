@@ -9,8 +9,8 @@ use core::time::Duration;
 use std::sync::Mutex;
 
 use connectors::{
-    ConnectorAnswerClass as Class, ConnectorDetail as Detail, Exchange, HealthAnswer, Inquiry,
-    Later, Program, Reply, Wanted,
+    ConnectorAnswerClass as Class, ConnectorDetail as Detail, ConnectorInboundAnswer, Exchange,
+    HealthAnswer, HttpAnswer, Inquiry, Later, Program, Raw, Reading, Reply, Wanted,
 };
 use kit_ids::Instant;
 use proofs::SeenResult;
@@ -64,6 +64,10 @@ pub(crate) struct Sim {
     used: Mutex<Vec<String>>,
     pub(crate) enquiries: Mutex<Vec<Inquiry>>,
     pub(crate) enquiry_answer: Mutex<Option<Reply>>,
+    /// What the program makes of each sealed message.
+    pub(crate) messages: Mutex<Vec<(String, Reading)>>,
+    /// The answers it was asked to write.
+    pub(crate) written: Mutex<Vec<ConnectorInboundAnswer>>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -80,6 +84,8 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            messages: Mutex::default(),
+            written: Mutex::default(),
         }
     }
 
@@ -182,6 +188,30 @@ impl Program for Sim {
             }
             let answer = self.answer(&request, mode);
             (mode != Mode::Lost).then_some(answer)
+        })
+    }
+
+    fn read_callback(&self, raw: Raw) -> Later<'_, Option<Reading>> {
+        let sealed = raw.sealed_parts.concat();
+        let found = self.messages.lock().unwrap().clone();
+        let found = found.into_iter().find(|(key, _)| *key == sealed);
+        Box::pin(async move { found.map(|(_, reading)| reading) })
+    }
+
+    fn write_answer(
+        &self,
+        _: String,
+        answer: ConnectorInboundAnswer,
+    ) -> Later<'_, Option<HttpAnswer>> {
+        let mut written = self.written.lock().unwrap();
+        written.push(answer);
+        let body = format!("YW5zd2Vy{}", "AAAA".repeat(written.len()));
+        Box::pin(async move {
+            Some(HttpAnswer {
+                status: 200,
+                headers: Vec::new(),
+                body_parts: vec![body],
+            })
         })
     }
 

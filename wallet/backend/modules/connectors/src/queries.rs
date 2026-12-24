@@ -8,7 +8,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "connector", list = ALL;
     write PutRegistration = "queries/put_registration.sql":
-        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str) -> ();
+        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str) -> ();
     write DropOperations = "queries/drop_operations.sql": (&'a str) -> ();
     write PutOperations = "queries/put_operations.sql": (&'a str, &'a str) -> ();
     write AddHealth = "queries/add_health.sql": (&'a str, At) -> ();
@@ -34,7 +34,7 @@ kit_db::queries! {
     write AnswerAttempt = "queries/answer_attempt.sql":
         (RowId, &'a str, i32, i64, &'a str, Option<&'a str>, bool) -> ();
     read Stale = "queries/stale.sql": (At, i64) -> (RowId, i32);
-    write OpenItem = "queries/open_item.sql": (RowId, &'a str, &'a str, RowId) -> ();
+    write OpenItem = "queries/open_item.sql": (RowId, &'a str, &'a str, &'a str) -> ();
     read Over = "queries/over.sql": (At, i64) -> (RowId);
     write Handed = "queries/handed.sql": (RowId, bool, At, At, bool) -> ();
     read Enquirable = "queries/enquirable.sql": (At, i64) -> (RowId);
@@ -53,5 +53,31 @@ kit_db::queries! {
     read Told = "queries/told.sql": (&'a str) -> (String);
     read NotHanded = "queries/not_handed.sql": (At, i64) -> (RowId);
     write RepeatCall = "queries/repeat_call.sql": (RowId, At) -> ();
+    read Route = "queries/route.sql": (&'a str, &'a str, At) -> (String, bool, bool);
+    write Refuse = "queries/refuse.sql": (&'a str, &'a str, &'a str, At, i32) -> (i32);
+    write LockMessage = "queries/lock_message.sql": (&'a str, &'a str) -> (String);
+    read MessageRows = "queries/message_rows.sql":
+        (&'a str, &'a str) -> (RowId, String, String, Option<Vec<u8>>);
+    write Repeated = "queries/repeated.sql": (&'a str, &'a str) -> ();
+    read CallbackSpecOf = "queries/callback_spec.sql": (&'a str, &'a str) -> (String, bool);
+    write AddInbound = "queries/add_inbound.sql": (&'a str) -> ();
+    write Claim = "queries/claim.sql": (RowId, At, At) -> (String);
+    read InboundRow = "queries/inbound_row.sql": (RowId) -> (String, String, String, String,
+        String, Option<RowId>, Option<Vec<String>>, i64);
+    write InboundDone = "queries/inbound_done.sql": (RowId, bool, At, At) -> ();
+    write SetAnswer = "queries/set_answer.sql": (&'a str, &'a str, &'a [u8]) -> ();
+    read CallbacksDue = "queries/callbacks_due.sql": (At, i64) -> (RowId);
+    write GiveUpMatching = "queries/give_up_matching.sql": (At, i64) -> (RowId, String);
+    read ItemJson = "queries/item_json.sql": (RowId) -> (Option<String>);
+    lock(30) LockItem = "queries/lock_item.sql": (&'a [RowId]) -> (RowId);
+    read FindItem = "queries/find_item.sql": (RowId) -> (String, String, String, String);
+    write DecideItem = "queries/decide_item.sql":
+        (RowId, &'a str, &'a str, &'a str, At, Option<At>) -> ();
+    read ListItems = "queries/list_items.sql": (Option<&'a str>, Option<&'a str>,
+        Option<&'a str>, Option<At>, Option<RowId>, i64) -> (RowId, Option<String>);
+    write ItemMatch = "queries/item_match.sql": (RowId, RowId, At) -> ();
+    write ItemDismiss = "queries/item_dismiss.sql": (RowId) -> ();
+    write ItemInform = "queries/item_inform.sql": (RowId, At) -> ();
+    write RepeatCallback = "queries/repeat_callback.sql": (RowId, At) -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

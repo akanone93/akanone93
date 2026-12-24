@@ -46,6 +46,7 @@ pub(crate) struct Inner {
     pub(crate) random: Arc<dyn Random>,
     ports: Arc<dyn Ports>,
     hash: hmac::Key,
+    pub(crate) sealer: crate::seal::Sealer,
     /// Sends that are still under way; they end with the module.
     under_way: Mutex<JoinSet<()>>,
     pub(crate) load: Slots,
@@ -66,11 +67,13 @@ impl ConnectorModule {
         content_key: &[u8; 32],
     ) -> Self {
         let hash = hmac::Key::new(hmac::HMAC_SHA256, content_key);
+        let sealer = crate::seal::Sealer::derived(&hash);
         Self(Arc::new(Inner {
             clock,
             random,
             ports,
             hash,
+            sealer,
             under_way: Mutex::default(),
             load: Slots::default(),
         }))
@@ -228,6 +231,43 @@ operations! {
             Ok(RepeatHandOverResponse { queued: true })
         }
 
+        async fn receive_callback(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ReceiveCallback>,
+            request: ReceiveCallbackRequest,
+        ) -> Result<ReceiveCallbackResponse, Halt<ConnectorError>> {
+            Ok(self.received(ctx, request).await)
+        }
+
+        async fn deliver(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::Deliver>,
+            request: DeliverRequest,
+        ) -> Result<DeliverResponse, Halt<ConnectorError>> {
+            self.delivered(ctx, request).await.map_err(halt)
+        }
+
+        async fn list_open_items(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListOpenItems>,
+            request: ListOpenItemsRequest,
+        ) -> Result<ListOpenItemsResponse, Refusal<ConnectorError>> {
+            self.items(ctx, request).await.map_err(refusal)
+        }
+
+        async fn decide_open_item(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::DecideOpenItem>,
+            request: DecideOpenItemRequest,
+        ) -> Result<DecideOpenItemResponse, Refusal<ConnectorError>> {
+            let item = self.decided(tx, admitted, &request).await;
+            Ok(DecideOpenItemResponse { item: item.map_err(refusal)? })
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -275,15 +315,11 @@ operations! {
     acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;
     acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
     reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
-    acts receive_callback(op::ReceiveCallback, ReceiveCallbackRequest) -> ReceiveCallbackResponse;
-    acts deliver(op::Deliver, DeliverRequest) -> DeliverResponse;
     reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
     reads list_files(op::ListFiles, ListFilesRequest) -> ListFilesResponse;
     reads get_file(op::GetFile, GetFileRequest) -> GetFileResponse;
-    reads list_open_items(op::ListOpenItems, ListOpenItemsRequest) -> ListOpenItemsResponse;
     writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
     writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
-    writes decide_open_item(op::DecideOpenItem, DecideOpenItemRequest) -> DecideOpenItemResponse;
     acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;

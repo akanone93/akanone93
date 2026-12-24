@@ -7,9 +7,10 @@ use core::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use connectors::{
-    Alarm, CallOwner, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
-    ConnectorHandleResultRequest, ConnectorModule, ConnectorUse, Description, HealthAnswer,
-    HealthWord, OperationKind, OperationSpec, Owner, Ports, Program, Registration, Settings, Trust,
+    Alarm, CallOwner, CallbackHandler, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
+    ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse, ConnectorHandleResultRequest,
+    ConnectorInboundAnswer, ConnectorModule, ConnectorUse, Description, HealthAnswer, HealthWord,
+    OperationKind, OperationSpec, Owner, Ports, Program, Receiver, Registration, Settings, Trust,
 };
 use kit_db::Context;
 use kit_ids::{Clock, Instant, SeededRandom};
@@ -44,6 +45,38 @@ pub(crate) struct Book {
     pub(crate) results: Mutex<Vec<ConnectorHandleResultRequest>>,
     /// Whether the owner fails to store what is handed over.
     pub(crate) failing: Mutex<bool>,
+    /// Every callback that was handed over.
+    pub(crate) callbacks: Mutex<Vec<ConnectorHandleCallbackRequest>>,
+    /// The decision for one that is waited for.
+    pub(crate) decision: Mutex<Option<ConnectorInboundAnswer>>,
+    /// How long the owner takes for it, in milliseconds.
+    pub(crate) thinking: Mutex<u64>,
+}
+
+impl CallbackHandler for Book {
+    type Callback = ConnectorHandleCallbackRequest;
+    type Decision = ConnectorHandleCallbackResponse;
+    type Failure = ();
+
+    fn handle_callback(
+        &self,
+        callback: Self::Callback,
+    ) -> impl Future<Output = Result<Self::Decision, ()>> + Send {
+        let failing = *self.failing.lock().unwrap();
+        let thinking = *self.thinking.lock().unwrap();
+        let answer = self.decision.lock().unwrap().clone();
+        if !failing {
+            self.callbacks.lock().unwrap().push(callback);
+        }
+        async move {
+            tokio::time::sleep(core::time::Duration::from_millis(thinking)).await;
+            if failing {
+                Err(())
+            } else {
+                Ok(ConnectorHandleCallbackResponse { answer })
+            }
+        }
+    }
 }
 
 impl CallOwner for Book {
@@ -113,6 +146,10 @@ impl Ports for Around {
         Some(self.book.clone())
     }
 
+    fn receiver(&self, _: &str) -> Option<Arc<dyn Receiver>> {
+        Some(self.book.clone())
+    }
+
     fn trust(&self) -> Arc<Trust> {
         Arc::new(trust())
     }
@@ -162,6 +199,25 @@ pub(crate) fn operation(name: &str, kind: OperationKind) -> OperationSpec {
     }
 }
 
+pub(crate) const SENDER: &str = "192.0.2.10";
+
+fn rules() -> connectors::Rules {
+    let callback = |name: &str, owner: &str, result: bool| connectors::CallbackSpec {
+        name: name.to_owned(),
+        owner: owner.to_owned(),
+        result,
+    };
+    connectors::Rules {
+        sender_addresses: vec![SENDER.to_owned()],
+        callbacks: vec![
+            callback("PaymentFinished", "movement", true),
+            callback("PaymentReceived", "movement", false),
+            callback("AuthorisationRequested", "cards", false),
+        ],
+        ..connectors::Rules::default()
+    }
+}
+
 pub(crate) fn registration(connector: &str) -> Registration {
     Registration {
         connector_id: connector.to_owned(),
@@ -177,7 +233,7 @@ pub(crate) fn registration(connector: &str) -> Registration {
             operation("SendNotice", OperationKind::Effect),
             operation("LookUpBill", OperationKind::Reading),
         ],
-        rules: connectors::Rules::default(),
+        rules: rules(),
     }
 }
 

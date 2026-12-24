@@ -445,7 +445,7 @@ fn movement(text: &str) -> Result<MovementId, Fault> {
 }
 
 /// Standard base64, as the interface carries a statement.
-fn unbase64(text: &str) -> Option<String> {
+pub(crate) fn unbase64(text: &str) -> Option<String> {
     let (mut held, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
     for sign in text.bytes().take_while(|sign| *sign != b'=') {
         let value = match sign {

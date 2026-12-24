@@ -13,11 +13,13 @@ use kit_contract::PersonalText;
 use kit_db::Context;
 use kit_ids::Instant;
 
-use crate::owners::CallOwner;
+use crate::owners::{CallOwner, CallbackHandler};
 use crate::statements::Trust;
 use crate::{
     ConnectorAnswerClass, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
-    ConnectorDetail, ConnectorHandleResultRequest,
+    ConnectorDetail, ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse,
+    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorInboundCallback,
+    ConnectorRefusalReason,
 };
 
 /// A future of a part around the module.
@@ -132,6 +134,66 @@ pub struct Reply {
     pub content: Vec<PersonalText>,
 }
 
+/// A message as it arrived, sealed for the program. It has no `Debug`.
+#[derive(Clone)]
+pub struct Raw {
+    /// Connector.
+    pub connector_id: String,
+    /// The sealed original, in parts.
+    pub sealed_parts: Vec<String>,
+    /// Hash of the original.
+    pub raw_hash: String,
+    /// When it arrived.
+    pub received_at: Instant,
+}
+
+/// What the program makes of a message. It has no `Debug`.
+#[derive(Clone)]
+pub enum Reading {
+    /// The sender or the time is not proven, or a limit is exceeded.
+    Refused(ConnectorRefusalReason),
+    /// Proven, but it cannot be read.
+    Unreadable,
+    /// The callbacks in it.
+    Read(Vec<ConnectorInboundCallback>),
+}
+
+/// The answer to an external system. It has no `Debug`: it can name a person.
+#[derive(Clone, PartialEq, Eq)]
+pub struct HttpAnswer {
+    /// HTTP status.
+    pub status: u32,
+    /// Headers.
+    pub headers: Vec<(String, String)>,
+    /// Body in parts.
+    pub body_parts: Vec<String>,
+}
+
+/// The part of a module that stores callbacks. Every [`CallbackHandler`] with the messages of
+/// the contract is one.
+pub trait Receiver: Send + Sync {
+    /// Stores a callback; `None` if the owner could not.
+    fn take(
+        &self,
+        callback: ConnectorHandleCallbackRequest,
+    ) -> Later<'_, Option<ConnectorHandleCallbackResponse>>;
+}
+
+impl<T> Receiver for T
+where
+    T: CallbackHandler<
+            Callback = ConnectorHandleCallbackRequest,
+            Decision = ConnectorHandleCallbackResponse,
+        >,
+{
+    fn take(
+        &self,
+        callback: ConnectorHandleCallbackRequest,
+    ) -> Later<'_, Option<ConnectorHandleCallbackResponse>> {
+        Box::pin(async move { self.handle_callback(callback).await.ok() })
+    }
+}
+
 /// A connector program, reached over mutual TLS.
 pub trait Program: Send + Sync {
     /// The identity that the transport has proven with the certificate (`CNX-002`).
@@ -142,6 +204,15 @@ pub trait Program: Send + Sync {
     fn send(&self, request: Exchange) -> Later<'_, Option<Reply>>;
     /// Enquires; `None` as above.
     fn enquire(&self, inquiry: Inquiry) -> Later<'_, Option<Reply>>;
+    /// Proves the sender and the time of a message, then reads it (`CNX-040`); `None` if
+    /// nothing readable came.
+    fn read_callback(&self, raw: Raw) -> Later<'_, Option<Reading>>;
+    /// Writes the answer in the form of the external system; `None` as above.
+    fn write_answer(
+        &self,
+        connector_id: String,
+        answer: ConnectorInboundAnswer,
+    ) -> Later<'_, Option<HttpAnswer>>;
     /// Takes a signed stop order for itself and its gate; true once both hold it.
     fn stop(&self, statement: String) -> Later<'_, bool>;
 }
@@ -193,6 +264,8 @@ pub enum Alarm {
     StatementVoid,
     /// A result contradicts a final state.
     Contradiction,
+    /// One message ID came with another content.
+    MessageChanged,
     /// Program or gate did not take a stop order.
     StopNotTold,
 }
@@ -228,6 +301,12 @@ pub struct Settings {
     pub retry_longest: Duration,
     /// Delays between enquiries; the last one repeats.
     pub enquiry_schedule: Vec<Duration>,
+    /// Largest callback, in bytes (`connector.callbackMaxSize`).
+    pub callback_bytes: usize,
+    /// Refusals of one sender in a minute before it is refused unread.
+    pub refusal_limit: i32,
+    /// How long a callback waits for its call (`connector.matchWait`).
+    pub match_wait: Duration,
     /// Age at which an open call without a movement is reported.
     pub unknown_alert_age: Duration,
 }
@@ -251,6 +330,9 @@ impl Default for Settings {
             retry_longest: seconds(30),
             enquiry_schedule: [10, 30, 120, 600, 1800].into_iter().map(seconds).collect(),
             unknown_alert_age: seconds(1800),
+            callback_bytes: 1 << 20,
+            refusal_limit: 20,
+            match_wait: seconds(120),
         }
     }
 }
@@ -263,6 +345,8 @@ pub trait Ports: Send + Sync + 'static {
     fn program(&self, connector_id: &str) -> Option<Arc<dyn Program>>;
     /// The part of a module that owns calls.
     fn owner(&self, module: &str) -> Option<Arc<dyn Owner>>;
+    /// The part of a module that stores callbacks.
+    fn receiver(&self, module: &str) -> Option<Arc<dyn Receiver>>;
     /// The keys with which statements are proven.
     fn trust(&self) -> Arc<Trust>;
     /// Connections for work that goes on after the caller has its answer.

@@ -244,10 +244,13 @@ impl ConnectorModule {
             .collect();
         let operations = Value::from(operations).to_string();
         let rules = registration.rules.json().to_string();
+        // Kept from the first registration on; this value is then not used.
+        let path = self.random_path();
         let now = self.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
             let operations = operations.clone();
             let rules = rules.clone();
+            let path = path.clone();
             Box::pin(async move {
                 let r = registration;
                 let id = r.connector_id.as_str();
@@ -261,6 +264,7 @@ impl ConnectorModule {
                     &r.version,
                     &r.build_id[..],
                     &rules,
+                    &path,
                 ))
                 .await?;
                 tx.run::<DropOperations>((id,)).await?;
@@ -274,6 +278,18 @@ impl ConnectorModule {
             Fault::Database(_) => ConnectorError::IllegalState.into(),
             other => crate::fault::refusal(other),
         })
+    }
+
+    /// The random part of a callback address (§2.1).
+    fn random_path(&self) -> String {
+        const SIGNS: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+        let mut bytes = [0_u8; 26];
+        self.0.random.fill(&mut bytes);
+        bytes
+            .iter()
+            .filter_map(|b| SIGNS.get(usize::from(b & 31)))
+            .map(|b| char::from(*b))
+            .collect()
     }
 
     /// Compares what program and gate say with the registration and judges the health
