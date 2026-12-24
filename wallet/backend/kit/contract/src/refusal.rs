@@ -225,7 +225,7 @@ pub(crate) fn general(code: Code) -> Option<GeneralError> {
 }
 
 /// Whether a code belongs to the fault of a program.
-#[cfg(any(feature = "suite", feature = "fake"))]
+#[cfg(feature = "fake")]
 pub(crate) fn is_fault(code: Code) -> bool {
     code == codes::general::General::INTERNAL.code()
 }
