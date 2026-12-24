@@ -199,6 +199,27 @@ kit_db::queries! {
     read EndedRecent = "queries/ended_recent.sql": () -> (String, Option<RowId>, Option<String>, At, String);
     /// What ended since a position.
     read EndedSince = "queries/ended_since.sql": (&'a str) -> (String, Option<RowId>, Option<String>, At, String);
+    /// The newest payer code of a person.
+    read LatestPayerCode = "queries/latest_payer_code.sql": (RowId) -> (RowId,);
+    /// The person of a scanned code.
+    read PayerByScan = "queries/payer_by_scan.sql": (&'a [u8]) -> (RowId,);
+    /// A payer code, locked for its use.
+    lock(5) LockPayerCode = "queries/lock_payer_code.sql": (&'a [RowId]) -> (
+        RowId, String, Option<String>, i64, Option<String>, Vec<u8>, Vec<u8>, String, bool,
+        Option<String>, Option<String>, Option<String>, Option<RowId>, Option<i64>);
+    /// What a payer code was made with.
+    read MadePayerCode = "queries/made_payer_code.sql": (RowId) -> (
+        RowId, String, Option<String>, i64, Option<String>, Vec<u8>, i16, At);
+    /// Ends the active code of a person.
+    write EndPayerCodes = "queries/end_payer_codes.sql": (RowId) -> ();
+    /// Stores the hashes of a new code.
+    write AddPayerCode = "queries/add_payer_code.sql": (RowId, RowId, &'a str, Option<&'a str>,
+        i64, Option<&'a str>, &'a [u8], &'a [u8], i16, &'a [u8], &'a [u8], i16, i32) -> (At);
+    /// Counts one wrong try of the active code.
+    write TryPayerCode = "queries/try_payer_code.sql": (RowId) -> ();
+    /// Uses a code, once.
+    write RedeemCode = "queries/redeem_payer_code.sql":
+        (RowId, &'a str, &'a str, &'a str, Option<RowId>, Option<i64>) -> ();
 }
 
 /// An approval as it stands.

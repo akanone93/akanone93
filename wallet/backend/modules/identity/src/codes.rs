@@ -41,12 +41,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn send_code(
         &self,
         ctx: &mut Context,
-        admitted: &Admitted<op::SendCode>,
+        _admitted: &Admitted<op::SendCode>,
         request: SendCodeRequest,
     ) -> Result<SendCodeResponse, Halt<IdentityError>> {
+        // The operation is public and so carries no session: a code to a new number has no
+        // one it could be bound to.
         if request.purpose == IdentityCodePurpose::PhoneChange {
-            let done = self.phone_code(ctx, admitted.principal(), request.new_phone);
-            return done.await.map_err(|fault| Halt::from(fault.refusal()));
+            return Err(GeneralError::ApprovalRequired.into());
         }
         let session = request
             .session_id

@@ -593,7 +593,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-006` | Wrong PINs **MUST** be counted once per person over all channels, phones and purposes, and each attempt **MUST** be stored before the comparison, so that neither requests at the same moment nor a crash give a further attempt. | P, F, S | High | WIP |
 | `IDN-007` | While a waiting time of `identity.pinWaits` runs, every PIN, also the right one, **MUST** be refused with `WLT-1352` and not counted. | U, S | High | WIP |
 | `IDN-008` | When the wrong PINs reach `identity.pinMaxAttempts`, every PIN, also the right one, **MUST** be refused with `WLT-1353` until a recovery is completed. Finger and face on a trusted phone go on; the active payer code ends. | U, M, S | High | WIP |
-| `IDN-009` | `identity.ChangePin` **MUST** need the new PIN in two envelopes and the present one in a third. After the change every other session of the person **MUST** end. | E, S | High | SPEC |
+| `IDN-009` | `identity.ChangePin` **MUST** need the new PIN in two envelopes and the present one in a third. After the change every other session of the person **MUST** end. | E, S | High | WIP |
 | `IDN-010` | If the key service does not answer before the PIN is compared, then the PIN service **MUST** refuse with `WLT-1359` and take the attempt back. If it stops in between, then the attempt **MUST** stay counted. | F | High | WIP |
 | `IDN-011` | The secret input **MUST** be configured with an own pad (`identity.pinPadOrder`), show only the number of digits typed, refuse pasted and stored text, prevent pictures and recordings, and take no input while another app lies over it. For a screen reader `RCH-036` applies. | S, E, A | High | SPEC |
 | `IDN-012` | The PIN service **MUST** have own source folder, machines, database role, keys and administrators (`ARC-086`, `ARC-093`), and answer only the calls of §4.3 from `identity`. | S, R | High | WIP |
@@ -646,9 +646,9 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-057` | `identity.RenewToken` **MUST** need a new signature of the key in `cnf`, an `active` session and open access. No value that renews a session without this key **MUST** exist. | S, P | High | WIP |
 | `IDN-058` | A session **MUST** become `active` only in the transaction that stores the evidence of its sign-in. The evidence **MUST** reach the watch within 1 s, which stops a session without it within 5 s. | S, I, F | High | WIP |
 | `IDN-059` | The key service **MUST** sign at most `identity.tokenRate` tokens per minute. At the rate, renewals **MUST** go before new sign-ins, and the watch **MUST** be told. | S, L | High | SPEC |
-| `IDN-060` | `identity.SwitchRole` **MUST** ask `party.CheckRight` for the chosen outlet, shop, company or child, then open a new session on the evidence of the same sign-in and end the one before. | S, I, E | High | SPEC |
-| `IDN-061` | Every person **MUST** act with the own sign-in, also for an outlet, shop or company. A shared one **MUST NOT** exist. | S, R | High | SPEC |
-| `IDN-062` | When `party.relationEnded` or a `party.statusChanged` that ends a right arrives, the sessions that use it **MUST** end within 5 s; the app then opens one in the role `customer`. | I, F | High | SPEC |
+| `IDN-060` | `identity.SwitchRole` **MUST** ask `party.CheckRight` for the chosen outlet, shop, company or child, then open a new session on the evidence of the same sign-in and end the one before. | S, I, E | High | WIP |
+| `IDN-061` | Every person **MUST** act with the own sign-in, also for an outlet, shop or company. A shared one **MUST NOT** exist. | S, R | High | WIP |
+| `IDN-062` | When `party.relationEnded` or a `party.statusChanged` that ends a right arrives, the sessions that use it **MUST** end within 5 s; the app then opens one in the role `customer`. | I, F | High | WIP |
 
 ### 5.5 Approval
 
@@ -659,7 +659,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-072` | If any check of §4.7 fails, then the module **MUST** refuse with `WLT-0012` without saying which one (`ARC-064`), change nothing, and tell the watch which one. | S, P | High | WIP |
 | `IDN-073` | An approval **MUST** be used only once and end `identity.approvalLifetime` after it was opened, also when two requests arrive in the same millisecond: the second receives `WLT-1391`, a late one `WLT-1392`, a repeat with the same idempotency key the first answer. | P, I, F | High | WIP |
 | `IDN-074` | `identity.PrepareApproval` **MUST** make the content only from the declaration of the operation with the function `content`, never from a text or value of the app that the operation does not check. An operation without a declaration **MUST** fail the build. | U, C, S | High | WIP |
-| `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | SPEC |
+| `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | WIP |
 | `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | SPEC |
 | `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | WIP |
 | `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | WIP |
@@ -669,10 +669,10 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-080` | A payer code **MUST** be bound to one person, one purpose, a ceiling with all charges, an optional outlet or merchant, and `identity.payerCodeLifetime`, as shown in the confirmed content. A new code **MUST** end the one before. | U, I | High | SPEC |
-| `IDN-081` | `identity.RedeemPayerCode` **MUST** turn an active code into one approval for one action of its purpose up to the ceiling, also when two outlets use it at the same moment, and return party ID, approval ID and evidence of the class `code`, never a name, a number or a balance. | I, P, S | High | SPEC |
-| `IDN-082` | If purpose, outlet or merchant differ, if the total is above the ceiling, or if the action needs `approve+`, then the module **MUST** refuse with `WLT-1401` and count one try. | U, S, E | High | SPEC |
-| `IDN-083` | A typed code **MUST** count only with the phone number of the payer; a scanned one **MUST** carry 128 random bits. An unknown, wrong, used or old code **MUST** receive the same answer `WLT-1400`, and every try **MUST** count for the code, for the outlet or merchant and for its phone. | S, P | High | SPEC |
+| `IDN-080` | A payer code **MUST** be bound to one person, one purpose, a ceiling with all charges, an optional outlet or merchant, and `identity.payerCodeLifetime`, as shown in the confirmed content. A new code **MUST** end the one before. | U, I | High | WIP |
+| `IDN-081` | `identity.RedeemPayerCode` **MUST** turn an active code into one approval for one action of its purpose up to the ceiling, also when two outlets use it at the same moment, and return party ID, approval ID and evidence of the class `code`, never a name, a number or a balance. | I, P, S | High | WIP |
+| `IDN-082` | If purpose, outlet or merchant differ, if the total is above the ceiling, or if the action needs `approve+`, then the module **MUST** refuse with `WLT-1401` and count one try. | U, S, E | High | WIP |
+| `IDN-083` | A typed code **MUST** count only with the phone number of the payer; a scanned one **MUST** carry 128 random bits. An unknown, wrong, used or old code **MUST** receive the same answer `WLT-1400`, and every try **MUST** count for the code, for the outlet or merchant and for its phone. | S, P | High | WIP |
 | `IDN-084` | A PIN **MUST** be accepted only from a phone registered for that person or from a USSD session of the own number. No page **MUST** exist in which a customer types a PIN on the device of an agent, a merchant or a member of staff, or in a browser. | S, E, R | High | SPEC |
 
 ### 5.7 Business portal and USSD
@@ -1003,6 +1003,13 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A payment is not prepared from a browser, and no phone is asked about one: only the hash of its content is kept | §2.5 and the question to a phone, which has to show the content, disagree | Say in §2.5 where the content of such a question stands |
 | Without the signature of the other phone, kept by `VerifyApproval` under the operation `identity.AnswerApproval`, an allow is refused | The request of `AnswerApproval` carries no evidence | Add it to the request |
 | The platform names the physical phone of a key; a phone that it does not name is not counted, and one that has a name keeps it. The database never lets a phone serve more than 5 persons | `IDN-044` with `IDN-028`: the name can only take away | Require a name at registration |
+| `VerifyApproval` answers a blocked person with `WLT-1430` only once every proof holds, and with `WLT-0012` otherwise; nothing stored is answered meanwhile | `IDN-056` with "after a good proof" (§8) and `IDN-072` | — |
+| `SendCode` for a new number is refused (`WLT-0012`): the operation is `public` and carries no session, so `ChangePhone` finds no code | Nothing may bind a code to a person without a session | Declare `SendCode` for `customer` with `session` as well |
+| The digits and the scanned value of a payer code follow from a stored random number and the secret key of the module; only keyed hashes of them are kept | A repeat shows the same code, and the database holds nothing that opens it | — |
+| `movement` redeems codes for cash and payments, `agents` the others, each for an operation of its own list; each try counts for the outlet or merchant and its phone with the limit of a phone, and for the number with that of a number | §6 names the callers; no own limit for outlets is set | Name the limits in `identity.attemptLimits` |
+| While the PIN is locked or ended, no payer code is made or redeemed; without an answer of the PIN service none is either | `IDN-008`; no event tells this module of a lock | An event of the PIN service |
+| `RedeemPayerCode` commits its own transaction | A counted try must stay when the answer is a refusal | Declare it as an acting operation |
+| `CancelPayerCode` of a used code answers `WLT-1400` | The person must not believe that the code was stopped in time | — |
 
 ## 15. Signals to risk and the watch
 
