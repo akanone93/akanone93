@@ -24,7 +24,7 @@ pub(crate) const PERSONS: &str = "wallet.staff.administer";
 pub(crate) const RIGHTS: &str = "wallet.staff.rights";
 
 /// A security key of a person of the staff.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Credential {
     /// The person.
     pub staff: String,
@@ -45,7 +45,7 @@ pub struct Credential {
 }
 
 /// A right, or the membership in a group, that was assigned to a person.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Assigned {
     /// The person.
     pub staff: String,
@@ -71,7 +71,7 @@ pub enum Right {
 }
 
 /// The whole list, with what has ended: an entry that has ended never returns.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct StaffList {
     /// Security keys.
     pub credentials: Vec<Credential>,

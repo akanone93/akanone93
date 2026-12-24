@@ -31,14 +31,14 @@ pub use home::{Home, Origins, Part, UsedStatement};
 pub use people::{KeyKind, KnownKeys, RegisteredKey};
 pub use policy::bounds::{hold, loosens};
 pub use policy::{Cap, CapKind, CapOf, CapValue, Policy, PolicyContent};
-pub use refusal::GuardError;
+pub use refusal::{GuardError, RowName};
 pub use request::{
     Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
     StaffSignature,
 };
 pub use service::{
-    Clock, Enrolment, Guard, Operation, Record, ReleaseChange, Signed, Signer, lift_content,
-    policy_reference,
+    Clock, DestinationGrant, Enrolment, Guard, MandateGrant, Operation, Record, ReleaseChange,
+    Signed, Signer, lift_content, policy_reference,
 };
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};
@@ -57,4 +57,5 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0004_lifts_and_releases.sql"),
     ),
     ("0005_doors", include_str!("../migrations/0005_doors.sql")),
+    ("0006_proven", include_str!("../migrations/0006_proven.sql")),
 ];

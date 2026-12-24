@@ -8,8 +8,10 @@ mod lifts;
 mod operations;
 mod permit;
 mod policy;
+mod proven;
 mod releases;
 mod staff;
+mod standing;
 
 use core::future::Future;
 
@@ -23,6 +25,7 @@ pub use lifts::lift_content;
 pub use operations::{Operation, Record};
 pub use policy::policy_reference;
 pub use releases::ReleaseChange;
+pub use standing::{DestinationGrant, MandateGrant};
 
 use crate::home::Home;
 use crate::refusal::GuardError;
@@ -70,17 +73,19 @@ pub struct Guard<S, C> {
     home: Home,
     signer: S,
     clock: C,
+    proven: tokio::sync::Mutex<proven::Proven>,
 }
 
 impl<S: Signer, C: Clock> Guard<S, C> {
     /// An instance. The pool signs in as `wallet_guard`.
     #[must_use]
-    pub const fn new(pool: Pool, home: Home, signer: S, clock: C) -> Self {
+    pub fn new(pool: Pool, home: Home, signer: S, clock: C) -> Self {
         Self {
             pool,
             home,
             signer,
             clock,
+            proven: tokio::sync::Mutex::default(),
         }
     }
 
@@ -94,6 +99,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
         let transaction = client.transaction().await.map_err(Fault::from)?;
         let last = store::hold(&*transaction).await?;
+        self.advance(&*transaction, &mut *self.proven.lock().await)
+            .await?;
         let now = self.clock.now();
         let name = caller.rsplit('/').next().unwrap_or(caller);
         let stops = store::registers::stops(&*transaction, now).await?;

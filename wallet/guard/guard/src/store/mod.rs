@@ -5,6 +5,7 @@
 //! money stand in the schema as well (`migrations`).
 
 pub(crate) mod books;
+pub(crate) mod journal;
 pub(crate) mod record;
 pub(crate) mod registers;
 pub(crate) mod staff;

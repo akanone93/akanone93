@@ -58,6 +58,7 @@ impl Cell {
             mode: Mode::Native,
             institution: Owner::Institution(id("ins", 1)),
             identity: identity("guard"),
+            own_key: Peer::new("guard", 9).public(),
             engine: engine.part::<Instruction>(),
             watch: watch.part::<proofs::Cover>(),
             pin: pin.part::<PinProof>(),

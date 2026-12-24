@@ -79,8 +79,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             return Ok(Outcome::Stored(Box::new(stored)));
         }
         let now = self.clock.now();
-        let payer = order.party().map(proofs::Word::write);
-        let registers = registers::load(&**client, request, payer, now).await?;
+        let registers = self
+            .proven_registers(&mut client, request, order, now)
+            .await?;
         let prepared = prepare(&self.home, now, request, &registers);
         let transaction = client.transaction().await.map_err(Fault::from)?;
         let head = crate::store::maybe(&*transaction, "SELECT * FROM guard.lock_head()", &[])
@@ -186,6 +187,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let now = self.clock.now();
         if now >= stored.expires {
             return Err(GuardError::InstructionInvalid);
+        }
+        self.check_registers().await?;
+        if self.proven.lock().await.withdrawn(request, order) {
+            return Err(GuardError::EvidenceInvalid);
         }
         let client = self.pool.get().await.map_err(Fault::from)?;
         // What the decision relied on is read from the record, not from the repeated request.
