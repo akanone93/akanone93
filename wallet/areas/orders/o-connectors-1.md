@@ -13,3 +13,4 @@ ATTACK in the tests: the same call with money sent twice, also after a stop at e
 @note wallet/docs/module-howto.md
 @lines wallet/docs/interfaces-howto.md 1,200
 @pack modules/connectors.md --sec 2.1,2.2,2.3,2.4,2.5,2.6,2.7,3.1,3.2,3.3,3.4,3.5,3.6,3.7,3.8,4.1,4.2,4.3,4.4,4.5,4.6 --req CNX-001..006,CNX-022..026,CNX-010..015,CNX-016..021,CNX-030..039 --ops connector.StoreCall,connector.CallDirect,connector.GetCall,connector.ListCalls,connector.OpenMessage,connector.Enquire,connector.CloseCall,connector.ListOpenItems,connector.DecideOpenItem,connector.ListRoutes,connector.ListConnectors,connector.GetHealth,connector.Pause,connector.Resume
+@api wallet/proofs
