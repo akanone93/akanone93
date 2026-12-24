@@ -145,14 +145,14 @@ Events fill the operational read models; a nightly job after the day closing reb
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RPT-001` | Every report **MUST** come from a definition of the kind `reports` with the fields of §2.1, changed only through the life cycle of `configuration`. | I, C | High | SPEC |
-| `RPT-002` | If a definition names an unknown field, a column above the class of the definition, or a format without its template, then the check **MUST** refuse it with `WLT-2550`. | U | Medium | SPEC |
+| `RPT-002` | If a definition names an unknown field, a column above the class of the definition, or a format without its template, then the check **MUST** refuse it with `WLT-2550`. | U | Medium | WIP |
 | `RPT-003` | The installation **MUST** deliver all definitions of §14, and a country pack **MUST** be able to add the regulator's with templates and check rules. | I, U | Medium | SPEC |
-| `RPT-004` | Every data set **MUST** have documented fields with type, meaning and class, and every run **MUST** state `data_as_of`. | C, U | Medium | SPEC |
+| `RPT-004` | Every data set **MUST** have documented fields with type, meaning and class, and every run **MUST** state `data_as_of`. | C, U | Medium | WIP |
 | `RPT-005` | Operational data sets **MUST** be at most `report.freshness` behind; financial data sets **MUST** be filled from closed business days only. | I, L | High | SPEC |
-| `RPT-006` | If a data set is older than its limit, then the module **MUST** show the age on the report and, for financial and regulatory reports, refuse the run with `WLT-2551`. | F | High | SPEC |
-| `RPT-007` | An event received twice or out of order **MUST** leave the read model as if each arrived once in order. | P, F | High | SPEC |
+| `RPT-006` | If a data set is older than its limit, then the module **MUST** show the age on the report and, for financial and regulatory reports, refuse the run with `WLT-2551`. | F | High | WIP |
+| `RPT-007` | An event received twice or out of order **MUST** leave the read model as if each arrived once in order. | P, F | High | WIP |
 | `RPT-008` | A read model **MUST** be rebuildable from the tables of the owner modules without stopping reports, and a nightly comparison of counts and sums **MUST** alert on a difference. | I, F | High | SPEC |
-| `RPT-009` | The module **MUST NOT** change data of another module. | S, U | High | SPEC |
+| `RPT-009` | The module **MUST NOT** change data of another module. | S, U | High | WIP |
 
 ### 5.2 Correctness
 
@@ -162,7 +162,7 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-011` | A financial report **MUST** state the totals of the ledger for its scope, and if its own totals differ by one minor unit, the run **MUST** become `blocked`, not be released and alert the finance controller. | I, P | High | SPEC |
 | `RPT-012` | The same definition version, parameters and closed days **MUST** give a byte-identical file. | P, I | High | SPEC |
 | `RPT-013` | A change after release **MUST** be a new run that supersedes the old one, with the difference per line shown; the old file **MUST** stay. | I | High | SPEC |
-| `RPT-014` | Amounts **MUST** be written with the decimals of the currency and never rounded across currencies; totals **MUST** be per currency. | U | High | SPEC |
+| `RPT-014` | Amounts **MUST** be written with the decimals of the currency and never rounded across currencies; totals **MUST** be per currency. | U | High | WIP |
 
 ### 5.3 Runs, files and rights
 
@@ -412,3 +412,6 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | Groups below 10 are combined | Protects against identifying single persons | `report.minGroupSize` |
 | Read models, not queries on the live tables | Payments must not slow down | Decision record |
 | Returns are approved by the compliance officer | Legal duty rests there | Country pack |
+| A submission is named by an identifier of its own before a run is attached | An open obligation has no run whose `rpt_` could name it | Document change in §2.4 |
+| The same event sequence with other content changes nothing and is a conflict | One of the two is wrong, and neither can be trusted | — |
+| A read model with more than 1,000 groups gives no totals | A part of the totals would look like all of them | — |

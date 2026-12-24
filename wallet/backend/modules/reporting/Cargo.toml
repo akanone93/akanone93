@@ -24,6 +24,7 @@ kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
 reporting = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

@@ -6,22 +6,35 @@
 //! Other modules see [`ReportApi`], its types and [`ReportError`]. The operations stand in
 //! `docs/modules/reporting.md`.
 
+mod catalogue;
+mod definition;
 mod interface;
 mod module;
 mod queries;
+mod readmodel;
 
+pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
+pub use definition::{Definition, check};
 pub use interface::*;
 pub use module::ReportModule;
+pub use readmodel::{Applied, Fact, Total, age, apply, totals};
 
 use kit_db::Migration;
 use kit_errors::codes::reporting::Reporting as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    310,
-    "0310_reporting",
-    include_str!("../../../migrations/0310_reporting.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        310,
+        "0310_reporting",
+        include_str!("../../../migrations/0310_reporting.sql"),
+    ),
+    Migration::new(
+        311,
+        "0311_reporting_facts",
+        include_str!("../../../migrations/0311_reporting_facts.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
