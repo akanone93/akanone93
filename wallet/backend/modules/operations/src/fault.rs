@@ -12,6 +12,8 @@ use kit_errors::GeneralError;
 use crate::OpsError;
 use crate::peers::Down;
 
+pub(crate) const DAMAGED: Fault = Fault::General(GeneralError::StoppedForSafety);
+
 #[derive(Debug)]
 pub(crate) enum Fault {
     Own(OpsError),

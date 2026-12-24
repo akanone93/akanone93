@@ -3,11 +3,13 @@
 
 //! A database of its own for each test, and parts of the system that answer as told.
 
+#![allow(clippy::as_conversions, reason = "the stand-in hash of a test")]
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the parts of a test answer at once"
 )]
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::shared::queue::QueueKind;
@@ -86,9 +88,37 @@ impl Peers for Others {
         20
     }
 
+    async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
+        Ok(Some(Code::parse("fraud_analyst").unwrap()))
+    }
+
+    fn content_mark(&self, content: &[u8]) -> [u8; 32] {
+        mark(content)
+    }
+
     async fn alert(&self, _: StaffId, code: &'static str) {
         self.alerts.lock().unwrap().push(code);
     }
+}
+
+/// A stand-in for the keyed hash: equal content, equal mark.
+pub(crate) fn mark(content: &[u8]) -> [u8; 32] {
+    let mut out = [0_u8; 32];
+    for (lane, chunk) in out.chunks_mut(8).enumerate() {
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64 ^ lane as u64;
+        for byte in content {
+            hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+        chunk.copy_from_slice(&hash.to_be_bytes());
+    }
+    out
+}
+
+/// A key that no other request of the test run has.
+fn fresh_key() -> UuidText {
+    static NEXT: AtomicU64 = AtomicU64::new(16);
+    let next = NEXT.fetch_add(1, Ordering::Relaxed);
+    UuidText::parse(&format!("00000000-0000-4000-8000-{next:012x}")).unwrap()
 }
 
 pub(crate) struct World {
@@ -118,18 +148,22 @@ impl World {
     }
 }
 
-/// A request of a member of staff who holds these permissions.
+/// A request of a member of staff who holds these permissions, under a new key.
+pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+    keyed(person, rights, fresh_key())
+}
+
 #[allow(
     clippy::disallowed_methods,
     reason = "the test builds the evidence that the request layer would"
 )]
-pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+pub(crate) fn keyed<O: Declared>(person: &str, rights: &[&str], key: UuidText) -> Admitted<O> {
     let rights = rights.iter().map(|right| Code::parse(right).unwrap());
     let signed = Signed::proven(StaffId::parse(person).unwrap(), rights);
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
     let asked = Call::new(Principal::staff(cell, signed), deadline)
-        .with_key(UuidText::parse("00000000-0000-4000-8000-000000000009").unwrap())
+        .with_key(key)
         .with_features([O::OPERATION.feature]);
     Admitted::check(&asked).unwrap()
 }

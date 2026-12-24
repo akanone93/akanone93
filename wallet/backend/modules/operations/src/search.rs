@@ -11,6 +11,7 @@ use kit_ids::{PartyId, StaffId};
 
 use crate::access::{Closed, closed};
 use crate::fault::Fault;
+use crate::once::Once;
 use crate::peers::{Criterion, Peers};
 use crate::queries::{CountSearch, KeepResult};
 use crate::{
@@ -82,14 +83,18 @@ async fn count<P: Peers>(
     id: RowId,
     person: StaffId,
     kind: OpsSearchKind,
+    once: Once,
 ) -> Result<(), Fault> {
     let max = peers.search_daily_max().clamp(DAILY.0, DAILY.1);
     let max = i32::try_from(max).unwrap_or(20);
     let (staff, word) = (person.to_string(), kind_word(kind));
     let added = context
         .transaction_boxed(Cause::operation(OPERATION), |tx| {
-            let staff = staff.clone();
+            let (staff, once) = (staff.clone(), once.clone());
             Box::pin(async move {
+                if !once.first(tx).await?.0 {
+                    once.keep(tx, None).await?;
+                }
                 let added = tx.run::<CountSearch>((id, &staff, word, max)).await?;
                 Ok::<_, Fault>(added)
             })
@@ -156,7 +161,13 @@ pub(crate) async fn search<P: Peers>(
     if !exact(request.kind, value, name_part) {
         return Err(Fault::Own(OpsError::SearchNotExact));
     }
-    count(peers, context, id, person, request.kind).await?;
+    let asked = format!(
+        "{}\n{value}\n{}",
+        kind_word(request.kind),
+        name_part.unwrap_or_default()
+    );
+    let once = Once::new(peers, admitted, asked.as_bytes())?;
+    count(peers, context, id, person, request.kind, once).await?;
     let limit = peers.search_max_results().clamp(RESULTS.0, RESULTS.1);
     let criterion = Criterion {
         kind: request.kind,

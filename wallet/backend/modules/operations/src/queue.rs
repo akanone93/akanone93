@@ -13,21 +13,19 @@ use kit_errors::GeneralError;
 use kit_ids::{Instant, PartyId, StaffId};
 
 use crate::access::{Closed, closed};
-use crate::fault::Fault;
+use crate::fault::{DAMAGED, Fault};
 use crate::peers::Peers;
 use crate::queries::{
     ClaimFirst, FreeIdle, ItemHolder, ItemOrigin, OpenItems, PutItem, ReadItem, WithdrawItem,
 };
 use crate::{
-    ClaimItemResponse, OpsColour, OpsError, OpsEvent, OpsItem, OpsItemDecided, OpsItemState,
-    OpsPriority, TakeNextResponse,
+    ClaimItemResponse, OpsAccessRefused, OpsColour, OpsError, OpsEvent, OpsItem, OpsItemDecided,
+    OpsItemState, OpsPriority, TakeNextResponse,
 };
 
 /// The bounds of `ops.claimIdleTimeout` and `ops.deadlineAmber`.
 const IDLE: (u32, u32) = (300, 14_400);
 const AMBER: (u32, u32) = (10, 60);
-
-const DAMAGED: Fault = Fault::General(GeneralError::StoppedForSafety);
 
 /// The module that owns a queue (operations document, section 18).
 fn owner(kind: QueueKind) -> Module {
@@ -208,6 +206,32 @@ async fn take<P: Peers>(
         .await
 }
 
+/// Tells of a claim that was refused, where the item concerns a customer.
+async fn refused(
+    context: &mut Context,
+    person: StaffId,
+    party: Option<PartyId>,
+    code: &'static str,
+) -> Result<(), Fault> {
+    let Some(party_id) = party else {
+        return Ok(());
+    };
+    let error_code = Code::parse(code).map_err(|_| DAMAGED)?;
+    context
+        .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
+            let event = OpsAccessRefused {
+                staff_id: person,
+                party_id,
+                error_code: error_code.clone(),
+            };
+            Box::pin(async move {
+                kit_events::write(tx, party_id, &OpsEvent::AccessRefused(event)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+}
+
 pub(crate) async fn claim<P: Peers>(
     peers: &P,
     context: &mut Context,
@@ -233,15 +257,19 @@ pub(crate) async fn claim<P: Peers>(
     {
         return Err(Fault::General(GeneralError::NotAllowed));
     }
+    let party = party
+        .map(|p| PartyId::parse(&p).map_err(|_| DAMAGED))
+        .transpose()?;
     if let Some(party) = party {
-        let party = PartyId::parse(&party).map_err(|_| DAMAGED)?;
-        match closed(peers, context, pass, person, &[party])
-            .await?
-            .first()
-        {
-            Some((_, Closed::Own)) => return Err(Fault::Own(OpsError::OwnDecision)),
-            Some((_, Closed::Protected)) => return Err(Fault::Own(OpsError::ProtectedRecord)),
-            None => {}
+        let why = closed(peers, context, pass, person, &[party]).await?;
+        if let Some((_, why)) = why.first() {
+            let (code, error) = match why {
+                Closed::Own => ("WLT-2511", OpsError::OwnDecision),
+                Closed::Protected => ("WLT-2508", OpsError::ProtectedRecord),
+            };
+            refused(context, person, Some(party), code).await?;
+            peers.alert(person, code).await;
+            return Err(Fault::Own(error));
         }
     }
     if take(peers, context, "ops.ClaimItem", person, vec![id.clone()])
@@ -255,9 +283,18 @@ pub(crate) async fn claim<P: Peers>(
                 Box::pin(async move { Ok::<_, Fault>(tx.optional::<ItemHolder>((&id,)).await?) })
             })
             .await?;
-        let mine = now.is_some_and(|(_, by)| by == Some(person.to_string()));
-        if !mine {
-            return Err(Fault::Own(OpsError::ItemClaimed));
+        let holder = now.and_then(|(_, by)| by);
+        if holder != Some(person.to_string()) {
+            refused(context, person, party, "WLT-2510").await?;
+            let role = match holder.and_then(|h| StaffId::parse(&h).ok()) {
+                Some(holder) => peers.role_of(pass, holder).await?,
+                None => None,
+            };
+            let role = match role {
+                Some(role) => role,
+                None => Code::parse("unknown").map_err(|_| DAMAGED)?,
+            };
+            return Err(Fault::Own(OpsError::ItemClaimed { role }));
         }
     }
     let item = read(peers, context, &id).await?;

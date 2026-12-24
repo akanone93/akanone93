@@ -116,10 +116,15 @@ async fn two_persons_never_hold_one_item() {
     } else {
         (OTHER, first)
     };
-    assert!(is(&refused, OpsError::ItemClaimed));
+    assert!(is(&refused, claimed()));
     assert!(claim(&world, winner, "a").await.is_ok());
     let held = world.db.ask("SELECT claimed_by FROM operations.item");
     assert_eq!(held, winner);
+}
+
+fn claimed() -> OpsError {
+    let role = Code::parse("fraud_analyst").unwrap();
+    OpsError::ItemClaimed { role }
 }
 
 fn write_as_the_module(world: &World, statement: &str) -> Result<String, String> {
@@ -144,7 +149,7 @@ async fn a_claim_is_never_moved_and_ends_only_when_idle() {
     let age = "UPDATE operations.item SET last_activity_at = now() - interval";
     // Four minutes: under the smallest timeout there is.
     write_as_the_module(&world, &format!("{age} '4 minutes'")).unwrap();
-    assert!(is(&claim(&world, OTHER, "a").await, OpsError::ItemClaimed));
+    assert!(is(&claim(&world, OTHER, "a").await, claimed()));
     write_as_the_module(&world, &format!("{age} '6 minutes'")).unwrap();
     assert!(claim(&world, OTHER, "a").await.is_ok());
 }
@@ -207,5 +212,21 @@ async fn only_the_owner_withdraws_an_item() {
             .unwrap();
         assert_eq!(world.db.ask("SELECT state FROM operations.item"), state);
     }
-    assert!(is(&claim(&world, ME, "a").await, OpsError::ItemClaimed));
+    assert!(is(&claim(&world, ME, "a").await, claimed()));
+}
+
+// Verifies: OPS-042.
+#[tokio::test]
+async fn a_refused_claim_is_told_and_names_the_role_of_the_holder() {
+    let world = World::new().await;
+    assert!(put(&world, Module::Risk, "a", QueuePriority::Normal, true).await);
+    claim(&world, ME, "a").await.unwrap();
+    let refused = claim(&world, OTHER, "a").await.unwrap_err();
+    assert!(format!("{refused:?}").contains("WLT-2510"), "{refused:?}");
+    let Halt::Module(error) = refused else {
+        panic!("not a refusal of the module");
+    };
+    assert_eq!(error, claimed());
+    let told = "SELECT count(*) FROM operations.kit_outbox";
+    assert_eq!(world.db.ask(told), "1");
 }

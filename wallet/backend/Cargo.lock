@@ -1176,6 +1176,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "operations",
+ "serde_json",
  "tokio",
 ]
 

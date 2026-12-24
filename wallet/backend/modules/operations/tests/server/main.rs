@@ -3,7 +3,12 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    reason = "a test may stop at a broken answer"
+)]
 
 mod queue;
 mod rights;

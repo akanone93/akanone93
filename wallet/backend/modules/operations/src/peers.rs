@@ -68,6 +68,17 @@ pub trait Peers: Send + Sync {
         pass: &Principal,
     ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
 
+    /// The role under which a member of staff works; `None` if it is not known.
+    fn role_of(
+        &self,
+        pass: &Principal,
+        person: StaffId,
+    ) -> impl Future<Output = Result<Option<Code>, Down>> + Send;
+
+    /// A keyed hash of the content of a request, with a key that stands in no database.
+    /// Equal content gives the equal mark; the mark does not reveal the content.
+    fn content_mark(&self, content: &[u8]) -> [u8; 32];
+
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;
 

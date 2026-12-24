@@ -7,6 +7,10 @@ use kit_db::RowId;
 
 kit_db::queries! {
     module = "operations", list = ALL;
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, RowId, &'a [u8], Option<&'a str>) -> (String);
     write CountSearch = "queries/count_search.sql": (RowId, &'a str, &'a str, i32) -> ();
     write KeepResult = "queries/keep_result.sql": (RowId, i32, Option<&'a str>) -> ();
     write PutItem = "queries/put_item.sql":

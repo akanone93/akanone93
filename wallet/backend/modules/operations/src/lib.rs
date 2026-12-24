@@ -10,6 +10,7 @@ mod access;
 mod fault;
 mod interface;
 mod module;
+mod once;
 mod peers;
 mod queries;
 mod queue;
@@ -29,11 +30,18 @@ use kit_db::Migration;
 use kit_errors::codes::operations::Operations as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    280,
-    "0280_operations",
-    include_str!("../../../migrations/0280_operations.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        280,
+        "0280_operations",
+        include_str!("../../../migrations/0280_operations.sql"),
+    ),
+    Migration::new(
+        281,
+        "0281_operations_requests",
+        include_str!("../../../migrations/0281_operations_requests.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
@@ -59,7 +67,7 @@ kit_contract::module_errors! {
         /// Content or subject changed, or proposal lapsed.
         ProposalStale = PROPOSAL_STALE, FailedPrecondition, No;
         /// Held by another person.
-        ItemClaimed = ITEM_CLAIMED, FailedPrecondition, No;
+        ItemClaimed { role: kit_contract::Code } = ITEM_CLAIMED, FailedPrecondition, No;
         /// Own subject, own earlier decision or self-approval.
         OwnDecision = OWN_DECISION, PermissionDenied, No;
         /// Pair, balance, evidence or case missing.

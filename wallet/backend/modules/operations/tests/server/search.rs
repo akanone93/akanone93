@@ -3,13 +3,13 @@
 
 //! Search: exact values, limits, and the records that stay closed.
 
-use kit_contract::{Halt, PersonalText, Refusal};
+use kit_contract::{Halt, PersonalText, Refusal, UuidText};
 use kit_errors::GeneralError;
 use operations::{
     OpsApi, OpsError, OpsSearchKind, SearchCustomersRequest, SearchCustomersResponse, op,
 };
 
-use crate::world::{ME, OTHER, PARTY, World, staff};
+use crate::world::{ME, OTHER, PARTY, World, keyed, staff};
 
 type Found = Result<SearchCustomersResponse, Halt<OpsError>>;
 
@@ -199,4 +199,35 @@ async fn a_search_that_breaks_off_is_counted_and_answers_nothing() {
     *world.others.down.lock().unwrap() = true;
     assert!(phone(&world).await.is_err());
     assert_eq!(world.db.ask("SELECT count(*) FROM operations.search"), "1");
+}
+
+// Verifies: OPS-012.
+#[tokio::test]
+async fn a_key_repeated_with_other_content_is_refused() {
+    let world = World::new().await;
+    let key = UuidText::parse("00000000-0000-4000-8000-0000000000aa").unwrap();
+    let mut found = Vec::new();
+    for value in ["+251900000000", "+251900000000", "+251900000001"] {
+        let request = SearchCustomersRequest {
+            kind: OpsSearchKind::Phone,
+            value: PersonalText::new(value.to_owned()),
+            name_part: None,
+        };
+        let admitted = keyed::<op::SearchCustomers>(ME, &["wallet.ops.search"], key.clone());
+        let mut context = world.context();
+        let module = &world.module;
+        found.push(
+            module
+                .search_customers(&mut context, &admitted, request)
+                .await,
+        );
+    }
+    assert!(found[0].is_ok() && found[1].is_ok());
+    let reused: Halt<OpsError> = Refusal::from(GeneralError::KeyReused).into();
+    let last = found[2].as_ref().unwrap_err();
+    assert_eq!(format!("{last:?}"), format!("{reused:?}"));
+    let kept = world
+        .db
+        .ask("SELECT string_agg(content::text, '') FROM operations.request");
+    assert!(!kept.contains("251900000000"));
 }

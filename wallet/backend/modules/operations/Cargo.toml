@@ -24,6 +24,7 @@ kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 
 [dev-dependencies]
