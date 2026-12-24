@@ -1,0 +1,222 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package sessions
+
+import (
+	"bytes"
+	"context"
+
+	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/textchan"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+)
+
+// visit is one event on its way to an answer.
+type visit struct {
+	handler    *Handler
+	event      adapter.Event
+	connection Connection
+	budget     textchan.Budget
+	// name is the key of the session in the index.
+	name string
+	// code is the short code for the metrics.
+	code string
+}
+
+// answer returns the text of the event and what became of it.
+func (v *visit) answer(ctx context.Context) (textchan.Text, string) {
+	e := &v.event
+	v.name = v.handler.index.name(e.Adapter, e.Session)
+	known, err := v.handler.index.load(ctx, v.name)
+	if err != nil {
+		return v.fail(ctx, "", err)
+	}
+	if known != nil {
+		v.code = known.Code
+	}
+	switch e.Kind {
+	case adapter.EventBegin:
+		return v.begin(ctx, known)
+	case adapter.EventContinue:
+		if known == nil && e.History != "" && e.ShortCode != "" {
+			// A gateway that sends the whole history reports a dial with
+			// extra digits as a reply (adapter.Event).
+			e.Kind, e.SubCode = adapter.EventBegin, e.History
+			return v.begin(ctx, nil)
+		}
+		return v.step(ctx, known)
+	case adapter.EventEnd, adapter.EventAbort:
+		v.end(ctx, known)
+		return textchan.Text{}, outcomeClosed
+	}
+	return v.refuse(textchan.Notice(textchan.NoticeError, ""), ""), outcomeFailed
+}
+
+// begin opens what was dialled. A dial that is known was delivered twice,
+// unless the person has answered since or it is another dial: then the
+// gateway has used the identifier again, and what it named before is over.
+func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string) {
+	h, e := v.handler, v.event
+	dial := h.index.mac("dial", e.ShortCode, e.SubCode)
+	if known != nil && (known.Stepped || !bytes.Equal(known.Dial, dial)) {
+		v.end(ctx, known)
+		known, v.code = nil, unknownCode
+	}
+	target, err := h.o.Routes.Resolve(ctx, routing.Dial{Adapter: e.Adapter, Code: e.ShortCode, SubCode: e.SubCode})
+	if code, _ := plxerr.CodeOf(err); code == plxerr.ShortCodeUnavailable || code == plxerr.ShortCodeProviderMissing {
+		return v.refuse(notice(noticeUnknownCode, ""), ""), outcomeUnknownCode
+	}
+	if err != nil {
+		return v.fail(ctx, "", err)
+	}
+	v.code = e.ShortCode
+	if target.Kind == routing.KindProof {
+		return v.refuse(notice(noticeProven, ""), ""), outcomeProven
+	}
+	if target.Kind != routing.KindApp {
+		return v.refuse(notice(noticeUnknownCode, ""), ""), outcomeUnknownCode
+	}
+	next := &entry{App: target.App, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
+	if known != nil && known.App != target.App {
+		// The route changed between the two deliveries.
+		target = routing.Target{Kind: routing.KindApp, App: known.App}
+		next = known
+	}
+	return v.open(ctx, next, target)
+}
+
+// open begins the session with an app.
+func (v *visit) open(ctx context.Context, next *entry, target routing.Target) (textchan.Text, string) {
+	h := v.handler
+	ctx, who, err := v.person(ctx, next)
+	if err != nil {
+		return v.fail(ctx, "", err)
+	}
+	profile, err := who.profile.load(ctx)
+	if err != nil {
+		// They are asked for their language again, which is no reason to
+		// turn them away.
+		h.logFailure(ctx, "the profile of a person could not be read", v.event, err)
+	}
+	if text, paused, err := v.paused(ctx, next.App, profile.Locale); err != nil || paused {
+		if err != nil {
+			return v.fail(ctx, profile.Locale, err)
+		}
+		return text, outcomePaused
+	}
+	if err := h.index.save(ctx, v.name, next); err != nil {
+		return v.fail(ctx, profile.Locale, err)
+	}
+	c := v.contact(ctx, textchan.Begin, next, who)
+	c.Start = textchan.StartOptions{Plugin: target.Plugin, Page: target.Route, Rest: target.Rest, Locale: profile.Locale, Subject: who.hash}
+	return v.handle(ctx, c)
+}
+
+// step passes the person's answer on.
+func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) {
+	h := v.handler
+	if known == nil {
+		return v.refuse(textchan.Notice(textchan.NoticeExpired, ""), ""), outcomeExpired
+	}
+	ctx, who, err := v.person(ctx, known)
+	if err != nil {
+		return v.fail(ctx, "", err)
+	}
+	if text, paused, err := v.paused(ctx, known.App, ""); err != nil || paused {
+		if err != nil {
+			return v.fail(ctx, "", err)
+		}
+		v.end(ctx, known)
+		return text, outcomePaused
+	}
+	known.Stepped = true
+	if err := h.index.save(ctx, v.name, known); err != nil {
+		return v.fail(ctx, "", err)
+	}
+	c := v.contact(ctx, textchan.Step, known, who)
+	c.Sent = v.event.Text
+	return v.handle(ctx, c)
+}
+
+// end closes a session that is over for the gateway. Nobody waits for an
+// answer, so a failure is only logged.
+func (v *visit) end(ctx context.Context, known *entry) {
+	if known == nil {
+		return
+	}
+	h := v.handler
+	kind := textchan.End
+	if v.event.Kind == adapter.EventAbort {
+		kind = textchan.Abort
+	}
+	ctx, who, err := v.person(ctx, known)
+	if err == nil {
+		_, err = h.engine.Handle(ctx, v.contact(ctx, kind, known, who))
+	}
+	if err != nil {
+		h.logFailure(ctx, "a session could not be ended", v.event, err)
+	}
+	h.index.remove(ctx, v.name)
+}
+
+// contact is the event as the engine takes it.
+func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, who *caller) textchan.Contact {
+	c := textchan.Contact{
+		Kind: kind, Session: v.event.Adapter + "/" + v.event.Session,
+		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
+		Person: who.hash, Sequence: v.event.Sequence, Budget: v.budget,
+	}
+	if deadline, ok := ctx.Deadline(); ok {
+		c.Deadline = deadline
+	}
+	return c
+}
+
+// handle asks the engine. Its text can be shown whatever became of the
+// session.
+func (v *visit) handle(ctx context.Context, c textchan.Contact) (textchan.Text, string) {
+	text, err := v.handler.engine.Handle(ctx, c)
+	if err != nil {
+		v.handler.logFailure(ctx, "a session was not answered by its app", v.event, err)
+		switch code, _ := plxerr.CodeOf(err); code {
+		case plxerr.TextSessionUnknown, plxerr.TextSessionReplaced:
+			return text, outcomeExpired
+		case plxerr.TextSessionStateUnavailable:
+			return text, outcomeUnavailable
+		}
+		return text, outcomeFailed
+	}
+	if text.End {
+		return text, outcomeEnded
+	}
+	return text, outcomeScreen
+}
+
+// paused returns the screen of an app that is switched off on the channel
+// (CHN-024).
+func (v *visit) paused(ctx context.Context, app routing.AppRef, locale string) (textchan.Text, bool, error) {
+	s, err := v.handler.o.Routes.Settings(ctx, app)
+	if err != nil || !s.Paused {
+		return textchan.Text{}, false, err //nolint:wrapcheck // logged by its code
+	}
+	if locale == "" {
+		if who, ok := callerOf(ctx); ok {
+			// The profile of a session that is running was not needed yet.
+			profile, _ := who.profile.load(ctx)
+			locale = profile.Locale
+		}
+	}
+	text, tag := localised(s.PausedMessage, locale)
+	if text == "" {
+		text, tag = notice(noticePaused, locale), locale
+	}
+	return v.refuse(text, tag), true, nil
+}
+
+// fail logs why there is no session and says that there is none.
+func (v *visit) fail(ctx context.Context, locale string, err error) (textchan.Text, string) {
+	v.handler.logFailure(ctx, "a session was refused", v.event, err)
+	return v.refuse(textchan.Notice(textchan.NoticeUnavailable, locale), locale), outcomeUnavailable
+}

@@ -85,7 +85,7 @@ func (x *Executor) Start(ctx context.Context, app, environment string, o textcha
 		return nil, fmt.Errorf("textrun: find the release of a new session: %w", err)
 	}
 	c, err := textrt.StartConversation(ctx, serving.Release, x.options(at, serving, h), textrt.Entry{
-		Plugin: o.Plugin, Page: o.Page, Params: o.Params, Locale: o.Locale, Subject: o.Subject, Identity: o.Identity,
+		Plugin: o.Plugin, Page: o.Page, Params: o.Params, Rest: o.Rest, Locale: o.Locale, Subject: o.Subject, Identity: o.Identity,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("textrun: start a session: %w", err)
