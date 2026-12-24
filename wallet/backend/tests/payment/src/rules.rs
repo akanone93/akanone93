@@ -31,8 +31,16 @@ pub struct Tariffs {
     pub tax_ppm: i32,
     /// The most that one person sends in a day, in minor units.
     pub daily: i64,
+    /// The most that one movement carries, in minor units.
+    pub largest: i64,
     /// `movement.quoteLifetime` in milliseconds.
     pub quote_lifetime_ms: i64,
+    /// How long a second payment like the first is asked about, in milliseconds.
+    pub duplicate_window_ms: i64,
+    /// Days between the notice of a higher fee and its start.
+    pub increase_notice_days: u16,
+    /// Hours before a limit that a person has raised holds.
+    pub raise_delay_hours: u16,
 }
 
 fn code(text: &str) -> Result<pricing::Code, String> {
@@ -61,8 +69,8 @@ impl Tariffs {
             limits: Vec::new(),
             fees_max: Vec::new(),
             fees_not_above: Vec::new(),
-            increase_notice_days: 45,
-            raise_delay_hours: 24,
+            increase_notice_days: self.increase_notice_days,
+            raise_delay_hours: self.raise_delay_hours,
         };
         let places = BTreeMap::from([(code(self.home)?, home)]);
         pricing::Packs::new(code(self.home)?, places).map_err(|e| format!("{e:?}"))
@@ -79,7 +87,7 @@ impl Tariffs {
                     channels: codes(&["app"])?,
                     roles: codes(&["customer"])?,
                     levels: codes(&["level2"])?,
-                    amounts: (1, 1_000_000_000),
+                    amounts: (1, self.largest),
                 })
             })
             .collect()
@@ -170,7 +178,7 @@ impl Tariffs {
             rates: pricing::ReferenceRates::default(),
             approve_plus_from: None,
             quote_lifetime_ms: self.quote_lifetime_ms,
-            duplicate_window_ms: 600_000,
+            duplicate_window_ms: self.duplicate_window_ms,
         })
     }
 }

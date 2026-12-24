@@ -300,7 +300,11 @@ impl World {
             fee: FEE,
             tax_ppm: 150_000,
             daily,
+            largest: 1_000_000_000,
             quote_lifetime_ms: QUOTE_LIFETIME_MS,
+            duplicate_window_ms: 600_000,
+            increase_notice_days: 45,
+            raise_delay_hours: 24,
         };
         let mut staff = payment::context(&open(&db, "staff"), "stf_1").unwrap();
         let pack = Pack::read(PACK.as_bytes()).unwrap();

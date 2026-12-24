@@ -46,7 +46,7 @@ pub(crate) async fn onboard(world: &World, given: &str, number: &str) -> PartyId
     let name = Value::from_iter([
         ("script", "PARTY_NAME_SCRIPT_LATIN"),
         ("given", given),
-        ("family", "Kebede"),
+        ("family", "Customer"),
     ]);
     let made = party!(
         world,

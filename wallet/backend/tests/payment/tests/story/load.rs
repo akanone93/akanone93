@@ -65,16 +65,16 @@ async fn lane(world: &World, people: &[Customer], from: usize) -> Vec<(usize, Re
 async fn two_hundred_payments_side_by_side_make_and_lose_nothing() {
     let world = World::new(DAILY).await;
     let joining = [
-        ("Abeba", "739214"),
-        ("Biruk", "582937"),
-        ("Chaltu", "418265"),
-        ("Dawit", "905173"),
-        ("Eden", "264809"),
-        ("Fikru", "731562"),
-        ("Genet", "148096"),
-        ("Hagos", "623485"),
-        ("Iman", "857210"),
-        ("Jember", "392764"),
+        ("Alpha", "739214"),
+        ("Beta", "582937"),
+        ("Gamma", "418265"),
+        ("Delta", "905173"),
+        ("Epsilon", "264809"),
+        ("Zeta", "731562"),
+        ("Eta", "148096"),
+        ("Theta", "623485"),
+        ("Iota", "857210"),
+        ("Kappa", "392764"),
     ];
     let mut people = Vec::new();
     for (given, pin) in joining {

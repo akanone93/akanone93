@@ -28,8 +28,8 @@ fn general(error: GeneralError) -> String {
 /// Two customers, the first with money.
 async fn pair(daily: i64) -> (World, Customer, Customer) {
     let world = World::new(daily).await;
-    let alice = Customer::join(&world, "Alice", "739214").await;
-    let bob = Customer::join(&world, "Bruk", "582937").await;
+    let alice = Customer::join(&world, "Alpha", "739214").await;
+    let bob = Customer::join(&world, "Beta", "582937").await;
     alice.fund(&world, FUNDS).await;
     (world, alice, bob)
 }
@@ -169,7 +169,7 @@ async fn a_phone_removed_or_an_access_blocked_after_the_approval_pays_nothing() 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_restricted_party_neither_pays_nor_is_paid() {
     let (world, alice, bob) = pair(DAILY).await;
-    let carol = Customer::join(&world, "Chaltu", "418265").await;
+    let carol = Customer::join(&world, "Gamma", "418265").await;
     carol.fund(&world, FUNDS).await;
     let funding = booked(&world);
     let to_bob = ready(&world, &alice, &bob, 1_000).await;

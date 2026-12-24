@@ -23,17 +23,17 @@ fn money(units: i64) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_first_complete_payment() {
     let world = World::new(1_000_000).await;
-    let alice = Customer::join(&world, "Alice", "739214").await;
-    told("Alice joined: phone registered, first PIN set, signed in, wallet opened");
-    let bob = Customer::join(&world, "Bruk", "582937").await;
-    told("Bruk joined the same way");
+    let alice = Customer::join(&world, "Alpha", "739214").await;
+    told("Alpha joined: phone registered, first PIN set, signed in, wallet opened");
+    let bob = Customer::join(&world, "Beta", "582937").await;
+    told("Beta joined the same way");
     alice.fund(&world, 100_000).await;
-    told(&format!("Staff movement: {} to Alice", money(100_000)));
+    told(&format!("Staff movement: {} to Alpha", money(100_000)));
     let quote = alice.quote(&world, &bob.number, AMOUNT).await.unwrap();
     let total = quote.total.minor_units();
     assert_eq!(total, AMOUNT + FEE + FEE * 15 / 100);
     told(&format!(
-        "Quote: {} to Bruk, fee and tax {}, total {}",
+        "Quote: {} to Beta, fee and tax {}, total {}",
         money(AMOUNT),
         money(total - AMOUNT),
         money(total)
@@ -41,7 +41,7 @@ async fn the_first_complete_payment() {
     assert_eq!(world.count("movement.movement"), 0);
     let evidence_before = world.count("identity.evidence");
     let ready = alice.approve(&world, &quote, alice.pin).await.unwrap();
-    told("Alice confirmed with the PIN and the key of the phone");
+    told("Alpha confirmed with the PIN and the key of the phone");
     let paid = alice.submit(&world, &ready).await.unwrap();
     assert_eq!(paid.state, MovementState::Completed);
     told(&format!("Payment completed, reference {}", paid.reference));
@@ -49,7 +49,7 @@ async fn the_first_complete_payment() {
     assert_eq!(alice.available(&world).await, 100_000 - total);
     assert_eq!(bob.available(&world).await, AMOUNT);
     told(&format!(
-        "Balances: Alice {}, Bruk {}",
+        "Balances: Alpha {}, Beta {}",
         money(100_000 - total),
         money(AMOUNT)
     ));
@@ -64,7 +64,7 @@ async fn the_first_complete_payment() {
     );
     // The receiver does not learn what the payer paid.
     assert_eq!(of_bob[0].total, None);
-    told("History: the payment stands once in each, without the fee for Bruk");
+    told("History: the payment stands once in each, without the fee for Beta");
 
     let sum = world.db.ask(
         "SELECT coalesce(sum(CASE side WHEN 'debit' THEN amount ELSE -amount END), 0) \
