@@ -1,0 +1,43 @@
+{
+  "callers": [
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "onboarding",
+  "operations": [],
+  "purposes": [
+    "onboarding.GetRequirements",
+    "onboarding.Start",
+    "onboarding.SubmitStep",
+    "onboarding.GetApplication",
+    "onboarding.Resume",
+    "onboarding.CancelApplication",
+    "onboarding.LinkCustomer",
+    "onboarding.StartUpgrade",
+    "onboarding.StartAssisted",
+    "onboarding.DecideApplication",
+    "onboarding.OpenImage",
+    "onboarding.ListApplications",
+    "onboarding.ListClosures",
+    "onboarding.RequestClosure",
+    "onboarding.GetClosure",
+    "onboarding.CancelClosure",
+    "onboarding.PutJourney",
+    "onboarding.ListJourneys",
+    "onboarding.GetMeasures"
+  ]
+}

@@ -84,7 +84,7 @@
         "configuration"
       ],
       "operation": "config.PutTrial",
-      "purpose": "Result of a trial or silent run for one content hash",
+      "purpose": "Result of a trial or silent run for one content hash, taken only from the module that owns the kind (§15)",
       "readers": [
         "reporting"
       ]

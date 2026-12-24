@@ -1144,6 +1144,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "onboarding"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "onboarding",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "onboarding-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "onboarding",
+ "tokio",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
