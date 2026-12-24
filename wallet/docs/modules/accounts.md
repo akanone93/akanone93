@@ -372,6 +372,8 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | `account.LinkBankAccount` is refused (`WLT-0013`) | The evidence of an approval holds the act and a hash of the content. The content also holds `ref` and `until`, which the module does not get, so it cannot compare the account that was confirmed with the one of the request | Maintainer: hand the confirmed rows to the module with the evidence |
 | A relation that ended is kept for good; a link of a closed source is not made again | A late or repeated event must not bring a right back | — |
 | A status event carries its time, an older one changes nothing, and the last status of every source is kept, linked or not: a new link takes it | Events can come twice, out of order and before the link | — |
+| A page mark holds the last change number that the first page saw: an entry that was pending then keeps its place among the pending ones on later pages, shown with its present state | No entry is repeated or left out because it completed between two pages | — |
+| Search results are ordered by the time the entry was made | It never changes, so pages neither repeat nor lose an entry | — |
 | Older history not fetched within `account.olderWait` stays waiting (`WLT-1759`) and is asked for again; the run of the job must have at least that time | The document names no failed state | Add one |
 | An answer of a source with an item that the index refuses moves no completeness time and makes no older period ready | What was left out must not count as complete | — |
 | A new link knows nothing until the first list builds its index from the sources | Items from before the link would be missing while the answer claims to be complete | — |

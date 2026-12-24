@@ -131,13 +131,18 @@ CREATE TABLE accounts.entry (
     source_system text,
     booked_at timestamptz,
     created_at timestamptz NOT NULL,
+    -- The place in the list: the time of creation while pending, then fixed once.
     sort_at timestamptz NOT NULL,
+    -- Change numbers, given by the database when it is made and when it stops being pending.
+    first_no bigint NOT NULL,
+    settled_no bigint,
     cause_id uuid NOT NULL,
     -- History taken over has its own references, so it never hides a live entry.
     UNIQUE (link, source_ref, taken_over),
     CHECK (taken_over = (source_system IS NOT NULL)),
     CHECK (NOT taken_over OR movement_id IS NULL),
-    CHECK (state = 'pending' OR state = 'failed' OR booked_at IS NOT NULL)
+    CHECK (state = 'pending' OR state = 'failed' OR booked_at IS NOT NULL),
+    CHECK (state <> 'pending' OR sort_at = created_at)
 );
 CREATE UNIQUE INDEX entry_movement ON accounts.entry (link, movement_id, direction)
     WHERE movement_id IS NOT NULL;
@@ -145,23 +150,38 @@ CREATE UNIQUE INDEX entry_network ON accounts.entry (link, network_ref, directio
     WHERE network_ref IS NOT NULL;
 CREATE INDEX entry_by_movement ON accounts.entry (movement_id) WHERE movement_id IS NOT NULL;
 CREATE INDEX entry_order ON accounts.entry (link, (state = 'pending'), sort_at, id);
+CREATE INDEX entry_first ON accounts.entry (link, first_no);
+CREATE INDEX entry_settled ON accounts.entry (link, settled_no) WHERE settled_no IS NOT NULL;
+-- A page mark holds the last of these that its first page saw. Entries of a source are written
+-- under its lock, so their numbers are committed in order.
+CREATE SEQUENCE accounts.change_no;
 
 -- A final state is never replaced by an earlier one, and history taken over never changes.
 CREATE FUNCTION accounts.guard_entry() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.first_no := nextval('accounts.change_no');
+        NEW.settled_no := NULL;
+        RETURN NEW;
+    END IF;
     IF OLD.taken_over OR NEW.link <> OLD.link OR NEW.amount <> OLD.amount
         OR NEW.direction <> OLD.direction OR NEW.taken_over <> OLD.taken_over
         OR (OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id)
+        OR NEW.created_at <> OLD.created_at
+        OR (OLD.state <> 'pending' AND NEW.sort_at <> OLD.sort_at)
         OR (NEW.state <> OLD.state AND NOT (OLD.state = 'pending'
             OR (OLD.state = 'completed' AND NEW.state IN ('returned', 'reversed', 'refunded'))))
         THEN
         RAISE EXCEPTION 'this entry cannot change so' USING ERRCODE = 'WC003';
     END IF;
+    NEW.first_no := OLD.first_no;
+    NEW.settled_no := CASE WHEN OLD.state = 'pending' AND NEW.state <> 'pending'
+        THEN nextval('accounts.change_no') ELSE OLD.settled_no END;
     RETURN NEW;
 END;
 $$;
-CREATE TRIGGER guard BEFORE UPDATE ON accounts.entry
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON accounts.entry
     FOR EACH ROW EXECUTE FUNCTION accounts.guard_entry();
 SELECT kit.keep('accounts.entry', 'passing');
 

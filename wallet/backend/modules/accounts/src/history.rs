@@ -201,6 +201,7 @@ impl AccountModule {
         });
         let after = after.transpose()?;
         let snapshot = after.as_ref().map_or(now.unix_millis(), |m| m.snapshot);
+        let version = after.as_ref().map(|m| m.version);
         let filters = filters.to_string();
         let row = link.id("row")?;
         let take = i64::try_from(size.saturating_add(1)).unwrap_or(i64::MAX);
@@ -211,22 +212,17 @@ impl AccountModule {
                     let pending = after.as_ref().is_some_and(|m| m.pending);
                     let time = after.as_ref().map_or(0, |m| m.time);
                     let id = after.map(|m| m.id);
-                    let params = (row, &*filters, snapshot, pending, time, id, take);
+                    let params = (row, &*filters, snapshot, version, pending, time, id, take);
                     Ok(rx.all::<ListEntries>(params).await?)
                 })
             })
             .await?;
         let rows = Row::all(rows)?;
         let next = match rows.get(size.saturating_sub(1)) {
-            Some(last) if rows.len() > size => Some(token(&self.keys.mark(
-                &scope,
-                &format!(
-                    "{}.{}.{snapshot}.{}",
-                    u8::from(last.text("state")? == "pending"),
-                    last.number("sort_at").ok_or(Fault::Damaged("sort_at"))?,
-                    last.text("id")?
-                ),
-            ))?),
+            Some(last) if rows.len() > size => {
+                let body = Mark::write(last, snapshot)?;
+                Some(token(&self.keys.mark(&scope, &body))?)
+            }
             _ => None,
         };
         let own = party.as_deref();
@@ -344,7 +340,9 @@ impl AccountModule {
         let rows = Row::all(rows)?;
         let next = match rows.get(size.saturating_sub(1)) {
             Some(end) if rows.len() > size => {
-                let time = end.number("sort_at").ok_or(Fault::Damaged("sort_at"))?;
+                // The time an entry was made never changes, so no page repeats or loses one.
+                let time = end.number("created_at");
+                let time = time.ok_or(Fault::Damaged("created_at"))?;
                 let body = format!("{time}.{}", end.text("id")?);
                 Some(token(&self.keys.mark(&scope, &body))?)
             }
@@ -389,22 +387,36 @@ impl AccountModule {
     }
 }
 
-/// Where a page ended.
+/// Where a page ended, and what the first page saw: the time of it and the last change number.
 #[derive(Clone, Copy)]
 struct Mark {
     pending: bool,
     time: i64,
     snapshot: i64,
+    version: i64,
     id: RowId,
 }
 
 impl Mark {
+    /// The mark that stands after this row.
+    fn write(row: &Row, snapshot: i64) -> Result<String, Fault> {
+        let number = |name: &'static str| row.number(name).ok_or(Fault::Damaged(name));
+        Ok(format!(
+            "{}.{}.{snapshot}.{}.{}",
+            u8::from(row.yes("pend")),
+            number("sort_at")?,
+            number("version")?,
+            row.text("id")?
+        ))
+    }
+
     fn read(body: &str) -> Option<Self> {
         let mut parts = body.split('.');
         Some(Self {
             pending: parts.next()? == "1",
             time: parts.next()?.parse().ok()?,
             snapshot: parts.next()?.parse().ok()?,
+            version: parts.next()?.parse().ok()?,
             id: row_id(parts.next()?)?,
         })
     }

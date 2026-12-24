@@ -485,3 +485,109 @@ async fn an_answer_that_is_not_whole_is_not_shown_as_the_history() {
         "nothing is known to be complete"
     );
 }
+
+/// A pending item made `ago` seconds before [`NOW`], with the name `Jane`.
+fn pending(number: u8, ago: i64) -> Item {
+    let mut one = item(
+        &format!("line_p{number}"),
+        Some(number),
+        AccountEntryState::Pending,
+    );
+    let made = kit_ids::Instant::from_unix_millis(at(NOW).unix_millis() - ago * 1000);
+    one.created_at = made.unwrap();
+    one.payee_name = Some("Jane".to_owned());
+    one
+}
+
+/// The IDs of all pages of one entry each; `between` is taken in after the page it names.
+async fn walk(
+    world: &World,
+    state: Option<AccountEntryState>,
+    between: &[(usize, Item)],
+) -> Vec<String> {
+    let mut seen = Vec::new();
+    let mut token = None;
+    for page in 1.. {
+        let request = ListEntriesRequest {
+            state,
+            page_size: Some(1),
+            page_token: token,
+            ..entries()
+        };
+        let next = list(world, request).await.unwrap();
+        seen.extend(next.entries.iter().map(|e| e.id.to_string()));
+        for (after, one) in between {
+            if *after == page {
+                world.seen(WALLET, std::slice::from_ref(one)).await;
+            }
+        }
+        token = next.next_page_token;
+        if token.is_none() {
+            break;
+        }
+    }
+    seen
+}
+
+fn distinct(seen: &[String]) -> (usize, usize) {
+    let set: std::collections::BTreeSet<_> = seen.iter().collect();
+    (seen.len(), set.len())
+}
+
+// Verifies: ACC-032.
+// Example: ACC-032/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_entry_that_completes_between_two_pages_is_listed_once() {
+    let world = world().await;
+    let old = [booked("line_1", 11, 100), booked("line_2", 12, 200)];
+    world.seen(WALLET, &old).await;
+    let waiting = [pending(1, 10), pending(2, 20), pending(3, 30)];
+    world.seen(WALLET, &waiting).await;
+    // The one shown completes with an earlier time; the next one with a time after page 1.
+    let done = [
+        (1, booked("line_p1", 1, 300)),
+        (1, booked("line_p2", 2, -5)),
+        (2, booked("line_p3", 3, 150)),
+    ];
+    assert_eq!(distinct(&walk(&world, None, &done).await), (5, 5));
+    // A new first page has them where they are now.
+    let now = list(&world, entries()).await.unwrap().entries;
+    assert!(now.iter().all(|e| e.state == AccountEntryState::Completed));
+    // A filter of state holds for what the first page saw.
+    world.seen(WALLET, &[pending(4, 40), pending(5, 50)]).await;
+    let done = [(1, booked("line_p5", 5, 1))];
+    let waiting = walk(&world, Some(AccountEntryState::Pending), &done).await;
+    assert_eq!(distinct(&waiting), (2, 2));
+}
+
+// Verifies: ACC-032, ACC-034.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_pages_give_an_entry_that_completes_once() {
+    let world = world().await;
+    let mut old = booked("line_1", 11, 100);
+    old.payee_name = Some("Jane".to_owned());
+    old.created_at = old.booked_at.unwrap();
+    world
+        .seen(WALLET, &[old, pending(1, 10), pending(2, 20)])
+        .await;
+    let mut seen = Vec::new();
+    let mut token = None;
+    loop {
+        let request = SearchRequest {
+            query: Personal::new("jane".to_owned()),
+            page_size: Some(1),
+            page_token: token,
+        };
+        let admitted = ask::<op::Search>(Caller::Customer);
+        let mut context = world.context();
+        let found = world.module.search(&mut context, &admitted, request).await;
+        let found = found.unwrap();
+        seen.extend(found.entries.iter().map(|e| e.id.to_string()));
+        world.seen(WALLET, &[booked("line_p1", 1, 300)]).await;
+        token = found.next_page_token;
+        if token.is_none() {
+            break;
+        }
+    }
+    assert_eq!(distinct(&seen), (3, 3));
+}

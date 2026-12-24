@@ -27,7 +27,7 @@ kit_db::queries! {
     write SeeEntries = "queries/see_entries.sql": (&'a str, &'a str, &'a str) -> (String);
     write Categorise = "queries/categorise.sql": (&'a str, &'a str) -> ();
     read ListEntries = "queries/list_entries.sql":
-        (RowId, &'a str, i64, bool, i64, Option<RowId>, i64) -> (String);
+        (RowId, &'a str, i64, Option<i64>, bool, i64, Option<RowId>, i64) -> (String);
     read EntryById = "queries/entry_by_id.sql": (RowId, Option<&'a str>) -> (String);
     read SearchEntries = "queries/search_entries.sql":
         (&'a str, &'a str, i64, i64, Option<RowId>, i64) -> (String);

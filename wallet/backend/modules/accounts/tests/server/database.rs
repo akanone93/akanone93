@@ -172,3 +172,24 @@ async fn the_database_keeps_a_limited_source_limited() {
         assert!(error.contains(why), "{statement}: {error}");
     }
 }
+
+// Verifies: ACC-032.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_keeps_the_place_of_a_settled_entry() {
+    let world = World::new().await;
+    world.wallet().await;
+    let done = item("line_1", Some(1), AccountEntryState::Completed);
+    world.seen(WALLET, &[done]).await;
+    for column in ["sort_at", "created_at"] {
+        let change = format!("UPDATE accounts.entry SET {column} = now() + interval '1 day'");
+        let error = world.as_role(&change).unwrap_err();
+        assert!(error.contains("cannot change so"), "{column}: {error}");
+    }
+    // The numbers that page marks rest on are the database's own.
+    let numbers = "SELECT first_no || '.' || coalesce(settled_no, 0) FROM accounts.entry";
+    let before = world.db.ask(numbers);
+    world
+        .as_role("UPDATE accounts.entry SET first_no = 1000, settled_no = 1000")
+        .unwrap();
+    assert_eq!(world.db.ask(numbers), before);
+}
