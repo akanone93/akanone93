@@ -78,8 +78,8 @@ model up to three times, and is never shown as a proposal if it still fails (`AI
 
 | What you see | What it means |
 |---|---|
-| "This organisation does not use AI" | An administrator has not allowed it: **Admin › AI** |
-| "No model does this yet" | No tested model is chosen for this kind of request: **Admin › AI** |
+| "This organisation does not use AI" | An administrator has not allowed it: **Administration › AI** |
+| "No model does this yet" | No tested model is chosen for this kind of request: **Administration › AI** |
 | "Your role does not include AI on this app" | You need the permission `ai.use` |
 | "There is no proposal", with a list of what was still wrong | The model did not get it right in three attempts. **Edit the request**: say it in smaller steps, or ask an administrator for a stronger model |
 | The quota is used up | Requests per hour, or tokens per day or month. The pane shows how many requests of this hour are used |

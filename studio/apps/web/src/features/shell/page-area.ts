@@ -76,6 +76,7 @@ export function areaOf(i18n: I18n, pathname: string): PageArea | undefined {
       { path: "/jobs", label: m.navJobs },
       { path: "/backups", label: m.navBackups },
       { path: "/issuers", label: m.navIssuers },
+      { path: "/ai", label: m.navAi },
       { path: "/audit", label: m.navAudit },
       { path: "/ussd", label: ussdMessages(i18n).navDecisions },
     ];

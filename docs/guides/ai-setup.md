@@ -21,8 +21,8 @@ Nothing is sent anywhere until all four are on:
 | Switch | Who | Where |
 |---|---|---|
 | The installation permits AI | operator | `ai.enabled` |
-| A provider with a model that passed its test | installation or organisation administrator | `plux ai provider`, `plux ai model` |
-| The organisation's policy: `off`, `local` or `any` | organisation administrator | `plux ai policy`; `off` until somebody chooses |
+| A provider with a model that passed its test | installation or organisation administrator | Studio: **Installation › AI** or **Administration › AI**; `plux ai provider`, `plux ai model` |
+| The organisation's policy: no AI (`off`), models inside the installation (`local`), or any provider (`any`) | organisation administrator | Studio: **Administration › AI**; `plux ai policy`. `off` until somebody chooses |
 | The person may use AI | whoever grants roles | permission `ai.use`, and the permission of the edit itself |
 
 ## 2. Run the role
@@ -88,10 +88,27 @@ this list. The policy `local` means exactly these.
 
 ## 4. Connect a provider and a model
 
-Any server that speaks the OpenAI-compatible chat completions API works (`AI-001`). Studio has
-no page for this yet; the CLI does it, after `plux login`. You need the permission `ai.manage`,
-or to be an installation administrator for `--installation`, and you confirm with your second
-factor in the browser.
+Any server that speaks the OpenAI-compatible chat completions API works (`AI-001`). For your own
+organisation you need the permission `ai.manage`; for the whole installation you have to be an
+installation administrator. Both confirm with their second factor.
+
+### In Studio
+
+1. Open **Administration › AI**, or **Installation › AI** for a provider that several organisations
+   share. The first line says whether AI can be used and, if not, what is missing.
+2. **Add provider**: its name, the address of its API and its key. The key is stored encrypted and
+   never shown again; the page shows its last characters. In **Installation › AI** you also choose
+   who may use the provider: every organisation, or some.
+3. **Add model**, with the name the provider uses. It is tested at once: **Ready**, or **Test
+   failed** with the reason. **Test again** is in the model's menu.
+4. In **Administration › AI**, choose what the organisation allows, and **Save**.
+5. The first model does everything. Under **Which model does what**, choose another one per task, and
+   a second one that takes over while the first cannot be reached. An organisation's own choice wins
+   over the installation's.
+
+### With the CLI
+
+After `plux login`; the confirmation opens in the browser.
 
 **A model of your own.** Only the installation can add one, because it is reached inside your
 network:
@@ -136,9 +153,13 @@ plux ai status
 plux ai page "A list of loans with a search field"
 ```
 
-The first model does every task. `plux ai model use` chooses another one per task, and a second one
-that takes over while the first cannot be reached. A provider that is moved to another host needs
-its credential again, so that the old one is not sent to a stranger; its models are tested anew.
+`plux ai model use` chooses the model per task, and the second one.
+
+### Afterwards
+
+A provider that is moved to another host needs its credential again, so that the old one is not sent
+to a stranger; its models are tested anew. Removing a provider removes its models and its key; tasks
+that used them have no model until you choose one.
 
 **Which model?** Two kinds cost no licence (`AI-007`): an open-weight model on your own machine,
 where no text leaves the installation, and an open-weight model at a hosted provider. This guide
@@ -172,14 +193,15 @@ for an organisation; a limit cannot be raised above its default ([registry](../r
 | `ai.tokensPerMonthPerOrganization` | 100,000,000 |
 | `ai.concurrentPerUser`, `ai.concurrentPerOrganization` | 2, 10 |
 
-`plux ai usage` shows what was used, by person, task and model. A hosted provider bills by its own
-count, so set a spending limit there too.
+**Use**, on the page **Administration › AI**, shows what was used by person, model or task, and how
+much of the month's tokens is left; `plux ai usage` does the same in a terminal. A hosted provider
+bills by its own count, so set a spending limit there too.
 
 ## 7. When it does not work
 
 | What you see | Look at |
 |---|---|
-| Requests stay "queued" | Does a process with the `ai` role run? Its log says `component started` for `ai`. |
+| Requests stay "queued", or a model stays "Being tested" | Does a process with the `ai` role run? Its log says `component started` for `ai`. |
 | `PLX-9002`, not reachable | A name `egress` cannot resolve, `localhost`, a private address that is not in `privateHosts`, a port other than 443 and 80 on a public host, or a NetworkPolicy. The log of `egress` names the reason. |
 | `PLX-9003`, credential refused | The credential, and whether the provider expects one at all. |
 | `PLX-9005`, no model | The test of the model: only one that passed is used. |

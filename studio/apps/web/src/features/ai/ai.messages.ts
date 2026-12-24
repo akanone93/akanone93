@@ -104,7 +104,7 @@ export function aiMessages(i18n: I18n) {
     quota: (used: number, limit: number) =>
       i18n._({
         id: "ai.quota",
-        message: "{used} of {limit} requests of this hour are used.",
+        message: "Requests used this hour: {used} of {limit}.",
         comment: "Under the prompt field, once most of the person's requests of the hour are used.",
         values: { used, limit },
       }),
@@ -115,12 +115,12 @@ export function aiMessages(i18n: I18n) {
     }),
     unavailableOff: i18n._({
       id: "ai.unavailableOff",
-      message: "This organisation does not use AI. An administrator can allow it in Admin, under AI.",
+      message: "This organisation does not use AI. An administrator can allow it under Administration, AI.",
       comment: "Why the assistant cannot be used.",
     }),
     unavailableModel: i18n._({
       id: "ai.unavailableModel",
-      message: "No model does this yet. An administrator can choose one in Admin, under AI.",
+      message: "No model does this yet. An administrator can choose one under Administration, AI.",
       comment: "Why the assistant cannot be used.",
     }),
     unavailablePermission: i18n._({

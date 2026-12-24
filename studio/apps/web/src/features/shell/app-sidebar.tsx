@@ -251,6 +251,7 @@ export function StudioSidebar({
     { path: "/jobs", label: installation.navJobs },
     { path: "/backups", label: installation.navBackups },
     { path: "/issuers", label: installation.navIssuers },
+    { path: "/ai", label: installation.navAi },
     { path: "/audit", label: installation.navAudit },
     { path: "/ussd", label: ussdMessages(i18n).navDecisions },
   ];

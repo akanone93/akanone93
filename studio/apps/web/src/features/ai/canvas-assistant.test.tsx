@@ -360,7 +360,7 @@ describe("[AI-010] asking on the canvas", () => {
   test("says which model answers, where the request goes and how much of the quota is used [AI-040] [AI-041]", async () => {
     await open({ hour: [27, 30], tasks: { edit: { local: true, model: "house-model" } } });
     expect(await screen.findByText(/example-large at Example AI answers/)).toBeTruthy();
-    expect(screen.getByText("27 of 30 requests of this hour are used.")).toBeTruthy();
+    expect(screen.getByText("Requests used this hour: 27 of 30.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(await screen.findByText("house-model answers, inside this installation.")).toBeTruthy();
   });

@@ -12,6 +12,7 @@ import {
   AiTask,
   type AiTaskAvailabilitySchema,
   type ApplyProposalRequest,
+  GetAiUsageResponseSchema,
   LimitUsageSchema,
   type StartProposalRequest,
   type WatchProposalResponseSchema,
@@ -37,7 +38,10 @@ export interface AiFixture {
   conflicts?: { readonly change: number; readonly reason: string }[];
   /** The next call of a method, by its local name, is refused with this text. */
   refuse?: Record<string, string>;
+  /** What was used, whatever time is asked for. */
+  usage?: MessageInitShape<typeof GetAiUsageResponseSchema>;
   /** What the screens sent, in order. */
+  usageAsked?: { readonly from: string; readonly to: string }[];
   started?: StartProposalRequest[];
   refined?: { id: string; prompt: string }[];
   previewed?: (readonly number[])[];
@@ -130,6 +134,10 @@ export function aiServices(service: Register, fx: AiFixture, write: Write): void
               }),
             ],
     }),
+    getAiUsage: ({ from, to }) => {
+      fx.usageAsked?.push({ from, to });
+      return create(GetAiUsageResponseSchema, fx.usage);
+    },
     startProposal: (req) => {
       refuse("startProposal");
       fx.started?.push(req);

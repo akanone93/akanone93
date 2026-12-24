@@ -3,6 +3,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { AiTask } from "@plux/api";
 import { type AiFixture, type AiOutcome, change } from "../apps/web/src/test-ai.ts";
 import { orgA, type UpstreamData } from "../apps/web/src/test-upstream.ts";
 import { mockUpstream } from "./upstream.ts";
@@ -180,4 +181,54 @@ test.describe("in Arabic, dark", () => {
     await expect(p.getByRole("dialog").getByRole("img")).toHaveCount(2, { timeout: 30_000 });
     expect(await violations(p)).toEqual([]);
   });
+});
+
+test("an administrator connects a model, allows AI and sees who used it [AI-001 AI-040 AI-041]", async ({
+  page: p,
+}) => {
+  await mockUpstream(p, {
+    permissions: ["organization.manage", "ai.manage"],
+    ai: {
+      usage: {
+        rows: [
+          {
+            actor: { id: "u1", display: "Ada" },
+            task: AiTask.PAGE,
+            provider: "Example AI",
+            model: "Large",
+            usage: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+          },
+        ],
+        total: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+      },
+    },
+  });
+  await p.goto(`/o/${orgA}/admin`);
+  await p.getByRole("link", { name: "AI", exact: true }).click();
+  await expect(p.getByText("AI cannot be used yet")).toBeVisible();
+
+  await p.getByRole("button", { name: "Add provider" }).click();
+  const dialog = p.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Example AI");
+  await dialog.getByLabel("Address of the API").fill("https://api.example.com/v1");
+  await dialog.getByLabel("API key").fill("secret-token-1234");
+  expect(await violations(p)).toEqual([]);
+  await p.keyboard.press("Enter");
+  await expect(p.getByText("Key …1234")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+
+  await p.getByRole("button", { name: "Add model to Example AI" }).click();
+  await dialog.getByLabel("Model", { exact: true }).fill("example-large");
+  await dialog.getByLabel("Name shown to people").fill("Large");
+  expect(await violations(p)).toEqual([]);
+  await p.keyboard.press("Enter");
+  const models = p.getByRole("list", { name: "Models of Example AI" });
+  await expect(models.getByText("Ready")).toBeVisible({ timeout: 15_000 });
+
+  await p.getByRole("radio", { name: "Any provider" }).click();
+  await p.getByRole("button", { name: "Save" }).click();
+  await expect(p.getByText("AI can be used")).toBeVisible();
+  await expect(p.getByRole("combobox", { name: "Model for: Everything else" })).toHaveText("Large at Example AI");
+  await expect(p.getByRole("table", { name: "Use" }).getByRole("cell", { name: "Ada" })).toBeVisible();
+  expect(await violations(p)).toEqual([]);
 });

@@ -483,6 +483,7 @@ const adminRoutes = [
   adminRoute("/restrictions", "RestrictionsPage", "restrictions.manage"),
   adminRoute("/access", "AccessPage", "roles.manage", accessSearchSchema),
   adminRoute("/sso", "SsoPage", "sso.manage"),
+  adminRoute("/ai", "AiPage", "ai.manage"),
   adminRoute("/environments", "EnvironmentsPage", "secrets.manage", environmentsSearchSchema),
   adminRoute("/tokens", "TokensPage", "tokens.manage"),
   adminRoute("/sessions", "SessionsPage", "sessions.manage"),
@@ -560,6 +561,7 @@ const installationRoutes = [
   installationRoute("/jobs", "JobsPage"),
   installationRoute("/backups", "BackupsPage"),
   installationRoute("/issuers", "IssuersPage"),
+  installationRoute("/ai", "InstallationAiPage"),
   installationRoute("/audit", "InstallationAuditPage"),
 ];
 

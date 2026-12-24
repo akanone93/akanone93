@@ -10,6 +10,7 @@ import {
 } from "@bufbuild/protobuf";
 import type { Page } from "@playwright/test";
 import {
+  AiProviderService,
   AiService,
   AnalyticsService,
   AppProjectService,
@@ -50,6 +51,7 @@ import {
 import { createUpstream, type UpstreamData } from "../apps/web/src/test-upstream.ts";
 
 const services = [
+  AiProviderService,
   AiService,
   AnalyticsService,
   ApprovalService,
@@ -132,7 +134,7 @@ export async function mockUpstream(p: Page, data: UpstreamData): Promise<void> {
       return route.fulfill({
         status: 200,
         contentType: "application/connect+proto",
-        body: await streamed(transport, desc, headers, route.request().postDataBuffer()),
+        body: await streamed(transport, desc as DescMethodServerStreaming, headers, route.request().postDataBuffer()),
       });
     }
     if (desc === undefined || desc.methodKind !== "unary") {

@@ -24,7 +24,10 @@ const countLike = new Set(
 
 /** Counts that cannot be wrong without a plural, or whose word is not theirs. */
 const exceptions: Record<string, string> = {
+  "ai.acceptSome": "some of the changes but not all, so there are at least two",
   "auth.scene.loan-months": "a fixed sample figure (36) drawn beside the sign-in form",
+  "channels.budgetGsm": "used of limit characters, and a screen holds more than one",
+  "channels.budgetUcs": "used of limit characters, and a screen holds more than one",
   "devices.latency": "ms is a unit",
   "forms.v.length": "a range, {min} to {max} characters",
   "library.adopt.done": "{n} is a version number",

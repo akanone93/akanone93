@@ -46,6 +46,7 @@ export function adminMessages(i18n: I18n) {
       message: "SSO and SCIM",
       comment: "Text in the organisation administration area.",
     }),
+    navAi: i18n._({ id: "admin.navAi", message: "AI", comment: "Page of the administration: AI providers and use." }),
     navTokens: i18n._({
       id: "admin.navTokens",
       message: "Tokens",

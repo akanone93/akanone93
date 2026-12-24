@@ -6,6 +6,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, createRouterTransport, type ServiceImpl } from "@connectrpc/connect";
 import {
   type AdvanceReleaseRequestRequest,
+  AiProviderService,
   AnalyticsService,
   type ApplyChangeSetRequest,
   AppProjectService,
@@ -90,6 +91,7 @@ import {
   refuse as refuseAdmin,
 } from "./test-admin.ts";
 import { type AiFixture, aiServices } from "./test-ai.ts";
+import { type AiAdminFixture, aiProviderAdmin } from "./test-ai-admin.ts";
 import { type AppsGridFixture, createAppsGrid } from "./test-apps.ts";
 import { type ProjectsData, projectsHandlers } from "./test-projects.ts";
 import { type UssdFixture, ussdFailures, ussdServices } from "./test-ussd.ts";
@@ -360,6 +362,8 @@ export interface UpstreamData {
   ussd?: UssdFixture;
   /** The assistant (AI-005). */
   ai?: AiFixture;
+  /** The administration of AI (AI-001). */
+  aiAdmin?: AiAdminFixture;
   /** What the server's check of the whole app (ValidateDraft without a plugin) reports (#258, #259). */
   appDiagnostics?: { code: string; severity: number; file: string; path: string; message: string }[];
   /** Project import and export, the sample apps, the shell settings and onboarding (STU-024, STU-015, GEN-004). */
@@ -503,6 +507,8 @@ export interface UpstreamData {
     reason: string;
     author: string;
     editorSession?: string;
+    /** The AI proposal the write came from. */
+    proposal?: string;
     documents: { path: string; json: unknown }[];
   }[];
   /** The apps grid and the app settings (STU-020 to STU-025): replaces the apps that `creation` lists. */
@@ -1244,6 +1250,7 @@ export function createUpstream(state: UpstreamData) {
             reason: x.reason,
             actor: { kind: "user", id: "u", display: x.author },
             editorSessionId: x.editorSession ?? "",
+            proposalId: x.proposal ?? "",
             createdAt: { seconds: BigInt(1_700_000_000 + x.revision * 60), nanos: 0 },
           })),
         }),
@@ -1411,6 +1418,7 @@ export function createUpstream(state: UpstreamData) {
       }
       service(LicenseService, licenseAdmin(admin));
       service(InstallationService, installationAdmin(admin));
+      service(AiProviderService, aiProviderAdmin(state.aiAdmin ?? {}));
       ussdServices(service, state.ussd ?? {});
       // What accepting a proposal writes is there for the lists read afterwards.
       aiServices(service, state.ai ?? {}, (pluginId, path, json) => {

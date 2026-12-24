@@ -3,12 +3,14 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { AiModelTest, AiTask } from "@plux/api";
 import { orgA } from "../apps/web/src/test-upstream.ts";
 import { mockUpstream } from "./upstream.ts";
 
 const axeTags = ["wcag2a", "wcag2aa", "wcag21aa"];
 
 const permissions = [
+  "ai.manage",
   "app.read",
   "audit.read",
   "compliance.report",
@@ -98,6 +100,7 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     "/restrictions",
     "/access",
     "/sso",
+    "/ai",
     "/tokens",
     "/sessions",
     "/audit",
@@ -106,7 +109,7 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     "/license",
     "/limits",
   ].map((suffix) => ({ name: `admin${suffix}`, path: `${org}/admin${suffix}` })),
-  ...["", "/organisations", "/storage", "/jobs", "/backups", "/issuers", "/audit"].map((suffix) => ({
+  ...["", "/organisations", "/storage", "/jobs", "/backups", "/issuers", "/ai", "/audit"].map((suffix) => ({
     name: `installation${suffix}`,
     path: `/installation${suffix}`,
   })),
@@ -134,12 +137,58 @@ const pluginDoc = {
   json: { kind: "plugin", id: "pl", key: "pl", name: "pl", pages: ["home"], entryPage: "home" },
 };
 
+/** A provider with a model in each state, a choice and some use, so that the AI pages show what they can show. */
+const ai = {
+  aiAdmin: {
+    providers: [
+      {
+        id: "p1",
+        name: "Example AI",
+        baseUrl: "https://api.example.com/v1",
+        credentialHint: "…x9Qa",
+        enabled: true,
+        installation: true,
+        models: [
+          {
+            id: "m1",
+            model: "large",
+            name: "Large",
+            contextTokens: 128000,
+            test: AiModelTest.PASSED,
+            format: "strict",
+          },
+          { id: "m2", model: "small", name: "Small", test: AiModelTest.UNTESTED },
+          { id: "m3", model: "old", name: "Old", test: AiModelTest.FAILED, testCode: "PLX-9003", testMessage: "no" },
+        ],
+      },
+      { id: "p2", name: "Ours", baseUrl: "https://ai.example.net/v1", enabled: false, models: [] },
+    ],
+    tasks: [{ modelId: "m1", fallbackModelId: "m2", installation: true }],
+  },
+  ai: {
+    usage: {
+      rows: [
+        {
+          actor: { id: "u1", display: "Ada" },
+          task: AiTask.PAGE,
+          provider: "Example AI",
+          model: "Large",
+          usage: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+        },
+      ],
+      total: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+      limits: [{ key: "ai.tokensPerMonthPerOrganization", value: 9800n, effective: 100000000n }],
+    },
+  },
+};
+
 /** Visits one area route and asserts zero axe violations; a failure lists the rule ids with the nodes. */
 async function check(p: Page, route: (typeof routes)[number]): Promise<void> {
   await p.setViewportSize({ width: 1280, height: 800 });
   await mockUpstream(p, {
     permissions,
     installationAdmin: true,
+    ...structuredClone(ai),
     summaries: [{ id: "pl", key: "pl", name: "Loans" }],
     documents: [pluginDoc, pageOf("home", "home")],
   });

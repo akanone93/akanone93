@@ -145,7 +145,7 @@
   font-size: var(--text-sm);
 }
 
-/* The marks stand where the widgets are drawn, also in a right-to-left Studio: the picture does not mirror. */
+/* The marks stand where the widgets are drawn. The picture does not mirror, also where Studio does. */
 .ai-picture {
   position: relative;
   max-inline-size: 100%;

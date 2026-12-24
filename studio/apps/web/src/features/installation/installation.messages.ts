@@ -41,6 +41,7 @@ export function installationMessages(i18n: I18n) {
       message: "CI issuers",
       comment: "Text in the installation administration area.",
     }),
+    navAi: i18n._({ id: "installation.navAi", message: "AI", comment: "Page of the installation: AI providers." }),
     navAudit: i18n._({
       id: "installation.navAudit",
       message: "Audit chain",

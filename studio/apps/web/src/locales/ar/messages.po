@@ -139,6 +139,12 @@ msgstr "{count, plural, =0 {لا توجد تغييرات غير محفوظة} ze
 msgid "state.uses"
 msgstr "{count, plural, zero {غير مستخدم} one {مستخدم مرة واحدة} two {مستخدم مرتين} few {مستخدم # مرات} many {مستخدم # مرة} other {مستخدم # مرة}}"
 
+#. Which organisations may use a provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.offeredSome"
+msgstr "{count, plural, =0 {غير معروض على أي مؤسسة} zero {غير معروض على أي مؤسسة} one {معروض على مؤسسة واحدة} two {معروض على مؤسستين} few {معروض على # مؤسسات} many {معروض على # مؤسسة} other {معروض على # مؤسسة}}"
+
 #. Progress of a request: the changes arrive.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
@@ -958,6 +964,12 @@ msgstr "قيمة {mode}"
 msgid "ai.answeredHere"
 msgstr "يجيب {model} من داخل هذا التثبيت."
 
+#. A model in a list to choose from.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.optionOf"
+msgstr "{model} لدى {provider}"
+
 #. Under the prompt field: which model outside the installation gets the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
@@ -1305,6 +1317,12 @@ msgstr "{nodes} من {limit} عقدة"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.quality.nodes"
 msgstr "{nodes} من {limit} عنصر"
+
+#. A chosen model that cannot be used now.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.optionNotReady"
+msgstr "{option} (غير جاهز)"
 
 #. The USSD screen is longer than the operator allows.
 #. js-lingui-explicit-id
@@ -1678,6 +1696,12 @@ msgstr "{title} ({scope})"
 msgid "design.brandColour"
 msgstr "{token}: {light} في الوضع الفاتح، {dark} في الوضع الداكن"
 
+#. The size of a model's context window.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.contextOf"
+msgstr "سياق من {tokens} رمز"
+
 #. The plugin's asset bytes against plugin.assetBytes, e.g. 1.2 MB of 20 MB.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -1714,6 +1738,12 @@ msgstr "{used} من {allowed} حرفًا، {encoding}"
 msgid "apps.limits.usage-text"
 msgstr "{used} من {limit}"
 
+#. What is used of a limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.usedOf"
+msgstr "{used} من {limit}"
+
 #. Label budget
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -1725,12 +1755,6 @@ msgstr "{used} من {limit} حرفًا"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.budgetUcs"
 msgstr "{used} من {limit} حرفًا (UCS-2)"
-
-#. Under the prompt field, once most of the person's requests of the hour are used.
-#. js-lingui-explicit-id
-#: apps/web/src/features/ai/ai.messages.ts
-msgid "ai.quota"
-msgstr "استُخدم {used} من {limit} طلب لهذه الساعة."
 
 #. State of the installation's enterprise licence.
 #. js-lingui-explicit-id
@@ -1797,6 +1821,12 @@ msgstr "{width} × {height} · النص {scale}×"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.icon.size"
 msgstr "{width} × {height} بكسل"
+
+#. Choice of the period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.periodQuarter"
+msgstr "90 يومًا"
 
 #. Hint under the zone that takes a DTCG JSON file.
 #. js-lingui-explicit-id
@@ -2254,6 +2284,12 @@ msgstr "الإجراء"
 msgid "pluginCanvas.addActionButton"
 msgstr "زر الإجراء"
 
+#. A task of AI.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskGraph"
+msgstr "تدفقات الإجراءات"
+
 #. What a kill switch disables.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -2330,6 +2366,12 @@ msgstr "الإجراءات (مفصولة بفواصل)"
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.actions"
+msgstr "إجراءات {name}"
+
+#. Accessible name of the menu button of a provider or a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providerMenu"
 msgstr "إجراءات {name}"
 
 #. Title of the action graph editor when it edits the widgets of a component; {name} is its name.
@@ -2830,6 +2872,18 @@ msgstr "إضافة رابط"
 msgid "designers.dbAddPlan"
 msgstr "إضافة خطة ترحيل"
 
+#. Button and dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelAdd"
+msgstr "إضافة نموذج"
+
+#. Accessible name of the button that adds a model to a provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelAddTo"
+msgstr "إضافة نموذج إلى {name}"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -2865,6 +2919,12 @@ msgstr "إضافة معامل"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.addPath"
 msgstr "إضافة مسار"
+
+#. Button and dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providerAdd"
+msgstr "إضافة مزوّد"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -3052,6 +3112,12 @@ msgstr "العنوان"
 msgid "designers.source.baseUrlFor"
 msgstr "العنوان في {environment}"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.url"
+msgstr "عنوان واجهة API"
+
 #. Link in the top bar to the organisation's administration area; shown only with the permission the area needs.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -3112,10 +3178,28 @@ msgstr "بعد"
 msgid "ai.after"
 msgstr "بعد"
 
+#. Page of the installation: AI providers.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.navAi"
+msgstr "الذكاء الاصطناعي"
+
 #. Label of the inspector's pane with the AI assistant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.tab"
+msgstr "الذكاء الاصطناعي"
+
+#. Page of the administration: AI providers and use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.navAi"
+msgstr "الذكاء الاصطناعي"
+
+#. Title of the page that administers AI.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.title"
 msgstr "الذكاء الاصطناعي"
 
 #. Button in the canvas's action bar, and command, that open the AI assistant.
@@ -3123,6 +3207,18 @@ msgstr "الذكاء الاصطناعي"
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.open"
 msgstr "مساعد الذكاء الاصطناعي"
+
+#. Title of a note: everything AI needs is set up.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.ready"
+msgstr "يمكن استخدام الذكاء الاصطناعي"
+
+#. Title of a note: something is still missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.notReady"
+msgstr "لا يمكن استخدام الذكاء الاصطناعي بعد"
 
 #. Title of the note that says why the person cannot use the assistant.
 #. js-lingui-explicit-id
@@ -3507,6 +3603,18 @@ msgstr "لغلاف آخر المفتاح نفسه."
 msgid "appNavigation.tabTaken"
 msgstr "لتبويب آخر في هذا الغلاف المفتاح نفسه."
 
+#. Ability, the third of four.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.formatJson"
+msgstr "يجيب بصيغة JSON"
+
+#. Ability of a model, the weakest of four: it needs more repairs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.formatText"
+msgstr "يجيب بنص عادي"
+
 #. Option.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -3524,6 +3632,12 @@ msgstr "أي من هذه الشروط"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.stagesNone"
 msgstr "أي ترتيب"
+
+#. Choice of the policy.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyAny"
+msgstr "أي مزوّد"
 
 #. Filter option: every experiment state.
 #. js-lingui-explicit-id
@@ -3565,6 +3679,12 @@ msgstr "تعريفات واجهات البرمجة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.auth.apiKey"
+msgstr "مفتاح API"
+
+#. Field: the provider's secret.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.credential"
 msgstr "مفتاح API"
 
 #. Field label.
@@ -4124,6 +4244,12 @@ msgstr "يصل في إصدار لاحق."
 msgid "designers.source.uploadForm"
 msgstr "كنموذج مع الحقول الأخرى"
 
+#. Hint at the model's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelHint"
+msgstr "كما يسميه المزوّد. يُختبر فور إضافته."
+
 #. Choice: an operation uses the setting of its data source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -4538,6 +4664,12 @@ msgstr "السلوك"
 msgid "appCanvas.editing.heading"
 msgstr "قيد التحرير"
 
+#. State of a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.testing"
+msgstr "قيد الاختبار"
+
 #. Shown when a list's items are not set.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
@@ -4746,6 +4878,12 @@ msgstr "اشترِ الآن"
 msgid "history.by"
 msgstr "بواسطة {author}"
 
+#. Below “AI can be used”. ai.use is a technical name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.readyBody"
+msgstr "لكل من لديه الصلاحية ai.use ويحق له تعديل التطبيق."
+
 #. Choice of a pagination style (page).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
@@ -4793,6 +4931,12 @@ msgstr "طريقة الاستدعاء"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.functions.calledBy"
 msgstr "تستدعيها"
+
+#. Column: how often the model was called; one request can take several.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.calls"
+msgstr "الاستدعاءات"
 
 #. A device API.
 #. js-lingui-explicit-id
@@ -4942,6 +5086,12 @@ msgstr "إلغاء"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.cancel"
+msgstr "إلغاء"
+
+#. Button that closes a dialog unchanged.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.cancel"
 msgstr "إلغاء"
 
 #. Button that closes a flow dialog unchanged.
@@ -5267,6 +5417,12 @@ msgstr "تظهر التغييرات على اللوحة أثناء الكتاب�
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.targetScreen"
 msgstr "يعدّل الشاشة {screen}. حدِّد عناصر لتعديلها وحدها."
+
+#. A task of AI.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskEdit"
+msgstr "تغييرات الشاشات"
 
 #. Caption under the inbox heading.
 #. js-lingui-explicit-id
@@ -5866,6 +6022,12 @@ msgstr "إغلاق"
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.close"
+msgstr "إغلاق"
+
+#. Button that closes a dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.close"
 msgstr "إغلاق"
 
 #. Accessible name of the button that closes the events dialog.
@@ -6551,6 +6713,18 @@ msgstr "نوع المحتوى"
 #: apps/web/src/features/localisation/area.messages.ts
 msgid "l10n.area.contextColumn"
 msgstr "السياق"
+
+#. Field: how much text the model reads at once.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.context"
+msgstr "نافذة السياق بالرموز"
+
+#. A model whose context window nobody named.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.contextUnknown"
+msgstr "نافذة السياق غير معروفة"
 
 #. Button that completes a publish step.
 #. js-lingui-explicit-id
@@ -8436,6 +8610,12 @@ msgstr "تعديل"
 msgid "experiments.editFlag"
 msgstr "تحرير"
 
+#. Menu entry of a provider or a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.edit"
+msgstr "تعديل"
+
 #. Accessible name of an edit button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -8507,6 +8687,18 @@ msgstr "تحرير في مخطط الإجراءات"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.openEditor"
 msgstr "التحرير في محرر Rust"
+
+#. Title of a dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelEdit"
+msgstr "تعديل النموذج"
+
+#. Title of a dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providerEdit"
+msgstr "تعديل المزوّد"
 
 #. Heading of the form that edits a segment.
 #. js-lingui-explicit-id
@@ -9359,6 +9551,12 @@ msgstr "تُدرج كل الإضافات المفعّلة."
 msgid "admin.restrictions.everyEnvironment"
 msgstr "كل البيئات"
 
+#. Checkbox.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.everyOrganisation"
+msgstr "كل المؤسسات"
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -9418,6 +9616,12 @@ msgstr "يحتاج كل تحذير إلى إقرار قبل أن يتابع ال
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.scope.all"
 msgstr "الكل"
+
+#. Every task without a choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskEvery"
+msgstr "كل ما عدا ذلك"
 
 #. Help under the new name of a type.
 #. js-lingui-explicit-id
@@ -10121,6 +10325,12 @@ msgstr "اتبع الإطار"
 msgid "profile.keys.adding"
 msgstr "اتبع مطالبة المتصفح"
 
+#. Ability of a model, the second of four.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.formatSchema"
+msgstr "يتبع مخطط JSON"
+
 #. Label of the font family list of a script.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -10307,6 +10517,12 @@ msgstr "من مؤسسة فارغة إلى أول إصدار. يتبع التقد
 msgid "localeTools.fromData"
 msgstr "من البيانات"
 
+#. Badge: the installation offers this provider; the organisation cannot change it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.ofInstallation"
+msgstr "من التثبيت"
+
 #. Label of the field that holds the version a migration plan starts from.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -10474,6 +10690,12 @@ msgstr "تحسب المسارات الجلسات التي تبلغ كل خطوة
 msgid "designers.source.operationsHelp"
 msgstr "طلبات أخرى إلى هذه الواجهة، مثل الحفظ أو الحذف. تنفّذها خطوة apiCall في مخطط إجراءات."
 
+#. The uses too small to be listed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.further"
+msgstr "استهلاك آخر"
+
 #. Name of a device frame preset.
 #. js-lingui-explicit-id
 #: apps/web/src/features/preview/preview.messages.ts
@@ -10570,6 +10792,18 @@ msgstr "البدء"
 msgid "onboarding.progress"
 msgstr "تقدم البدء"
 
+#. Error at the context window.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.contextInvalid"
+msgstr "أدخل عددًا صحيحًا، مثل 32000."
+
+#. Error at the address of the API.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.urlInvalid"
+msgstr "أدخل عنوانًا يبدأ بـ https://‎ أو http://‎."
+
 #. Shown beside the disabled button while a field has no name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
@@ -10588,11 +10822,23 @@ msgstr "امنح كل مرحلة عدا الأخيرة مدة دقيقة واح�
 msgid "designers.source.rowNameEmpty"
 msgstr "أعطه اسمًا."
 
+#. Error at the name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.nameMissing"
+msgstr "أدخل اسمًا."
+
 #. Error under the name field of a security key being added, shown while the name is empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
 msgid "profile.keys.nameRequired"
 msgstr "أعطِ المفتاح اسمًا، مثل الحاسوب المحمول أو YubiKey."
+
+#. Error at the model's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelMissing"
+msgstr "أدخل اسم النموذج لدى المزوّد، بلا مسافات."
 
 #. Note under the path.
 #. js-lingui-explicit-id
@@ -11488,6 +11734,12 @@ msgstr "بالترتيب"
 msgid "shell.col.generated"
 msgstr "في المشروع"
 
+#. Switch: whether the provider is used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.enabled"
+msgstr "قيد الاستخدام"
+
 #. Note under the total of plugins.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
@@ -11619,6 +11871,12 @@ msgstr "إدراج قالب"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.insert.title"
 msgstr "إدراج قالب"
+
+#. Badge: the model server runs inside the installation, no data leaves it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.local"
+msgstr "داخل التثبيت"
 
 #. Accessible name of the right dock that holds Properties, Accessibility and Docs.
 #. js-lingui-explicit-id
@@ -11970,6 +12228,12 @@ msgstr "تفشل اختبارات أحدث إصدار منها"
 msgid "quick.snackShown"
 msgstr "تظهر رسالته أسفل الشاشة ما دام محددًا."
 
+#. Body of the question before a provider is removed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providerRemoveBody"
+msgstr "تُزال معه نماذجه ومفتاحه المحفوظ. تبقى المهام التي تستخدمها بلا نموذج حتى تختار واحدًا."
+
 #. Body of the confirmation before a brand overlay is removed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -12132,6 +12396,12 @@ msgstr "الإبقاء على الطلب"
 msgid "editor.conflict.would-drop"
 msgstr "لا يمكن تطبيق هذه التغييرات عند الإبقاء على نسختك"
 
+#. Ability of a model, the best of four.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.formatStrict"
+msgstr "يلتزم بمخطط JSON"
+
 #. Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -12233,6 +12503,12 @@ msgstr "المفتاح"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.key"
 msgstr "المفتاح (حرف، ثم حروف وأرقام وشرطات سفلية)"
+
+#. The stored key of a provider, of which only the last characters are known.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.keyStored"
+msgstr "المفتاح ⁦{hint}⁩"
 
 #. Link text.
 #. js-lingui-explicit-id
@@ -12576,6 +12852,12 @@ msgstr "آخر نشاط"
 msgid "security.colAttested"
 msgstr "آخر إثبات"
 
+#. Choice of the period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.periodLast"
+msgstr "الشهر الماضي"
+
 #. Date and time of an app's newest release, on its card; when is already formatted.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -12725,6 +13007,24 @@ msgstr "مغادرة"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.excludePage"
 msgstr "استبعاد {page}"
+
+#. Hint at the context window.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.contextHint"
+msgstr "اتركه فارغًا بدلًا من التخمين."
+
+#. Hint at the API key when a provider is edited.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.credentialKeep"
+msgstr "اتركه فارغًا للاحتفاظ بالمفتاح المحفوظ ⁦{hint}⁩."
+
+#. Hint at the name shown to people.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelNameHint"
+msgstr "اتركه فارغًا لعرض اسم المزوّد للنموذج."
 
 #. Hint on the details step when importing an archive.
 #. js-lingui-explicit-id
@@ -13181,6 +13481,12 @@ msgstr "جارٍ التحميل"
 msgid "admin.loading"
 msgstr "جارٍ التحميل"
 
+#. While a part of the AI page is read.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.loading"
+msgstr "جارٍ التحميل"
+
 #. Shown in the Assets tab while the list loads.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -13445,11 +13751,23 @@ msgstr "أحرف لاتينية صغيرة وأرقام وواصلات، مثل 
 msgid "dialog.create.key-hint"
 msgstr "أحرف صغيرة وأرقام وواصلات، بحد أقصى 64 حرفًا. لا يمكن تغيير المفتاح لاحقًا."
 
+#. Hint at the short name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.keyHint"
+msgstr "أحرف إنجليزية صغيرة وأرقام وشرطات. تستخدمه أداة سطر الأوامر، ولا يمكن تغييره لاحقًا."
+
 #. Choice of the lowest device assurance level (AL0 to AL3) a call needs.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.assurance"
 msgstr "أدنى مستوى ضمان"
+
+#. Mark of a change that came from accepting an AI proposal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/history/history.messages.ts
+msgid "history.fromAi"
+msgstr "أُنشئ بالذكاء الاصطناعي"
 
 #. Button: to the app's first screen.
 #. js-lingui-explicit-id
@@ -13871,6 +14189,12 @@ msgstr "قيمة تجريبية"
 msgid "data.mock"
 msgstr "النموذج التجريبي"
 
+#. A task of AI.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskMock"
+msgstr "البيانات التجريبية"
+
 #. Label of the design-time mock of a data source when it is edited in a form.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
@@ -13888,6 +14212,36 @@ msgstr "القيمة التجريبية (JSON)"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.mockLabel"
 msgstr "قيمة النموذج التجريبي (JSON)"
+
+#. Field and column: the provider's model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.model"
+msgstr "النموذج"
+
+#. Choice and column: per model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.groupModel"
+msgstr "النموذج"
+
+#. Accessible name of the choice of a task's model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelFor"
+msgstr "نموذج المهمة: {task}"
+
+#. Choice of the policy.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyLocal"
+msgstr "النماذج داخل التثبيت"
+
+#. Accessible name of the list of a provider's models.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelsOf"
+msgstr "نماذج {name}"
 
 #. Heading of the modes section.
 #. js-lingui-explicit-id
@@ -13930,6 +14284,12 @@ msgstr "أحداث مقاييس أساسية أخرى"
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.maxOf"
 msgstr "أقصى {what}"
+
+#. Hint at the address of the API.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.urlHint"
+msgstr "ينتهي لدى معظم المزوّدين بـ ‎/v1."
 
 #. Heading of a widget's animations.
 #. js-lingui-explicit-id
@@ -14189,6 +14549,12 @@ msgstr "الاسم"
 msgid "admin.colName"
 msgstr "الاسم"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.name"
+msgstr "الاسم"
+
 #. Label of a flow's name field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/flows.messages.ts
@@ -14254,6 +14620,12 @@ msgstr "اسم المفتاح الجديد"
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.stateAddName"
 msgstr "اسم إدخال الحالة الجديد"
+
+#. Field: how the model is called in Studio.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelName"
+msgstr "الاسم المعروض"
 
 #. Caption of the section that links to the native shell settings.
 #. js-lingui-explicit-id
@@ -14699,6 +15071,12 @@ msgstr "شاشة جديدة"
 msgid "ai.changePage"
 msgstr "شاشة جديدة {name}"
 
+#. A task of AI.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskPage"
+msgstr "الشاشات الجديدة"
+
 #. Heading of the form that creates a segment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -14819,6 +15197,12 @@ msgstr "لا يوجد إجراء مطابق."
 msgid "designers.source.baseUrlMissing"
 msgstr "لا عنوان بعد"
 
+#. Choice of the policy.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyOff"
+msgstr "بدون ذكاء اصطناعي"
+
 #. Shown when the search and filters leave no app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -14878,6 +15262,12 @@ msgstr "لا توجد تغييرات لتطبيقها."
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.noChanges"
 msgstr "لا توجد تغييرات."
+
+#. Choice: the task uses the model that holds without a choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.asOtherwise"
+msgstr "بلا اختيار خاص: {model}"
 
 #. Kind of error (network).
 #. js-lingui-explicit-id
@@ -15107,6 +15497,12 @@ msgstr "لا توجد صور بعد. ارفعها من علامة التبويب
 msgid "library.impact.none"
 msgstr "لا توجد نسخة تستخدم هذا المكوّن بعد."
 
+#. A provider without a stored key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.keyNone"
+msgstr "بلا مفتاح"
+
 #. Empty list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -15172,6 +15568,24 @@ msgstr "لا مشكلات في الترحيل: يمكن للأجهزة التح�
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.unavailableModel"
 msgstr "لا يوجد نموذج لهذه المهمة بعد. يمكن لمسؤول اختيار نموذج في الإدارة، ضمن الذكاء الاصطناعي."
+
+#. What is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.missingChoice"
+msgstr "لم يُختر نموذج لأي مهمة. اختر واحدًا أدناه."
+
+#. What is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.missingModel"
+msgstr "لا يوجد نموذج جاهز. أضف مزوّدًا ونموذجًا؛ يُختبر النموذج عند إضافته."
+
+#. A provider without a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelsEmpty"
+msgstr "لا يوجد نموذج بعد."
 
 #. Shown when the inbox has no items.
 #. js-lingui-explicit-id
@@ -15310,6 +15724,12 @@ msgstr "لا توجد خاصية مطابقة."
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.providerNone"
 msgstr "لا يوجد مزوّد"
+
+#. Empty list of providers.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providersEmpty"
+msgstr "لا يوجد مزوّد بعد. تصلح أي خدمة ذات واجهة متوافقة مع OpenAI، مستضافة أو خاصة بك."
 
 #. An environment without a release, in the app canvas's Overview.
 #. js-lingui-explicit-id
@@ -15539,6 +15959,12 @@ msgstr "لا يملك أي عنصر واجهة في هذا المكوّن أحد
 msgid "designers.source.pagesNone"
 msgstr "لا، تجيب واجهة البرمجة بكل شيء"
 
+#. Explains the choice “No AI”.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyOffBody"
+msgstr "لا يمكن لأحد أن يسأل نموذجًا."
+
 #. Shown when there are no decisions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -15550,6 +15976,12 @@ msgstr "لم يقرّر أحد بعد."
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.editing.nobody"
 msgstr "لا أحد يحرر إضافة الآن."
+
+#. Empty report.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.usageEmpty"
+msgstr "لم يستخدم أحد الذكاء الاصطناعي في هذه الفترة."
 
 #. Label of the node path.
 #. js-lingui-explicit-id
@@ -15635,6 +16067,12 @@ msgstr "لا شيء"
 msgid "designers.source.typeNone"
 msgstr "بلا"
 
+#. Choice: no second model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.noSecond"
+msgstr "لا شيء"
+
 #. Shown in the overview when the app has no entry plugin.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -15688,6 +16126,12 @@ msgstr "غير متاح"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.userDataNone"
 msgstr "لم يُختر"
+
+#. Choice: no model does the task.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.notChosen"
+msgstr "غير محدد"
 
 #. Choice of the simulated person's language: the app asks, or uses its default.
 #. js-lingui-explicit-id
@@ -15814,6 +16258,12 @@ msgstr "غير موقّع"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.notSigned"
 msgstr "لم يُوقَّع بعد"
+
+#. State of a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.untested"
+msgstr "غير مختبر"
 
 #. Short description of a requirement.
 #. js-lingui-explicit-id
@@ -16205,6 +16655,12 @@ msgstr "التوفير عبر USSD"
 msgid "channels.handoff"
 msgstr "عرض المتابعة عبر USSD دون بيانات"
 
+#. Which organisations may use a provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.offeredAll"
+msgstr "معروض على كل المؤسسات"
+
 #. Status chip: the browser has no network.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -16335,7 +16791,7 @@ msgstr "فهرس واحد في كل سطر؛ افصل الحقول بفواصل.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.ruleLimit"
-msgstr "يتلقى الرقم الواحد {count} إشعارات دفع على الأكثر يوميًا من التطبيق (القيمة الافتراضية للتثبيت)."
+msgstr "يتلقى الرقم الواحد {count, plural, zero {# إشعار دفع} one {إشعار دفع واحدًا} two {إشعارَي دفع} few {# إشعارات دفع} many {# إشعار دفع} other {# إشعار دفع}} على الأكثر يوميًا من التطبيق (القيمة الافتراضية للتثبيت)."
 
 #. Help under the type an operation takes.
 #. js-lingui-explicit-id
@@ -16402,6 +16858,12 @@ msgstr "فقط في {locale}"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.licenseNote"
 msgstr "يرفع مديرو التثبيت الترخيص فقط. يتحقق الخادم منه دون اتصال."
+
+#. What is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.missingLocal"
+msgstr "يُسمح فقط بالنماذج داخل التثبيت، ولا يوجد نموذج منها جاهز."
 
 #. Label of the colour's opacity slider.
 #. js-lingui-explicit-id
@@ -16955,6 +17417,12 @@ msgstr "مخطط الإخراج"
 msgid "design.iconsAtRoot"
 msgstr "خارج أي مجلد"
 
+#. Badge: requests are sent to a service outside the installation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.external"
+msgstr "خارج التثبيت"
+
 #. Status word: the page has more nodes than the budget allows.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -17453,6 +17921,12 @@ msgstr "البيانات المرفقة"
 msgid "admin.membersCaption"
 msgstr "الأشخاص في هذه المؤسسة وأدوارهم."
 
+#. Choice how a report adds up: per person, model…
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.group"
+msgstr "حسب"
+
 #. Tab of the right panel: node count, cost and budget of the selection.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -17481,6 +17955,12 @@ msgstr "الأداء"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colPeriod"
+msgstr "الفترة"
+
+#. Choice of the time a report covers.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.period"
 msgstr "الفترة"
 
 #. Text in the organisation administration area.
@@ -17517,6 +17997,12 @@ msgstr "الصلاحيات"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.accessPerson"
+msgstr "الشخص"
+
+#. Choice and column: per person.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.groupPerson"
 msgstr "الشخص"
 
 #. An option of what a restriction applies to: a member of the organisation, by name or email.
@@ -18383,6 +18869,12 @@ msgstr "المزوّد"
 msgid "ussd.profile"
 msgstr "ملف المزوّد"
 
+#. Heading: the services with models.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providers"
+msgstr "المزوّدون"
+
 #. Visibility: the whole installation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -18718,10 +19210,22 @@ msgstr "جارٍ قراءة المصدر…"
 msgid "appCanvas.releases.checking"
 msgstr "جارٍ القراءة…"
 
+#. Ability of a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.images"
+msgstr "يقرأ الصور"
+
 #. Connection health.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.ready"
+msgstr "جاهز"
+
+#. State of a model: its test passed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.passed"
 msgstr "جاهز"
 
 #. Field.
@@ -19162,6 +19666,12 @@ msgstr "إزالة"
 msgid "admin.remove"
 msgstr "إزالة"
 
+#. Menu entry and button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.remove"
+msgstr "إزالة"
+
 #. Button that removes one step of an event.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/quick-actions.messages.ts
@@ -19233,6 +19743,12 @@ msgstr "إزالة {name} من {environment}"
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.changeRemoveEntry"
 msgstr "إزالة {name} من {path}"
+
+#. Title of the question before a provider or a model is removed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.providerRemoveTitle"
+msgstr "إزالة {name}؟"
 
 #. Question before an upstream, a value or the identity provider is removed.
 #. js-lingui-explicit-id
@@ -19497,6 +20013,12 @@ msgstr "إزالة الحقل {name}"
 #: apps/web/src/features/panels/forms.messages.ts
 msgid "forms.removeForm"
 msgstr "إزالة النموذج {name}"
+
+#. Checkbox when a provider is edited.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.credentialClear"
+msgstr "إزالة المفتاح المحفوظ"
 
 #. Button in a validator's options.
 #. js-lingui-explicit-id
@@ -19822,6 +20344,12 @@ msgstr "التقارير"
 msgid "approvals.reportsHeading"
 msgstr "التقارير"
 
+#. A model that does not say how many tokens it used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.estimated"
+msgstr "لا يبلّغ عن الرموز، لذا يُقدّر استهلاكه"
+
 #. Text in a sample app screen drawn beside the sign-in form. A button that requests money.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -19870,6 +20398,24 @@ msgstr "طلبه"
 msgid "approvals.mineOnly"
 msgstr "طلبتُها أنا"
 
+#. Column: what people asked for.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.requests"
+msgstr "الطلبات"
+
+#. Explains the choice “Models inside the installation”.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyLocalBody"
+msgstr "تبقى الطلبات ومحتوى التطبيق داخل التثبيت."
+
+#. Explains the choice “Any provider”.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policyAnyBody"
+msgstr "قد تُرسل الطلبات وأجزاء التطبيق التي تحتاجها إلى المزوّدين أدناه. لا تُرسل الأسرار ولا الحقول الحساسة أبدًا."
+
 #. Explains the standard security profile.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -19881,6 +20427,12 @@ msgstr "ترتبط الطلبات بمفتاح العتاد في الجهاز و
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.historyCaption"
 msgstr "طلبات تمت الموافقة عليها أو رفضها أو استخدامها أو انتهت صلاحيتها."
+
+#. Under the prompt field, once most of the person's requests of the hour are used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.quota"
+msgstr "الطلبات المستخدمة هذه الساعة: {used} من {limit}."
 
 #. Marks a parameter the page requires.
 #. js-lingui-explicit-id
@@ -20735,6 +21287,12 @@ msgstr "حفظ"
 
 #. Button.
 #. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.save"
+msgstr "حفظ"
+
+#. Button.
+#. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.saveScopes"
 msgstr "حفظ التطبيقات"
@@ -20863,6 +21421,12 @@ msgstr "تم الحفظ."
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.saving"
+msgstr "جارٍ الحفظ"
+
+#. Button while a change is sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.saving"
 msgstr "جارٍ الحفظ"
 
 #. Instruction in the pairing dialog.
@@ -22125,6 +22689,12 @@ msgstr "الرموز القصيرة"
 msgid "channels.label"
 msgstr "تسمية قصيرة"
 
+#. Field: the key the CLI uses for a provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.key"
+msgstr "الاسم المختصر"
+
 #. Which state of the list the canvas draws.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
@@ -22640,6 +23210,12 @@ msgstr "شخص آخر يحرر الآن، لذا هذا المصمم للقرا�
 #: apps/web/src/features/profile/phones.messages.ts
 msgid "profile.phones.pickHint"
 msgstr "من نسخ الرمز لا يستطيع الإكمال دون هذا الرقم."
+
+#. A person whose name is no longer known.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.unknownPerson"
+msgstr "شخص غادر"
 
 #. Explains an unresolved reference.
 #. js-lingui-explicit-id
@@ -23187,6 +23763,12 @@ msgstr "مندوب التخزين"
 msgid "installation.storageTitle"
 msgstr "استخدام التخزين"
 
+#. Hint at the API key of a new provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.credentialHint"
+msgstr "يُحفظ مشفّرًا ولا يُعرض مرة أخرى أبدًا. اتركه فارغًا لخادم لا يطلب مفتاحًا."
+
 #. Label of the stored tests state.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -23409,6 +23991,12 @@ msgstr "الإضافات المعطلة"
 msgid "appCanvas.killed"
 msgstr "مُطفأة"
 
+#. Badge of a provider that is not used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.off"
+msgstr "متوقف"
+
 #. Note.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -23517,6 +24105,18 @@ msgstr "وقت التنفيذ"
 msgid "approvals.colInvokedBy"
 msgstr "نفّذه"
 
+#. Accessible name of the choice of a task's second model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.secondFor"
+msgstr "البديل في المهمة: {task}"
+
+#. Column: the second model of a task.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.takesOver"
+msgstr "يحل محله عند تعذر الوصول إليه"
+
 #. Step kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -23558,6 +24158,24 @@ msgstr "الشاشة المستهدفة"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.stepTargeting"
 msgstr "الاستهداف"
+
+#. Column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.task"
+msgstr "المهمة"
+
+#. Choice and column: per task.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.groupTask"
+msgstr "المهمة"
+
+#. Body of the question before a model is removed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.modelRemoveBody"
+msgstr "تبقى المهام التي تستخدمه بلا نموذج حتى تختار واحدًا."
 
 #. Label of the owning-team filter.
 #. js-lingui-explicit-id
@@ -23643,11 +24261,23 @@ msgstr "المدة"
 msgid "publish.evidence.opTest"
 msgstr "اختبار"
 
+#. Menu entry of a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.test"
+msgstr "اختبار مجددًا"
+
 #. Heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.testTitle"
 msgstr "استدعاء تجريبي"
+
+#. State of a model.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.failed"
+msgstr "فشل الاختبار"
 
 #. Label of a node test ID.
 #. js-lingui-explicit-id
@@ -23672,6 +24302,12 @@ msgstr "تتطلب أرقام الاختبار وجلساتها إذن تصحي�
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.runTitle"
 msgstr "تشغيل اختبار"
+
+#. When a model was last tested.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.testedAt"
+msgstr "اختُبر {time}"
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -23810,6 +24446,12 @@ msgstr "فشل الإجراء. لم يتغير شيء."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.actionFailed"
 msgstr "فشل الإجراء. لم يتغير شيء."
+
+#. Error at the API key when the address was changed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.credentialMoved"
+msgstr "يشير العنوان إلى مضيف آخر. أدخل المفتاح مجددًا حتى لا يُرسل المفتاح المحفوظ إلى جهة غريبة."
 
 #. Help under the base URL of a data source.
 #. js-lingui-explicit-id
@@ -24188,6 +24830,12 @@ msgstr "لم يُطبَّق التغيير لأن مستندًا تغيّر في
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.changeRefused"
 msgstr "لم يُطبَّق التغيير لأن مستندًا تغيّر في هذه الأثناء. لم تُكتب أي بيانات."
+
+#. Title above the server's reason for refusing a change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.refused"
+msgstr "لم يُحفظ التغيير"
 
 #. A change was refused.
 #. js-lingui-explicit-id
@@ -24915,6 +25563,12 @@ msgstr "النموذج التجريبي ليس JSON صالحًا."
 msgid "designers.dataMockHelp"
 msgstr "القيمة التجريبية هي ما تعرضه اللوحة ما دامت البيانات الحقيقية غير متاحة."
 
+#. Caption of the installation's AI page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.captionInstallation"
+msgstr "النماذج التي يعرضها هذا التثبيت على مؤسساته. تقرر كل مؤسسة ما إذا كانت تستخدم الذكاء الاصطناعي."
+
 #. Error under the name of a host event, or of a field, that another one has.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/host-events.messages.ts
@@ -25124,6 +25778,12 @@ msgstr "الاقتراح لا يغيّر شيئًا. صف الطلب بكلما�
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.failureReject"
 msgstr "لم يُرفض الاقتراح."
+
+#. A failed read on the AI page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.loadFailed"
+msgstr "تعذرت قراءة المزوّدين."
 
 #. Heading of the public scan result.
 #. js-lingui-explicit-id
@@ -25599,6 +26259,12 @@ msgstr "النوع مفقود أو غير معروف"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.failure.not-found"
 msgstr "انتهت صلاحية الرفع أو لم يعد موجودًا. ارفع الملف مرة أخرى."
+
+#. A failed read on the AI page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.usageFailed"
+msgstr "تعذرت قراءة الاستهلاك."
 
 #. Page purpose.
 #. js-lingui-explicit-id
@@ -26152,6 +26818,12 @@ msgstr "هذا الحقل مطلوب"
 msgid "designers.source.headerSecret"
 msgstr "تحمل هذه الترويسة بيانات اعتماد، ويمكن لكل من لديه التطبيق قراءة كل ما فيه. فعّل «إرسال تسجيل دخول المستخدم» أو استدعِ واجهة البرمجة عبر بوابة Plux التي تحفظ المفاتيح على الخادم."
 
+#. What is missing. ai.enabled is a technical name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.missingInstallation"
+msgstr "هذا التثبيت لا يسمح بالذكاء الاصطناعي. يشغّله المشغّل بالإعداد ai.enabled."
+
 #. Field error.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -26182,11 +26854,23 @@ msgstr "تعذّر تحميل هذا العنصر."
 msgid "pluginCanvas.laneUnavailable"
 msgstr "هذا الرابط غير مرتبط مباشرة بحدث ودجت، لذا لا يمكن تغييره هنا."
 
+#. Choice of the period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.periodMonth"
+msgstr "هذا الشهر"
+
 #. Explains the step-up a page or an action needs before the server answers (SEC-103).
 #. js-lingui-explicit-id
 #: apps/web/src/components/refusal.messages.ts
 msgid "refusal.step-up.body"
 msgstr "يتطلّب هذا مفتاح الأمان الخاص بك، مؤكَّدًا خلال آخر خمس دقائق. أكِّد باستخدام مفتاح المرور للمتابعة."
+
+#. What is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.missingPolicy"
+msgstr "هذه المؤسسة لا تسمح بالذكاء الاصطناعي. اختر أدناه ما تسمح به."
 
 #. Why the assistant cannot be used.
 #. js-lingui-explicit-id
@@ -26650,6 +27334,24 @@ msgstr "الرموز"
 msgid "admin.tokensCaption"
 msgstr "رموز للنصوص وخطوط الإنتاج وأحمال CI الموثوقة بلا رمز."
 
+#. Label of the meter of the monthly limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.monthLimit"
+msgstr "رموز هذه المؤسسة هذا الشهر"
+
+#. Column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.tokensOut"
+msgstr "الرموز المستلمة"
+
+#. Column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.tokensIn"
+msgstr "الرموز المرسلة"
+
 #. Label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -26667,6 +27369,12 @@ msgstr "الأدوات"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.top"
 msgstr "أعلى"
+
+#. Last line of a report.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.total"
+msgstr "المجموع"
 
 #. Risk attribute.
 #. js-lingui-explicit-id
@@ -27219,6 +27927,12 @@ msgstr "الاستخدام، وأين ينسحب الأشخاص، وما تفع�
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.colUse"
 msgstr "الاستخدام"
+
+#. Heading: how much AI was used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.usage"
+msgstr "الاستهلاك"
 
 #. Label of the choice of what a new flow is for: steps other actions run, or a page guard.
 #. js-lingui-explicit-id
@@ -28222,6 +28936,12 @@ msgstr "ما يستخدمه التطبيق من كل حد معمول به. يظ�
 msgid "designers.source.mocksHelp"
 msgstr "ما تعرضه اللوحة عند معاينة هاتين الحالتين. لا تصل إلى التطبيقات أبدًا."
 
+#. Heading of the choice whether AI may be used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.policy"
+msgstr "ما تسمح به هذه المؤسسة"
+
 #. Accessible name of the choice between making a new screen and changing one.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
@@ -28372,6 +29092,18 @@ msgstr "أي التغييرات تحتاج إلى موافقة، ومن يواف
 msgid "links.picker.title"
 msgstr "أي حدث يبدأ الرابط؟"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.tasks"
+msgstr "أي نموذج يؤدي أي مهمة"
+
+#. Caption of the organisation's AI page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.caption"
+msgstr "النماذج التي تساعد من يعملون على البناء هنا، وما استهلكوه. لا تسأل الأجهزة أي نموذج أبدًا."
+
 #. Event of a file transfer (onProgress).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -28383,6 +29115,12 @@ msgstr "أثناء نقل ملف"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.admin-caption"
 msgstr "من يمكنه فتح التطبيق وتغييره، والحدود المحددة للمؤسسة."
+
+#. Heading of the choice which organisations may use a provider.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.offeredTo"
+msgstr "من يمكنه استخدامه"
 
 #. Caption of the simulator.
 #. js-lingui-explicit-id
