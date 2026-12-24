@@ -145,6 +145,10 @@ impl NativeProvider {
         W: CommitWith<DbStore, C::Answer>,
     {
         let (mut own, key, intent) = self.prepared(ctx, admitted, &request).await?;
+        let cause = match first.proof() {
+            Some((class, hash)) => cause.with_proof(class, hash),
+            None => cause,
+        };
         // Who has confirmed comes from the evidence of the call, never from the request.
         let confirmed: Vec<PartyId> = match admitted.evidence() {
             Evidence::HandedOn(person, _) => vec![*person],

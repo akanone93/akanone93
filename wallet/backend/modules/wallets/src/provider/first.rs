@@ -15,7 +15,7 @@
 use core::future::{Future, ready};
 
 use kit_contract::{Admitted, CommitWith, Halt, Refused, Store};
-use kit_db::DbError;
+use kit_db::{DbError, Digest, ProofClass};
 use kit_errors::GeneralError;
 
 use super::{
@@ -42,6 +42,13 @@ impl From<DbError> for FirstStop {
 
 /// The first part of a change of a provider, for the request `R`. `()` does nothing.
 pub trait FirstPart<S: Store, R>: Send + Sync {
+    /// The class and the hash of the proof on which the change rests. They stand in the cause of
+    /// the transaction that carries it out, so the history of the booking names them
+    /// (`MOV-110`). Read before the transaction is opened; nothing by default.
+    fn proof(&self) -> Option<(ProofClass, Digest)> {
+        None
+    }
+
     /// Locks and confirms. A refusal takes back all of it, and nothing is booked. It runs
     /// once for each key, unless the change fails later: then it is taken back and runs again.
     ///
