@@ -94,7 +94,7 @@ fn confirmations(world: &World<PinDouble>) -> String {
         .ask("SELECT count(*) FROM identity.recovery_confirmation")
 }
 
-// Verifies: IDN-106, IDN-121.
+// Verifies: IDN-106.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_shown_code_counts_once_and_only_for_a_named_person() {
     let Recovering { world, .. } = recovering(Settings::default()).await;
@@ -291,7 +291,7 @@ async fn counter(
     (world, admitted, away, code)
 }
 
-// Verifies: IDN-106, IDN-104.
+// Verifies: IDN-106.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_a_listed_agent_of_that_outlet_confirms_and_never_twice() {
     let (world, admitted, away, code) = counter(agents(5)).await;
@@ -320,7 +320,6 @@ async fn only_a_listed_agent_of_that_outlet_confirms_and_never_twice() {
 }
 
 // Verifies: IDN-106.
-// Example: IDN-106/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_agent_is_bound_by_the_setting_the_number_of_a_day_and_the_own_person() {
     let (world, admitted, _, code) = counter(Settings::default()).await;

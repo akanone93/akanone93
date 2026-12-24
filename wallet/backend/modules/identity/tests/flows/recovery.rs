@@ -154,7 +154,6 @@ pub(crate) fn events<P: PinApi<Store = NoStore>>(world: &World<P>, kind: &str) -
 }
 
 // Verifies: IDN-105, IDN-100.
-// Example: IDN-121/a.
 #[tokio::test]
 async fn a_start_tells_a_stranger_nothing_about_any_person() {
     let world = World::new().await;

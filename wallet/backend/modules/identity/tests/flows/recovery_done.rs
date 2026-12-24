@@ -175,7 +175,6 @@ async fn a_completion_ends_everything_from_before_in_one_change() {
 }
 
 // Verifies: IDN-103.
-// Example: IDN-103/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_between_the_steps_is_finished_before_the_person_is_served() {
     let Recovering { world, told } = recovering(Settings::default()).await;

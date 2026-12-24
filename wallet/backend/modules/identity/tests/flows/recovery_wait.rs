@@ -53,7 +53,6 @@ fn open_jobs(world: &World<PinDouble>) -> String {
 }
 
 // Verifies: IDN-101, IDN-100.
-// Example: IDN-101/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_set_that_misses_only_the_wait_starts_it_and_an_objection_blocks() {
     let Recovering { world, told } = recovering(Settings::default()).await;
