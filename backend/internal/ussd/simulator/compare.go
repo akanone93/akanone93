@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -253,29 +254,78 @@ func (w *walk) visit(c *textrt.Conversation, in *world, depth int) error {
 	return nil
 }
 
-// follow gives every reply to a screen and visits what comes of it. An
-// input takes the first example it accepts.
+// follow gives every reply to a screen and visits what comes of it.
 func (w *walk) follow(ctx context.Context, from step) error {
+	if q := from.screen.Prompt; q != nil && q.Kind != screen.PromptChoice {
+		return w.fill(ctx, from, *q)
+	}
 	for _, r := range repliesTo(from.screen) {
-		in := from.world.clone()
-		c, err := textrt.ResumeConversation(ctx, w.release, conversation(in), from.snapshot)
+		c, in, _, err := w.reply(ctx, from, r)
 		if err != nil {
-			return fmt.Errorf("simulator: go back to a screen: %w", err)
-		}
-		if err := c.Reply(ctx, r); err != nil {
-			return fmt.Errorf("simulator: answer a screen: %w", err)
-		}
-		if c.Screen().Error != "" && r.Kind != screen.ReplyChoice {
-			continue
+			return err
 		}
 		if err := w.visit(c, in, from.depth+1); err != nil {
 			return err
 		}
-		if r.Kind == screen.ReplyText || r.Kind == screen.ReplySecret {
-			return nil
-		}
 	}
 	return nil
+}
+
+// fill answers an input with the first example that it and what the app does
+// with it accept. An example that only the input accepts comes next, then
+// leaving the input empty. When none will do the walk ends here, and the
+// result says so.
+func (w *walk) fill(ctx context.Context, from step, q screen.Prompt) error {
+	kind := screen.ReplyText
+	if q.Kind == screen.PromptSecret {
+		kind = screen.ReplySecret
+	}
+	replies := make([]screen.Reply, 0, len(examples(q.Input))+1)
+	for _, text := range examples(q.Input) {
+		replies = append(replies, screen.Reply{Kind: kind, Text: text})
+	}
+	if q.Optional {
+		replies = append(replies, screen.Reply{Kind: screen.ReplySkip})
+	}
+	var (
+		second   *textrt.Conversation
+		secondIn *world
+	)
+	for _, r := range replies {
+		c, in, failed, err := w.reply(ctx, from, r)
+		if err != nil {
+			return err
+		}
+		if c.Screen().Error != "" {
+			continue
+		}
+		if !failed {
+			return w.visit(c, in, from.depth+1)
+		}
+		if second == nil {
+			second, secondIn = c, in
+		}
+	}
+	if second != nil {
+		return w.visit(second, secondIn, from.depth+1)
+	}
+	w.truncated = true
+	return nil
+}
+
+// reply goes back to a screen and answers it, in a world of its own; failed
+// says that something went wrong in the app.
+func (w *walk) reply(ctx context.Context, from step, r screen.Reply) (c *textrt.Conversation, in *world, failed bool, err error) {
+	in = from.world.clone()
+	o := conversation(in)
+	o.Log = slog.New(codes(func(code string) { failed = failed || code != plxerr.ChannelElementRefused.String() }))
+	if c, err = textrt.ResumeConversation(ctx, w.release, o, from.snapshot); err != nil {
+		return nil, nil, false, fmt.Errorf("simulator: go back to a screen: %w", err)
+	}
+	if err := c.Reply(ctx, r); err != nil {
+		return nil, nil, false, fmt.Errorf("simulator: answer a screen: %w", err)
+	}
+	return c, in, failed, nil
 }
 
 // repliesTo are the replies worth following. Back and home lead to what was
@@ -284,20 +334,9 @@ func repliesTo(s screen.Screen) []screen.Reply {
 	if s.Prompt == nil {
 		return []screen.Reply{{Kind: screen.ReplyContinue}}
 	}
-	var out []screen.Reply
-	switch s.Prompt.Kind {
-	case screen.PromptChoice:
-		for i := range s.Prompt.Choices {
-			out = append(out, screen.Reply{Kind: screen.ReplyChoice, Index: i})
-		}
-	case screen.PromptInput, screen.PromptSecret:
-		kind := screen.ReplyText
-		if s.Prompt.Kind == screen.PromptSecret {
-			kind = screen.ReplySecret
-		}
-		for _, text := range examples(s.Prompt.Input) {
-			out = append(out, screen.Reply{Kind: kind, Text: text})
-		}
+	out := make([]screen.Reply, len(s.Prompt.Choices))
+	for i := range out {
+		out[i] = screen.Reply{Kind: screen.ReplyChoice, Index: i}
 	}
 	return out
 }
@@ -305,8 +344,10 @@ func repliesTo(s screen.Screen) []screen.Reply {
 // examples are what a person could type for an input, the likeliest first.
 func examples(input string) []string {
 	switch input {
-	case registry.InputAmount, registry.InputNumber:
+	case registry.InputAmount:
 		return []string{"100", "10", "1", "1000"}
+	case registry.InputNumber:
+		return []string{"12", "100", "5", "1", "1000"}
 	case registry.InputDate:
 		return []string{"01/01/2026", "01/01/2000", "31/12/2030", "0900"}
 	case registry.InputIBAN:
@@ -320,5 +361,5 @@ func examples(input string) []string {
 		}
 		return out
 	}
-	return []string{"Example", "example@example.com", "100"}
+	return []string{"Example", "example@example.com", "100", "12"}
 }

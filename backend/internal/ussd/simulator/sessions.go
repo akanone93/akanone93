@@ -92,6 +92,15 @@ func (s *Sessions) Start(ctx context.Context, owner string, p Project, dial stri
 	return out, nil
 }
 
+// Project is what a session plays, under the same conditions as Step.
+func (s *Sessions) Project(owner, id string) (Project, error) {
+	held, err := s.find(owner, id)
+	if err != nil {
+		return Project{}, err
+	}
+	return held.app.project, nil
+}
+
 // Step answers the last screen of a session. A session of somebody else is
 // as unknown as one that is over (PLX-4500).
 func (s *Sessions) Step(ctx context.Context, owner, id, reply string) (Screen, time.Time, error) {

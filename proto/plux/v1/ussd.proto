@@ -380,3 +380,142 @@ message SwitchShortCodeAdapterResponse {
   // it took effect.
   string pending_approval_id = 2;
 }
+
+// UssdSimulatorService plays an app's USSD flows beside the canvas (USSD-003,
+// STU-135). A simulated session runs the draft, or a release, compiled as a
+// development preview: data sources have their design-time values, no API is
+// called, no credential is used, every PIN is right and nothing is stored. It
+// needs ussd.simulate and belongs to the person who started it.
+service UssdSimulatorService {
+  // SimulateStart dials an app. It ends the caller's earlier session. A draft
+  // that does not compile gives diagnostics and no session; PLX-9500 for an
+  // unknown profile and PLX-4502 for an app that is not on the channel.
+  rpc SimulateStart(SimulateStartRequest) returns (SimulateStartResponse) {}
+  // SimulateStep answers the last screen. PLX-4500 when the session is over,
+  // was never begun or is somebody else's.
+  rpc SimulateStep(SimulateStepRequest) returns (SimulateStepResponse) {}
+  // SimulateEnd hangs up. A session that is over already is no error.
+  rpc SimulateEnd(SimulateEndRequest) returns (SimulateEndResponse) {}
+}
+
+message SimulateStartRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  // release_sequence is the release to play, zero for the draft.
+  int64 release_sequence = 3;
+  // profile is the ID of the gateway profile whose limits apply; empty for
+  // the registry's.
+  string profile = 4;
+  // locale is the person's language, empty for one who has chosen none and is
+  // asked when the app has several.
+  string locale = 5;
+  // dial is what is dialled, such as "*847#". The digits after the short code
+  // choose from the first screens.
+  string dial = 6;
+}
+message SimulateStartResponse {
+  // session_id is empty when the draft does not compile, or when the first
+  // screen was the last.
+  string session_id = 1;
+  SimulatedScreen screen = 2;
+  repeated Diagnostic diagnostics = 3;
+  // expires_at is when the session ends unless there is a reply.
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message SimulateStepRequest {
+  string session_id = 1;
+  // reply is what the person types. It may be a PIN and is kept nowhere.
+  string reply = 2;
+}
+message SimulateStepResponse {
+  SimulatedScreen screen = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message SimulateEndRequest {
+  string session_id = 1;
+}
+message SimulateEndResponse {}
+
+// SimulatedScreenKind is what a screen asks for.
+enum SimulatedScreenKind {
+  SIMULATED_SCREEN_KIND_UNSPECIFIED = 0;
+  // SIMULATED_SCREEN_KIND_INFO asks for nothing; any reply goes on.
+  SIMULATED_SCREEN_KIND_INFO = 1;
+  // SIMULATED_SCREEN_KIND_CHOICE asks for the number of an option.
+  SIMULATED_SCREEN_KIND_CHOICE = 2;
+  // SIMULATED_SCREEN_KIND_INPUT asks for a typed value.
+  SIMULATED_SCREEN_KIND_INPUT = 3;
+  // SIMULATED_SCREEN_KIND_SECRET asks for a PIN or another secret, which USSD
+  // cannot hide while it is typed (USSD-039).
+  SIMULATED_SCREEN_KIND_SECRET = 4;
+  // SIMULATED_SCREEN_KIND_END is the last screen of the session.
+  SIMULATED_SCREEN_KIND_END = 5;
+}
+
+// SimulatedScreen is what the phone shows and what a developer wants to know
+// about it.
+message SimulatedScreen {
+  string text = 1;
+  SimulatedScreenKind kind = 2;
+  // encoding is "gsm7" or "ucs2"; characters is what the text takes of it, and
+  // characters_allowed what the operator has room for (USSD-016).
+  string encoding = 3;
+  int32 characters = 4;
+  int32 characters_allowed = 5;
+  // part counts from zero the parts of a screen that is too long for one, and
+  // more says that another follows.
+  int32 part = 6;
+  bool more = 7;
+  // back_reply and home_reply are what to type to go there; empty when it
+  // leads nowhere.
+  string back_reply = 8;
+  string home_reply = 9;
+  // plugin_key, page_key, page_id and route name the page; they are empty on
+  // the home menu and the other screens around the pages.
+  string plugin_key = 10;
+  string page_key = 11;
+  string page_id = 12;
+  string route = 13;
+  // left_out are the elements of the page that the channel does not show.
+  repeated SimulatedLeftOut left_out = 14;
+  // traces are the action graphs that ran in this step. Sensitive values are
+  // redacted (ACT-031).
+  repeated SimulatedTrace traces = 15;
+  // problems are the codes of what went wrong in this step.
+  repeated string problems = 16;
+}
+
+// SimulatedLeftOut is an element of a page that is not on its screen.
+message SimulatedLeftOut {
+  string node_id = 1;
+  // element is the type of the widget; empty for a component.
+  string element = 2;
+  // reason is "hidden", "replaced", "blocked" or "silent".
+  string reason = 3;
+  // detail explains a blocked element.
+  string detail = 4;
+}
+
+// SimulatedTrace is the record of an action graph that ran (ACT-030).
+message SimulatedTrace {
+  string graph_id = 1;
+  string trigger = 2;
+  // status is "ok", "failed", "cancelled" or "waiting".
+  string status = 3;
+  string error_code = 4;
+  repeated SimulatedTraceStep steps = 5;
+}
+
+message SimulatedTraceStep {
+  string step_id = 1;
+  string action = 2;
+  string status = 3;
+  string error_code = 4;
+  // note says what the channel did differently from a device.
+  string note = 5;
+  // inputs and output are JSON, with a sensitive value redacted.
+  map<string, string> inputs = 6;
+  string output = 7;
+}

@@ -51,6 +51,8 @@ func ProfileOf(id string) (profile.Profile, error) {
 
 // Project is what an App plays.
 type Project struct {
+	// ID is the caller's name of the app; the simulator only keeps it.
+	ID string
 	// Result is a compilation in development mode without errors: only such
 	// bundles carry the design-time values.
 	Result *compiler.Result
@@ -177,7 +179,7 @@ func NewApp(p Project) (*App, error) {
 	}
 	a.engine, err = textchan.New(textchan.Options{
 		Channel: render.New(ch), Executor: executor{a}, Cache: cache.NewMemory(p.Now), Keys: sessionKey(key),
-		Hosts: hosts{newWorld(p.Now)}, Results: nowhere{}, Limits: p.Limits, Now: p.Now, Log: slog.New(codes{a}),
+		Hosts: hosts{newWorld(p.Now)}, Results: nowhere{}, Limits: p.Limits, Now: p.Now, Log: slog.New(codes(a.problem)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("simulator: make the session engine: %w", err)
@@ -288,7 +290,7 @@ func (a *App) saw(c *textrt.Conversation, s screen.Screen) {
 }
 
 func (a *App) options(h textrt.Host) textrt.ConversationOptions {
-	return textrt.ConversationOptions{Host: h, Channel: registry.ChannelUSSD, Log: slog.New(codes{a}), Tracer: a.trace}
+	return textrt.ConversationOptions{Host: h, Channel: registry.ChannelUSSD, Log: slog.New(codes(a.problem)), Tracer: a.trace}
 }
 
 // executor runs the one release of an app: no rollout, no kill switch and no
@@ -367,7 +369,7 @@ func (k sessionKey) OpenKey(context.Context, string, string, string) ([]byte, er
 
 // codes is a log that keeps the codes of the problems it is told, which hold
 // nothing of what was typed.
-type codes struct{ a *App }
+type codes func(code string)
 
 // Enabled takes everything.
 func (codes) Enabled(context.Context, slog.Level) bool { return true }
@@ -378,7 +380,7 @@ func (h codes) Handle(_ context.Context, r slog.Record) error {
 		if at.Key != "code" {
 			return true
 		}
-		h.a.problem(at.Value.String())
+		h(at.Value.String())
 		return false
 	})
 	return nil
