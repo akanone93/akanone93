@@ -673,6 +673,113 @@ func (*InvokeResponse_Output) isInvokeResponse_Result() {}
 
 func (*InvokeResponse_BusinessError) isInvokeResponse_Result() {}
 
+type ReadConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *Session               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadConfigRequest) Reset() {
+	*x = ReadConfigRequest{}
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadConfigRequest) ProtoMessage() {}
+
+func (x *ReadConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadConfigRequest.ProtoReflect.Descriptor instead.
+func (*ReadConfigRequest) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ReadConfigRequest) GetSession() *Session {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *ReadConfigRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+type ReadConfigResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// type is the type by the name of the action schema's ConfigValueType:
+	// "string", "int", "decimal" or "bool".
+	Type string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	// value is JSON; a decimal is a string.
+	Value         []byte `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadConfigResponse) Reset() {
+	*x = ReadConfigResponse{}
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadConfigResponse) ProtoMessage() {}
+
+func (x *ReadConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadConfigResponse.ProtoReflect.Descriptor instead.
+func (*ReadConfigResponse) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ReadConfigResponse) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ReadConfigResponse) GetValue() []byte {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
 // BusinessError is an error the function declares itself (FN-022).
 type BusinessError struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
@@ -686,7 +793,7 @@ type BusinessError struct {
 
 func (x *BusinessError) Reset() {
 	*x = BusinessError{}
-	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[8]
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +805,7 @@ func (x *BusinessError) String() string {
 func (*BusinessError) ProtoMessage() {}
 
 func (x *BusinessError) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[8]
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +818,7 @@ func (x *BusinessError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BusinessError.ProtoReflect.Descriptor instead.
 func (*BusinessError) Descriptor() ([]byte, []int) {
-	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{8}
+	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BusinessError) GetCode() string {
@@ -796,16 +903,24 @@ const file_plux_internal_runtime_v1_gateway_proto_rawDesc = "" +
 	"\x0eInvokeResponse\x12\x18\n" +
 	"\x06output\x18\x01 \x01(\fH\x00R\x06output\x12P\n" +
 	"\x0ebusiness_error\x18\x02 \x01(\v2'.plux.internal.runtime.v1.BusinessErrorH\x00R\rbusinessErrorB\b\n" +
-	"\x06result\"\\\n" +
+	"\x06result\"b\n" +
+	"\x11ReadConfigRequest\x12;\n" +
+	"\asession\x18\x01 \x01(\v2!.plux.internal.runtime.v1.SessionR\asession\x12\x10\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\">\n" +
+	"\x12ReadConfigResponse\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value\"\\\n" +
 	"\rBusinessError\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1f\n" +
 	"\vmessage_key\x18\x02 \x01(\tR\n" +
 	"messageKey\x12\x16\n" +
-	"\x06params\x18\x03 \x01(\fR\x06params2\xc9\x02\n" +
+	"\x06params\x18\x03 \x01(\fR\x06params2\xb4\x03\n" +
 	"\x15RuntimeGatewayService\x12W\n" +
 	"\x04Call\x12%.plux.internal.runtime.v1.CallRequest\x1a&.plux.internal.runtime.v1.CallResponse\"\x00\x12x\n" +
 	"\x0fCreateChallenge\x120.plux.internal.runtime.v1.CreateChallengeRequest\x1a1.plux.internal.runtime.v1.CreateChallengeResponse\"\x00\x12]\n" +
-	"\x06Invoke\x12'.plux.internal.runtime.v1.InvokeRequest\x1a(.plux.internal.runtime.v1.InvokeResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
+	"\x06Invoke\x12'.plux.internal.runtime.v1.InvokeRequest\x1a(.plux.internal.runtime.v1.InvokeResponse\"\x00\x12i\n" +
+	"\n" +
+	"ReadConfig\x12+.plux.internal.runtime.v1.ReadConfigRequest\x1a,.plux.internal.runtime.v1.ReadConfigResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
 
 var (
 	file_plux_internal_runtime_v1_gateway_proto_rawDescOnce sync.Once
@@ -819,7 +934,7 @@ func file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP() []byte {
 	return file_plux_internal_runtime_v1_gateway_proto_rawDescData
 }
 
-var file_plux_internal_runtime_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_plux_internal_runtime_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_plux_internal_runtime_v1_gateway_proto_goTypes = []any{
 	(*Session)(nil),                 // 0: plux.internal.runtime.v1.Session
 	(*CallRequest)(nil),             // 1: plux.internal.runtime.v1.CallRequest
@@ -829,31 +944,36 @@ var file_plux_internal_runtime_v1_gateway_proto_goTypes = []any{
 	(*CreateChallengeResponse)(nil), // 5: plux.internal.runtime.v1.CreateChallengeResponse
 	(*InvokeRequest)(nil),           // 6: plux.internal.runtime.v1.InvokeRequest
 	(*InvokeResponse)(nil),          // 7: plux.internal.runtime.v1.InvokeResponse
-	(*BusinessError)(nil),           // 8: plux.internal.runtime.v1.BusinessError
-	nil,                             // 9: plux.internal.runtime.v1.CallRequest.HeadersEntry
-	nil,                             // 10: plux.internal.runtime.v1.CallResponse.HeadersEntry
-	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
+	(*ReadConfigRequest)(nil),       // 8: plux.internal.runtime.v1.ReadConfigRequest
+	(*ReadConfigResponse)(nil),      // 9: plux.internal.runtime.v1.ReadConfigResponse
+	(*BusinessError)(nil),           // 10: plux.internal.runtime.v1.BusinessError
+	nil,                             // 11: plux.internal.runtime.v1.CallRequest.HeadersEntry
+	nil,                             // 12: plux.internal.runtime.v1.CallResponse.HeadersEntry
+	(*timestamppb.Timestamp)(nil),   // 13: google.protobuf.Timestamp
 }
 var file_plux_internal_runtime_v1_gateway_proto_depIdxs = []int32{
 	0,  // 0: plux.internal.runtime.v1.CallRequest.session:type_name -> plux.internal.runtime.v1.Session
-	9,  // 1: plux.internal.runtime.v1.CallRequest.headers:type_name -> plux.internal.runtime.v1.CallRequest.HeadersEntry
+	11, // 1: plux.internal.runtime.v1.CallRequest.headers:type_name -> plux.internal.runtime.v1.CallRequest.HeadersEntry
 	2,  // 2: plux.internal.runtime.v1.CallRequest.approval:type_name -> plux.internal.runtime.v1.Approval
-	10, // 3: plux.internal.runtime.v1.CallResponse.headers:type_name -> plux.internal.runtime.v1.CallResponse.HeadersEntry
+	12, // 3: plux.internal.runtime.v1.CallResponse.headers:type_name -> plux.internal.runtime.v1.CallResponse.HeadersEntry
 	0,  // 4: plux.internal.runtime.v1.CreateChallengeRequest.session:type_name -> plux.internal.runtime.v1.Session
-	11, // 5: plux.internal.runtime.v1.CreateChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	13, // 5: plux.internal.runtime.v1.CreateChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 6: plux.internal.runtime.v1.InvokeRequest.session:type_name -> plux.internal.runtime.v1.Session
-	8,  // 7: plux.internal.runtime.v1.InvokeResponse.business_error:type_name -> plux.internal.runtime.v1.BusinessError
-	1,  // 8: plux.internal.runtime.v1.RuntimeGatewayService.Call:input_type -> plux.internal.runtime.v1.CallRequest
-	4,  // 9: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:input_type -> plux.internal.runtime.v1.CreateChallengeRequest
-	6,  // 10: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:input_type -> plux.internal.runtime.v1.InvokeRequest
-	3,  // 11: plux.internal.runtime.v1.RuntimeGatewayService.Call:output_type -> plux.internal.runtime.v1.CallResponse
-	5,  // 12: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:output_type -> plux.internal.runtime.v1.CreateChallengeResponse
-	7,  // 13: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:output_type -> plux.internal.runtime.v1.InvokeResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	10, // 7: plux.internal.runtime.v1.InvokeResponse.business_error:type_name -> plux.internal.runtime.v1.BusinessError
+	0,  // 8: plux.internal.runtime.v1.ReadConfigRequest.session:type_name -> plux.internal.runtime.v1.Session
+	1,  // 9: plux.internal.runtime.v1.RuntimeGatewayService.Call:input_type -> plux.internal.runtime.v1.CallRequest
+	4,  // 10: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:input_type -> plux.internal.runtime.v1.CreateChallengeRequest
+	6,  // 11: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:input_type -> plux.internal.runtime.v1.InvokeRequest
+	8,  // 12: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:input_type -> plux.internal.runtime.v1.ReadConfigRequest
+	3,  // 13: plux.internal.runtime.v1.RuntimeGatewayService.Call:output_type -> plux.internal.runtime.v1.CallResponse
+	5,  // 14: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:output_type -> plux.internal.runtime.v1.CreateChallengeResponse
+	7,  // 15: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:output_type -> plux.internal.runtime.v1.InvokeResponse
+	9,  // 16: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:output_type -> plux.internal.runtime.v1.ReadConfigResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_plux_internal_runtime_v1_gateway_proto_init() }
@@ -871,7 +991,7 @@ func file_plux_internal_runtime_v1_gateway_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_internal_runtime_v1_gateway_proto_rawDesc), len(file_plux_internal_runtime_v1_gateway_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

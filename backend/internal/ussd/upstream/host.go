@@ -17,6 +17,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 )
 
+var _ textrt.ConfigHost = (*Host)(nil)
+
 // The details with which the text runtime reads a function's own error.
 const (
 	detailCode       = "code"
@@ -94,6 +96,24 @@ func (h *Host) Challenge(ctx context.Context, t textrt.Transaction) (string, err
 		return "", plxerr.New(plxerr.USSDApprovalInvalid, "the server holds values of the transaction that the person was not shown")
 	}
 	return res.Msg.GetChallengeId(), nil
+}
+
+// ReadConfig reads a live configuration value of the environment, as the server
+// has it now (DAT-090). It makes the Host a textrt.ConfigHost.
+//
+// Nothing of it is kept: a device holds the values it was given and has to
+// refresh them, while a session asks for each and so never reads an old one.
+func (h *Host) ReadConfig(ctx context.Context, key string) (textrt.ConfigValue, error) {
+	s, err := h.session(ctx)
+	if err != nil {
+		return textrt.ConfigValue{}, err
+	}
+	res, err := h.c.gateway.ReadConfig(h.proving(ctx, runtimepbconnect.RuntimeGatewayServiceReadConfigProcedure),
+		connect.NewRequest(&runtimepb.ReadConfigRequest{Session: s, Key: key}))
+	if err != nil {
+		return textrt.ConfigValue{}, failure(ctx, err)
+	}
+	return textrt.ConfigValue{Type: res.Msg.GetType(), Value: res.Msg.GetValue()}, nil
 }
 
 // Invoke runs a function and returns its output as JSON (CHN-025). An error the
