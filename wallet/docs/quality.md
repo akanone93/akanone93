@@ -70,8 +70,8 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-020` | Sign-in and movement of money **MUST** be available at least 99.95% of each month, all other customer operations at least 99.9%, measured by probes from outside and by the share of failed requests. Planned work counts as unavailability. | L, R | High | SPEC |
 | `QLT-021` | Upgrades, schema changes, key changes and configuration changes **MUST** run without interruption of service. | F, E | High | SPEC |
 | `QLT-022` | The loss of one process, machine or zone **MUST NOT** lose an accepted instruction, and service **MUST** return to its targets within 30 s. | F | High | SPEC |
-| `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | SPEC |
-| `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | SPEC |
+| `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | WIP |
+| `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | WIP |
 | `QLT-025` | An institution **MUST** be able to announce maintenance or a fault of a service; the app and USSD show it before the customer starts the action. | E | Medium | SPEC |
 
 ### 2.4 Durability and recovery
