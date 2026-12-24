@@ -27,6 +27,7 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 | `serde`, `serde_json`, `jsonschema`, `quick-xml`, `csv` | 1.0, 1.0, 0.67, 0.43, 1.4 | MIT or Apache-2.0 | Formats |
 | `uuid`, `jiff`, `icu` | 1.29, 1.1, 2.4 | MIT or Apache-2.0, MIT, Unicode-3.0 | IDs, time zones, calendars and texts of people |
 | `icu_normalizer` | 2.4 | Unicode-3.0 | One stored form (NFC) of names with several marks on a letter, in `proofs` |
+| `icu_properties` | 2.4 | Unicode-3.0 | Kind of a character (letter, mark, digit) in names of every script, in `parties`; already part of the build through `icu_normalizer`. Approved by the maintainer on 2026-12-24 |
 | `thiserror`, `arc-swap` | 2.0, 1.9 | MIT or Apache-2.0 | Error types; exchange of configuration while running |
 | `rustix`, `landlock`, `seccompiler`, `caps` | 1.1, 0.4, 0.5, 0.5 | MIT or Apache-2.0 | Giving up abilities at start (`ARC-081`) |
 | `tracing`, `tracing-opentelemetry`, `opentelemetry`, `opentelemetry-otlp`, `prometheus-client` | 0.1, 0.34, 0.33, 0.33, 0.26 | MIT, Apache-2.0 | Diagnosis |
