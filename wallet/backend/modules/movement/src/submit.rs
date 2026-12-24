@@ -10,7 +10,7 @@ use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId,
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
-use crate::engine::{Customer, Fault, row};
+use crate::engine::{Asker, Customer, Fault, row};
 use crate::queries::{FindQuote, Receive};
 use crate::quote::act;
 use crate::stored::load;
@@ -18,13 +18,13 @@ use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
 
 /// The approval as the database compares it.
 pub(crate) struct Proof {
-    id: ApprovalId,
+    pub(crate) id: ApprovalId,
     pub(crate) hash: [u8; 32],
-    act: String,
-    plus: bool,
+    pub(crate) act: String,
+    pub(crate) plus: bool,
 }
 
-fn bytes(hex: &str) -> Option<[u8; 32]> {
+pub(crate) fn bytes(hex: &str) -> Option<[u8; 32]> {
     let digits: Vec<u8> = hex
         .chars()
         .map(|c| c.to_digit(16).and_then(|d| u8::try_from(d).ok()))
@@ -107,6 +107,9 @@ impl Engine {
         admitted: &Admitted<op::Submit>,
         request: SubmitRequest,
     ) -> Result<SubmitResponse, Fault> {
+        if admitted.principal().calling_module().is_some() {
+            return self.submit_mandate(ctx, admitted, &request).await;
+        }
         let customer = Customer::of(admitted)?;
         let proof = proof(admitted)?;
         if !request.proofs.is_empty() {
@@ -115,7 +118,13 @@ impl Engine {
         }
         let key = key_of(admitted.key())?;
         let movement = self
-            .accept(ctx, (&customer, &proof), key, &request, "movement.Submit")
+            .accept(
+                ctx,
+                (&customer.asker(), &proof),
+                key,
+                &request,
+                "movement.Submit",
+            )
             .await?;
         Ok(SubmitResponse {
             movement,
@@ -127,17 +136,16 @@ impl Engine {
     pub(crate) async fn accept(
         &self,
         ctx: &mut Context,
-        (customer, proof): (&Customer, &Proof),
+        (asker, proof): (&Asker, &Proof),
         key: RowId,
         request: &SubmitRequest,
         operation: &'static str,
     ) -> Result<Movement, Fault> {
-        let principal = format!("customer:{}", customer.party);
         let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
         let received = ctx.transaction_boxed(cause, |tx| {
-            let asked = (new, principal.as_str(), key);
-            Box::pin(self.receive(tx, customer, proof, asked, request))
+            let intent = (new, asker.principal.as_str(), key);
+            Box::pin(self.receive(tx, asker, proof, intent, request))
         });
         let id = match received.await {
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
@@ -156,7 +164,7 @@ impl Engine {
     async fn receive(
         &self,
         tx: &mut Tx<'_>,
-        customer: &Customer,
+        asker: &Asker,
         proof: &Proof,
         (id, principal, key): (MovementId, &str, RowId),
         request: &SubmitRequest,
@@ -189,10 +197,10 @@ impl Engine {
                 quote,
                 request.confirm_duplicate,
                 note.map(|note| row(note.to_bytes())),
-                &customer.party.to_string(),
-                row(customer.session.to_bytes()),
-                &customer.device.to_string(),
-                "app",
+                &asker.party.to_string(),
+                asker.session,
+                &asker.device,
+                asker.channel,
                 row(proof.id.to_bytes()),
                 Digest::new(approved),
                 proof.plus,
@@ -224,7 +232,7 @@ impl Engine {
     }
 
     /// The cause that names the proof on which a movement rests (MOV-110).
-    pub(crate) fn proven(cause: Cause, hash: [u8; 32]) -> Cause {
-        cause.with_proof(ProofClass::Person, Digest::new(hash))
+    pub(crate) fn proven(cause: Cause, class: ProofClass, hash: [u8; 32]) -> Cause {
+        cause.with_proof(class, Digest::new(hash))
     }
 }

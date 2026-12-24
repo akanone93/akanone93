@@ -115,6 +115,7 @@ impl World {
             directory: outside.clone(),
             screening: outside.clone(),
             pins: outside.clone(),
+            guard: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
         });
@@ -467,11 +468,12 @@ impl World {
              AND r.state = 'confirmed')",
             "SELECT count(*) FROM pricing.reservations WHERE state = 'reserved'",
             // One event for every end, and one for every wait for a second person.
-            "SELECT (SELECT count(*) FROM movement.kit_outbox) - (SELECT count(*) FROM \
+            "SELECT (SELECT count(*) FROM movement.kit_outbox WHERE subject::text NOT LIKE 'mnd%') \
+             - (SELECT count(*) FROM \
              movement.movement WHERE state IN ('completed', 'refused', 'cancelled', 'expired')) \
              - (SELECT count(*) FROM movement.transition WHERE to_state = 'awaiting_approval')",
-            "SELECT (SELECT count(*) FROM movement.kit_outbox) \
-             - (SELECT count(DISTINCT subject) FROM movement.kit_outbox) \
+            "SELECT (SELECT count(*) - count(DISTINCT subject) FROM movement.kit_outbox \
+             WHERE subject::text NOT LIKE 'mnd%') \
              - (SELECT count(*) FROM movement.transition WHERE from_state = 'awaiting_approval')",
         ];
         for check in checks {

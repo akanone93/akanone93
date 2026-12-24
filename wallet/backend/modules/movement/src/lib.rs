@@ -14,6 +14,7 @@ pub mod definitions;
 mod engine;
 mod events_out;
 mod interface;
+mod mandate;
 mod ports;
 mod process;
 mod queries;
@@ -26,7 +27,8 @@ mod submit;
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
 pub use ports::{
-    Configuration, Directory, PinCheck, Rules, Screened, Screening, SealedPin, WalletFacts,
+    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
+    WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 
@@ -61,6 +63,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         73,
         "0073_movement_approval",
         include_str!("../../../migrations/0073_movement_approval.sql"),
+    ),
+    kit_db::Migration::new(
+        74,
+        "0074_movement_mandate",
+        include_str!("../../../migrations/0074_movement_mandate.sql"),
     ),
 ];
 

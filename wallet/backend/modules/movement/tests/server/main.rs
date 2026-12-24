@@ -14,6 +14,7 @@
 mod crash;
 mod flows;
 mod kill;
+mod mandates;
 mod model;
 mod outside;
 mod pins;

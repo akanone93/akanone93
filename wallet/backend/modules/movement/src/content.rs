@@ -29,7 +29,7 @@ pub(crate) struct Payment<'a> {
 /// One row: key, type and value.
 pub(crate) type Row = (&'static str, &'static str, String);
 
-fn value(money: Money) -> String {
+pub(crate) fn value(money: Money) -> String {
     format!("{} {}", money.to_decimal_text(), money.currency().code())
 }
 
@@ -77,12 +77,17 @@ fn text(into: &mut String, value: &str) {
 
 /// The canonical bytes: members and the members of each row sorted by their names.
 pub(crate) fn canonical(payment: &Payment<'_>) -> String {
+    canonical_of(payment.act, payment.quote, &rows(payment), payment.until)
+}
+
+/// The canonical bytes of the content of any act.
+pub(crate) fn canonical_of(act: &str, reference: &str, rows: &[Row], until: &str) -> String {
     let mut out = String::from("{\"act\":");
-    text(&mut out, payment.act);
+    text(&mut out, act);
     out.push_str(",\"ref\":");
-    text(&mut out, payment.quote);
+    text(&mut out, reference);
     out.push_str(",\"rows\":[");
-    for (place, (key, kind, value)) in rows(payment).iter().enumerate() {
+    for (place, (key, kind, value)) in rows.iter().enumerate() {
         if place > 0 {
             out.push(',');
         }
@@ -95,7 +100,7 @@ pub(crate) fn canonical(payment: &Payment<'_>) -> String {
         out.push('}');
     }
     out.push_str("],\"until\":");
-    text(&mut out, payment.until);
+    text(&mut out, until);
     out.push_str(",\"v\":\"1\"}");
     out
 }

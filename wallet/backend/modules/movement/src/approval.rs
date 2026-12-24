@@ -109,7 +109,7 @@ impl Engine {
         };
         let operation = "movement.ApproveWithPin";
         let movement = self
-            .accept(ctx, (&customer, &approved), key, &submit, operation)
+            .accept(ctx, (&customer.asker(), &approved), key, &submit, operation)
             .await?;
         Ok(ApproveWithPinResponse {
             movement,

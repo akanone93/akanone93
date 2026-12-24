@@ -14,7 +14,7 @@ use pricing_limits::{
 };
 
 use crate::content::{Payment, canonical, object};
-use crate::engine::{Customer, Fault, row, wallet_of};
+use crate::engine::{Asker, Customer, Fault, row, wallet_of};
 use crate::ports::{Rules, WalletFacts};
 use crate::queries::{NeedSecond, PutQuote, Recent};
 use crate::stored::charges;
@@ -194,18 +194,25 @@ impl Engine {
         admitted: &Admitted<op::Quote>,
         request: QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
+        if let Some(module) = admitted.principal().calling_module() {
+            return self.quote_mandate(ctx, module.name(), &request).await;
+        }
         let customer = Customer::of(admitted)?;
-        let (customer, request) = (&customer, &request);
+        if request.mandate.is_some() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        let asker = customer.asker();
+        let (asker, request) = (&asker, &request);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
-            Box::pin(self.quote_in(tx, customer, request))
+            Box::pin(self.quote_in(tx, asker, request))
         })
         .await
     }
 
-    async fn quote_in(
+    pub(crate) async fn quote_in(
         &self,
         tx: &mut Tx<'_>,
-        customer: &Customer,
+        customer: &Asker,
         request: &QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
         let name = request.movement_type.as_str();
@@ -256,7 +263,7 @@ impl Engine {
     async fn store(
         &self,
         tx: &mut Tx<'_>,
-        customer: &Customer,
+        customer: &Asker,
         rules: &Rules,
         drawn: &Drawn<'_>,
     ) -> Result<QuoteResponse, Fault> {
@@ -340,23 +347,18 @@ impl Drawn<'_> {
         }
     }
 
-    async fn insert(
-        &self,
-        tx: &mut Tx<'_>,
-        customer: &Customer,
-        content: &str,
-    ) -> Result<(), Fault> {
+    async fn insert(&self, tx: &mut Tx<'_>, customer: &Asker, content: &str) -> Result<(), Fault> {
         let ids = [
             row(self.new.id.to_bytes()),
-            row(customer.session.to_bytes()),
+            customer.session,
             row(self.wallets.0.to_bytes()),
             row(self.wallets.1.to_bytes()),
         ];
         let texts = [
             self.request.movement_type.as_str().to_owned(),
             customer.party.to_string(),
-            customer.device.to_string(),
-            "app".to_owned(),
+            customer.device.clone(),
+            customer.channel.to_owned(),
             self.to.owner.to_string(),
             self.request.amount.currency().code().to_owned(),
             self.level().0.to_owned(),
@@ -428,8 +430,7 @@ fn plain(request: &QuoteRequest) -> Result<(), Fault> {
         })
         || request.service_step
         || request.parent_id.is_some()
-        || request.relation.is_some()
-        || request.mandate.is_some();
+        || request.relation.is_some();
     if extra {
         return Err(MovementError::TypeNotAvailable.into());
     }

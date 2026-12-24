@@ -34,6 +34,30 @@ kit_db::queries! {
     read FindKey = "queries/find_key.sql": (&'a str, RowId) -> (RowId);
     /// Movements whose time for the second person has ended.
     read Overdue = "queries/overdue.sql": (i64, i64) -> (RowId);
+    /// The text of a confirmation, if its hash is the approved one.
+    read Confirmed = "queries/confirmed.sql": (&'a str, Digest) -> (Option<String>);
+    /// Stores a mandate as waiting, or says why not.
+    write PutMandate = "queries/put_mandate.sql":
+        (&'a [Option<RowId>], &'a [Option<String>], i64, Option<i32>, Digest, i64) -> (String);
+    /// Makes a waiting mandate active.
+    write Activate = "queries/activate_mandate.sql": (RowId) -> (bool, Option<RowId>);
+    /// Ends a mandate.
+    write End = "queries/end_mandate.sql": (RowId) -> (bool);
+    /// Notes that the guard has ended it too.
+    write Told = "queries/told_mandate.sql": (RowId) -> ();
+    /// Binds a quote to a mandate and an execution.
+    write Bind = "queries/bind_mandate.sql": (RowId, RowId, i32) -> ();
+    /// Counts the execution of a movement.
+    write Use = "queries/use_mandate.sql": (RowId, i64) -> (bool);
+    /// A mandate by its ID.
+    read FindMandate = "queries/mandate.sql":
+        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Digest);
+    /// Ended mandates that the guard has not ended yet.
+    read Untold = "queries/untold.sql": (i64) -> (RowId);
+    /// The mandate for which a quote was made.
+    read Bound = "queries/bound.sql": (RowId) -> (RowId, i32, Digest, Digest, String);
+    /// The mandates of these movements.
+    read Uses = "queries/uses.sql": (&'a [RowId]) -> (RowId, RowId, i32, Digest);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
     /// A quote by its ID.

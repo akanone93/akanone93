@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use kit_contract::Refused;
+use kit_contract::{Confirmation, Refused};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{DeviceId, LedgerAccountId, PartyId, WalletId};
+use kit_ids::{DeviceId, LedgerAccountId, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
 
@@ -74,6 +74,25 @@ pub trait Directory: Send + Sync {
     ) -> Work<'t, bool, DbError> {
         Box::pin(async { Ok(false) })
     }
+}
+
+/// The guard as far as mandates go (`MOV-055`, `MOV-057`).
+pub trait MandateGuard: Send + Sync {
+    /// Enters a mandate after its own check of the confirmation.
+    ///
+    /// # Errors
+    /// The refusal of the guard, or that it does not answer.
+    fn register<'a>(
+        &'a self,
+        mandate: MandateId,
+        confirmation: &'a Confirmation,
+    ) -> Work<'a, (), Refused>;
+
+    /// Ends a mandate. Repeating it changes nothing.
+    ///
+    /// # Errors
+    /// That it does not answer.
+    fn end(&self, mandate: MandateId) -> Work<'_, (), Refused>;
 }
 
 /// A sealed PIN with what it confirms. The engine cannot open it, keeps none of it and writes

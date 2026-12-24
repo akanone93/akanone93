@@ -8,13 +8,13 @@ use core::fmt::Write as _;
 use kit_contract::{EntityRef, Hash};
 use kit_db::{RowId, Tx};
 use kit_ids::{
-    ApprovalId, DeviceId, HoldId, Instant, MovementId, MovementReference, PartyId, PrivateTextId,
-    QuoteId, WalletId,
+    ApprovalId, DeviceId, HoldId, Instant, MandateId, MovementId, MovementReference, PartyId,
+    PrivateTextId, QuoteId, WalletId,
 };
 use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
-use crate::queries::{Find, FindMore};
+use crate::queries::{Find, FindMore, Uses};
 use crate::quote::code;
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
@@ -68,7 +68,24 @@ fn id_of<T, E>(id: RowId, make: fn([u8; 16]) -> Result<T, E>) -> Result<T, Fault
     make(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))
 }
 
+fn hash_of(bytes: [u8; 32]) -> Result<Hash, Fault> {
+    Hash::parse(&hex(bytes)).map_err(|_| Fault::Damaged("hash"))
+}
+
 fn initiator(owner: PartyId, device: &str) -> Result<MovementInitiator, Fault> {
+    // A movement of a mandate keeps the name of the module where a phone would stand.
+    if !device.starts_with("dev_") {
+        return Ok(MovementInitiator {
+            kind: MovementInitiatorKind::System,
+            party_id: Some(owner),
+            role: None,
+            acting_for: None,
+            staff_id: None,
+            module: Some(code(device)?),
+            device_id: None,
+            channel: code("system")?,
+        });
+    }
     Ok(MovementInitiator {
         kind: MovementInitiatorKind::Person,
         party_id: Some(owner),
@@ -118,10 +135,20 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     if found.len() != more.len() {
         return Err(Fault::Damaged("movement"));
     }
+    let uses = tx.all::<Uses>((ids,)).await?;
     let both = found.iter().zip(&more);
     both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
-        assemble(id, found, more)
+        let mut stored = assemble(id, found, more)?;
+        if let Some((_, mandate, execution, hash)) = uses.iter().find(|used| used.0 == more.11) {
+            let movement = &mut stored.movement;
+            movement.proof_class = MovementProofClass::Mandate;
+            movement.proof_hash = Some(hash_of(*hash.as_bytes())?);
+            movement.mandate_id = Some(id_of(*mandate, MandateId::from_bytes)?);
+            movement.execution =
+                Some(u32::try_from(*execution).map_err(|_| Fault::Damaged("execution"))?);
+        }
+        Ok(stored)
     })
     .collect()
 }
@@ -194,7 +221,7 @@ fn movement_of(
         approval_id: Some(id_of(approval, ApprovalId::from_bytes)?),
         hold_id: hold.map(|id| id_of(id, HoldId::from_bytes)).transpose()?,
         proof_class: MovementProofClass::Person,
-        proof_hash: Some(Hash::parse(&hex(*hash.as_bytes())).map_err(|_| Fault::Damaged("hash"))?),
+        proof_hash: Some(hash_of(*hash.as_bytes())?),
         mandate_id: None,
         execution: None,
         route: None,

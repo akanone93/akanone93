@@ -189,12 +189,32 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn put_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PutMandate>,
+        request: PutMandateRequest,
+    ) -> Result<PutMandateResponse, Halt<MovementError>> {
+        Engine::put_mandate(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
+    async fn end_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::EndMandate>,
+        request: EndMandateRequest,
+    ) -> Result<EndMandateResponse, Halt<MovementError>> {
+        Engine::end_mandate(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     later_acts! {
         cancel(CancelRequest) -> CancelResponse = Cancel;
         reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
-        put_mandate(PutMandateRequest) -> PutMandateResponse = PutMandate;
-        end_mandate(EndMandateRequest) -> EndMandateResponse = EndMandate;
         receive_payment(ReceivePaymentRequest) -> ReceivePaymentResponse = ReceivePayment;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }

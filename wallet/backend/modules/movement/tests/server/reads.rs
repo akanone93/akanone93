@@ -244,8 +244,4 @@ async fn what_a_later_step_builds_is_off() {
     later!(world, off, Caller::Staff,
         reverse Reverse "a payment is undone"
     );
-    later!(world, off, Caller::System,
-        put_mandate PutMandate "a standing order is taken over",
-        end_mandate EndMandate "a mandate ends"
-    );
 }

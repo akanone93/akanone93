@@ -6,7 +6,7 @@
 //! the ledger takes it from what is available when it posts. A refusal rolls all of it
 //! back and is then recorded on its own, so that a refused movement leaves nothing behind.
 
-use kit_db::{Cause, Context, Tx};
+use kit_db::{Cause, Context, ProofClass, Tx};
 use kit_ids::{Instant, MovementId};
 use kit_money::Money;
 use ledger::{Intent, LedgerPosting, ModuleName};
@@ -18,7 +18,9 @@ use crate::definitions::{Amount, Definition, Party, definition};
 use crate::engine::{Fault, row};
 use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
-use crate::queries::{Approved, FindMore, FindQuote, HashOf, LockMovement, Need, Open, Step};
+use crate::queries::{
+    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Need, Open, Step, Use,
+};
 use crate::quote::{act, code, limit_request};
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
@@ -133,18 +135,29 @@ impl Engine {
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx
-            .read_boxed(|rx| Box::pin(rx.optional::<FindMore>((ids,))))
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let Some(found) = rx.optional::<FindMore>((ids,)).await? else {
+                        return Ok::<_, Fault>(None);
+                    };
+                    let mandate = rx.optional::<Bound>((found.3,)).await?;
+                    Ok(Some((found, mandate)))
+                })
+            })
             .await?;
-        let Some(found) = found else {
+        let Some((found, mandate)) = found else {
             return Err(Fault::Damaged("movement"));
         };
         let open = [MovementState::Received, MovementState::AwaitingApproval];
         if !open.iter().any(|state| state.code() == found.10) {
             return Ok(());
         }
-        let hash = *found.5.as_bytes();
+        let (class, hash) = match mandate {
+            Some(mandate) => (ProofClass::Mandate, *mandate.2.as_bytes()),
+            None => (ProofClass::Person, *found.5.as_bytes()),
+        };
         let done = ctx
-            .transaction_boxed(Self::proven(cause, hash), |tx| {
+            .transaction_boxed(Self::proven(cause, class, hash), |tx| {
                 Box::pin(self.execute(tx, id))
             })
             .await;
@@ -154,7 +167,7 @@ impl Engine {
                 Some(reason) => {
                     self.point()?;
                     let reason = reason.as_str();
-                    ctx.transaction_boxed(Self::proven(cause, hash), |tx| {
+                    ctx.transaction_boxed(Self::proven(cause, class, hash), |tx| {
                         Box::pin(self.refuse(tx, id, reason))
                     })
                     .await
@@ -223,6 +236,10 @@ impl Engine {
         self.point()?;
         self.screened(tx, &stored).await?;
         self.point()?;
+        let counted = tx.optional::<Use>((row(id.to_bytes()), now)).await?;
+        if !matches!(counted, Some((true,))) {
+            return Err(MovementError::MandateNotValid.into());
+        }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
         self.book(tx, definition, &rules, &stored).await?;
@@ -398,6 +415,7 @@ impl Engine {
         page: u16,
     ) -> Result<usize, Fault> {
         let mut first = self.expire(ctx, page).await.err();
+        first = first.or(self.tell_guard(ctx, page).await.err());
         let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
         loop {
             let asked = (before_ms, i64::from(page.max(1)), after, last);
