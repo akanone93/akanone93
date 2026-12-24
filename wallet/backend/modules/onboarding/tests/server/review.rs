@@ -28,6 +28,10 @@ async fn activation_goes_on_after_a_stop_and_opens_one_wallet() {
     assert_eq!(world.fake.state().opened, 0);
     world.pin_and_device(id).await;
     assert_eq!(world.state_of(id), "approved");
+    // The level is set already; the repeat still knows the level before it.
+    world.sweep().await;
+    let before = "SELECT level_before FROM onboarding.application";
+    assert_eq!(world.db.ask(before), "level0");
     world.fake.state().wallet_silent = false;
     world.sweep().await;
     world.sweep().await;
@@ -41,6 +45,9 @@ async fn activation_goes_on_after_a_stop_and_opens_one_wallet() {
         assert!(state.consents.iter().all(|c| c.0 != "marketing"));
         assert!(state.notices.contains(&Notice::Completed));
     }
+    let told = "SELECT count(*) FROM onboarding.kit_outbox \
+                WHERE data::jsonb @> '{\"oldLevel\": \"level0\", \"newLevel\": \"level1\"}'";
+    assert_eq!(world.db.ask(told), "1");
     // Typed and register name differ: kept sealed for staff, one verification per call.
     let noted = "SELECT count(*) FROM onboarding.verification WHERE differences IS NOT NULL";
     assert_eq!(world.db.ask(noted), "1");

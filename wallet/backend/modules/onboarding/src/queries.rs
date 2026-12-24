@@ -43,6 +43,8 @@ kit_db::queries! {
         (i64, i64) -> (RowId);
     read ListApplications = "queries/list_applications.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+    write KeepLevelBefore = "queries/keep_level_before.sql":
+        (RowId, &'a str) -> (String);
     read HeldSteps = "queries/held_steps.sql":
         (&'a str) -> (String);
     read ListSteps = "queries/list_steps.sql":

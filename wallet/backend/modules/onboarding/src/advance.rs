@@ -12,7 +12,9 @@ use crate::checks::identity_of;
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{Notice, Pack, Ports, ScreenResult};
-use crate::queries::{ClaimIdentity, DropParts, LatestVerifications, PutStep, SetReviewDue};
+use crate::queries::{
+    ClaimIdentity, DropParts, KeepLevelBefore, LatestVerifications, PutStep, SetReviewDue,
+};
 use crate::{OnboardingJourneyStep, OnboardingKind, OnboardingState, tell};
 
 /// What the checks of an application came to.
@@ -341,6 +343,9 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(before) = self.ports.level_of(party).await else {
             return Ok(());
         };
+        let Some(before) = level_before(ctx, id, before).await? else {
+            return Ok(());
+        };
         if self.ports.activate(party).await.is_none()
             || self.ports.set_level(party, &app.level).await.is_none()
         {
@@ -435,6 +440,24 @@ impl<P: Ports> OnboardingModule<P> {
         })
         .await
     }
+}
+
+/// Keeps the level before it is changed: after a stop the changed level is not taken for it.
+async fn level_before(
+    ctx: &mut Context,
+    id: ApplicationId,
+    now: String,
+) -> Result<Option<String>, Fault> {
+    ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
+        let now = now.clone();
+        Box::pin(async move {
+            let kept = tx
+                .optional::<KeepLevelBefore>((row(id), now.as_str()))
+                .await?;
+            Ok::<_, Fault>(kept.map(|(level,)| level))
+        })
+    })
+    .await
 }
 
 /// Whether a picture of the person or of the document has passed, not only a number.
