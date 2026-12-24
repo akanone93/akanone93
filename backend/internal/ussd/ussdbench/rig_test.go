@@ -147,9 +147,6 @@ type upstream struct {
 	mu sync.Mutex
 	// sent and done count the requests and the effects of each key.
 	sent, done map[string]int
-	// stall, if set, is called after an effect of a call with a key, before
-	// its answer: the answer that never arrives.
-	stall func()
 }
 
 func newUpstream(delay time.Duration) *upstream {

@@ -351,15 +351,13 @@
     },
     "ussd": {
       "description": "The tests of the text channels with the race detector: the session suite, the adapter contract suite, the full flow and the loss of an instance (NFR-054)",
-      "goTest": ["backend/internal/textrt/...", "backend/internal/textchan/...", "backend/internal/textrun", "backend/internal/ussd/..."],
-      "paths": ["schema/**", "mk/ussd.mk"],
+      "paths": ["backend/internal/textrt/**", "backend/internal/textchan/**", "backend/internal/textrun/**", "backend/internal/ussd/**", "schema/**", "mk/ussd.mk"],
       "exclude": ["**/*.md"],
       "make": ["test-ussd"]
     },
     "bench-ussd": {
       "description": "Key presses per second and Plux's time per press through the USSD simulator, and the executor's time per action step (NFR-050 to NFR-053); path-selected, and on the daily and manual runs",
-      "goTest": ["backend/internal/ussd/ussdbench"],
-      "paths": ["schema/testdata/documents/data/**", "mk/ussd.mk"],
+      "paths": ["backend/internal/textrt/**", "backend/internal/textchan/**", "backend/internal/textrun/**", "backend/internal/ussd/**", "schema/testdata/documents/data/**", "mk/ussd.mk"],
       "exclude": ["**/*.md"],
       "make": ["bench-ussd"]
     },
