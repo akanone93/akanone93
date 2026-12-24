@@ -136,6 +136,18 @@
     },
     {
       "acts": [
+        "change:settlement_payout_now:amount"
+      ],
+      "operation": "settlement.PayOutNow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_account:account"
+      ],
+      "operation": "settlement.SetPayoutAccount"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"
