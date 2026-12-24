@@ -93,8 +93,6 @@ pub struct TokenClaims {
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
-    /// The person who has this phone number; nothing also for an unknown number.
-    fn party_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
     /// `sim_status`.
     fn sim(&self, phone: &PersonalText) -> impl Future<Output = Option<Sim>> + Send;
     /// Sends a code by SMS.
@@ -183,6 +181,11 @@ impl From<GeneralError> for Fault {
 }
 
 impl Fault {
+    /// A value that does not have the form this program writes.
+    pub(crate) const fn damaged() -> Self {
+        Self::General(GeneralError::StoppedForSafety)
+    }
+
     pub(crate) const fn invalid(field: &'static str) -> Self {
         Self::General(GeneralError::InvalidRequest { field })
     }

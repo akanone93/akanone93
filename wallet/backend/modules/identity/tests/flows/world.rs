@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! A database, the sign-in over it and doubles of the parts outside.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
+use identity::{Outside, Secrets, Settings, SignIn, Sim, TokenClaims, Trust, op};
+use kit_contract::testing::admitted;
+use kit_contract::{Admitted, Base64, Caller, Declared, PersonalText};
+use kit_db::{Context, Database, DbError};
+use kit_ids::SessionId;
+use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
+use kit_testdb::TestDb;
+use pin_fake::PinFake;
+use proofs::{PersonKey, Release, Releases, Shown, Word};
+
+pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
+pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
+const CELL: &str = "cel_01jv000000e00800000000000c";
+
+/// What the parts outside answer, and what they were told.
+#[derive(Default)]
+pub(crate) struct Answers {
+    pub(crate) sim: Mutex<Option<Sim>>,
+    pub(crate) risk: Mutex<Option<bool>>,
+    pub(crate) no_token: Mutex<bool>,
+    pub(crate) codes: Mutex<Vec<String>>,
+    pub(crate) tokens: AtomicUsize,
+}
+
+pub(crate) struct Double(pub(crate) Arc<Answers>);
+
+impl Outside for Double {
+    async fn sim(&self, _: &PersonalText) -> Option<Sim> {
+        *self.0.sim.lock().unwrap()
+    }
+
+    async fn send_code(&self, _: &PersonalText, code: &str) -> Option<()> {
+        self.0.codes.lock().unwrap().push(code.to_owned());
+        Some(())
+    }
+
+    async fn allows(&self, _: PartyId, _: SessionId) -> Option<bool> {
+        *self.0.risk.lock().unwrap()
+    }
+
+    async fn token(&self, _: &TokenClaims) -> Option<Base64> {
+        if *self.0.no_token.lock().unwrap() {
+            return None;
+        }
+        self.0.tokens.fetch_add(1, Ordering::SeqCst);
+        Some(Base64::parse("dG9rZW4=").unwrap())
+    }
+
+    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
+        Some(true)
+    }
+
+    async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// A key pair that stands for the secure hardware of a phone.
+pub(crate) struct PhoneKey(EcdsaKeyPair);
+
+impl PhoneKey {
+    pub(crate) fn new() -> Self {
+        Self(EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap())
+    }
+
+    pub(crate) fn public(&self) -> Vec<u8> {
+        self.0.public_key().as_ref().to_vec()
+    }
+
+    pub(crate) fn thumbprint(&self) -> String {
+        Word::write(&PersonKey::new(&self.public()).unwrap().thumbprint())
+    }
+
+    pub(crate) fn sign(&self, bytes: &[u8]) -> Vec<u8> {
+        let signature = self.0.sign(&SystemRandom::new(), bytes).unwrap();
+        signature.as_ref().to_vec()
+    }
+}
+
+pub(crate) struct World {
+    pub(crate) db: TestDb,
+    database: Database,
+    pub(crate) sign_in: SignIn<PinFake, Double>,
+    pub(crate) answers: Arc<Answers>,
+    pub(crate) clock: Arc<FixedClock>,
+}
+
+fn build(
+    pin: PinFake,
+    pin_keys: proofs::Keys,
+    answers: &Arc<Answers>,
+    clock: &Arc<FixedClock>,
+) -> SignIn<PinFake, Double> {
+    let release = Release {
+        digest: Word::read("sha256:release-7").unwrap(),
+        languages: vec![Word::read("en").unwrap()],
+    };
+    let trust = Trust {
+        cell: kit_ids::CellId::parse(CELL).unwrap(),
+        env: proofs::Env::Test,
+        pin_issuer: "pin".to_owned(),
+        audience: "identity".to_owned(),
+        pin_keys,
+        releases: Releases::new(vec![release]).unwrap(),
+    };
+    SignIn::new(
+        (pin, Double(answers.clone())),
+        Secrets::new(&[1; 32], &[2; 32]).unwrap(),
+        trust,
+        Settings::default(),
+        (clock.clone(), Arc::new(SeededRandom::new(7))),
+    )
+}
+
+pub(crate) fn public<O: Declared>() -> Admitted<O> {
+    admitted::<O>(Caller::Public).unwrap()
+}
+
+impl World {
+    pub(crate) async fn new() -> Self {
+        Self::with(
+            PinFake::samples("").unwrap(),
+            proofs::Keys::new(Vec::new()).unwrap(),
+        )
+        .await
+    }
+
+    /// The same with this PIN service and the key under which it signs.
+    pub(crate) async fn with(pin: PinFake, pin_keys: proofs::Keys) -> Self {
+        let db = TestDb::new(identity::MIGRATIONS).await;
+        let database = db.open("identity", kit_testdb::LIMITS);
+        // The clock of the program stands at the real time, as the database does.
+        let clock = Arc::new(FixedClock::new(kit_ids::SystemClock.now()));
+        let answers = Arc::new(Answers::default());
+        *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
+        *answers.risk.lock().unwrap() = Some(true);
+        let sign_in = build(pin, pin_keys, &answers, &clock);
+        Self {
+            db,
+            database,
+            sign_in,
+            answers,
+            clock,
+        }
+    }
+
+    /// The same database and parts with another PIN service.
+    pub(crate) fn again(self, pin: PinFake, pin_keys: proofs::Keys) -> Self {
+        let sign_in = build(pin, pin_keys, &self.answers, &self.clock);
+        Self { sign_in, ..self }
+    }
+
+    pub(crate) fn context(&self) -> Context {
+        kit_testdb::context(&self.database, "stf_1")
+    }
+
+    pub(crate) fn now(&self) -> Instant {
+        self.clock.now()
+    }
+
+    /// One change of the module, written directly.
+    pub(crate) fn write(&self, statements: &str) {
+        let cause = "SELECT kit.open_cause('test', sha256('a'), 'identity.StartSignIn', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE identity_write";
+        self.db
+            .psql("identity", &["BEGIN", cause, role, statements, "COMMIT"])
+            .unwrap();
+    }
+
+    pub(crate) async fn start(
+        &self,
+        start: identity::IdentitySignInStart,
+    ) -> identity::StartSignInResponse {
+        let admitted = public::<op::StartSignIn>();
+        let mut context = self.context();
+        let sign_in = &self.sign_in;
+        context
+            .transaction(
+                kit_db::Cause::operation("identity.StartSignIn"),
+                async |tx| {
+                    let request = identity::StartSignInRequest {
+                        start: start.clone(),
+                    };
+                    let answer = sign_in.start_sign_in(tx, &admitted, request).await;
+                    answer.map_err(|refusal| Broken(format!("{refusal:?}")))
+                },
+            )
+            .await
+            .unwrap()
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Broken(#[expect(dead_code, reason = "shown when a test stops")] String);
+
+impl From<DbError> for Broken {
+    fn from(error: DbError) -> Self {
+        Self(error.to_string())
+    }
+}
+
+/// Bytes as the database reads them in `decode(…, 'hex')`.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    use core::fmt::Write as _;
+    bytes.iter().fold(String::new(), |mut out, byte| {
+        write!(out, "{byte:02x}").unwrap();
+        out
+    })
+}
+
+/// The exact bytes of what was shown.
+pub(crate) fn shown() -> String {
+    Shown {
+        release: Word::read("sha256:release-7").unwrap(),
+        language: Word::read("en").unwrap(),
+        lines: proofs::Hash::of(b"the lines as shown"),
+    }
+    .write()
+    .unwrap()
+}
+
+pub(crate) fn cell() -> proofs::CellId {
+    Word::read(CELL).unwrap()
+}

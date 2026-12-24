@@ -32,7 +32,7 @@ const WRONG: Fault = Fault::Refused(IdentityError::ProofInvalid);
 fn text(object: &mut Object, name: &str) -> Option<String> {
     match object.take(name)? {
         Value::Text(text) => Some(text),
-        _ => None,
+        Value::List(_) => None,
     }
 }
 
@@ -62,6 +62,30 @@ impl Sent {
         };
         std::mem::take(object).finish().ok()?;
         fits.then_some(sent)
+    }
+
+    /// The one text of this evidence, as it is kept with the session.
+    pub(crate) fn write(&self) -> Option<Vec<u8>> {
+        let mut object = Object::new();
+        let method = if self.pin_proof.is_some() {
+            "pin"
+        } else {
+            "signature"
+        };
+        let members = [
+            ("method", method.to_owned()),
+            ("content", self.content.clone()),
+            ("shown", self.shown.clone()),
+            ("challenge", Word::write(&self.challenge?)),
+            ("signature", Word::write(&self.signature)),
+            ("key", Word::write(&self.key)),
+            ("device", self.device.as_str().to_owned()),
+        ];
+        let proof = self.pin_proof.clone().map(|proof| ("pin_proof", proof));
+        for (name, value) in members.into_iter().chain(proof) {
+            object.put(name, Value::Text(value)).ok()?;
+        }
+        Some(object.write().into_bytes())
     }
 
     /// Checks everything: the content is that of `facts` and `binding`, the key is one of the

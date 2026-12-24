@@ -8,6 +8,7 @@
 //! `proto/wallet/v1/identity.proto`.
 
 mod codes;
+mod complete;
 mod confirm;
 mod contract;
 mod errors;
@@ -16,6 +17,8 @@ mod keys;
 mod module;
 mod queries;
 mod secrets;
+mod sets;
+mod sign_in;
 
 pub use errors::IdentityError;
 pub use interface::*;

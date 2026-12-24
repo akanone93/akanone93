@@ -27,7 +27,8 @@ kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 
 [dev-dependencies]
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
 identity = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 pin-fake = { path = "../../fakes/pin-fake" }
-tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

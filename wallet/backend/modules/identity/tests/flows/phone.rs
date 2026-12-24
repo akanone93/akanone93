@@ -1,0 +1,264 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! A sign-in on a trusted phone: what gets a session, and what never does.
+
+use identity::{CompleteSignInRequest, CompleteSignInResponse, IdentityConfirmation};
+use identity::{IdentityError as E, IdentitySealedPin, IdentitySignInStart, IdentityWay, op};
+use kit_contract::{Base64, Halt};
+use kit_ids::{DeviceId, Instant, SessionId};
+use proofs::{Binding, Channel, Entry, Reference, SignedBytes, Word};
+
+use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, hex, public, shown};
+
+fn row_id(text: &str) -> String {
+    let id = text.split_once('_').unwrap().1;
+    let party = format!("pty_{id}");
+    let bytes = kit_ids::PartyId::parse(&party).unwrap().to_bytes();
+    hex(&bytes)
+}
+
+pub(crate) fn base64(bytes: &[u8]) -> String {
+    const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let mut pool = 0_u32;
+        for at in 0..3 {
+            pool = (pool << 8) | u32::from(chunk.get(at).copied().unwrap_or(0));
+        }
+        for at in 0..4 {
+            let sign = SIGNS[usize::try_from((pool >> (18 - 6 * at)) & 63).unwrap()];
+            out.push(if at <= chunk.len() {
+                char::from(sign)
+            } else {
+                '='
+            });
+        }
+    }
+    out
+}
+
+pub(crate) struct Phone {
+    pub(crate) phone_key: PhoneKey,
+    pub(crate) approval_key: PhoneKey,
+}
+
+/// A trusted phone of a person, written as the module would have left it.
+pub(crate) fn trusted(world: &World) -> Phone {
+    let (party, device) = (row_id(PARTY), row_id(DEVICE));
+    let phone = Phone {
+        phone_key: PhoneKey::new(),
+        approval_key: PhoneKey::new(),
+    };
+    world.write(&format!(
+        "INSERT INTO identity.access (party_id) VALUES ('{party}')"
+    ));
+    world.write(&format!(
+        "INSERT INTO identity.device (id, party_id) VALUES ('{device}', '{party}')"
+    ));
+    for (kind, key, proof) in [
+        ("phone", &phone.phone_key, "'proof'"),
+        ("approval", &phone.approval_key, "NULL"),
+    ] {
+        let public = hex(&key.public());
+        world.write(&format!(
+            "INSERT INTO identity.device_key (thumbprint, public_key, kind, device_id, party_id,
+             hardware_proof, enrolment) VALUES ('{}', decode('{public}', 'hex'), '{kind}',
+             '{device}', '{party}', {proof}, 'enrolment')",
+            key.thumbprint()
+        ));
+    }
+    world.write("UPDATE identity.device_key SET guard_state = 'entered'");
+    world.write(&format!(
+        "UPDATE identity.device SET state = 'trusted', trusted_at = now(),
+         trust_basis = '{{branch,pin}}' WHERE id = '{device}'"
+    ));
+    phone
+}
+
+pub(crate) async fn begin(world: &World) -> (SessionId, Instant) {
+    let device = DeviceId::parse(DEVICE).unwrap();
+    let start = IdentitySignInStart::DeviceId(device);
+    let answer = world.start(start).await;
+    (answer.session_id, answer.expires_at)
+}
+
+pub(crate) fn content(session: SessionId, until: Instant) -> String {
+    let binding = Binding {
+        reference: Reference::read(&session.to_string()).unwrap(),
+        until: proofs::Instant::from_millis(u64::try_from(until.unix_millis()).unwrap()).unwrap(),
+    };
+    proofs::content(&Entry::SignIn, &binding, Channel::App)
+        .unwrap()
+        .write()
+        .unwrap()
+}
+
+/// The evidence of finger or face, signed with this key.
+fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> IdentityConfirmation {
+    let (content, shown) = (content(session, until), shown());
+    let signed = SignedBytes::new(&cell(), content.as_bytes(), shown.as_bytes());
+    let signature: [u8; 64] = key.sign(signed.as_bytes()).try_into().unwrap();
+    let mut evidence = proofs::Object::new();
+    for (name, value) in [
+        ("method", "signature".to_owned()),
+        ("content", content),
+        ("shown", shown),
+        ("challenge", Word::write(&signed.challenge())),
+        (
+            "signature",
+            Word::write(&proofs::PhoneSignature::from(signature)),
+        ),
+        ("key", key.thumbprint()),
+        ("device", DEVICE.to_owned()),
+    ] {
+        evidence.put(name, proofs::Value::Text(value)).unwrap();
+    }
+    IdentityConfirmation::Evidence(Base64::parse(&base64(evidence.write().as_bytes())).unwrap())
+}
+
+pub(crate) async fn complete(
+    world: &World,
+    session: SessionId,
+    confirmation: IdentityConfirmation,
+) -> Result<CompleteSignInResponse, Halt<E>> {
+    let request = CompleteSignInRequest {
+        session_id: session,
+        confirmation: Some(confirmation),
+        passkey: None,
+        replaced_device_id: None,
+    };
+    let admitted = public::<op::CompleteSignIn>();
+    world
+        .sign_in
+        .complete_sign_in(&mut world.context(), &admitted, request)
+        .await
+}
+
+pub(crate) fn refused(answer: Result<CompleteSignInResponse, Halt<E>>, error: &E) {
+    match answer {
+        Err(Halt::Module(found)) => assert_eq!(found, *error),
+        other => panic!("{other:?}"),
+    }
+}
+
+pub(crate) fn active(world: &World) -> String {
+    world
+        .db
+        .ask("SELECT count(*) FROM identity.session WHERE state = 'active'")
+}
+
+#[tokio::test]
+async fn a_finger_signs_in_once() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    let answer = complete(&world, session, evidence.clone()).await.unwrap();
+    assert_eq!(answer.session.way, Some(IdentityWay::Device));
+    refused(complete(&world, session, evidence).await, &E::SignInFailed);
+}
+
+#[tokio::test]
+async fn one_proof_counts_for_its_own_sign_in_only() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let (first, until) = begin(&world).await;
+    let (second, _) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, first, until);
+    refused(complete(&world, second, evidence).await, &E::ProofInvalid);
+    assert_eq!(active(&world), "0");
+}
+
+#[tokio::test]
+async fn a_stranger_key_gets_nothing() {
+    let world = World::new().await;
+    trusted(&world);
+    let (session, until) = begin(&world).await;
+    let stranger = finger(&PhoneKey::new(), session, until);
+    refused(complete(&world, session, stranger).await, &E::ProofInvalid);
+}
+
+#[tokio::test]
+async fn two_at_once_with_one_proof_make_one_session() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    let (one, two) = tokio::join!(
+        complete(&world, session, evidence.clone()),
+        complete(&world, session, evidence)
+    );
+    assert_eq!(usize::from(one.is_ok()) + usize::from(two.is_ok()), 1);
+    assert_eq!(active(&world), "1");
+}
+
+#[tokio::test]
+async fn no_session_without_risk_or_token() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    *world.answers.risk.lock().unwrap() = None;
+    let answer = complete(&world, session, evidence.clone()).await;
+    refused(answer, &E::RefusedByCheck);
+    *world.answers.risk.lock().unwrap() = Some(true);
+    *world.answers.no_token.lock().unwrap() = true;
+    let answer = complete(&world, session, evidence).await;
+    assert!(matches!(answer, Err(Halt::Passed(_))));
+    assert_eq!(active(&world), "0");
+}
+
+#[tokio::test]
+async fn a_blocked_access_or_phone_gets_no_session() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    world.write("UPDATE identity.access SET state = 'blocked', blocked_by = 'customer'");
+    // The block ends the running sign-in with it.
+    refused(complete(&world, session, evidence).await, &E::SignInFailed);
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    refused(complete(&world, session, evidence).await, &E::AccessBlocked);
+}
+
+// Verifies: IDN-021.
+#[tokio::test]
+async fn an_ended_approval_key_says_that_the_fingers_changed() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    world.write(
+        "UPDATE identity.device_key SET ended_at = now(), end_reason = 'biometrics_changed'
+         WHERE kind = 'approval'",
+    );
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
+    refused(
+        complete(&world, session, evidence).await,
+        &E::BiometricsChanged,
+    );
+}
+
+/// The PIN is not compared for somebody who does not hold the phone key.
+// Verifies: IDN-031.
+#[tokio::test]
+async fn a_pin_without_the_phone_key_is_never_asked() {
+    let world = World::new().await;
+    trusted(&world);
+    let (session, until) = begin(&world).await;
+    let (content, shown) = (content(session, until), shown());
+    let signed = SignedBytes::new(&cell(), content.as_bytes(), shown.as_bytes());
+    let text = |bytes: &[u8]| Base64::parse(&base64(bytes)).unwrap();
+    let sealed = IdentitySealedPin {
+        envelope: text(b"envelope"),
+        content: text(content.as_bytes()),
+        shown: text(shown.as_bytes()),
+        signature: Some(text(&PhoneKey::new().sign(signed.as_bytes()))),
+        ussd_input: None,
+        to_name: None,
+    };
+    let sealed = IdentityConfirmation::SealedPin(sealed);
+    // The fake of the PIN service has no sample, so a call to it would end otherwise.
+    refused(complete(&world, session, sealed).await, &E::ProofInvalid);
+}

@@ -14,7 +14,7 @@ use crate::confirm::{Sent, content_of, enrolled};
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddApprovalKey, DeviceView, EndApprovalKey, FindSession, LockAccess};
 use crate::queries::{LockDevice, SetGuardState, UsableKeys};
-use crate::secrets::base64;
+use crate::secrets::{base64, hex};
 use crate::{IdentityAssurance, IdentityDevice, IdentityDeviceState, IdentityError};
 use crate::{IdentityProofKind, ReplaceKeyRequest, ReplaceKeyResponse, op};
 
@@ -122,7 +122,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<(), Fault> {
         let sent = Sent::read(enrolment)?;
         // What was approved is exactly what this evidence confirms.
-        if hex(&proofs::Hash::of(sent.content.as_bytes())) != caller.content {
+        if hex(proofs::Hash::of(sent.content.as_bytes()).as_bytes()) != caller.content {
             return Err(WRONG);
         }
         let content = content_of(&sent)?;
@@ -185,13 +185,6 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .and_then(|millis| proofs::Instant::from_millis(millis).ok())
             .ok_or(Fault::General(GeneralError::StoppedForSafety))
     }
-}
-
-fn hex(hash: &proofs::Hash) -> String {
-    hash.as_bytes()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 /// Ends the approval key before and adds the new one, or changes nothing.

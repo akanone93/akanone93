@@ -66,6 +66,16 @@ impl Secrets {
     }
 }
 
+/// Bytes in lower-case hexadecimal.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    const SIGNS: &[u8; 16] = b"0123456789abcdef";
+    let nibbles = bytes.iter().flat_map(|byte| [byte >> 4, byte & 15]);
+    nibbles
+        .filter_map(|nibble| SIGNS.get(usize::from(nibble)).copied())
+        .map(char::from)
+        .collect()
+}
+
 /// Whether two hashes are equal, in a time that does not depend on where they differ.
 pub(crate) fn same(left: &[u8], right: &[u8]) -> bool {
     let differences = left
@@ -91,7 +101,7 @@ pub(crate) fn new_code(random: &dyn Random) -> String {
 /// Reads Base64 with padding in its one right spelling; nothing for every other text.
 pub(crate) fn base64(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
-    if bytes.len() % 4 != 0 {
+    if !bytes.len().is_multiple_of(4) {
         return None;
     }
     let padding = bytes.iter().rev().take_while(|b| **b == b'=').count();
