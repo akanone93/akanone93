@@ -160,9 +160,9 @@ Metrics: `plux_ussd_events_total` (by adapter, short code and outcome),
 
 The role writes the events of the sessions to the analytics, with `ussd` as their channel. Of a
 person who has not agreed it records only that a session began and ended, errors by their code and
-the remote control it met, without the hash of their number. Sessions, screens, pushes and SMS segments are metered per
-app and day; a process that crashes loses at most ten seconds of counts. The sessions of a test
-number go to the dev tools as well (`plux ussd debug`).
+the remote control it met, without the hash of their number. Sessions, screens, pushes and SMS
+segments are metered per app and day; a process that crashes loses at most ten seconds of counts.
+The sessions of a test number go to the dev tools as well (`plux ussd debug`).
 
 ## What fails closed
 
