@@ -1,0 +1,139 @@
+{
+  "callers": [
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "messages",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity",
+        "onboarding",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "migration",
+        "messages"
+      ],
+      "operation": "message.Send",
+      "purpose": "Send a message by its template key to a party, or a code to a number",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "message.ReportDelivery",
+      "purpose": "Receipts and replies of providers",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "message.Send",
+    "message.ListInbox",
+    "message.GetMessage",
+    "message.MarkRead",
+    "message.ConfirmRead",
+    "message.GetDocument",
+    "message.GetPreferences",
+    "message.SetPreferences",
+    "message.RegisterPushAddress",
+    "message.ReportShown",
+    "message.ConfirmEmail",
+    "message.ReportDelivery",
+    "message.GetStatus",
+    "message.SendAgain",
+    "message.GetReport",
+    "message.PreviewTemplate",
+    "message.TestTemplate",
+    "message.PrepareCampaign",
+    "message.StartTrial",
+    "message.ApproveCampaign",
+    "message.PauseCampaign",
+    "message.ResumeCampaign",
+    "message.StopCampaign",
+    "message.ListCampaigns",
+    "message.GetCampaign"
+  ]
+}

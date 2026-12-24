@@ -5,7 +5,8 @@
 //! ledger or the bank's wallet system answers; no answer tells which.
 //!
 //! The key of the table is that of the admitted call, and `commit_with` is the last part of the
-//! function: the changes of the caller that become final together with the answer.
+//! function: the changes of the caller that become final together with the answer. A first part
+//! before the booking is passed through [`FirstThenBook`].
 
 use kit_contract::{Code, EntityRef, Hash, Token, UuidText};
 use kit_ids::{BusinessDate, HoldId, Instant, JournalId, MovementId, PartyId, WalletId};
@@ -15,6 +16,7 @@ use ledger::LedgerSide;
 use crate::{WalletEntry, WalletError, WalletHoldReason, WalletKind, WalletSides};
 
 mod declared;
+mod first;
 #[cfg(feature = "suite")]
 pub mod suite;
 
@@ -299,6 +301,8 @@ kit_contract::interface! {
         reads GetPosting(declared::GET_POSTING) fn get_posting(GetPostingRequest) -> GetPostingResponse;
     }
 }
+
+pub use first::{FirstPart, FirstStop, FirstThenBook};
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../provider.json");

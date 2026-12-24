@@ -76,6 +76,48 @@
     },
     {
       "acts": [
+        "change:party_relation_accept:code"
+      ],
+      "operation": "party.AcceptRelation"
+    },
+    {
+      "acts": [
+        "change:party_relation:text"
+      ],
+      "operation": "party.AddRelation"
+    },
+    {
+      "acts": [
+        "change:party_phone_cancel:phone"
+      ],
+      "operation": "party.CancelPhoneChange"
+    },
+    {
+      "acts": [
+        "change:party_phone:phone"
+      ],
+      "operation": "party.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:party_relation_end:code"
+      ],
+      "operation": "party.EndRelation"
+    },
+    {
+      "acts": [
+        "change:party_nominee:text"
+      ],
+      "operation": "party.PutNominee"
+    },
+    {
+      "acts": [
+        "change:party_ownership:text"
+      ],
+      "operation": "party.SetOwnership"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"

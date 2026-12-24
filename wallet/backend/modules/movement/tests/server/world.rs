@@ -106,6 +106,7 @@ impl World {
             random.clone(),
             Arc::new(wallets::Settings::new(vec![etb()])),
             Arc::new(Silent),
+            Arc::new(Silent),
         );
         let outside = Arc::new(Outside::default());
         let engine = Engine::new(Parts {

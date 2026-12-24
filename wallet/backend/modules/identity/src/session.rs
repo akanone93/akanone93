@@ -66,7 +66,7 @@ pub(crate) enum Need {
 
 /// The session of the request, locked and checked.
 pub(crate) struct Own {
-    device: RowId,
+    pub(crate) device: RowId,
     key: String,
     way: String,
 }

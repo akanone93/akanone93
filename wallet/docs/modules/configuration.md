@@ -198,12 +198,12 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-001` | Every changeable rule of an institution **MUST** be a document of one kind of §15, valid against the JSON Schema of that kind. A document with an unknown kind, field or schema version **MUST** be refused with `WLT-1550` and the path of the error. | U, C | High | SPEC |
-| `CFG-002` | A version **MUST NOT** change its content after it left `draft`. A change **MUST** return it to `draft` and discard checks and approval. | U, M | High | SPEC |
-| `CFG-004` | If a document contains a value in a field classified as secret, or a text that matches the patterns of keys, tokens and passwords, then the module **MUST** refuse it with `WLT-1563` without storing or logging the value. Secrets **MUST** appear only as references. | S, U | High | SPEC |
-| `CFG-005` | Every movement, decision and report **MUST** be able to record the snapshot number and the versions it used, and the module **MUST** return the content of any recorded version for as long as such a record is kept. | I | High | SPEC |
-| `CFG-006` | Every change of a version, release, feature, notice and of the institution **MUST** be written to the audit log with staff ID, time, content hash and reason, and active releases **MUST** form a chain whose last hash goes into the root of every minute ([proofs](../contracts/proofs.md) §12). | I, S | High | SPEC |
-| `CFG-007` | A release **MUST** name institution and environment. In any other cell it **MUST** be refused with `WLT-1558`. | S | High | SPEC |
+| `CFG-001` | Every changeable rule of an institution **MUST** be a document of one kind of §15, valid against the JSON Schema of that kind. A document with an unknown kind, field or schema version **MUST** be refused with `WLT-1550` and the path of the error. | U, C | High | WIP |
+| `CFG-002` | A version **MUST NOT** change its content after it left `draft`. A change **MUST** return it to `draft` and discard checks and approval. | U, M | High | WIP |
+| `CFG-004` | If a document contains a value in a field classified as secret, or a text that matches the patterns of keys, tokens and passwords, then the module **MUST** refuse it with `WLT-1563` without storing or logging the value. Secrets **MUST** appear only as references. | S, U | High | WIP |
+| `CFG-005` | Every movement, decision and report **MUST** be able to record the snapshot number and the versions it used, and the module **MUST** return the content of any recorded version for as long as such a record is kept. | I | High | WIP |
+| `CFG-006` | Every change of a version, release, feature, notice and of the institution **MUST** be written to the audit log with staff ID, time, content hash and reason, and active releases **MUST** form a chain whose last hash goes into the root of every minute ([proofs](../contracts/proofs.md) §12). | I, S | High | WIP |
+| `CFG-007` | A release **MUST** name institution and environment. In any other cell it **MUST** be refused with `WLT-1558`. | S | High | WIP |
 
 ### 5.2 Releases and activation
 
@@ -215,28 +215,28 @@ sequenceDiagram
 | `CFG-013` | A request in progress **MUST** finish with the snapshot it began with. | I | High | SPEC |
 | `CFG-014` | If the checks fail at the time of activation, then the module **MUST** return the release to `draft`, keep the present snapshot, publish `config.activationFailed` and alert staff. | F, I | High | SPEC |
 | `CFG-015` | If the `base_version` of a version is no longer the active or scheduled one, or another version of the same kind and name is `scheduled`, then `config.Submit` and `config.Activate` **MUST** refuse it with `WLT-1555` and the differences, or with `WLT-1556`. | I | High | SPEC |
-| `CFG-017` | When two calls activate or withdraw the same release at the same time, exactly one **MUST** take effect and the other **MUST** receive `WLT-0006`. | I, F | High | SPEC |
+| `CFG-017` | When two calls activate or withdraw the same release at the same time, exactly one **MUST** take effect and the other **MUST** receive `WLT-0006`. | I, F | High | WIP |
 | `CFG-018` | A release whose start time passed while the installation was stopped **MUST** become active at the next start, before any request is served, after its checks. | F | High | SPEC |
 
 ### 5.3 Order of values
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-020` | The effective value of a key **MUST** be resolved in the order country pack, institution, product, customer. A lower level **MUST** be accepted only where the schema of the key allows that level. | U, P | High | SPEC |
-| `CFG-021` | If a value of a lower level is less strict than a higher level according to the `direction` of the key, then the module **MUST** refuse it with `WLT-1551` and name both values. | P, U | High | SPEC |
-| `CFG-022` | `config.GetEffective` **MUST** return for any key the value, level of origin, version, bounds of each level and, for a country value, its source. An unknown key **MUST** fail with `WLT-1568`, never give a silent default. | C, U, E | Medium | SPEC |
-| `CFG-023` | If a new value of the country pack reaches its `effective_from` and an institution's value is outside it, then the module **MUST** apply the stricter of the two from that date, mark the institution's value as not allowed and alert staff. | U, F | High | SPEC |
+| `CFG-020` | The effective value of a key **MUST** be resolved in the order country pack, institution, product, customer. A lower level **MUST** be accepted only where the schema of the key allows that level. | U, P | High | WIP |
+| `CFG-021` | If a value of a lower level is less strict than a higher level according to the `direction` of the key, then the module **MUST** refuse it with `WLT-1551` and name both values. | P, U | High | WIP |
+| `CFG-022` | `config.GetEffective` **MUST** return for any key the value, level of origin, version, bounds of each level and, for a country value, its source. An unknown key **MUST** fail with `WLT-1568`, never give a silent default. | C, U, E | Medium | WIP |
+| `CFG-023` | If a new value of the country pack reaches its `effective_from` and an institution's value is outside it, then the module **MUST** apply the stricter of the two from that date, mark the institution's value as not allowed and alert staff. | U, F | High | WIP |
 
 ### 5.4 Checks
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-030` | `config.Validate` **MUST** check schema, references between documents, bounds, country pack, contradictions between documents and missing translations in every language of the institution, and **MUST** return all findings, not only the first. | U, I | High | SPEC |
-| `CFG-031` | An owner module that offers a trial or a silent run **MUST** hand over each result with `config.PutTrial`, for one kind that it owns and one content hash. Without the result of the trial for exactly this hash the version **MUST NOT** become `checked`; without that of the silent run, where the kind needs one, `config.Submit` **MUST** refuse with `WLT-1702`. | I, S | High | SPEC |
-| `CFG-032` | `config.Validate` **MUST** give a preview of the effects: changed keys with old and new values, products, roles and approximate number of persons affected, and texts that customers will see. | I | Medium | SPEC |
-| `CFG-033` | If a `brand` document has a text and background colour pair below a contrast of 4.5 to 1, or 3 to 1 for large text and controls, in light or dark, then the check **MUST** fail. | U, A | Medium | SPEC |
-| `CFG-034` | If a release in `live` uses a country value that has no `verified_by` and `verified_on`, then `config.Activate` **MUST** refuse it with `WLT-1552` and list the values. | U, I | High | SPEC |
-| `CFG-035` | If a document refers to something that the release or the active snapshot does not contain, including a document that a withdrawal would remove, then the check **MUST** fail with `WLT-1550`. | U, P | High | SPEC |
+| `CFG-030` | `config.Validate` **MUST** check schema, references between documents, bounds, country pack, contradictions between documents and missing translations in every language of the institution, and **MUST** return all findings, not only the first. | U, I | High | WIP |
+| `CFG-031` | An owner module that offers a trial or a silent run **MUST** hand over each result with `config.PutTrial`, for one kind that it owns and one content hash. Without the result of the trial for exactly this hash the version **MUST NOT** become `checked`; without that of the silent run, where the kind needs one, `config.Submit` **MUST** refuse with `WLT-1702`. | I, S | High | WIP |
+| `CFG-032` | `config.Validate` **MUST** give a preview of the effects: changed keys with old and new values, products, roles and approximate number of persons affected, and texts that customers will see. | I | Medium | WIP |
+| `CFG-033` | If a `brand` document has a text and background colour pair below a contrast of 4.5 to 1, or 3 to 1 for large text and controls, in light or dark, then the check **MUST** fail. | U, A | Medium | WIP |
+| `CFG-034` | If a release in `live` uses a country value that has no `verified_by` and `verified_on`, then `config.Activate` **MUST** refuse it with `WLT-1552` and list the values. | U, I | High | WIP |
+| `CFG-035` | If a document refers to something that the release or the active snapshot does not contain, including a document that a withdrawal would remove, then the check **MUST** fail with `WLT-1550`. | U, P | High | WIP |
 
 ### 5.5 Signatures and emergency switch
 
@@ -266,23 +266,23 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-060` | A country pack **MUST** be a signed file of the release and **MUST** carry for each legal value the fields of §2.5. A pack with a missing field other than the verification, or with an invalid signature, **MUST** be refused at start. | U, S | High | SPEC |
-| `CFG-061` | A pack **MUST** be able to carry every kind of value of §16, and no code **MUST** depend on a particular country code. | U, R | High | SPEC |
+| `CFG-060` | A country pack **MUST** be a signed file of the release and **MUST** carry for each legal value the fields of §2.5. A pack with a missing field other than the verification, or with an invalid signature, **MUST** be refused at start. | U, S | High | WIP |
+| `CFG-061` | A pack **MUST** be able to carry every kind of value of §16, and no code **MUST** depend on a particular country code. | U, R | High | WIP |
 | `CFG-062` | When a software release brings a newer pack, the module **MUST** show each institution the differences, its values no longer allowed and the date of each. Moving to the pack **MUST NOT** remove a bound without a release approved by two people. | U, I, E | High | SPEC |
-| `CFG-063` | A key marked `customer`, `outlet` or `seller` **MUST** be resolved with the pack of that place, and with the values of the region where the pack has them; every other key with the pack of the home country. Where both have a value, the stricter one **MUST** hold, for a `fixed` key that of the place ([country packs](../countries/README.md) §2.1). | U, P, E | High | SPEC |
+| `CFG-063` | A key marked `customer`, `outlet` or `seller` **MUST** be resolved with the pack of that place, and with the values of the region where the pack has them; every other key with the pack of the home country. Where both have a value, the stricter one **MUST** hold, for a `fixed` key that of the place ([country packs](../countries/README.md) §2.1). | U, P, E | High | WIP |
 | `CFG-064` | A place that the institution does not list **MUST** be refused with `WLT-1570` wherever a person, outlet or company is registered or moves to it. A listed place without a confirmed pack **MUST NOT** become active. | U, E | High | SPEC |
-| `CFG-065` | A service that a pack forbids, a channel that it does not allow and a level that it does not use **MUST NOT** be switched on (`WLT-1562`), and no page, message or list of the app and the portals **MUST** mention them. | U, E | High | SPEC |
-| `CFG-066` | A pack that names a base **MUST** take each value that it does not hold from the base, and `config.GetEffective` **MUST** name the one that decided. A chain of more than one base, or a base without its signature, **MUST** be refused at start. | U, S | High | SPEC |
+| `CFG-065` | A service that a pack forbids, a channel that it does not allow and a level that it does not use **MUST NOT** be switched on (`WLT-1562`), and no page, message or list of the app and the portals **MUST** mention them. | U, E | High | WIP |
+| `CFG-066` | A pack that names a base **MUST** take each value that it does not hold from the base, and `config.GetEffective` **MUST** name the one that decided. A chain of more than one base, or a base without its signature, **MUST** be refused at start. | U, S | High | WIP |
 
 ### 5.8 Features and capabilities
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `CFG-070` | A feature **MUST** have a name, owner, dependencies (features or providers), audience (role, level, segment, share of customers) and optional start and end dates. | U | Medium | SPEC |
-| `CFG-071` | If a feature is switched on while a dependency is off or its provider is not configured, then the module **MUST** refuse with `WLT-1562`. Switching a dependency off **MUST** make the dependent features unavailable. | U, I | High | SPEC |
-| `CFG-072` | A share of customers **MUST** be chosen by a hash of feature name and party ID, so that a person stays in or out while the share only rises. | P | Medium | SPEC |
+| `CFG-071` | If a feature is switched on while a dependency is off or its provider is not configured, then the module **MUST** refuse with `WLT-1562`. Switching a dependency off **MUST** make the dependent features unavailable. | U, I | High | WIP |
+| `CFG-072` | A share of customers **MUST** be chosen by a hash of feature name and party ID, so that a person stays in or out while the share only rises. | P | Medium | WIP |
 | `CFG-073` | `config.GetCapabilities` **MUST** return interface version, features for this person and channel (before sign-in, only values that depend on no person), maintenance notices and minimum app version, with an entity tag, within 50 ms for 95% of calls. An unchanged tag **MUST** be answered without content. | C, L, S | Medium | SPEC |
-| `CFG-075` | If an operation of a feature that is off for the person is called, then the owner module **MUST** be able to refuse it with `WLT-0013` from the answer of this module; hiding in the app **MUST NOT** be the protection. | S, I | High | SPEC |
+| `CFG-075` | If an operation of a feature that is off for the person is called, then the owner module **MUST** be able to refuse it with `WLT-0013` from the answer of this module; hiding in the app **MUST NOT** be the protection. | S, I | High | WIP |
 | `CFG-076` | If the app version is below the minimum version, then `config.GetCapabilities` **MUST** say so and the server **MUST** refuse operations that change state with `WLT-1565`. | E | Medium | SPEC |
 
 ### 5.9 Brand and app build
@@ -307,8 +307,8 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-100` | The `calendar` document **MUST** give weekend days, holidays including those that move and are entered yearly, cut-off times per network, closing time and planned maintenance, and one library function **MUST** answer from this document whether a date is a business day and which is the next one; every part calls it with the document of its snapshot. | U, P | High | SPEC |
-| `CFG-101` | If next year's calendar is missing `config.calendarWarning` before its start, then the module **MUST** publish `config.calendarMissing` and alert staff daily. For a date without a calendar it **MUST** apply weekend days only and mark the answer provisional. | U, F | Medium | SPEC |
+| `CFG-100` | The `calendar` document **MUST** give weekend days, holidays including those that move and are entered yearly, cut-off times per network, closing time and planned maintenance, and one library function **MUST** answer from this document whether a date is a business day and which is the next one; every part calls it with the document of its snapshot. | U, P | High | WIP |
+| `CFG-101` | If next year's calendar is missing `config.calendarWarning` before its start, then the module **MUST** publish `config.calendarMissing` and alert staff daily. For a date without a calendar it **MUST** apply weekend days only and mark the answer provisional. | U, F | Medium | WIP |
 | `CFG-103` | A maintenance notice **MUST** carry services or all, start, end and a text in every language, and **MUST** be shown in the app, on USSD and in the portals. A missing translation or an end before the start **MUST** refuse it with `WLT-1550`. | E | Medium | SPEC |
 | `CFG-104` | While a notice is `running`, operations of the named services that change state **MUST** be refused with `WLT-0014` and the end time; reading **MUST** continue where possible. | E, F | Medium | SPEC |
 
@@ -316,9 +316,9 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-110` | Processes **MUST** read settings from memory and refresh them on a change event and, as a fallback, every `config.pollInterval`. | I, L | Medium | SPEC |
-| `CFG-111` | If a new snapshot cannot be loaded, or a change event is lost, repeated or late, then the process **MUST** keep the last valid snapshot, retry until it has the current snapshot number, alert on failure and never go back to an older one. | F, P | High | SPEC |
-| `CFG-112` | A process **MUST NOT** start to serve with a missing or invalid snapshot of an institution it serves; it **MUST** say which document and check fail. | F, U | High | SPEC |
+| `CFG-110` | Processes **MUST** read settings from memory and refresh them on a change event and, as a fallback, every `config.pollInterval`. | I, L | Medium | WIP |
+| `CFG-111` | If a new snapshot cannot be loaded, or a change event is lost, repeated or late, then the process **MUST** keep the last valid snapshot, retry until it has the current snapshot number, alert on failure and never go back to an older one. | F, P | High | WIP |
+| `CFG-112` | A process **MUST NOT** start to serve with a missing or invalid snapshot of an institution it serves; it **MUST** say which document and check fail. | F, U | High | WIP |
 
 ## 6. Operations
 
@@ -329,7 +329,7 @@ sequenceDiagram
 | `config.GetEffective` | `staff`, `system` | Value and origin of a key | `permission` |
 | `config.ListVersions`, `GetVersion` | `staff`, `system` | Versions, releases, check results | `permission` |
 | `config.PutDraft`, `Validate`, `Withdraw` | `staff` | Prepare drafts and releases, run checks, give up | `permission` |
-| `config.PutTrial` | `system` (the owner module of the kind) | Result of a trial or silent run for one content hash | `none` |
+| `config.PutTrial` | `system` | Result of a trial or silent run for one content hash, taken only from the module that owns the kind (§15) | `none` |
 | `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
 | `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
 | `config.Promote` | `staff` | Take the package of a tested release into `live` | `four-eyes+reason` |
@@ -458,7 +458,20 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | The `rates` document holds sources and margins, not live rates | Rates change too often for approval; `pricing` watches them | — |
 | Going back is a new version | History stays complete and the checks run again | `CFG-052` |
 | Each part checks the signatures of a release itself | A program that only stores and delivers rules cannot make one | [ADR W-0015](../adr/w-0015-cells-and-parts.md) |
+| `config.PutTrial` accepts a result only from the module that owns the kind (§15); any other caller is refused | "The owner module of the kind" is a fact of the request, which a declaration cannot name | §6, §15 |
+| Documents are read strictly: no duplicate member, fraction, null or number above 2^53-1, ASCII member names, at most 262,144 bytes, 16 levels and 1,000 entries | A portal may be hostile, and two readers must give the same bytes | `CFG-001`, `json.rs` |
+| A kind without a schema in this module is refused; the module has schemas for `institution`, `brand`, `calendar`, `products`, `features` and `residency`, written in a small part of JSON Schema | Nothing unknown is stored; owners of the other kinds bring their schemas | `schema.rs` |
+| A stored version is never changed: a change of a draft is a new version of the same release | Held by the database for every role | `CFG-002` |
+| The role of the module can neither approve, schedule nor activate; no operation does so until signatures are checked | A taken-over module must not make a rule | `0100_configuration.sql` |
+| Activation needs two approvers who wrote none of the content, for every release | The stricter reading until classes are built | `CFG-040` |
+| The effect of a release is answered as `loosens` until it is computed | The careful answer | `CFG-048` |
+| `config.GetEffective` for a single person answers `FeatureDisabled`; the program that runs gives the rules of movements through `Compile` | Values of persons are not stored, and fee and limit documents belong to their owners | `CFG-020`, `CFG-110` |
 | `test` and `live` are separate cells; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
+| `config.PutTrial` records only kinds that this module owns | The request layer admits no other module, so owners of other kinds cannot hand in a result and their versions stay drafts | §6, `CFG-031` |
+| A page of `config.ListVersions` holds 50 versions unless the caller asks, at most 100 | No registry key sets it | §6 |
+| A cell without its row, or one not named `test`, is treated as `live` | Unknown stays unknown | `CFG-034` |
+| Tables of a pack (fees, taxes, deadlines by category) are compared only for equality | A lower level cannot show that another table is stricter | [country packs](../countries/README.md) §2 |
+| A place that states `none` borrows from the home country only a bound (`max`, `min`) | A value that a country lacks is not replaced by that of another | `CFG-063` |
 
 ## 15. Kinds of documents
 

@@ -3,6 +3,7 @@
 
 //! What the provider reads: the entries of a wallet and what became of a change.
 
+use super::once::split;
 use core::time::Duration;
 
 use kit_contract::{Code, Wire};
@@ -34,7 +35,7 @@ fn answer<A: Wire>(kept: &[u8]) -> Result<A, Fault> {
 
 impl Wallets {
     /// The entries of a wallet, newest first.
-    pub(super) async fn entries(
+    pub(crate) async fn entries(
         &self,
         tx: &mut Tx<'_>,
         request: &ProviderEntriesRequest,
@@ -111,10 +112,15 @@ impl Wallets {
             // One key for two different changes names neither of them.
             return Err(Fault::invalid("key"));
         }
-        let Some((operation, kept)) = stored.pop() else {
+        let Some((operation, kept, refused)) = stored.pop() else {
             return Ok(ProviderResult::NotKnown(true));
         };
         let kept = kept.ok_or(Fault::Damaged("answer"))?;
+        if refused == Some(true) {
+            let code = split(&kept).and_then(|(code, _)| Code::parse(code).ok());
+            let code = code.ok_or(Fault::Damaged("refusal"))?;
+            return Ok(ProviderResult::Refused(code));
+        }
         Ok(match operation.as_str() {
             "wallet.PlaceHold" => ProviderResult::Held(answer(&kept)?),
             "wallet.ReleaseHold" => ProviderResult::Released(answer(&kept)?),

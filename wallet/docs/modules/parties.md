@@ -338,48 +338,48 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | SPEC |
-| `PTY-002` | Each person **MUST** have at most one party that is not an alias or `erased` per institution; further roles **MUST** be relations, never further parties. | I, P | High | SPEC |
-| `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | SPEC |
-| `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | SPEC |
-| `PTY-006` | The level **MUST** be changed only through `party.SetLevel` called by `onboarding`; a call from any other caller **MUST** be refused with `WLT-1303`. | S | High | SPEC |
-| `PTY-007` | While a party is `restricted`, `deceased`, `closed` or `erased`, `party.CheckRight` **MUST** refuse every right of the party to act for others, and **MUST** publish the state so that other modules refuse new actions. | I, E | High | SPEC |
-| `PTY-008` | `party.SetStatus` with `restricted` **MUST** record a reason code and the source; the party returns to `active` only when no restriction reason remains. | I | High | SPEC |
+| `PTY-002` | Each person **MUST** have at most one party that is not an alias or `erased` per institution; further roles **MUST** be relations, never further parties. | I, P | High | WIP |
+| `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | WIP |
+| `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | WIP |
+| `PTY-006` | The level **MUST** be changed only through `party.SetLevel` called by `onboarding`; a call from any other caller **MUST** be refused with `WLT-1303`. | S | High | WIP |
+| `PTY-007` | While a party is `restricted`, `deceased`, `closed` or `erased`, `party.CheckRight` **MUST** refuse every right of the party to act for others, and **MUST** publish the state so that other modules refuse new actions. | I, E | High | WIP |
+| `PTY-008` | `party.SetStatus` with `restricted` **MUST** record a reason code and the source; the party returns to `active` only when no restriction reason remains. | I | High | WIP |
 
 ### 5.2 Encryption and look-up
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-010` | Every field marked `personal` **MUST** be encrypted with the contact key or the protected key of its party, as its declaration says, and bound to party ID, table and column; a moved ciphertext **MUST** fail to decrypt. | U, S | High | SPEC |
-| `PTY-011` | Look-ups by phone, identity number, email, document number and bank account **MUST** use keyed hashes with a key separate from the encryption keys; no plain or unkeyed hash of these values **MUST** be stored. | U, S | High | SPEC |
-| `PTY-012` | A search by name **MUST** need at least one exact normalised name part and the full date of birth, **MUST** return at most `party.searchMaxResults` masked entries, and **MUST** refuse partial or wildcard text with `WLT-1304`. | U, S | High | SPEC |
-| `PTY-013` | A change of the key of the institution **MUST** re-wrap every data key without decrypting any personal value, **MUST** continue after a crash from the last party done, and **MUST** keep reading possible with old and new key versions meanwhile. | I, F | High | SPEC |
-| `PTY-014` | If the key service does not answer within `party.keyTimeout`, then an operation that needs a personal value **MUST** fail with `WLT-1305`; it **MUST NOT** return stored ciphertext, empty values or a stale copy older than the cache allows. | F | High | SPEC |
-| `PTY-015` | An unwrapped data key **MUST** be kept only in memory, for at most `party.dataKeyCache`, and **MUST** be dropped at once on every replica when the party is erased. | S, F | High | SPEC |
-| `PTY-016` | `party.Erase` **MUST** destroy the wrapped data key, all hashes and all contact and name rows of the party, set `erased`, and keep only the ID, kind, state, relations without evidence and alias links. | I, S | High | SPEC |
-| `PTY-017` | If `party.Erase` is asked for a party that is not `closed` or `prospect`, or that `consent` holds under a legal hold, then the module **MUST** refuse with `WLT-1306`. | I | High | SPEC |
-| `PTY-018` | The key service **MUST** open at most the registered number of protected keys (`party.protectedRate`) and of contact keys (`party.contactRate`) in a minute. A task that needs more persons (screening, statements, migration) **MUST** have a purpose, a rate and a time window of its own, signed as a change of class `S2`. | S, L | High | SPEC |
+| `PTY-010` | Every field marked `personal` **MUST** be encrypted with the contact key or the protected key of its party, as its declaration says, and bound to party ID, table and column; a moved ciphertext **MUST** fail to decrypt. | U, S | High | WIP |
+| `PTY-011` | Look-ups by phone, identity number, email, document number and bank account **MUST** use keyed hashes with a key separate from the encryption keys; no plain or unkeyed hash of these values **MUST** be stored. | U, S | High | WIP |
+| `PTY-012` | A search by name **MUST** need at least one exact normalised name part and the full date of birth, **MUST** return at most `party.searchMaxResults` masked entries, and **MUST** refuse partial or wildcard text with `WLT-1304`. | U, S | High | WIP |
+| `PTY-013` | A change of the key of the institution **MUST** re-wrap every data key without decrypting any personal value, **MUST** continue after a crash from the last party done, and **MUST** keep reading possible with old and new key versions meanwhile. | I, F | High | WIP |
+| `PTY-014` | If the key service does not answer within `party.keyTimeout`, then an operation that needs a personal value **MUST** fail with `WLT-1305`; it **MUST NOT** return stored ciphertext, empty values or a stale copy older than the cache allows. | F | High | WIP |
+| `PTY-015` | An unwrapped data key **MUST** be kept only in memory, for at most `party.dataKeyCache`, and **MUST** be dropped at once on every replica when the party is erased. | S, F | High | WIP |
+| `PTY-016` | `party.Erase` **MUST** destroy the wrapped data key, all hashes and all contact and name rows of the party, set `erased`, and keep only the ID, kind, state, relations without evidence and alias links. | I, S | High | WIP |
+| `PTY-017` | If `party.Erase` is asked for a party that is not `closed` or `prospect`, or that `consent` holds under a legal hold, then the module **MUST** refuse with `WLT-1306`. | I | High | WIP |
+| `PTY-018` | The key service **MUST** open at most the registered number of protected keys (`party.protectedRate`) and of contact keys (`party.contactRate`) in a minute. A task that needs more persons (screening, statements, migration) **MUST** have a purpose, a rate and a time window of its own, signed as a change of class `S2`. | S, L | High | WIP |
 
 ### 5.3 Phone numbers
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-020` | A verified phone number **MUST** belong to at most one party that is not `closed` or `erased` in an institution, also when two requests arrive at the same time. | I, P | High | SPEC |
-| `PTY-021` | If a person proves possession of a number verified for another party, then the module **MUST** open a number claim, answer `WLT-1307`, and give neither person any new access. | I, S, E | High | SPEC |
-| `PTY-022` | While a number claim is open, the module **MUST** leave the number with the holder, publish `party.numberClaimed` so that the holder is informed by other channels, and wait `party.claimHolderPeriod` for a confirmation by sign-in. | I, E | High | SPEC |
-| `PTY-023` | The number **MUST** pass to the claimant only when the holder did not confirm it, the claimant passed the identity check and a member of staff decided it with a reason; the holder's contact then becomes `replaced` and `party.phoneChanged` is published for both. | I, E | High | SPEC |
-| `PTY-024` | A change of number **MUST** need an approval by the customer, or staff with a new identity check where the old number is lost, and a proof of the new number (`WLT-1319` without it); `party.phoneChangeStarted` **MUST** be published so that the old number is told. | S, E | High | SPEC |
-| `PTY-025` | A change of number **MUST** take effect only after the period `identity.coolingOff`, during which the old number stays the verified phone and the customer or a security event can cancel it; a second request meanwhile **MUST** be refused with `WLT-1308`. | I, F | High | SPEC |
+| `PTY-020` | A verified phone number **MUST** belong to at most one party that is not `closed` or `erased` in an institution, also when two requests arrive at the same time. | I, P | High | WIP |
+| `PTY-021` | If a person proves possession of a number verified for another party, then the module **MUST** open a number claim, answer `WLT-1307`, and give neither person any new access. | I, S, E | High | WIP |
+| `PTY-022` | While a number claim is open, the module **MUST** leave the number with the holder, publish `party.numberClaimed` so that the holder is informed by other channels, and wait `party.claimHolderPeriod` for a confirmation by sign-in. | I, E | High | WIP |
+| `PTY-023` | The number **MUST** pass to the claimant only when the holder did not confirm it, the claimant passed the identity check and a member of staff decided it with a reason; the holder's contact then becomes `replaced` and `party.phoneChanged` is published for both. | I, E | High | WIP |
+| `PTY-024` | A change of number **MUST** need an approval by the customer, or staff with a new identity check where the old number is lost, and a proof of the new number (`WLT-1319` without it); `party.phoneChangeStarted` **MUST** be published so that the old number is told. | S, E | High | WIP |
+| `PTY-025` | A change of number **MUST** take effect only after the period `identity.coolingOff`, during which the old number stays the verified phone and the customer or a security event can cancel it; a second request meanwhile **MUST** be refused with `WLT-1308`. | I, F | High | WIP |
 
 ### 5.4 Duplicates and merging
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-030` | If `party.Create` or `party.SetIdentityNumber` gives a verified identity number held by another party that is not `erased`, then the module **MUST** refuse with `WLT-1309`; the customer text asks to sign in, and the existing party ID **MUST NOT** be shown to an unauthenticated caller. | I, S | High | SPEC |
-| `PTY-031` | If name parts and date of birth, or the face reference, equal those of another party, then the module **MUST** create the party, open a duplicate case in the queue `identity_review` and tell the caller `suspected_duplicate`. | I | High | SPEC |
-| `PTY-032` | While a duplicate case is `open` or `merge_proposed`, the module **MUST** refuse `party.SetLevel` above `level1` for the newer party with `WLT-1310`. | I | High | SPEC |
-| `PTY-033` | A merge **MUST** need one member of staff to propose and another to approve (`WLT-1311` otherwise); of two concurrent merges of one party exactly one **MUST** succeed, the other receiving `WLT-0006`. | S | High | SPEC |
-| `PTY-034` | A merge **MUST** keep both rows, make one an alias and move relations, contacts and documents in one transaction with field history, and no operation **MUST** reverse it; a wrong merge is corrected only by a recorded four-eyes procedure that creates a new party. | I, F | High | SPEC |
-| `PTY-035` | Every operation called with an alias ID **MUST** act on the surviving party and return the surviving ID; aliases of an alias **MUST** be re-pointed at the merge, so that one step always suffices. | P, I | High | SPEC |
+| `PTY-030` | If `party.Create` or `party.SetIdentityNumber` gives a verified identity number held by another party that is not `erased`, then the module **MUST** refuse with `WLT-1309`; the customer text asks to sign in, and the existing party ID **MUST NOT** be shown to an unauthenticated caller. | I, S | High | WIP |
+| `PTY-031` | If name parts and date of birth, or the face reference, equal those of another party, then the module **MUST** create the party, open a duplicate case in the queue `identity_review` and tell the caller `suspected_duplicate`. | I | High | WIP |
+| `PTY-032` | While a duplicate case is `open` or `merge_proposed`, the module **MUST** refuse `party.SetLevel` above `level1` for the newer party with `WLT-1310`. | I | High | WIP |
+| `PTY-033` | A merge **MUST** need one member of staff to propose and another to approve (`WLT-1311` otherwise); of two concurrent merges of one party exactly one **MUST** succeed, the other receiving `WLT-0006`. | S | High | WIP |
+| `PTY-034` | A merge **MUST** keep both rows, make one an alias and move relations, contacts and documents in one transaction with field history, and no operation **MUST** reverse it; a wrong merge is corrected only by a recorded four-eyes procedure that creates a new party. | I, F | High | WIP |
+| `PTY-035` | Every operation called with an alias ID **MUST** act on the surviving party and return the surviving ID; aliases of an alias **MUST** be re-pointed at the merge, so that one step always suffices. | P, I | High | WIP |
 
 ### 5.5 Reading personal data
 
@@ -433,8 +433,8 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-090` | A death **MUST** be recorded only by staff with a document, or be reported by an active nominee and then confirmed by staff with a document; a report alone **MUST NOT** change the state. | I, S | High | SPEC |
-| `PTY-091` | When death is confirmed, the module **MUST** set `deceased`, end every relation that gives rights to or from the party except `nominee_of`, and publish `party.statusChanged` so that other modules block. | I, E | High | SPEC |
+| `PTY-090` | A death **MUST** be recorded only by staff with a document, or be reported by an active nominee and then confirmed by staff with a document; a report alone **MUST NOT** change the state. | I, S | High | WIP |
+| `PTY-091` | When death is confirmed, the module **MUST** set `deceased`, end every relation that gives rights to or from the party except `nominee_of`, and publish `party.statusChanged` so that other modules block. | I, E | High | WIP |
 | `PTY-092` | Heirs **MUST** get access to data or property only through a staff case with evidence; no relation **MUST** be created for an heir automatically. | S | High | SPEC |
 | `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | SPEC |
 
@@ -608,8 +608,28 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | A person who returns after erasure becomes a new party | The erased data cannot be matched any more | — |
 | A wrong merge is not undone by an operation | Later movements and relations depend on the surviving ID | ADR |
 | Persons are not findable by phone contacts until they allow it | Nothing is switched on for a person without a choice | `party.findableDefault` |
+| `party.SetStatus` with `active` on a restricted party lifts the open reasons of the named source only | A lift by one source must not end the block of another | ADR |
+| A legal hold is kept in this module from what `consent` tells | The module may not call other modules | Module map |
+| A key above the registered rate is refused also for a task; windows for bulk tasks are not built | Stricter than `PTY-018` allows | With the first bulk task |
+| A search refuses wildcard characters, a trailing full stop or hyphen, and a missing or incomplete date of birth; a part that is merely short is a part | Names can be one character long | ADR |
+| Only a date of birth known to the day can be searched | A search needs the full date | — |
+| Character classes for names come from `icu_properties`, a component of the listed `icu` | Marks and punctuation of every script | W-0013 |
 | Nominees are parties | One person is one party, also when only named | — |
 | Details of outsiders belong to the customer who entered them | One place for personal data, and one act of erasure reaches all of it | ADR |
+| Each replica drops the keys of erased parties itself, at latest one second after the erasure | No message reaches every replica | With a broadcast |
+| A proof of a number is checked by what the program gives the module; without such a check every proof is refused with `WLT-1319`, also from staff | The module cannot judge a proof | With `identity` |
+| For another person only these modules act: `identity` (change, claim, confirmation), `onboarding` (claim), `risk` (cancellation). A customer acts for itself only | The operations are open to every module; fewer is stricter | Module map |
+| A party with a verified phone gets another verified phone only by a change with its waiting time | `party.AddContact` must not pass by `identity.coolingOff` | ADR |
+| Waiting times are measured by the clock of the database, with floors there: change 1 h, holder period 3 d, identity check 7 d | A caller cannot shorten them | The settings |
+| A block or death of the party cancels its open change of number | A security event | ADR |
+| The identity check of a claimant counts only if `onboarding` set a level above `level0` after the claim was opened | An older check says nothing about who holds the number now | ADR |
+| One open claim for each number and for each claimant | No flood of claims | — |
+| Name and date of birth are equal also when the name parts of one contain those of the other; face references are not compared, none is stored yet | More cases are seen, not fewer | With `face_ref` |
+| Only an open duplicate case can be merged; a merge needs both parties free of open number claims and dead persons never merge | Nothing is moved while its owner is in doubt | ADR |
+| A merge that meets another one of the same party answers `WLT-0006` at once | `PTY-033` | — |
+| The survivor takes the open restrictions and legal hold of the alias; a second verified phone arrives unproven | A merge gives no new access and lifts no block | ADR |
+| A death is recorded by staff with a document through `party.ReportDeath`; a nominee cannot report until relations exist, and `party.CancelDeath` is not built because §3.1 has no way from `deceased` to `restricted` | Conflict between §3.1 and `PTY-093` | Maintainer |
+| `party.CheckRight` refuses every right while no relations are stored | No relation, no right | With `PTY-040` |
 
 ## 15. Fields registered for modules
 

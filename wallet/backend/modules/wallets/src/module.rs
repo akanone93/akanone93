@@ -8,11 +8,11 @@ use std::sync::Arc;
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
-use kit_money::Currency;
+use kit_money::{Currency, Money};
 use ledger::Ledger;
 
 use crate::queries::Find;
-use crate::{WalletError, WalletEvent};
+use crate::{Stops, WalletError, WalletEvent};
 
 /// The settings of wallets.md §9 that the built operations use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +27,10 @@ pub struct Settings {
     pub number_digits: u8,
     /// The currencies in which wallets are offered.
     pub currencies: Vec<Currency>,
+    /// `wallet.minimumBalance`, one amount for each currency that has one above zero.
+    pub minimum: Vec<Money>,
+    /// `wallet.protectedAmount`, the same way.
+    pub protected: Vec<Money>,
 }
 
 impl Settings {
@@ -39,6 +43,8 @@ impl Settings {
             review_days: 90,
             number_digits: 12,
             currencies,
+            minimum: Vec::new(),
+            protected: Vec::new(),
         }
     }
 }
@@ -103,6 +109,7 @@ pub struct Wallets {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) settings: Arc<Settings>,
     outbox: Arc<dyn Outbox>,
+    pub(crate) stops: Arc<dyn Stops>,
 }
 
 impl Wallets {
@@ -114,6 +121,7 @@ impl Wallets {
         random: Arc<dyn Random>,
         settings: Arc<Settings>,
         outbox: Arc<dyn Outbox>,
+        stops: Arc<dyn Stops>,
     ) -> Self {
         Self {
             ledger,
@@ -121,6 +129,7 @@ impl Wallets {
             random,
             settings,
             outbox,
+            stops,
         }
     }
 

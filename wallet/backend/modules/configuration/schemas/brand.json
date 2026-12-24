@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "properties": {
+    "names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    },
+    "light": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7
+          },
+          "background": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7
+          },
+          "large": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "background"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "dark": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7
+          },
+          "background": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 7
+          },
+          "large": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "background"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "names",
+    "light",
+    "dark"
+  ],
+  "additionalProperties": false
+}

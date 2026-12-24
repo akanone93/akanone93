@@ -1,0 +1,1133 @@
+{
+  "callers": [
+    {
+      "module": "wallets",
+      "only": "right of a person only"
+    },
+    {
+      "module": "movement",
+      "only": "accounts outside the system only"
+    },
+    {
+      "module": "consent",
+      "only": null
+    },
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "risk",
+      "only": null
+    },
+    {
+      "module": "messages",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "accounts",
+      "only": null
+    },
+    {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "reach",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "parties",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.Create",
+      "purpose": "Create a person or organisation in `prospect`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.Get",
+      "purpose": "Full values of registered fields for a purpose",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.GetMasked",
+      "purpose": "Masked view",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.FindByValue",
+      "purpose": "Look up by keyed hash",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.SearchByName",
+      "purpose": "Look up by keyed hash",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.Update",
+      "purpose": "Change fields",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.AddDocument",
+      "purpose": "Record verified data",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.SetIdentityNumber",
+      "purpose": "Record verified data",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.AddContact",
+      "purpose": "Record verified data",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.ChangePhone",
+      "purpose": "Change of number; `identity` calls after approval",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.CancelPhoneChange",
+      "purpose": "Change of number; `identity` calls after approval",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.ClaimNumber",
+      "purpose": "Reassigned number",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.ConfirmNumber",
+      "purpose": "Reassigned number",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.AddRelation",
+      "purpose": "Relations",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.AcceptRelation",
+      "purpose": "Relations",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.EndRelation",
+      "purpose": "Relations",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.ListRelations",
+      "purpose": "Relations",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.CheckRight",
+      "purpose": "Whether a party may act for another",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.SetOwnership",
+      "purpose": "Owners and nominees",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.PutNominee",
+      "purpose": "Owners and nominees",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "onboarding"
+      ],
+      "operation": "party.SetLevel",
+      "purpose": "Level",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.SetStatus",
+      "purpose": "State",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.Export",
+      "purpose": "Copy and erasure for `consent`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.Erase",
+      "purpose": "Copy and erasure for `consent`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.PutExternalAccount",
+      "purpose": "Details of an outside account",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.GetExternalAccount",
+      "purpose": "Details of an outside account",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.PutNote",
+      "purpose": "Private text",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.GetNote",
+      "purpose": "Private text",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "consent",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "migration",
+        "parties"
+      ],
+      "operation": "party.DeletePrivate",
+      "purpose": "Delete an outside account or a private text",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "party.Create",
+    "party.Get",
+    "party.GetMasked",
+    "party.GetHistory",
+    "party.FindByValue",
+    "party.SearchByName",
+    "party.Update",
+    "party.AddDocument",
+    "party.SetIdentityNumber",
+    "party.AddContact",
+    "party.ChangePhone",
+    "party.CancelPhoneChange",
+    "party.ClaimNumber",
+    "party.ConfirmNumber",
+    "party.DecideNumberClaim",
+    "party.ListCases",
+    "party.AddRelation",
+    "party.AcceptRelation",
+    "party.EndRelation",
+    "party.ListRelations",
+    "party.CheckRight",
+    "party.SetOwnership",
+    "party.PutNominee",
+    "party.SetLevel",
+    "party.SetStatus",
+    "party.Merge",
+    "party.DecideDuplicate",
+    "party.MatchContacts",
+    "party.ReportDeath",
+    "party.CancelDeath",
+    "party.Export",
+    "party.Erase",
+    "party.PutExternalAccount",
+    "party.GetExternalAccount",
+    "party.PutNote",
+    "party.GetNote",
+    "party.DeletePrivate"
+  ]
+}

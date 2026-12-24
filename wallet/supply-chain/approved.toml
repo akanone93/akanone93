@@ -71,7 +71,8 @@ uuid = { versions = ["1.29"], at = "program" }
 jiff = { versions = ["1.1"], at = "program" }
 icu = { versions = ["2.4"], at = "program" }
 # NFC only; guard, PIN and tap get it through `proofs` (README.md §2.6)
-icu_normalizer = { versions = ["2.4"], at = "program", only_in = ["proofs"], no_features = ["utf8_iter", "utf16_iter", "serde", "datagen", "icu_properties", "harfbuzz_traits", "write16"] }
+icu_normalizer = { versions = ["2.4"], at = "program", only_in = ["proofs", "backend/modules/parties"], no_features = ["utf8_iter", "utf16_iter", "serde", "datagen", "icu_properties", "harfbuzz_traits", "write16"] }
+icu_properties = { versions = ["2.4"], at = "program", only_in = ["backend/modules/parties"] }
 thiserror = { versions = ["2.0"], at = "program" }
 arc-swap = { versions = ["1.9"], at = "program" }
 
