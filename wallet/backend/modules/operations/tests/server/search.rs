@@ -231,3 +231,28 @@ async fn a_key_repeated_with_other_content_is_refused() {
         .ask("SELECT string_agg(content::text, '') FROM operations.request");
     assert!(!kept.contains("251900000000"));
 }
+
+// Verifies: OPS-012, OPS-070.
+#[tokio::test]
+async fn a_repeated_search_is_recorded_and_counted_again() {
+    let world = World::new().await;
+    *world.others.found.lock().unwrap() = 1;
+    let request = SearchCustomersRequest {
+        kind: OpsSearchKind::Phone,
+        value: PersonalText::new("+251900000000".to_owned()),
+        name_part: None,
+    };
+    let key = UuidText::parse("00000000-0000-4000-8000-000000000077").unwrap();
+    let admitted = keyed::<op::SearchCustomers>(ME, &["wallet.ops.search"], key);
+    let mut context = world.context();
+    for _ in 0..2 {
+        let found = world
+            .module
+            .search_customers(&mut context, &admitted, request.clone())
+            .await;
+        assert_eq!(found.unwrap().matches.len(), 1);
+    }
+    let shown = "SELECT count(*) FROM operations.audit WHERE action = 'ops.SearchCustomers'";
+    assert_eq!(world.db.ask(shown), "2");
+    assert_eq!(world.db.ask("SELECT count(*) FROM operations.search"), "2");
+}

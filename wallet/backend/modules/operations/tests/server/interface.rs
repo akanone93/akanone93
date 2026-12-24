@@ -5,6 +5,9 @@
 //! when the first operation of it is asked, since one ID of the samples stands for items in
 //! different states.
 
+use core::fmt::Write as _;
+use core::future::ready;
+
 use kit_contract::suite::Bench;
 use kit_contract::testing::{OTHER_STAFF, STAFF};
 use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
@@ -89,14 +92,19 @@ fn situation(world: &World, operation: &str, given: &str) {
         (_, "view_reason_invalid") => {}
         (_, "item_claimed") => rows.extend(item("sample", "claimed", OTHER_STAFF)),
         ("OpenCustomer", _) => rows.extend(item("sample", "claimed", STAFF)),
-        ("ReleaseItem" | "HandOverItem" | "EscalateItem" | "CommentItem", _)
-        | ("DecideItem", _) => rows.extend(item("sample", "claimed", STAFF)),
+        ("ReleaseItem" | "HandOverItem" | "EscalateItem" | "CommentItem" | "DecideItem", _) => {
+            rows.extend(item("sample", "claimed", STAFF));
+        }
         ("LinkItems", _) => {
             rows.extend(item("sample", "claimed", STAFF));
             rows.extend(item("sample2", "new", ""));
         }
         ("ApproveDecision" | "ReturnItem", _) => {
             rows.extend(item("sample", "proposed", OTHER_STAFF));
+        }
+        ("TakeNext", _) => {
+            rows.extend(item("sample", "new", ""));
+            rows.extend(item("sample2", "new", ""));
         }
         _ => rows.extend(item("sample", "new", "")),
     }
@@ -118,10 +126,7 @@ fn situation(world: &World, operation: &str, given: &str) {
         _ => {}
     }
     if matches!(operation, "ApproveAction" | "RejectAction") {
-        let mark: String = crate::world::mark(b"")
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
+        let mark = hex(&crate::world::mark(b""));
         rows.push(format!(
             "INSERT INTO operations.action (id, action, subject_id, party_id, view_id, class,
                 preparer, key, reason, change_id, subject_mark, content_mark)
@@ -133,6 +138,13 @@ fn situation(world: &World, operation: &str, given: &str) {
     if operation == "VerifyAudit" {
         witness(world);
     }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut all, byte| {
+        write!(all, "{byte:02x}").unwrap();
+        all
+    })
 }
 
 /// One entry, and the root of its minute as the watch would hold it.
@@ -165,10 +177,21 @@ fn witness(world: &World) {
     *world.others.roots.lock().unwrap() = Some(vec![root]);
 }
 
-/// What a second effect of a repeat would add to.
+/// What a second effect of a repeat would add to. Two kinds of record are not one:
+/// data is shown again when a read is repeated, so each showing is recorded (`OPS-016`,
+/// `OPS-070`) and counts here once; and an owner applies one key once, however often it
+/// is asked under it (`OPS-035`).
 fn effects(world: &World) -> usize {
-    let stored = world.db.ask("SELECT count(*) FROM operations.audit");
-    stored.trim().parse::<usize>().unwrap() + world.others.asked.lock().unwrap().len()
+    let stored = world.db.ask(
+        "SELECT count(*) FILTER (WHERE action NOT IN ('ops.SearchCustomers',
+                'ops.GetCustomerSection', 'ops.RevealValue'))
+            + count(DISTINCT (actor_id, action, subject_ids, result)) FILTER (WHERE action IN
+                ('ops.SearchCustomers', 'ops.GetCustomerSection', 'ops.RevealValue'))
+         FROM operations.audit",
+    );
+    let asked: std::collections::BTreeSet<String> =
+        world.others.asked.lock().unwrap().iter().cloned().collect();
+    stored.trim().parse::<usize>().unwrap() + asked.len()
 }
 
 struct Real {
@@ -316,14 +339,7 @@ impl Door for Real {
                 effects(&self.world)
             })
             .await;
-        let answer = ask(self, call, operation, request).await;
-        if std::env::var_os("SHOW").is_some() {
-            let shown = answer
-                .as_ref()
-                .map(|body| body.clone().into_value().to_string());
-            eprintln!("SHOW {operation} {} {shown:?}", self.given);
-        }
-        answer
+        ask(self, call, operation, request).await
     }
 }
 
@@ -332,16 +348,19 @@ struct Database;
 impl Bench for Database {
     type Door = Real;
 
-    async fn stage(&self, given: &str) -> Real {
-        Real {
-            world: World::new().await,
-            given: given.to_owned(),
-            before: OnceCell::new(),
+    fn stage(&self, given: &str) -> impl Future<Output = Real> + Send {
+        let given = given.to_owned();
+        async move {
+            Real {
+                world: World::new().await,
+                given,
+                before: OnceCell::new(),
+            }
         }
     }
 
-    async fn effects(&self, door: &Real) -> usize {
-        effects(&door.world) - door.before.get().copied().unwrap_or(0)
+    fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
+        ready(effects(&door.world) - door.before.get().copied().unwrap_or(0))
     }
 }
 

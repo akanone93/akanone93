@@ -204,6 +204,7 @@ impl<P: Peers> OpsModule<P> {
         let once = Once::of(&*self.peers, admitted, &request)?;
         let party = request.party_id;
         let word = reason_word(request.reason);
+        once.check(context, OPEN).await?;
         let role = self.role(principal, person).await?;
         let entry = self.entry(principal, OPEN, Some(&role)).reason(word);
         self.open_to(context, principal, person, party, &entry)
@@ -342,6 +343,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        once.check(context, SECTION).await?;
         let role = self.role(principal, person).await?;
         let entry = self
             .entry(principal, SECTION, Some(&role))
@@ -377,6 +379,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        once.check(context, REVEAL).await?;
         let role = self.role(principal, person).await?;
         let entry = self
             .entry(principal, REVEAL, Some(&role))

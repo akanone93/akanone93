@@ -22,6 +22,7 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, queue_refusal, refusal};
+use crate::once::Once;
 use crate::peers::Peers;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
@@ -121,7 +122,8 @@ macro_rules! operations {
                 request: ClaimItemRequest,
             ) -> Result<ClaimItemResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
-                self.claim(context, pass, &request.item_id).await.map_err(halt)
+                let once = Once::of(&*self.peers, admitted, &request).map_err(halt)?;
+                self.claim(context, pass, &request.item_id, once).await.map_err(halt)
             }
 
             async fn take_next(
@@ -132,7 +134,8 @@ macro_rules! operations {
             ) -> Result<TakeNextResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
                 let kind = request.kind.as_ref();
-                self.next_item(context, pass, kind).await.map_err(halt)
+                let once = Once::of(&*self.peers, admitted, &request).map_err(halt)?;
+                self.next_item(context, pass, kind, once).await.map_err(halt)
             }
 
             async fn search_customers(

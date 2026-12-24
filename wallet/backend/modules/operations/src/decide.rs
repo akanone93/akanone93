@@ -150,6 +150,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        once.check(context, DECIDE).await?;
         let second = self.peers.needs_second(
             self.kind_of(context, &request.item_id).await?.as_str(),
             &request.decision,
@@ -165,6 +166,12 @@ impl<P: Peers> OpsModule<P> {
                     self.may_work(tx, principal, person, &item).await?;
                     if !item.held_by(person) {
                         return Err(Fault::General(GeneralError::NotAllowed));
+                    }
+                    // A repeat of a call that got no answer asks again, although the
+                    // first one has moved the version on.
+                    let begun = once.begun("DecideItem.begun");
+                    if !second && begun.mark_only(tx).await? {
+                        return Ok(Next::Ask(Box::new(item), None));
                     }
                     same_version(&item, &request.etag)?;
                     self.not_decided_before(tx, person, &item.subject).await?;
@@ -225,7 +232,9 @@ impl<P: Peers> OpsModule<P> {
             .transaction_boxed(Cause::operation(DECIDE), |tx| {
                 let carried = carried.clone();
                 Box::pin(async move {
-                    carried.once.first(tx).await?;
+                    if let Some(first) = carried.once.answer(tx).await? {
+                        return Ok(first);
+                    }
                     let item = self.finish(tx, principal, DECIDE, &carried).await?;
                     let answer = DecideItemResponse { item };
                     let written = answer.write().to_string();
@@ -298,7 +307,9 @@ impl<P: Peers> OpsModule<P> {
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 let carried = carried.clone();
                 Box::pin(async move {
-                    carried.once.first(tx).await?;
+                    if let Some(first) = carried.once.answer(tx).await? {
+                        return Ok(first);
+                    }
                     let item = self.finish(tx, principal, APPROVE, &carried).await?;
                     let answer = ApproveDecisionResponse { item };
                     let written = answer.write().to_string();

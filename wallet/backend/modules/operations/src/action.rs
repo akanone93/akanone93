@@ -497,6 +497,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        once.check(context, APPROVE).await?;
         let role = self.role(principal, person).await?;
         let kept = self.by_id(context, &request.action_id).await?;
         let entry = self
@@ -542,6 +543,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        once.check(context, REJECT).await?;
         let role = self.role(principal, person).await?;
         let kept = self.by_id(context, &request.action_id).await?;
         if !kept.spec.2.contains(&role.as_str()) {
@@ -556,7 +558,8 @@ impl<P: Peers> OpsModule<P> {
         let moved = self
             .shift(context, &kept, "prepared", "rejected", None, None, entry)
             .await?;
-        if !moved && kept.state != "rejected" {
+        // Another call may have rejected it between the read and the write.
+        if !moved && self.by_id(context, &request.action_id).await?.state != "rejected" {
             return Err(Fault::Own(OpsError::ProposalStale));
         }
         if let Some(change) = &kept.change {
