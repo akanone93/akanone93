@@ -20,9 +20,9 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, halt, refusal};
+use crate::ports::Ports;
 use crate::queries::Fold;
 use crate::release::InForce;
-use crate::settings::Ports;
 use crate::signals::{Observation, observe};
 use crate::{
     AddEvidenceRequest, AddEvidenceResponse, AnswerInformationRequestRequest,
@@ -417,17 +417,62 @@ macro_rules! operations {
                 self.links(ctx, admitted, request).await.map_err(refusal)
             }
 
+            async fn keep_amount(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::KeepAmount>,
+                request: KeepAmountRequest,
+            ) -> Result<KeepAmountResponse, Halt<RiskError>> {
+                let done = self.keep(ctx, admitted, request).await;
+                done.map_err(|e| refusal(e).into())
+            }
+            async fn release_amount(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ReleaseAmount>,
+                request: ReleaseAmountRequest,
+            ) -> Result<ReleaseAmountResponse, Halt<RiskError>> {
+                let done = self.release_kept(ctx, admitted, request).await;
+                done.map_err(|e| refusal(e).into())
+            }
+            async fn request_information(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::RequestInformation>,
+                request: RequestInformationRequest,
+            ) -> Result<RequestInformationResponse, Refusal<RiskError>> {
+                self.ask_information(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn close_information_request(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::CloseInformationRequest>,
+                request: CloseInformationRequestRequest,
+            ) -> Result<CloseInformationRequestResponse, Refusal<RiskError>> {
+                self.close_request(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_information_request(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetInformationRequest>,
+                request: GetInformationRequestRequest,
+            ) -> Result<GetInformationRequestResponse, Refusal<RiskError>> {
+                self.request_view(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn answer_information_request(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AnswerInformationRequest>,
+                request: AnswerInformationRequestRequest,
+            ) -> Result<AnswerInformationRequestResponse, Refusal<RiskError>> {
+                self.answer_request(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
-    acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    writes request_information(op::RequestInformation, RequestInformationRequest) -> RequestInformationResponse;
-    writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
-    reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
-    writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
 }

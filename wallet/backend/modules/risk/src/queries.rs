@@ -118,7 +118,7 @@ kit_db::queries! {
     write QueueReviews = "queries/queue_reviews.sql": (i64) -> ();
     read RatingDue = "queries/rating_due.sql": (i64) -> (String);
     write RatingDone = "queries/rating_done.sql": (&'a str) -> ();
-    write AddCompleted = "queries/add_completed.sql": (&'a str, &'a str, Option<&'a str>, Option<&'a str>, i64) -> ();
+    write AddCompleted = "queries/add_completed.sql": (&'a str, &'a str, Option<&'a str>, Option<&'a str>, i64, At, Option<&'a str>) -> ();
     read MonitorFrom = "queries/monitor_from.sql": (&'a str) -> (Option<At>, Option<At>, At);
     write ClaimHourly = "queries/claim_hourly.sql": (At, i64) -> (Option<String>, Option<String>);
     write ClaimDaily = "queries/claim_daily.sql": (At, i64) -> (Option<String>, Option<String>);
@@ -147,4 +147,23 @@ kit_db::queries! {
     write RaiseOverdue = "queries/raise_overdue.sql": () -> ();
     write PutLink = "queries/put_link.sql": (&'a str, &'a str, &'a [String], &'a str, &'a str) -> ();
     read StaffLinks = "queries/staff_links.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String, String, Vec<String>);
+    read LeftToWait = "queries/left_to_wait.sql": (RowId, i32) -> (i64);
+    write WaitCase = "queries/wait_case.sql": (RowId, At, i32) -> ();
+    write ResumeCase = "queries/resume_case.sql": (RowId) -> ();
+    write AddRequest = "queries/add_request.sql": (RowId, RowId, &'a str, Option<&'a str>, &'a [String], At, &'a str) -> ();
+    read OpenRequest = "queries/open_request.sql": (RowId) -> (RowId);
+    read RequestById = "queries/request_by_id.sql": (RowId) -> (RowId, String, Option<String>, Vec<String>, At, String);
+    write EndRequest = "queries/end_request.sql": (RowId, &'a str) -> ();
+    read RequestsDue = "queries/requests_due.sql": (i64) -> (RowId, RowId);
+    read AnsweredPieces = "queries/answered_pieces.sql": (RowId, &'a str) -> (bool);
+    read HeldOverdue = "queries/held_overdue.sql": (i64) -> (RowId);
+    read KeptByMovement = "queries/kept_by_movement.sql": (&'a str) -> (RowId, String, String, i64, At, String);
+    read KeptByRestriction = "queries/kept_by_restriction.sql": (RowId) -> (String, String, String, i64, At, String, bool, String);
+    read Keepable = "queries/keepable.sql": (&'a str, &'a str, &'a str, i32, &'a str, i64, &'a str) -> (i64);
+    write AddKept = "queries/add_kept.sql": (&'a str, RowId, &'a str, &'a str, &'a str, i64, &'a str, i32) -> (At);
+    write SetKept = "queries/set_kept.sql": (RowId, i64) -> ();
+    write FreeDueNow = "queries/free_due_now.sql": (RowId, Option<RowId>) -> ();
+    write SetFree = "queries/set_free.sql": (RowId) -> ();
+    write Prolong = "queries/prolong.sql": (RowId, At, RowId, &'a str, &'a str) -> ();
+    read ToFree = "queries/to_free.sql": (i64) -> (RowId);
 }

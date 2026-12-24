@@ -1,0 +1,190 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! An amount kept at a receiver: every condition, a limited time, and freed once.
+
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Caller, Declared, Halt, UuidText};
+use risk::{RiskApi, RiskError, op};
+
+use crate::faults::PAYEE;
+use crate::staff::{ANNA, BORIS, by, code, request};
+use crate::world::{PARTY, World};
+
+const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
+const REPORT: &str = "frp_01m8qedc00e008000000000001";
+
+fn trust<O: Declared>(key: u32) -> Admitted<O> {
+    let ask = Ask::new(O::OPERATION, Caller::System).unwrap();
+    let key = UuidText::parse(&format!("00000000-0000-4000-9000-{key:012}")).unwrap();
+    Admitted::check(&ask.call().unwrap().with_key(key)).unwrap()
+}
+
+fn halted<T>(done: Result<T, Halt<RiskError>>) -> String {
+    match done {
+        Ok(_) => "done".to_owned(),
+        Err(halt) => format!("{halt:?}"),
+    }
+}
+
+impl World {
+    /// The person paid the receiver 5,000 an hour ago, and both are known.
+    async fn paid(&self) {
+        let data = serde_json::json!({"movementId":MOVEMENT,"movementType":"transfer",
+            "amount":{"currencyCode":"XAF","minorUnits":"5000"},
+            "sourcePartyId":PARTY,"destinationPartyId":PAYEE});
+        crate::upkeep::event(self, "movement.completed", "evt-paid", data).await;
+        self.around.settings.lock().unwrap().keeping.on = true;
+        *self.around.reporter.lock().unwrap() = Some(PARTY.to_owned());
+        *self.around.receiver.lock().unwrap() = Some(PAYEE.to_owned());
+    }
+
+    async fn keep(&self, amount: i64) -> String {
+        let call = trust::<op::KeepAmount>(1);
+        let body = request::<op::KeepAmount>(serde_json::json!({"reportId":REPORT,
+            "movementId":MOVEMENT,"walletId":"wal_01m8qedc00e008000000000001",
+            "amount":{"currencyCode":"XAF","minorUnits":amount.to_string()},
+            "confirmation":{"content":"eA==","evidence":"eQ=="}}));
+        let mut ctx = self.context();
+        let done: Result<_, Halt<RiskError>> = self.module.keep_amount(&mut ctx, &call, body).await;
+        halted(done)
+    }
+
+    fn restriction(&self) -> String {
+        self.db.ask("SELECT restriction FROM risk.kept")
+    }
+
+    async fn change(&self, call: Admitted<op::ReleaseAmount>, change: &str, hours: i64) -> String {
+        let mut body = serde_json::json!({"restrictionId":self.restriction(),
+            "change":format!("RISK_KEEP_CHANGE_{change}"),"reasonCode":"checked"});
+        if hours > 0 {
+            body["caseId"] = self.case_of("customer_report").0.into();
+            let now = kit_ids::Clock::now(&kit_ids::SystemClock).unix_millis();
+            let until = kit_ids::Instant::from_unix_millis(now + hours * 3_600_000).unwrap();
+            body["endsAt"] = until.to_string().into();
+        }
+        let body = request::<op::ReleaseAmount>(body);
+        let mut ctx = self.context();
+        let done: Result<_, Halt<RiskError>> =
+            self.module.release_amount(&mut ctx, &call, body).await;
+        halted(done)
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.around.restrictions.lock().unwrap().clone()
+    }
+}
+
+// Verifies: RSK-098. Example: RSK-098/a.
+#[tokio::test]
+async fn nothing_is_kept_unless_every_condition_holds() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    world.around.settings.lock().unwrap().keeping.on = false;
+    assert!(world.keep(5_000).await.contains("AMOUNT_NOT_KEPT"));
+    world.around.settings.lock().unwrap().keeping.on = true;
+    assert!(world.keep(5_001).await.contains("AMOUNT_NOT_KEPT"));
+    // A shop, or an unknown holder, has no person behind the wallet.
+    *world.around.receiver.lock().unwrap() = None;
+    assert!(world.keep(5_000).await.contains("AMOUNT_NOT_KEPT"));
+    *world.around.receiver.lock().unwrap() = Some(PAYEE.to_owned());
+    world.tamper(
+        "INSERT INTO risk.completed (movement, kind, source, destination, amount, completed_at,
+             currency)
+         SELECT 'mov_before', kind, source, destination, amount, completed_at - interval '1 day',
+             currency FROM risk.completed",
+    );
+    assert!(world.keep(5_000).await.contains("AMOUNT_NOT_KEPT"));
+    assert_eq!(world.calls(), Vec::<String>::new());
+    let more = format!(
+        "INSERT INTO risk.kept (movement, restriction, report, reporter, wallet, amount, currency,
+            ends_at) VALUES ('{MOVEMENT}', gen_random_uuid(), 'r', '{PARTY}', 'w', 5001, 'XAF',
+            now() + interval '1 hour')"
+    );
+    world.denied(&more, "WC003", "no more is kept than was paid");
+    let long = more.replace("5001", "5000").replace("1 hour", "73 hours");
+    world.denied(&long, "WC003", "an amount is kept for a limited time");
+}
+
+// Verifies: RSK-098, RSK-099. Example: RSK-098/a.
+#[tokio::test]
+async fn an_amount_is_prolonged_by_two_and_freed_once() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    assert_eq!(world.keep(4_000).await, "done");
+    assert_eq!(world.keep(4_000).await, "done");
+    assert_eq!(world.calls(), vec!["restrict 4000"]);
+    let opened = by::<op::OpenCase>(ANNA, None, 2);
+    let body = request::<op::OpenCase>(serde_json::json!({
+        "kind":"RISK_CASE_KIND_CUSTOMER_REPORT","subjectId":REPORT,"partyIds":[PARTY],
+        "dueAt":"2099-01-01T00:00:00.000Z"}));
+    assert_eq!(
+        code(crate::staff::run!(world, open_case, opened, body)),
+        "done"
+    );
+    let longer = "UPDATE risk.kept SET ends_at = ends_at + interval '1 hour'";
+    world.denied(longer, "WC003", "two persons prolong it with a case");
+    let link =
+        format!("INSERT INTO risk.staff_link (staff, own_party) VALUES ('{ANNA}', '{PAYEE}')");
+    world.tamper(&link);
+    let own = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 3);
+    let refused = world.change(own, "PROLONG", 48).await;
+    assert!(refused.contains("CONFLICT_OF_INTEREST"), "{refused}");
+    world.tamper("UPDATE risk.staff_link SET own_party = 'pty_other'");
+    let two = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 4);
+    assert_eq!(world.change(two, "PROLONG", 48).await, "done");
+    let endless = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 5);
+    assert_ne!(world.change(endless, "PROLONG", 100).await, "done");
+    assert_eq!(world.change(trust(6), "FREE", 0).await, "done");
+    assert_eq!(world.change(trust(7), "FREE", 0).await, "done");
+    assert_eq!(
+        world.calls(),
+        vec!["restrict 4000", "restrict 4000", "free"]
+    );
+    let back = "UPDATE risk.kept SET state = 'kept', free_due = false";
+    world.denied(back, "WC003", "a freed amount stays free");
+    assert!(world.keep(4_000).await.contains("AMOUNT_NOT_KEPT"));
+}
+
+// Verifies: RSK-099.
+#[tokio::test]
+async fn an_amount_is_freed_at_its_end_and_when_the_report_is_not_confirmed() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    assert_eq!(world.keep(5_000).await, "done");
+    world.tamper("UPDATE risk.kept SET ends_at = now() - interval '1 second'");
+    let late = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 2);
+    let opened = by::<op::OpenCase>(ANNA, None, 3);
+    let body = request::<op::OpenCase>(serde_json::json!({
+        "kind":"RISK_CASE_KIND_CUSTOMER_REPORT","subjectId":REPORT,"partyIds":[PARTY],
+        "dueAt":"2099-01-01T00:00:00.000Z"}));
+    assert_eq!(
+        code(crate::staff::run!(world, open_case, opened, body)),
+        "done"
+    );
+    assert!(
+        world
+            .change(late, "PROLONG", 1)
+            .await
+            .contains("AMOUNT_NOT_KEPT")
+    );
+    world.upkeep().await;
+    world.upkeep().await;
+    assert_eq!(world.calls(), vec!["restrict 5000", "free"]);
+    let state = "SELECT state FROM risk.kept";
+    assert_eq!(world.db.ask(state), "free");
+    // The end of the case frees what is still kept.
+    world.tamper(
+        "UPDATE risk.kept SET state = 'kept', free_due = false,
+        ends_at = now() + interval '1 hour'",
+    );
+    assert_eq!(world.claim(4, "customer_report", ANNA).await, "done");
+    let none = serde_json::json!({});
+    let step = ("DECIDE", "NOT_CONFIRMED");
+    let done = world.decide_on(5, "customer_report", (ANNA, None), step, none);
+    assert_eq!(done.await, "done");
+    let due = "SELECT free_due::text FROM risk.kept";
+    assert_eq!(world.db.ask(due), "true");
+    world.upkeep().await;
+    assert_eq!(world.db.ask(state), "free");
+}

@@ -12,21 +12,27 @@ mod cases;
 mod condition;
 mod decide;
 mod decide_case;
+mod due;
 mod events;
 mod facts;
 mod fault;
 mod follow;
+mod info;
 mod interface;
 mod judge;
+mod keep;
+mod late;
 mod lists;
 mod module;
 mod monitor;
 mod name;
 mod once;
 mod packs;
+mod ports;
 mod protect;
 mod queries;
 mod rating;
+mod rating_ops;
 mod release;
 mod report;
 mod rules;
@@ -40,13 +46,12 @@ pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
 pub use packs::Packs;
+pub use ports::{Later, Ports};
 pub use rating::Profile;
 pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use screen::{Person, ScreenAnswer};
-pub use settings::{
-    CaseTimes, Factor, Keeping, Later, Monitoring, Ports, RatingSettings, Settings,
-};
+pub use settings::{CaseTimes, Factor, Keeping, Monitoring, RatingSettings, Settings};
 pub use signals::Observation;
 
 use kit_db::Migration;
@@ -97,6 +102,11 @@ pub const MIGRATIONS: &[Migration] = &[
         146,
         "0146_risk_cases",
         include_str!("../../../migrations/0146_risk_cases.sql"),
+    ),
+    Migration::new(
+        147,
+        "0147_risk_requests_kept",
+        include_str!("../../../migrations/0147_risk_requests_kept.sql"),
     ),
 ];
 

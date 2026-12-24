@@ -193,7 +193,11 @@ async fn movement(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     if let Some(party) = cash {
         observe(tx, sum("cash", party, "")).await?;
     }
-    tx.run::<AddCompleted>((id, kind, from, to, amount)).await?;
+    let currency = e.data.get("amount").and_then(|a| a.get("currencyCode"));
+    let currency = currency.and_then(Value::as_str);
+    let at = kit_db::At(e.at);
+    tx.run::<AddCompleted>((id, kind, from, to, amount, at, currency))
+        .await?;
     if let (Some(from), Some(to), "movement.completed") = (from, to, e.kind) {
         let name = format!("paid:{to}");
         observe(tx, e.mark(from, &name, "", true)).await?;

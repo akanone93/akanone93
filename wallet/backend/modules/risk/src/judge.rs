@@ -12,7 +12,7 @@ use crate::fault::Fault;
 use crate::once::uuid;
 use crate::queries::{EntriesInEffect, Protections, Released, Standing, WarningAnswers};
 use crate::release::InForce;
-use crate::rules::{Rule, RuleSet};
+use crate::rules::RuleSet;
 use crate::{
     DecideRequest, RiskChallenge, RiskCustomerClass, RiskDecisionKind, RiskMatch, RiskOutcome,
     RiskRuleMode, RiskStartedBy, Settings,
@@ -250,16 +250,6 @@ async fn lists(
     Ok(allows)
 }
 
-fn applies(rule: &Rule, request: &DecideRequest, now: Instant) -> bool {
-    let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-    let now = now.unix_millis();
-    rule.alert.is_none()
-        && rule.kinds.iter().any(|k| k == request.kind.code())
-        && (rule.types.is_empty() || rule.types.iter().any(|t| t == kind))
-        && rule.from <= now
-        && rule.until.is_none_or(|until| now < until)
-}
-
 /// Step 5: every rule of the kind is evaluated, also after a match (`RSK-021`).
 fn rules(
     set: &RuleSet,
@@ -269,7 +259,7 @@ fn rules(
     against: &mut Vec<Against>,
 ) -> Result<Vec<RiskMatch>, Fault> {
     let mut matches = Vec::new();
-    for rule in set.rules.iter().filter(|r| applies(r, request, found.now)) {
+    for rule in set.rules.iter().filter(|r| r.applies(request, found.now)) {
         if !rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
             continue;
         }
@@ -305,7 +295,7 @@ fn rules(
 fn silent(set: &InForce, request: &DecideRequest, found: &Gathered) -> Vec<String> {
     let mut hits = Vec::new();
     for (hash, run) in &set.silent {
-        for rule in run.rules.iter().filter(|r| applies(r, request, found.now)) {
+        for rule in run.rules.iter().filter(|r| r.applies(request, found.now)) {
             let changed = !set.rules.rules.iter().any(|o| o.same(rule));
             if changed && rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
                 hits.push(format!("{hash}:{}", rule.id));

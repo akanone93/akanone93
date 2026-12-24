@@ -4,6 +4,7 @@
 //! A database of its own for each test, made from the template, and a module on it.
 
 use core::time::Duration;
+use kit_ids::Instant;
 use std::sync::{Arc, Mutex};
 
 use kit_contract::testing::Ask;
@@ -44,6 +45,11 @@ pub(crate) struct Around {
     pub(crate) told: Mutex<Vec<String>>,
     pub(crate) profile: Mutex<Option<risk::Profile>>,
     pub(crate) alerted: Mutex<Vec<bool>>,
+    /// Who reported, and who holds the wallet at the receiver.
+    pub(crate) reporter: Mutex<Option<String>>,
+    pub(crate) receiver: Mutex<Option<String>>,
+    /// Every call to restrict or free, in order.
+    pub(crate) restrictions: Mutex<Vec<String>>,
 }
 
 impl Ports for Around {
@@ -133,6 +139,47 @@ impl Ports for Around {
 
     fn tell_authorised<'a>(&'a self, _: &'a str, most: bool) -> Later<'a, bool> {
         self.alerted.lock().unwrap().push(most);
+        Box::pin(core::future::ready(true))
+    }
+
+    fn keep_text<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a kit_contract::PersonalText,
+    ) -> Later<'a, Option<String>> {
+        let kept = "nte_01m8qedc00e008000000000009".to_owned();
+        Box::pin(core::future::ready(Some(kept)))
+    }
+
+    fn reported<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        _: &'a risk::RiskConfirmation,
+    ) -> Later<'a, Option<String>> {
+        let found = self.reporter.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn receiver_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
+        let found = self.receiver.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn restrict_amount<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        amount: i64,
+        _: Instant,
+    ) -> Later<'a, Option<i64>> {
+        let mut made = self.restrictions.lock().unwrap();
+        made.push(format!("restrict {amount}"));
+        Box::pin(core::future::ready(Some(amount)))
+    }
+
+    fn free_amount<'a>(&'a self, _: &'a str) -> Later<'a, bool> {
+        self.restrictions.lock().unwrap().push("free".to_owned());
         Box::pin(core::future::ready(true))
     }
 
@@ -247,6 +294,9 @@ impl World {
             told: Mutex::new(Vec::new()),
             profile: Mutex::new(None),
             alerted: Mutex::new(Vec::new()),
+            reporter: Mutex::new(None),
+            receiver: Mutex::new(None),
+            restrictions: Mutex::new(Vec::new()),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),

@@ -4,6 +4,8 @@
 //! Rules as data (`risk.md` §4.4): read strictly, checked, and evaluated without any code of the
 //! institution. The work of one evaluation is bounded by the limits below.
 
+use crate::DecideRequest;
+use kit_ids::Instant;
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
@@ -128,6 +130,17 @@ pub(crate) struct Rule {
 }
 
 impl Rule {
+    /// Whether the rule runs before this act now.
+    pub(crate) fn applies(&self, request: &DecideRequest, now: Instant) -> bool {
+        let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
+        let now = now.unix_millis();
+        self.alert.is_none()
+            && self.kinds.iter().any(|k| k == request.kind.code())
+            && (self.types.is_empty() || self.types.iter().any(|t| t == kind))
+            && self.from <= now
+            && self.until.is_none_or(|until| now < until)
+    }
+
     /// Whether the rule examines the period that ends at this moment.
     pub(crate) fn watches(&self, grain: Grain, end: i64) -> bool {
         let own = self.alert.as_ref().is_some_and(|a| a.0 == grain);
