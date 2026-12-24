@@ -22,8 +22,8 @@ kit_contract::fake! {
         reads ListQueue fn list_queue(ListQueueRequest) -> ListQueueResponse;
         reads GetItem fn get_item(GetItemRequest) -> GetItemResponse;
         reads GetQueueStats fn get_queue_stats(GetQueueStatsRequest) -> GetQueueStatsResponse;
-        writes ClaimItem fn claim_item(ClaimItemRequest) -> ClaimItemResponse;
-        writes TakeNext fn take_next(TakeNextRequest) -> TakeNextResponse;
+        acts ClaimItem fn claim_item(ClaimItemRequest) -> ClaimItemResponse;
+        acts TakeNext fn take_next(TakeNextRequest) -> TakeNextResponse;
         writes ReleaseItem fn release_item(ReleaseItemRequest) -> ReleaseItemResponse;
         writes HandOverItem fn hand_over_item(HandOverItemRequest) -> HandOverItemResponse;
         writes EscalateItem fn escalate_item(EscalateItemRequest) -> EscalateItemResponse;

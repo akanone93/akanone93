@@ -42,9 +42,9 @@ kit_contract::interface! {
         /// `GetQueueStats`.
         reads GetQueueStats(operations::GET_QUEUE_STATS) fn get_queue_stats(GetQueueStatsRequest) -> GetQueueStatsResponse;
         /// `ClaimItem`.
-        writes ClaimItem(operations::CLAIM_ITEM) fn claim_item(ClaimItemRequest) -> ClaimItemResponse;
+        acts ClaimItem(operations::CLAIM_ITEM) fn claim_item(ClaimItemRequest) -> ClaimItemResponse;
         /// `TakeNext`.
-        writes TakeNext(operations::TAKE_NEXT) fn take_next(TakeNextRequest) -> TakeNextResponse;
+        acts TakeNext(operations::TAKE_NEXT) fn take_next(TakeNextRequest) -> TakeNextResponse;
         /// `ReleaseItem`.
         writes ReleaseItem(operations::RELEASE_ITEM) fn release_item(ReleaseItemRequest) -> ReleaseItemResponse;
         /// `HandOverItem`.

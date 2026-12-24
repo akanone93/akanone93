@@ -6,6 +6,7 @@
 
 use core::future::Future;
 
+use kit_contract::shared::queue::QueueKind;
 use kit_contract::{Code, Principal};
 use kit_ids::{PartyId, StaffId};
 
@@ -59,6 +60,22 @@ pub trait Peers: Send + Sync {
         pass: &Principal,
         person: StaffId,
     ) -> impl Future<Output = Result<Option<Code>, Down>> + Send;
+
+    /// The queues whose kind and skills match the person and that the person may decide
+    /// (`OPS-045`).
+    fn queues_of(
+        &self,
+        pass: &Principal,
+    ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
+
+    /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
+    fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;
+
+    /// `ops.claimIdleTimeout`, in seconds.
+    fn claim_idle_seconds(&self) -> u32;
+
+    /// `ops.deadlineAmber`, in percent.
+    fn deadline_amber_percent(&self) -> u32;
 
     /// `ops.searchMaxResults`.
     fn search_max_results(&self) -> u32;

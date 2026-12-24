@@ -12,12 +12,18 @@
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use std::sync::Arc;
 
+use kit_contract::NoError;
+use kit_contract::shared::queue::{
+    PutRequest, PutResponse, StaffQueue, WithdrawRequest, WithdrawResponse, op as queue,
+};
+
 use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
-use crate::fault::halt;
+use crate::fault::{halt, queue_refusal};
 use crate::peers::Peers;
+use crate::queue::{claim, put, take_next, withdraw};
 use crate::search::search;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
@@ -110,6 +116,27 @@ macro_rules! operations {
         impl<P: Peers> OpsApi for OpsModule<P> {
             type Store = DbStore;
 
+            async fn claim_item(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ClaimItem>,
+                request: ClaimItemRequest,
+            ) -> Result<ClaimItemResponse, Halt<OpsError>> {
+                let pass = admitted.principal();
+                claim(&*self.peers, context, pass, &request.item_id).await.map_err(halt)
+            }
+
+            async fn take_next(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::TakeNext>,
+                request: TakeNextRequest,
+            ) -> Result<TakeNextResponse, Halt<OpsError>> {
+                let pass = admitted.principal();
+                let kind = request.kind.as_ref();
+                take_next(&*self.peers, context, pass, kind).await.map_err(halt)
+            }
+
             async fn search_customers(
                 &self,
                 context: &mut Context,
@@ -138,8 +165,6 @@ operations! {
     reads list_queue(op::ListQueue, ListQueueRequest) -> ListQueueResponse;
     reads get_item(op::GetItem, GetItemRequest) -> GetItemResponse;
     reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse;
-    writes claim_item(op::ClaimItem, ClaimItemRequest) -> ClaimItemResponse;
-    writes take_next(op::TakeNext, TakeNextRequest) -> TakeNextResponse;
     writes release_item(op::ReleaseItem, ReleaseItemRequest) -> ReleaseItemResponse;
     writes hand_over_item(op::HandOverItem, HandOverItemRequest) -> HandOverItemResponse;
     writes escalate_item(op::EscalateItem, EscalateItemRequest) -> EscalateItemResponse;
@@ -177,4 +202,30 @@ operations! {
     reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse;
     writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse;
     writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse;
+}
+
+impl<P: Peers> StaffQueue for OpsModule<P> {
+    type Store = DbStore;
+
+    async fn put(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<queue::Put>,
+        request: PutRequest,
+    ) -> Result<PutResponse, Refusal<NoError>> {
+        let done = put(&*self.peers, tx, admitted, request).await;
+        done.map(|()| PutResponse {})
+            .map_err(|fault| queue_refusal(&fault))
+    }
+
+    async fn withdraw(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<queue::Withdraw>,
+        request: WithdrawRequest,
+    ) -> Result<WithdrawResponse, Refusal<NoError>> {
+        let done = withdraw(tx, admitted, request).await;
+        done.map(|()| WithdrawResponse {})
+            .map_err(|fault| queue_refusal(&fault))
+    }
 }

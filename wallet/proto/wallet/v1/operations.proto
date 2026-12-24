@@ -186,7 +186,7 @@ service OpsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["claim_item"]
     };
   }
@@ -199,7 +199,7 @@ service OpsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["take_next"]
     };
   }

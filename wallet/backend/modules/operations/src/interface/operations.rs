@@ -260,7 +260,7 @@ pub(super) const GET_QUEUE_STATS: Operation = Operation {
 pub(super) const CLAIM_ITEM: Operation = Operation {
     name: "ClaimItem",
     full_name: "ops.ClaimItem",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
@@ -279,7 +279,7 @@ pub(super) const CLAIM_ITEM: Operation = Operation {
 pub(super) const TAKE_NEXT: Operation = Operation {
     name: "TakeNext",
     full_name: "ops.TakeNext",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],

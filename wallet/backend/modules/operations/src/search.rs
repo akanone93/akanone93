@@ -4,14 +4,15 @@
 //! `ops.SearchCustomers` (`OPS-010` to `OPS-012`, `OPS-017`, `OPS-018`).
 
 use kit_class::Purpose;
-use kit_contract::{Admitted, Code, Principal};
+use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{PartyId, StaffId};
 
+use crate::access::{Closed, closed};
 use crate::fault::Fault;
 use crate::peers::{Criterion, Peers};
-use crate::queries::{CountSearch, KeepResult, OwnParties};
+use crate::queries::{CountSearch, KeepResult};
 use crate::{
     OpsAccessRefused, OpsError, OpsEvent, OpsMatch, OpsSearchKind, SearchCustomersRequest,
     SearchCustomersResponse, op,
@@ -101,47 +102,6 @@ async fn count<P: Peers>(
     Err(Fault::Own(OpsError::SearchLimit))
 }
 
-/// Why the records may not be shown to this person, if they may not.
-async fn closed<P: Peers>(
-    peers: &P,
-    context: &mut Context,
-    pass: &Principal,
-    person: StaffId,
-    parties: &[PartyId],
-) -> Result<Option<(PartyId, OpsError)>, Fault> {
-    if parties.is_empty() {
-        return Ok(None);
-    }
-    let unit = peers.unit_of(pass, person).await?;
-    let unit = unit.ok_or(Fault::General(GeneralError::NotAllowed))?;
-    let ids: Vec<String> = parties.iter().map(ToString::to_string).collect();
-    let staff = person.to_string();
-    let own = context
-        .read_boxed(|rx| {
-            let (ids, staff, unit) = (ids.clone(), staff.clone(), unit.clone());
-            Box::pin(async move {
-                let found = rx
-                    .optional::<OwnParties>((&ids, &staff, unit.as_str()))
-                    .await?;
-                Ok::<_, Fault>(found)
-            })
-        })
-        .await?;
-    if let Some((party,)) = own {
-        let party =
-            PartyId::parse(&party).map_err(|_| Fault::General(GeneralError::StoppedForSafety))?;
-        return Ok(Some((party, OpsError::OwnOrRelatedRecord)));
-    }
-    let signed = pass.evidence().signed();
-    if signed.is_some_and(|s| s.holds("wallet.ops.view.protected")) {
-        return Ok(None);
-    }
-    let protected = peers.protected(pass, parties).await?;
-    Ok(protected
-        .first()
-        .map(|party| (*party, OpsError::ProtectedRecord)))
-}
-
 /// Writes what came of the search, and with a refusal its event, in one transaction.
 async fn record(
     context: &mut Context,
@@ -206,10 +166,11 @@ pub(crate) async fn search<P: Peers>(
     };
     let mut matches: Vec<OpsMatch> = peers.find(pass, criterion).await?;
     let parties: Vec<PartyId> = matches.iter().map(|m| m.party_id).collect();
-    if let Some((party, error)) = closed(peers, context, pass, person, &parties).await? {
-        let code = match error {
-            OpsError::ProtectedRecord => "WLT-2508",
-            _ => "WLT-2507",
+    let shut = closed(peers, context, pass, person, &parties).await?;
+    if let Some((party, why)) = shut.first().copied() {
+        let (code, error) = match why {
+            Closed::Protected => ("WLT-2508", OpsError::ProtectedRecord),
+            Closed::Own => ("WLT-2507", OpsError::OwnOrRelatedRecord),
         };
         record(context, id, person, 0, Some((party, code))).await?;
         peers.alert(person, code).await;

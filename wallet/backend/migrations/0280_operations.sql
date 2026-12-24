@@ -59,3 +59,61 @@ BEGIN
 END $$;
 CREATE TRIGGER guard_search BEFORE INSERT ON operations.search
     FOR EACH ROW EXECUTE FUNCTION operations.guard_search();
+
+-- The items of the queues (OPS-040 to 043). One row for each ID; a repeat updates it.
+CREATE TABLE operations.item (
+    id text PRIMARY KEY,
+    kind text NOT NULL CHECK (kind IN ('identity_review', 'recovery_review', 'held_movements',
+        'wallet_review', 'aml_alerts', 'screening_hits', 'unknown_movements', 'reconciliation',
+        'complaints', 'disputes', 'loan_review', 'hardship', 'agent_review', 'merchant_review',
+        'partner_review', 'privacy_requests', 'fraud_reports', 'migration_exceptions')),
+    subject_id text NOT NULL,
+    party_id text,
+    priority smallint NOT NULL CHECK (priority BETWEEN 0 AND 3),
+    reason_code text NOT NULL,
+    deadline_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    state text NOT NULL DEFAULT 'new' CHECK (state IN
+        ('new', 'claimed', 'waiting', 'proposed', 'decided', 'returned', 'escalated')),
+    claimed_by text,
+    claimed_at timestamptz,
+    last_activity_at timestamptz,
+    etag bigint NOT NULL DEFAULT 1,
+    cause_id uuid NOT NULL,
+    CHECK ((claimed_by IS NOT NULL) = (state IN ('claimed', 'waiting', 'proposed'))),
+    CHECK ((claimed_by IS NULL) = (claimed_at IS NULL)
+        AND (claimed_by IS NULL) = (last_activity_at IS NULL))
+);
+CREATE INDEX item_open ON operations.item (priority, deadline_at, id)
+    WHERE state IN ('new', 'returned', 'escalated');
+CREATE INDEX item_idle ON operations.item (last_activity_at) WHERE state = 'claimed';
+SELECT kit.keep('operations.item', 'state');
+
+-- Only the changes of the state machine; a claim is never moved from one person to
+-- another, whoever asks, and a decided item stays as it is.
+CREATE FUNCTION operations.guard_item() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'new' THEN
+            RAISE EXCEPTION 'an item begins new' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.state = 'decided'
+        OR NEW.id <> OLD.id OR NEW.kind <> OLD.kind OR NEW.subject_id <> OLD.subject_id
+        OR NEW.party_id IS DISTINCT FROM OLD.party_id
+        OR (OLD.claimed_by IS NOT NULL AND NEW.claimed_by IS NOT NULL
+            AND NEW.claimed_by <> OLD.claimed_by)
+        OR (NEW.state <> OLD.state AND NEW.state <> 'decided'
+            AND (OLD.state, NEW.state) NOT IN (('new', 'claimed'), ('returned', 'claimed'),
+                ('escalated', 'claimed'), ('claimed', 'new'), ('claimed', 'waiting'),
+                ('waiting', 'claimed'), ('waiting', 'new'), ('claimed', 'proposed'),
+                ('proposed', 'returned'), ('claimed', 'escalated'), ('new', 'escalated')))
+    THEN
+        RAISE EXCEPTION 'the item cannot change so' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER guard_item BEFORE INSERT OR UPDATE ON operations.item
+    FOR EACH ROW EXECUTE FUNCTION operations.guard_item();

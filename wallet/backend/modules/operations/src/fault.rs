@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-use kit_contract::{Halt, Refusal};
+use kit_contract::{Halt, NoError, Refusal};
 use kit_db::DbError;
 use kit_errors::GeneralError;
 
@@ -45,4 +45,16 @@ pub(crate) fn halt(fault: Fault) -> Halt<OpsError> {
         }
     };
     refusal.into()
+}
+
+/// A refusal of the queue interface, which has no errors of its own.
+pub(crate) fn queue_refusal(fault: &Fault) -> Refusal<NoError> {
+    match *fault {
+        Fault::General(error) => error.into(),
+        Fault::Database(_) => {
+            let after = Duration::from_secs(1);
+            GeneralError::DependencyUnavailable { after }.into()
+        }
+        Fault::Own(_) => GeneralError::StoppedForSafety.into(),
+    }
 }

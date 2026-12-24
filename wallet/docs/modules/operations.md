@@ -232,13 +232,13 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-040` | All items of all kinds of §18 **MUST** use one form with kind, subject, priority, deadline, reason code and the states of §3.1. | U, C | Medium | SPEC |
-| `OPS-041` | When the same kind, subject and key are put again, the module **MUST** keep one item; a later `Put` with a higher priority or earlier deadline **MUST** update it. | P, I | High | SPEC |
-| `OPS-042` | At most one person **MUST** hold the claim of an item; a second claim at the same moment **MUST** be refused with `WLT-2510` and name the role of the holder. | P, F | High | SPEC |
-| `OPS-043` | When a claim has had no activity for `ops.claimIdleTimeout`, the module **MUST** return the item to `new`; drafts of the holder **MUST** be kept. | F, I | Medium | SPEC |
+| `OPS-040` | All items of all kinds of §18 **MUST** use one form with kind, subject, priority, deadline, reason code and the states of §3.1. | U, C | Medium | WIP |
+| `OPS-041` | When the same kind, subject and key are put again, the module **MUST** keep one item; a later `Put` with a higher priority or earlier deadline **MUST** update it. | P, I | High | WIP |
+| `OPS-042` | At most one person **MUST** hold the claim of an item; a second claim at the same moment **MUST** be refused with `WLT-2510` and name the role of the holder. | P, F | High | WIP |
+| `OPS-043` | When a claim has had no activity for `ops.claimIdleTimeout`, the module **MUST** return the item to `new`; drafts of the holder **MUST** be kept. | F, I | Medium | WIP |
 | `OPS-044` | A holder **MUST** be able to hand over an item to a named person or back to the queue with a note; the new holder **MUST** pass the same checks as a claim, and comments on the item **MUST NOT** be changed after saving. | I, E | Medium | SPEC |
-| `OPS-045` | Take next **MUST** give the oldest item of the highest priority whose kind and skills match the person and that the person may decide, ordering by deadline within one priority. | U, P | Medium | SPEC |
-| `OPS-046` | A person **MUST NOT** be given, claim or approve (also their own proposal) an item about their own party, a relative, a colleague of the same unit, or a decision that the person made before (`WLT-2511`). | S, I | High | SPEC |
+| `OPS-045` | Take next **MUST** give the oldest item of the highest priority whose kind and skills match the person and that the person may decide, ordering by deadline within one priority. | U, P | Medium | WIP |
+| `OPS-046` | A person **MUST NOT** be given, claim or approve (also their own proposal) an item about their own party, a relative, a colleague of the same unit, or a decision that the person made before (`WLT-2511`). | S, I | High | WIP |
 | `OPS-050` | The module **MUST** show each item as green until `ops.deadlineAmber` before its deadline, amber until the deadline and red after it, and **MUST** raise an alert for every red item. | U, I | Medium | SPEC |
 | `OPS-051` | Statistics **MUST** show volume, age, time to decision and breaches by kind and team. A page visible to other staff **MUST NOT** rank persons. | S, E | Medium | SPEC |
 
@@ -673,3 +673,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | A search with one closed record among its matches is refused as a whole, and counted | `OPS-017`, `OPS-018` say the module refuses | Decision record |
 | A staff member whose unit is not known is shown no record | Colleagues could not be told apart | Keep the unit known in `staff` |
 | A repeated `ops.SearchCustomers` searches and counts again; no answer is kept | A kept answer would store personal data | Keep a hash of the content and refuse `WLT-0007` |
+| Only the owner of a queue (§18) puts or withdraws its items; one item for each item ID | Another part may be hostile | §18 |
+| `ops.ClaimItem` and `ops.TakeNext` act in their own transactions | The record checks ask other parts and run outside a transaction | `operations.proto` |
+| Idle claims end when somebody next claims; a claim is never moved from one person to another, also in the database | No claim is lost to a second person while it may be in use | A timer job; hand-over needs its own database function |
+| `ops.TakeNext` looks at the 200 first open items | A request has a bound | Filter closed parties in the database |

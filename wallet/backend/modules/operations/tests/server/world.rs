@@ -10,7 +10,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use kit_contract::{Admitted, Call, Code, Declared, Masked, Principal, Signed, UuidText};
+use kit_contract::shared::queue::QueueKind;
+use kit_contract::{Admitted, Call, Code, Declared, Masked, Module, Principal, Signed, UuidText};
 use kit_db::Context;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
@@ -57,6 +58,23 @@ impl Peers for Others {
             .lock()
             .unwrap()
             .map(|unit| Code::parse(unit).unwrap()))
+    }
+
+    async fn queues_of(&self, _: &Principal) -> Result<Vec<QueueKind>, Down> {
+        Ok(vec![QueueKind::HeldMovements, QueueKind::AmlAlerts])
+    }
+
+    fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
+        3600
+    }
+
+    fn claim_idle_seconds(&self) -> u32 {
+        // Below the bound: the module brings it inside.
+        1
+    }
+
+    fn deadline_amber_percent(&self) -> u32 {
+        25
     }
 
     fn search_max_results(&self) -> u32 {
@@ -111,6 +129,22 @@ pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
     let asked = Call::new(Principal::staff(cell, signed), deadline)
+        .with_key(UuidText::parse("00000000-0000-4000-8000-000000000009").unwrap())
+        .with_features([O::OPERATION.feature]);
+    Admitted::check(&asked).unwrap()
+}
+
+/// A call of another module, as the request layer would hand it in.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test builds the evidence that the request layer would"
+)]
+pub(crate) fn module_call<O: Declared>(module: Module) -> Admitted<O> {
+    let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
+    let purpose = module.purposes().first().unwrap();
+    let principal = Principal::module(cell, module, purpose).unwrap();
+    let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
+    let asked = Call::new(principal, deadline)
         .with_key(UuidText::parse("00000000-0000-4000-8000-000000000009").unwrap())
         .with_features([O::OPERATION.feature]);
     Admitted::check(&asked).unwrap()

@@ -6,11 +6,13 @@
 //! Other modules see [`OpsApi`], its types and [`OpsError`]. The operations stand in
 //! `docs/modules/operations.md`.
 
+mod access;
 mod fault;
 mod interface;
 mod module;
 mod peers;
 mod queries;
+mod queue;
 mod search;
 
 pub use interface::*;
