@@ -34,6 +34,12 @@ pub enum Operation {
     ReportPhoneChange,
     /// `guard.ApplyStaffKeys`.
     ApplyStaffKeys,
+    /// `guard.ProposePolicy`.
+    ProposePolicy,
+    /// `guard.SignPolicy`.
+    SignPolicy,
+    /// `guard.ObjectPolicy`.
+    ObjectPolicy,
 }
 
 impl Operation {
@@ -45,7 +51,9 @@ impl Operation {
             Self::ReportPinSet => &home.pin.identity,
             Self::ReportPhoneChange if caller == home.parties_part => &home.parties_part,
             Self::RegisterKey | Self::EndKey | Self::ReportPhoneChange => &home.identity_part,
-            Self::ApplyStaffKeys => &home.staff_part,
+            Self::ApplyStaffKeys | Self::ProposePolicy | Self::SignPolicy | Self::ObjectPolicy => {
+                &home.staff_part
+            }
         };
         !named.is_empty() && caller == named
     }

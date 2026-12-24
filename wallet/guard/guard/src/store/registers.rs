@@ -58,8 +58,11 @@ pub(crate) async fn acting<C: GenericClient>(
     client: &C,
     now: Instant,
 ) -> Result<Option<Policy>, Fault> {
-    let query = "SELECT version, content, digest, effective_at FROM guard.policy \
-                 WHERE effective_at <= $1 ORDER BY version DESC LIMIT 1";
+    // A version that only tightens acts from when it is stored, whatever the clock says later.
+    let query = "SELECT version, content, digest, effective_at FROM guard.policy p \
+                 WHERE (NOT loosens OR effective_at <= $1) AND NOT EXISTS (\
+                 SELECT FROM guard.policy_objection o WHERE o.version = p.version) \
+                 ORDER BY version DESC LIMIT 1";
     let Some(row) = maybe(client, query, &[&millis(now)?]).await? else {
         return Ok(None);
     };

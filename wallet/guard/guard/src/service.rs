@@ -6,6 +6,7 @@
 mod keys;
 mod operations;
 mod permit;
+mod policy;
 mod staff;
 
 use core::future::Future;
@@ -15,6 +16,7 @@ use proofs::{Hash, Instant, Text};
 
 pub use keys::Enrolment;
 pub use operations::{Operation, Record};
+pub use policy::policy_reference;
 
 use crate::home::Home;
 use crate::refusal::GuardError;

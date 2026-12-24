@@ -26,6 +26,7 @@ mod enrol;
 mod exits;
 mod limits;
 mod people;
+mod policy_register;
 mod registers;
 mod staff;
 mod staff_register;
