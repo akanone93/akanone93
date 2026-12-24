@@ -107,8 +107,7 @@ message PartyGuardianshipEnding {
   string relation_id = 1;
   // The ward. Type: pty_.
   string ward_id = 2;
-  // Day of majority. Type: calendar date.
-  string ends_on = 3;
+  reserved 3;
 }
 
 // party.documentExpiring: an identity document expires soon.

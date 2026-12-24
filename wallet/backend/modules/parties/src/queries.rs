@@ -194,7 +194,7 @@ kit_db::queries! {
         (RowId, &'a str, bool) -> (RowId, String, String, String, String);
     /// The guardianships whose notice is due.
     write GuardianNotices = "queries/guardian_notices.sql":
-        (&'a str, i32) -> (RowId, RowId, String);
+        (&'a str, i32) -> (RowId, RowId);
     /// The start of the birthday on which a ward comes of age.
     read MajorityEnd = "queries/majority_end.sql": (&'a str, i32, &'a str) -> (String);
     /// Moves the end of the guardianships of a ward.

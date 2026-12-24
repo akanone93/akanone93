@@ -493,7 +493,7 @@ stateDiagram-v2
 | `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
 | `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
 | `party.levelChanged` | Level changed | Party ID, old and new level |
-| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID. The receiver asks for the day, because it gives away the date of birth |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID |
 | `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
 | `party.merged` | Two parties became one | Alias ID, surviving ID |
 | `party.erased` | Data key destroyed | Party ID |
@@ -638,6 +638,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | `party.CheckRight` answers only for parties that are both `active`; an organisation needs a relation with evidence, and `valid_to` is the day its evidence expires | §3.2 and `PTY-071`, stricter reading | ADR |
 | The day of majority, of the notices of a document and of the daily limit of staff is the day in the time zone of the institution; the days on which a document is noticed stand in clear | The daily job cannot open every key | ADR |
 | `party.SetOwnership` takes direct holdings with evidence and computes through ten organisations; nominee shares never exceed the whole, a smaller sum is incomplete | One nominee is put at a time | ADR |
+| `party.guardianshipEnding` carries no day: it gives away the date of birth, so the receiver asks for it | §11 | §11 |
 | Outside accounts and texts are stored and read only by the module that stored them; `movement` reads accounts with `instruction`; only accounts are stored once | §15 lists no other reader | §15 |
 | A contact match needs a consent noted from `consent`; numbers outside E.164 refuse the call | Nothing is matched by guess | ADR |
 
