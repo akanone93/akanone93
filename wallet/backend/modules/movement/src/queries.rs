@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every query of the module.
+
+use kit_db::{Digest, RowId};
+
+kit_db::queries! {
+    module = "movement", list = ALL;
+    /// Stores a quote.
+    write PutQuote = "queries/put_quote.sql": (
+        &'a [RowId], &'a [String], &'a [i64], &'a [String], &'a [i64], &'a [String]
+    ) -> ();
+    /// Stores a movement as received, or says why not.
+    write Receive = "queries/receive.sql": (
+        RowId, &'a str, &'a str, RowId, RowId, bool, Option<RowId>, &'a str, RowId, &'a str,
+        &'a str, RowId, Digest, bool, i64, i64
+    ) -> (String, Option<RowId>, Option<i64>);
+    /// Holds a movement until the transaction ends.
+    lock(10) LockMovement = "queries/lock_movement.sql": (&'a [RowId]) -> (Option<String>);
+    /// Changes the state of a movement.
+    write Step = "queries/step.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, i64) -> (bool);
+    /// The hash of a content.
+    read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
+    /// A quote by its ID.
+    read FindQuote = "queries/find_quote.sql": (RowId) -> (
+        String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String
+    );
+    /// A movement by its ID: what it is.
+    read Find = "queries/find.sql": (RowId) -> (
+        String, String, i32, String, Option<String>, String, String, RowId, RowId, String,
+        String, i64, i64, i64, i64, i64
+    );
+    /// A movement by its ID: its charges, proof and times.
+    read FindMore = "queries/find_more.sql": (RowId) -> (
+        Vec<String>, Vec<i64>, Vec<String>, RowId, RowId, Digest, Option<RowId>, Option<RowId>,
+        i64, Option<i64>, String
+    );
+    /// The latest movement with the same source, destination and amount.
+    read Recent = "queries/recent.sql": (RowId, RowId, i64, i64) -> (i64);
+    /// Movements that wait to be carried out, the oldest first.
+    read Open = "queries/open.sql": (i64, i64) -> (RowId);
+}

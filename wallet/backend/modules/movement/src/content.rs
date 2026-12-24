@@ -6,7 +6,13 @@
 
 use core::fmt::Write as _;
 
+use kit_contract::{EntityRef, PersonalText};
+use kit_ids::Instant;
 use kit_money::Money;
+
+use crate::engine::Fault;
+use crate::quote::code;
+use crate::{MovementContent, MovementContentRow};
 
 /// The facts of one payment as the person confirms them.
 pub(crate) struct Payment<'a> {
@@ -92,4 +98,26 @@ pub(crate) fn canonical(payment: &Payment<'_>) -> String {
     text(&mut out, payment.until);
     out.push_str(",\"v\":\"1\"}");
     out
+}
+
+/// The content as a message.
+pub(crate) fn object(payment: &Payment<'_>, until: Instant) -> Result<MovementContent, Fault> {
+    let rows = rows(payment)
+        .into_iter()
+        .map(|(key, kind, value)| {
+            Ok(MovementContentRow {
+                key: code(key)?,
+                r#type: code(kind)?,
+                value: PersonalText::new(value),
+            })
+        })
+        .collect::<Result<_, Fault>>()?;
+    Ok(MovementContent {
+        v: code("1")?,
+        act: code(payment.act)?,
+        rows,
+        r#ref: EntityRef::parse(payment.quote).map_err(|_| Fault::Damaged("ref"))?,
+        hash: None,
+        until,
+    })
 }

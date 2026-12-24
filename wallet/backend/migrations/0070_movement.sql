@@ -27,7 +27,7 @@ $$;
 -- these values when it is checked, and only its hash stands here.
 CREATE TABLE movement.quote (
     id uuid PRIMARY KEY,
-    movement_type text NOT NULL CHECK (movement_type ~ '^[a-z_]{1,40}$'),
+    movement_type text NOT NULL CHECK (movement_type ~ '^[a-z0-9_]{1,40}$'),
     definition_version integer NOT NULL CHECK (definition_version > 0),
     party text NOT NULL CHECK (party ~ '^pty_[0-9a-hjkmnp-tv-z]{26}$'),
     session_id uuid NOT NULL,
@@ -97,8 +97,7 @@ CREATE TABLE movement.movement (
     CONSTRAINT movement_key UNIQUE (principal, idempotency_key),
     CONSTRAINT movement_reason CHECK ((reason IS NOT NULL) = (state IN ('refused', 'failed'))),
     CONSTRAINT movement_final CHECK ((final_ms IS NOT NULL)
-        = (state IN ('completed', 'refused', 'failed', 'cancelled', 'expired'))),
-    CONSTRAINT movement_completed_held CHECK (state <> 'completed' OR hold_id IS NOT NULL)
+        = (state IN ('completed', 'refused', 'failed', 'cancelled', 'expired')))
 );
 CREATE INDEX movement_repeat ON movement.movement (source, destination, amount, created_ms);
 CREATE INDEX movement_open ON movement.movement (created_ms, id) WHERE state = 'received';
