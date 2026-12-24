@@ -322,15 +322,12 @@ impl Line {
                 )
             })
             .collect();
-        let again = window.free(&counted, limit.checked_sub(add)?, mood)?;
+        let again = window.free(&counted, limit.checked_sub(add)?, mood).err()?;
         let again = match quiet_until.filter(|_| of_quiet) {
-            Some(until) => again.min(until),
+            Some(until) => Some(again.map_or(until, |again| again.min(until))),
             None => again,
         };
-        Some(Reached {
-            kind,
-            again: Some(again),
-        })
+        Some(Reached { kind, again })
     }
 }
 
@@ -352,18 +349,23 @@ impl Window {
         }
     }
 
-    /// When so much has left the window that no more than `room` is still counted; nothing if that
-    /// is so now.
-    fn free(self, counted: &[(Instant, u64)], room: u64, mood: Mood) -> Option<Instant> {
+    /// Fine if no more than `room` is counted now. Else when so much has left the window, which
+    /// may be at no time that can be said: the answer is then still that there is no room.
+    fn free(
+        self,
+        counted: &[(Instant, u64)],
+        room: u64,
+        mood: Mood,
+    ) -> Result<(), Option<Instant>> {
         let sum = |from: Instant| {
             let parts = counted.iter().filter(|(start, _)| *start >= from);
             parts.map(|(_, used)| *used).fold(0, u64::saturating_add)
         };
         if sum(self.begins(mood)) <= room {
-            return None;
+            return Ok(());
         }
         let begins = self.begins(mood);
-        match self {
+        Err(match self {
             Self::Minute => Some(after(begins, MINUTE)),
             Self::Hour => Some(after(begins, HOUR)),
             Self::Day => Some(after(begins, DAY)),
@@ -373,6 +375,6 @@ impl Window {
                 let mut free = from.filter(|from| sum(*from) <= room);
                 free.next().map(|from| after(from, DAY))
             }
-        }
+        })
     }
 }

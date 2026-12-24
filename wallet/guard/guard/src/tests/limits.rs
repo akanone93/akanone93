@@ -302,3 +302,120 @@ fn a_quiet_period_leaves_only_the_quiet_cap() {
     cell.registers.quiet.insert(party(1).write(), noon());
     assert!(cell.decide(&request).is_ok());
 }
+
+/// Counted for person 1, `hours` before the running hour.
+fn paid(hours: u64, amount: u64) -> Bucket {
+    Bucket {
+        scope: format!("party:{}", party(1).write()),
+        window: Window::Hour,
+        start: before(start_of(noon(), HOUR, 0), hours * HOUR),
+        currency: crate::tests::bench::etb(),
+        amount,
+        count: 1,
+    }
+}
+
+// Verifies: GRD-022.
+#[test]
+fn a_cap_is_reached_above_its_value_and_not_at_it() {
+    let (mut cell, _, request) = ready();
+    // The cap of a day is 120,000.00 and the request asks for 500.00.
+    cell.books.buckets = vec![paid(0, 12_000_000 - 50_000)];
+    assert!(cell.decide(&request).is_ok());
+    cell.books.buckets = vec![paid(0, 12_000_000 - 49_999)];
+    assert!(matches!(
+        cell.refusal(&request),
+        GuardError::CapReached { .. }
+    ));
+}
+
+// Verifies: GRD-022.
+#[test]
+fn the_day_of_a_person_runs_across_the_hours() {
+    let (mut cell, _, request) = ready();
+    let much = 12_000_000 - 49_999;
+    cell.books.buckets = vec![paid(24, much)];
+    let again = Some(after(start_of(noon(), HOUR, 0), HOUR));
+    assert_eq!(cell.refusal(&request), GuardError::CapReached { again });
+    cell.books.buckets = vec![paid(25, much)];
+    assert!(cell.decide(&request).is_ok());
+    // Two halves of one day in different hours count together.
+    cell.books.buckets = vec![paid(23, much / 2), paid(1, much - much / 2)];
+    assert!(matches!(
+        cell.refusal(&request),
+        GuardError::CapReached { .. }
+    ));
+}
+
+// Verifies: GRD-022, GRD-025.
+#[test]
+fn a_second_request_sees_what_the_first_has_taken() {
+    let (mut cell, phone, first) = ready();
+    let decided = cell.decide(&first).unwrap();
+    let under = &decided.grant.counted_under;
+    let own = (format!("party:{}", party(1).write()), Window::Hour);
+    assert!(under.contains(&own), "{under:?}");
+    assert!(under.contains(&("sign".to_owned(), Window::Minute)));
+    let mut second = first.clone();
+    second.instruction = cell.instruction_no(2, |_| ());
+    second.evidence = vec![Evidence::Person(vec![phone.confirm(&payment(), &quote(2))])];
+    assert!(cell.decide(&second).is_ok());
+    cell.remember(&decided);
+    // The first permit is not yet in the proven amount.
+    let cover = cell.books.cover.as_mut().unwrap();
+    cover.available = 100_999;
+    cover.outstanding = 50_500;
+    cell.registers.policy.content.cover_allowance.clear();
+    assert_eq!(cell.refusal(&second), GuardError::NotCovered);
+    cell.books.cover.as_mut().unwrap().available = 101_000;
+    assert!(cell.decide(&second).is_ok());
+    // What the first has taken, and what was there before.
+    cell.books.buckets = vec![paid(0, 50_000), paid(1, 12_000_000 - 99_999)];
+    assert!(matches!(
+        cell.refusal(&second),
+        GuardError::CapReached { .. }
+    ));
+}
+
+// Verifies: GRD-022, GRD-025.
+#[test]
+fn sums_that_would_overflow_are_refused() {
+    let (mut cell, _, request) = ready();
+    cell.books.buckets = vec![paid(0, u64::MAX), paid(1, u64::MAX)];
+    assert!(matches!(
+        cell.refusal(&request),
+        GuardError::CapReached { .. }
+    ));
+    cell.books.buckets.clear();
+    let cover = cell.books.cover.as_mut().unwrap();
+    cover.available = u64::MAX;
+    cover.outstanding = u64::MAX;
+    assert_eq!(cell.refusal(&request), GuardError::NotCovered);
+}
+
+// Verifies: GRD-001, GRD-022.
+#[test]
+fn a_clock_set_back_neither_decides_nor_forgets() {
+    let (mut cell, _, request) = ready();
+    cell.books.last = Some(after(noon(), 1));
+    assert_eq!(cell.refusal(&request), GuardError::GuardUnavailable);
+    cell.books.last = Some(noon());
+    // What was counted at a later hour than this clock shows still counts.
+    let mut later = paid(0, 12_000_000);
+    later.start = after(later.start, 3 * HOUR);
+    cell.books.buckets = vec![later];
+    assert!(matches!(
+        cell.refusal(&request),
+        GuardError::CapReached { .. }
+    ));
+}
+
+// Verifies: GRD-021.
+#[test]
+fn a_policy_that_does_not_act_yet_decides_nothing() {
+    let (mut cell, _, request) = ready();
+    for effective_at in [None, Some(after(noon(), 1))] {
+        cell.registers.policy.effective_at = effective_at;
+        assert_eq!(cell.refusal(&request), GuardError::GuardUnavailable);
+    }
+}
