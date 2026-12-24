@@ -1,0 +1,258 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! A database of its own for each test, a module on it and a simulator of the outside.
+
+use core::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use connectors::{
+    Alarm, CallOwner, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
+    ConnectorHandleResultRequest, ConnectorModule, ConnectorUse, Description, HealthAnswer,
+    HealthWord, OperationKind, OperationSpec, Owner, Ports, Program, Registration, Settings, Trust,
+};
+use kit_db::Context;
+use kit_ids::{Clock, Instant, SeededRandom};
+use kit_testdb::TestDb;
+use proofs::{Env, Word};
+
+use crate::sim::Sim;
+
+pub(crate) const START: i64 = 1_796_000_000_000;
+pub(crate) const CELL: &str = "cel_01jv0000000000000000000000";
+
+pub(crate) fn identity(part: &str) -> String {
+    format!("spiffe://{CELL}.test/{part}")
+}
+
+pub(crate) fn word<W: Word>(text: &str) -> W {
+    W::read(text).unwrap_or_else(|_| panic!("a wrong sample: {text}"))
+}
+
+pub(crate) struct TestClock(pub(crate) AtomicI64);
+
+impl Clock for TestClock {
+    fn now(&self) -> Instant {
+        Instant::from_unix_millis(self.0.load(Ordering::SeqCst)).unwrap()
+    }
+}
+
+/// The part of the module that owns the calls.
+#[derive(Default)]
+pub(crate) struct Book {
+    pub(crate) built: Mutex<Vec<(String, ConnectorBuildContentResponse)>>,
+    pub(crate) results: Mutex<Vec<ConnectorHandleResultRequest>>,
+    /// Whether the owner fails to store what is handed over.
+    pub(crate) failing: Mutex<bool>,
+}
+
+impl CallOwner for Book {
+    type BuildRequest = ConnectorBuildContentRequest;
+    type Content = ConnectorBuildContentResponse;
+    type Result = ConnectorHandleResultRequest;
+    type Failure = ();
+
+    fn build_content(
+        &self,
+        request: Self::BuildRequest,
+    ) -> impl Future<Output = Result<Self::Content, ()>> + Send {
+        let built = self.built.lock().unwrap();
+        let key = request.request_key.as_str();
+        let found = built
+            .iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .map(|(_, c)| c.clone());
+        core::future::ready(found.ok_or(()))
+    }
+
+    fn handle_result(&self, result: Self::Result) -> impl Future<Output = Result<(), ()>> + Send {
+        let failing = *self.failing.lock().unwrap();
+        self.results.lock().unwrap().push(result);
+        core::future::ready(if failing { Err(()) } else { Ok(()) })
+    }
+}
+
+pub(crate) struct Around {
+    pub(crate) settings: Mutex<Settings>,
+    pub(crate) sim: Arc<Sim>,
+    /// A second connector with a program of its own.
+    pub(crate) other: Arc<Sim>,
+    pub(crate) book: Arc<Book>,
+    pub(crate) alarms: Mutex<Vec<(String, Alarm)>>,
+    db: Arc<TestDb>,
+}
+
+pub(crate) fn trust() -> Trust {
+    Trust {
+        cell: word(CELL),
+        env: Env::Test,
+        engine: identity("engine"),
+        guard: identity("guard"),
+        part: identity("connector"),
+        watch: identity("watch"),
+        keys: crate::signer::keys(),
+    }
+}
+
+impl Ports for Around {
+    fn settings(&self) -> Arc<Settings> {
+        Arc::new(self.settings.lock().unwrap().clone())
+    }
+
+    fn program(&self, connector: &str) -> Option<Arc<dyn Program>> {
+        let sim = if connector == "sms-a" {
+            &self.other
+        } else {
+            &self.sim
+        };
+        Some(sim.clone())
+    }
+
+    fn owner(&self, _: &str) -> Option<Arc<dyn Owner>> {
+        Some(self.book.clone())
+    }
+
+    fn trust(&self) -> Arc<Trust> {
+        Arc::new(trust())
+    }
+
+    fn context(&self) -> Context {
+        self.db.context("connector", "stf_1")
+    }
+
+    fn alarm(&self, connector: &str, what: Alarm) {
+        self.alarms
+            .lock()
+            .unwrap()
+            .push((connector.to_owned(), what));
+    }
+}
+
+pub(crate) struct World {
+    pub(crate) db: Arc<TestDb>,
+    pub(crate) around: Arc<Around>,
+    pub(crate) clock: Arc<TestClock>,
+    pub(crate) module: ConnectorModule,
+}
+
+pub(crate) fn operation(name: &str, kind: OperationKind) -> OperationSpec {
+    let value = kind == OperationKind::Value;
+    OperationSpec {
+        name: name.to_owned(),
+        kind,
+        main: value,
+        enquiry: "supported",
+        consent: false,
+        purposes: if value {
+            Vec::new()
+        } else {
+            vec!["enquiry".to_owned()]
+        },
+        per_minute: 1000,
+        amounts: if value {
+            vec![("XAF".to_owned(), 5_000_000)]
+        } else {
+            Vec::new()
+        },
+        timeout_ms: 300,
+        not_found_after_ms: 120_000,
+        kept_for_ms: 86_400_000,
+        expected_ms: 1000,
+    }
+}
+
+pub(crate) fn registration(connector: &str) -> Registration {
+    Registration {
+        connector_id: connector.to_owned(),
+        types: vec!["payment_network".to_owned()],
+        document_id: "cfg_01m8qedc00e008000000000001".to_owned(),
+        digest: [7; 32],
+        program: identity("program"),
+        gate: identity("gate"),
+        version: "1.4.0".to_owned(),
+        build_id: [9; 32],
+        operations: vec![
+            operation("SendPayment", OperationKind::Value),
+            operation("SendNotice", OperationKind::Effect),
+            operation("LookUpBill", OperationKind::Reading),
+        ],
+    }
+}
+
+/// What the program and gate of this registration say when all is well.
+pub(crate) fn good(registration: &Registration) -> HealthAnswer {
+    HealthAnswer {
+        state: HealthWord::Ok,
+        said: Description {
+            gate: registration.gate.clone(),
+            types: registration.types.clone(),
+            version: registration.version.clone(),
+            build_id: registration.build_id,
+            operations: registration
+                .operations
+                .iter()
+                .map(|o| o.name.clone())
+                .collect(),
+            digest: registration.digest,
+        },
+    }
+}
+
+impl World {
+    pub(crate) async fn new() -> Self {
+        let db = Arc::new(TestDb::new(connectors::MIGRATIONS).await);
+        let answer = good(&registration("net-a"));
+        let around = Arc::new(Around {
+            settings: Mutex::new(Settings::default()),
+            sim: Arc::new(Sim::new(answer.clone())),
+            other: Arc::new(Sim::new(answer)),
+            book: Arc::default(),
+            alarms: Mutex::new(Vec::new()),
+            db: db.clone(),
+        });
+        let clock = Arc::new(TestClock(AtomicI64::new(START)));
+        let module = ConnectorModule::new(
+            clock.clone(),
+            Arc::new(SeededRandom::new(7)),
+            around.clone(),
+            &[3; 32],
+        );
+        Self {
+            db,
+            around,
+            clock,
+            module,
+        }
+    }
+
+    pub(crate) fn context(&self) -> Context {
+        self.db.context("connector", "stf_1")
+    }
+
+    pub(crate) fn advance(&self, millis: i64) {
+        self.clock.0.fetch_add(millis, Ordering::SeqCst);
+    }
+
+    /// Registers a connector as active and lets three good health checks open it.
+    pub(crate) async fn open(&self, connector: &str) {
+        let mut ctx = self.context();
+        let registration = registration(connector);
+        for r#use in [ConnectorUse::Prepared, ConnectorUse::Active] {
+            self.module
+                .register(&mut ctx, &registration, r#use)
+                .await
+                .unwrap();
+        }
+        for _ in 0..3 {
+            self.module.check(&mut ctx, connector).await.unwrap();
+        }
+    }
+
+    pub(crate) fn health(&self, connector: &str) -> String {
+        self.db.ask(&format!(
+            "SELECT state || ' ' || coalesce(reason, '-') FROM connector.health \
+             WHERE connector_id = '{connector}'"
+        ))
+    }
+}

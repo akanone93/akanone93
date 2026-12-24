@@ -17,10 +17,22 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
-kit-contract = { path = "../../kit/contract" }
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["rt", "sync", "time"] }
+kit-class = { path = "../../kit/class" }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
+proofs = { path = "../../../proofs" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 connectors = { path = ".", features = ["suite"] }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+kit-testdb = { path = "../../kit/testdb" }
+proofs = { path = "../../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

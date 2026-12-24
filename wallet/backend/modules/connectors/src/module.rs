@@ -1,0 +1,283 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
+//! line leaves the list when its function is written.
+
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+
+use core::fmt::Write as _;
+use core::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use aws_lc_rs::hmac;
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_db::{At, Context};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+use tokio::task::JoinSet;
+
+use crate::fault::{halt, refusal};
+use crate::outside::Ports;
+use crate::slots::Slots;
+use crate::{
+    AddFileRequest, AddFileResponse, CallDirectRequest, CallDirectResponse, CloseCallRequest,
+    CloseCallResponse, ConnectorApi, ConnectorError, DecideOpenItemRequest, DecideOpenItemResponse,
+    DeliverRequest, DeliverResponse, EnquireRequest, EnquireResponse, GetCallRequest,
+    GetCallResponse, GetFileRequest, GetFileResponse, GetHealthRequest, GetHealthResponse,
+    GetReportRequest, GetReportResponse, GetTargetRequest, GetTargetResponse, ImportReportRequest,
+    ImportReportResponse, ListCallsRequest, ListCallsResponse, ListConnectorsRequest,
+    ListConnectorsResponse, ListFilesRequest, ListFilesResponse, ListOpenItemsRequest,
+    ListOpenItemsResponse, ListReportsRequest, ListReportsResponse, ListRoutesRequest,
+    ListRoutesResponse, OpenMessageRequest, OpenMessageResponse, PauseRequest, PauseResponse,
+    PutTargetRequest, PutTargetResponse, ReceiveCallbackRequest, ReceiveCallbackResponse,
+    RemoveTargetRequest, RemoveTargetResponse, RepeatHandOverRequest, RepeatHandOverResponse,
+    ResumeRequest, ResumeResponse, RotateCredentialRequest, RotateCredentialResponse,
+    StartConformanceRequest, StartConformanceResponse, StoreCallRequest, StoreCallResponse,
+    TestTargetRequest, TestTargetResponse, op,
+};
+
+/// What every instance of the part holds.
+pub(crate) struct Inner {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    ports: Arc<dyn Ports>,
+    hash: hmac::Key,
+    /// Sends that are still under way; they end with the module.
+    under_way: Mutex<JoinSet<()>>,
+    pub(crate) load: Slots,
+}
+
+/// The module on its database. A clone is the same module.
+#[derive(Clone)]
+pub struct ConnectorModule(pub(crate) Arc<Inner>);
+
+impl ConnectorModule {
+    /// A module with its clock, its source of random bytes, the parts around it and the key of
+    /// the cell with which the content of a request is hashed (`CNX-021`).
+    #[must_use]
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        ports: Arc<dyn Ports>,
+        content_key: &[u8; 32],
+    ) -> Self {
+        let hash = hmac::Key::new(hmac::HMAC_SHA256, content_key);
+        Self(Arc::new(Inner {
+            clock,
+            random,
+            ports,
+            hash,
+            under_way: Mutex::default(),
+            load: Slots::default(),
+        }))
+    }
+
+    /// The keyed hash of a content in canonical JSON, as the owner of a call has to give it.
+    #[must_use]
+    pub fn content_hash<'a>(&self, parts: impl Iterator<Item = &'a str>) -> String {
+        let mut context = hmac::Context::with_key(&self.0.hash);
+        parts.for_each(|part| context.update(part.as_bytes()));
+        let tag = context.sign();
+        hex(tag.as_ref())
+    }
+
+    /// Keeps a task until it ends and forgets those that have ended.
+    pub(crate) fn keep(&self, work: impl Future<Output = ()> + Send + 'static) {
+        let mut tasks = self
+            .0
+            .under_way
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        while tasks.try_join_next().is_some() {}
+        tasks.spawn(work);
+    }
+
+    pub(crate) fn now(&self) -> At {
+        At(self.0.clock.now())
+    }
+
+    pub(crate) fn ports(&self) -> &dyn Ports {
+        &*self.0.ports
+    }
+}
+
+/// The longest wait for a health check.
+pub(crate) const CHECK_TIME: Duration = Duration::from_secs(5);
+
+/// The lower-case hexadecimal form.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut text, byte| {
+        // Writing into a String cannot fail.
+        let _ = write!(text, "{byte:02x}");
+        text
+    })
+}
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<ConnectorError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled))
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<ConnectorError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled))
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Halt<ConnectorError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+}
+
+macro_rules! operations {
+    (
+        built { $($built:item)* }
+        $($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+
+    ) => {
+        impl ConnectorApi for ConnectorModule {
+            type Store = DbStore;
+
+            $($built)*
+            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+        }
+    };
+}
+
+operations! {
+    built {
+        async fn store_call(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::StoreCall>,
+            request: StoreCallRequest,
+        ) -> Result<StoreCallResponse, Refusal<ConnectorError>> {
+            let call = self.store(tx, admitted, request).await.map_err(refusal)?;
+            Ok(StoreCallResponse { call })
+        }
+
+        async fn call_direct(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CallDirect>,
+            request: CallDirectRequest,
+        ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
+            self.direct(ctx, admitted, request).await
+        }
+
+        async fn get_call(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetCall>,
+            request: GetCallRequest,
+        ) -> Result<GetCallResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.call_of(ctx, module, &request.call_id).await;
+            Ok(GetCallResponse { call: call.map_err(refusal)? })
+        }
+
+        async fn enquire(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::Enquire>,
+            request: EnquireRequest,
+        ) -> Result<EnquireResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.ask(ctx, module, request.call_id.as_str()).await;
+            Ok(EnquireResponse { call: call.map_err(halt)? })
+        }
+
+        async fn close_call(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::CloseCall>,
+            request: CloseCallRequest,
+        ) -> Result<CloseCallResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.close(tx, module, request).await.map_err(refusal)?;
+            Ok(CloseCallResponse { call })
+        }
+
+        async fn pause(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::Pause>,
+            request: PauseRequest,
+        ) -> Result<PauseResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let connector = self.paused(tx, &by, request).await.map_err(refusal)?;
+            Ok(PauseResponse { connector })
+        }
+
+        async fn resume(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::Resume>,
+            request: ResumeRequest,
+        ) -> Result<ResumeResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let connector = self.resumed(tx, &by, &request).await.map_err(refusal)?;
+            Ok(ResumeResponse { connector })
+        }
+
+        async fn get_health(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::GetHealth>,
+            request: GetHealthRequest,
+        ) -> Result<GetHealthResponse, Refusal<ConnectorError>> {
+            let connector = self.status(ctx, request.connector_id.as_str()).await;
+            Ok(GetHealthResponse { connector: connector.map_err(refusal)? })
+        }
+
+        async fn list_routes(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListRoutes>,
+            request: ListRoutesRequest,
+        ) -> Result<ListRoutesResponse, Refusal<ConnectorError>> {
+            let routes = self.routes(ctx, request.r#type.as_str()).await;
+            Ok(ListRoutesResponse { routes: routes.map_err(refusal)? })
+        }
+    }
+    reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
+    acts put_target(op::PutTarget, PutTargetRequest) -> PutTargetResponse;
+    acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;
+    acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
+    reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
+    acts receive_callback(op::ReceiveCallback, ReceiveCallbackRequest) -> ReceiveCallbackResponse;
+    acts deliver(op::Deliver, DeliverRequest) -> DeliverResponse;
+    reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
+    reads list_files(op::ListFiles, ListFilesRequest) -> ListFilesResponse;
+    reads get_file(op::GetFile, GetFileRequest) -> GetFileResponse;
+    reads list_open_items(op::ListOpenItems, ListOpenItemsRequest) -> ListOpenItemsResponse;
+    writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
+    writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
+    writes decide_open_item(op::DecideOpenItem, DecideOpenItemRequest) -> DecideOpenItemResponse;
+    writes repeat_hand_over(op::RepeatHandOver, RepeatHandOverRequest) -> RepeatHandOverResponse;
+    acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
+    acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
+    reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
+    reads list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
+    writes import_report(op::ImportReport, ImportReportRequest) -> ImportReportResponse;
+}
