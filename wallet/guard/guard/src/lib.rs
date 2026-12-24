@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The guard: the program that must agree before money leaves (`modules/guard.md`).
+
+mod canonical;
+mod decision;
+mod home;
+mod people;
+mod policy;
+mod refusal;
+mod request;
+mod staff;
+mod table;
+#[cfg(test)]
+mod tests;
+mod time;
+
+pub use decision::Use;
+pub use decision::caps::{Bucket, Reached, Window};
+pub use decision::decide::{Decision, Facts, Permit, decide};
+pub use decision::facts::{
+    Approver, CompanyRule, CompanyStep, DebitWill, Mandate, Registered, Registers, TechnicalUser,
+};
+pub use decision::payee::{Labelled, Labels};
+pub use decision::settle::{Attempt, Books, Cover, Grant, Heard, Refused, UsedBefore};
+pub use decision::stops::{Held, Stops};
+pub use home::{Home, Origins, Part, UsedStatement};
+pub use people::{KeyKind, KnownKeys, RegisteredKey};
+pub use policy::bounds::{hold, loosens};
+pub use policy::{Cap, CapKind, CapOf, CapValue, Policy, PolicyContent};
+pub use refusal::GuardError;
+pub use request::{
+    Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
+    StaffSignature,
+};
+pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
+pub use staff::{Assigned, Credential, Right, StaffList, When};
+pub use table::Mode;

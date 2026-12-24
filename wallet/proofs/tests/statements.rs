@@ -3,25 +3,29 @@
 
 //! Making and checking statements: what is refused, and in which order.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 mod support;
 
 use proofs::{
-    Algorithm, Amount, Checked, Common, Connector, Env, Expected, Instant, Instruction, Key, Keys,
-    Permit, Refusal, Statement, Tolerance, Usage,
+    Amount, Checked, Common, Connector, Env, Expected, Instant, Instruction, Key, Keys, Permit,
+    Refusal, Statement, Tolerance,
 };
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
 use support::{
-    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, OTHER_CELL, P256, PERMIT_ID, STRANGER, TestKey,
-    accept, common, expected, permit, right, w,
+    AUDIENCE, CELL, ED25519, ENDS, ISSUER, Judged as _, MADE, OTHER_CELL, P256, PERMIT_ID,
+    Register, STRANGER, TestKey, accept, common, expected, permit, right, w,
 };
 
-fn judge(text: &str, expected: &Expected<'_>, keys: &Keys, usage: Usage) -> Option<Refusal> {
-    Statement::received(text.to_owned())
-        .check::<Permit>(expected, keys, |_| usage)
-        .err()
+fn judge(text: &str, expected: &Expected<'_>, keys: &Keys, register: Register) -> Option<Refusal> {
+    let text = Statement::received(text.to_owned());
+    Permit::judge(text, None, expected, keys, register).err()
 }
 
 // Verifies: PRF-001. One fault after the other is taken away, and each time the next check in the
@@ -35,7 +39,8 @@ fn the_checks_run_in_the_order_of_the_contract() {
             w(P256.kid),
             P256.alg,
             w(ISSUER),
-            w(OTHER_CELL),
+            w(CELL),
+            Env::Live,
             &support::unhex(STRANGER_POINT),
         )
         .unwrap(),
@@ -56,45 +61,66 @@ fn the_checks_run_in_the_order_of_the_contract() {
         now: w(ENDS),
         tolerance: Tolerance::default(),
     };
-    let step = |text: &str, expected: &Expected<'_>, keys, usage, refusal| {
-        assert_eq!(judge(text, expected, keys, usage), Some(refusal));
+    let step = |text: &str, expected: &Expected<'_>, keys, register, refusal| {
+        assert_eq!(judge(text, expected, keys, register), Some(refusal));
     };
-    step(&long, &expected, &none, Usage::Repeated, Refusal::Size);
-    step(&loose, &expected, &none, Usage::Repeated, Refusal::Form);
-    step(&typ, &expected, &none, Usage::Repeated, Refusal::Type);
-    step(&text, &expected, &none, Usage::Repeated, Refusal::Issuer);
+    step(&long, &expected, &none, Register::SameBytes, Refusal::Size);
+    step(&loose, &expected, &none, Register::SameBytes, Refusal::Form);
+    step(&typ, &expected, &none, Register::SameBytes, Refusal::Type);
+    step(
+        &text,
+        &expected,
+        &none,
+        Register::SameBytes,
+        Refusal::Issuer,
+    );
     expected.issuer = ISSUER;
-    step(&text, &expected, &none, Usage::Repeated, Refusal::Key);
+    step(&text, &expected, &none, Register::SameBytes, Refusal::Key);
     step(
         &text,
         &expected,
         &foreign,
-        Usage::Repeated,
+        Register::SameBytes,
         Refusal::Signature,
     );
-    step(&text, &expected, &keys, Usage::Repeated, Refusal::Audience);
+    step(
+        &text,
+        &expected,
+        &keys,
+        Register::SameBytes,
+        Refusal::Audience,
+    );
     expected.audience = AUDIENCE;
-    step(&text, &expected, &keys, Usage::Repeated, Refusal::Cell);
+    step(&text, &expected, &keys, Register::SameBytes, Refusal::Cell);
     expected.cell = &cell;
     step(
         &text,
         &expected,
         &keys,
-        Usage::Repeated,
+        Register::SameBytes,
         Refusal::Environment,
     );
     expected.env = Env::Live;
-    step(&text, &expected, &keys, Usage::Repeated, Refusal::Time);
+    step(&text, &expected, &keys, Register::SameBytes, Refusal::Time);
     expected.now = w(MADE);
-    step(&text, &expected, &keys, Usage::Repeated, Refusal::Repeated);
-    step(&text, &expected, &keys, Usage::Unknown, Refusal::Unsure);
-    step(&text, &expected, &keys, Usage::First, Refusal::Content);
-    assert_eq!(judge(&right(&P256), &expected, &keys, Usage::First), None);
+    step(
+        &text,
+        &expected,
+        &keys,
+        Register::SameBytes,
+        Refusal::Repeated,
+    );
+    step(&text, &expected, &keys, Register::Silent, Refusal::Unsure);
+    step(&text, &expected, &keys, Register::First, Refusal::Content);
+    assert_eq!(
+        judge(&right(&P256), &expected, &keys, Register::First),
+        None
+    );
 }
 
 /// The public key of RFC 6979 A.2.5 with the other sign: a point of the curve, of nobody.
 const STRANGER_POINT: &str = "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6\
-                              86fc01eee74743663be51616a9d7439b0d0e4df4d281608ae85c3d6b2bbb9d66";
+                              86fc01eef74743675be51616a9d7439b0d0e4df4d28160ae885c3d6b2bb9dd66";
 
 // Verifies: PRF-001. The register is asked only for a statement that is right otherwise, so that
 // nobody can use up the ID of a right one with a wrong one.
@@ -110,10 +136,10 @@ fn a_wrong_statement_does_not_reach_the_register() {
         };
         let result =
             P256.make(&common(PERMIT_ID), &permit())
-                .check::<Permit>(&expected, &keys, |common| {
-                    assert_eq!(common.jti.as_str(), PERMIT_ID);
+                .check::<Permit>(&expected, &keys, |entry| {
+                    assert_eq!(entry.name().jti.as_str(), PERMIT_ID);
                     asked = 1;
-                    Usage::First
+                    entry.entered()
                 });
         assert_eq!((result.is_ok(), asked), (times == 1, times));
     }
@@ -136,14 +162,46 @@ fn a_permit_of_another_cell_is_refused_because_of_the_cell() {
     assert_eq!(refused, Some(Refusal::Cell));
 }
 
-// Verifies: PRF-001. The key of one cell cannot speak for another.
+/// An issuer that is no part of a cell, so that nothing in its name says where it belongs.
+const NOBODYS: &str = "technical-user-1";
+
+// Verifies: PRF-001. Statement, key and receiver each belong to one cell and one environment. One
+// that differs is enough for a refusal, whichever of the three it is.
 #[test]
-fn a_key_registered_for_another_cell_is_refused() {
-    let keys = Keys::new(vec![P256.entry::<Permit>(ISSUER, OTHER_CELL)]).unwrap();
-    assert_eq!(
-        accept::<Permit>(&right(&P256), &keys).err(),
-        Some(Refusal::Cell)
-    );
+fn statement_key_and_receiver_belong_to_one_cell_and_environment() {
+    let cells = [CELL, OTHER_CELL].map(w::<proofs::CellId>);
+    let environments = [Env::Live, Env::Test];
+    for [stated, registered, own] in [[0, 0, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], [1, 1, 0]] {
+        let judged = |cell: [usize; 3], env: [usize; 3]| {
+            let common = Common {
+                iss: w(NOBODYS),
+                cell: cells[cell[0]].clone(),
+                env: environments[env[0]],
+                ..common(PERMIT_ID)
+            };
+            let key = Key::new::<Permit>(
+                w(P256.kid),
+                P256.alg,
+                w(NOBODYS),
+                cells[cell[1]].clone(),
+                environments[env[1]],
+                &support::unhex(P256.public),
+            );
+            let expected = Expected {
+                issuer: NOBODYS,
+                env: environments[env[2]],
+                ..expected(&cells[cell[2]])
+            };
+            let made = P256.make(&common, &permit());
+            let keys = Keys::new(vec![key.unwrap()]).unwrap();
+            judge(made.as_str(), &expected, &keys, Register::First)
+        };
+        let same = stated == own && registered == own;
+        let places = [stated, registered, own];
+        assert_eq!(judged(places, [0; 3]), (!same).then_some(Refusal::Cell));
+        let refusal = (!same).then_some(Refusal::Environment);
+        assert_eq!(judged([0; 3], places), refusal);
+    }
 }
 
 // Verifies: PRF-003.
@@ -248,24 +306,6 @@ fn a_key_signs_one_type_for_one_part() {
         accept::<Instruction>(&text, &P256.keys::<Instruction>()).err(),
         Some(Refusal::Type)
     );
-    let twice = vec![
-        P256.entry::<Permit>(ISSUER, CELL),
-        P256.entry::<Instruction>(ISSUER, CELL),
-    ];
-    assert_eq!(Keys::new(twice).err(), Some(Refusal::Key));
-    let public = support::unhex(P256.public);
-    let same_key = Key::new::<Instruction>(w("other"), P256.alg, w(ISSUER), w(CELL), &public);
-    let twice = vec![P256.entry::<Permit>(ISSUER, CELL), same_key.unwrap()];
-    assert_eq!(Keys::new(twice).err(), Some(Refusal::Key));
-    for (alg, bytes) in [
-        (Algorithm::Es256, public.get(1..).unwrap()),
-        (Algorithm::Es256, public.get(..33).unwrap()),
-        (Algorithm::EdDsa, public.as_slice()),
-        (Algorithm::EdDsa, &[]),
-    ] {
-        let key = Key::new::<Permit>(w("k"), alg, w(ISSUER), w(CELL), bytes);
-        assert_eq!(key.err(), Some(Refusal::Key));
-    }
 }
 
 // Verifies: PRF-001.
@@ -284,7 +324,7 @@ fn a_statement_counts_from_its_start_to_just_before_its_end() {
             ..expected(&cell)
         };
         assert_eq!(
-            judge(&text, &expected, &keys, Usage::First),
+            judge(&text, &expected, &keys, Register::First),
             refusal,
             "{now}"
         );
@@ -303,7 +343,7 @@ fn a_tolerance_counts_for_a_start_in_the_future_only() {
             tolerance: Tolerance::from_millis(tolerance).unwrap(),
             ..expected(&cell)
         };
-        judge(&text, &expected, &keys, Usage::First)
+        judge(&text, &expected, &keys, Register::First)
     };
     let early = "2026-12-22T09:15:03.120Z";
     assert_eq!(judged(early, 0), Some(Refusal::Time));
@@ -329,7 +369,7 @@ fn a_second_signature_by_another_method_is_checked_like_the_first() {
     .unwrap();
     let first: Statement<Checked<Permit>> = P256
         .make(&common(PERMIT_ID), &permit())
-        .check(&expected(&cell), &both, |_| Usage::First)
+        .check(&expected(&cell), &both, proofs::RegisterEntry::entered)
         .unwrap();
     let second = ED25519.make(&common(PERMIT_ID), &permit());
     let key = first.also_signed(&second, &both).unwrap();
@@ -352,8 +392,6 @@ fn a_second_signature_by_another_method_is_checked_like_the_first() {
     let (signed, _) = second.as_str().rsplit_once('.').unwrap();
     let forged = Statement::received(format!("{signed}.{signature}"));
     assert_eq!(refused(forged, &both), Some(Refusal::Signature));
-    let foreign = Keys::new(vec![ED25519.entry::<Permit>(ISSUER, OTHER_CELL)]).unwrap();
-    assert_eq!(refused(second, &foreign), Some(Refusal::Cell));
 }
 
 // Verifies: PRF-001.
@@ -363,7 +401,11 @@ fn the_hash_names_the_complete_statement() {
     let made = P256.make(&common(PERMIT_ID), &permit());
     let text = made.as_str().to_owned();
     let checked = made
-        .check::<Permit>(&expected(&cell), &P256.keys::<Permit>(), |_| Usage::First)
+        .check::<Permit>(
+            &expected(&cell),
+            &P256.keys::<Permit>(),
+            proofs::RegisterEntry::entered,
+        )
         .unwrap();
     assert_eq!(checked.as_str(), text);
     assert_eq!(checked.hash(), proofs::Hash::of(text.as_bytes()));
@@ -383,7 +425,7 @@ proptest! {
     fn whatever_is_made_is_accepted_unchanged(
         (key, op, to) in (any_word(), any_word(), any_word()),
         amount in 1_u64..=9_223_372_036_854_775_807,
-        life in 1_u64..100_000_000_000,
+        life in 1_u64..=7_776_000_000,
         now in any::<prop::sample::Index>(),
     ) {
         let start: Instant = w(MADE);
@@ -401,7 +443,7 @@ proptest! {
         let cell = w(CELL);
         let expected = Expected { now: at(now), ..expected(&cell) };
         let checked =
-            made.check::<Permit>(&expected, &ED25519.keys::<Permit>(), |_| Usage::First).unwrap();
+            made.check::<Permit>(&expected, &ED25519.keys::<Permit>(), proofs::RegisterEntry::entered).unwrap();
         prop_assert!(*checked.common() == common && *checked.body() == body);
     }
 

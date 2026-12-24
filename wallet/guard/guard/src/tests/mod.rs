@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Tests of the guard as a whole, with a bench that plays every other part of a cell.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::as_conversions,
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    clippy::too_many_lines,
+    missing_docs
+)]
+
+mod bench;
+mod cell;
+mod classes;
+mod company;
+mod decision;
+mod exits;
+mod limits;
+mod people;
+mod registers;
+mod staff;

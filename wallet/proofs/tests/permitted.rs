@@ -10,8 +10,9 @@ mod support;
 use proofs::{
     Amount, Common, Env, Exit, Expected, Hash, Instruction, Permit, Permitted, Refusal, Word as _,
 };
-use support::permitted::{INSTRUCTION_ID, Transfer, checked, permit_for, request_for};
-use support::{ENDS, MADE, OTHER_CELL, PERMIT_ID, common, expected, instruction, w};
+use support::permitted::{Transfer, checked, permit_for, request_for};
+use support::samples::INSTRUCTION_ID;
+use support::{CELL, ENDS, MADE, OTHER_CELL, PERMIT_ID, common, expected, instruction, w};
 
 /// Everything that belongs to one payment; a test changes one part.
 #[derive(Clone)]
@@ -150,16 +151,19 @@ fn nothing_leaves_from_not_after_on() {
 fn a_permit_of_another_cell_or_environment_is_refused() {
     let papers = Papers::new(instruction());
     let foreign_cell = Common {
+        iss: w(&format!("spiffe://{OTHER_CELL}.live/guard")),
         cell: w(OTHER_CELL),
         ..common(PERMIT_ID)
     };
     let test = Common {
+        iss: w(&format!("spiffe://{CELL}.test/guard")),
         env: Env::Test,
         ..common(PERMIT_ID)
     };
     for common in [foreign_cell, test] {
         let cell = common.cell.clone();
         let expected = Expected {
+            issuer: common.iss.as_str(),
             env: common.env,
             ..expected(&cell)
         };

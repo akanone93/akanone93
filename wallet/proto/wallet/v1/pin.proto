@@ -1,0 +1,489 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The PIN service: the only program that opens and checks a PIN. It is built from a source
+// folder of its own and shares only this definition with the backend. Every text field ends
+// its comment with "Type:" and a word of interfaces-howto.md. An envelope, a content and a
+// statement travel as Base64 of their exact bytes.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+
+// Checks PINs and sets them. Answers only the module identity. The word of the caller counts
+// for nothing that a signature can prove: an envelope is opened only if person, purpose, phone
+// or USSD session and hash inside it equal the call. No answer holds a PIN, a salt or a hash
+// of one.
+service PinService {
+  // One-time number for a person, a purpose and a hash, with the public key for envelopes.
+  rpc GetNumber(PinServiceGetNumberRequest) returns (PinServiceGetNumberResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["issue_number"]
+    };
+  }
+  // Opens one envelope and compares the PIN. A right PIN gives exactly one PIN proof, a wrong
+  // one the attempts left. The same call gets the stored answer.
+  rpc CheckPin(PinServiceCheckPinRequest) returns (PinServiceCheckPinResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "count_attempt",
+        "compare_pin",
+        "sign_proof"
+      ]
+    };
+  }
+  // Sets a first PIN, changes it with the present one, or sets a new one with the proofs of a
+  // recovery, which the service checks itself.
+  rpc SetPin(PinServiceSetPinRequest) returns (PinServiceSetPinResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "compare_entries",
+        "store_pin",
+        "tell_guard"
+      ]
+    };
+  }
+  // Starts the waiting time of a recovery on the clock of the service.
+  rpc OpenRecovery(PinServiceOpenRecoveryRequest) returns (PinServiceOpenRecoveryResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_wait"]
+    };
+  }
+  // Ends a recovery, whose proofs then set no PIN any more.
+  rpc StopRecovery(PinServiceStopRecoveryRequest) returns (PinServiceStopRecoveryResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["stop_wait"]
+    };
+  }
+  // Enters a person who has money before the first PIN. A first PIN then needs a full set of
+  // proofs.
+  rpc ExpectPerson(PinServiceExpectPersonRequest) returns (PinServiceExpectPersonResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["expect_person"]
+    };
+  }
+  // Takes entries of the signed lists: staff keys, confirmers, connector keys, stops and
+  // settings. All are stored or none; one without its signatures refuses the call.
+  rpc ApplyEntries(PinServiceApplyEntriesRequest) returns (PinServiceApplyEntriesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["apply_entries"]
+    };
+  }
+  // The state of a PIN without any secret.
+  rpc GetState(PinServiceGetStateRequest) returns (PinServiceGetStateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Ends the PIN of a person whose access was closed.
+  rpc EndPin(PinServiceEndPinRequest) returns (PinServiceEndPinResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_pin"]
+    };
+  }
+  // Ends a known phone, whose signatures then count for nothing.
+  rpc EndPhone(PinServiceEndPhoneRequest) returns (PinServiceEndPhoneResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_phone"]
+    };
+  }
+}
+
+// What a PIN is asked for.
+enum PinPurpose {
+  // Not given; refused.
+  PIN_PURPOSE_UNSPECIFIED = 0;
+  // A payment or change.
+  PIN_PURPOSE_APPROVE = 1;
+  // A new PIN.
+  PIN_PURPOSE_CHANGE = 2;
+  // A sign-in.
+  PIN_PURPOSE_SIGN_IN = 3;
+  // Private pages on USSD.
+  PIN_PURPOSE_VIEW = 4;
+}
+
+// The state of a PIN.
+enum PinState {
+  // Not given; refused.
+  PIN_STATE_UNSPECIFIED = 0;
+  // There was never one.
+  PIN_STATE_NOT_SET = 1;
+  // It can be used.
+  PIN_STATE_ACTIVE = 2;
+  // A waiting time runs.
+  PIN_STATE_WAITING = 3;
+  // Only a recovery helps.
+  PIN_STATE_LOCKED = 4;
+  // It ended with the access.
+  PIN_STATE_ENDED = 5;
+}
+
+// How the present PIN was set.
+enum PinWay {
+  // Not given; refused.
+  PIN_WAY_UNSPECIFIED = 0;
+  // For the first time.
+  PIN_WAY_FIRST = 1;
+  // With the one before.
+  PIN_WAY_CHANGED = 2;
+  // With the proofs of a recovery.
+  PIN_WAY_RECOVERED = 3;
+}
+
+// The proofs that count beside a PIN or in place of one.
+enum PinProofKind {
+  // Not given; refused.
+  PIN_PROOF_KIND_UNSPECIFIED = 0;
+  // A PIN proof over the content of this case.
+  PIN_PROOF_KIND_PIN = 1;
+  // A signature of this known phone.
+  PIN_PROOF_KIND_OWN_PHONE = 2;
+  // A signature of another known phone.
+  PIN_PROOF_KIND_OLD_PHONE = 3;
+  // The signatures of two members of staff before whom the person stood.
+  PIN_PROOF_KIND_BRANCH = 4;
+  // The signature of a confirmer before whom the person stood.
+  PIN_PROOF_KIND_AGENT = 5;
+  // The statement of a connector program that the person gave the secret of the old sign-in.
+  PIN_PROOF_KIND_LINKED = 6;
+  // The statement of a connector program about a face check.
+  PIN_PROOF_KIND_FACE = 7;
+  // A code by SMS or the number of the operator: only the word of the caller.
+  PIN_PROOF_KIND_NUMBER = 8;
+  // The waiting time, on the clock of the service.
+  PIN_PROOF_KIND_WAIT = 9;
+  // The signatures of two members of staff in the review.
+  PIN_PROOF_KIND_REVIEW = 10;
+  // The evidence of the guardian of a child.
+  PIN_PROOF_KIND_GUARDIAN = 11;
+}
+
+// The lists of which the service keeps a copy.
+enum PinListKind {
+  // Not given; refused.
+  PIN_LIST_KIND_UNSPECIFIED = 0;
+  // A key of a person of the staff.
+  PIN_LIST_KIND_STAFF_KEY = 1;
+  // An agent who may confirm persons.
+  PIN_LIST_KIND_CONFIRMER = 2;
+  // A key of a connector program.
+  PIN_LIST_KIND_CONNECTOR_KEY = 3;
+  // A stop order of the watch.
+  PIN_LIST_KIND_STOP = 4;
+  // A setting of the PIN.
+  PIN_LIST_KIND_SETTING = 5;
+  // The list of a key ceremony, statement wallet-staff-keys, which brings the first staff keys.
+  PIN_LIST_KIND_STAFF_KEY_LIST = 6;
+}
+
+// What an entry does.
+enum PinListChange {
+  // Not given; refused.
+  PIN_LIST_CHANGE_UNSPECIFIED = 0;
+  // It adds or replaces.
+  PIN_LIST_CHANGE_ADD = 1;
+  // It ends for good.
+  PIN_LIST_CHANGE_END = 2;
+}
+
+// The phone from which an envelope came.
+message PinPhone {
+  // The phone. Type: dev_.
+  string device_id = 1;
+  // Thumbprint of its phone key, which stands in the envelope. Type: token.
+  string phone_key = 2;
+}
+
+// Where an envelope was made.
+message PinMaker {
+  // Exactly one of these is given.
+  oneof maker {
+    // In the app.
+    PinPhone phone = 1;
+    // On the operator's line: statement wallet-ussd-input of the kind secret over this
+    // envelope. Type: base64.
+    string ussd_input = 2;
+  }
+}
+
+// A sealed PIN with what the person saw. The hash inside covers content and shown.
+message PinEnvelope {
+  // The envelope. Type: base64.
+  string envelope = 1;
+  // The content that was confirmed. Type: base64.
+  string content = 2;
+  // Release, language and lines that were shown. Type: base64.
+  string shown = 3;
+}
+
+// The entries of a new PIN. Every later content names the hash of the first envelope.
+message PinEntries {
+  // The first entry.
+  PinEnvelope first = 1;
+  // The second entry; where a phone is confirmed with it, over the content phone_add.
+  PinEnvelope second = 2;
+  // The present PIN; only for a change.
+  optional PinEnvelope present = 3;
+  // Where the first envelope was made.
+  PinMaker first_maker = 4;
+  // Where the second envelope was made.
+  PinMaker second_maker = 5;
+  // Where the envelope with the present PIN was made; given with present.
+  optional PinMaker present_maker = 6;
+}
+
+// One proof that the service checks itself.
+message PinProof {
+  // Kind.
+  PinProofKind kind = 1;
+  // Evidence, statement or signatures; absent for a number and for the waiting time. Type:
+  // base64.
+  optional string proof = 2;
+}
+
+// One entry of a signed list.
+message PinListEntry {
+  // The list.
+  PinListKind list = 1;
+  // What it does.
+  PinListChange change = 2;
+  // The content that was signed. Type: base64.
+  string content = 3;
+  // Its signatures. Type: base64.
+  repeated string signatures = 4;
+  // For the list of a key ceremony the statement of the second custodian; content is that of
+  // the first. Absent for every other list. Type: base64.
+  optional string co_signed = 5;
+}
+
+// Request of GetNumber.
+message PinServiceGetNumberRequest {
+  // The person; absent while nobody knows it. Type: pty_.
+  optional string party_id = 1;
+  // What the PIN is asked for.
+  PinPurpose purpose = 2;
+  // Hash of the bytes that the PIN confirms. Type: hash.
+  string signed_hash = 3;
+}
+
+// Answer of GetNumber.
+message PinServiceGetNumberResponse {
+  // The one-time number. Type: token.
+  string number = 1;
+  // Its end. Type: instant.
+  string expires_at = 2;
+  // Public key for envelopes, signed by the root key of the cell. Type: base64.
+  string public_key = 3;
+}
+
+// Request of CheckPin.
+message PinServiceCheckPinRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // What the PIN is asked for.
+  PinPurpose purpose = 2;
+  // Where the envelope was made.
+  PinMaker maker = 3;
+  // The envelope.
+  PinEnvelope envelope = 4;
+  // The recovery to which the proofs belong. Type: apr_.
+  optional string approval_id = 5;
+  // The other proofs of a set; needed for the content phone_add of a person who has a PIN or
+  // is expected.
+  repeated PinProof proofs = 6;
+}
+
+// Answer of CheckPin.
+message PinServiceCheckPinResponse {
+  // The statement wallet-pin-proof. Type: base64.
+  string pin_proof = 1;
+}
+
+// Request of SetPin.
+message PinServiceSetPinRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  reserved 2;
+  reserved "maker";
+  // The entries, each with the statement of its maker.
+  PinEntries entries = 3;
+  // The recovery to which the proofs belong. Type: apr_.
+  optional string approval_id = 4;
+  // The proofs of a set; empty for a change and for a first PIN of a person who is not
+  // expected.
+  repeated PinProof proofs = 5;
+  // Date of birth, only to refuse a PIN that shows it; never stored. Type: personal.
+  optional string birth_date = 6;
+  // Phone number, only to refuse a PIN that shows it; never stored. Type: personal.
+  optional string phone = 7;
+}
+
+// Answer of SetPin.
+message PinServiceSetPinResponse {
+  // When it was set. Type: instant.
+  string pin_set_at = 1;
+  // How it was set.
+  PinWay pin_way = 2;
+  // The statement wallet-pin-proof over the content phone_add, where the second entry
+  // confirmed a phone. Type: base64.
+  optional string pin_proof = 3;
+}
+
+// Request of OpenRecovery.
+message PinServiceOpenRecoveryRequest {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of OpenRecovery.
+message PinServiceOpenRecoveryResponse {
+  // End of the waiting time. Type: instant.
+  string wait_until = 1;
+}
+
+// Request of StopRecovery.
+message PinServiceStopRecoveryRequest {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+}
+
+// Answer of StopRecovery.
+message PinServiceStopRecoveryResponse {
+  // The ended recovery. Type: apr_.
+  string approval_id = 1;
+}
+
+// Request of ExpectPerson.
+message PinServiceExpectPersonRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The guardian, for a child. Type: pty_.
+  optional string guardian_id = 2;
+}
+
+// Answer of ExpectPerson.
+message PinServiceExpectPersonResponse {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Request of ApplyEntries.
+message PinServiceApplyEntriesRequest {
+  // 1 to 100 entries in the order of their lists.
+  repeated PinListEntry entries = 1;
+}
+
+// Answer of ApplyEntries.
+message PinServiceApplyEntriesResponse {
+  // How many were stored; those that were known before count too.
+  uint32 applied = 1;
+}
+
+// Request of GetState.
+message PinServiceGetStateRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of GetState.
+message PinServiceGetStateResponse {
+  // State.
+  PinState state = 1;
+  // Attempts left until the lock.
+  optional uint32 attempts_left = 2;
+  // End of a waiting time. Type: instant.
+  optional string wait_until = 3;
+  // When the present PIN was set. Type: instant.
+  optional string pin_set_at = 4;
+  // How it was set.
+  optional PinWay pin_way = 5;
+}
+
+// Request of EndPin.
+message PinServiceEndPinRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of EndPin.
+message PinServiceEndPinResponse {
+  // State after it.
+  PinState state = 1;
+}
+
+// Request of EndPhone.
+message PinServiceEndPhoneRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Thumbprint of its phone key. Type: token.
+  string phone_key = 2;
+}
+
+// Answer of EndPhone.
+message PinServiceEndPhoneResponse {
+  // Thumbprint of the ended key. Type: token.
+  string phone_key = 1;
+}

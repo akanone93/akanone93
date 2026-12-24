@@ -586,21 +586,21 @@ Each question carries level and age of the phone, channel, city and country, met
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `IDN-001` | A PIN **MUST** be typed in the app only into the secret input of the platform's runtime, which seals it at once into the envelope of §4.3. Without a public key that the cell root key in the app has signed, no PIN page **MUST** appear. | S, E | High | SPEC |
-| `IDN-002` | A readable PIN **MUST** exist only in the native secret input of the runtime while it is typed, in the PIN service while it compares, and for USSD in the USSD gateway while it seals. Plugins, `identity`, other parts, the servers of the platform, logs, traces and error reports **MUST NOT** hold one. | S, R | High | SPEC |
-| `IDN-003` | If the one-time number is unknown, used or older than `identity.challengeLifetime`, or if purpose, person, phone or `sh` differs from the call, then the PIN service **MUST** refuse with `WLT-1356`, compare no PIN and count no attempt. The same call with the same idempotency key **MUST** get the stored answer, so that a stop of `identity` costs the person no second entry. | S, P | High | SPEC |
-| `IDN-004` | A PIN **MUST** be stored only as Argon2id with an own salt (at least 19 MiB of memory, 2 passes, 16 bytes of salt), followed by HMAC-SHA-256 with a key inside the key service, so that a copy of the database allows no guessing. | U, S | High | SPEC |
-| `IDN-005` | A new PIN **MUST** be refused with `WLT-1354` if it is one repeated digit, a rising or falling sequence, the date of birth in any common order and calendar of the institution, 4 or more digits in a row of the own phone number, or in `identity.pinWeakList`; with `WLT-1355` if it is one of the last `identity.pinHistory`. | U, P, S | High | SPEC |
-| `IDN-006` | Wrong PINs **MUST** be counted once per person over all channels, phones and purposes, and each attempt **MUST** be stored before the comparison, so that neither requests at the same moment nor a crash give a further attempt. | P, F, S | High | SPEC |
-| `IDN-007` | While a waiting time of `identity.pinWaits` runs, every PIN, also the right one, **MUST** be refused with `WLT-1352` and not counted. | U, S | High | SPEC |
-| `IDN-008` | When the wrong PINs reach `identity.pinMaxAttempts`, every PIN, also the right one, **MUST** be refused with `WLT-1353` until a recovery is completed. Finger and face on a trusted phone go on; the active payer code ends. | U, M, S | High | SPEC |
+| `IDN-002` | A readable PIN **MUST** exist only in the native secret input of the runtime while it is typed, in the PIN service while it compares, and for USSD in the USSD gateway while it seals. Plugins, `identity`, other parts, the servers of the platform, logs, traces and error reports **MUST NOT** hold one. | S, R | High | WIP |
+| `IDN-003` | If the one-time number is unknown, used or older than `identity.challengeLifetime`, or if purpose, person, phone or `sh` differs from the call, then the PIN service **MUST** refuse with `WLT-1356`, compare no PIN and count no attempt. The same call with the same idempotency key **MUST** get the stored answer, so that a stop of `identity` costs the person no second entry. | S, P | High | WIP |
+| `IDN-004` | A PIN **MUST** be stored only as Argon2id with an own salt (at least 19 MiB of memory, 2 passes, 16 bytes of salt), followed by HMAC-SHA-256 with a key inside the key service, so that a copy of the database allows no guessing. | U, S | High | WIP |
+| `IDN-005` | A new PIN **MUST** be refused with `WLT-1354` if it is one repeated digit, a rising or falling sequence, the date of birth in any common order and calendar of the institution, 4 or more digits in a row of the own phone number, or in `identity.pinWeakList`; with `WLT-1355` if it is one of the last `identity.pinHistory`. | U, P, S | High | WIP |
+| `IDN-006` | Wrong PINs **MUST** be counted once per person over all channels, phones and purposes, and each attempt **MUST** be stored before the comparison, so that neither requests at the same moment nor a crash give a further attempt. | P, F, S | High | WIP |
+| `IDN-007` | While a waiting time of `identity.pinWaits` runs, every PIN, also the right one, **MUST** be refused with `WLT-1352` and not counted. | U, S | High | WIP |
+| `IDN-008` | When the wrong PINs reach `identity.pinMaxAttempts`, every PIN, also the right one, **MUST** be refused with `WLT-1353` until a recovery is completed. Finger and face on a trusted phone go on; the active payer code ends. | U, M, S | High | WIP |
 | `IDN-009` | `identity.ChangePin` **MUST** need the new PIN in two envelopes and the present one in a third. After the change every other session of the person **MUST** end. | E, S | High | SPEC |
-| `IDN-010` | If the key service does not answer before the PIN is compared, then the PIN service **MUST** refuse with `WLT-1359` and take the attempt back. If it stops in between, then the attempt **MUST** stay counted. | F | High | SPEC |
+| `IDN-010` | If the key service does not answer before the PIN is compared, then the PIN service **MUST** refuse with `WLT-1359` and take the attempt back. If it stops in between, then the attempt **MUST** stay counted. | F | High | WIP |
 | `IDN-011` | The secret input **MUST** be configured with an own pad (`identity.pinPadOrder`), show only the number of digits typed, refuse pasted and stored text, prevent pictures and recordings, and take no input while another app lies over it. For a screen reader `RCH-036` applies. | S, E, A | High | SPEC |
-| `IDN-012` | The PIN service **MUST** have own source folder, machines, database role, keys and administrators (`ARC-086`, `ARC-093`), and answer only the calls of §4.3 from `identity`. | S, R | High | SPEC |
-| `IDN-013` | A right PIN **MUST** give exactly one `wallet-pin-proof` for person, purpose, hash and phone of the envelope, a wrong PIN none. No operation, setting or tool **MUST** make one without an envelope. | S, P | High | SPEC |
-| `IDN-014` | The PIN service **MUST** set a PIN without the present one only for a person who never had one and is not `expected`, or with a full set of §4.6 over this content, checked by itself. The word of `identity` **MUST NOT** count. | S, P, M | High | SPEC |
-| `IDN-015` | The PIN service **MUST** report each new `pin_set` and `pin_way` to the guard itself until it is confirmed. Every PIN proof **MUST** carry both, so that a lost report opens no gap. | I, F, S | High | SPEC |
-| `IDN-016` | A setting `identity.pin…`, a confirmer, a staff key and a connector key **MUST** act in the PIN service only with their signatures, checked there, and within bounds that are part of the program. | S, U | High | SPEC |
+| `IDN-012` | The PIN service **MUST** have own source folder, machines, database role, keys and administrators (`ARC-086`, `ARC-093`), and answer only the calls of §4.3 from `identity`. | S, R | High | WIP |
+| `IDN-013` | A right PIN **MUST** give exactly one `wallet-pin-proof` for person, purpose, hash and phone of the envelope, a wrong PIN none. No operation, setting or tool **MUST** make one without an envelope. | S, P | High | WIP |
+| `IDN-014` | The PIN service **MUST** set a PIN without the present one only for a person who never had one and is not `expected`, or with a full set of §4.6 over this content, checked by itself. The word of `identity` **MUST NOT** count. | S, P, M | High | WIP |
+| `IDN-015` | The PIN service **MUST** report each new `pin_set` and `pin_way` to the guard itself until it is confirmed. Every PIN proof **MUST** carry both, so that a lost report opens no gap. | I, F, S | High | WIP |
+| `IDN-016` | A setting `identity.pin…`, a confirmer, a staff key and a connector key **MUST** act in the PIN service only with their signatures, checked there, and within bounds that are part of the program. | S, U | High | WIP |
 
 ### 5.2 Keys and proofs
 
@@ -615,7 +615,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | SPEC |
 | `IDN-027` | Every key **MUST** be handed to the guard with its enrolment and **MUST NOT** count for a confirmation before the guard has entered it (`WLT-2660`). If the guard refuses, then the phone **MUST** be removed and the watch told. | I, S, F | High | SPEC |
 | `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID or a mark "confirmed" in it **MUST NOT** replace a key, a proof or a confirmation. | S, C | High | SPEC |
-| `IDN-029` | For a person who has a PIN or is `expected`, the PIN service **MUST** sign over a content of the act `phone_add` only together with the other proofs of a set of §4.6, checked by itself. | S, M | High | SPEC |
+| `IDN-029` | For a person who has a PIN or is `expected`, the PIN service **MUST** sign over a content of the act `phone_add` only together with the other proofs of a set of §4.6, checked by itself. | S, M | High | WIP |
 
 ### 5.3 Sign-in and phones
 
@@ -688,8 +688,8 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | SPEC |
 | `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | SPEC |
 | `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of the signed bytes with the content and the text that the USSD gateway has written and sent, and the acting part **MUST** compute the same content itself. If the content belongs to another action, then the answer is `WLT-0012`. | S, P | High | SPEC |
-| `IDN-114` | The PIN service **MUST** open an envelope that names a USSD session only with the statement `wallet-ussd-input` of the USSD gateway over this envelope and session. Without it the answer is `WLT-1356`, no PIN is compared and no attempt is counted. | S, P | High | SPEC |
-| `IDN-115` | On every channel the PIN service **MUST** change a PIN only if both entries of the new PIN are equal, and the contents of the second entry and of the present PIN name the hash of the envelope with the first entry ([proofs](../contracts/proofs.md) §3). If the entries differ, then it **MUST** refuse with `WLT-1366`; if another hash is named, with `WLT-1356`. In both cases the present PIN stays and no attempt is counted. | S, P | High | SPEC |
+| `IDN-114` | The PIN service **MUST** open an envelope that names a USSD session only with the statement `wallet-ussd-input` of the USSD gateway over this envelope and session. Without it the answer is `WLT-1356`, no PIN is compared and no attempt is counted. | S, P | High | WIP |
+| `IDN-115` | On every channel the PIN service **MUST** change a PIN only if both entries of the new PIN are equal, and the contents of the second entry and of the present PIN name the hash of the envelope with the first entry ([proofs](../contracts/proofs.md) §3). If the entries differ, then it **MUST** refuse with `WLT-1366`; if another hash is named, with `WLT-1356`. In both cases the present PIN stays and no attempt is counted. | S, P | High | WIP |
 
 ### 5.8 Recovery
 
@@ -715,7 +715,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | SPEC |
 | `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | SPEC |
 | `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | SPEC |
-| `IDN-125` | If `identity`, the PIN service or the guard is missing, then no part **MUST** accept a confirmation that `identity` has not checked, or check a PIN in another way. | F, S | High | SPEC |
+| `IDN-125` | If `identity`, the PIN service or the guard is missing, then no part **MUST** accept a confirmation that `identity` has not checked, or check a PIN in another way. | F, S | High | WIP |
 
 ## 6. Operations
 
@@ -971,6 +971,10 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A recovery is an approval, and a payer code belongs to the approval that made it | One place for evidence, no further kind of ID | — |
 | Steps held by `risk` wait in `recovery_review`, also when they are no recovery | One queue and one training for everything that concerns access | New queue in `operations` |
 | The target time of a sign-in is set here | [Quality](../quality.md) names none | Move `IDN-030` there |
+| A key of the ceremony list holds `wallet.staff.administer` and no other right in the PIN service; the list names at least four persons | The list names no right (proofs §4), and without one no further key could ever be entered; `STF-061` renews it for missing access administrators | ADR |
+| The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | What this person signs there is not specified | proofs §4 |
+| A lift of the whole cell leaves the service level that it names | Otherwise a lift to `safe` would open the cell completely | guard module |
+| For an unknown person, a waiting time and a lock the service carries out the Argon2id work of a comparison | The time of the answer must not say which it is | ADR |
 
 ## 15. Signals to risk and the watch
 

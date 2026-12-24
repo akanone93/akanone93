@@ -12,7 +12,7 @@ use proofs::{
     StaffContent, UssdInput, Word as _,
 };
 use support::person::{SOFTWARE_ID, pin_proof, session, software, staff_content};
-use support::{AUDIENCE, CELL, ED25519, MADE, P256, common_of, w};
+use support::{AUDIENCE, CELL, ED25519, Judged as _, MADE, P256, Register, common_of, w};
 
 fn draft<T: Kind>(common: &Common, body: &T) -> Option<Refusal> {
     Draft::new(P256.alg, &w(P256.kid), common, body).err()
@@ -156,11 +156,9 @@ fn software_with_another_destination_or_member_is_refused() {
     };
     let read = |payload: &str| {
         let text = ED25519.sign_raw(&ED25519.header(Software::TYP), payload);
-        proofs::Statement::received(text)
-            .check::<Software>(&expected, &ED25519.keys::<Software>(), |_| {
-                proofs::Usage::First
-            })
-            .err()
+        let text = proofs::Statement::received(text);
+        let keys = ED25519.keys::<Software>();
+        Software::judge(text, None, &expected, &keys, Register::First).err()
     };
     assert_eq!(read(&payload), None);
     for (one, other) in [
