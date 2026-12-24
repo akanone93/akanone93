@@ -47,6 +47,8 @@ pub(crate) fn card(n: u32) -> String {
 pub(crate) struct Outside {
     pub(crate) down: bool,
     pub(crate) silent_money: bool,
+    /// Why movement does not reserve, whatever the balance.
+    pub(crate) no_money: Option<NoMoney>,
     pub(crate) session_ended: bool,
     pub(crate) pay_delay: Duration,
     pub(crate) issued: Vec<String>,
@@ -225,6 +227,8 @@ impl Movements for Fakes {
                 let amount = payment.amount.minor_units();
                 if out.silent_money {
                     Reserved::Unconfirmed
+                } else if let Some(why) = out.no_money {
+                    Reserved::Refused(why)
                 } else if out.balance.get(&wallet).copied().unwrap_or(0) - held < amount {
                     Reserved::Refused(NoMoney::Funds)
                 } else {
