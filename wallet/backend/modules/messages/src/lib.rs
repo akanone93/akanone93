@@ -6,12 +6,28 @@
 //! Other modules see [`MessageApi`], its types and [`MessageError`]. The operations stand in
 //! `docs/modules/messages.md`.
 
+mod again;
+mod content;
+mod fault;
+mod intake;
 mod interface;
 mod module;
+mod ports;
 mod queries;
+mod seal;
+mod send;
 
 pub use interface::*;
 pub use module::MessageModule;
+pub use ports::{Book, Happening, Kind, People, Reach, Rule, Standing, Step, Timing, Waiting};
+pub use seal::Keys;
+
+pub(crate) use fault::Fault;
+
+kit_db::module!(
+    /// The storage of the module, to which its events and jobs belong.
+    pub Storage = "message"
+);
 
 use kit_db::Migration;
 use kit_errors::codes::messages::Messages as Codes;

@@ -12,26 +12,60 @@
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+use std::sync::Arc;
 
 use crate::{
-    ApproveCampaignRequest, ApproveCampaignResponse, ConfirmEmailRequest, ConfirmEmailResponse,
-    ConfirmReadRequest, ConfirmReadResponse, GetCampaignRequest, GetCampaignResponse,
-    GetDocumentRequest, GetDocumentResponse, GetMessageRequest, GetMessageResponse,
-    GetPreferencesRequest, GetPreferencesResponse, GetReportRequest, GetReportResponse,
-    GetStatusRequest, GetStatusResponse, ListCampaignsRequest, ListCampaignsResponse,
-    ListInboxRequest, ListInboxResponse, MarkReadRequest, MarkReadResponse, MessageApi,
-    MessageError, PauseCampaignRequest, PauseCampaignResponse, PrepareCampaignRequest,
-    PrepareCampaignResponse, PreviewTemplateRequest, PreviewTemplateResponse,
-    RegisterPushAddressRequest, RegisterPushAddressResponse, ReportDeliveryRequest,
-    ReportDeliveryResponse, ReportShownRequest, ReportShownResponse, ResumeCampaignRequest,
-    ResumeCampaignResponse, SendAgainRequest, SendAgainResponse, SendRequest, SendResponse,
-    SetPreferencesRequest, SetPreferencesResponse, StartTrialRequest, StartTrialResponse,
-    StopCampaignRequest, StopCampaignResponse, TestTemplateRequest, TestTemplateResponse, op,
+    ApproveCampaignRequest, ApproveCampaignResponse, Book, ConfirmEmailRequest,
+    ConfirmEmailResponse, ConfirmReadRequest, ConfirmReadResponse, GetCampaignRequest,
+    GetCampaignResponse, GetDocumentRequest, GetDocumentResponse, GetMessageRequest,
+    GetMessageResponse, GetPreferencesRequest, GetPreferencesResponse, GetReportRequest,
+    GetReportResponse, GetStatusRequest, GetStatusResponse, Keys, ListCampaignsRequest,
+    ListCampaignsResponse, ListInboxRequest, ListInboxResponse, MarkReadRequest, MarkReadResponse,
+    MessageApi, MessageError, PauseCampaignRequest, PauseCampaignResponse, People,
+    PrepareCampaignRequest, PrepareCampaignResponse, PreviewTemplateRequest,
+    PreviewTemplateResponse, RegisterPushAddressRequest, RegisterPushAddressResponse,
+    ReportDeliveryRequest, ReportDeliveryResponse, ReportShownRequest, ReportShownResponse,
+    ResumeCampaignRequest, ResumeCampaignResponse, SendAgainRequest, SendAgainResponse,
+    SendRequest, SendResponse, SetPreferencesRequest, SetPreferencesResponse, StartTrialRequest,
+    StartTrialResponse, StopCampaignRequest, StopCampaignResponse, TestTemplateRequest,
+    TestTemplateResponse, op,
 };
 
 /// The module over its database.
-#[derive(Debug, Default)]
-pub struct MessageModule;
+pub struct MessageModule {
+    pub(crate) book: Arc<dyn Book>,
+    pub(crate) people: Arc<dyn People>,
+    pub(crate) keys: Keys,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+}
+
+impl core::fmt::Debug for MessageModule {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("MessageModule")
+    }
+}
+
+impl MessageModule {
+    /// The module with what it needs from other parts.
+    #[must_use]
+    pub fn new(
+        book: Arc<dyn Book>,
+        people: Arc<dyn People>,
+        keys: Keys,
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+    ) -> Self {
+        Self {
+            book,
+            people,
+            keys,
+            clock,
+            random,
+        }
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -72,12 +106,29 @@ macro_rules! operations {
             type Store = DbStore;
 
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
+
+            async fn send(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::Send>,
+                request: SendRequest,
+            ) -> Result<SendResponse, Halt<MessageError>> {
+                Ok(self.asked(ctx, admitted, &request).await?)
+            }
+
+            async fn send_again(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SendAgain>,
+                request: SendAgainRequest,
+            ) -> Result<SendAgainResponse, Refusal<MessageError>> {
+                Ok(self.again(tx, admitted, &request).await?)
+            }
         }
     };
 }
 
 operations! {
-    acts send(op::Send, SendRequest) -> SendResponse;
     reads list_inbox(op::ListInbox, ListInboxRequest) -> ListInboxResponse;
     reads get_message(op::GetMessage, GetMessageRequest) -> GetMessageResponse;
     writes mark_read(op::MarkRead, MarkReadRequest) -> MarkReadResponse;
@@ -90,7 +141,6 @@ operations! {
     writes confirm_email(op::ConfirmEmail, ConfirmEmailRequest) -> ConfirmEmailResponse;
     writes report_delivery(op::ReportDelivery, ReportDeliveryRequest) -> ReportDeliveryResponse;
     reads get_status(op::GetStatus, GetStatusRequest) -> GetStatusResponse;
-    writes send_again(op::SendAgain, SendAgainRequest) -> SendAgainResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     reads preview_template(op::PreviewTemplate, PreviewTemplateRequest) -> PreviewTemplateResponse;
     acts test_template(op::TestTemplate, TestTemplateRequest) -> TestTemplateResponse;

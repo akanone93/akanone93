@@ -1,0 +1,188 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module needs from other parts: rules and texts of the configuration, and what is
+//! known of a person. All of it is read outside of transactions.
+
+use core::fmt;
+use core::future::Future;
+use core::pin::Pin;
+use core::time::Duration;
+
+use kit_contract::{Code, Language};
+use kit_ids::{Instant, PartyId};
+
+use crate::{MessageCategory, MessageChannel, MessageTopic, MessageValue};
+
+/// The answer of a port that may wait.
+pub type Waiting<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// The type of a placeholder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// An amount of money.
+    Money,
+    /// A calendar date.
+    Date,
+    /// An account number of which only the end is shown.
+    MaskedAccount,
+    /// The name of a party.
+    PartyName,
+    /// Any other short text.
+    Text,
+}
+
+/// A channel that a rule names beside the inbox, in the order of the rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Step {
+    /// The channel.
+    pub channel: MessageChannel,
+    /// Only if the push before it is not reported as shown in time.
+    pub after_push: bool,
+}
+
+/// One row of the active rules.
+#[derive(Clone, Debug)]
+pub struct Rule {
+    /// The key of the text.
+    pub template_key: Code,
+    /// The role of the person in the event.
+    pub to: String,
+    /// The modules that may ask for this key with `message.Send`.
+    pub senders: Vec<String>,
+    /// The topic.
+    pub topic: MessageTopic,
+    /// The category of the inbox.
+    pub category: MessageCategory,
+    /// The outside channels.
+    pub steps: Vec<Step>,
+    /// Push and SMS at once.
+    pub critical: bool,
+    /// The message is about the closure of the relationship.
+    pub closure: bool,
+    /// Every placeholder that the text may use.
+    pub placeholders: Vec<(String, Kind)>,
+}
+
+/// Times that come from the settings.
+#[derive(Clone, Copy, Debug)]
+pub struct Timing {
+    /// `message.pushWait`.
+    pub push_wait: Duration,
+    /// `message.expiry` of security messages.
+    pub expiry_security: Duration,
+    /// `message.expiry` of money messages.
+    pub expiry_money: Duration,
+    /// `message.expiry` of service messages.
+    pub expiry_service: Duration,
+    /// `message.expiry` of offers.
+    pub expiry_offers: Duration,
+    /// `message.resendLimit`.
+    pub resend_limit: u32,
+    /// How long a provider may take to answer.
+    pub provider_timeout: Duration,
+    /// The first pause before a repeat; each further one is twice as long.
+    pub retry_pause: Duration,
+    /// Attempts with one provider before the next one.
+    pub tries: u32,
+}
+
+impl Timing {
+    /// The time after which a message of this topic goes out no more.
+    #[must_use]
+    pub const fn expiry(&self, topic: MessageTopic) -> Duration {
+        match topic {
+            MessageTopic::Money => self.expiry_money,
+            MessageTopic::Service => self.expiry_service,
+            MessageTopic::Offers => self.expiry_offers,
+            MessageTopic::Security => self.expiry_security,
+        }
+    }
+}
+
+/// The rules, the texts of the approved text pack and the settings.
+pub trait Book: Send + Sync {
+    /// The rules of an event; none for an event without a row.
+    fn rules(&self, event: &str) -> Vec<Rule>;
+    /// The rule of a key that a module sends.
+    fn rule_of(&self, template_key: &str) -> Option<Rule>;
+    /// The digest of the approved release.
+    fn release(&self) -> String;
+    /// The first language of the institution.
+    fn default_language(&self) -> Language;
+    /// The text `message.<key>.<channel>` of a release.
+    fn text(
+        &self,
+        release: &str,
+        key: &str,
+        channel: MessageChannel,
+        language: &Language,
+    ) -> Option<String>;
+    /// The settings in force.
+    fn timing(&self) -> Timing;
+}
+
+/// Whether the relationship with a party goes on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// A customer.
+    Active,
+    /// The relationship is closed.
+    Closed,
+    /// The person died.
+    Deceased,
+    /// The data were erased.
+    Erased,
+}
+
+/// What is known of a person for reaching them. No address is here.
+#[derive(Clone, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one independent fact"
+)]
+pub struct Reach {
+    /// The relationship.
+    pub standing: Standing,
+    /// The language of the person.
+    pub language: Language,
+    /// A push address is registered.
+    pub push: bool,
+    /// A verified phone number exists.
+    pub sms: bool,
+    /// A confirmed email address exists.
+    pub email: bool,
+    /// The consent `marketing` is current.
+    pub marketing: bool,
+}
+
+/// What other modules know of a party.
+pub trait People: Send + Sync {
+    /// Nothing where it is not known; it is then not guessed.
+    fn reach(&self, party: PartyId) -> Waiting<'_, Option<Reach>>;
+    /// The name that is shown.
+    fn name<'a>(&'a self, party: PartyId, language: &'a Language) -> Waiting<'a, Option<String>>;
+}
+
+/// An event of another module as the rules see it.
+#[derive(Clone)]
+pub struct Happening {
+    /// The ID of the event.
+    pub id: String,
+    /// The name of the event.
+    pub event: String,
+    /// The entity it is about.
+    pub subject: String,
+    /// When it happened.
+    pub at: Instant,
+    /// The persons of the event with their roles.
+    pub persons: Vec<(String, PartyId)>,
+    /// The values for the placeholders.
+    pub values: Vec<MessageValue>,
+}
+
+impl fmt::Debug for Happening {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Happening({} {})", self.event, self.id)
+    }
+}
