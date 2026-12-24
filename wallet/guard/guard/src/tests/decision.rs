@@ -32,7 +32,7 @@ pub(crate) fn payment() -> Payment {
 
 pub(crate) fn quote(n: u64) -> Binding {
     Binding {
-        reference: Reference::Quote(id::<QuoteId>("quo", n)),
+        reference: Reference::Quote(id::<QuoteId>("qte", n)),
         until: after(noon(), HOUR),
     }
 }

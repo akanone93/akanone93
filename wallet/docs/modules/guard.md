@@ -117,8 +117,8 @@ The engine sends the instruction it has signed, and the evidence. The guard goes
 | 1 | Is the instruction signed by the engine of this cell, complete, in time, and is its request key new? A repeat gets the stored answer | `INSTRUCTION_INVALID` |
 | 2 | Is there a stop order for the cell, exit, connector, person, account or key? | `STOPPED` |
 | 3 | May this movement type use this exit, and is the class of the evidence one of those listed for it? | `CLASS_NOT_ALLOWED` |
-| 4 | Is the evidence genuine, and was it shown by an approved release (§4.2)? | `EVIDENCE_INVALID` |
-| 5 | Does the content, computed again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
+| 4 | Does the content, computed again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
+| 5 | Is the evidence genuine, and was it shown by an approved release (§4.2)? | `EVIDENCE_INVALID` |
 | 6 | Is this confirmation unused, or within its number and amount? | `ALREADY_USED` |
 | 7 | Does the account belong to the payer, and is its proven money enough (§4.3)? | `NOT_OWNER`, `NOT_COVERED` |
 | 8 | Is everything within the caps (§4.5)? | `CAP_REACHED` |

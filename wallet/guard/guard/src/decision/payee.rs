@@ -109,13 +109,18 @@ pub(crate) fn payment(
         (None, None) => None,
         _ => return Err(GuardError::ContentDiffers),
     };
+    // Charges in another currency than the instruction are another content.
+    let charges = amount(content, RowKey::Charges)?.unwrap_or(nothing);
+    if charges.currency() != order.amount.currency() {
+        return Err(GuardError::ContentDiffers);
+    }
     Ok(Payment {
         movement,
         step,
         amount: order.amount.clone(),
         payee: payee(&order.to, labels)?,
         name: name(content, confirmation)?,
-        charges: amount(content, RowKey::Charges)?.unwrap_or(nothing),
+        charges,
         exchange,
         date: word::<Date>(content, RowKey::Date)?,
         from: word(content, RowKey::From)?,

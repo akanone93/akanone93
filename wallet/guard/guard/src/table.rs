@@ -217,8 +217,9 @@ mod tests {
         }
         // cash_out 2, three types of bank 9, instant_out 3, network_debit 2, remit_out 2, three
         // types of biller 9, bulk_payment 4, settlement_payout 1, two types from a bank 2, two of
-        // cards 2, three of staff 3.
-        assert_eq!(allowed, 39);
+        // cards 2, three of staff 3, and loan_disbursement 2: the word of the rule has no evidence
+        // of its own, so the confirmation of the borrower is all that is given (§13.2).
+        assert_eq!(allowed, 41);
     }
 
     // Verifies: GRD-008.
