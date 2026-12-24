@@ -262,7 +262,8 @@ BEGIN
             WHEN (earlier.hold_id, earlier.kind, earlier.expires_at)
                 = (p_hold, 'extended', p_expires) THEN 'SAME' ELSE 'KEY_REUSED' END
         WHEN found.id IS NULL THEN 'HOLD_NOT_FOUND'
-        WHEN found.placed_by <> p_by THEN 'NOT_ALLOWED'
+        -- The hold of another module is answered as one that does not exist.
+        WHEN found.placed_by <> p_by THEN 'HOLD_NOT_FOUND'
         WHEN NOT ledger.is_usable(found.state, found.ending, found.expires_at)
             THEN 'HOLD_NOT_ACTIVE'
         WHEN p_expires <= found.expires_at OR p_expires <= clock_timestamp()

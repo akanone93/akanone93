@@ -140,4 +140,10 @@ kit_db::queries! {
     /// A business day with the result of its proof.
     read FindDay = "queries/find_day.sql":
         (&'a str) -> (String, String, i64, Option<String>);
+    /// Takes a key of a caller for this transaction.
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    /// Keeps the first answer of a key.
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, RowId, &'a str, &'a str) -> (String);
 }

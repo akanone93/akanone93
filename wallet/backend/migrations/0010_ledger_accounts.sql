@@ -10,7 +10,8 @@
 -- rules a second time, as constraints and triggers, for whoever comes past the functions.
 --
 -- Classes of advisory locks: 7301 one account that is busy, 7302 one business day, 7303 the
--- chain of blocks, 7304 the change of the day, 7305 the roots.
+-- chain of blocks, 7304 the change of the day, 7305 the roots,
+-- 7306 one key of a request.
 SELECT kit.add_module('ledger');
 SELECT kit.add_part('engine', '{ledger}', '{}');
 

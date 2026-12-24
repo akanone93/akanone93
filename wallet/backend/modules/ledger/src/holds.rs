@@ -229,7 +229,7 @@ impl Ledger {
     /// Moves the end of a hold to a later time.
     ///
     /// # Errors
-    /// `NotFound`, `NotAllowed` for a module that did not place the hold, `HoldNotActive`;
+    /// `NotFound`, also for a module that did not place the hold, `HoldNotActive`;
     /// `KeyReused` for a known key with other content; `InvalidRequest` for an end that is not
     /// later and, with the ending `time`, one later than `ledger.holdMaxLifetime` after the
     /// creation.

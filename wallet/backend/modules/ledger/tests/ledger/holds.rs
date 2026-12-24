@@ -255,7 +255,7 @@ async fn only_the_placer_extends_and_a_timed_hold_has_a_longest_life() {
     let id = placed.unwrap().hold.id;
     let next = world.later(7_200_000);
     let stranger = world.extend("lending", "e1", id, next).await;
-    assert_eq!(refusal(stranger), "NotAllowed");
+    assert_eq!(refusal(stranger), "NotFound");
     for wrong in [end, world.later(31 * 24 * 3_600_000)] {
         let refused = world.extend("movement", "e2", id, wrong).await;
         assert_eq!(refusal(refused), "InvalidRequest { field: \"expires_at\" }");
@@ -329,4 +329,33 @@ async fn of_a_capture_and_the_end_at_the_same_time_exactly_one_succeeds() {
     }
     assert!(taken < 120, "the last ones came too late");
     world.agrees();
+}
+
+// Verifies: LED-005.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_blocked_or_closed_account_takes_no_hold() {
+    let world = World::new().await;
+    let (wallet, _) = world.funded(100).await;
+    let empty = world.account("2000").await;
+    let block = ledger::SetAccountStatusRequest {
+        account_id: wallet,
+        status: ledger::LedgerAccountStatus::DebitBlocked,
+        reason_code: code("review"),
+    };
+    let close = ledger::CloseAccountRequest { account_id: empty };
+    let by = module("guard");
+    world
+        .change("ledger.SetAccountStatus", async |ledger, tx| {
+            ledger.set_account_status(tx, &by, &block).await?;
+            ledger.close_account(tx, &by, &close).await
+        })
+        .await
+        .unwrap();
+    let before = world.stored();
+    let end = world.later(3_600_000);
+    let blocked = world.place("h", wallet, 1, HoldEnding::Decision, end).await;
+    assert_eq!(refusal(blocked), "WLT-1002 ACCOUNT_BLOCKED");
+    let closed = world.place("c", empty, 1, HoldEnding::Decision, end).await;
+    assert_eq!(refusal(closed), "WLT-1004 ACCOUNT_CLOSED");
+    assert_eq!(world.stored(), before);
 }

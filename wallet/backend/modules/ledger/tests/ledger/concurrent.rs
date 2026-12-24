@@ -11,7 +11,7 @@ use core::time::Duration;
 use kit_db::{Cause, Database, Limits};
 use kit_ids::LedgerAccountId;
 use ledger::LedgerSide::{Credit, Debit};
-use ledger::{Fault, LedgerPosting, PostRequest, StoredJournal};
+use ledger::{Fault, HoldEnding, LedgerPosting, PostRequest, StoredJournal};
 
 use crate::world::{World, date, refusal};
 
@@ -88,7 +88,7 @@ impl World {
     }
 }
 
-// Verifies: LED-004, LED-015.
+// Verifies: LED-004, LED-014, LED-015.
 // Example: LED-004/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn of_fifty_transfers_at_once_on_three_replicas_as_many_succeed_as_there_is_money() {
@@ -112,6 +112,23 @@ async fn of_fifty_transfers_at_once_on_three_replicas_as_many_succeed_as_there_i
     }
     assert_eq!(world.amounts(wallet).await, (100, 0, 100));
     world.positions_hold();
+}
+
+// Verifies: LED-004, LED-014.
+#[tokio::test(flavor = "multi_thread")]
+async fn of_fifty_holds_at_once_as_many_succeed_as_there_is_money() {
+    let world = World::new().await;
+    let (wallet, _) = world.funded(10_000).await;
+    let end = world.later(3_600_000);
+    let keys: Vec<String> = (0..50).map(|no| format!("h{no}")).collect();
+    let holds = keys
+        .iter()
+        .map(|key| world.place(key, wallet, 300, HoldEnding::Decision, end))
+        .collect();
+    let answers = at_once(holds).await;
+    assert_eq!(answers.iter().filter(|answer| answer.is_ok()).count(), 33);
+    assert_eq!(world.amounts(wallet).await, (10_000, 9_900, 100));
+    world.agrees();
 }
 
 // Verifies: LED-011, LED-013.

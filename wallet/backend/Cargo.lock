@@ -667,6 +667,7 @@ dependencies = [
  "kit-testdb",
  "ledger",
  "proptest",
+ "serde_json",
  "thiserror",
  "tokio",
 ]
