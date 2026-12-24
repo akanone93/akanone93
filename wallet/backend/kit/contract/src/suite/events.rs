@@ -8,7 +8,7 @@ use std::path::Path;
 use kit_ids::{CauseId, EventId, Instant};
 use serde_json::Value;
 
-use crate::{Code, EventSet, Fields, Misfit, Wire};
+use crate::{Code, EventSet, Fields, Misfit, Reading, Token, Wire};
 
 /// Checks the sample of every event of a module: `<folder>/<event>.json` holds an envelope of
 /// this type, and its `data` is read by its type and written back unchanged. Returns what was
@@ -40,7 +40,7 @@ fn envelope(name: &str, value: Value) -> Result<Value, Misfit> {
         field,
         rule: crate::Rule::Form,
     };
-    let mut fields = Fields::open("Event", value)?;
+    let mut fields = Fields::open("Event", value, Reading::REQUEST)?;
     let version: Code = fields.take("specversion")?;
     let _: EventId = fields.take("id")?;
     let kind: Code = fields.take("type")?;
@@ -49,7 +49,7 @@ fn envelope(name: &str, value: Value) -> Result<Value, Misfit> {
     let _: Instant = fields.take("time")?;
     let sequence: u64 = fields.take("sequence")?;
     let _: CauseId = fields.take("cause")?;
-    let _: Code = fields.take("traceparent")?;
+    let _: Token = fields.take("traceparent")?;
     let data: Anything = fields.take("data")?;
     fields.close()?;
     if version.as_str() != "1.0" {
@@ -68,7 +68,7 @@ fn envelope(name: &str, value: Value) -> Result<Value, Misfit> {
 struct Anything(Value);
 
 impl Wire for Anything {
-    fn read(value: Value) -> Result<Self, Misfit> {
+    fn decode(value: Value, _: Reading) -> Result<Self, Misfit> {
         Ok(Self(value))
     }
 

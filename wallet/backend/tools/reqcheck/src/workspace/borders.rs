@@ -17,7 +17,8 @@ const SOURCE_EXTENSIONS: [&str; 14] = [
 ];
 
 /// Files outside that name the wallet system in order to check, license or build it.
-const GATES: [&str; 6] = [
+const GATES: [&str; 7] = [
+    ".github/dependabot.yml",
     ".github/workflows/",
     "LICENSES/",
     "Makefile",

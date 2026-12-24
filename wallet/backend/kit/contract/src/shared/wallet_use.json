@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "nothing uses the wallet", "operation": "ListUses",
+      "request": {"walletId": "wal_01m8qedc00e008000000000001"}, "answer": {}},
+    {"name": "a card uses the wallet", "operation": "ListUses",
+      "request": {"walletId": "wal_01m8qedc00e008000000000002"},
+      "answer": {"uses": [{"kind": "card", "reference": "crd_01m8qedc00e008000000000001", "nextStep": "card.Close"}]}}
+  ]
+}

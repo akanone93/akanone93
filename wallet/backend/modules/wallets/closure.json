@@ -1,0 +1,17 @@
+{
+  "objects": {
+    "owner": {"partyId": "pty_01jv000000e00800000000000a"},
+    "leaver": {"partyId": "pty_01m8qedc00e008000000000002"}
+  },
+  "cases": [
+    {"name": "what is in the way", "operation": "ListObligations", "request": {"$": "owner"},
+      "answer": {"obligations": [
+        {"kind": "OBLIGATION_KIND_BALANCE", "reference": "wal_01m8qedc00e008000000000001", "action": "transfer.Prepare"},
+        {"kind": "OBLIGATION_KIND_PENDING_PAYMENT", "reference": "hld_01m8qedc00e008000000000001", "action": "wait"}]}},
+    {"name": "nothing is in the way", "operation": "ListObligations", "request": {"$": "leaver"}, "answer": {}},
+    {"name": "all wallets of a party", "operation": "Close",
+      "request": {"$": "leaver", "closureId": "cas_01m8qedc00e008000000000001"}, "answer": {}},
+    {"name": "one wallet is not empty", "operation": "Close",
+      "request": {"$": "owner", "closureId": "cas_01m8qedc00e008000000000002"}, "refusal": {"code": "WLT-1010"}}
+  ]
+}

@@ -55,7 +55,7 @@ const fn seen(entry: Disallowed, version: &'static str) -> Disallowed {
     }
 }
 
-pub(super) const DISALLOWED: [Disallowed; 30] = [
+pub(super) const DISALLOWED: [Disallowed; 35] = [
     // The system clock
     method("std::time::SystemTime::now"),
     method("std::time::SystemTime::elapsed"),
@@ -87,6 +87,12 @@ pub(super) const DISALLOWED: [Disallowed; 30] = [
     method("std::process::abort"),
     kind("std::process::Command"),
     seen(kind("tokio::process::Command"), "1"),
+    // Evidence of a caller, built only by the request layer
+    seen(method("kit_contract::Session::proven"), "0"),
+    seen(method("kit_contract::Approved::proven"), "0"),
+    seen(method("kit_contract::Signed::proven"), "0"),
+    seen(method("kit_contract::Signed::proven_twice"), "0"),
+    seen(method("kit_contract::ActingFor::proven"), "0"),
     // The default hasher, and floating point
     kind("std::collections::HashMap"),
     kind("std::collections::HashSet"),
