@@ -12,10 +12,12 @@ mod answer;
 mod callbacks;
 mod calls;
 mod classify;
+mod credentials;
 mod fault;
 mod files;
 mod foreign;
 mod gate;
+mod handed;
 mod handover;
 mod interface;
 mod items;
@@ -34,14 +36,15 @@ mod seal;
 mod send;
 mod slots;
 mod statements;
+mod targets;
 mod tell;
 
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
-    Alarm, Description, Exchange, FileRead, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later,
-    Lines, ListedFile, Masking, Message, Owner, Ports, Program, Raw, ReadFile, ReadLine, Reading,
-    Receiver, Reply, Settings,
+    Alarm, CredentialReport, Description, Exchange, FileRead, GateAnswer, HealthAnswer, HealthWord,
+    HttpAnswer, Inquiry, Later, Lines, ListedFile, Masking, Message, NewTarget, Owner, Ports,
+    Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
@@ -99,6 +102,11 @@ pub const MIGRATIONS: &[Migration] = &[
         187,
         "0187_connector_records",
         include_str!("../../../migrations/0187_connector_records.sql"),
+    ),
+    Migration::new(
+        188,
+        "0188_connector_credentials",
+        include_str!("../../../migrations/0188_connector_credentials.sql"),
     ),
 ];
 

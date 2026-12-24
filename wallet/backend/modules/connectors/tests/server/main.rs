@@ -31,6 +31,7 @@ macro_rules! change {
 
 mod callbacks;
 mod calls;
+mod credentials;
 mod files;
 mod foreign;
 mod leftovers;

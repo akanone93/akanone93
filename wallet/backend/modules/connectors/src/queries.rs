@@ -88,6 +88,17 @@ kit_db::queries! {
     write RecordAttempt = "queries/record_attempt.sql": (RowId, &'a str, i32, &'a str) -> ();
     read Masked = "queries/masked.sql": (RowId, &'a str, i32) -> (Option<String>);
     read IsAssistant = "queries/is_assistant.sql": (&'a str) -> (String);
+    write PutCredential = "queries/put_credential.sql": (&'a str, &'a str) -> ();
+    write StepDown = "queries/step_down.sql": (&'a str, &'a str, &'a str) -> ();
+    read CredentialJson = "queries/credential_json.sql":
+        (&'a str, &'a str, Option<&'a str>) -> (Option<String>);
+    write TellCredential = "queries/tell_credential.sql": (&'a str, &'a str, &'a str, i32) -> ();
+    read CredentialWait = "queries/credential_wait.sql": (&'a str, At) -> (String);
+    write PutTarget = "queries/put_target.sql": (&'a str) -> ();
+    read FindTarget = "queries/find_target.sql": (&'a str) -> (String, String, String);
+    write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At) -> ();
+    read TargetJson = "queries/target_json.sql": (&'a str) -> (Option<String>);
+    read ActiveTarget = "queries/active_target.sql": (&'a str, &'a str) -> (String);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
     read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
     write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();

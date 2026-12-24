@@ -12,8 +12,9 @@ use crate::fault::Fault;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, Description, HealthAnswer, HealthWord};
 use crate::queries::{
-    AddHealth, DropOperations, FindRegistration, FindStatus, Hours, ListRoutesQuery, LockHealth,
-    MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse, Slow,
+    AddHealth, CredentialWait, DropOperations, FindRegistration, FindStatus, Hours,
+    ListRoutesQuery, LockHealth, MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse,
+    Slow,
 };
 use crate::tell::tell;
 use crate::{
@@ -315,6 +316,17 @@ impl ConnectorModule {
             )
         });
         let row = found.await?.ok_or(ConnectorError::ConnectorUnknown)?;
+        // After a refused credential a test only every 5 min, so that no account is locked
+        // (`CNX-073`).
+        let since = At(self.now().0).earlier(core::time::Duration::from_secs(300));
+        let waits = ctx.read_boxed(|rx| {
+            Box::pin(async move {
+                Ok::<_, Fault>(rx.optional::<CredentialWait>((connector, since)).await?)
+            })
+        });
+        if waits.await?.is_some() {
+            return Ok(());
+        }
         let program = self.ports().program(connector);
         let identity = program.as_ref().map(|p| p.identity());
         // No certificate, no conversation: nothing is asked of an unproven program.

@@ -13,6 +13,9 @@ use connectors::{
     FileRead, HealthAnswer, HttpAnswer, Inquiry, Later, ListedFile, Program, Raw, Reading, Reply,
     Wanted,
 };
+use connectors::{
+    ConnectorCredentialAction, ConnectorCredentialState, CredentialReport, GateAnswer, NewTarget,
+};
 use kit_ids::Instant;
 use proofs::SeenResult;
 
@@ -76,6 +79,10 @@ pub(crate) struct Sim {
     pub(crate) sent_files: Mutex<Vec<(String, Vec<Exchange>)>>,
     /// An answer that every request gets instead of the one of the mode.
     pub(crate) answer: Mutex<Option<Reply>>,
+    /// What the gate reports about its credentials.
+    pub(crate) credentials: Mutex<Vec<CredentialReport>>,
+    /// Whether the gate refuses the next change, and why.
+    pub(crate) gate_refuses: Mutex<Option<bool>>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -92,6 +99,8 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            credentials: Mutex::default(),
+            gate_refuses: Mutex::new(None),
             answer: Mutex::new(None),
             files: Mutex::default(),
             sent_files: Mutex::default(),
@@ -175,6 +184,34 @@ impl Sim {
         let permit = request.permit.as_deref()?;
         let both = (instruction, permit);
         Some(outcome(&request.connector_id, both, result, reference))
+    }
+}
+
+pub(crate) fn credential(
+    name: &str,
+    fingerprint: &str,
+    state: ConnectorCredentialState,
+) -> CredentialReport {
+    CredentialReport {
+        name: name.to_owned(),
+        format: "client_certificate".to_owned(),
+        fingerprint: fingerprint.to_owned(),
+        state,
+        valid_from: None,
+        expires_at: None,
+        tested_at: None,
+        change_id: None,
+        second_possible: true,
+    }
+}
+
+impl Sim {
+    fn gate<T>(&self, value: T) -> GateAnswer<T> {
+        match *self.gate_refuses.lock().unwrap() {
+            None => GateAnswer::Done(value),
+            Some(true) => GateAnswer::Unsigned,
+            Some(false) => GateAnswer::Refused,
+        }
     }
 }
 
@@ -284,6 +321,39 @@ impl Program for Sim {
             }
             (mode != Mode::Lost).then_some(answers)
         })
+    }
+
+    fn credentials(&self, _: String) -> Later<'_, Option<Vec<CredentialReport>>> {
+        let held = self.credentials.lock().unwrap().clone();
+        Box::pin(async move { Some(held) })
+    }
+
+    fn change_credential(
+        &self,
+        _: String,
+        name: String,
+        _: ConnectorCredentialAction,
+        change_id: String,
+    ) -> Later<'_, Option<GateAnswer<CredentialReport>>> {
+        let mut made = credential(&name, "cd:34", ConnectorCredentialState::Prepared);
+        made.change_id = Some(change_id);
+        let answer = self.gate(made);
+        Box::pin(async move { Some(answer) })
+    }
+
+    fn put_target(&self, _: String, _: NewTarget) -> Later<'_, Option<GateAnswer<String>>> {
+        let answer = self.gate("cHVibGlj".to_owned());
+        Box::pin(async move { Some(answer) })
+    }
+
+    fn test_target(&self, _: String, _: String) -> Later<'_, Option<GateAnswer<()>>> {
+        let answer = self.gate(());
+        Box::pin(async move { Some(answer) })
+    }
+
+    fn remove_target(&self, _: String, _: String) -> Later<'_, Option<GateAnswer<()>>> {
+        let answer = self.gate(());
+        Box::pin(async move { Some(answer) })
     }
 
     fn stop(&self, statement: String) -> Later<'_, bool> {

@@ -19,7 +19,7 @@ use crate::fault::{Fault, halt};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Exchange;
-use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
+use crate::queries::{ActiveTarget, AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
 use crate::send::{attempt_row, later_by, millis, parsed};
@@ -51,7 +51,7 @@ enum Taken {
     Again(RowId),
 }
 
-fn caller(module: Option<Module>) -> Result<Module, Fault> {
+pub(crate) fn caller(module: Option<Module>) -> Result<Module, Fault> {
     module.ok_or(Fault::General(GeneralError::NotAllowed))
 }
 
@@ -173,6 +173,7 @@ impl ConnectorModule {
             direct: false,
             send_before: Some(millis(request.send_before)),
         };
+        Self::delivers(tx, &asked).await?;
         let id = match self.take(tx, &asked).await? {
             Taken::New(id, ..) | Taken::Again(id) => id,
         };
@@ -181,6 +182,18 @@ impl ConnectorModule {
             .await?
             .and_then(|row| row.0);
         read_json(&text.ok_or(Fault::Damaged)?)
+    }
+
+    /// A delivery is taken only while the caller has a tested target on this connector; the
+    /// gate sends to registered addresses only (`CNX-076`).
+    async fn delivers(tx: &mut Tx<'_>, asked: &Asking) -> Result<(), Fault> {
+        if !asked.operation.starts_with("Deliver") {
+            return Ok(());
+        }
+        let key = (asked.connector.as_str(), asked.owner.name());
+        let active = tx.optional::<ActiveTarget>(key).await?;
+        active.ok_or(ConnectorError::TargetNotActive)?;
+        Ok(())
     }
 
     /// One call with its attempts, for who owns it or for staff.
@@ -365,7 +378,7 @@ impl ConnectorModule {
         done.await
     }
 
-    fn unknown(call: RowId, movement: Option<&str>) -> Halt<ConnectorError> {
+    pub(crate) fn unknown(call: RowId, movement: Option<&str>) -> Halt<ConnectorError> {
         let movement = movement.and_then(|m| MovementId::parse(m).ok());
         let record = || {
             let id = ConsentId::from_bytes(*call.as_bytes()).ok()?.to_string();

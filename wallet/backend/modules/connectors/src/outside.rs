@@ -13,13 +13,13 @@ use kit_contract::PersonalText;
 use kit_db::Context;
 use kit_ids::Instant;
 
-use crate::owners::{CallOwner, CallbackHandler, FileHandler};
+use crate::owners::{CallOwner, CallbackHandler};
 use crate::statements::Trust;
 use crate::{
     ConnectorAnswerClass, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
     ConnectorDetail, ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse,
-    ConnectorHandleLinesRequest, ConnectorHandleResultRequest, ConnectorInboundAnswer,
-    ConnectorInboundCallback, ConnectorRefusalReason,
+    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorInboundCallback,
+    ConnectorRefusalReason,
 };
 
 /// A future of a part around the module.
@@ -196,109 +196,10 @@ where
     }
 }
 
-/// One message as the program has masked it: names, numbers and addresses replaced by dots.
-#[derive(Clone)]
-pub struct Message {
-    /// Whether it was sent; otherwise it was received.
-    pub sent: bool,
-    /// When.
-    pub at: String,
-    /// Checksum of the original, which lies in the safety zone.
-    pub sha256: String,
-    /// Masked body.
-    pub body_parts: Vec<String>,
-}
-
-/// What the program records about the messages of an attempt (`CNX-080`).
-#[derive(Clone, Default)]
-pub struct Masking {
-    /// Checksum of the request.
-    pub request_hash: String,
-    /// Checksum of the answer.
-    pub answer_hash: String,
-    /// The messages, masked.
-    pub masked: Vec<Message>,
-}
-
-/// A file as the external system lists it. Nothing of it is trusted.
-#[derive(Clone)]
-pub struct ListedFile {
-    /// Name in the folder.
-    pub name: String,
-    /// Size in bytes.
-    pub size: u64,
-    /// Checksum, where the system gives one.
-    pub sha256: Option<String>,
-}
-
-/// One line of a file. It has no `Debug`: it can name a person.
-#[derive(Clone)]
-pub struct ReadLine {
-    /// Position, from 1.
-    pub line: i64,
-    /// Amount in the smallest unit that the line takes away, with its currency.
-    pub debit: Option<(u64, String)>,
-    /// Amount that it adds.
-    pub credit: Option<(u64, String)>,
-    /// Fields of the line.
-    pub content: Vec<PersonalText>,
-    /// Signed statement, where one is needed.
-    pub statement: Option<String>,
-}
-
-/// A file that the program could read.
-#[derive(Clone, Default)]
-pub struct ReadFile {
-    /// Size of the original in bytes.
-    pub size: u64,
-    /// Checksum of the original.
-    pub sha256: String,
-    /// Number of the file.
-    pub file_number: i64,
-    /// Number of the file before.
-    pub previous_number: i64,
-    /// Number of lines that the file states.
-    pub line_count: i64,
-    /// Total of the debits that it states, per currency.
-    pub total_debit: Vec<(u64, String)>,
-    /// Total of the credits.
-    pub total_credit: Vec<(u64, String)>,
-    /// Opening balance per currency, where the format has one.
-    pub opening: Vec<(i64, String)>,
-    /// Closing balance.
-    pub closing: Vec<(i64, String)>,
-    /// Values that the format lacks and the program has calculated.
-    pub calculated: Vec<String>,
-    /// The lines.
-    pub lines: Vec<ReadLine>,
-    /// Lines that cannot be read, with a code.
-    pub faults: Vec<(i64, String)>,
-}
-
-/// What the reading of a file brought.
-#[derive(Clone)]
-pub enum FileRead {
-    /// Read.
-    Read(Box<ReadFile>),
-    /// A limit of size, depth or time was exceeded and the process was ended (`CNX-058`).
-    TooMuch,
-}
-
-/// The part of a module that stores lines. Every [`FileHandler`] with the messages of the
-/// contract is one.
-pub trait Lines: Send + Sync {
-    /// Stores lines; true once they are stored.
-    fn store(&self, lines: ConnectorHandleLinesRequest) -> Later<'_, bool>;
-}
-
-impl<T> Lines for T
-where
-    T: FileHandler<Lines = ConnectorHandleLinesRequest>,
-{
-    fn store(&self, lines: ConnectorHandleLinesRequest) -> Later<'_, bool> {
-        Box::pin(async move { self.handle_lines(lines).await.is_ok() })
-    }
-}
+pub use crate::handed::{
+    CredentialReport, FileRead, GateAnswer, Lines, ListedFile, Masking, Message, NewTarget,
+    ReadFile, ReadLine,
+};
 
 /// A connector program, reached over mutual TLS.
 pub trait Program: Send + Sync {
@@ -341,6 +242,34 @@ pub trait Program: Send + Sync {
         name: String,
         lines: Vec<Exchange>,
     ) -> Later<'_, Option<Vec<Reply>>>;
+    /// What the gate holds; `None` if it cannot be asked.
+    fn credentials(&self, connector_id: String) -> Later<'_, Option<Vec<CredentialReport>>>;
+    /// Hands a signed change to the gate, unchanged. `Refused` if the test failed.
+    fn change_credential(
+        &self,
+        connector_id: String,
+        name: String,
+        action: crate::ConnectorCredentialAction,
+        change_id: String,
+    ) -> Later<'_, Option<GateAnswer<CredentialReport>>>;
+    /// Registers a target in the gate, which returns the public key of a new pair.
+    fn put_target(
+        &self,
+        connector_id: String,
+        target: NewTarget,
+    ) -> Later<'_, Option<GateAnswer<String>>>;
+    /// Delivers a test file without customer data.
+    fn test_target(
+        &self,
+        connector_id: String,
+        target_ref: String,
+    ) -> Later<'_, Option<GateAnswer<()>>>;
+    /// Destroys the key pair of a target.
+    fn remove_target(
+        &self,
+        connector_id: String,
+        target_ref: String,
+    ) -> Later<'_, Option<GateAnswer<()>>>;
     /// Takes a signed stop order for itself and its gate; true once both hold it.
     fn stop(&self, statement: String) -> Later<'_, bool>;
 }
@@ -394,6 +323,12 @@ pub enum Alarm {
     Contradiction,
     /// A file has a name that leaves its folder.
     FileName,
+    /// A change of a credential or target without valid signatures.
+    CredentialUnsigned,
+    /// The gate refused an address.
+    Address,
+    /// The external system refused the credential.
+    CredentialRefused,
     /// One message ID came with another content.
     MessageChanged,
     /// Program or gate did not take a stop order.
@@ -443,6 +378,8 @@ pub struct Settings {
     pub file_lines: usize,
     /// How long after its time an expected file is missing (`connector.fileLateAfter`).
     pub file_late: Duration,
+    /// The days before its end at which a credential is told (`connector.credentialWarning`).
+    pub credential_warning: Vec<u32>,
     /// Age at which an open call without a movement is reported.
     pub unknown_alert_age: Duration,
 }
@@ -472,6 +409,7 @@ impl Default for Settings {
             file_bytes: 64 << 20,
             file_lines: 100_000,
             file_late: seconds(3600),
+            credential_warning: vec![60, 30, 14, 7, 1],
         }
     }
 }

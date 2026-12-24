@@ -180,6 +180,11 @@ impl ConnectorModule {
             permit_refused(tx, &call).await?;
             alerts.push(Alarm::PermitRefused);
         }
+        // A refused credential closes the connector at once (`CNX-073`).
+        if verdict.1 == Some(Detail::AuthenticationFailed) {
+            self.close_for_credential(tx, &connector).await?;
+            alerts.push(Alarm::CredentialRefused);
+        }
         let before = Before {
             state: call.state,
             stored: call.json.text("mode")? == "stored",

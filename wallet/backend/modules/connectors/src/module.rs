@@ -308,6 +308,62 @@ operations! {
             Ok(OpenMessageResponse { messages })
         }
 
+        async fn rotate_credential(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::RotateCredential>,
+            request: RotateCredentialRequest,
+        ) -> Result<RotateCredentialResponse, Halt<ConnectorError>> {
+            let credential = self.rotate(ctx, admitted, request).await?;
+            Ok(RotateCredentialResponse { credential })
+        }
+
+        async fn put_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::PutTarget>,
+            request: PutTargetRequest,
+        ) -> Result<PutTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let target = self.put_one(ctx, module, request).await?;
+            Ok(PutTargetResponse { target })
+        }
+
+        async fn test_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::TestTarget>,
+            request: TestTargetRequest,
+        ) -> Result<TestTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let reference = request.target_ref.as_str();
+            let target = self.change_target(ctx, module, reference, false).await?;
+            Ok(TestTargetResponse { target })
+        }
+
+        async fn remove_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::RemoveTarget>,
+            request: RemoveTargetRequest,
+        ) -> Result<RemoveTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let reference = request.target_ref.as_str();
+            let target = self.change_target(ctx, module, reference, true).await?;
+            Ok(RemoveTargetResponse { target })
+        }
+
+        async fn get_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetTarget>,
+            request: GetTargetRequest,
+        ) -> Result<GetTargetResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let target = self.one_target(ctx, module, request.target_ref.as_str()).await;
+            Ok(GetTargetResponse { target: target.map_err(refusal)? })
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -351,12 +407,7 @@ operations! {
         }
     }
     reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
-    acts put_target(op::PutTarget, PutTargetRequest) -> PutTargetResponse;
-    acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;
-    acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
-    reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
     reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
-    acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     reads list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
