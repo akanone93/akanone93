@@ -15,7 +15,8 @@ const REVIEWS: &str = "wallet/test/reviews/";
 /// The requirement IDs of the records that are accepted.
 ///
 /// A record is accepted if it names commit and session, every finding is `closed`, and the
-/// note of its step lists authors among whom the reviewing session is not.
+/// note of its step lists authors among whom the reviewing session is not. The session stands in
+/// the field `session` or in `reviewer.session`; if both stand there, both have to be separate.
 pub(super) fn accepted(tree: &Tree) -> Result<BTreeSet<String>, Unreadable> {
     let mut ids = BTreeSet::new();
     for (path, text) in &tree.files {
@@ -27,7 +28,11 @@ pub(super) fn accepted(tree: &Tree) -> Result<BTreeSet<String>, Unreadable> {
         };
         let record: Value = serde_json::from_str(text).map_err(|_| Unreadable(path.clone()))?;
         let text_of = |key: &str| record.get(key).and_then(Value::as_str).unwrap_or_default();
-        let session = text_of("session").trim();
+        let sessions: Vec<&str> = [record.get("session"), record.pointer("/reviewer/session")]
+            .into_iter()
+            .flatten()
+            .map(|session| session.as_str().unwrap_or_default().trim())
+            .collect();
         let closed = record
             .get("findings")
             .and_then(Value::as_array)
@@ -35,10 +40,11 @@ pub(super) fn accepted(tree: &Tree) -> Result<BTreeSet<String>, Unreadable> {
                 all.iter()
                     .all(|f| f.get("state").and_then(Value::as_str) == Some("closed"))
             });
-        if session.is_empty() || text_of("commit").is_empty() || !closed {
+        let separate = |session: &&str| !session.is_empty() && separate(tree, step, session);
+        if sessions.is_empty() || !sessions.iter().all(separate) {
             continue;
         }
-        if !separate(tree, step, session) {
+        if text_of("commit").is_empty() || !closed {
             continue;
         }
         let named = record.get("requirements").and_then(Value::as_array);

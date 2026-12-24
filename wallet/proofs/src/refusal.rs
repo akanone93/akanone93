@@ -17,7 +17,8 @@ codes! {
         Type = "type",
         /// Made by another part than the one expected.
         Issuer = "issuer",
-        /// The key is not known, or is registered for another type, part or method.
+        /// The key is not known, is registered for another type, part or method, or is not one that
+        /// may be registered.
         Key = "key",
         /// The signature does not fit content and key.
         Signature = "signature",
@@ -29,12 +30,21 @@ codes! {
         Environment = "environment",
         /// Not yet valid, no longer valid, or valid for another time than the type allows.
         Time = "time",
-        /// Used before.
+        /// The same bytes were used before. This is no new use: the receiver returns the answer
+        /// that it has stored and does nothing else.
         Repeated = "repeated",
-        /// The register of used statements could not say whether it was used before.
+        /// The same issuer has used this `jti` before for other bytes. The receiver reports it to
+        /// the watch.
+        Conflict = "conflict",
+        /// The register of used statements could not say whether it was used before, or the answer
+        /// belongs to another statement.
         Unsure = "unsure",
         /// A member is missing, unknown, empty or not a value of its type.
         Content = "content",
+        /// A genuine stop order names a scope that this library does not know. It may stop just
+        /// what the receiver is about to do, so the receiver raises an alarm and does not go on as
+        /// if no order had come.
+        Scope = "scope",
         /// The act cannot be confirmed on this channel.
         Channel = "channel",
         /// A person has confirmed something else than what is about to be done.

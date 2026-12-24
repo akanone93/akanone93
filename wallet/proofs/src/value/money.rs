@@ -29,16 +29,24 @@ const CURRENCIES: &[(usize, &str)] = &[
     (3, "BHD IQD JOD KWD LYD OMR TND"),
 ];
 
+/// Loyalty points are counted whole, in private codes of `XP` and one letter. The two codes of
+/// this form that ISO 4217 has given to metals are neither points nor money that people pay with.
+fn is_points(code: &str) -> bool {
+    code.starts_with("XP") && !matches!(code, "XPD" | "XPT")
+}
+
 fn decimals(currency: &Currency) -> Option<usize> {
     let code = currency.write();
     CURRENCIES
         .iter()
         .find(|(_, codes)| codes.split(' ').any(|known| known == code))
         .map(|(decimals, _)| *decimals)
+        .or_else(|| is_points(&code).then_some(0))
 }
 
 /// Money as a person reads it, `1250000.00 ETB`: smallest units and a currency whose decimals the
-/// library knows. It may be zero, for example where there are no charges.
+/// library knows, or points, which have none. It may be zero, for example where there are no
+/// charges.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Money {
     minor_units: u64,

@@ -68,6 +68,7 @@ The ledger is the record of money. It keeps accounts, balanced journals, holds a
 | `state` | see §3.2 | |
 | `movement_id` | `mov_` ID | |
 | `expires_at` | instant | |
+| `ending` | `time`, `decision` | Whether the rest becomes free when the time passes. Movements use `decision` (`LED-037`) |
 
 ### 2.5 Other tables
 
@@ -173,10 +174,11 @@ stateDiagram-v2
 | `LED-030` | A hold **MUST** lower the available balance at once and leave the booked balance unchanged. | U, I | High | SPEC |
 | `LED-031` | A hold **MUST** allow several captures and releases as long as their sum does not exceed the amount; more is refused with `WLT-1007`. | P, M | High | SPEC |
 | `LED-032` | A capture **MUST** be stored in the same transaction as the journal that uses it. | I, F | High | SPEC |
-| `LED-033` | Every hold **MUST** have an expiry time. When it passes, the rest **MUST** become available within 60 s, and `ledger.holdExpired` **MUST** be sent. | I, F | High | SPEC |
+| `LED-033` | Every hold **MUST** have an expiry time. When it passes for a hold with the ending `time`, the rest **MUST** become available within 60 s, and `ledger.holdExpired` **MUST** be sent. | I, F | High | SPEC |
 | `LED-034` | If a capture and the expiry of a hold happen at the same time, then exactly one of them **MUST** succeed. | P, F | High | SPEC |
 | `LED-035` | A capture or release of a hold in a final state **MUST** be refused with `WLT-1006`, except a repeat with the same key, which returns the first result. | U, I | Medium | SPEC |
-| `LED-036` | The module that placed a hold **MUST** be able to extend it, up to `ledger.holdMaxLifetime` from its creation. | U | Medium | SPEC |
+| `LED-036` | The module that placed a hold **MUST** be able to extend it, with the ending `time` up to `ledger.holdMaxLifetime` from its creation. | U | Medium | SPEC |
+| `LED-037` | A hold with the ending `decision` **MUST NOT** end by time. When its expiry time passes, the amount **MUST** stay held, and `ledger.holdOverdue` **MUST** be sent once for each expiry time; only a capture or release ends it. | P, F | High | SPEC |
 
 ### 5.4 Busy accounts
 
@@ -256,7 +258,8 @@ Internal interface of the package. Nothing here is reachable from outside; `oper
 | Event | When | Content |
 |---|---|---|
 | `ledger.journalPosted` | A journal is stored | Journal ID, movement ID, kind, accounts with side and amount |
-| `ledger.holdExpired` | A hold reached its expiry | Hold ID, movement ID, amount released |
+| `ledger.holdExpired` | A hold with the ending `time` reached its expiry | Hold ID, movement ID, amount released |
+| `ledger.holdOverdue` | A hold with the ending `decision` passed its expiry time and still holds | Hold ID, movement ID, amount held, expiry time |
 | `ledger.accountStatusChanged` | A status changed | Account ID, old and new status, reason code |
 | `ledger.dayOpened`, `ledger.dayClosed` | A business day changed state | Business date, totals |
 | `ledger.proofSucceeded`, `ledger.proofFailed` | A proof finished | Kind, range, number of differences |
@@ -323,6 +326,7 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 | `LED-017/a` | The day changes while 1,000 postings per second arrive | The new day opens | Every journal carries one of the two dates, none is refused, and both days prove correctly |
 | `LED-022/a` | A fee journal of three lines | It is reversed twice | The first call posts the mirrored lines; the second is refused with `WLT-1009` |
 | `LED-031/a` | A hold of 100 with 60 captured | A capture of 50 arrives | `WLT-1007`; 40 stays held |
+| `LED-037/a` | A hold of 100 with the ending `decision`, expiry 12:00 | 12:05 comes, then a capture of 100 | 100 stays held, one `ledger.holdOverdue`; the capture succeeds |
 | `LED-034/a` | A hold that expires at 12:00:00.000 | A capture arrives at 12:00:00.000 | Either the capture succeeds and nothing is released, or the hold expires and the capture is refused; never both |
 | `LED-040/a` | A merchant account marked busy | 500 credits per second arrive for 10 min | p99 posting stays within 25 ms and the final balance equals the sum of the credits |
 | `LED-063/a` | A balance row changed by hand in a test copy | The partial proof runs | The difference is named with account and amount, the account is blocked, and an alert is raised |

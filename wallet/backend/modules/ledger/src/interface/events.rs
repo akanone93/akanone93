@@ -26,6 +26,17 @@ kit_contract::message! {
         /// Amount that became available.
         released: kit_money::Money,
     }
+    /// `ledger.holdOverdue`: a hold that only a decision ends passed its expiry time and still holds.
+    pub struct LedgerHoldOverdue {
+        /// The hold.
+        hold_id: kit_ids::HoldId,
+        /// Movement of the hold.
+        movement_id: kit_ids::MovementId,
+        /// Amount that is still held.
+        held: kit_money::Money,
+        /// Expiry time that has passed.
+        expires_at: kit_ids::Instant,
+    }
     /// `ledger.accountStatusChanged`: a status changed.
     pub struct LedgerAccountStatusChanged {
         /// The account.
@@ -95,6 +106,8 @@ kit_contract::events! {
         JournalPosted(LedgerJournalPosted) = "ledger.journalPosted.v1";
         /// `ledger.holdExpired`.
         HoldExpired(LedgerHoldExpired) = "ledger.holdExpired.v1";
+        /// `ledger.holdOverdue`.
+        HoldOverdue(LedgerHoldOverdue) = "ledger.holdOverdue.v1";
         /// `ledger.accountStatusChanged`.
         AccountStatusChanged(LedgerAccountStatusChanged) = "ledger.accountStatusChanged.v1";
         /// `ledger.dayOpened`.

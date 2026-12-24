@@ -3,7 +3,7 @@
 
 //! Every type of movement, and the act by which a person confirms it.
 
-use super::acts::ActCode;
+use super::acts::ActCode as Act;
 
 codes! {
     /// The types of movements, with `online_approval`, which is none but needs a permit.
@@ -46,6 +46,10 @@ codes! {
         FloatWithdrawal = "float_withdrawal",
         /// Over the instant network.
         InstantOut = "instant_out",
+        /// To a payee who charges the account through a network.
+        NetworkDebit = "network_debit",
+        /// Into the currency that replaces another by law.
+        CurrencyReplacement = "currency_replacement",
         /// Abroad.
         RemitOut = "remit_out",
         /// Of a bill.
@@ -70,6 +74,8 @@ codes! {
         FloatTopup = "float_topup",
         /// From the instant network.
         InstantIn = "instant_in",
+        /// From an account elsewhere that the payee charges.
+        DebitCollect = "debit_collect",
         /// From abroad.
         RemitIn = "remit_in",
         /// To a merchant from another network.
@@ -148,53 +154,54 @@ impl MovementType {
     /// The act by which a person confirms a movement of this type at this step; nothing where no
     /// person confirms it. A new type does not compile without its line here.
     #[must_use]
-    pub const fn act(self, step: Step) -> Option<ActCode> {
+    pub const fn act(self, step: Step) -> Option<Act> {
         match step {
             Step::Order => self.order(),
             Step::Claim => match self {
-                Self::ClaimTransfer => Some(ActCode::PaymentClaim),
+                Self::ClaimTransfer => Some(Act::PaymentClaim),
                 _ => None,
             },
             Step::HandOver => match self {
-                Self::CashOut => Some(ActCode::CashHandOver),
+                Self::CashOut => Some(Act::CashHandOver),
                 _ => None,
             },
         }
     }
 
-    const fn order(self) -> Option<ActCode> {
+    const fn order(self) -> Option<Act> {
         Some(match self {
             Self::P2pTransfer
             | Self::ClaimTransfer
             | Self::BankTransferOut
             | Self::AccountTransfer
             | Self::InstantOut
-            | Self::RemitOut => ActCode::PaymentSend,
-            Self::OwnTransfer | Self::FxConversion => ActCode::PaymentOwn,
-            Self::MerchantPayment => ActCode::PaymentShop,
-            Self::BillPayment | Self::PrepaidPurchase => ActCode::PaymentBill,
-            Self::AirtimePurchase => ActCode::PaymentAirtime,
-            Self::PartnerPayment => ActCode::PaymentPartner,
-            Self::BankTransferIn | Self::FloatTopup => ActCode::PaymentIn,
-            Self::Refund => ActCode::PaymentRefund,
-            Self::CashIn => ActCode::CashIn,
-            Self::CashOut => ActCode::CashOut,
-            Self::FloatTransfer => ActCode::FloatSend,
-            Self::FloatWithdrawal => ActCode::FloatWithdraw,
-            Self::LoanRepayment | Self::LoanRecovery => ActCode::LoanRepay,
-            Self::LoanCancellation => ActCode::LoanCancel,
+            | Self::RemitOut => Act::PaymentSend,
+            Self::OwnTransfer | Self::FxConversion => Act::PaymentOwn,
+            Self::MerchantPayment => Act::PaymentShop,
+            Self::BillPayment | Self::PrepaidPurchase => Act::PaymentBill,
+            Self::AirtimePurchase => Act::PaymentAirtime,
+            Self::PartnerPayment => Act::PaymentPartner,
+            Self::BankTransferIn | Self::FloatTopup => Act::PaymentIn,
+            Self::Refund => Act::PaymentRefund,
+            Self::CashIn => Act::CashIn,
+            Self::CashOut => Act::CashOut,
+            Self::FloatTransfer => Act::FloatSend,
+            Self::FloatWithdrawal => Act::FloatWithdraw,
+            Self::LoanRepayment | Self::LoanRecovery => Act::LoanRepay,
+            Self::LoanCancellation => Act::LoanCancel,
             Self::SavingsContribution | Self::GroupContribution | Self::DepositOpen => {
-                ActCode::SavingsPutIn
+                Act::SavingsPutIn
             }
-            Self::SavingsWithdrawal | Self::GroupPayout | Self::DepositClose => {
-                ActCode::SavingsTakeOut
-            }
-            Self::PointsRedeem => ActCode::PointsRedeem,
-            Self::BulkPayment => ActCode::PaymentFile,
-            Self::LoanDisbursement => ActCode::LoanAccept,
-            Self::OnlineApproval => ActCode::CardOnline,
-            Self::SettlementPayout
+            Self::SavingsWithdrawal | Self::GroupPayout | Self::DepositClose => Act::SavingsTakeOut,
+            Self::PointsRedeem => Act::PointsRedeem,
+            Self::BulkPayment => Act::PaymentFile,
+            Self::LoanDisbursement => Act::LoanAccept,
+            Self::OnlineApproval => Act::CardOnline,
+            Self::NetworkDebit
+            | Self::CurrencyReplacement
+            | Self::SettlementPayout
             | Self::InstantIn
+            | Self::DebitCollect
             | Self::RemitIn
             | Self::MerchantPaymentIn
             | Self::CardTopup

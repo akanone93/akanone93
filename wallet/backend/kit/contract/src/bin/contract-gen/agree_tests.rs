@@ -10,9 +10,15 @@ use std::path::Path;
 use kit_contract::Value;
 use serde_json::json;
 
+use crate::map::Map;
 use crate::{document, image};
 
-const MAP: &str = "| [Notes](modules/notes.md) | `NOT` | `note` | Notes | — | 1 |";
+const MAP: &str = "\
+| Module | Prefix | Package | May call | Step |
+|---|---|---|---|---|
+| [Notes](modules/notes.md) | `NOT` | `note` | — | 1 |
+| [Cards](modules/cards.md) | `CRD` | `card` | notes | 1 |
+";
 
 const FILE: &str = "\
 | Operation | Caller | Purpose | Approval |
@@ -21,7 +27,7 @@ const FILE: &str = "\
 
 | Permission | Allows | Operations |
 |---|---|---|
-| `note.note.write` | Write | `note.Write` |
+| `wallet.note.write` | Write | `note.Write` |
 ";
 
 /// The image of a module with one operation, three messages, one code list and one event.
@@ -45,9 +51,9 @@ fn sample() -> Value {
             "inputType": ".wallet.v1.NoteServiceWriteRequest",
             "outputType": ".wallet.v1.NoteServiceWriteResponse",
             "options": { "[wallet.v1.declaration]": {
-                "permission": "note.note.write", "right": "", "feature": "",
+                "permission": ["wallet.note.write"], "feature": "",
                 "assurance": "ASSURANCE_LEVEL_AL2", "approval": "APPROVAL_REQUIREMENT_REQUIRED",
-                "steps": ["write"],
+                "effect": "EFFECT_WRITES", "steps": ["write"], "act": ["change:note:text"],
             } },
         }] }],
         "sourceCodeInfo": { "location": [
@@ -147,7 +153,13 @@ fn what_has_no_plain_type_is_refused() {
             json!(".wallet.v1.Money"),
             "needs the message",
         ),
-        (format!("{declared}/right"), Value::Null, "lacks right"),
+        (format!("{declared}/feature"), Value::Null, "lacks feature"),
+        (format!("{declared}/effect"), Value::Null, "lacks effect"),
+        (
+            format!("{declared}/permission"),
+            json!([""]),
+            "leave permission out",
+        ),
         (
             format!("{declared}/assurance"),
             json!("ASSURANCE_LEVEL_UNSPECIFIED"),
@@ -196,9 +208,15 @@ fn findings(text: &str, place: &str, value: Value) -> String {
     let mut image = sample();
     let files = image.pointer_mut("/file").and_then(Value::as_array_mut);
     files.unwrap().truncate(1);
-    *image.pointer_mut(place).unwrap() = value;
+    let (parent, name) = place.rsplit_once('/').unwrap();
+    let parent = image.pointer_mut(parent).unwrap();
+    parent
+        .as_object_mut()
+        .unwrap()
+        .insert(name.to_owned(), value);
     let interfaces = image::read(&image.to_string()).unwrap();
-    let document = document::read("notes", "notes.md", text, MAP).unwrap();
+    let map = Map::read(MAP).unwrap();
+    let document = document::read("notes", "notes.md", text, &map).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let result = super::check(root, &document, interfaces.first().unwrap());
     result.err().unwrap_or_default()
@@ -209,21 +227,33 @@ fn findings(text: &str, place: &str, value: Value) -> String {
 fn every_difference_to_the_document_is_found() {
     let method = "/file/0/service/0/method/0";
     let declared = |member: &str| format!("{method}/options/[wallet.v1.declaration]/{member}");
-    let same = json!("note.note.write");
+    let same = json!(["wallet.note.write"]);
     assert_eq!(findings(FILE, &declared("permission"), same.clone()), "");
     for (place, value, wanted) in [
         (
             "permission",
-            json!("note.note.read"),
-            "permission \"note.note.read\" instead of",
+            json!(["wallet.note.read"]),
+            "permission {\"wallet.note.read\"} instead of {\"wallet.note.write\"}",
         ),
-        ("right", json!("pay"), "right \"pay\" instead of []"),
+        ("permission", json!([]), "permission {} instead of"),
+        (
+            "permission",
+            json!(["wallet.note.write", "wallet.note.write"]),
+            "instead of",
+        ),
+        ("act", json!([]), "so it needs its act"),
+        (
+            "confirmation",
+            json!("name"),
+            "only an operation that modules",
+        ),
+        ("effect", json!("EFFECT_READS"), "reads has no steps"),
         (
             "approval",
             json!("APPROVAL_REQUIREMENT_NONE"),
-            "the declared approval differs",
+            "the approval is None instead of Required",
         ),
-        ("steps", json!([]), "what is approved needs its steps"),
+        ("steps", json!([]), "changes something needs its steps"),
         ("steps", json!(["Write it"]), "lower snake_case"),
     ] {
         let found = findings(FILE, &declared(place), value);
@@ -245,13 +275,22 @@ fn every_difference_to_the_document_is_found() {
         assert!(FILE.contains(from), "{from}");
         let text = FILE.replace(from, to);
         let value = if to == "| — |\n" {
-            json!("")
+            json!([])
         } else {
             same.clone()
         };
         let found = findings(&text, &declared("permission"), value);
         assert!(found.contains(wanted), "{to}: {found}");
     }
+    let company = FILE.replace("| `customer`, `staff` |", "| `business`, `staff` |")
+        + "\n| Right | Allows | Operations |\n|---|---|---|\n| `company.pay` | Pay | `note.Write` |\n";
+    let found = findings(&company, &declared("permission"), same.clone());
+    assert!(
+        found.contains("instead of {\"company.pay\", \"wallet.note.write\"}"),
+        "{found}"
+    );
+    let both = json!(["wallet.note.write", "company.pay"]);
+    assert_eq!(findings(&company, &declared("permission"), both), "");
     let events = format!(
         "{FILE}\n| Event | When | Content |\n|---|---|---|\n| `note.written` | Always | ID |\n"
     );
@@ -261,4 +300,95 @@ fn every_difference_to_the_document_is_found() {
         found.contains("samples/notes/written.json: one sample"),
         "{found}"
     );
+}
+
+/// The document of an operation that only modules call, which hand a confirmation on.
+const HANDED: &str = "\
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `note.Write` | `system` (`cards`) | Keep a note | `approve` |
+";
+
+// Verifies: ARC-036, ARC-091.
+#[test]
+fn a_confirmation_is_handed_on_only_in_a_field_of_its_type() {
+    let method = "/file/0/service/0/method/0/options";
+    let declaration = |confirmation: &str| {
+        json!({ "[wallet.v1.declaration]": {
+            "feature": "", "assurance": "ASSURANCE_LEVEL_AL0", "effect": "EFFECT_WRITES",
+            "approval": "APPROVAL_REQUIREMENT_REQUIRED", "steps": ["write"],
+            "act": ["mandate"], "confirmation": confirmation,
+        } })
+    };
+    for name in ["", "state", "other"] {
+        let found = findings(HANDED, method, declaration(name));
+        assert!(
+            found.contains("which has the type Confirmation"),
+            "{name}: {found}"
+        );
+    }
+    let mut image = sample();
+    *image.pointer_mut(method).unwrap() = declaration("state");
+    let state = image.pointer_mut("/file/0/messageType/0/field/1/typeName");
+    *state.unwrap() = json!(".wallet.v1.Confirmation");
+    let interfaces = image::read(&image.to_string()).unwrap();
+    let interface = interfaces.first().unwrap();
+    let document = document::read("notes", "n.md", HANDED, &Map::read(MAP).unwrap()).unwrap();
+    let operation = document.operations.first().unwrap();
+    let request = interface.messages.first();
+    let own = interface.methods.first().unwrap();
+    assert_eq!(
+        super::method(&document, operation, own, request),
+        Vec::<String>::new()
+    );
+}
+
+// Verifies: DLV-004.
+#[test]
+fn a_heavier_approval_by_content_is_declared_as_such() {
+    let text = FILE.replace(
+        "`approve`, `permission`",
+        "`session`, `approve` above, `permission`",
+    );
+    let approval = "/file/0/service/0/method/0/options/[wallet.v1.declaration]/approval";
+    let required = json!("APPROVAL_REQUIREMENT_REQUIRED");
+    let found = findings(&text, approval, required);
+    assert!(found.contains("Required instead of ByContent"), "{found}");
+    let by_content = json!("APPROVAL_REQUIREMENT_BY_CONTENT");
+    assert_eq!(findings(&text, approval, by_content), "");
+}
+
+// Verifies: DLV-004, PTY-106.
+#[test]
+fn a_comment_gives_the_form_of_a_text_and_the_length_of_a_list() {
+    let comment = "/file/0/sourceCodeInfo/location/1/leadingComments";
+    let label = "/file/0/messageType/0/field/0/label";
+    let read = |about: &str| {
+        let mut image = sample();
+        *image.pointer_mut(comment).unwrap() = json!(about);
+        *image.pointer_mut(label).unwrap() = json!("LABEL_REPEATED");
+        let found = image::read(&image.to_string())?;
+        let field = found
+            .first()
+            .unwrap()
+            .messages
+            .first()
+            .unwrap()
+            .fields
+            .first();
+        let field = field.unwrap();
+        Ok::<_, String>((field.kind.clone(), field.most))
+    };
+    for (about, kind, most) in [
+        ("Notes. Type: personal text.", "PersonalNote", None),
+        ("Cards. Type: masked.", "Masked", None),
+        ("Hashes. At most 2000. Type: hash.", "Hash", Some(2000)),
+    ] {
+        assert_eq!(
+            read(about),
+            Ok((format!("Vec<kit_contract::{kind}>"), most))
+        );
+    }
+    let fault = read("Hashes. At most a few. Type: hash.").unwrap_err();
+    assert!(fault.contains("is no number of entries"), "{fault}");
 }

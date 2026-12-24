@@ -19,7 +19,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::canonical::Sheet;
-use crate::members::Members as _;
+use crate::members::{INSIDE, Members as _};
 use crate::words::Hash;
 use crate::{Channel, Instant, Object, Refusal};
 use acts::{Act, ActCode};
@@ -110,7 +110,7 @@ impl Content {
             reference,
             hash,
             until,
-        } = Rest::take(&mut rest)?;
+        } = Rest::take(&mut rest, INSIDE)?;
         rest.finish()?;
         let content = Self {
             act,
@@ -147,7 +147,7 @@ impl Content {
             hash: self.hash,
             until: self.binding.until,
         }
-        .put(&mut rest)?;
+        .put(&mut rest, INSIDE)?;
         let rows = self.rows.iter().map(Row::put).collect::<Result<_, _>>()?;
         let text = Sheet { rest, rows }.write();
         if text.len() > MAX_BYTES {

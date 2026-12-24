@@ -8,7 +8,7 @@ use std::fmt;
 use std::num::{NonZeroU16, NonZeroU128};
 
 use crate::rounding::divide_half_even;
-use crate::{Currency, MoneyError, Ppm, decimal, split};
+use crate::{Currency, MoneyError, PositiveMoney, Ppm, decimal, split};
 
 /// An amount: a whole number of the smallest unit of one currency. Calculations refuse to overflow
 /// and to mix currencies. `Debug` shows the currency only, because amounts do not belong in logs.
@@ -78,14 +78,15 @@ impl Money {
         self.minor_units
     }
 
-    /// Gives the amount back if it is above zero, as every amount in a request has to be.
+    /// Gives the amount in the type that functions which move money ask for, if it is above zero, as
+    /// every amount in a request has to be.
     ///
     /// # Errors
     ///
     /// [`MoneyError::NotPositive`] for zero and below.
-    pub fn require_positive(self) -> Result<Self, MoneyError> {
+    pub const fn require_positive(self) -> Result<PositiveMoney, MoneyError> {
         if self.minor_units > 0 {
-            Ok(self)
+            Ok(PositiveMoney::checked(self))
         } else {
             Err(MoneyError::NotPositive)
         }
@@ -193,9 +194,10 @@ impl Money {
     }
 
     /// Splits the amount in proportion to the weights into parts whose sum is the amount. Each part
-    /// is rounded half to even, and the first receiver with a weight takes the difference. If its
-    /// part is too small for that, the next receivers take the rest, so that no part ever has the
-    /// opposite direction of the amount. A weight of zero gives a part of zero.
+    /// is rounded down, and the units that are left go one each to the receivers in the given
+    /// order, beginning with the first. So no part is wrong by more than one unit. The parts of an
+    /// amount below zero are those of its counterpart, turned round. A weight of zero gives a part
+    /// of zero.
     ///
     /// # Errors
     ///
@@ -297,7 +299,14 @@ mod tests {
     // Verifies: ARC-050.
     #[test]
     fn a_request_needs_an_amount_above_zero() {
-        assert_eq!(birr(1).require_positive(), Ok(birr(1)));
+        for units in [1, i64::MAX] {
+            let amount = birr(units).require_positive().unwrap();
+            assert_eq!(amount.money(), birr(units));
+            assert_eq!(Money::from(amount), birr(units));
+            assert_eq!(amount.minor_units(), units);
+            assert_eq!(amount.currency(), birr(units).currency());
+            assert_eq!(format!("{amount:?}"), "PositiveMoney(ETB, amount hidden)");
+        }
         for units in [0, -1, i64::MIN] {
             assert_eq!(birr(units).require_positive(), Err(MoneyError::NotPositive));
         }

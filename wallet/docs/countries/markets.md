@@ -334,36 +334,36 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 
 ## Demands against the keys of the pack
 
-Codes of markets: KE, ZA, EG, WA (franc zone), EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU (UAE and Saudi Arabia), CN. A market is named only where a line above shows the demand. A key counts only where it can hold the value as it stands. The count is a floor: much was not researched.
+Codes of markets: KE, ZA, EG, WA (franc zone), EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU (UAE and Saudi Arabia), CN. A market is named only where a line above shows the demand. A key counts only where it can hold the value as it stands. The count is a floor: much was not researched. The third column shows the state before the decision [W-0020](../adr/w-0020-every-country.md); the last one names what meets the demand now. "Prepared, not built" and "Open" mark what is missing.
 
-| Demand | Markets | Fits into a key of the pack? (which) | Otherwise: what the system must be able to do |
+| Demand | Markets | Fitted into a key before W-0020? (which) | Met by |
 |---|---|---|---|
-| Instant network of the market, with its own addressing (alias, phone, payment address, account, QR) | KE, ZA, EG, WA, EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU | The network name fits (`networks.instant`, `networks.qrStandard`); the address forms do not | A connector per network that declares its address kinds, look-up, request, mandate and return abilities |
-| Breach notice to authority and persons with a harm test, in business days or "as soon as possible" | KE, ZA, EG, EU, CH, BR, JP, GU | Partly: `incidents.dataBreachHours` (hours, authority) | Separate deadlines for authority and persons, unit hour or business day or "without delay", harm test recorded |
-| Incident reports in stages (first, further, final), with different clocks and several receivers | ZA, WA, EU, GB, CH, IN, JP | Partly: `incidents.supervisorHours` holds one number of hours | Keep per incident class a list of report steps, each with receiver, clock start, deadline and template; run and prove the deadlines |
-| Mandate for repeated debit with payer approval, dispute window and ending of the scheme | ZA, GB, CH, AR, IN | No key (`complaints.refundDays` is the time to refund, not the window) | Mandate object with approval, limits, cancel; dispute window and refund right per scheme as values |
-| Period after which the payer loses the right to dispute | ZA, GB, US, MX, BR | No key | Value per payment kind, counted from debit or statement date |
-| Standard open interface for third parties with consent | US, CA, BR, ID, GU | No key | Interface adapters per standard; consent per partner with end and withdrawal |
-| Several time zones in one country | US, CA, BR, MX, ID | No: `calendar.timeZone` is one code | Zone per customer and per institution; day close and cut-off stay a stated zone |
-| Payee asks, payer approves (request to pay with expiry); some markets forbid it between persons | ZA, WA, US, IN | No key | A request-to-pay object with expiry, decline and switch per payer and payee kind |
-| Payer's loss cap and repayment that depends on kind of instrument, time of report and negligence | GB, US, CA, JP | No key | A liability function: steps by time of notice, caps, excess, exclusions, shared cost between firms |
-| Two factors with exemptions, counters, a dynamic factor, or banned factor kinds | EU, GB, IN, GU | Partly: `authentication.secondFactorAbove` holds one amount | An authentication rule set by action, amount, running total, count and factor kind |
-| Data kept in the country, by kind of data, with copy abroad or return rules | EG, IN, GU, CN | Partly: `data.location` (code), `data.transferRule` (text) | Residency per data class, enforced on storage, processing, backup and logs |
-| Payment data rules inside one country that differ by state or province, or one rule set over several countries | US, CA (inside); WA, EU (over) | No: a pack is one country; no level above or below | A level below the country and a shared regional layer in the resolution order of README §2 |
-| Accessible interfaces by law | EG, EU, JP | No key | Meet an accessibility standard in every channel; record it per release |
-| Cash totals rounded to a step larger than the minor unit | EU, US, CA | No: `money.decimals` gives no step | Rounding step and rule for cash only, after tax, with the difference booked |
-| Temporary or fast credit while a dispute is open, reversible later | US, MX | Partly: `complaints.refundDays` | Post a provisional credit as its own movement, with later confirmation or reversal |
-| Electronic invoice or receipt, partly cleared with the tax authority | EG, GU | No key | Fiscal connector that sends, gets a number or code, stores it and copes with outage |
-| Check of the payee's name before the payer approves, with graded answer | EU, CA | Partly: `networks.identityLookup` names a service | A look-up step with match, close match, no match, other, shown and recorded |
-| Cooling-off for a signed contract other than a loan | ZA, GU | No: `loans.coolingOffDays` is for loans | Cooling-off per product, with refund of fees less cost |
-| Tax on a transfer or on its fee | KE, WA | Yes: `taxes.list` | |
-| Notice before a higher fee or worse term | US, GU | Yes: `fees.increaseNoticeDays`, `notices.customerChangeDays` | |
-| Return or block of money after fraud, followed through several accounts | BR | No key (`complaints.reversalHours` is not a chain) | Accept and send return requests, hold funds with a limit of days, partial return |
-| Required national cryptography or assessment of it | CN | No key | Exchangeable algorithms for signing, encryption and hashing, chosen per installation |
-| Limits that depend on the time of day, with a choice of the customer for the window | BR | No: `limits.*` and `devices.limitRaiseDelayMinimum` have no time window | Limit windows by local time |
-| Fee bounded by another fee (instant not dearer than ordinary) | EU | No: `fees.max` holds amounts | A rule that compares fee schedules |
-| Redenomination of the currency | ID | No key | Change of unit at a date by booked conversion, history kept, both values shown |
-| Acceptance of a government identity wallet | EU | No: `registers.identity` is a register look-up | Verify presented credentials and use them for sign-up and authentication |
-| Name in a second script used to address the payee | JP | No: `languages.scripts` is for display | A payment name per script, checked against the account |
-| Deadline to answer a complaint | EG | Yes: `complaints.deadlines`, `complaints.deadlineUnit` | |
-| Several currencies beside each other | CH | Yes: `money.currencies` | |
+| Instant network of the market, with its own addressing (alias, phone, payment address, account, QR) | KE, ZA, EG, WA, EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU | The network name fits (`networks.instant`, `networks.qrStandard`); the address forms do not | A connector of the type `payment_network` ([connector types](../contracts/connector-types.md) §3), which names its `alias_kinds`, `name_check`, `payment_requests`, `debits` and `recall`; `TRF-005`, `TRF-066`. Prepared, not built: networks that take the PIN with their own component in the app (IN, [W-0020](../adr/w-0020-every-country.md)). Open: further kinds of address, for example a card number (EG) |
+| Breach notice to authority and persons with a harm test, in business days or "as soon as possible" | KE, ZA, EG, EU, CH, BR, JP, GU | Partly: `incidents.dataBreachHours` (hours, authority) | `incidents.steps`; `CNS-085` |
+| Incident reports in stages (first, further, final), with different clocks and several receivers | ZA, WA, EU, GB, CH, IN, JP | Partly: `incidents.supervisorHours` holds one number of hours | `incidents.steps`; `CNS-085` |
+| Mandate for repeated debit with payer approval, dispute window and ending of the scheme | ZA, GB, CH, AR, IN | No key (`complaints.refundDays` is the time to refund, not the window) | `debits.allowed`, `debits.withoutConfirmation`, `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays`; `PMT-080` to `PMT-085`, `BUS-084`, `BUS-085`, `GRD-078` |
+| Period after which the payer loses the right to dispute | ZA, GB, US, MX, BR | No key | `liability.reportDays`, `debits.refundDays`, `debits.unauthorisedMonths`; `PMT-084` |
+| Standard open interface for third parties with consent | US, CA, BR, ID, GU | No key | `access.standard`, `access.required`; `MKT-125` |
+| Several time zones in one country | US, CA, BR, MX, ID | No: `calendar.timeZone` is one code | `calendar.timeZone` by the place of the customer ([README](README.md) §2.1); `CFG-063`, `PRL-054` |
+| Payee asks, payer approves (request to pay with expiry); some markets forbid it between persons | ZA, WA, US, IN | No key | `TRF-060`, `TRF-061`, `TRF-066`. Open: forbidding it only between persons (IN) |
+| Payer's loss cap and repayment that depends on kind of instrument, time of report and negligence | GB, US, CA, JP | No key | `liability.customerMax` by the time of the report; `SUP-092`. Open: a cap by kind of instrument or by negligence, and a loss shared between two institutions |
+| Two factors with exemptions, counters, a dynamic factor, or banned factor kinds | EU, GB, IN, GU | Partly: `authentication.secondFactorAbove` holds one amount | `authentication.factorsForbidden`, `authentication.secondFactorAbove`; `IDN-131`, `MOV-050`. Every payment to others that the customer starts in the app or on USSD is confirmed, for exactly this content (`PRF-006`); there is no exemption, so no counter is needed |
+| Data kept in the country, by kind of data, with copy abroad or return rules | EG, IN, GU, CN | Partly: `data.location` (code), `data.transferRule` (text) | `data.location`, `data.transferRule`; residency table by class of data ([security](../security.md) §6.4), `SCR-162` |
+| Payment data rules inside one country that differ by state or province, or one rule set over several countries | US, CA (inside); WA, EU (over) | No: a pack is one country; no level above or below | Values of regions and a base pack ([README](README.md) §2.1); `CFG-063`, `CFG-064`, `CFG-066`, `PRL-009` |
+| Accessible interfaces by law | EG, EU, JP | No key | `RCH-030` to `RCH-033` |
+| Cash totals rounded to a step larger than the minor unit | EU, US, CA | No: `money.decimals` gives no step | `money.cashStep`; `AGT-123`: an amount that is no multiple is refused, not rounded, so that no difference arises. Open: cash at machines and counters |
+| Temporary or fast credit while a dispute is open, reversible later | US, MX | Partly: `complaints.refundDays` | `liability.creditDays`, `liability.creditMax`; `SUP-091` |
+| Electronic invoice or receipt, partly cleared with the tax authority | EG, GU | No key | `taxes.documents`; `BUS-086`, `MER-100`; connector type `tax_documents` ([connector types](../contracts/connector-types.md) §27) |
+| Check of the payee's name before the payer approves, with graded answer | EU, CA | Partly: `networks.identityLookup` names a service | `TRF-011`, `TRF-012`, `TRF-013`, `TRF-015` |
+| Cooling-off for a signed contract other than a loan | ZA, GU | No: `loans.coolingOffDays` is for loans | `products.coolingOffDays`; `SAV-070`. Open: a requirement for accounts and for products of partners |
+| Tax on a transfer or on its fee | KE, WA | Yes: `taxes.list` | `taxes.list`; `PRL-004`, `PRL-009` |
+| Notice before a higher fee or worse term | US, GU | Yes: `fees.increaseNoticeDays`, `notices.customerChangeDays` | `fees.increaseNoticeDays`, `notices.customerChangeDays` |
+| Return or block of money after fraud, followed through several accounts | BR | No key (`complaints.reversalHours` is not a chain) | `recalls.holdDays`; `TRF-073`, `TRF-083`. Open: following the money through several accounts |
+| Required national cryptography or assessment of it | CN | No key | Prepared, not built ([W-0020](../adr/w-0020-every-country.md), point 8); `PRF-014` |
+| Limits that depend on the time of day, with a choice of the customer for the window | BR | No: `limits.*` and `devices.limitRaiseDelayMinimum` have no time window | `limits.windows`; `PRL-054` |
+| Fee bounded by another fee (instant not dearer than ordinary) | EU | No: `fees.max` holds amounts | `fees.notAbove`; `PRL-009` |
+| Redenomination of the currency | ID | No key | `money.replacement`; `WAL-091`, `WAL-092` |
+| Acceptance of a government identity wallet | EU | No: `registers.identity` is a register look-up | Prepared, not built ([W-0020](../adr/w-0020-every-country.md)) |
+| Name in a second script used to address the payee | JP | No: `languages.scripts` is for display | `names.paymentScript`; `PTY-108` |
+| Deadline to answer a complaint | EG | Yes: `complaints.deadlines`, `complaints.deadlineUnit` | `complaints.deadlines`, `complaints.deadlineUnit`; `CFG-063` |
+| Several currencies beside each other | CH | Yes: `money.currencies` | `money.currencies` |

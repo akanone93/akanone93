@@ -85,6 +85,8 @@ codes! {
         Card = "card",
         /// The country of a shop.
         Country = "country",
+        /// The day on which money is expected to arrive.
+        Day = "day",
         /// What is changed.
         Subject = "subject",
         /// The value before.
@@ -267,20 +269,20 @@ impl Row {
     }
 
     pub(crate) fn put(&self) -> Result<Object, Refusal> {
-        use crate::members::Members as _;
+        use crate::members::{INSIDE, Members as _};
         let mut row = Object::new();
         Written {
             key: self.key,
             kind: self.value.kind(),
             value: Filled(self.value.write()),
         }
-        .put(&mut row)?;
+        .put(&mut row, INSIDE)?;
         Ok(row)
     }
 
     pub(crate) fn take(mut row: Object) -> Result<Self, Refusal> {
-        use crate::members::Members as _;
-        let written = Written::take(&mut row)?;
+        use crate::members::{INSIDE, Members as _};
+        let written = Written::take(&mut row, INSIDE)?;
         row.finish()?;
         Ok(Self {
             key: written.key,

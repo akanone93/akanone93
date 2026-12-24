@@ -29,6 +29,9 @@ State of research: 2026-12-22. Every value has `verified` = `no` (see [README](R
 |---|---|---|---|---|
 | `money.currencies` | ETB | `reported` | PII25 | |
 | `money.decimals` | 2 | `assumed` | ISO 4217, not opened | |
+| `money.cashStep` | "none" | `assumed` | none | No smallest cash amount above the minor unit is entered; to be confirmed |
+| `money.replacement` | "none" | `assumed` | none | To be confirmed |
+| `services.forbidden` | "none" | `assumed` | none | To be confirmed |
 | `languages.list` | `am-ET`, `om-ET`, `ti-ET`, `so-ET`, `aa-ET`, `en-ET` | `assumed` | none | |
 | `languages.default` | `am-ET` | `assumed` | none | |
 | `languages.legalMinimum` | `am-ET`, `en-ET` | `assumed` | FCP asks for complaint handling in several languages (`reported`) | |
@@ -41,6 +44,8 @@ State of research: 2026-12-22. Every value has `verified` = `no` (see [README](R
 | `phone.countryCode` | +251 | `reported` | PHN | |
 | `phone.nationalLength` | 9 digits after the trunk 0 is removed | `reported` | PHN | |
 | `phone.mobilePrefixes` | 9 (Ethio telecom), 7 (Safaricom Ethiopia) | `reported` | PHN | |
+
+No region with own values and no base pack is entered (`assumed`, to be confirmed).
 
 ## 2. Regulator and licence types
 
@@ -55,12 +60,15 @@ The current directive text was not read. Level 1 values come from 2020, level 2 
 
 | Key | Value | Evidence | Source and section | Remark |
 |---|---|---|---|---|
+| `levels.used` | `level0`, `level1`, `level2`, `level3` | `assumed` | none | As in this section; to be confirmed |
 | `levels.0.documents` | Phone number | `assumed` | none | No money |
 | `levels.1.documents` | Name, date of birth, address, phone number, recent photo, introduction by an existing account holder; Fayda number | first six `reported`; Fayda `assumed` | PII20 | The introduction rule may no longer apply |
 | `levels.2.documents` | Level 1 data and a verified Fayda identity | `assumed` | FAY | |
 | `levels.3.documents` | Level 2 data, proof of income or business | `assumed` | none | |
 | `levels.<n>.checks` | Fayda verification for every account; existing accounts linked by 2026-12-31 | `reported` | FAY | Another report gives 2026-03-30; persons abroad from 2026-12-31. Deadlines differ between reports |
+| `limits.level0.balanceMax` / `.dayMax` / `.monthMax` / `.p2pDayMax` / `.merchantDayMax` | ETB 0 each | `assumed` | none | No money at this level; to be confirmed |
 | `limits.level1.balanceMax` / `.dayMax` / `.monthMax` | ETB 5,000 / 1,000 / 10,000 | `reported` | PII20 | Old values; later revisions are likely higher. Kept as cautious values |
+| `limits.level1.p2pDayMax` / `.merchantDayMax` | ETB 1,000 / 1,000 | `assumed` | none | Equal to the day limit of the level; to be confirmed |
 | `limits.level2.balanceMax` / `.dayMax` | ETB 150,000 / 300,000 | `reported` | PII25 | From 2025-05-12. NBE-R, undated, gives 75,000 and 150,000, probably the earlier revision |
 | `limits.level2.p2pDayMax` | ETB 75,000 | `reported` | PII25 | |
 | `limits.level2.merchantDayMax` | ETB 250,000 | `reported` | PII25 | |
@@ -70,6 +78,7 @@ The current directive text was not read. Level 1 values come from 2020, level 2 
 | `limits.level<n>.monthMax` (2 and 3) | none | `assumed` | none | |
 | `limits.cashInDayMax`, `.cashOutDayMax`, `.cashInWeekMax`, `.cashOutWeekMax`, `.billDayMax`, `.billWeekMax` | none beyond the level limits | `assumed` | none | |
 | `limits.contactlessPaymentMax` / `.contactlessDayMax` / `.ussdDayMax` | ETB 1,000 / 5,000 / 10,000 | `assumed` | none | |
+| `limits.windows` | "none" | `assumed` | none | To be confirmed |
 
 ## 4. Agents
 
@@ -95,6 +104,10 @@ The agent rules of the National Bank were not found.
 | `networks.qrStandard` | EthioQR | `reported` | QR | |
 | `networks.identityLookup` | Fayda number or alias in the switch | `reported` | QR | |
 | `networks.batchTimes` | none | `assumed` | none | The central bank batch and real-time gross systems are not used by the wallet |
+| `networks.holidays` | "none" | `assumed` | none | To be confirmed |
+| `names.paymentScript` | "none" | `assumed` | none | To be confirmed |
+| `recalls.holdDays` | 0 | `assumed` | none | Cautious value: money is not held back without a known rule; to be confirmed |
+| `access.standard`, `access.required` | "none"; false | `assumed` | none | To be confirmed |
 
 ## 6. Fees, taxes and duties
 
@@ -102,10 +115,13 @@ The agent rules of the National Bank were not found.
 |---|---|---|---|---|
 | `fees.max` | none found | `assumed` | none | The institution's published fees apply |
 | `fees.freeServices` | none found | `assumed` | none | |
+| `fees.notAbove` | "none" | `assumed` | none | To be confirmed |
 | `fees.increaseNoticeDays` | 30 | `assumed` | none | |
 | `taxes.list`: VAT | 15% on service charges, commissions and fees | `reported` | VAT, VAT-B | Banks report collecting it from 2024-10-01. The proclamation is also reported to exempt "financial services"; the scope is disputed |
 | `taxes.list`: stamp duty, excise, levy on transfers | none | `assumed` | none | Not found |
 | `taxes.list`: withholding tax on commission | to be supplied | `assumed` | none | A placeholder rate of 0% with the line kept |
+| `taxes.documents` | "none" | `assumed` | none | To be confirmed |
+| `taxes.residenceReports` | "none" | `assumed` | none | To be confirmed |
 
 ## 7. Customer protection
 
@@ -118,6 +134,10 @@ The agent rules of the National Bank were not found.
 | `complaints.refundDays` | 2 after a refund is decided | `assumed` | none | |
 | `complaints.reversalHours` | 24 | `assumed` | none | |
 | `complaints.fraudNotifyMinutes` | 30 | `assumed` | none | A directive on push payment fraud is reported as planned |
+| `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | "none" | `assumed` | none | Without a value, no credit follows by rule and staff decide; to be confirmed |
+| `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
+| `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
+| `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
 | `disclosure.required` | terms, all charges, fraud risks and the customer's duties | fraud risks `reported`; rest `assumed` | FCP 5.1.7, 5.2.8 (as cited in search) | |
 | `notices.customerChangeDays` | 30 | `assumed` | none | |
 
@@ -128,6 +148,7 @@ The agent rules of the National Bank were not found.
 | `authentication.pinRequired` | true | `assumed` | none | |
 | `authentication.secondFactorAbove` | ETB 0: two factors for every payment | two factors `reported`; scope `assumed` | PII25 | |
 | `authentication.liveCheck` | remote opening and recovery | `assumed` | none | |
+| `authentication.factorsForbidden` | "none" | `assumed` | none | To be confirmed |
 | Identity check on wallet-to-bank transfer | real-time check of the holder's identity data | `reported` | PII25 | |
 | `devices.maxActive` | 1 | `assumed` | none | |
 | `devices.newDeviceHours` / `.newDeviceMax` | 24 / ETB 5,000 | `assumed` | none | |
@@ -143,6 +164,8 @@ The agent rules of the National Bank were not found.
 |---|---|---|---|---|
 | `loans.licence` | Lending by a bank or a licensed institution; a licence for digital credit providers is reported as a draft | `reported` | <https://www.thereporterethiopia.com/28028/> | |
 | `loans.keyFactsRequired` | true | `assumed` | none | |
+| `loans.yearlyCostMethod` | `effective` | `assumed` | none | Shows the higher cost of the two methods; to be confirmed |
+| `loans.yearlyCostMax` | "none" | `assumed` | none | To be confirmed |
 | `loans.reviewDays` / `.coolingOffDays` | 2 / 3 | `assumed` | none | |
 | `loans.rateChangeNoticeDays` | 30 | `assumed` | none | Interest rate directives of 2026 exist and were not read |
 | `loans.contactHours` | 08:00 to 18:00 | `assumed` | none | |
@@ -154,6 +177,7 @@ The agent rules of the National Bank were not found.
 | `data.law`, `data.authority` | Personal Data Protection Proclamation 1321/2024; Ethiopian Communications Authority | `reported` | PDP | Published 2024-07-24 |
 | `incidents.dataBreachHours` | 72 | `reported` | PDP | From a secondary page only |
 | `incidents.supervisorHours` | 24 | `assumed` | none | |
+| `incidents.steps` | "none" | `assumed` | none | Only the hours above; to be confirmed |
 | `data.location` | Personal data collected in Ethiopia is stored on servers in Ethiopia | `reported` | PDP | Rules for sensitive and critical data not confirmed |
 | `data.transferRule` | no transfer abroad without a basis in the proclamation and, where needed, approval | `assumed` | PDP | |
 | `retention.transactions` / `.identity` / `.logs` / `.complaints` | 10 / 10 / 10 / 10 years | `assumed` | AML, PDP | No period was found |

@@ -13,14 +13,15 @@
 mod support;
 
 use proofs::{
-    Act, Binding, Channel, Enrolled, Entry, Evidence, Hash, Method, Payment, PersonKey, PhoneAdd,
-    PinChannel, PinProof, Refusal, Release, Releases, Shown, SignedBytes, Usage, Word as _,
+    Act, Binding, Channel, Closed as _, Enrolled, Entry, Evidence, Hash, Method, Payment,
+    PersonKey, PhoneAdd, PinChannel, PinProof, PinPurpose, Refusal, Release, Releases, Shown,
+    SignedBytes, Word as _,
 };
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
 use support::confirm::{ActVisitor, QUOTE, SESSION, UNTIL, binding, every_act, payee, payment};
-use support::evidence::{PURPOSES, RELEASE, Receiver, Sample, Way, checked_pin, person_key, shown};
-use support::{CELL, OTHER_CELL, OTHER_P256, P256, STRANGER, unhex, w};
+use support::evidence::{RELEASE, Receiver, Sample, Way, checked_pin, person_key, shown};
+use support::{CELL, OTHER_CELL, OTHER_P256, P256, Register, STRANGER, unhex, w};
 
 fn sample(channel: Channel) -> Sample {
     Sample::new(&payment(), &binding(QUOTE), channel)
@@ -104,7 +105,7 @@ impl ActVisitor for EveryAct {
             approved.err()
         };
         assert_eq!(check(&right), None, "{name}");
-        for purpose in PURPOSES {
+        for purpose in PinPurpose::ALL.iter().copied() {
             let mut other = right.clone();
             other.pin.purpose = purpose;
             let refusal = (purpose != right.pin.purpose).then_some(Refusal::Proof);
@@ -362,17 +363,40 @@ fn a_confirmation_counts_once() {
         },
     };
     for (usage, refusal) in [
-        (Usage::First, None),
-        (Usage::Repeated, Some(Refusal::Repeated)),
-        (Usage::Unknown, Some(Refusal::Unsure)),
+        (Register::First, None),
+        (Register::SameBytes, Some(Refusal::Repeated)),
+        (Register::OtherBytes, Some(Refusal::Repeated)),
+        (Register::Silent, Some(Refusal::Unsure)),
     ] {
         let unspent = evidence
             .verify(payment(), &binding(QUOTE), &receiver.known())
             .unwrap();
-        assert_eq!(unspent.reference().write(), QUOTE);
+        let entry = unspent.entry();
+        assert_eq!(entry.name().write(), QUOTE);
+        assert_eq!(entry.hash(), sample.signed().hash());
+        assert_eq!(entry.until(), binding(QUOTE).until);
         assert_eq!(format!("{unspent:?}"), "Unspent(..)");
-        assert_eq!(unspent.use_once(usage).err(), refusal);
+        assert_eq!(unspent.use_once(usage.answers(entry)).err(), refusal);
     }
+    let verified = |reference| {
+        let sample = Sample::new(&payment(), &binding(reference), Channel::App);
+        let proof = checked_pin(&sample.pin);
+        let evidence = Evidence {
+            content: sample.content.as_bytes(),
+            challenge: sample.signed().challenge(),
+            method: Method::Pin {
+                key: sample.key,
+                signature: &sample.signature,
+                proof: &proof,
+            },
+            ..evidence
+        };
+        let verified = evidence.verify(payment(), &binding(reference), &receiver.known());
+        verified.unwrap()
+    };
+    let (one, other) = (verified(QUOTE), verified("qte_01jv0000000000000000000001"));
+    let refused = one.use_once(other.entry().entered()).err();
+    assert_eq!(refused, Some(Refusal::Unsure));
     let wrong = Evidence {
         challenge: Hash::of(b"other"),
         ..evidence

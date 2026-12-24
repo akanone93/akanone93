@@ -3,20 +3,11 @@
 
 //! What the file of a module says about its interface.
 
-use kit_contract::{Approval, Caller};
+use kit_contract::shared;
 
-use crate::tables::{Row, cells, parts, rows, terms, without_links};
-
-/// One kind of caller of an operation, as the document names it.
-#[derive(Clone, Debug)]
-pub(crate) struct Access {
-    pub(crate) caller: Caller,
-    /// The only modules that may call; empty for no limit.
-    pub(crate) only: Vec<String>,
-    /// A condition in words, which only the module can check.
-    pub(crate) condition: Option<String>,
-    pub(crate) needs: Vec<Approval>,
-}
+use crate::access::{self, Access};
+use crate::map::{Map, Neighbour};
+use crate::tables::{Row, headers, parts, rows, terms, without_links};
 
 #[derive(Debug)]
 pub(crate) struct Operation {
@@ -24,6 +15,15 @@ pub(crate) struct Operation {
     pub(crate) name: String,
     pub(crate) purpose: String,
     pub(crate) access: Vec<Access>,
+}
+
+/// The events of one row.
+#[derive(Debug)]
+pub(crate) struct Event {
+    /// Names without the package.
+    pub(crate) names: Vec<String>,
+    /// The words of the column `Content`.
+    pub(crate) content: String,
 }
 
 #[derive(Debug)]
@@ -46,20 +46,14 @@ pub(crate) struct Grant {
     pub(crate) text: String,
 }
 
-/// A module that may call this one, with the limit that the module map states.
-#[derive(Debug)]
-pub(crate) struct Neighbour {
-    pub(crate) module: String,
-    pub(crate) only: Option<String>,
-}
-
 #[derive(Debug)]
 pub(crate) struct Document {
     pub(crate) module: String,
     pub(crate) package: String,
+    /// Full names of all operations, those of shared interfaces included.
+    pub(crate) purposes: Vec<String>,
     pub(crate) operations: Vec<Operation>,
-    /// Names of the events without the package.
-    pub(crate) events: Vec<String>,
+    pub(crate) events: Vec<Event>,
     pub(crate) settings: Vec<Setting>,
     pub(crate) permissions: Vec<Grant>,
     pub(crate) rights: Vec<Grant>,
@@ -79,84 +73,28 @@ fn names(package: &str, cell: &str) -> Vec<String> {
         .collect()
 }
 
-fn approval(term: &str) -> Option<Vec<Approval>> {
-    if term == "approve+" {
-        return Some(vec![Approval::ApprovePlus]);
-    }
-    let word = |word| match word {
-        "none" => Some(Approval::None),
-        "session" => Some(Approval::Session),
-        "approve" => Some(Approval::Approve),
-        "permission" => Some(Approval::Permission),
-        "four-eyes" => Some(Approval::FourEyes),
-        "reason" => Some(Approval::Reason),
-        _ => None,
-    };
-    term.split('+').map(word).collect()
+/// The shared interface that a row implements: its purpose is nothing but the name of one.
+fn shared(row: &Row) -> Option<&'static str> {
+    let purpose = row.cell(2).trim();
+    let name = purpose.strip_prefix('`')?.strip_suffix('`')?;
+    shared::NAMES.iter().copied().find(|known| *known == name)
 }
 
-/// Which of the approvals of a row belong to a caller. The words of staff and of customers
-/// differ, and a program never approves. Several words for one kind of caller are refused,
-/// because the row does not say which of them counts when.
-fn needs(caller: Caller, all: &[Vec<Approval>]) -> Result<Vec<Approval>, String> {
-    let of_staff = |set: &&Vec<Approval>| {
-        let words = [Approval::Permission, Approval::FourEyes, Approval::Reason];
-        set.iter().any(|word| words.contains(word))
-    };
-    let of_nobody = |set: &&Vec<Approval>| set.as_slice() == [Approval::None];
-    let own: Vec<&Vec<Approval>> = match caller {
-        Caller::System | Caller::Connector => return Ok(vec![Approval::None]),
-        Caller::Staff => all.iter().filter(of_staff).collect(),
-        _ => all
-            .iter()
-            .filter(|s| !of_staff(s) && !of_nobody(s))
-            .collect(),
-    };
-    match own.as_slice() {
-        [] if all.iter().any(|set| of_nobody(&set)) => Ok(vec![Approval::None]),
-        [] => Err(format!("no approval for the caller {}", caller.word())),
-        [one] => Ok((*one).clone()),
-        _ => Err(format!(
-            "several approvals for the caller {}",
-            caller.word()
-        )),
-    }
-}
-
-fn access(callers: &str, approvals: &str) -> Result<Vec<Access>, String> {
-    let all: Vec<Vec<Approval>> = terms(approvals)
-        .iter()
-        .map(|term| approval(term).ok_or(format!("unknown approval {term}")))
-        .collect::<Result<_, _>>()?;
-    let mut found = Vec::new();
-    for part in parts(callers) {
-        let word = terms(&part).into_iter().next();
-        let caller = word.and_then(|word| Caller::named(&word));
-        let caller = caller.ok_or(format!("unknown caller {part}"))?;
-        let note = part
-            .split_once('(')
-            .and_then(|(_, rest)| rest.strip_suffix(')'));
-        let listed = |note: &&str| {
-            note.split('`')
-                .step_by(2)
-                .all(|gap| gap.trim_matches([',', ' ']).is_empty())
-        };
-        found.push(Access {
-            caller,
-            only: note.filter(listed).map_or_else(Vec::new, terms),
-            condition: note.filter(|n| !listed(n)).map(without_links),
-            needs: needs(caller, &all)?,
-        });
-    }
-    Ok(found)
-}
-
-fn operations(package: &str, row: &Row) -> Result<Vec<Operation>, String> {
-    let access = access(row.cell(1), row.cell(3))?;
+/// The operations of a row; none for a shared interface, which `kit-contract` declares.
+fn operations(module: &str, package: &str, map: &Map, row: &Row) -> Result<Vec<Operation>, String> {
     let names = names(package, row.cell(0));
     if names.is_empty() {
         return Err("no operation in this row".to_owned());
     }
+    if let Some(name) = shared(row) {
+        let known = row.cell(1) == "`system`" && row.cell(3) == "`none`";
+        return if known {
+            Ok(Vec::new())
+        } else {
+            Err(format!("{name} is called by `system` with `none`"))
+        };
+    }
+    let access = access::read(module, row.cell(1), row.cell(3), map)?;
     let one = |name| Operation {
         name,
         purpose: without_links(row.cell(2)),
@@ -198,42 +136,6 @@ fn grant(package: &str, known: &[Operation], row: &Row) -> Result<Vec<Grant>, St
     Ok(named.into_iter().map(one).collect())
 }
 
-/// The row of a module in the module map: module, package and what it may call.
-fn mapped(line: &str) -> Option<(String, String, String)> {
-    let columns = cells(line)?;
-    let (_, path) = columns.first()?.split_once("](modules/")?;
-    let package = terms(columns.get(2)?).into_iter().next()?;
-    let calls = columns.get(columns.len().checked_sub(2)?)?;
-    Some((
-        path.strip_suffix(".md)")?.to_owned(),
-        package,
-        calls.clone(),
-    ))
-}
-
-fn neighbours(module: &str, map: &str) -> Vec<Neighbour> {
-    let mut found = Vec::new();
-    for (caller, _, calls) in map.lines().filter_map(mapped) {
-        let own = parts(&calls).into_iter().find_map(|part| {
-            let (name, note) = part.split_once(" (").unwrap_or((&part, ""));
-            (name == module).then(|| note.trim_end_matches(')').to_owned())
-        });
-        let every = calls
-            .starts_with("every module of the cell")
-            .then(|| calls.clone());
-        if let Some(note) = own.or(every)
-            && caller != module
-        {
-            let only = (!note.is_empty()).then(|| without_links(&note));
-            found.push(Neighbour {
-                module: caller,
-                only,
-            });
-        }
-    }
-    found
-}
-
 /// Applies `read` to every row of the tables with this header and joins the results.
 fn all<T>(
     file: &str,
@@ -248,21 +150,39 @@ fn all<T>(
     Ok(found)
 }
 
+/// The full names of all operations of a module, which it can state as its purpose. Only the
+/// names are read, so that a document can be named by others before it can be read whole.
+pub(crate) fn purposes(package: &str, file: &str, text: &str) -> Result<Vec<String>, String> {
+    let named = |row: &Row| {
+        let names = names(package, row.cell(0)).into_iter();
+        Ok(names.map(|name| format!("{package}.{name}")).collect())
+    };
+    all(file, text, &OPERATIONS, named)
+}
+
+const OPERATIONS: [&str; 4] = ["Operation", "Caller", "Purpose", "Approval"];
+
 /// Reads the document of a module. Whatever cannot be read for certain is refused with file
 /// and line.
-pub(crate) fn read(module: &str, file: &str, text: &str, map: &str) -> Result<Document, String> {
-    let package = map
-        .lines()
-        .filter_map(mapped)
-        .find_map(|(name, package, _)| (name == module).then_some(package))
-        .ok_or(format!("docs/module-map.md: no package of {module}"))?;
-    let header = ["Operation", "Caller", "Purpose", "Approval"];
-    let operations = all(file, text, &header, |row| operations(&package, row))?;
+pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Document, String> {
+    let own = map.module(module);
+    let package = own.ok_or(format!("docs/module-map.md: no module {module}"))?;
+    let package = package.package.clone();
+    headers(file, text)?;
+    let read = |row: &Row| operations(module, &package, map, row);
+    let operations = all(file, text, &OPERATIONS, read)?;
     if operations.is_empty() {
         return Err(format!("{file}: no table of operations"));
     }
-    let header = ["Event", "When", "Content"];
-    let events = all(file, text, &header, |row| Ok(names(&package, row.cell(0))))?;
+    let event = |row: &Row| {
+        let names = names(&package, row.cell(0));
+        let content = without_links(row.cell(2));
+        if names.is_empty() || content.is_empty() {
+            return Err("an incomplete event".to_owned());
+        }
+        Ok(vec![Event { names, content }])
+    };
+    let events = all(file, text, &["Event", "When", "Content"], event)?;
     let header = ["Key", "Default", "Bounds", "Set by", "Change"];
     let settings = all(file, text, &header, |row| setting(row).map(|one| vec![one]))?;
     let grants = |first: &str| {
@@ -272,7 +192,8 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &str) -> Result<Do
     Ok(Document {
         permissions: grants("Permission")?,
         rights: grants("Right")?,
-        callers: neighbours(module, map),
+        callers: map.callers(module),
+        purposes: purposes(&package, file, text)?,
         module: module.to_owned(),
         package,
         operations,

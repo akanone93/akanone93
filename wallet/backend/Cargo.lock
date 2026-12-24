@@ -582,6 +582,7 @@ version = "0.0.0"
 dependencies = [
  "kit-class",
  "kit-contract",
+ "kit-db",
  "kit-errors",
  "kit-ids",
  "kit-money",
@@ -625,7 +626,9 @@ name = "kit-ids"
 version = "0.0.0"
 dependencies = [
  "jiff",
+ "kit-class",
  "kit-ids",
+ "kit-money",
  "proptest",
  "uuid",
 ]
@@ -638,6 +641,7 @@ version = "0.0.0"
 name = "kit-money"
 version = "0.0.0"
 dependencies = [
+ "jiff",
  "proptest",
 ]
 
@@ -1333,6 +1337,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "wallet-provider-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "wallets",
+]
+
+[[package]]
 name = "wallets"
 version = "0.0.0"
 dependencies = [
@@ -1340,6 +1353,7 @@ dependencies = [
  "kit-errors",
  "kit-ids",
  "kit-money",
+ "ledger",
  "wallets",
 ]
 

@@ -10,14 +10,21 @@ use alloc::vec::Vec;
 use crate::words::Word;
 use crate::{Object, Refusal, Value};
 
+/// Only this library can make one. Without it no other crate can call the functions of
+/// [`Members`], and so none can get a content out of a payload that nobody has checked.
+#[derive(Clone, Copy)]
+pub struct Inside(());
+
+pub(crate) const INSIDE: Inside = Inside(());
+
 /// The members of one type. Not public by name, so that no other crate can add a type.
 pub trait Members: Sized {
     /// Adds every member of the type.
     #[doc(hidden)]
-    fn put(&self, into: &mut Object) -> Result<(), Refusal>;
+    fn put(&self, into: &mut Object, inside: Inside) -> Result<(), Refusal>;
     /// Takes every member of the type; refuses if one is missing or has a wrong value.
     #[doc(hidden)]
-    fn take(from: &mut Object) -> Result<Self, Refusal>;
+    fn take(from: &mut Object, inside: Inside) -> Result<Self, Refusal>;
 }
 
 /// One member.
@@ -83,12 +90,16 @@ macro_rules! members {
         }
 
         impl $crate::members::Members for $name {
-            fn put(&self, into: &mut $crate::Object) -> Result<(), $crate::Refusal> {
+            fn put(
+                &self, into: &mut $crate::Object, _: $crate::members::Inside,
+            ) -> Result<(), $crate::Refusal> {
                 $($crate::members::Field::put(&self.$member, $wire, into)?;)+
                 Ok(())
             }
 
-            fn take(from: &mut $crate::Object) -> Result<Self, $crate::Refusal> {
+            fn take(
+                from: &mut $crate::Object, _: $crate::members::Inside,
+            ) -> Result<Self, $crate::Refusal> {
                 Ok(Self { $($member: $crate::members::Field::take($wire, from)?,)+ })
             }
         }

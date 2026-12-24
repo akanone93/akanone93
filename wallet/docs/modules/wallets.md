@@ -304,7 +304,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 - This module never calls `movement`. When a balance must move because of dormancy, a claim, an estate or the hand-over to the authority, it publishes an event. `settlement` then reads the item from this module and submits a movement of the type `dormancy_transfer` (§15.3) with the ID of the item as key. This module learns the result from the events of `movement`.
 - The module declares the interface `WalletUse` with the operation `ListUses(wallet)`. Every module that ties something to a wallet implements it: `cards`, `lending`, `savings`, `transfers`, `payments`, `agents`, `merchants` and `business`. The answer is a list of kind, ID and next step.
-- Items for staff go to the interface `StaffQueue` ([operations](operations.md)), with the kind for wallet reviews.
+- Items for staff go to the interface `StaffQueue` ([operations](operations.md)), with the kind `wallet_review`.
 
 ## 5. Requirements
 
@@ -397,7 +397,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. | P, F, E | High | SPEC |
+| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | SPEC |
 | `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | SPEC |
 
 ## 6. Operations

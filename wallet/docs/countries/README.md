@@ -51,12 +51,14 @@ A cell has one home country and may serve further places ([W-0020](../adr/w-0020
 | `outlet` | `agents.*`, `limits.cash*`, `money.cashStep` |
 | `seller` | `taxes.documents` |
 | Each entry by itself | `taxes.list`, `services.forbidden`, `holidays.list` |
+| By the number itself | `phone.*`: the listed place whose country code the number has; where several listed places share the code, the place of the person |
 | `home` | All others |
 
-- Where the home country has a value for a key marked otherwise, the stricter of the two holds; for `fixed` keys that of the place.
+- Where the home country has a value for a key marked otherwise, the stricter of the two holds; for `fixed` keys that of the place. A value of a region or place that is less strict therefore has no effect. Two deadlines in different units are compared by the date at which each would end in the case at hand: for `max` the earlier one holds, for `min` the later one. `"none"` is never stricter than a value.
 - A person who moves gets the values of the new place from the next business day. Running loans, disputes and complaints keep those with which they began.
 - `calendar.timeZone` is marked `customer` for everything that a person sees or feels: times shown, quiet hours, contact hours and limits by time of day. The business date, cut-off times and daily limits follow the time zone of the institution.
 - **Shared base.** A pack may name a base pack, for example of a monetary union whose members share currency, central bank and payment rules. A value that the pack does not hold is taken from the base; a value that it holds replaces it. The base is signed and confirmed like a pack.
+- **Replacement of a currency** (`money.replacement`). From the named day every amount of the pack and of the settings needs a value in the new currency: limits, fees, mandates, ceilings. A release that leaves one of them only in the old currency is refused; an amount is never read as if it were in the new one.
 - An institution serves only places that its configuration lists. A person from another place cannot be registered.
 
 A temporary limit granted by staff stays within the country value (`PRL-043`). The pricing module refuses a configuration that is less strict than the pack (`PRL-031`, `PRL-008`).
@@ -67,6 +69,8 @@ A temporary limit granted by staff stays within the country value (`PRL-043`). T
 {
   "country": "NG",
   "packVersion": "2027.1",
+  "base": null,
+  "places": {},
   "groups": {
     "limits": [
       {
@@ -93,6 +97,8 @@ A temporary limit granted by staff stays within the country value (`PRL-043`). T
 
 | Field | Rule |
 |---|---|
+| `base` | Name and version of the base pack, or `null` (§2.1). A base has no base of its own |
+| `places` | For each region, by its code of ISO 3166-2: `groups` in the same form, with the keys that differ |
 | `key` | One of the keys of section 6 |
 | `value` | String, number, boolean, list or object, as the unit requires. Money is a string of minor units. `"none"` states that no rule exists; `null` is not allowed. |
 | `unit` | `minor:<currency>`, `count`, `percent`, `hour`, `day`, `businessDay`, `month`, `year`, `date`, `time`, `code`, `text`, `bool`, `list` |
@@ -104,7 +110,7 @@ A temporary limit granted by staff stays within the country value (`PRL-043`). T
 | `readOn` | Date on which the source was opened or seen |
 | `verified`, `verifiedBy`, `verifiedOn` | Confirmation by the compliance officer of the institution |
 
-A pack **MUST** contain every key of section 6. A missing key is a fault of the pack and stops activation.
+A pack together with its base **MUST** contain every key of section 6. A missing key is a fault of the pack and stops activation. A region holds only the keys that differ.
 
 ## 4. Evidence classes
 
@@ -134,7 +140,7 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | `money.currencies`, `money.decimals` | list, count | `fixed` | config, ledger, pricing |
 | `money.cashStep` (by currency) | minor | `fixed` | agent, card, wallet |
 | `money.replacement` (old and new currency, rate, rounding, day, period of both amounts) | list | `fixed` | wallet, ledger, reach |
-| `services.forbidden` | list | `set` (may add) | config |
+| `services.forbidden` (names of modules and kinds of products as in the [settings](../modules/configuration.md) that switch them on) | list | `set` (may add) | config |
 | `levels.used` | list | `fixed` | onboarding, config |
 | `languages.list`, `languages.default`, `languages.legalMinimum` | list, code, list | `set` (may add) | config, reach, message |
 | `languages.scripts` | list | `fixed` | reach |
@@ -182,7 +188,7 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | `loans.coolingOffDays`, `.reviewDays`, `.keyFactsRequired`, `.rateChangeNoticeDays`, `.licence`, `.contactHours` | businessDay, day, bool, businessDay, text, list | `min`, `min`, `fixed`, `min`, `fixed`, `max` | lending |
 | `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops, configuration (bounds of the residency table) |
 | `incidents.dataBreachHours`, `incidents.supervisorHours`, `incidents.fraudReportHours` | hour | `max` | consent, risk, ops, watch |
-| `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days or `without_delay`, form) | list | `set` (may add) | consent, watch |
+| `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days, months or `without_delay`, form) | list | `set` (may add) | consent, watch |
 | `retention.transactions`, `.identity`, `.logs`, `.complaints` | year | `min` | consent, ledger |
 | `aml.strHours`, `aml.cashReportThresholdPerson`, `aml.cashReportThresholdBusiness`, `aml.cashReportDays` | hour, minor, minor, day | `max` | risk, report |
 | `dormancy.inactiveMonths`, `.dormantMonths`, `.unclaimedYears`, `.transferTo`, `.noticeRule` | month, month, year, text, text | `max` (periods of the law are `fixed`) | wallet, account |

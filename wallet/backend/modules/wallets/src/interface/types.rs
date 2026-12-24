@@ -257,7 +257,7 @@ kit_contract::message! {
         /// Currency for life.
         currency: kit_money::Currency,
         /// Visible number for receiving money.
-        number: kit_contract::Code,
+        number: kit_contract::Token,
         /// State.
         state: super::WalletState,
         /// Sides that any restriction blocks.
@@ -835,28 +835,6 @@ kit_contract::message! {
     pub struct CloseResponse {
         /// The closed wallet.
         wallet: super::Wallet,
-    }
-    /// Request of `ListObligations`.
-    pub struct ListObligationsRequest {
-        /// The party.
-        party_id: kit_ids::PartyId,
-    }
-    /// Answer of `ListObligations`.
-    pub struct ListObligationsResponse {
-        /// Every obstacle; empty if there is none.
-        obligations: Vec<super::WalletObstacle>,
-    }
-    /// Request of `CloseAll`.
-    pub struct CloseAllRequest {
-        /// The party.
-        party_id: kit_ids::PartyId,
-        /// Reason.
-        reason_code: kit_contract::Code,
-    }
-    /// Answer of `CloseAll`.
-    pub struct CloseAllResponse {
-        /// The closed wallets.
-        wallet_ids: Vec<kit_ids::WalletId>,
     }
     /// Request of `PutStatement`.
     pub struct PutStatementRequest {

@@ -9,6 +9,7 @@ use kit_ids::{
     mask_account, mask_card, mask_name, mask_phone,
 };
 use proptest::prelude::*;
+use proptest::test_runner::{Config, RngSeed};
 
 fn date(zone: &str, closing: &str, at: &str) -> String {
     let clock = FixedClock::new(Instant::parse(at).unwrap());
@@ -88,35 +89,118 @@ fn the_business_date_changes_at_midnight_or_closing_time_of_the_zone() {
             "Europe/London",
             "01:30",
             "2026-03-29T01:29:59.999Z",
-            "2026-03-29",
+            "2026-03-28",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-03-29T01:30:00.000Z",
-            "2026-03-30",
+            "2026-03-29",
         ),
         // The clock shows 01:00 to 02:00 twice: the date changes once and does not go back.
         (
             "Europe/London",
             "01:30",
             "2026-10-25T00:29:59.999Z",
-            "2026-10-25",
+            "2026-10-24",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-10-25T00:30:00.000Z",
-            "2026-10-26",
+            "2026-10-25",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-10-25T01:10:00.000Z",
-            "2026-10-26",
+            "2026-10-25",
         ),
     ];
     for (zone, closing, at, want) in cases {
+        assert_eq!(date(zone, closing, at), want, "{zone} {closing} {at}");
+    }
+}
+
+#[test]
+fn a_closing_time_before_noon_ends_the_day_before() {
+    let zone = "Africa/Addis_Ababa";
+    for (closing, local, want) in [
+        // The two sentences of the document, at both of their ends.
+        ("02:00", "2026-12-22T22:59:59.999Z", "2026-12-22"),
+        ("02:00", "2026-12-22T23:00:00.000Z", "2026-12-23"),
+        ("02:00", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+        ("02:00", "2026-12-23T22:59:59.999Z", "2026-12-23"),
+        ("02:00", "2026-12-23T23:00:00.000Z", "2026-12-24"),
+        ("18:00", "2026-12-22T14:59:59.999Z", "2026-12-22"),
+        ("18:00", "2026-12-22T15:00:00.000Z", "2026-12-23"),
+        ("18:00", "2026-12-23T14:59:59.999Z", "2026-12-23"),
+        // The border between the two is noon.
+        ("00:01", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+        ("11:59", "2026-12-23T08:58:59.999Z", "2026-12-22"),
+        ("11:59", "2026-12-23T08:59:00.000Z", "2026-12-23"),
+        ("12:00", "2026-12-23T08:59:59.999Z", "2026-12-23"),
+        ("12:00", "2026-12-23T09:00:00.000Z", "2026-12-24"),
+        ("23:59", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+    ] {
+        assert_eq!(date(zone, closing, local), want, "{closing} {local}");
+    }
+}
+
+#[test]
+fn a_clock_set_back_or_forward_over_the_closing_time_changes_the_date_once() {
+    for (zone, closing, at, want) in [
+        // At 00:01 the clock went back to 23:01 of the day before.
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:29:59.999Z",
+            "2010-11-06",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:30:00.000Z",
+            "2010-11-07",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:31:00.000Z",
+            "2010-11-07",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T03:30:00.000Z",
+            "2010-11-07",
+        ),
+        // The whole 30 December 2011 was left out.
+        (
+            "Pacific/Apia",
+            "00:00",
+            "2011-12-30T09:59:59.999Z",
+            "2011-12-29",
+        ),
+        (
+            "Pacific/Apia",
+            "00:00",
+            "2011-12-30T10:00:00.000Z",
+            "2011-12-31",
+        ),
+        (
+            "Pacific/Apia",
+            "02:00",
+            "2011-12-30T11:59:59.999Z",
+            "2011-12-29",
+        ),
+        (
+            "Pacific/Apia",
+            "02:00",
+            "2011-12-30T12:00:00.000Z",
+            "2011-12-31",
+        ),
+    ] {
         assert_eq!(date(zone, closing, at), want, "{zone} {closing} {at}");
     }
 }
@@ -137,7 +221,8 @@ fn unknown_zones_dates_and_times_are_refused() {
         "2026-12-31T23:59:60.000Z",
         "2026-02-29T00:00:00.000Z",
     ] {
-        assert_eq!(Instant::parse(text), Err(IdError::Malformed), "{text}");
+        let read = Instant::parse(text).map_err(IdError::from);
+        assert_eq!(read, Err(IdError::Malformed), "{text}");
     }
     for text in ["2026-2-01", "2026-02-29", "20260201", "2026-02-01Z"] {
         assert!(CalendarDate::parse(text).is_err() && BusinessDate::parse(text).is_err());
@@ -167,6 +252,34 @@ fn masks_have_the_documented_form_and_hide_short_values() {
 
 // Verifies: ARC-056.
 #[test]
+fn characters_that_are_not_seen_take_no_place_in_a_mask() {
+    for unseen in [
+        '\u{ad}',
+        '\u{34f}',
+        '\u{61c}',
+        '\u{115f}',
+        '\u{1160}',
+        '\u{180e}',
+        '\u{200b}',
+        '\u{202e}',
+        '\u{2069}',
+        '\u{206f}',
+        '\u{3164}',
+        '\u{fe0f}',
+        '\u{feff}',
+        '\u{ffa0}',
+        '\u{e0001}',
+        '\u{e007f}',
+    ] {
+        let name = format!("{unseen}A{unseen}lemu");
+        assert_eq!(mask_name(&name).unwrap().to_string(), "Al•", "{unseen:?}");
+        let only = unseen.to_string().repeat(3);
+        assert_eq!(mask_name(&only), Err(IdError::Malformed), "{unseen:?}");
+    }
+}
+
+// Verifies: ARC-056.
+#[test]
 fn masks_refuse_what_they_do_not_know() {
     for text in ["251911223334", "+0911223334", "+251 911223334", "+1234567"] {
         assert!(mask_phone(text).is_err(), "{text}");
@@ -177,6 +290,12 @@ fn masks_refuse_what_they_do_not_know() {
 }
 
 proptest! {
+    #![proptest_config(Config {
+        rng_seed: RngSeed::Fixed(9),
+        failure_persistence: None,
+        ..Config::default()
+    })]
+
     #[test]
     fn instants_round_trip(millis in 0_i64..4_000_000_000_000) {
         let at = Instant::from_unix_millis(millis).unwrap();
@@ -189,9 +308,10 @@ proptest! {
         hour in 0_u8..24, zone in prop::sample::select(vec![
             "Europe/London", "Australia/Lord_Howe", "America/Santiago", "Africa/Casablanca",
         ]),
+        minute in prop::sample::select(vec!["00", "30"]),
     ) {
         let zone = BusinessZone::parse(zone).unwrap();
-        let closing = ClosingTime::parse(&format!("{hour:02}:30")).unwrap();
+        let closing = ClosingTime::parse(&format!("{hour:02}:{minute}")).unwrap();
         let at = |m| zone.business_date(Instant::from_unix_millis(m).unwrap(), closing).unwrap();
         prop_assert!(at(start) <= at(start.saturating_add(step)));
     }

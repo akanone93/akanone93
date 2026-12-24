@@ -216,6 +216,40 @@ impl Rows for CardOnline {
     }
 }
 
+/// `payout_now`: the payout at once of an open batch.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PayoutNow {
+    /// The amount, above zero.
+    pub amount: Money,
+    /// What the payout costs, in the same currency; may be zero.
+    pub charges: Money,
+    /// The account of the merchant or agent to which it goes. A phone number is refused, and so is
+    /// the origin of a payment.
+    pub payee: Payee,
+    /// The day on which the money is expected to arrive.
+    pub day: Date,
+}
+
+impl Rows for PayoutNow {
+    fn code(&self) -> Result<ActCode, Refusal> {
+        Ok(ActCode::PayoutNow)
+    }
+
+    fn rows(&self, _: Channel) -> Result<Vec<Row>, Refusal> {
+        if self.charges.currency() != self.amount.currency()
+            || matches!(self.payee.to(), Destination::Origin(_))
+        {
+            return Err(Refusal::Content);
+        }
+        Ok(vec![
+            row(RowKey::Amount, RowValue::Amount(self.amount.above_zero()?)),
+            row(RowKey::Charges, RowValue::Amount(self.charges.clone())),
+            row(RowKey::ToAccount, self.payee.shown()?.into()),
+            row(RowKey::Day, RowValue::Date(self.day)),
+        ])
+    }
+}
+
 /// `change`: every other operation that needs an approval.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Change {
