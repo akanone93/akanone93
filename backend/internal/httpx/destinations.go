@@ -56,6 +56,9 @@ const (
 	// KindFunctionEgress is the upstream of the function runner's egress
 	// proxy (FN-013).
 	KindFunctionEgress Kind = "functions.egress"
+	// KindAIProvider is the model provider of an AI request, reached by the
+	// ai role through the egress proxy (AI-001, ADR-0134).
+	KindAIProvider Kind = "ai.provider"
 )
 
 // Configurator says who decides that a destination is used.
@@ -215,6 +218,13 @@ var registry = []Destination{
 		Purpose:      "The upstream calls of a Plux Function, through the CONNECT proxy of the function runner (FN-013).",
 		ConfiguredBy: ByOrganisation, Setting: "The domains a function declares and an administrator approves",
 		Default: DefaultOff, Data: "Whatever the function sends to a domain it is allowed.",
+	},
+	{
+		Kind: KindAIProvider, Name: "AI provider",
+		Purpose:      "The calls of AI generation to a model, through the egress proxy and only while a person works with it (AI-001, AI-044).",
+		ConfiguredBy: ByOrganisation, Setting: "The providers of the installation and of the organisation, where `ai.enabled` permits AI and the organisation's policy allows it",
+		Default: DefaultOff, Data: "The person's prompt and the screens, components, names, tokens and texts of the app it is about; " +
+			"never secrets, values of environments, security settings or values marked `sensitive` (AI-040).",
 	},
 }
 

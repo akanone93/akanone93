@@ -102,7 +102,9 @@ type Config struct {
 	BaseURL string
 	// Credential is sent as a bearer token; empty for a server without one.
 	Credential string
-	// Transport reaches the provider. In the server it is the egress proxy.
+	// Transport reaches the provider. In the server it is the egress proxy
+	// (ADR-0134). Without one, every call fails: a client never finds a way
+	// out by itself.
 	Transport http.RoundTripper
 	// ResponseBytes bounds one answer as received.
 	ResponseBytes int64
@@ -125,6 +127,9 @@ func New(cfg Config) *Client {
 	if cfg.Wait == nil {
 		cfg.Wait = pause
 	}
+	if cfg.Transport == nil {
+		cfg.Transport = noTransport{}
+	}
 	return &Client{
 		cfg: cfg,
 		url: strings.TrimSuffix(cfg.BaseURL, "/") + "/chat/completions",
@@ -134,6 +139,14 @@ func New(cfg Config) *Client {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
+}
+
+// noTransport takes the place of http.DefaultTransport.
+type noTransport struct{}
+
+// RoundTrip refuses every request.
+func (noTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("provider: no transport is configured")
 }
 
 // pause waits, or returns when ctx ends.

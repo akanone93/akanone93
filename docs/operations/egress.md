@@ -23,6 +23,7 @@ Every outbound connection is built for one of these kinds. A kind with fixed hos
 | Git remotes (`gitsync.remote`) | Exports an app to a Git repository on publish (GOV-011). | organisation: Git export (Studio, App settings) | the address the customer enters | none until configured | The app's documents in the SCH-006 layout, with the stored credential. |
 | Server traces (`observability.otlp`) | Exports the server's own traces to the operator's collector (OBS-001). | operator: observability.otlpEndpoint | the address the customer enters | off | Spans of the server's requests; no payloads, no secrets. |
 | Function egress proxy (`functions.egress`) | The upstream calls of a Plux Function, through the CONNECT proxy of the function runner (FN-013). | organisation: The domains a function declares and an administrator approves | the address the customer enters | off | Whatever the function sends to a domain it is allowed. |
+| AI provider (`ai.provider`) | The calls of AI generation to a model, through the egress proxy and only while a person works with it (AI-001, AI-044). | organisation: The providers of the installation and of the organisation, where `ai.enabled` permits AI and the organisation's policy allows it | the address the customer enters | off | The person's prompt and the screens, components, names, tokens and texts of the app it is about; never secrets, values of environments, security settings or values marked `sensitive` (AI-040). |
 
 ## Not egress
 

@@ -48,6 +48,23 @@ type ContextDialer interface {
 	DialContext(ctx context.Context, network, address string) (net.Conn, error)
 }
 
+// AI is what the ai role may do beyond a function (ADR-0134). The role
+// runs no tenant code and sends no function header; its certificate says
+// who it is.
+type AI struct {
+	// ClientName is the DNS name in the client certificate of the ai role.
+	// Empty means that no caller is the ai role.
+	ClientName string
+	// PrivateHosts are the "host:port" pairs of local models. Only the ai
+	// role reaches them, and only they may have a private address and a
+	// port other than Options.Ports.
+	PrivateHosts []string
+	// MaxTunnelDuration closes a tunnel of the ai role, however active; zero
+	// means Options.MaxTunnelDuration. A model may be silent for minutes, so
+	// this is also its idle time: the role watches for silence itself.
+	MaxTunnelDuration time.Duration
+}
+
 // Options configures a Server. Zero values take the secure defaults of
 // FN-017.
 type Options struct {
@@ -59,6 +76,8 @@ type Options struct {
 	// Policy decides which resolved addresses are reachable. AllowLoopback
 	// is for tests and development only.
 	Policy httpx.Policy
+	// AI configures the calls of the ai role to its providers.
+	AI AI
 	// Ports are the destination ports a tunnel may target; empty means 443
 	// and 80.
 	Ports []int
@@ -87,6 +106,13 @@ type Options struct {
 	Registerer prometheus.Registerer
 }
 
+// route is how a destination is reached: which addresses it may have, and
+// what dials them.
+type route struct {
+	policy httpx.Policy
+	dialer ContextDialer
+}
+
 // Server is the egress proxy. It is safe for concurrent use. It owns the
 // goroutines of its listener and tunnels; Stop ends them.
 type Server struct {
@@ -95,6 +121,8 @@ type Server struct {
 	metrics *metrics
 	ports   []int
 	http    *http.Server
+	// private reaches the hosts of AI.PrivateHosts.
+	private route
 	// slots holds one token per open tunnel.
 	slots chan struct{}
 
@@ -113,7 +141,12 @@ func New(opts Options) (*Server, error) {
 	if opts.TLS == nil || opts.TLS.ClientAuth != tls.RequireAndVerifyClientCert {
 		return nil, errors.New("egress.New: the listener must require and verify a client certificate (SEC-043)")
 	}
+	local := route{policy: opts.Policy, dialer: opts.Dialer}
+	local.policy.AllowPrivate = true
 	opts = withDefaults(opts)
+	if local.dialer == nil {
+		local.dialer = guardedDialer(local.policy, opts.ConnectTimeout)
+	}
 	reg := opts.Registerer
 	if reg == nil {
 		reg = prometheus.NewRegistry()
@@ -129,7 +162,7 @@ func New(opts Options) (*Server, error) {
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
 	s := &Server{
-		opts: opts, log: opts.Log, metrics: m, ports: slices.Clone(opts.Ports),
+		opts: opts, log: opts.Log, metrics: m, ports: slices.Clone(opts.Ports), private: local,
 		slots: make(chan struct{}, opts.MaxTunnels), quit: make(chan struct{}),
 	}
 	s.http = &http.Server{
@@ -156,6 +189,9 @@ func withDefaults(o Options) Options {
 	}
 	if o.MaxTunnelDuration <= 0 {
 		o.MaxTunnelDuration = 5 * time.Minute
+	}
+	if o.AI.MaxTunnelDuration <= 0 {
+		o.AI.MaxTunnelDuration = o.MaxTunnelDuration
 	}
 	if o.MaxTunnelBytes <= 0 {
 		o.MaxTunnelBytes = 64 << 20
@@ -286,6 +322,22 @@ type target struct {
 	function string
 	// literal is set when the host is an IP address in any spelling.
 	literal bool
+	// ai is set for a call of the ai role, private when it goes to one of
+	// its private hosts.
+	ai, private bool
+}
+
+// callerAI is what logs call the ai role, where a function has its name.
+const callerAI = "ai"
+
+// fromAI reports whether a request comes from the ai role. A request that
+// names a function never does, even when the roles of a small installation
+// share one certificate. The name is compared as a whole: a wildcard in a
+// certificate does not make its holder the ai role.
+func (s *Server) fromAI(r *http.Request) bool {
+	name := s.opts.AI.ClientName
+	return name != "" && len(r.Header.Values(HeaderFunction)) == 0 && r.TLS != nil && len(r.TLS.PeerCertificates) > 0 &&
+		slices.Contains(r.TLS.PeerCertificates[0].DNSNames, name)
 }
 
 // ServeHTTP answers one CONNECT request. Every other method is refused.
@@ -331,7 +383,10 @@ func (s *Server) parse(w http.ResponseWriter, r *http.Request) (target, bool) {
 		return target{}, false
 	}
 	function := r.Header.Get(HeaderFunction)
-	if !validFunction(function) {
+	ai := s.fromAI(r)
+	if ai {
+		function = callerAI
+	} else if !validFunction(function) {
 		s.bad(w, host, "the "+HeaderFunction+" header is missing or malformed")
 		return target{}, false
 	}
@@ -351,13 +406,15 @@ func (s *Server) parse(w http.ResponseWriter, r *http.Request) (target, bool) {
 		s.bad(w, host, "the target is not a valid host name")
 		return target{}, false
 	}
-	literal := looksLikeAddress(name)
-	return target{host: name, port: port, allow: allow, function: function, literal: literal}, true
+	return target{
+		host: name, port: port, allow: allow, function: function, literal: looksLikeAddress(name), ai: ai,
+		private: ai && slices.Contains(s.opts.AI.PrivateHosts, net.JoinHostPort(name, portText)),
+	}, true
 }
 
 // admit applies the port and allowlist rules, answering 403 itself.
 func (s *Server) admit(w http.ResponseWriter, t target) bool {
-	if !slices.Contains(s.ports, t.port) {
+	if !t.private && !slices.Contains(s.ports, t.port) {
 		s.refuse(w, resultRefusedPort, t.function, t.host, "the port is not allowed")
 		return false
 	}
@@ -375,6 +432,10 @@ func (s *Server) admit(w http.ResponseWriter, t target) bool {
 // connect resolves the name, checks every address and dials one of them.
 // It answers 403 or 502 itself.
 func (s *Server) connect(ctx context.Context, w http.ResponseWriter, t target) (net.Conn, bool) {
+	way := route{policy: s.opts.Policy, dialer: s.opts.Dialer}
+	if t.private {
+		way = s.private
+	}
 	rctx, cancel := context.WithTimeout(ctx, s.opts.ConnectTimeout)
 	addrs, err := s.opts.Resolver.LookupNetIP(rctx, "ip", t.host)
 	cancel()
@@ -385,7 +446,7 @@ func (s *Server) connect(ctx context.Context, w http.ResponseWriter, t target) (
 	// Every address must be reachable: a name with one private address is
 	// a name that can be steered there (FN-017, ADR-0064).
 	for _, a := range addrs {
-		if err := s.opts.Policy.Check(a); err != nil {
+		if err := way.policy.Check(a); err != nil {
 			s.refuse(w, resultRefusedAddress, t.function, t.host, "the address is not allowed")
 			return nil, false
 		}
@@ -395,7 +456,7 @@ func (s *Server) connect(ctx context.Context, w http.ResponseWriter, t target) (
 	for _, a := range addrs {
 		// The validated address is dialled, never the name again.
 		addr := net.JoinHostPort(a.Unmap().String(), strconv.Itoa(t.port))
-		if conn, err := s.opts.Dialer.DialContext(dctx, "tcp", addr); err == nil {
+		if conn, err := way.dialer.DialContext(dctx, "tcp", addr); err == nil {
 			return conn, true
 		}
 	}
@@ -424,8 +485,12 @@ func (s *Server) tunnel(w http.ResponseWriter, t target, upstream net.Conn) {
 	}
 	_ = conn.SetDeadline(time.Time{})
 	s.metrics.result(resultOK)
+	limits := spliceLimits{Idle: s.opts.IdleTimeout, Duration: s.opts.MaxTunnelDuration, MaxBytes: s.opts.MaxTunnelBytes}
+	if t.ai {
+		limits.Idle, limits.Duration = s.opts.AI.MaxTunnelDuration, s.opts.AI.MaxTunnelDuration
+	}
 	end := splice(s.quit, &bufferedConn{Conn: conn, r: rw.Reader}, upstream, &tunnel{
-		limits: spliceLimits{Idle: s.opts.IdleTimeout, Duration: s.opts.MaxTunnelDuration, MaxBytes: s.opts.MaxTunnelBytes},
+		limits: limits,
 		now:    s.opts.Now,
 		count:  s.metrics.carried,
 	})

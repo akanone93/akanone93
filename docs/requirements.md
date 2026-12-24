@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.39.0
+**Version:** 1.39.1
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-24
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -2928,6 +2928,9 @@ egress:                              # CONNECT-only forward proxy with SSRF chec
   maxTunnels: 1024
   ports: [443, 80]
   allowLoopback: false               # tests and development only; production refuses it
+  ai:                                # what the ai role may do beyond a function (ADR-0134)
+    clientName: "plux-ai"            # the DNS name in the ai role's client certificate
+    privateHosts: []                 # local models, such as ["ollama:11434"]; prints a warning. The api and ai roles read it too: a provider on this list is local (AI-040)
 builder:                             # compiles Rust sources to WebAssembly (FN-016, FN-019)
   listen: ":8446"                    # read by the builder role
   internalTLS: { caFile: "…", certFile: "…", keyFile: "…" }
@@ -2964,7 +2967,7 @@ studioBff:
   # /livez reports the process; /readyz also checks the API upstream
   # The development catalogue page is always off in production builds
 ai:
-  enabled: true                      # permits AI; providers and models are managed in Admin (AI-001)
+  enabled: false                     # permits AI; providers and models are managed in Admin (AI-001)
   egressAddr: "egress:8444"          # the ai role's only way to a provider
   internalTLS: { … }                 # the ai role's client certificate
 telemetry:
@@ -3177,10 +3180,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.39.0 |
+| Version | 1.39.1 |
 | Status | Draft (living document) |
 | Date | 2026-12-24 |
-| Supersedes | 1.38.0 |
+| Supersedes | 1.39.0 |
+| 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |
 | 1.39.0 | 2026-12-24 | P12 plan decisions (maintainer, 2026-12-24; P12 decision record §3; ADR-0017, ADR-0133 to ADR-0136): `AI-004` names the index and the details on request instead of a selection by relevance; `AI-005` says how the visual diff is drawn and that accepting needs the permission and lock of the edit; `AI-042` (new) bounds security-relevant changes, `AI-043` (new) what is stored and for how long, `AI-044` (new) limits AI to development and offers it under every security profile; `AI-060` (MCP) is parked (§4.3, §5.5). `SRV-001`, §6.3 and §6.7 name the `ai` role; Appendix F allocates `PLX-9001` to `9099`; Appendix H drops one fixed provider and model and adds the way out and the retention. |
 | 1.38.0 | 2026-12-23 | `AI-007` defines a free AI model as one with open weights that can be self-hosted at no licence cost, and `AI-050` measures on such a model, for which a hosted API may stand in in CI (maintainer, 2026-10-29, P12 decision record OQ-1; ADR-0133). §5.1, §34.1 and §34.3 follow; §32 lists ADR-0017 with its final title and ADR-0133 to ADR-0136. |
 | 1.37.0 | 2026-12-23 | Phases P13 (Payments), P14 (Collaboration) and P15 (Multi-tenant operation) are parked, to be reviewed (maintainer, 2026-12-23; ADR-0132): §5.5 (new) lists them, §4.3 says what parking means, and §5, §5.2, §24–§26 and Appendix K no longer count them. P16 follows P12, and `SAAS-001` moves from P15 to P16. No requirement is withdrawn. Version 1.36.0 is Phase P17 (USSD), prepared on its own branch. |
