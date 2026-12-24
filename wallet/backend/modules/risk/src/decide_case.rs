@@ -241,7 +241,9 @@ fn step(
     // RSK-082 and RSK-086: reasoning, evidence and the chosen way.
     let reasoned = case.note.is_some() && !case.evidence.is_empty();
     let way = result != RiskCaseResult::Suspicion || case.way.is_some();
-    if (case.kind == "aml" && !reasoned) || !way {
+    // A match brings a report of suspicion, which carries its reasoning (RSK-066).
+    let unexplained = result == RiskCaseResult::Match && case.note.is_none();
+    if (case.kind == "aml" && !reasoned) || !way || unexplained {
         return Err(Fault::Own(RiskError::ReasoningMissing));
     }
     let report = measures.iter().any(|m| m == "suspicion_report");

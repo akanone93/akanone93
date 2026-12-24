@@ -8,7 +8,7 @@ use kit_contract::{Admitted, Caller, Declared, Refusal, UuidText, Value, Wire};
 use risk::{RiskApi, RiskError, op};
 
 use crate::faults::{PAYEE, hold_large};
-use crate::staff::{ANNA, BORIS, by, code, request, run};
+use crate::staff::{ANNA, BORIS, CARA, by, code, request, run};
 use crate::world::{PARTY, World, payment};
 
 fn customer<O: Declared>(another: bool, key: u32) -> Admitted<O> {
@@ -25,7 +25,7 @@ fn person() -> String {
 
 impl World {
     /// A held payment of this person, claimed by Anna, and a question to them.
-    async fn asked(&self) -> String {
+    pub(crate) async fn asked(&self) -> String {
         let mut paid = payment(1, 5_000, PAYEE);
         paid["partyId"] = person().into();
         self.outcome(1, &paid).await;
@@ -139,4 +139,38 @@ async fn a_held_payment_past_its_deadline_is_rejected_once() {
         risk::RiskOutcome::Hold
     );
     assert_eq!(PARTY.len(), person().len());
+}
+
+impl World {
+    async fn closed(&self, who: &str, key: u32, id: &str, reason: &str) -> String {
+        let call = by::<op::CloseInformationRequest>(who, None, key);
+        let body = serde_json::json!({"requestId":id,"reasonCode":reason});
+        let body = request::<op::CloseInformationRequest>(body);
+        code(run!(self, close_information_request, call, body))
+    }
+}
+
+// Verifies: RSK-096, RSK-092.
+#[tokio::test]
+async fn a_request_is_closed_once_and_not_by_one_concerned() {
+    let world = World::new(&[hold_large()]).await;
+    let id = world.asked().await;
+    let close = <op::CloseInformationRequest as Declared>::OPERATION;
+    assert!(Ask::new(close, Caller::Customer).is_none());
+    assert!(Ask::new(close, Caller::System).is_none());
+    world.link(CARA, &person(), PAYEE);
+    let own = world.closed(CARA, 3, &id, "enough").await;
+    assert!(own.contains("NOT_FOUND"), "{own}");
+    world.link(CARA, "none", PAYEE);
+    let related = world.closed(CARA, 4, &id, "enough").await;
+    assert!(related.contains("CONFLICT_OF_INTEREST"), "{related}");
+    assert_eq!(world.closed(ANNA, 5, &id, "enough").await, "done");
+    assert_eq!(world.closed(ANNA, 5, &id, "enough").await, "done");
+    let other = world.closed(ANNA, 5, &id, "other").await;
+    assert!(other.contains("KEY_REUSED"), "{other}");
+    let again = world.closed(ANNA, 6, &id, "enough").await;
+    assert!(again.contains("REQUEST_CLOSED"), "{again}");
+    assert_eq!(world.case_state(), "assigned false");
+    let late = world.answered(false, 7, &id, true).await;
+    assert!(late.contains("REQUEST_CLOSED"), "{late}");
 }

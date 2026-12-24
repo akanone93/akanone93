@@ -50,6 +50,8 @@ pub(crate) struct Around {
     pub(crate) receiver: Mutex<Option<String>>,
     /// Every call to restrict or free, in order.
     pub(crate) restrictions: Mutex<Vec<String>>,
+    /// Whether the file store takes nothing.
+    pub(crate) no_files: Mutex<bool>,
 }
 
 impl Ports for Around {
@@ -149,6 +151,12 @@ impl Ports for Around {
     ) -> Later<'a, Option<String>> {
         let kept = "nte_01m8qedc00e008000000000009".to_owned();
         Box::pin(core::future::ready(Some(kept)))
+    }
+
+    fn keep_file<'a>(&'a self, _: &'a str, _: &'a risk::RiskFilePart) -> Later<'a, Option<String>> {
+        let refused = *self.no_files.lock().unwrap();
+        let kept = (!refused).then(|| "doc_01m8qedc00e008000000000001".to_owned());
+        Box::pin(core::future::ready(kept))
     }
 
     fn reported<'a>(
@@ -297,6 +305,7 @@ impl World {
             reporter: Mutex::new(None),
             receiver: Mutex::new(None),
             restrictions: Mutex::new(Vec::new()),
+            no_files: Mutex::new(false),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),

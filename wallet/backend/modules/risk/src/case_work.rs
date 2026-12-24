@@ -148,15 +148,9 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let id = RowId::new(request.case_id.to_bytes());
-        let (person, _) = staff(admitted)?;
-        let missing = Fault::General(GeneralError::NotFound);
-        let found = cases::lock_row(tx, id).await?;
-        let mut case = found.filter(|c| !restricted(&c.kind)).ok_or(missing)?;
-        if conflict(tx, core::slice::from_ref(&person), &case.parties)
-            .await?
-            .0
-        {
+        // The leader does not take back the case of a relation (`RSK-092`).
+        let mut case = cases::lock(tx, admitted, request.case_id, true).await?;
+        if restricted(&case.kind) {
             return Err(Fault::General(GeneralError::NotFound));
         }
         if request.etag.as_str() != case.revision.to_string() || case.state != "assigned" {
@@ -186,21 +180,14 @@ impl RiskModule {
         if request.case_id == request.other_case_id {
             return Err(Fault::invalid("other_case_id"));
         }
-        let (person, _) = staff(admitted)?;
         let mut ids = [request.case_id, request.other_case_id];
         // One order, so that two links never wait for each other.
         ids.sort_unstable_by_key(|c| c.to_bytes());
         for id in ids {
-            let found = cases::lock_row(tx, RowId::new(id.to_bytes())).await?;
-            let found = found.filter(|c| !restricted(&c.kind));
-            let case = found.ok_or(Fault::General(GeneralError::NotFound))?;
-            let (own, related) =
-                conflict(tx, core::slice::from_ref(&person), &case.parties).await?;
-            if own {
+            // Linking takes the right of the kind of each case, as every other work does.
+            let case = cases::lock(tx, admitted, id, false).await?;
+            if restricted(&case.kind) {
                 return Err(Fault::General(GeneralError::NotFound));
-            }
-            if related {
-                return Err(Fault::Own(RiskError::ConflictOfInterest));
             }
         }
         let params = (

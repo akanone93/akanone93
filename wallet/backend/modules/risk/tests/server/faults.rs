@@ -67,7 +67,7 @@ impl World {
         serde_json::json!({})
     }
 
-    fn link(&self, staff: &str, own: &str, related: &str) {
+    pub(crate) fn link(&self, staff: &str, own: &str, related: &str) {
         self.tamper(&format!(
             "INSERT INTO risk.staff_link (staff, own_party, related) VALUES ('{staff}', '{own}',
              ARRAY['{related}']) ON CONFLICT (staff) DO UPDATE SET own_party = excluded.own_party,
@@ -209,9 +209,10 @@ async fn two_persons_decide_a_screening_to_a_match() {
     assert_eq!(world.screen(2).await, RiskScreeningResult::Unclear);
     assert_eq!(world.claim(1, "screening", ANNA).await, "done");
     let found = ("DECIDE", "MATCH");
-    let one = world.decide_on(2, "screening", (ANNA, None), found, World::none());
+    let why = serde_json::json!({"noteRef":"nte_01m8qedc00e008000000000001"});
+    let one = world.decide_on(2, "screening", (ANNA, None), found, why.clone());
     assert_ne!(one.await, "done");
-    let two = world.decide_on(3, "screening", (ANNA, Some(BORIS)), found, World::none());
+    let two = world.decide_on(3, "screening", (ANNA, Some(BORIS)), found, why);
     assert_eq!(two.await, "done");
     assert_eq!(world.db.ask("SELECT state FROM risk.screening"), "match");
     assert_eq!(world.db.ask("SELECT rating FROM risk.rating"), "prohibited");
