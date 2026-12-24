@@ -305,6 +305,7 @@ fn an_act_is_refused_on_a_channel_that_cannot_show_it() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: None,
+        first_envelope: None,
     };
     let refused = Some(Refusal::Channel);
     assert_eq!(made(&phone, SESSION, Channel::Ussd).err(), refused);
@@ -413,8 +414,34 @@ fn facts_that_do_not_fit_each_other_make_no_content() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: same,
+        first_envelope: None,
     };
     refused(&phone, SESSION);
+}
+
+// Verifies: PRF-019. At a registration `phone_add` names the first envelope of the new PIN, and
+// only there.
+#[test]
+fn a_registration_names_the_first_envelope_and_a_further_phone_does_not() {
+    let phone = |first_envelope| PhoneAdd {
+        model: w("Model 7"),
+        phone_key: Hash::of(b"key"),
+        approval_key: None,
+        first_envelope,
+    };
+    let envelope = Hash::of(b"envelope");
+    let registration = "app_01jv0000000000000000000000";
+    let text = made(&phone(Some(envelope)), registration, Channel::App).unwrap();
+    let read = Content::read(text.as_bytes()).unwrap();
+    assert_eq!(read.hash(), Some(envelope));
+    refused(&phone(None), registration);
+    for further in [SESSION, APPROVAL] {
+        assert!(made(&phone(None), further, Channel::App).is_ok());
+        refused(&phone(Some(envelope)), further);
+        let moved = text.replace(registration, further);
+        let read = Content::read(moved.as_bytes());
+        assert_eq!(read.err(), Some(Refusal::Content), "{further}");
+    }
 }
 
 // Verifies: PRF-019. Nothing of a person is printed.

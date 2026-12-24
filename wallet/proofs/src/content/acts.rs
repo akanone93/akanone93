@@ -260,8 +260,12 @@ impl ActCode {
         }
     }
 
-    /// Whether the content names a document, a tree of items or an envelope.
-    const fn has_hash(self) -> bool {
+    /// Whether the content names a document, a tree of items or an envelope. An enrolment does so
+    /// at a registration only, where it takes the place of the second entry of the new PIN.
+    const fn has_hash(self, reference: ReferenceKind) -> bool {
+        if matches!(self, Self::PhoneAdd) {
+            return matches!(reference, ReferenceKind::Registration);
+        }
         matches!(
             self,
             Self::PaymentFile
@@ -304,7 +308,7 @@ impl ActCode {
             }
         }
         left.next().is_none()
-            && hash.is_some() == self.has_hash()
+            && hash.is_some() == self.has_hash(reference)
             && self.references().contains(&reference)
             && (!self.is_payment() || PAIRS.iter().all(|(one, other)| paired(rows, *one, *other)))
             && (self != Self::Change || is_declared(rows))

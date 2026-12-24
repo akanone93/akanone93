@@ -292,6 +292,8 @@ pub struct PhoneAdd {
     pub phone_key: Hash,
     /// Thumbprint of the approval key, where the phone has one; another key than the phone key.
     pub approval_key: Option<Hash>,
+    /// The first envelope of the new PIN: needed at a registration, refused for a further phone.
+    pub first_envelope: Option<Hash>,
 }
 
 impl Rows for PhoneAdd {
@@ -311,6 +313,10 @@ impl Rows for PhoneAdd {
             rows.push(row(RowKey::ApprovalKey, RowValue::text(key)?));
         }
         Ok(rows)
+    }
+
+    fn hash(&self) -> Option<Hash> {
+        self.first_envelope
     }
 
     fn signer(&self) -> Option<Hash> {

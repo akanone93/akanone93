@@ -306,6 +306,7 @@ fn only_in_the_app(visitor: &mut impl ActVisitor) {
         model: w("Model 7"),
         phone_key: Hash::of(b"phone key"),
         approval_key: Some(Hash::of(b"approval key")),
+        first_envelope: Some(Hash::of(b"envelope")),
     };
     let registration = "app_01jv0000000000000000000000";
     visitor.visit("enrolment of a phone", &phone, registration, Channel::App);

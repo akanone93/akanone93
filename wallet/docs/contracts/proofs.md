@@ -142,7 +142,7 @@ The rows of each act:
 | `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
 | `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. Subject and types stand in the declaration of the operation, as `change:<subject>:<type>`; the closed list of the library is compared with all declarations | Yes |
 | `payout_now` | Payout at once of an open batch (`STL-027`) | `amount` (`amount`), `charges` (`amount`), `to_account` (`account`), `day` (`date`, the expected arrival) | No |
-| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
+| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3); at the enrolment of a further phone there is no `hash` | No |
 | `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
 | `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
 
