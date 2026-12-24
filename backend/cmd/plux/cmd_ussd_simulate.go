@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
+)
+
+const ussdSimulateUsage = "Usage: plux ussd simulate [-C dir] [--profile id] [--locale tag] [--dial *847#] [--script file] [--json]\n\n" +
+	"Compiles the project and dials it on a simulated operator, with the documents' mocks as data: no API is called, every\n" +
+	"PIN is right and nothing is stored. The digits after the short code choose from the first screens. Without --script it\n" +
+	"asks for each reply; a reply to a screen that asks for a secret is not echoed. A script is a JSON document\n" +
+	`{"dial":"*847#","expect":"first screen","steps":[{"reply":"1","expect":"next screen"}]}` + "\n" +
+	"in which an absent expect checks nothing. PLX-9502 and exit code 1 when a screen differs, PLX-9500 for an unknown profile."
+
+type simResult struct {
+	OK      bool              `json:"ok"`
+	Profile string            `json:"profile"`
+	Error   string            `json:"error,omitempty"`
+	Screens []simulator.Shown `json:"screens"`
+}
+
+// newSimulator returns the driver that plays a project (CLI-009).
+func newSimulator(p simulator.Project) (simulator.Driver, error) {
+	return simulator.NewApp(p) //nolint:wrapcheck // the package's error
+}
+
+// readScript reads a script; no error holds a reply.
+func readScript(path string) (simulator.Script, error) {
+	var s simulator.Script
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the file the caller names.
+	if err != nil {
+		return s, usageError(err.Error())
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&s) != nil || s.Dial == "" {
+		return s, usageError(path + " is not a script with dial and steps of reply and expect")
+	}
+	return s, nil
+}
+
+// ussdSimulate runs a local project on the simulator (CLI-009).
+func (e env) ussdSimulate(args []string) int {
+	const cmd = "ussd simulate"
+	var dir, profileID, locale, dial, scriptPath string
+	var jsonOut bool
+	set := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	set.StringVar(&dir, "C", ".", "the project `directory`")
+	set.StringVar(&profileID, "profile", "simulator", "the gateway profile `id`")
+	set.StringVar(&locale, "locale", "", "the person's language `tag`")
+	set.StringVar(&dial, "dial", "", "what to dial (asked for when empty)")
+	set.StringVar(&scriptPath, "script", "", "a `file` with the replies and expected screens")
+	set.BoolVar(&jsonOut, "json", false, "print the result as JSON on stdout")
+	if _, code, ok := parse(set, args, e.stderr, ussdSimulateUsage, 0); !ok {
+		return code
+	}
+	p, err := simulator.ProfileOf(profileID)
+	if err != nil {
+		return e.fail(cmd, err)
+	}
+	var script *simulator.Script
+	if scriptPath != "" {
+		s, err := readScript(scriptPath)
+		if err != nil {
+			return e.fail(cmd, err)
+		}
+		script = &s
+	}
+	if _, ok := project(cmd, dir, e.stderr); !ok {
+		return exitUsage
+	}
+	compiled, err := compileProject(dir, true, nil)
+	if err != nil {
+		return e.fail(cmd, err)
+	}
+	if compiled.Diagnostics.HasErrors() {
+		return finish(compiled.Diagnostics, nil, jsonOut, e.stdout, e.stderr)
+	}
+	driver, err := e.simulator(simulator.Project{Result: compiled, Environment: "development", Profile: p, Locale: locale, Limits: limits.Defaults()})
+	if err != nil {
+		return e.fail(cmd, err)
+	}
+	result := simResult{Profile: p.ID, Screens: []simulator.Shown{}}
+	if script == nil && dial == "" {
+		line, err := e.ask("Dial: ", false)
+		if err != nil {
+			return e.fail(cmd, usageError("nothing to dial"))
+		}
+		dial = strings.TrimSpace(line)
+	}
+	err = simulator.NewPhone(driver).Play(context.Background(), simulator.PlayOptions{
+		Dial: dial, Script: script,
+		Ask: func(secret bool) (string, error) { return e.ask("Reply: ", secret) },
+		Show: func(s simulator.Shown) {
+			result.Screens = append(result.Screens, s)
+			if !jsonOut {
+				e.showScreen(s)
+			}
+		},
+	})
+	result.OK = err == nil
+	if err != nil {
+		result.Error = err.Error()
+	}
+	if jsonOut {
+		if code := e.emit(true, result, ""); code != exitOK {
+			return code
+		}
+	}
+	if err != nil {
+		return e.fail(cmd, err)
+	}
+	return exitOK
+}
+
+// showScreen prints a screen, after the reply that led to it, and the codes
+// of what went wrong.
+func (e env) showScreen(s simulator.Shown) {
+	if s.Reply != "" {
+		_, _ = fmt.Fprintf(e.stdout, "> %s\n", s.Reply)
+	}
+	_, _ = fmt.Fprintln(e.stdout, s.Text)
+	if s.End {
+		_, _ = fmt.Fprintln(e.stdout, "(the session ended)")
+	}
+	if len(s.Problems) > 0 {
+		_, _ = fmt.Fprintf(e.stderr, "problems: %s\n", strings.Join(s.Problems, ", "))
+	}
+}
+
+// ask reads a line a person types, without echo when it is secret.
+func (e env) ask(prompt string, secret bool) (string, error) {
+	_, _ = fmt.Fprint(e.stderr, prompt)
+	if !secret {
+		return readLine(e.stdin)
+	}
+	restore, err := e.noEcho()
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		restore()
+		_, _ = fmt.Fprintln(e.stderr)
+	}()
+	return readLine(e.stdin)
+}

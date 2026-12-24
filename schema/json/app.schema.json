@@ -247,6 +247,14 @@
             "maxLength": 128
           },
           "uniqueItems": true
+        },
+        "messaging": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/messagingCapability"
+          },
+          "uniqueItems": true,
+          "description": "What the app approves for its plugins to send (CHN-027, USSD-029); absent means nothing."
         }
       },
       "patternProperties": {
@@ -625,6 +633,160 @@
               "type": "array",
               "items": {
                 "$ref": "common.schema.json#/$defs/locale"
+              }
+            }
+          },
+          "patternProperties": {
+            "^x-": true
+          },
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
+    },
+    "channels": {
+      "type": "object",
+      "x-plux-type": "AppChannels",
+      "description": "The app on text channels (spec §36).",
+      "properties": {
+        "ussd": {
+          "type": "object",
+          "x-plux-type": "AppChannel",
+          "description": "The app's settings on a text channel. Short codes, gateways and delegates are run-time configuration and not part of the document.",
+          "properties": {
+            "flutter": {
+              "type": "boolean",
+              "description": "`false` makes the app one that is used through text channels only (USSD-035)."
+            },
+            "title": {
+              "$ref": "common.schema.json#/$defs/propValue",
+              "description": "The first line of the home menu; absent means the app's name."
+            },
+            "homeMenu": {
+              "type": "array",
+              "description": "The home menu in order; absent means every enabled plugin (USSD-014).",
+              "items": {
+                "type": "object",
+                "x-plux-type": "ChannelMenuEntry",
+                "description": "An entry of the home menu: a plugin, or a page through its route.",
+                "properties": {
+                  "plugin": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  "route": {
+                    "$ref": "common.schema.json#/$defs/routeName"
+                  },
+                  "label": {
+                    "$ref": "common.schema.json#/$defs/propValue",
+                    "description": "The entry's text; absent means the plugin's label or the page's title."
+                  },
+                  "hidden": {
+                    "type": "boolean",
+                    "description": "Keeps the entry out of the menu."
+                  }
+                },
+                "patternProperties": {
+                  "^x-": true
+                },
+                "additionalProperties": false
+              }
+            },
+            "userData": {
+              "$ref": "common.schema.json#/$defs/userDataMode",
+              "description": "Where text channels keep what a phone would store: with Plux, or behind the institution's storage delegate. A plugin that uses storage needs a choice (CHN-015)."
+            },
+            "slowCall": {
+              "$ref": "common.schema.json#/$defs/slowCallPolicy",
+              "description": "What happens when a call outlasts the time budget: the run goes on and its result comes by SMS, or the session ends (CHN-020); absent means `end`."
+            },
+            "consent": {
+              "type": "boolean",
+              "description": "Asks for telemetry consent at the first contact (CHN-021)."
+            },
+            "appLink": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://",
+              "maxLength": 200,
+              "description": "The link the \"available in the app\" screen offers by SMS (CHN-008)."
+            },
+            "handoff": {
+              "type": "boolean",
+              "description": "Lets the app offer to continue over USSD when the phone has no data connection (USSD-036)."
+            },
+            "controls": {
+              "type": "object",
+              "x-plux-type": "ChannelControls",
+              "description": "The app's own labels of the channel's controls (USSD-015).",
+              "properties": {
+                "more": {
+                  "$ref": "common.schema.json#/$defs/propValue"
+                },
+                "back": {
+                  "$ref": "common.schema.json#/$defs/propValue"
+                },
+                "home": {
+                  "$ref": "common.schema.json#/$defs/propValue"
+                }
+              },
+              "patternProperties": {
+                "^x-": true
+              },
+              "additionalProperties": false
+            },
+            "riskLimits": {
+              "type": "array",
+              "description": "The sensitive operations the channel may run, each within its limits; none is allowed without an entry (USSD-025).",
+              "items": {
+                "type": "object",
+                "x-plux-type": "ChannelRiskLimit",
+                "description": "The limits of one signed operation on the channel.",
+                "required": [
+                  "dataSource",
+                  "operation",
+                  "currency",
+                  "maxAmount",
+                  "perDay"
+                ],
+                "properties": {
+                  "dataSource": {
+                    "$ref": "common.schema.json#/$defs/name"
+                  },
+                  "operation": {
+                    "$ref": "common.schema.json#/$defs/name"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "maxAmount": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                    "description": "The largest amount of one transaction."
+                  },
+                  "maxAmountUnverifiedSim": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                    "description": "The largest amount when the operator gives no SIM-swap answer and `ussdSimSwapUnknown` is `limits`; absent means none."
+                  },
+                  "perDay": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "Transactions per person and day."
+                  },
+                  "inAppApproval": {
+                    "type": "boolean",
+                    "description": "Also needs the person's approval in the registered app (USSD-028)."
+                  }
+                },
+                "patternProperties": {
+                  "^x-": true
+                },
+                "additionalProperties": false
               }
             }
           },

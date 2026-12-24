@@ -269,12 +269,13 @@ const RequestSubjectPrefix = "releaseRequest:"
 // Evidence supplies the review bundle's evidence (GOV-023). For a promotion:
 // the changes against the channel's current release, the validation and
 // accessibility reports, the golden-image differences against the baselines
-// the server holds, and the release notes. For a release request, whose
+// the server holds, the screens on the text channels (CHN-029), and the
+// release notes. For a release request, whose
 // release does not exist yet: what its builds produced (requestEvidence). It
 // implements approval.Reviewer.
 func (s *Service) Evidence(ctx context.Context, tx pgx.Tx, r approval.Request) (approval.Evidence, error) {
 	if id, ok := strings.CutPrefix(r.Subject, RequestSubjectPrefix); ok {
-		return requestEvidence(ctx, dbgen.New(tx), r, id)
+		return s.requestEvidence(ctx, tx, r, id)
 	}
 	sequence, channel, err := parsePromotionSubject(r.Subject)
 	if err != nil {
@@ -305,6 +306,11 @@ func (s *Service) Evidence(ctx context.Context, tx pgx.Tx, r approval.Request) (
 	if ev.Reports, err = s.reviewReports(ctx, tx, q, r, row, versions); err != nil {
 		return approval.Evidence{}, err
 	}
+	screens, err := s.channelReports(ctx, tx, r.OrganizationID, r.AppID, env, from, versions)
+	if err != nil {
+		return approval.Evidence{}, err
+	}
+	ev.Reports = append(ev.Reports, screens...)
 	if ev.GoldenDiffs, err = s.goldenDiffs(ctx, tx, r, row, versions); err != nil {
 		return approval.Evidence{}, err
 	}
@@ -331,9 +337,11 @@ type requestPart struct {
 // requestEvidence is the evidence of a release request's approval: the parts
 // its builds produced (the app bundle under an empty key), each with its
 // version, bundle hash and the warnings the publisher acknowledged before
-// asking, one changelog line each, and the request's release notes. The
+// asking, one changelog line each, the screens on the text channels beside
+// those of the channel's current release, and the request's release notes. The
 // approval is bound to the hash of exactly these builds (GOV-022).
-func requestEvidence(ctx context.Context, q *dbgen.Queries, r approval.Request, requestID string) (approval.Evidence, error) {
+func (s *Service) requestEvidence(ctx context.Context, tx pgx.Tx, r approval.Request, requestID string) (approval.Evidence, error) {
+	q := dbgen.New(tx)
 	id, err := storage.UUID(requestID)
 	if err != nil {
 		return approval.Evidence{}, plxerr.Wrap(plxerr.PreconditionFailed, err, "this request names no release request")
@@ -360,7 +368,34 @@ func requestEvidence(ctx context.Context, q *dbgen.Queries, r approval.Request, 
 	if err != nil {
 		return approval.Evidence{}, fmt.Errorf("release: encode the parts: %w", err)
 	}
-	return approval.Evidence{Diff: diff, Changelog: lines, Notes: row.ChangelogNotes}, nil
+	screens, err := s.requestScreens(ctx, tx, r, row, builds)
+	if err != nil {
+		return approval.Evidence{}, err
+	}
+	return approval.Evidence{Diff: diff, Changelog: lines, Notes: row.ChangelogNotes, Reports: screens}, nil
+}
+
+// requestScreens is channelReports for the release a request would make: its
+// builds with the versions that a release takes for everything else.
+func (s *Service) requestScreens(ctx context.Context, tx pgx.Tx, r approval.Request, row dbgen.ReleaseRequest, builds []requestBuild) ([]approval.Report, error) {
+	q := dbgen.New(tx)
+	env, err := q.GetEnvironment(ctx, row.EnvironmentID)
+	if err != nil {
+		return nil, failure(err, "environment")
+	}
+	chosen := make(map[string]int64, len(builds))
+	for _, b := range builds {
+		chosen[b.PluginKey] = b.Version
+	}
+	versions, missing, err := s.chooseVersions(ctx, q, row.AppID, env, chosen)
+	if err != nil || len(missing) > 0 {
+		return nil, err // Publishing says what is missing.
+	}
+	from, err := channelSequence(ctx, q, env, row.Channel)
+	if err != nil {
+		return nil, err
+	}
+	return s.channelReports(ctx, tx, r.OrganizationID, r.AppID, env, from, versions)
 }
 
 // changelogLines renders changelog entries one to a line.

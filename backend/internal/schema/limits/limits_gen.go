@@ -705,6 +705,19 @@ const (
 	// SecurityConfigPatchBytes: Bytes of a security configuration patch,
 	// encoded. (SEC-182, LIM-004)
 	SecurityConfigPatchBytes Key = "securityConfig.patchBytes"
+	// SmsPerAppPerMinute: SMS one app may send per minute. (CHN-027, USSD-030)
+	SmsPerAppPerMinute Key = "sms.perAppPerMinute"
+	// SmsPerNumberPerDay: SMS one phone number may receive per day and app.
+	// (CHN-027, USSD-030)
+	SmsPerNumberPerDay Key = "sms.perNumberPerDay"
+	// SmsSegmentsPerMessage: Segments of one SMS after its parameters are filled
+	// in. (CHN-027)
+	SmsSegmentsPerMessage Key = "sms.segmentsPerMessage"
+	// SmsTemplateChars: Characters of an SMS template in one language, its
+	// parameters excluded. (CHN-027)
+	SmsTemplateChars Key = "sms.templateChars"
+	// SmsTemplatesPerPlugin: SMS templates one plugin may declare. (CHN-027)
+	SmsTemplatesPerPlugin Key = "sms.templatesPerPlugin"
 	// StatePersistedBytes: Bytes the persisted state of one app may take in the
 	// runtime's local store (plain; secure state is the encrypted one, plan p5
 	// B6); writes beyond it stay in memory and are reported. (STA-003, LIM-004)
@@ -800,6 +813,95 @@ const (
 	// UpdateMetadataBytes: Size of one update metadata file (root, snapshot or
 	// timestamp) a device accepts and the server serves. (SEC-050)
 	UpdateMetadataBytes Key = "updateMetadata.bytes"
+	// UserDataBytesPerUser: Plux-hosted user data of one person and app.
+	// (CHN-016)
+	UserDataBytesPerUser Key = "userData.bytesPerUser"
+	// UserDataDelegateResponseBytes: Size of one reply of an institution's
+	// storage delegate. (CHN-017)
+	UserDataDelegateResponseBytes Key = "userData.delegateResponseBytes"
+	// UserDataDelegateTimeout: Time one call to an institution's storage
+	// delegate may take. (CHN-017)
+	UserDataDelegateTimeout Key = "userData.delegateTimeout"
+	// UserDataRecordBytes: Size of one record of the user-data store. (CHN-016)
+	UserDataRecordBytes Key = "userData.recordBytes"
+	// UserDataRecordsPerCollection: Records of one person in one collection of
+	// the user-data store. (CHN-016)
+	UserDataRecordsPerCollection Key = "userData.recordsPerCollection"
+	// UserDataRetentionDays: Days without use after which a person's Plux-hosted
+	// user data is deleted. (CHN-016)
+	UserDataRetentionDays Key = "userData.retentionDays"
+	// UssdAdaptersPerOrganization: Gateway adapter configurations of one
+	// organisation. (USSD-010)
+	UssdAdaptersPerOrganization Key = "ussd.adaptersPerOrganization"
+	// UssdAPIBudget: Time a USSD key press may wait for customer APIs before the
+	// slow-call policy applies. (CHN-020)
+	UssdAPIBudget Key = "ussd.apiBudget"
+	// UssdConnectionsPerAdapter: Open gateway connections or SMPP binds per
+	// adapter and instance. (USSD-040)
+	UssdConnectionsPerAdapter Key = "ussd.connectionsPerAdapter"
+	// UssdDelegateResponseBytes: Size of one reply of an institution's auth
+	// delegate. (USSD-020)
+	UssdDelegateResponseBytes Key = "ussd.delegateResponseBytes"
+	// UssdExceptionsPerApp: Open or active USSD exceptions of one app.
+	// (USSD-026)
+	UssdExceptionsPerApp Key = "ussd.exceptionsPerApp"
+	// UssdGatewayRequestBytes: Size of one request from an HTTP gateway.
+	// (USSD-004)
+	UssdGatewayRequestBytes Key = "ussd.gatewayRequestBytes"
+	// UssdHomeMenuItems: Entries of an app's USSD home menu or of an
+	// organisation's menu for a shared code. (USSD-014)
+	UssdHomeMenuItems Key = "ussd.homeMenuItems"
+	// UssdInputChars: Characters of one typed USSD reply that are read; a longer
+	// reply is refused. (USSD-017)
+	UssdInputChars Key = "ussd.inputChars"
+	// UssdMenuItemsPerScreen: Numbered choices on one USSD screen; the rest
+	// follows on the next. (USSD-015)
+	UssdMenuItemsPerScreen Key = "ussd.menuItemsPerScreen"
+	// UssdPushPerNumberPerDay: USSD pushes one phone number may receive per day
+	// and app. (USSD-029)
+	UssdPushPerNumberPerDay Key = "ussd.pushPerNumberPerDay"
+	// UssdReleasesCached: Releases per app the server executor keeps decoded in
+	// memory. (CHN-033)
+	UssdReleasesCached Key = "ussd.releasesCached"
+	// UssdRequestsPerSecondPerCode: Gateway requests per second one short code
+	// accepts; above it new sessions end with a short message. (USSD-040)
+	UssdRequestsPerSecondPerCode Key = "ussd.requestsPerSecondPerCode"
+	// UssdResponseBudget: Plux's own share of the time one USSD response takes.
+	// (USSD-019)
+	UssdResponseBudget Key = "ussd.responseBudget"
+	// UssdRuntimesPerInstallation: Enrolled server runtimes that are not
+	// revoked. (USSD-031)
+	UssdRuntimesPerInstallation Key = "ussd.runtimesPerInstallation"
+	// UssdScreenCharsGsm: Characters of one USSD screen in the GSM-7 alphabet; a
+	// character of the extension table counts twice. (USSD-016)
+	UssdScreenCharsGsm Key = "ussd.screenCharsGsm"
+	// UssdScreenCharsUnicode: UTF-16 code units of one USSD screen in UCS-2.
+	// (USSD-016)
+	UssdScreenCharsUnicode Key = "ussd.screenCharsUnicode"
+	// UssdScreensPerSession: Screens one USSD session may show before it is
+	// ended. (USSD-040)
+	UssdScreensPerSession Key = "ussd.screensPerSession"
+	// UssdSessionLifetime: How long the state of a text session is kept after
+	// its last step. (CHN-012)
+	UssdSessionLifetime Key = "ussd.sessionLifetime"
+	// UssdSessionStateBytes: Size of the encrypted state of one text session.
+	// (CHN-012)
+	UssdSessionStateBytes Key = "ussd.sessionStateBytes"
+	// UssdSessionsPerNumberPerHour: USSD sessions one phone number may start per
+	// hour and app. (USSD-040, USSD-023)
+	UssdSessionsPerNumberPerHour Key = "ussd.sessionsPerNumberPerHour"
+	// UssdShortCodesPerOrganization: Short codes one organisation may register.
+	// (USSD-012)
+	UssdShortCodesPerOrganization Key = "ussd.shortCodesPerOrganization"
+	// UssdStepsPerKeypress: Action steps one key press may run on the server.
+	// (CHN-011, ACT-005)
+	UssdStepsPerKeypress Key = "ussd.stepsPerKeypress"
+	// UssdSubCodeDepth: Levels of a sub-code, such as 2*1 in *878*2*1#.
+	// (USSD-013)
+	UssdSubCodeDepth Key = "ussd.subCodeDepth"
+	// UssdTestNumbersPerApp: Phone numbers an app may allowlist for the live
+	// session stream. (USSD-038)
+	UssdTestNumbersPerApp Key = "ussd.testNumbersPerApp"
 	// WebhooksPerOrg: Outbound webhook endpoints one organisation may configure.
 	// (SRV-062)
 	WebhooksPerOrg Key = "webhooks.perOrg"
@@ -1040,6 +1142,11 @@ var registry = [...]Definition{
 	{Key: SearchResultsPerPage, Unit: UnitCount, Default: 50, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Results one search page may return."},
 	{Key: SecurityConfigBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 1048576, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of a security configuration, encoded."},
 	{Key: SecurityConfigPatchBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of a security configuration patch, encoded."},
+	{Key: SmsPerAppPerMinute, Unit: UnitCount, Default: 600, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "SMS one app may send per minute."},
+	{Key: SmsPerNumberPerDay, Unit: UnitCount, Default: 10, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "SMS one phone number may receive per day and app."},
+	{Key: SmsSegmentsPerMessage, Unit: UnitCount, Default: 3, Warning: 0, Max: 10, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Segments of one SMS after its parameters are filled in."},
+	{Key: SmsTemplateChars, Unit: UnitCodepoints, Default: 459, Warning: 0, Max: 1530, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Characters of an SMS template in one language, its parameters excluded."},
+	{Key: SmsTemplatesPerPlugin, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler, Phase: "P17", Description: "SMS templates one plugin may declare."},
 	{Key: StatePersistedBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 16777216, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Bytes the persisted state of one app may take in the runtime's local store (plain; secure state is the encrypted one, plan p5 B6); writes beyond it stay in memory and are reported."},
 	{Key: StateSecureBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 1048576, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Bytes the secure state of one app may take in the runtime's local store (plain; secure state is the encrypted one, plan p5 B6); writes beyond it stay in memory and are reported."},
 	{Key: StudioAutosaveDebounceMs, Unit: UnitMilliseconds, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerStudio, Phase: "P11", Description: "Quiet time after the last edit before Studio autosaves the change as a JSON Patch."},
@@ -1070,5 +1177,35 @@ var registry = [...]Definition{
 	{Key: TranslationImportSize, Unit: UnitBytes, Default: 16777216, Warning: 0, Max: 134217728, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Size of one translation import file."},
 	{Key: TranslationMessageSize, Unit: UnitBytes, Default: 4096, Warning: 0, Max: 65536, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P8", Description: "Size of one translation message."},
 	{Key: UpdateMetadataBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 4194304, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer | EnforcerRuntime, Phase: "P6", Description: "Size of one update metadata file (root, snapshot or timestamp) a device accepts and the server serves."},
+	{Key: UserDataBytesPerUser, Unit: UnitBytes, Default: 262144, Warning: 0, Max: 16777216, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Plux-hosted user data of one person and app."},
+	{Key: UserDataDelegateResponseBytes, Unit: UnitBytes, Default: 262144, Warning: 0, Max: 4194304, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one reply of an institution's storage delegate."},
+	{Key: UserDataDelegateTimeout, Unit: UnitMilliseconds, Default: 2000, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Time one call to an institution's storage delegate may take."},
+	{Key: UserDataRecordBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one record of the user-data store."},
+	{Key: UserDataRecordsPerCollection, Unit: UnitCount, Default: 1000, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Records of one person in one collection of the user-data store."},
+	{Key: UserDataRetentionDays, Unit: UnitCount, Default: 365, Warning: 0, Max: 3650, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Days without use after which a person's Plux-hosted user data is deleted."},
+	{Key: UssdAdaptersPerOrganization, Unit: UnitCount, Default: 20, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Gateway adapter configurations of one organisation."},
+	{Key: UssdAPIBudget, Unit: UnitMilliseconds, Default: 5000, Warning: 0, Max: 30000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Time a USSD key press may wait for customer APIs before the slow-call policy applies."},
+	{Key: UssdConnectionsPerAdapter, Unit: UnitCount, Default: 64, Warning: 0, Max: 1024, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Open gateway connections or SMPP binds per adapter and instance."},
+	{Key: UssdDelegateResponseBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one reply of an institution's auth delegate."},
+	{Key: UssdExceptionsPerApp, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Open or active USSD exceptions of one app."},
+	{Key: UssdGatewayRequestBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one request from an HTTP gateway."},
+	{Key: UssdHomeMenuItems, Unit: UnitCount, Default: 9, Warning: 0, Max: 50, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Entries of an app's USSD home menu or of an organisation's menu for a shared code."},
+	{Key: UssdInputChars, Unit: UnitCodepoints, Default: 64, Warning: 0, Max: 182, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Characters of one typed USSD reply that are read; a longer reply is refused."},
+	{Key: UssdMenuItemsPerScreen, Unit: UnitCount, Default: 8, Warning: 0, Max: 9, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Numbered choices on one USSD screen; the rest follows on the next."},
+	{Key: UssdPushPerNumberPerDay, Unit: UnitCount, Default: 5, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "USSD pushes one phone number may receive per day and app."},
+	{Key: UssdReleasesCached, Unit: UnitCount, Default: 3, Warning: 0, Max: 64, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Releases per app the server executor keeps decoded in memory."},
+	{Key: UssdRequestsPerSecondPerCode, Unit: UnitCount, Default: 1000, Warning: 0, Max: 20000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Gateway requests per second one short code accepts; above it new sessions end with a short message."},
+	{Key: UssdResponseBudget, Unit: UnitMilliseconds, Default: 2000, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Plux's own share of the time one USSD response takes."},
+	{Key: UssdRuntimesPerInstallation, Unit: UnitCount, Default: 16, Warning: 0, Max: 256, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Enrolled server runtimes that are not revoked."},
+	{Key: UssdScreenCharsGsm, Unit: UnitCodepoints, Default: 182, Warning: 0, Max: 182, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Characters of one USSD screen in the GSM-7 alphabet; a character of the extension table counts twice."},
+	{Key: UssdScreenCharsUnicode, Unit: UnitCodepoints, Default: 80, Warning: 0, Max: 80, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "UTF-16 code units of one USSD screen in UCS-2."},
+	{Key: UssdScreensPerSession, Unit: UnitCount, Default: 60, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Screens one USSD session may show before it is ended."},
+	{Key: UssdSessionLifetime, Unit: UnitMilliseconds, Default: 180000, Warning: 0, Max: 600000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "How long the state of a text session is kept after its last step."},
+	{Key: UssdSessionStateBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of the encrypted state of one text session."},
+	{Key: UssdSessionsPerNumberPerHour, Unit: UnitCount, Default: 30, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "USSD sessions one phone number may start per hour and app."},
+	{Key: UssdShortCodesPerOrganization, Unit: UnitCount, Default: 20, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Short codes one organisation may register."},
+	{Key: UssdStepsPerKeypress, Unit: UnitCount, Default: 500, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Action steps one key press may run on the server."},
+	{Key: UssdSubCodeDepth, Unit: UnitCount, Default: 4, Warning: 0, Max: 8, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Levels of a sub-code, such as 2*1 in *878*2*1#."},
+	{Key: UssdTestNumbersPerApp, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Phone numbers an app may allowlist for the live session stream."},
 	{Key: WebhooksPerOrg, Unit: UnitCount, Default: 50, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Outbound webhook endpoints one organisation may configure."},
 }

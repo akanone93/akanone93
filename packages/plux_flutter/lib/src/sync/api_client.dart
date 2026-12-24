@@ -1088,6 +1088,29 @@ final class PluxApiClient {
     }
   }
 
+  /// Sends a declared SMS template (`MessagingService.SendSms`, CHN-027);
+  /// [params] is UTF-8 JSON.
+  Future<void> sendSms({
+    required DeviceToken token,
+    required String plugin,
+    required int pluginVersion,
+    required String template,
+    required Uint8List params,
+    required String to,
+    required String locale,
+    required String idempotencyKey,
+    required String userToken,
+  }) => _call('plux.v1.MessagingService/SendSms', {
+    'plugin': plugin,
+    'pluginVersion': pluginVersion,
+    'template': template,
+    'paramsJson': base64.encode(params),
+    if (to.isNotEmpty) 'to': to,
+    'locale': locale,
+    'idempotencyKey': idempotencyKey,
+    if (userToken.isNotEmpty) 'userToken': userToken,
+  }, token: token);
+
   /// The URL and headers of a request to the gateway's HTTP route,
   /// `/gateway/v1/{upstream}/{path}` (SEC-030): the route that carries
   /// streams and transfers. The headers authenticate this request alone:

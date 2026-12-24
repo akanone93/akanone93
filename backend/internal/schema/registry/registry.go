@@ -80,6 +80,8 @@ type Widget struct {
 	// Role and Interactive are the accessibility requirements.
 	Role        Role
 	Interactive bool
+	// Channels is the widget's class on each text channel (CHN-002).
+	Channels []ChannelClass
 	// TypeParameters are bound per node, such as the item type of a list.
 	TypeParameters []string
 	// Props, Events and Slots are sorted by ID.
@@ -234,6 +236,8 @@ type Action struct {
 	ID       uint32
 	Phase    string
 	Category string
+	// Channels is the action's class on each text channel (CHN-002).
+	Channels []ChannelClass
 	// TypeParameters are bound from the step's context.
 	TypeParameters []string
 	// Inputs are sorted by ID.

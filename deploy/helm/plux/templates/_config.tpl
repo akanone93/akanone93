@@ -95,13 +95,18 @@ server:
   trustedProxies: {{ toJson . }}
   {{- end }}
   shutdownGrace: {{ .Values.server.shutdownGrace | quote }}
-  {{- if .Values.functions.enabled }}
+  {{- if or .Values.functions.enabled .Values.ussd.enabled }}
   internalListen: ":8443"
   internalTLS:
     {{- include "plux.config.internalTLS" . | nindent 4 }}
   {{- end }}
 {{ include "plux.config.data" . }}
 {{ include "plux.config.observability" . }}
+{{- if .Values.ussd.enabled }}
+# The api role warns about connections outside the region (USSD-037).
+ussd:
+  dataResidencyRegion: {{ .Values.ussd.dataResidencyRegion | quote }}
+{{- end }}
 devSession:
   enabledEnvironments: {{ toJson .Values.devSession.enabledEnvironments }}
   idleTimeout: {{ .Values.devSession.idleTimeout | quote }}
@@ -249,4 +254,67 @@ builder:
   {{- end }}
   concurrency: 1
   identity: {{ printf "%s-builder" (include "plux.fullname" .) | quote }}
+{{- end -}}
+
+{{- /*
+The ussd role (USSD-001, DEP-061): no main database, object storage or keys of
+the api and worker roles (L-8). Its database URL and the Valkey URL are
+environment variables.
+*/ -}}
+{{- define "plux.config.ussd" -}}
+{{- $own := include "plux.config.ussd.own" . -}}
+{{- include "plux.config.merged" (dict "root" . "own" $own "role" "ussd") -}}
+{{- end -}}
+
+{{- define "plux.config.ussd.own" -}}
+{{- $u := .Values.ussd -}}
+{{- $api := printf "https://%s-api-internal:8443" (include "plux.fullname" .) -}}
+server:
+  roles: [ussd]
+  production: {{ .Values.server.production }}
+  shutdownGrace: {{ .Values.server.shutdownGrace | quote }}
+database:
+  maxConnections: {{ .Values.postgresql.maxConnections }}
+cache:
+  backend: valkey
+signing:
+  backend: {{ .Values.signing.backend | quote }}
+  {{- if eq .Values.signing.backend "file" }}
+  # Development only: the keys are gone with the pod (SEC-056).
+  directory: /var/lib/plux/keys
+  {{- else }}
+  vault:
+    address: {{ required "signing.vault.address is required when signing.backend is vault" .Values.signing.vault.address | quote }}
+    {{- with .Values.signing.vault.mount }}
+    mount: {{ . | quote }}
+    {{- end }}
+    {{- with .Values.signing.vault.namespace }}
+    namespace: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+{{ include "plux.config.observability" . }}
+ussd:
+  listen: ":8447"
+  {{- if $u.tls.existingSecret }}
+  tls:
+    certFile: /etc/plux/tls/tls.crt
+    keyFile: /etc/plux/tls/tls.key
+    {{- if $u.tls.clientCASecret }}
+    clientCAFile: /etc/plux/gateway-ca/ca.crt
+    {{- end }}
+  {{- else if .Values.server.production }}
+  {{- fail "ussd.tls.existingSecret is required in production: the gateways call the role over TLS" }}
+  {{- end }}
+  internalTLS:
+    {{- include "plux.config.internalTLS" . | nindent 4 }}
+  apiURL: {{ default $api $u.apiURL | quote }}
+  gatewayURL: {{ default $api $u.gatewayURL | quote }}
+  runtimeID: {{ $u.runtimeID | quote }}
+  {{- with $u.trustedRoots }}
+  trustedRoots:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  requireTrustedRoots: {{ $u.requireTrustedRoots }}
+  dataResidencyRegion: {{ $u.dataResidencyRegion | quote }}
+  drainTimeout: {{ .Values.server.shutdownGrace | quote }}
 {{- end -}}

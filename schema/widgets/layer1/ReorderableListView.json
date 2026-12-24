@@ -31,6 +31,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "Changing the order needs dragging. Show a plain list on USSD."
+    }
+  },
   "typeParameters": [
     "T"
   ],
@@ -195,12 +201,12 @@
     },
     {
       "flutter": "onReorder",
-      "reason": "callback\u2192event",
+      "reason": "callback→event",
       "note": "Its `newIndex` is measured before the item is removed; the event `onReorder` uses `onReorderItem`, which is measured after."
     },
     {
       "flutter": "itemExtentBuilder",
-      "reason": "builder\u2192template",
+      "reason": "builder→template",
       "note": "Item extents are measured by the runtime."
     },
     {
@@ -215,7 +221,7 @@
     },
     {
       "flutter": "scrollController",
-      "reason": "controller\u2192state",
+      "reason": "controller→state",
       "note": "The runtime owns the controller."
     },
     {

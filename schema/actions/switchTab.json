@@ -5,6 +5,12 @@
   "phase": "P4",
   "category": "navigation",
   "description": "Switches to a tab of the enclosing tabbed shell.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "menu"
+    }
+  },
   "inputs": [
     {
       "name": "tab",

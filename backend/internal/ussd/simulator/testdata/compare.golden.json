@@ -1,0 +1,254 @@
+{
+  "channel": "ussd",
+  "pages": [
+    {
+      "plugin": "",
+      "page": "",
+      "change": "changed",
+      "before": [
+        {
+          "text": "Abay Bank\n1. My money\n2. Loans\n3. Language\n4. Exit",
+          "encoding": "gsm7",
+          "characters": 50,
+          "allowed": 182,
+          "changed": true
+        },
+        {
+          "text": "Abay Bank\nLanguage\n1. አማርኛ\n2. English *\n0 Back",
+          "encoding": "ucs2",
+          "characters": 46,
+          "allowed": 80
+        },
+        {
+          "text": "Abay Bank\nGoodbye.",
+          "encoding": "gsm7",
+          "characters": 18,
+          "allowed": 182
+        },
+        {
+          "text": "Abay Bank\n1. My money\n2. Loans\n3. ቋንቋ\n4. ውጣ",
+          "encoding": "ucs2",
+          "characters": 43,
+          "allowed": 80,
+          "changed": true
+        },
+        {
+          "text": "Abay Bank\nቋንቋ\n1. አማርኛ *\n2. English\n0 ተመለስ",
+          "encoding": "ucs2",
+          "characters": 41,
+          "allowed": 80
+        },
+        {
+          "text": "Abay Bank\nደህና ይሁኑ።",
+          "encoding": "ucs2",
+          "characters": 18,
+          "allowed": 80
+        }
+      ],
+      "after": [
+        {
+          "text": "Abay Bank\n1. My money\n2. Language\n3. Exit",
+          "encoding": "gsm7",
+          "characters": 41,
+          "allowed": 182,
+          "changed": true
+        },
+        {
+          "text": "Abay Bank\nLanguage\n1. አማርኛ\n2. English *\n0 Back",
+          "encoding": "ucs2",
+          "characters": 46,
+          "allowed": 80
+        },
+        {
+          "text": "Abay Bank\nGoodbye.",
+          "encoding": "gsm7",
+          "characters": 18,
+          "allowed": 182
+        },
+        {
+          "text": "Abay Bank\n1. My money\n2. ቋንቋ\n3. ውጣ",
+          "encoding": "ucs2",
+          "characters": 34,
+          "allowed": 80,
+          "changed": true
+        },
+        {
+          "text": "Abay Bank\nቋንቋ\n1. አማርኛ *\n2. English\n0 ተመለስ",
+          "encoding": "ucs2",
+          "characters": 41,
+          "allowed": 80
+        },
+        {
+          "text": "Abay Bank\nደህና ይሁኑ።",
+          "encoding": "ucs2",
+          "characters": 18,
+          "allowed": 80
+        }
+      ]
+    },
+    {
+      "plugin": "wallet",
+      "page": "balance",
+      "change": "changed",
+      "before": [
+        {
+          "text": "Balance\nYou have Birr 100\nThis is available in the app.\n1. Send\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 76,
+          "allowed": 182,
+          "changed": true
+        },
+        {
+          "text": "Balance\nYou have Birr 100\nይህ በመተግበሪያው ውስጥ ይገኛል።\n1. Send\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 65,
+          "allowed": 80,
+          "changed": true
+        }
+      ],
+      "after": [
+        {
+          "text": "Balance\nYour balance is Birr 100\nThis is available in the app.\n1. Send\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 83,
+          "allowed": 182,
+          "changed": true
+        },
+        {
+          "text": "Balance\nYour balance is Birr 100\nይህ በመተግበሪያው ውስጥ ይገኛል።\n1. Send\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 72,
+          "allowed": 80,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "plugin": "wallet",
+      "page": "send",
+      "change": "same",
+      "before": [
+        {
+          "text": "Send\nAmount (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 49,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nWhat you type can be seen on the screen.\nWord (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 88,
+          "allowed": 182
+        },
+        {
+          "text": "Pay now?\nWhat you type can be seen on the screen.\nPIN\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 73,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nAmount (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 41,
+          "allowed": 80
+        },
+        {
+          "text": "Send\nIt was sent\nWhat you type can be seen on the screen.\nWord (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 100,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nWord (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 60,
+          "allowed": 80
+        },
+        {
+          "text": "Pay now?\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nየሚስጥር ቁጥር\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 56,
+          "allowed": 80
+        },
+        {
+          "text": "Send\nIt was sent\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nWord (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 72,
+          "allowed": 80
+        }
+      ],
+      "after": [
+        {
+          "text": "Send\nAmount (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 49,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nWhat you type can be seen on the screen.\nWord (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 88,
+          "allowed": 182
+        },
+        {
+          "text": "Pay now?\nWhat you type can be seen on the screen.\nPIN\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 73,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nAmount (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 41,
+          "allowed": 80
+        },
+        {
+          "text": "Send\nIt was sent\nWhat you type can be seen on the screen.\nWord (optional)\n# Skip\n0 Back\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 100,
+          "allowed": 182
+        },
+        {
+          "text": "Send\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nWord (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 60,
+          "allowed": 80
+        },
+        {
+          "text": "Pay now?\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nየሚስጥር ቁጥር\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 56,
+          "allowed": 80
+        },
+        {
+          "text": "Send\nIt was sent\nየሚጽፉት በስክሪኑ ላይ ይታያል።\nWord (አማራጭ)\n# ዝለል\n0 ተመለስ\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 72,
+          "allowed": 80
+        }
+      ]
+    },
+    {
+      "plugin": "loans",
+      "page": "loans",
+      "change": "removed",
+      "before": [
+        {
+          "text": "Loans\nYou have no loan\n00 Main menu",
+          "encoding": "gsm7",
+          "characters": 35,
+          "allowed": 182,
+          "changed": true
+        },
+        {
+          "text": "Loans\nYou have no loan\n00 ዋና ማውጫ",
+          "encoding": "ucs2",
+          "characters": 32,
+          "allowed": 80,
+          "changed": true
+        }
+      ],
+      "after": []
+    }
+  ]
+}

@@ -4450,6 +4450,106 @@
       "description": "Bytes of a security configuration patch, encoded."
     },
     {
+      "key": "sms.perAppPerMinute",
+      "unit": "count",
+      "default": 600,
+      "max": 100000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-027",
+        "USSD-030"
+      ],
+      "description": "SMS one app may send per minute."
+    },
+    {
+      "key": "sms.perNumberPerDay",
+      "unit": "count",
+      "default": 10,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-027",
+        "USSD-030"
+      ],
+      "description": "SMS one phone number may receive per day and app."
+    },
+    {
+      "key": "sms.segmentsPerMessage",
+      "unit": "count",
+      "default": 3,
+      "max": 10,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-027"
+      ],
+      "description": "Segments of one SMS after its parameters are filled in."
+    },
+    {
+      "key": "sms.templateChars",
+      "unit": "codepoints",
+      "default": 459,
+      "max": 1530,
+      "scopes": [
+        "installation",
+        "organization",
+        "app",
+        "plugin"
+      ],
+      "enforcedBy": [
+        "compiler",
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-027"
+      ],
+      "description": "Characters of an SMS template in one language, its parameters excluded."
+    },
+    {
+      "key": "sms.templatesPerPlugin",
+      "unit": "count",
+      "default": 100,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app",
+        "plugin"
+      ],
+      "enforcedBy": [
+        "compiler"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-027"
+      ],
+      "description": "SMS templates one plugin may declare."
+    },
+    {
       "key": "state.persistedBytes",
       "unit": "bytes",
       "default": 1048576,
@@ -5007,6 +5107,569 @@
         "SEC-050"
       ],
       "description": "Size of one update metadata file (root, snapshot or timestamp) a device accepts and the server serves."
+    },
+    {
+      "key": "userData.bytesPerUser",
+      "unit": "bytes",
+      "default": 262144,
+      "max": 16777216,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-016"
+      ],
+      "description": "Plux-hosted user data of one person and app."
+    },
+    {
+      "key": "userData.delegateResponseBytes",
+      "unit": "bytes",
+      "default": 262144,
+      "max": 4194304,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-017"
+      ],
+      "description": "Size of one reply of an institution's storage delegate."
+    },
+    {
+      "key": "userData.delegateTimeout",
+      "unit": "milliseconds",
+      "default": 2000,
+      "max": 10000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-017"
+      ],
+      "description": "Time one call to an institution's storage delegate may take."
+    },
+    {
+      "key": "userData.recordBytes",
+      "unit": "bytes",
+      "default": 16384,
+      "max": 262144,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-016"
+      ],
+      "description": "Size of one record of the user-data store."
+    },
+    {
+      "key": "userData.recordsPerCollection",
+      "unit": "count",
+      "default": 1000,
+      "max": 100000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-016"
+      ],
+      "description": "Records of one person in one collection of the user-data store."
+    },
+    {
+      "key": "userData.retentionDays",
+      "unit": "count",
+      "default": 365,
+      "max": 3650,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-016"
+      ],
+      "description": "Days without use after which a person's Plux-hosted user data is deleted."
+    },
+    {
+      "key": "ussd.adaptersPerOrganization",
+      "unit": "count",
+      "default": 20,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-010"
+      ],
+      "description": "Gateway adapter configurations of one organisation."
+    },
+    {
+      "key": "ussd.apiBudget",
+      "unit": "milliseconds",
+      "default": 5000,
+      "max": 30000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-020"
+      ],
+      "description": "Time a USSD key press may wait for customer APIs before the slow-call policy applies."
+    },
+    {
+      "key": "ussd.connectionsPerAdapter",
+      "unit": "count",
+      "default": 64,
+      "max": 1024,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-040"
+      ],
+      "description": "Open gateway connections or SMPP binds per adapter and instance."
+    },
+    {
+      "key": "ussd.delegateResponseBytes",
+      "unit": "bytes",
+      "default": 65536,
+      "max": 262144,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-020"
+      ],
+      "description": "Size of one reply of an institution's auth delegate."
+    },
+    {
+      "key": "ussd.exceptionsPerApp",
+      "unit": "count",
+      "default": 20,
+      "max": 200,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-026"
+      ],
+      "description": "Open or active USSD exceptions of one app."
+    },
+    {
+      "key": "ussd.gatewayRequestBytes",
+      "unit": "bytes",
+      "default": 16384,
+      "max": 262144,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-004"
+      ],
+      "description": "Size of one request from an HTTP gateway."
+    },
+    {
+      "key": "ussd.homeMenuItems",
+      "unit": "count",
+      "default": 9,
+      "max": 50,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "compiler",
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-014"
+      ],
+      "description": "Entries of an app's USSD home menu or of an organisation's menu for a shared code."
+    },
+    {
+      "key": "ussd.inputChars",
+      "unit": "codepoints",
+      "default": 64,
+      "max": 182,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-017"
+      ],
+      "description": "Characters of one typed USSD reply that are read; a longer reply is refused."
+    },
+    {
+      "key": "ussd.menuItemsPerScreen",
+      "unit": "count",
+      "default": 8,
+      "max": 9,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "compiler",
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-015"
+      ],
+      "description": "Numbered choices on one USSD screen; the rest follows on the next."
+    },
+    {
+      "key": "ussd.pushPerNumberPerDay",
+      "unit": "count",
+      "default": 5,
+      "max": 100,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-029"
+      ],
+      "description": "USSD pushes one phone number may receive per day and app."
+    },
+    {
+      "key": "ussd.releasesCached",
+      "unit": "count",
+      "default": 3,
+      "max": 64,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-033"
+      ],
+      "description": "Releases per app the server executor keeps decoded in memory."
+    },
+    {
+      "key": "ussd.requestsPerSecondPerCode",
+      "unit": "count",
+      "default": 1000,
+      "max": 20000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-040"
+      ],
+      "description": "Gateway requests per second one short code accepts; above it new sessions end with a short message."
+    },
+    {
+      "key": "ussd.responseBudget",
+      "unit": "milliseconds",
+      "default": 2000,
+      "max": 10000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-019"
+      ],
+      "description": "Plux's own share of the time one USSD response takes."
+    },
+    {
+      "key": "ussd.runtimesPerInstallation",
+      "unit": "count",
+      "default": 16,
+      "max": 256,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-031"
+      ],
+      "description": "Enrolled server runtimes that are not revoked."
+    },
+    {
+      "key": "ussd.screenCharsGsm",
+      "unit": "codepoints",
+      "default": 182,
+      "max": 182,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "compiler",
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-016"
+      ],
+      "description": "Characters of one USSD screen in the GSM-7 alphabet; a character of the extension table counts twice."
+    },
+    {
+      "key": "ussd.screenCharsUnicode",
+      "unit": "codepoints",
+      "default": 80,
+      "max": 80,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "compiler",
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-016"
+      ],
+      "description": "UTF-16 code units of one USSD screen in UCS-2."
+    },
+    {
+      "key": "ussd.screensPerSession",
+      "unit": "count",
+      "default": 60,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-040"
+      ],
+      "description": "Screens one USSD session may show before it is ended."
+    },
+    {
+      "key": "ussd.sessionLifetime",
+      "unit": "milliseconds",
+      "default": 180000,
+      "max": 600000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-012"
+      ],
+      "description": "How long the state of a text session is kept after its last step."
+    },
+    {
+      "key": "ussd.sessionStateBytes",
+      "unit": "bytes",
+      "default": 16384,
+      "max": 262144,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-012"
+      ],
+      "description": "Size of the encrypted state of one text session."
+    },
+    {
+      "key": "ussd.sessionsPerNumberPerHour",
+      "unit": "count",
+      "default": 30,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-040",
+        "USSD-023"
+      ],
+      "description": "USSD sessions one phone number may start per hour and app."
+    },
+    {
+      "key": "ussd.shortCodesPerOrganization",
+      "unit": "count",
+      "default": 20,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-012"
+      ],
+      "description": "Short codes one organisation may register."
+    },
+    {
+      "key": "ussd.stepsPerKeypress",
+      "unit": "count",
+      "default": 500,
+      "max": 10000,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "CHN-011",
+        "ACT-005"
+      ],
+      "description": "Action steps one key press may run on the server."
+    },
+    {
+      "key": "ussd.subCodeDepth",
+      "unit": "count",
+      "default": 4,
+      "max": 8,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-013"
+      ],
+      "description": "Levels of a sub-code, such as 2*1 in *878*2*1#."
+    },
+    {
+      "key": "ussd.testNumbersPerApp",
+      "unit": "count",
+      "default": 20,
+      "max": 200,
+      "scopes": [
+        "installation",
+        "organization",
+        "app"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-038"
+      ],
+      "description": "Phone numbers an app may allowlist for the live session stream."
     },
     {
       "key": "webhooks.perOrg",

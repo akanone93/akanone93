@@ -182,8 +182,9 @@ func (u *unit) stepFeatures(g *graph, a *registry.Action, st schema.Step, ptr st
 
 // redactions marks the inputs of each step that read sensitive values, and
 // the steps whose outputs derive from them, so traces never record them
-// (ACT-031, SCH-012).
-func (u *unit) redactions(g *graph) {
+// (ACT-031, SCH-012). It returns the paths of every sensitive value a step
+// can read.
+func (u *unit) redactions(g *graph) []string {
 	sensitive := u.sensitivePaths(g)
 	if g.eventSensitive {
 		sensitive = append(sensitive, "event")
@@ -198,15 +199,25 @@ func (u *unit) redactions(g *graph) {
 	for changed := true; changed; {
 		changed = false
 		for _, s := range g.lowered {
-			if len(s.redact) > 0 {
-				continue
-			}
-			if s.redact = redactedInputs(s, sensitive); len(s.redact) > 0 {
-				sensitive = append(sensitive, "steps."+s.id)
-				changed = true
+			for _, x := range stepAndAlternative(s) {
+				if redact(x, sensitive) {
+					sensitive = append(sensitive, "steps."+x.id)
+					changed = true
+				}
 			}
 		}
 	}
+	return sensitive
+}
+
+// redact marks the inputs of a step that read sensitive paths, and reports
+// whether it marked any now.
+func redact(s *step, sensitive []string) bool {
+	if len(s.redact) > 0 {
+		return false
+	}
+	s.redact = redactedInputs(s, sensitive)
+	return len(s.redact) > 0
 }
 
 // redactedInputs lists the IDs of a step's inputs that read sensitive

@@ -32,6 +32,13 @@ type Page = {
   root: Node
   forms?: Form[] // The forms of the page
   animations?: Timeline[]
+  channels?: {
+    ussd?: {
+      exclude?: boolean // Leaves the page out of the channel; a route to it ends on the "available in the app" screen
+      only?: boolean // Shows the page on the channel only: device runtimes never open it
+      title?: PropValue // The first line of the page's screens; absent means the page's title
+    } // How a text channel treats the page
+  } // The page's settings for text channels
 }
 type ActionGraph = {
   kind: "actionGraph"
@@ -153,6 +160,7 @@ type Node = { // set exactly one of type, component
   animation?: NodeAnimation
   direction?: TextDirection
   localeOverrides?: { [name: string]: Props } // Prop overrides per locale
+  channels?: NodeChannels
 } // A node of a tree: a widget with `type`, or an instance of a component with `component`
 type Form = {
   id?: Id
@@ -187,6 +195,7 @@ type Step = {
   branches?: { [name: string]: Name }
   retry?: Retry
   timeoutMs?: int // min 1
+  channels?: StepChannels
   description?: string
 } // One step of an action graph; edges name other steps
 type Value = Json // A JSON value interpreted against a declared type (defaults, mocks, environment values)
@@ -259,6 +268,9 @@ type NodeAnimation = {
   reduceMotion?: ReduceMotion
 } // The animations of a node: `durationMs` animates the node's animatable props (numbers and colours) whenever their bound value changes; `enter` and `exit` play when the node is inserted or its visibility changes; `hero` is the tag of a shared-element transition
 type TextDirection = "ltr" | "rtl" | "inherit" // Text direction of a subtree
+type NodeChannels = {
+  ussd?: NodeChannel
+} // The node's settings for text channels; the Flutter channel ignores them
 type FormField = {
   name: Name
   type: TypeExpr
@@ -291,6 +303,9 @@ type Retry = {
   jitter?: boolean
   on?: ErrorKind[]
 } // Retry policy of a step
+type StepChannels = {
+  ussd?: StepChannel
+} // The step's settings for text channels; the Flutter channel ignores them
 type TokenRef = {
   $token: TokenPath
 } // Design token reference
@@ -309,6 +324,12 @@ type AnimTransition = {
   curve?: Curve
   cubic?: CubicCurve
 } // An enter or exit transition of a node
+type NodeChannel = {
+  hide?: boolean // Leaves the node and its children out of the channel
+  label?: PropValue // The text of the node's choice or prompt on the channel; absent means the widget's own text
+  text?: PropValue // What the channel shows in place of the node's content
+  alternative?: Node // A node that takes this node's place on the channel only. It is checked in the same scope
+} // How a text channel shows a node. Without settings the class of its widget decides
 type FormValidator = {
   kind: FormValidatorKind
   message?: string | TranslationRef // The message shown when the value is invalid: a literal string or a translation reference resolved in the effective locale; the runtime's built-in message otherwise
@@ -330,6 +351,13 @@ type Keyframe = {
   cubic?: CubicCurve
 } // A value of a track at a time
 type ErrorKind = "network" | "http" | "timeout" | "validation" | "function" | "permission" | "cancelled" | "custom"
+type StepChannel = {
+  hide?: boolean // Skips the step on the channel: the run goes on with `onSuccess` or `next`
+  alternative?: {
+    action: string // Action name from the catalogue
+    input?: Props
+  } // An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it
+} // How a text channel runs a step: skipped, or with another action on the same edges
 type TokenPath = string // Dotted path of a design token, e.g. `color.primary`
 type AnimTransitionKind = "fade" | "scale" | "slideUp" | "slideDown" | "slideLeft" | "slideRight" // How a node moves in or out
 type FormValidatorKind = "required" | "length" | "range" | "regex" | "email" | "phone" | "iban" | "dateRange" | "decimalPrecision" | "custom" | "async" // A built-in validator of a form field

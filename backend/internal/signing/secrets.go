@@ -33,6 +33,7 @@ type Sealed struct {
 // than being read as that row's secret.
 func Seal(ctx context.Context, c Crypter, value, binding []byte) (Sealed, error) {
 	dataKey := make([]byte, 32)
+	defer clear(dataKey)
 	if _, err := rand.Read(dataKey); err != nil {
 		return Sealed{}, fmt.Errorf("signing: generate a data key: %w", err)
 	}
@@ -58,6 +59,7 @@ func Open(ctx context.Context, c Crypter, s Sealed, binding []byte) ([]byte, err
 	if err != nil {
 		return nil, fmt.Errorf("signing: %w", err)
 	}
+	defer clear(dataKey)
 	aead, err := newAEAD(dataKey)
 	if err != nil {
 		return nil, err

@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "data",
   "description": "Opens a WebSocket or server-sent-events stream; messages arrive as the stream's events.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "A USSD screen cannot change while it is shown. Read the value once with refreshData."
+    }
+  },
   "typeParameters": [
     {
       "name": "P",

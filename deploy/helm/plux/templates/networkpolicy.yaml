@@ -58,6 +58,7 @@ metadata:
 {{- $builder := and $functions .Values.builder.enabled }}
 {{- $render := .Values.renderWorker.enabled }}
 {{- $ai := .Values.ai.enabled }}
+{{- $ussd := .Values.ussd.enabled }}
 ---
 {{ include "plux.np.head" (dict "root" . "name" "default-deny") }}
 spec:
@@ -316,6 +317,9 @@ spec:
   ingress:
     - from:
         {{- include "plux.peer" (dict "root" . "component" "api") | nindent 8 }}
+        {{- if $ussd }}
+        {{- include "plux.peer" (dict "root" . "component" "ussd") | nindent 8 }}
+        {{- end }}
         {{- include "plux.peer" (dict "root" . "component" "worker") | nindent 8 }}
         {{- if $ai }}
         {{- include "plux.peer" (dict "root" . "component" "ai") | nindent 8 }}
@@ -390,6 +394,9 @@ spec:
   ingress:
     - from:
         {{- include "plux.peer" (dict "root" . "component" "api") | nindent 8 }}
+        {{- if $ussd }}
+        {{- include "plux.peer" (dict "root" . "component" "ussd") | nindent 8 }}
+        {{- end }}
         {{- include "plux.peer" (dict "root" . "component" "worker") | nindent 8 }}
         {{- if $ai }}
         {{- include "plux.peer" (dict "root" . "component" "ai") | nindent 8 }}
@@ -421,6 +428,77 @@ spec:
         {{- end }}
       ports: [{protocol: TCP, port: 8333}]
   egress: []
+{{- end }}
+{{- if $ussd }}
+---
+# The ussd role is called by its ingress controller or the operators' gateways
+# (networkPolicy.ussdIngressFrom), and reaches PostgreSQL, Valkey, the api
+# role, the function runner, the SMPP hosts listed and nothing else (DEP-062).
+{{ include "plux.np.head" (dict "root" . "name" "ussd") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plux.sel" (dict "root" . "component" "ussd") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  {{- if $np.ussdIngressFrom }}
+  ingress:
+    - from:
+        {{- toYaml $np.ussdIngressFrom | nindent 8 }}
+      ports: [{protocol: TCP, port: 8447}]
+  {{- else }}
+  ingress: []
+  {{- end }}
+  egress:
+    {{- if $pgInside }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "postgresql") | nindent 8 }}
+      ports: [{protocol: TCP, port: 5432}]
+    {{- end }}
+    {{- if $valkeyInside }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "valkey") | nindent 8 }}
+      ports: [{protocol: TCP, port: 6379}, {protocol: TCP, port: 26379}]
+    {{- end }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "api") | nindent 8 }}
+      ports: [{protocol: TCP, port: 8443}]
+    {{- if $functions }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "fnrunner") | nindent 8 }}
+      ports: [{protocol: TCP, port: 8445}]
+    {{- end }}
+    {{- range .Values.ussd.smpp }}
+    - to:
+        - ipBlock: {cidr: {{ .cidr | quote }}}
+      ports: [{protocol: TCP, port: {{ .port }}}]
+    {{- end }}
+    {{- with $np.extraEgress.ussd }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+{{ include "plux.np.head" (dict "root" . "name" "api-from-ussd") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plux.sel" (dict "root" . "component" "api") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- include "plux.peer" (dict "root" . "component" "ussd") | nindent 8 }}
+      ports: [{protocol: TCP, port: 8443}]
+{{- if $functions }}
+---
+{{ include "plux.np.head" (dict "root" . "name" "fnrunner-from-ussd") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plux.sel" (dict "root" . "component" "fnrunner") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- include "plux.peer" (dict "root" . "component" "ussd") | nindent 8 }}
+      ports: [{protocol: TCP, port: 8445}]
+{{- end }}
 {{- end }}
 ---
 # helm test calls the api role.

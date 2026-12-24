@@ -23,6 +23,12 @@
     "role": "text",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "paged-text"
+    }
+  },
   "package": "plux_markdown",
   "props": [
     {

@@ -15,7 +15,7 @@
 /// `db.v2` (a filter's comparison bound to a source param, 0.6.0), the
 /// experiment variants' `experiments.variant.v1` (ABT-002), the
 /// device-function section `section.wasm.v1` when the host registers a
-/// function engine (FN-050, FN-051), and
+/// function engine (FN-050, FN-051), `messaging.sms.v1` (CHN-027), and
 /// registry revisions — `widget.<Type>.v<n>`,
 /// `type.<Name>.v<n>`, `enum.<Name>.v<n>` — up to the revision this
 /// runtime's generated registry knows, for widgets it can build.
@@ -76,6 +76,9 @@ final class RuntimeFeatures {
     'actions.flows.v1',
     'actions.control.v1',
   };
+
+  /// SMS sent with `sendSms` (CHN-027).
+  static const Set<String> messaging = {'messaging.sms.v1'};
 
   /// The data layer (ADR-0048): a bundle declaring a REST or GraphQL
   /// source requires it.
@@ -162,6 +165,7 @@ final class RuntimeFeatures {
         pxl.contains(feature) ||
         navigation.contains(feature) ||
         actions.contains(feature) ||
+        messaging.contains(feature) ||
         data.contains(feature) ||
         dataIo.contains(feature) ||
         state.contains(feature)) {

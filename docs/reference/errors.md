@@ -1442,6 +1442,62 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Reduce the variant, or split the page.
 
+### PLX-2400
+
+`CHANNEL_BLOCKED_ELEMENT` · error · Element not available on an enabled channel
+
+**Cause.** A widget or action that a text channel cannot run is reachable on a channel the plugin enables (CHN-005).
+
+**Fix.** Hide the element on the channel, give it an alternative for the channel, or exclude the page from the channel.
+
+### PLX-2401
+
+`CHANNEL_ALTERNATIVE_INVALID` · error · Channel alternative invalid
+
+**Cause.** The alternative of an element for a text channel does not type-check like the element it replaces, or is itself not available on the channel (CHN-006).
+
+**Fix.** Give the alternative the outputs and branches the original has, and build it from elements the channel can run.
+
+### PLX-2402
+
+`CHANNEL_LABEL_TOO_LONG` · error · Channel label too long
+
+**Cause.** A label or text form for a text channel does not fit the smallest screen of the channel in one of the app's languages (USSD-016).
+
+**Fix.** Shorten the label, or let the text wrap over several screens.
+
+### PLX-2403
+
+`CHANNEL_STORE_MODE_MISSING` · error · No user-data store chosen
+
+**Cause.** The plugin uses device storage and is enabled on a text channel, and its app has not chosen where user data of text channels is kept (CHN-015).
+
+**Fix.** Choose the Plux-hosted or the institution-hosted user-data store in the app's channel settings.
+
+### PLX-2404
+
+`CHANNEL_PAGE_INVALID` · error · Channel page or menu entry invalid
+
+**Cause.** A home-menu entry names a page that does not exist or is excluded from the channel, or a page of a text channel only is the target of a route the Flutter channel can take (CHN-007).
+
+**Fix.** Point the entry at an included page, and link pages of a text channel only from other pages of that channel.
+
+### PLX-2405
+
+`SMS_TEMPLATE_INVALID` · error · SMS template invalid
+
+**Cause.** sendSms names a template the plugin does not declare, or the template's parameters, languages or length do not fit (CHN-027).
+
+**Fix.** Declare the template with every parameter and language, within the limits sms.templateChars and sms.segmentsPerMessage.
+
+### PLX-2406
+
+`CHANNEL_NOT_PUBLISHABLE` · error · Channel settings incomplete
+
+**Cause.** A text channel is enabled, and its settings lack something the channel needs, such as an auth delegate for a page that requires a signed-in user (USSD-020).
+
+**Fix.** Complete the app's channel settings, or disable the channel for the plugin.
+
 ## Release and sync (PLX-3000–3999)
 
 ### PLX-3001
@@ -1700,6 +1756,54 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Choose a time that does not overlap another rollout.
 
+### PLX-3200
+
+`SHORT_CODE_UNAVAILABLE` · error · Short code not in service
+
+**Cause.** The dialled short code is not registered, its ownership is not proven, or an administrator has not approved it (USSD-012).
+
+**Fix.** Register the code, finish its proof of ownership and have an installation administrator approve it.
+
+### PLX-3201
+
+`ROUTE_TARGET_INVALID` · error · Short-code route invalid
+
+**Cause.** A route points at something a short code cannot open: a plugin without its app, a page that is excluded from USSD, or an app of another organisation (USSD-013).
+
+**Fix.** Point the root code at an app or at the organisation's menu, and sub-codes at a plugin or page of that app.
+
+### PLX-3202
+
+`GATEWAY_NOT_AUTHENTICATED` · error · Gateway connection not authenticated
+
+**Cause.** A gateway request came from an address outside the allowlist, without the configured client certificate, or with a missing, wrong or expired signature (USSD-011).
+
+**Fix.** Compare the adapter's certificate, signature and address settings with those the operator uses.
+
+### PLX-3203
+
+`ADAPTER_CAPABILITY_MISSING` · error · Adapter capability missing
+
+**Cause.** The active adapter of the short code does not support what was asked of it, such as push, SMS or a SIM-swap query (USSD-002).
+
+**Fix.** Use an adapter that supports it, or switch the feature off for the app.
+
+### PLX-3204
+
+`SHORT_CODE_PROVIDER_MISSING` · error · No active provider for the short code
+
+**Cause.** The short code has no active gateway adapter (USSD-010).
+
+**Fix.** Activate an adapter for the short code.
+
+### PLX-3205
+
+`SHORT_CODE_CONFLICT` · error · Short code already registered
+
+**Cause.** Another organisation of the installation, or another adapter, already holds the short code (USSD-012).
+
+**Fix.** Ask an installation administrator who holds the code.
+
 ### PLX-3500
 
 `BACKGROUND_SYNC_FAILED` · error · Background sync failed
@@ -1917,6 +2021,70 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 **Cause.** A widget comes from an optional package that is not registered in this app, so the widget is not built (RT-060).
 
 **Fix.** Register the package in the host app, or remove the widget from the page.
+
+### PLX-4500
+
+`TEXT_SESSION_UNKNOWN` · error · Text session unknown or expired
+
+**Cause.** A step arrived for a session that does not exist, has ended or has expired (CHN-012).
+
+**Fix.** Dial the code again to start a new session.
+
+### PLX-4501
+
+`TEXT_SESSION_STATE_UNAVAILABLE` · error · Text session state unavailable
+
+**Cause.** The state a session needs is not available, so the session ended instead of continuing with one that may be wrong. The session state could not be read or written (CHN-012), or the server runtime lacks a verified release state or its keys, because the api role is away or refuses the runtime (USSD-034).
+
+**Fix.** Check the shared cache, that the runtime reaches the api role, and that it is enrolled and not revoked; the user starts a new session.
+
+### PLX-4502
+
+`TEXT_RELEASE_UNAVAILABLE` · error · Release not available to the text channel
+
+**Cause.** The server runtime has no verified release it can execute for this app and environment (CHN-010).
+
+**Fix.** Check that a release is published, that the runtime is enrolled for the app, and that it supports the release's channel features.
+
+### PLX-4503
+
+`TEXT_SESSION_REPLACED` · info · Text session replaced by a newer one
+
+**Cause.** The same person started another session with the app, so the older one ended (CHN-031).
+
+**Fix.** Continue in the newer session.
+
+### PLX-4510
+
+`CHANNEL_ELEMENT_REFUSED` · error · Blocked element reached on a text channel
+
+**Cause.** The executor reached an element that a text channel cannot run (CHN-005).
+
+**Fix.** Publish the plugin again; the compiler reports the element and its fixes.
+
+### PLX-4511
+
+`RESPONSE_BUDGET_EXCEEDED` · error · Response budget exceeded
+
+**Cause.** The screen was not ready within the time the channel allows, and the app's slow-call policy ended the session (CHN-020).
+
+**Fix.** Make the called API faster, or choose the policy that reports the result by SMS.
+
+### PLX-4512
+
+`STEP_BUDGET_EXCEEDED` · error · Step budget exceeded
+
+**Cause.** One key press ran more action steps than the limit ussd.stepsPerKeypress allows (CHN-011).
+
+**Fix.** Shorten the action graph, or move the work into a function.
+
+### PLX-4513
+
+`CHANNEL_OVERLOADED` · error · Channel overloaded
+
+**Cause.** A rate or connection limit of the channel was reached, so the new session ended with a short message (USSD-040).
+
+**Fix.** Try again later; an administrator can raise the limit or add instances.
 
 ## Actions, data and local database (PLX-5000–5999)
 
@@ -2367,6 +2535,38 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 **Cause.** The payload of Plux.sendEvent lacks a field the app's hostEvents declaration requires, has a field it does not declare, or has a value that does not fit the field's type; nothing runs (HST-013).
 
 **Fix.** Send the declared fields with values of their types; plux codegen generates typed senders that make this a compile error.
+
+### PLX-5600
+
+`USER_DATA_DELEGATE_FAILED` · error · Storage delegate failed
+
+**Cause.** The institution's storage delegate did not answer in time, or its reply does not follow the contract (CHN-017).
+
+**Fix.** Check the delegate's address, certificate and logs, and run its contract test.
+
+### PLX-5601
+
+`USER_DATA_CONFLICT` · error · User data changed meanwhile
+
+**Cause.** The record was changed after it was read, so the write was refused (CHN-031).
+
+**Fix.** Read the record again and repeat the change.
+
+### PLX-5602
+
+`USER_DATA_QUOTA_EXCEEDED` · error · User-data quota exceeded
+
+**Cause.** The write would exceed the size or record limits of the user-data store (CHN-016).
+
+**Fix.** Store less, delete old records, or raise the limit.
+
+### PLX-5603
+
+`USER_DATA_MODE_UNSET` · error · No user-data store for the app
+
+**Cause.** A storage action ran on a text channel of an app without a user-data store (CHN-015).
+
+**Fix.** Choose the store mode in the app's channel settings.
 
 ## Security (PLX-6000–6999)
 
@@ -2841,6 +3041,118 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 **Cause.** The session reached the maximum lifetime the organisation allows.
 
 **Fix.** Sign in again.
+
+### PLX-6300
+
+`PIN_REJECTED` · error · PIN not accepted
+
+**Cause.** The institution did not accept the PIN (USSD-020).
+
+**Fix.** Enter the PIN again; the institution can reset a forgotten one.
+
+### PLX-6301
+
+`PIN_LOCKED_OUT` · error · Locked after wrong PINs
+
+**Cause.** Too many wrong PINs were entered for this number and app (USSD-023).
+
+**Fix.** Wait until the lock ends, or contact the institution.
+
+### PLX-6302
+
+`SIM_RECENTLY_SWAPPED` · error · SIM changed recently
+
+**Cause.** The operator reports a SIM swap within the block window, so the sensitive action was refused (USSD-024).
+
+**Fix.** Wait until the block window has passed, or approve the action in the registered app.
+
+### PLX-6303
+
+`SIM_SWAP_UNKNOWN` · error · SIM-swap status unknown
+
+**Cause.** The operator gave no SIM-swap answer, and the security configuration refuses sensitive actions without one (USSD-024).
+
+**Fix.** Check the adapter's SIM-swap query, or change ussdSimSwapUnknown.
+
+### PLX-6304
+
+`CHANNEL_NOT_ALLOWED` · error · Channel not allowed by the security profile
+
+**Cause.** The app's security profile or a guard refuses the text channel, and no approved exception covers it (USSD-026).
+
+**Fix.** Request a USSD exception for the app or the guard, or use the app.
+
+### PLX-6305
+
+`EXCEPTION_FACTORS_MISSING` · error · Factors of the exception not verified
+
+**Cause.** An exception covers the action, and the session has not verified the factors it names (USSD-026).
+
+**Fix.** Verify the PIN, or approve the action in the registered app, as the exception requires.
+
+### PLX-6306
+
+`SESSION_TOKEN_INVALID` · error · Session-bound token invalid
+
+**Cause.** The end-user token has expired, belongs to another session or runtime, or its proof was missing, wrong or used before (USSD-022).
+
+**Fix.** Start a new session and verify the PIN again.
+
+### PLX-6307
+
+`USSD_APPROVAL_INVALID` · error · USSD approval invalid
+
+**Cause.** The institution's approval is not signed by its registered key, has expired, or does not match the amount and payee that were shown (USSD-027).
+
+**Fix.** Repeat the transaction; check the institution's key if it happens again.
+
+### PLX-6308
+
+`PUSH_NOT_ALLOWED` · error · USSD push not allowed
+
+**Cause.** This use of push is switched off, or consent, quiet hours, the daily limit or the PIN window do not allow it (USSD-029).
+
+**Fix.** Switch the use on with approval, ask for consent, or send it at another time.
+
+### PLX-6309
+
+`SERVER_RUNTIME_REFUSED` · error · Server runtime not enrolled
+
+**Cause.** The server runtime is unknown, revoked, or not enrolled for this app, or its certificate or proof does not match (USSD-031).
+
+**Fix.** Enrol the runtime for the app, or rotate its certificate and keys.
+
+### PLX-6310
+
+`RISK_LIMIT_EXCEEDED` · error · Risk limit exceeded
+
+**Cause.** The action exceeds the amount or the number per day the app allows on USSD (USSD-025).
+
+**Fix.** Use the app for this action, or change the app's USSD risk limits.
+
+### PLX-6311
+
+`AUTH_DELEGATE_FAILED` · error · Auth delegate failed
+
+**Cause.** The institution's auth delegate did not answer in time, or its reply does not follow the contract (USSD-020).
+
+**Fix.** Check the delegate's address, certificate and logs, and run its test from the app's channel settings.
+
+### PLX-6312
+
+`DATA_RESIDENCY_MISMATCH` · warning · Endpoint outside the data-residency region
+
+**Cause.** An adapter or delegate endpoint is declared in another region than the installation's data-residency region (USSD-037).
+
+**Fix.** Use an endpoint inside the region, or record why the data may leave it.
+
+### PLX-6313
+
+`SMS_NOT_ALLOWED` · error · SMS not allowed
+
+**Cause.** The app lacks the capability, the template is switched off, or consent or a daily limit does not allow the message (CHN-027).
+
+**Fix.** Approve the capability, switch the template on, or send the message later.
 
 ## Functions (PLX-7000–7999)
 
@@ -3847,3 +4159,27 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 **Cause.** The Flutter SDK needed to run golden tests is not installed or not on the path, so the tests could not start (TST-003).
 
 **Fix.** Install the Flutter version pinned in the Makefile and make it available on the path.
+
+### PLX-9500
+
+`SIMULATOR_PROFILE_INVALID` · error · Simulator profile invalid
+
+**Cause.** The operator profile for the USSD simulator does not match its schema (USSD-003).
+
+**Fix.** Correct the profile; schema/ussd/profiles has complete examples.
+
+### PLX-9501
+
+`OWNERSHIP_PROOF_FAILED` · error · Ownership of the short code not proven
+
+**Cause.** The verification dial did not arrive, carried another number, or came too late (USSD-012).
+
+**Fix.** Start the proof again and dial the code shown within its time limit.
+
+### PLX-9502
+
+`USSD_SCRIPT_FAILED` · error · USSD script failed
+
+**Cause.** A screen of the scripted session differs from what the script expects (CLI-009).
+
+**Fix.** Compare the expected and the actual screen in the output.

@@ -20,6 +20,7 @@ import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { FollowedZoomControls } from "../app-canvas/canvas-chrome.tsx";
 import { devicesMessages } from "../devices/devices.messages.ts";
 import { historyMessages } from "../history/history.messages.ts";
+import { simulatorMessages } from "../simulator/simulator.messages.ts";
 import { navigationMessages } from "./navigation.messages.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 
@@ -331,6 +332,7 @@ const BarTools = memo(function BarTools(props: BarToolsProps) {
         </Popover>
       )}
       {props.onHistory !== undefined && <BarButton icon="history" label={history} onClick={props.onHistory} />}
+      <BarCommand icon="grid-four" label={simulatorMessages(i18n).title} command="ussd.simulate" />
       <BarCommand icon="plug" label={devices.pairAction} command="device.pair" available={props.canSend === true} />
       <Divider />
       <span className="flex items-center gap-1.5">

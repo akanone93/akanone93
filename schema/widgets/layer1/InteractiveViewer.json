@@ -30,6 +30,11 @@
     "role": "none",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "package": "plux_components",
   "props": [
     {

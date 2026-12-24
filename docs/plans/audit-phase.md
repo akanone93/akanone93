@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # Cross-phase audit (parked)
 
 **Status: parked (maintainer, 2026-10-29).** Scheduled after the last feature phases: P12 (AI
-generation), the USSD phase (not yet in the specification) and P16 (super-app and partner
+generation), P17 (full USSD, which runs before P12) and P16 (super-app and partner
 mini-apps). Before it, the [manual checks](../manual-checks/README.md) of layers 1 and 2 are
 done; the audit then writes and works through layer 3.
 

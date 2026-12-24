@@ -239,6 +239,11 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `search.resultsPerPage` | count | 50 | 80% | 200 | installation, organization, app | P9 | SRV-061 | Results one search page may return. |
 | `securityConfig.bytes` | bytes | 65536 | 80% | 1048576 | installation, organization, app | P6 | SEC-182, LIM-004 | Bytes of a security configuration, encoded. |
 | `securityConfig.patchBytes` | bytes | 16384 | 80% | 262144 | installation, organization, app | P6 | SEC-182, LIM-004 | Bytes of a security configuration patch, encoded. |
+| `sms.perAppPerMinute` | count | 600 | 80% | 100000 | installation, organization, app | P17 | CHN-027, USSD-030 | SMS one app may send per minute. |
+| `sms.perNumberPerDay` | count | 10 | 80% | 1000 | installation, organization, app | P17 | CHN-027, USSD-030 | SMS one phone number may receive per day and app. |
+| `sms.segmentsPerMessage` | count | 3 | 80% | 10 | installation, organization, app | P17 | CHN-027 | Segments of one SMS after its parameters are filled in. |
+| `sms.templateChars` | codepoints | 459 | 80% | 1530 | installation, organization, app, plugin | P17 | CHN-027 | Characters of an SMS template in one language, its parameters excluded. |
+| `sms.templatesPerPlugin` | count | 100 | 80% | 1000 | installation, organization, app, plugin | P17 | CHN-027 | SMS templates one plugin may declare. |
 | `state.persistedBytes` | bytes | 1048576 | 80% | 16777216 | installation, organization, app | P5 | STA-003, LIM-004 | Bytes the persisted state of one app may take in the runtime's local store (plain; secure state is the encrypted one, plan p5 B6); writes beyond it stay in memory and are reported. |
 | `state.secureBytes` | bytes | 65536 | 80% | 1048576 | installation, organization, app | P5 | STA-003, LIM-004 | Bytes the secure state of one app may take in the runtime's local store (plain; secure state is the encrypted one, plan p5 B6); writes beyond it stay in memory and are reported. |
 | `studio.autosaveDebounceMs` | milliseconds | 500 | 80% | 5000 | installation, organization | P11 | STU-004 | Quiet time after the last edit before Studio autosaves the change as a JSON Patch. |
@@ -269,4 +274,34 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `translation.importSize` | bytes | 16777216 | 80% | 134217728 | installation, organization, app | P8 | I18N-009 | Size of one translation import file. |
 | `translation.messageSize` | bytes | 4096 | 80% | 65536 | installation, organization, app | P8 | I18N-001 | Size of one translation message. |
 | `updateMetadata.bytes` | bytes | 1048576 | 80% | 4194304 | installation | P6 | SEC-050 | Size of one update metadata file (root, snapshot or timestamp) a device accepts and the server serves. |
+| `userData.bytesPerUser` | bytes | 262144 | 80% | 16777216 | installation, organization, app | P17 | CHN-016 | Plux-hosted user data of one person and app. |
+| `userData.delegateResponseBytes` | bytes | 262144 | 80% | 4194304 | installation, organization, app | P17 | CHN-017 | Size of one reply of an institution's storage delegate. |
+| `userData.delegateTimeout` | milliseconds | 2000 | 80% | 10000 | installation, organization, app | P17 | CHN-017 | Time one call to an institution's storage delegate may take. |
+| `userData.recordBytes` | bytes | 16384 | 80% | 262144 | installation, organization, app | P17 | CHN-016 | Size of one record of the user-data store. |
+| `userData.recordsPerCollection` | count | 1000 | 80% | 100000 | installation, organization, app | P17 | CHN-016 | Records of one person in one collection of the user-data store. |
+| `userData.retentionDays` | count | 365 | 80% | 3650 | installation, organization, app | P17 | CHN-016 | Days without use after which a person's Plux-hosted user data is deleted. |
+| `ussd.adaptersPerOrganization` | count | 20 | 80% | 1000 | installation, organization | P17 | USSD-010 | Gateway adapter configurations of one organisation. |
+| `ussd.apiBudget` | milliseconds | 5000 | 80% | 30000 | installation, organization, app | P17 | CHN-020 | Time a USSD key press may wait for customer APIs before the slow-call policy applies. |
+| `ussd.connectionsPerAdapter` | count | 64 | 80% | 1024 | installation | P17 | USSD-040 | Open gateway connections or SMPP binds per adapter and instance. |
+| `ussd.delegateResponseBytes` | bytes | 65536 | 80% | 262144 | installation | P17 | USSD-020 | Size of one reply of an institution's auth delegate. |
+| `ussd.exceptionsPerApp` | count | 20 | 80% | 200 | installation, organization, app | P17 | USSD-026 | Open or active USSD exceptions of one app. |
+| `ussd.gatewayRequestBytes` | bytes | 16384 | 80% | 262144 | installation | P17 | USSD-004 | Size of one request from an HTTP gateway. |
+| `ussd.homeMenuItems` | count | 9 | 80% | 50 | installation, organization, app | P17 | USSD-014 | Entries of an app's USSD home menu or of an organisation's menu for a shared code. |
+| `ussd.inputChars` | codepoints | 64 | 80% | 182 | installation, organization, app | P17 | USSD-017 | Characters of one typed USSD reply that are read; a longer reply is refused. |
+| `ussd.menuItemsPerScreen` | count | 8 | 80% | 9 | installation, organization, app | P17 | USSD-015 | Numbered choices on one USSD screen; the rest follows on the next. |
+| `ussd.pushPerNumberPerDay` | count | 5 | 80% | 100 | installation, organization, app | P17 | USSD-029 | USSD pushes one phone number may receive per day and app. |
+| `ussd.releasesCached` | count | 3 | 80% | 64 | installation | P17 | CHN-033 | Releases per app the server executor keeps decoded in memory. |
+| `ussd.requestsPerSecondPerCode` | count | 1000 | 80% | 20000 | installation, organization | P17 | USSD-040 | Gateway requests per second one short code accepts; above it new sessions end with a short message. |
+| `ussd.responseBudget` | milliseconds | 2000 | 80% | 10000 | installation, organization, app | P17 | USSD-019 | Plux's own share of the time one USSD response takes. |
+| `ussd.runtimesPerInstallation` | count | 16 | 80% | 256 | installation | P17 | USSD-031 | Enrolled server runtimes that are not revoked. |
+| `ussd.screenCharsGsm` | codepoints | 182 | 80% | 182 | installation, organization, app | P17 | USSD-016 | Characters of one USSD screen in the GSM-7 alphabet; a character of the extension table counts twice. |
+| `ussd.screenCharsUnicode` | codepoints | 80 | 80% | 80 | installation, organization, app | P17 | USSD-016 | UTF-16 code units of one USSD screen in UCS-2. |
+| `ussd.screensPerSession` | count | 60 | 80% | 1000 | installation, organization, app | P17 | USSD-040 | Screens one USSD session may show before it is ended. |
+| `ussd.sessionLifetime` | milliseconds | 180000 | 80% | 600000 | installation, organization, app | P17 | CHN-012 | How long the state of a text session is kept after its last step. |
+| `ussd.sessionStateBytes` | bytes | 16384 | 80% | 262144 | installation, organization, app | P17 | CHN-012 | Size of the encrypted state of one text session. |
+| `ussd.sessionsPerNumberPerHour` | count | 30 | 80% | 1000 | installation, organization, app | P17 | USSD-040, USSD-023 | USSD sessions one phone number may start per hour and app. |
+| `ussd.shortCodesPerOrganization` | count | 20 | 80% | 1000 | installation, organization | P17 | USSD-012 | Short codes one organisation may register. |
+| `ussd.stepsPerKeypress` | count | 500 | 80% | 10000 | installation, organization, app | P17 | CHN-011, ACT-005 | Action steps one key press may run on the server. |
+| `ussd.subCodeDepth` | count | 4 | 80% | 8 | installation, organization, app | P17 | USSD-013 | Levels of a sub-code, such as 2*1 in *878*2*1#. |
+| `ussd.testNumbersPerApp` | count | 20 | 80% | 200 | installation, organization, app | P17 | USSD-038 | Phone numbers an app may allowlist for the live session stream. |
 | `webhooks.perOrg` | count | 50 | 80% | 1000 | installation, organization, app | P9 | SRV-062 | Outbound webhook endpoints one organisation may configure. |

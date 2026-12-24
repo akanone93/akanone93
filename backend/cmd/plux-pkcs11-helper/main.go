@@ -35,6 +35,7 @@ const (
 type options struct {
 	module, tokenLabel, socket, pinFile string
 	timeout                             time.Duration
+	agreementKeys                       []string
 }
 
 // main delegates to run so that the logic is testable.
@@ -78,6 +79,13 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.socket, "socket", "", "path of the Unix socket to serve on (mode 0600)")
 	fs.StringVar(&o.pinFile, "pin-file", "", "file holding the token PIN; default is the "+pinEnv+" environment variable")
 	fs.DurationVar(&o.timeout, "timeout", pkcs11helper.DefaultTimeout, "deadline for one request")
+	fs.Func("agreement-key", "label of a key that derives shared secrets and never signs; repeat for each", func(label string) error {
+		if label == "" {
+			return errors.New("the label is empty")
+		}
+		o.agreementKeys = append(o.agreementKeys, label)
+		return nil
+	})
 	if err := fs.Parse(args); err != nil {
 		return options{}, fmt.Errorf("flags: %w", err)
 	}
@@ -129,7 +137,8 @@ func serve(ctx context.Context, o options, pin string, log *slog.Logger) error {
 		return fmt.Errorf("serve: %w", err)
 	}
 	log.InfoContext(ctx, "plux-pkcs11-helper listening", slog.String("socket", o.socket))
-	if err := pkcs11helper.NewServer(mod, pkcs11helper.Options{Timeout: o.timeout, Log: log}).Serve(ctx, l); err != nil {
+	server := pkcs11helper.NewServer(mod, pkcs11helper.Options{Timeout: o.timeout, AgreementKeys: o.agreementKeys, Log: log})
+	if err := server.Serve(ctx, l); err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
 	return nil

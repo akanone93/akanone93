@@ -547,6 +547,27 @@ enum PluxErrorCode {
   /// Variant tree exceeds the node budget.
   variantTreeExceedsBudget(2302, 'VARIANT_TREE_EXCEEDS_BUDGET', 'Variant tree exceeds the node budget'),
 
+  /// Element not available on an enabled channel.
+  channelBlockedElement(2400, 'CHANNEL_BLOCKED_ELEMENT', 'Element not available on an enabled channel'),
+
+  /// Channel alternative invalid.
+  channelAlternativeInvalid(2401, 'CHANNEL_ALTERNATIVE_INVALID', 'Channel alternative invalid'),
+
+  /// Channel label too long.
+  channelLabelTooLong(2402, 'CHANNEL_LABEL_TOO_LONG', 'Channel label too long'),
+
+  /// No user-data store chosen.
+  channelStoreModeMissing(2403, 'CHANNEL_STORE_MODE_MISSING', 'No user-data store chosen'),
+
+  /// Channel page or menu entry invalid.
+  channelPageInvalid(2404, 'CHANNEL_PAGE_INVALID', 'Channel page or menu entry invalid'),
+
+  /// SMS template invalid.
+  smsTemplateInvalid(2405, 'SMS_TEMPLATE_INVALID', 'SMS template invalid'),
+
+  /// Channel settings incomplete.
+  channelNotPublishable(2406, 'CHANNEL_NOT_PUBLISHABLE', 'Channel settings incomplete'),
+
   /// Manifest signature invalid.
   manifestSignatureInvalid(3001, 'MANIFEST_SIGNATURE_INVALID', 'Manifest signature invalid'),
 
@@ -643,6 +664,24 @@ enum PluxErrorCode {
   /// Schedule overlaps another rollout.
   scheduleOverlapsRollout(3153, 'SCHEDULE_OVERLAPS_ROLLOUT', 'Schedule overlaps another rollout'),
 
+  /// Short code not in service.
+  shortCodeUnavailable(3200, 'SHORT_CODE_UNAVAILABLE', 'Short code not in service'),
+
+  /// Short-code route invalid.
+  routeTargetInvalid(3201, 'ROUTE_TARGET_INVALID', 'Short-code route invalid'),
+
+  /// Gateway connection not authenticated.
+  gatewayNotAuthenticated(3202, 'GATEWAY_NOT_AUTHENTICATED', 'Gateway connection not authenticated'),
+
+  /// Adapter capability missing.
+  adapterCapabilityMissing(3203, 'ADAPTER_CAPABILITY_MISSING', 'Adapter capability missing'),
+
+  /// No active provider for the short code.
+  shortCodeProviderMissing(3204, 'SHORT_CODE_PROVIDER_MISSING', 'No active provider for the short code'),
+
+  /// Short code already registered.
+  shortCodeConflict(3205, 'SHORT_CODE_CONFLICT', 'Short code already registered'),
+
   /// Background sync failed.
   backgroundSyncFailed(3500, 'BACKGROUND_SYNC_FAILED', 'Background sync failed'),
 
@@ -723,6 +762,30 @@ enum PluxErrorCode {
 
   /// Widget package not registered.
   widgetPackageMissing(4403, 'WIDGET_PACKAGE_MISSING', 'Widget package not registered'),
+
+  /// Text session unknown or expired.
+  textSessionUnknown(4500, 'TEXT_SESSION_UNKNOWN', 'Text session unknown or expired'),
+
+  /// Text session state unavailable.
+  textSessionStateUnavailable(4501, 'TEXT_SESSION_STATE_UNAVAILABLE', 'Text session state unavailable'),
+
+  /// Release not available to the text channel.
+  textReleaseUnavailable(4502, 'TEXT_RELEASE_UNAVAILABLE', 'Release not available to the text channel'),
+
+  /// Text session replaced by a newer one.
+  textSessionReplaced(4503, 'TEXT_SESSION_REPLACED', 'Text session replaced by a newer one'),
+
+  /// Blocked element reached on a text channel.
+  channelElementRefused(4510, 'CHANNEL_ELEMENT_REFUSED', 'Blocked element reached on a text channel'),
+
+  /// Response budget exceeded.
+  responseBudgetExceeded(4511, 'RESPONSE_BUDGET_EXCEEDED', 'Response budget exceeded'),
+
+  /// Step budget exceeded.
+  stepBudgetExceeded(4512, 'STEP_BUDGET_EXCEEDED', 'Step budget exceeded'),
+
+  /// Channel overloaded.
+  channelOverloaded(4513, 'CHANNEL_OVERLOADED', 'Channel overloaded'),
 
   /// Action timed out.
   actionTimeout(5001, 'ACTION_TIMEOUT', 'Action timed out'),
@@ -891,6 +954,18 @@ enum PluxErrorCode {
 
   /// Host event payload invalid.
   hostEventPayloadInvalid(5500, 'HOST_EVENT_PAYLOAD_INVALID', 'Host event payload invalid'),
+
+  /// Storage delegate failed.
+  userDataDelegateFailed(5600, 'USER_DATA_DELEGATE_FAILED', 'Storage delegate failed'),
+
+  /// User data changed meanwhile.
+  userDataConflict(5601, 'USER_DATA_CONFLICT', 'User data changed meanwhile'),
+
+  /// User-data quota exceeded.
+  userDataQuotaExceeded(5602, 'USER_DATA_QUOTA_EXCEEDED', 'User-data quota exceeded'),
+
+  /// No user-data store for the app.
+  userDataModeUnset(5603, 'USER_DATA_MODE_UNSET', 'No user-data store for the app'),
 
   /// Device attestation failed.
   attestationFailed(6001, 'ATTESTATION_FAILED', 'Device attestation failed'),
@@ -1068,6 +1143,48 @@ enum PluxErrorCode {
 
   /// Session absolute timeout.
   sessionAbsoluteTimeout(6232, 'SESSION_ABSOLUTE_TIMEOUT', 'Session absolute timeout'),
+
+  /// PIN not accepted.
+  pinRejected(6300, 'PIN_REJECTED', 'PIN not accepted'),
+
+  /// Locked after wrong PINs.
+  pinLockedOut(6301, 'PIN_LOCKED_OUT', 'Locked after wrong PINs'),
+
+  /// SIM changed recently.
+  simRecentlySwapped(6302, 'SIM_RECENTLY_SWAPPED', 'SIM changed recently'),
+
+  /// SIM-swap status unknown.
+  simSwapUnknown(6303, 'SIM_SWAP_UNKNOWN', 'SIM-swap status unknown'),
+
+  /// Channel not allowed by the security profile.
+  channelNotAllowed(6304, 'CHANNEL_NOT_ALLOWED', 'Channel not allowed by the security profile'),
+
+  /// Factors of the exception not verified.
+  exceptionFactorsMissing(6305, 'EXCEPTION_FACTORS_MISSING', 'Factors of the exception not verified'),
+
+  /// Session-bound token invalid.
+  sessionTokenInvalid(6306, 'SESSION_TOKEN_INVALID', 'Session-bound token invalid'),
+
+  /// USSD approval invalid.
+  ussdApprovalInvalid(6307, 'USSD_APPROVAL_INVALID', 'USSD approval invalid'),
+
+  /// USSD push not allowed.
+  pushNotAllowed(6308, 'PUSH_NOT_ALLOWED', 'USSD push not allowed'),
+
+  /// Server runtime not enrolled.
+  serverRuntimeRefused(6309, 'SERVER_RUNTIME_REFUSED', 'Server runtime not enrolled'),
+
+  /// Risk limit exceeded.
+  riskLimitExceeded(6310, 'RISK_LIMIT_EXCEEDED', 'Risk limit exceeded'),
+
+  /// Auth delegate failed.
+  authDelegateFailed(6311, 'AUTH_DELEGATE_FAILED', 'Auth delegate failed'),
+
+  /// Endpoint outside the data-residency region.
+  dataResidencyMismatch(6312, 'DATA_RESIDENCY_MISMATCH', 'Endpoint outside the data-residency region'),
+
+  /// SMS not allowed.
+  smsNotAllowed(6313, 'SMS_NOT_ALLOWED', 'SMS not allowed'),
 
   /// Function timed out.
   functionTimeout(7001, 'FUNCTION_TIMEOUT', 'Function timed out'),
@@ -1442,7 +1559,16 @@ enum PluxErrorCode {
   goldenHarnessFailed(9300, 'GOLDEN_HARNESS_FAILED', 'Golden test harness failed'),
 
   /// Flutter SDK unavailable.
-  flutterSdkUnavailable(9301, 'FLUTTER_SDK_UNAVAILABLE', 'Flutter SDK unavailable');
+  flutterSdkUnavailable(9301, 'FLUTTER_SDK_UNAVAILABLE', 'Flutter SDK unavailable'),
+
+  /// Simulator profile invalid.
+  simulatorProfileInvalid(9500, 'SIMULATOR_PROFILE_INVALID', 'Simulator profile invalid'),
+
+  /// Ownership of the short code not proven.
+  ownershipProofFailed(9501, 'OWNERSHIP_PROOF_FAILED', 'Ownership of the short code not proven'),
+
+  /// USSD script failed.
+  ussdScriptFailed(9502, 'USSD_SCRIPT_FAILED', 'USSD script failed');
 
   const PluxErrorCode(this.code, this.reason, this.title);
 

@@ -77,6 +77,7 @@ func (c *Config) Validate() error {
 	c.validateFnRunner(&p)
 	c.validateFunctions(&p)
 	c.validateBuilder(&p)
+	c.validateUSSD(&p)
 	c.validateRenderWorker(&p)
 	c.validateLicense(&p)
 	c.validateNotifications(&p)
@@ -118,15 +119,15 @@ func (c *Config) validateLicense(p *problems) {
 
 func (c *Config) validateServer(p *problems) {
 	if len(c.Server.Roles) == 0 {
-		p.addf("server.roles", "must name at least one of api, worker, gateway, ai, egress, builder, fnrunner")
+		p.addf("server.roles", "must name at least one of api, worker, gateway, ai, egress, builder, fnrunner, ussd")
 	}
 	seen := map[Role]bool{}
 	for i, r := range c.Server.Roles {
 		path := "server.roles[" + strconv.Itoa(i) + "]"
 		switch r {
-		case RoleAPI, RoleWorker, RoleGateway, RoleEgress, RoleFnRunner, RoleBuilder, RoleAI:
+		case RoleAPI, RoleWorker, RoleGateway, RoleEgress, RoleFnRunner, RoleBuilder, RoleUSSD, RoleAI:
 		default:
-			p.addf(path, "%q is not one of api, worker, gateway, ai, egress, fnrunner, builder", r)
+			p.addf(path, "%q is not one of api, worker, gateway, ai, egress, fnrunner, builder, ussd", r)
 		}
 		if seen[r] {
 			p.addf(path, "%q is listed twice", r)
@@ -156,15 +157,23 @@ func (c *Config) validateDatabase(p *problems) {
 	if c.NoDataAccess() {
 		return // fnrunner and egress hold no database credential (ADR-0064)
 	}
-	if c.Database.URL == "" {
+	if c.Database.URL != "" {
+		checkDatabaseURL(p, "database.url", c.Database.URL)
+	} else if !c.NoMainDatabase() {
 		p.addf("database.url", "must be set (or PLUX_DATABASE_URL)")
-	} else if u, err := url.Parse(c.Database.URL.Value()); err != nil {
-		p.addf("database.url", "is not a URL")
-	} else if u.Scheme != "postgres" && u.Scheme != "postgresql" {
-		p.addf("database.url", "must be a postgres:// URL")
 	}
 	if c.Database.MaxConnections < 1 {
 		p.addf("database.maxConnections", "must be at least 1")
+	}
+}
+
+// checkDatabaseURL records a problem unless a connection string is a
+// PostgreSQL URL. It never quotes the string, which carries a password.
+func checkDatabaseURL(p *problems, path string, s Secret) {
+	if u, err := url.Parse(s.Value()); err != nil {
+		p.addf(path, "is not a URL")
+	} else if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		p.addf(path, "must be a postgres:// URL")
 	}
 }
 
@@ -203,6 +212,10 @@ func (c *Config) validateCache(p *problems) {
 	}
 	if c.Cache.Backend == "valkey" && c.Cache.ValkeyURL == "" {
 		p.addf("cache.valkeyURL", "must be set for the valkey backend (or PLUX_CACHE_VALKEY_URL)")
+	}
+	if c.Cache.Backend == "memory" && c.Has(RoleUSSD) && (c.Server.Production || !c.Has(RoleAPI)) {
+		p.addf("cache.backend", "the ussd role keeps live sessions in valkey and refuses to serve them without it (CHN-012); the memory backend is only for development beside the api role")
+		return
 	}
 	if c.Cache.Backend == "memory" && (c.NoDataAccess() || c.Has(RoleAPI) && c.Has(RoleWorker)) {
 		return // single-node: the in-memory cache is correct
@@ -287,6 +300,27 @@ func (c *Config) validateUpdateMetadata(p *problems) {
 	}
 	if !keyPattern.MatchString(c.Signing.Keys.FunctionArtifact) {
 		p.addf("signing.keys.functionArtifact", "must be lower-case letters, digits and hyphens")
+	}
+	c.validateRuntimeKeys(p)
+}
+
+// validateRuntimeKeys checks the names of a server runtime's keys: two keys,
+// and neither is another key of the installation (USSD-032).
+func (c *Config) validateRuntimeKeys(p *problems) {
+	k := c.Signing.Keys
+	taken := map[string]string{k.Audit: "signing.keys.audit", k.FunctionArtifact: "signing.keys.functionArtifact"}
+	for _, r := range []struct{ path, name string }{
+		{"signing.keys.runtimeProof", k.RuntimeProof},
+		{"signing.keys.runtimeAgreement", k.RuntimeAgreement},
+	} {
+		if !keyPattern.MatchString(r.name) {
+			p.addf(r.path, "must be lower-case letters, digits and hyphens")
+			continue
+		}
+		if other, ok := taken[r.name]; ok {
+			p.addf(r.path, "must differ from %s", other)
+		}
+		taken[r.name] = r.path
 	}
 }
 

@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.v1;
+
+import "google/protobuf/timestamp.proto";
+import "plux/v1/common.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
+
+// MessagingService sends declared SMS templates and manages how an app's
+// messages leave (CHN-027, USSD-030, ADR-0130).
+service MessagingService {
+  // SendSms sends a template of a plugin to the person's own verified number,
+  // or to another one where the app allows it. A device calls it with its
+  // proof (DPoP); it names a template and its parameters, never a text.
+  rpc SendSms(SendSmsRequest) returns (SendSmsResponse) {}
+  // GetSmsSettings returns how an app sends messages in an environment.
+  rpc GetSmsSettings(GetSmsSettingsRequest) returns (GetSmsSettingsResponse) {}
+  // UpdateSmsSettings chooses the adapter, the sender and the switched-off
+  // templates.
+  rpc UpdateSmsSettings(UpdateSmsSettingsRequest) returns (UpdateSmsSettingsResponse) {}
+  // ListSmsTemplates lists the templates of the app's live release.
+  rpc ListSmsTemplates(ListSmsTemplatesRequest) returns (ListSmsTemplatesResponse) {}
+  // ListSmsMessages lists what became of recent messages, without text or
+  // number.
+  rpc ListSmsMessages(ListSmsMessagesRequest) returns (ListSmsMessagesResponse) {}
+}
+
+message SendSmsRequest {
+  // plugin is the key of the plugin whose template it is.
+  string plugin = 1;
+  // plugin_version is the version the device runs.
+  int64 plugin_version = 2;
+  // template is the template's key.
+  string template = 3;
+  // params_json is a JSON object of the template's parameters.
+  bytes params_json = 4;
+  // to is another recipient than the person, in E.164.
+  string to = 5;
+  // locale is the language the device shows (BCP 47).
+  string locale = 6;
+  // idempotency_key makes a repeated call send one message (SRV-005).
+  string idempotency_key = 7;
+  // user_token is the end user's token, bound to this device and to the
+  // audience `plux:messaging`. Its claims phone_number and
+  // phone_number_verified name the recipient. It is never stored or logged.
+  string user_token = 8;
+}
+message SendSmsResponse {
+  // message_id names the message in ListSmsMessages.
+  string message_id = 1;
+}
+
+// SmsSettings is how an app sends messages in one environment.
+message SmsSettings {
+  string app_id = 1;
+  string environment_id = 2;
+  // adapter_id is the connection that sends; empty means none does.
+  string adapter_id = 3;
+  // sender is the name or number shown as the sender.
+  string sender = 4;
+  // disabled_templates are switched off, each as "plugin/template".
+  repeated string disabled_templates = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message GetSmsSettingsRequest {
+  string app_id = 1;
+  string environment_id = 2;
+}
+message GetSmsSettingsResponse {
+  SmsSettings settings = 1;
+}
+
+message UpdateSmsSettingsRequest {
+  // settings.version is the version the change was made on.
+  SmsSettings settings = 1;
+}
+message UpdateSmsSettingsResponse {
+  SmsSettings settings = 1;
+}
+
+// SmsTemplateInfo is a template of the live release.
+message SmsTemplateInfo {
+  string plugin = 1;
+  string template = 2;
+  string description = 3;
+  // texts are the message by language, with its parameters by name.
+  map<string, string> texts = 4;
+  repeated string params = 5;
+  bool enabled = 6;
+}
+
+message ListSmsTemplatesRequest {
+  string app_id = 1;
+  string environment_id = 2;
+}
+message ListSmsTemplatesResponse {
+  repeated SmsTemplateInfo templates = 1;
+}
+
+// SmsState is what became of a message.
+enum SmsState {
+  SMS_STATE_UNSPECIFIED = 0;
+  SMS_STATE_QUEUED = 1;
+  SMS_STATE_SENT = 2;
+  SMS_STATE_DELIVERED = 3;
+  SMS_STATE_FAILED = 4;
+  SMS_STATE_EXPIRED = 5;
+}
+
+// SmsMessage is the record of a message. It holds neither its text nor its
+// number (USSD-030).
+message SmsMessage {
+  string id = 1;
+  string plugin = 2;
+  string template = 3;
+  string channel = 4;
+  SmsState state = 5;
+  // reason is the operator's code of a failure.
+  string reason = 6;
+  int32 segments = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ListSmsMessagesRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  Page page = 3;
+}
+message ListSmsMessagesResponse {
+  repeated SmsMessage messages = 1;
+  PageResult page = 2;
+}

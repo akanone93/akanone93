@@ -148,6 +148,7 @@ func (u *unit) checkNode(n *node) {
 	if sem := n.doc.Semantics; sem != nil {
 		n.semantics = u.checkSemantics(n, sem, c)
 	}
+	u.checkNodeChannel(n, c)
 	u.noteCalendar(n.doc.Props)
 	u.noteLocaleUse(n.doc)
 	u.localeOverrides(n, sh, c)

@@ -8,6 +8,8 @@ import { useRouterState } from "@tanstack/react-router";
 import { adminPages } from "../admin/admin-pages.ts";
 import { approvalsMessages } from "../approvals/approvals.messages.ts";
 import { installationMessages } from "../installation/installation.messages.ts";
+import { ussdMessages } from "../ussd/ussd.messages.ts";
+import { ussdPages } from "../ussd/ussd-pages.ts";
 import { appNavMessages } from "./app-nav.messages.ts";
 import { entryIcons } from "./app-nav.tsx";
 import { notifyMessages } from "./notify.messages.ts";
@@ -46,6 +48,10 @@ function orgArea(i18n: I18n, section: string, rest: string): PageArea | undefine
       const page = pageOf(pages, rest);
       return { icon: "check-circle", label: m.approvals, ...(page === undefined ? {} : { page }) };
     }
+    case "ussd": {
+      const page = pageOf(ussdPages(i18n), rest);
+      return { icon: "paper-plane-tilt", label: ussdMessages(i18n).navLabel, ...(page === undefined ? {} : { page }) };
+    }
     case "library":
       return { icon: "book", label: m.library };
     case "notifications":
@@ -71,6 +77,7 @@ export function areaOf(i18n: I18n, pathname: string): PageArea | undefined {
       { path: "/backups", label: m.navBackups },
       { path: "/issuers", label: m.navIssuers },
       { path: "/audit", label: m.navAudit },
+      { path: "/ussd", label: ussdMessages(i18n).navDecisions },
     ];
     const page = pageOf(pages, `/${parts.slice(1).join("/")}`.replace(/\/$/, ""));
     return { icon: "server", label: m.navLabel, ...(page === undefined ? {} : { page }) };

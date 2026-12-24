@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Scans a QR code or barcode with the camera.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no camera. Ask for the code as text."
+    }
+  },
   "inputs": [
     {
       "name": "formats",

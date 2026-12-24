@@ -39,6 +39,12 @@ const (
 	ActionChangePolicy = "change"
 	// ActionLaunch starts an experiment (ABT-007).
 	ActionLaunch = "launch"
+	// ActionUSSDException lets a text channel into what its level of
+	// assurance refuses (USSD-026). It is always approved, see builtin.
+	ActionUSSDException = "ussdException"
+	// ActionUSSDPush lets an app push to phones, or changes how it does while
+	// it may (USSD-029). It is always approved, see builtin.
+	ActionUSSDPush = "ussdPush"
 )
 
 // maxDepth bounds the nesting of the JSON the engine reads or hashes.

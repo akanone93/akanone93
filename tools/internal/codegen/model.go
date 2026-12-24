@@ -346,6 +346,24 @@ func Schemas(dir string) ([]File, error) {
 	return files, nil
 }
 
+// GatewayProfiles returns the gateway profiles of dir as the copies the
+// server embeds (USSD-003); none when the tree has no such directory.
+func GatewayProfiles(dir string) ([]File, error) {
+	names, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		return nil, fmt.Errorf("codegen.GatewayProfiles: %w", err)
+	}
+	var files []File
+	for _, name := range names {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			return nil, fmt.Errorf("codegen.GatewayProfiles: %w", err)
+		}
+		files = append(files, File{Path: "backend/internal/ussd/adapter/profile/profiles/" + filepath.Base(name), Content: data})
+	}
+	return files, nil
+}
+
 // AnswerSchema returns the bytes of the schema of a model's answer
 // (ADR-0017), for embedding.
 func AnswerSchema(dir string) (File, error) {

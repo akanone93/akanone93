@@ -353,6 +353,137 @@ const (
 	ComplianceReportCreated Action = "compliance.report_created"
 )
 
+// The actions of USSD short codes and settings (USSD-012 to USSD-014,
+// CHN-024, ADR-0131).
+const (
+	// ShortCodeRegistered and ShortCodeReleased: an organisation claimed a
+	// short code or gave it up.
+	ShortCodeRegistered Action = "ussd.short_code_registered"
+	ShortCodeReleased   Action = "ussd.short_code_released"
+	// ShortCodeProofStarted: a one-time number to dial was issued. The entry
+	// does not hold it.
+	ShortCodeProofStarted Action = "ussd.short_code_proof_started"
+	// ShortCodeConfirmed: an installation administrator recorded the
+	// operator's confirmation in place of a dial.
+	ShortCodeConfirmed Action = "ussd.short_code_confirmed"
+	// ShortCodeProven is a dial with the one-time number that arrived through
+	// the code's own connection (USSD-012).
+	ShortCodeProven Action = "ussd.short_code_proven"
+	// ShortCodeApproved and ShortCodeRefused: an installation administrator
+	// decided on a proven short code.
+	ShortCodeApproved Action = "ussd.short_code_approved"
+	ShortCodeRefused  Action = "ussd.short_code_refused"
+	// ShortCodeRoutesSet: what a short code opens was replaced.
+	ShortCodeRoutesSet Action = "ussd.short_code_routes_set"
+	// USSDSettingsSet: an app's settings on the channel were replaced, such
+	// as pausing it.
+	USSDSettingsSet Action = "ussd.settings_set"
+)
+
+// The actions of the connections to operators (USSD-002, USSD-010,
+// ADR-0129).
+const (
+	// USSDAdapterCreated, USSDAdapterUpdated and USSDAdapterDeleted: a
+	// connection was configured, changed or removed. The entry names the
+	// fields that changed and never holds a value (SEC-092).
+	USSDAdapterCreated Action = "ussd.adapter_created"
+	USSDAdapterUpdated Action = "ussd.adapter_updated"
+	USSDAdapterDeleted Action = "ussd.adapter_deleted"
+	// USSDAdapterSwitched: another connection became the active one of a
+	// short code (USSD-010).
+	USSDAdapterSwitched Action = "ussd.adapter_switched"
+)
+
+// The actions of the institution's side of a text channel and of what an app
+// permits there (USSD-020, USSD-025, USSD-026, ADR-0126, ADR-0127).
+const (
+	// USSDDelegateSet and USSDDelegateDeleted: a delegate of an app was
+	// configured, changed or removed. The entry names the fields that changed
+	// and never holds a secret (SEC-092).
+	USSDDelegateSet     Action = "ussd.delegate_set"
+	USSDDelegateDeleted Action = "ussd.delegate_deleted"
+	// USSDDelegateTested: someone made a test call. The entry says how it
+	// went and never which number was used.
+	USSDDelegateTested Action = "ussd.delegate_tested"
+	// USSDInstitutionKeyAdded and USSDInstitutionKeyRetired: a public key of
+	// the institution came into use or stops being used.
+	USSDInstitutionKeyAdded   Action = "ussd.institution_key_added"
+	USSDInstitutionKeyRetired Action = "ussd.institution_key_retired"
+	// USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked and
+	// USSDExceptionExpired: the life of an exception. One whose approval was
+	// refused counts as revoked.
+	USSDExceptionRequested Action = "ussd.exception_requested"
+	USSDExceptionApproved  Action = "ussd.exception_approved"
+	USSDExceptionRevoked   Action = "ussd.exception_revoked"
+	USSDExceptionExpired   Action = "ussd.exception_expired"
+)
+
+// The actions of the messages an app sends (CHN-027, USSD-030). An entry
+// names the message, its template and its channel, never its text or number.
+const (
+	// SMSSettingsSet: the connection, the sender or the switched-off
+	// templates of an app's messages changed in an environment.
+	SMSSettingsSet Action = "sms.settings_set"
+	// SMSQueued: a message was accepted and waits for its hand-over to the
+	// operator.
+	SMSQueued Action = "sms.queued"
+)
+
+// The actions of USSD push (USSD-029). An entry names the use, the page and
+// the connection, never the number or a parameter.
+const (
+	// USSDPushSettingsSet: the uses, the registered name or the quiet hours of
+	// an app's pushes changed in an environment.
+	USSDPushSettingsSet Action = "ussd.push_settings_set"
+	// USSDPushQueued: a push was accepted and waits for its hand-over to the
+	// operator.
+	USSDPushQueued Action = "ussd.push_queued"
+)
+
+// The actions of server runtimes and of the keys they are given (USSD-031 to
+// USSD-033, ADR-0125). The first four are in the installation's own chain, the
+// others in the chain of the organisation whose key it is.
+const (
+	// RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated and RuntimeRevoked: an
+	// installation administrator enrolled a server runtime, changed what it
+	// may serve, gave it new keys, or revoked it for good.
+	RuntimeEnrolled  Action = "ussd.runtime_enrolled"
+	RuntimeScopesSet Action = "ussd.runtime_scopes_set"
+	RuntimeRotated   Action = "ussd.runtime_rotated"
+	RuntimeRevoked   Action = "ussd.runtime_revoked"
+	// ChannelKeysDelivered: a runtime was given a text-channel key of an app.
+	// One entry a day for each runtime and key at most.
+	ChannelKeysDelivered Action = "ussd.channel_keys_delivered"
+	// ChannelKeyRotated: an app's text channels got a new current key.
+	ChannelKeyRotated Action = "ussd.channel_key_rotated"
+	// RuntimeContentKeyDelivered: a runtime was given the content key of a
+	// confidential release. One entry for each runtime and release.
+	RuntimeContentKeyDelivered Action = "ussd.content_key_delivered"
+	// ConnectionSecretsDelivered: a runtime was given the secrets of a
+	// connection to an operator or an institution. One entry for each call.
+	ConnectionSecretsDelivered Action = "ussd.connection_secrets_delivered"
+)
+
+// The actions of a person's session on a text channel (USSD-023 to USSD-026,
+// ADR-0126, ADR-0127). An entry names the person by the keyed hash of the number
+// and never holds the number, a PIN or a token.
+const (
+	// PINVerified and PINFailed: the institution accepted a PIN, or did not.
+	PINVerified Action = "ussd.pin_verified"
+	PINFailed   Action = "ussd.pin_failed"
+	// PINLocked: a number was locked for an app after too many wrong PINs.
+	PINLocked Action = "ussd.pin_locked"
+	// SensitiveActionApproved, SensitiveActionRefused and
+	// SensitiveActionWithdrawn: a sensitive action was let through to the
+	// gateway, was refused, or did not happen after it had been let through.
+	SensitiveActionApproved  Action = "ussd.sensitive_action_approved"
+	SensitiveActionRefused   Action = "ussd.sensitive_action_refused"
+	SensitiveActionWithdrawn Action = "ussd.sensitive_action_withdrawn"
+	// ChannelExceptionUsed: an exception let a session do something for the
+	// first time.
+	ChannelExceptionUsed Action = "ussd.exception_used"
+)
+
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
 const (
 	// DevSessionCreated: a dev session was opened for a non-production
@@ -562,6 +693,18 @@ var actions = sorted(
 	ExperimentStarted, ExperimentStopped, ExperimentPromoted, ExperimentHoldoutChanged,
 	ApprovalPolicySet, ApprovalPolicyDeleted, ApprovalRequested, ApprovalApproved, ApprovalRejected, ApprovalUsed,
 	BreakGlassInvoked, BreakGlassReviewed, BreakGlassOverdue, FreezeSet, FreezeDeleted, ComplianceReportCreated,
+	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeProven,
+	ShortCodeApproved, ShortCodeRefused,
+	ShortCodeRoutesSet, USSDSettingsSet,
+	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
+	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
+	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
+	SMSSettingsSet, SMSQueued,
+	USSDPushSettingsSet, USSDPushQueued,
+	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
+	PINVerified, PINFailed, PINLocked,
+	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
+	RuntimeContentKeyDelivered, ConnectionSecretsDelivered,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,

@@ -99,6 +99,7 @@ message RollupGroup {
   string page = 4;
   string device_class = 5;
   string locale = 6;
+  string channel = 7;
 }
 
 // RollupPoint is one bucket of one series. Durations are milliseconds; the
@@ -127,13 +128,16 @@ message QueryRollupsRequest {
   google.protobuf.Timestamp from = 5;
   google.protobuf.Timestamp to = 6;
   // group_by names dimensions to keep apart: environment, release, plugin,
-  // page, device_class, locale.
+  // page, device_class, locale, channel.
   repeated string group_by = 7;
   // limit is the most points to return, up to api.pageSize.
   int32 limit = 8;
   // page_token continues a result cut off by the limit: the
   // next_page_token of the previous response, with the same other fields.
   string page_token = 9;
+  // channel restricts the query to a text channel, such as ussd; empty
+  // counts everything (CHN-022).
+  string channel = 10;
 }
 message QueryRollupsResponse {
   repeated RollupPoint points = 1;
@@ -472,6 +476,8 @@ message GetFunnelResultRequest {
   string id = 1;
   google.protobuf.Timestamp from = 2;
   google.protobuf.Timestamp to = 3;
+  // channel restricts the sessions to a text channel; empty counts all.
+  string channel = 4;
 }
 message GetFunnelResultResponse {
   Funnel funnel = 1;

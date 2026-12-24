@@ -276,6 +276,8 @@ dbUpsert: Inserts a record, or replaces the record with the same key
 kvGet: Reads a value from the plugin's key-value store
 kvRemove: Removes a key from the plugin's key-value store
 kvSet: Writes a value to the plugin's key-value store
+[messaging]
+sendSms: Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient`
 [navigation]
 navigate: Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters
 openBottomSheet: Presents a bottom-sheet page and waits for its result

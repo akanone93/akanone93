@@ -30,6 +30,12 @@
     "role": "alert",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "text"
+    }
+  },
   "props": [
     {
       "name": "contentTextStyle",

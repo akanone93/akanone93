@@ -14,6 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/textmeter"
+	ussdtelemetry "github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
+
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -49,6 +52,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/golden"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
+	"github.com/nightCode42/plux3/backend/internal/messaging"
+	messagekeys "github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -58,6 +63,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 	"github.com/nightCode42/plux3/backend/internal/search"
@@ -74,6 +80,13 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
+	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
+	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator/preview"
 )
 
 type uuids struct{ g *uuid7.Generator }
@@ -142,6 +155,7 @@ type world struct {
 	app          pluxv1connect.AppServiceClient
 	plugin       pluxv1connect.PluginServiceClient
 	document     pluxv1connect.DocumentServiceClient
+	simulator    pluxv1connect.UssdSimulatorServiceClient
 	comp         pluxv1connect.ComponentServiceClient
 	template     pluxv1connect.TemplateServiceClient
 	asset        pluxv1connect.AssetServiceClient
@@ -307,6 +321,18 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	runtimeService, err := runtimes.New(runtimes.Options{DB: db, Audit: log, IDs: gen, Limits: limits.Defaults(), Crypter: backend, Settings: secConfig, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	shortCodes, err := routing.New(routing.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Drafts: docs, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	links, err := connections.New(connections.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Crypter: backend, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
 	emergencies, err := breakglass.New(breakglass.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Now: cfg.Now})
 	if err != nil {
 		t.Fatal(err)
@@ -410,6 +436,12 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return tenancyService.Effective(ctx, tx, org, "", "")
 		},
+		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
+			return messagekeys.NumberHash(ctx, q, backend, app, number)
+		},
+		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
+			return keyring.Keys(ctx, q, backend, app)
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -444,6 +476,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	simulations, err := preview.New(preview.Options{DB: db, Drafts: docs, Releases: releases, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
 	searchService, err := search.NewService(search.Options{DB: db, Tenancy: tenancyService})
 	if err != nil {
 		t.Fatal(err)
@@ -472,6 +508,15 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		t.Fatal(err)
 	}
 	approvals, err := approval.New(approval.Options{DB: db, Audit: log, IDs: gen, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identities, err := registry.New(registry.Options{
+		DB: db, Audit: log, IDs: gen, Crypter: backend, Approvals: approvals, Drafts: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, org, app, "")
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -507,11 +552,34 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	messages, err := messaging.New(messaging.Options{
+		DB: db, Audit: log, IDs: gen, Counter: shared, Documents: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, s messaging.Scope) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, s.Organization, s.App, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pushes, err := ussdpush.New(ussdpush.Options{
+		DB: db, Audit: log, IDs: gen, Approvals: approvals, Documents: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, s ussdpush.Scope) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, s.Organization, s.App, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h := &api.Handlers{
+		Messaging: messages, UssdPushes: pushes,
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
-		Emergencies: emergencies, Freezes: freezes, Reports: reports,
+		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService, Simulator: simulations,
+		UssdTelemetry: &api.UssdTelemetry{
+			Usage: textmeter.NewPostgres(db, time.Now), PageSize: 100,
+			Numbers: &ussdtelemetry.Numbers{DB: db, Hash: ussdtelemetry.NumberHasher(backend), Limits: effective, IDs: gen, Now: time.Now},
+		},
 		Approvals: approvals, Notify: notifier, AuditExport: auditExport, DataSubjects: dataSubjects, Rollouts: rollouts, Experiments: experiments, Reconstruction: reconstruction, Functions: functions, FunctionHosting: fnrt.host, FunctionInvoker: fnrt.invoker,
 		Upstreams: upstreams, Configs: configs, LiveConfig: resolver,
 		Auth: authService, Authenticator: authService, Tenancy: tenancyService, Documents: docs, Releases: releases, Devices: devices, Events: events, Replays: replays, Analytics: analyticsService,
@@ -564,6 +632,21 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		func() (string, http.Handler) { return pluxv1connect.NewDevPhoneServiceHandler(h.DevPhone(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdIdentityServiceHandler(h.UssdIdentity(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdSimulatorServiceHandler(h.UssdSimulator(), opts)
+		},
+		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewSearchServiceHandler(h.Search(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewStudioEventsServiceHandler(h.StudioEvents(), opts)
@@ -665,6 +748,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		analytics:    pluxv1connect.NewAnalyticsServiceClient(srv.Client(), srv.URL),
 		plugin:       pluxv1connect.NewPluginServiceClient(srv.Client(), srv.URL),
 		document:     pluxv1connect.NewDocumentServiceClient(srv.Client(), srv.URL),
+		simulator:    pluxv1connect.NewUssdSimulatorServiceClient(srv.Client(), srv.URL),
 		comp:         pluxv1connect.NewComponentServiceClient(srv.Client(), srv.URL),
 		template:     pluxv1connect.NewTemplateServiceClient(srv.Client(), srv.URL),
 		asset:        pluxv1connect.NewAssetServiceClient(srv.Client(), srv.URL),

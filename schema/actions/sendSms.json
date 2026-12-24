@@ -1,0 +1,44 @@
+{
+  "$schema": "../json/registry/action.schema.json",
+  "name": "sendSms",
+  "id": 59,
+  "phase": "P17",
+  "category": "messaging",
+  "description": "Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient` (CHN-027, ADR-0130).",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
+  "typeParameters": [
+    {
+      "name": "P",
+      "description": "The parameter object of the template; each field of `params` is checked against the template parameter of the same name."
+    }
+  ],
+  "inputs": [
+    {
+      "name": "template",
+      "id": 1,
+      "type": "string",
+      "required": true,
+      "ref": "smsTemplate",
+      "description": "The key of the template."
+    },
+    {
+      "name": "params",
+      "id": 2,
+      "type": "P",
+      "description": "The template's parameters."
+    },
+    {
+      "name": "to",
+      "id": 3,
+      "type": "string?",
+      "description": "Another recipient in E.164 form; absent means the person's own number."
+    }
+  ],
+  "effects": [
+    "network"
+  ]
+}

@@ -23,6 +23,8 @@ import {
   useState,
 } from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
+import { NodeChannelPanel } from "../channels/channel-panel.tsx";
+import { PluginChannels } from "../channels/plugin-channels.tsx";
 import { designerMessages } from "../designers/designers.messages.ts";
 import { findDocument } from "../designers/use-document.ts";
 import { useCanEdit, useContents, useEditor, useEditSession } from "../editor/editor-provider.tsx";
@@ -1243,7 +1245,7 @@ function SelectionLayout(props: {
 }
 
 /** The panels of one selected widget beside its properties (PC-22–PC-26), by the section each is (MR-3). */
-type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion";
+type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion" | "channel";
 
 /** The order of the inspector's sections (MR-3): what the widget shows first, how it sits and looks, then the rest. */
 const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
@@ -1257,6 +1259,7 @@ const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
   "form-field",
   "conditions",
   "motion",
+  "channel",
   "other",
 ];
 
@@ -1306,6 +1309,20 @@ function selectionPanels(p: DockProps, props: Single | undefined): Partial<Recor
         canEdit={canEdit}
         heroCount={p.heroCount?.(first) ?? 0}
         set={(key, value) => edit(setAnimationRecipe(first, key, value), `motion:${first}:${key}:${Date.now()}`)}
+      />
+    ),
+    channel: (
+      <NodeChannelPanel
+        node={node}
+        canEdit={canEdit}
+        edit={(change, field) =>
+          edit((root) => {
+            const found = findNode(root, first)?.node as Record<string, unknown> | undefined;
+            if (found !== undefined) {
+              change(found);
+            }
+          }, `channel:${first}:${field}:${Date.now()}`)
+        }
       />
     ),
     theme: (
@@ -2013,6 +2030,7 @@ function PluginOverview(props: DockProps & { readonly m: ReturnType<typeof panel
           </ul>
         </div>
       )}
+      <PluginChannels documents={props.documents ?? []} appDocuments={props.appDocuments ?? []} />
     </section>
   );
 }

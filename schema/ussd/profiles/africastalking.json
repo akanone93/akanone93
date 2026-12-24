@@ -1,0 +1,72 @@
+{
+  "id": "africastalking",
+  "title": "Africa's Talking",
+  "kind": "africastalking",
+  "description": "Africa's Talking USSD callbacks and SMS, written from the public documentation and not verified against the provider. The provider does not sign its callbacks: they are authenticated by the IP allowlist and a secret last path segment of at least 128 bits. A code dialled with extra segments arrives as text and is read as a reply.",
+  "capabilities": [
+    "sms",
+    "deliveryReports"
+  ],
+  "limits": {},
+  "fields": [
+    {
+      "name": "username",
+      "label": "Username",
+      "description": "Application username; needed to send SMS.",
+      "type": "string"
+    },
+    {
+      "name": "apiKey",
+      "label": "API key",
+      "description": "API key; needed to send SMS.",
+      "type": "secret"
+    },
+    {
+      "name": "baseUrl",
+      "label": "API base URL",
+      "description": "Base URL of the public API.",
+      "type": "string",
+      "default": "https://api.africastalking.com"
+    },
+    {
+      "name": "pathSecret",
+      "label": "Callback path secret",
+      "description": "Random last path segment of the callback URL, at least 22 characters.",
+      "type": "secret",
+      "required": true
+    }
+  ],
+  "http": {
+    "request": {
+      "format": "form",
+      "session": "sessionId",
+      "msisdn": "phoneNumber",
+      "code": "serviceCode",
+      "text": "text",
+      "network": "networkCode"
+    },
+    "events": {
+      "firstRequest": "emptyText"
+    },
+    "textMode": "cumulative",
+    "reply": {
+      "format": "text",
+      "continuePrefix": "CON ",
+      "endPrefix": "END "
+    },
+    "delivery": {
+      "path": "delivery",
+      "id": "id",
+      "status": "status",
+      "reason": "failureReason",
+      "states": {
+        "Success": "delivered",
+        "Sent": "pending",
+        "Submitted": "pending",
+        "Buffered": "pending",
+        "Rejected": "failed",
+        "Failed": "failed"
+      }
+    }
+  }
+}

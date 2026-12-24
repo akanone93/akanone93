@@ -5,6 +5,12 @@
   "phase": "P4",
   "category": "host",
   "description": "Invokes a custom action the host app registered, with typed input and output (ACT-060).",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "The action belongs to the host app, which does not run on USSD."
+    }
+  },
   "typeParameters": [
     {
       "name": "I",

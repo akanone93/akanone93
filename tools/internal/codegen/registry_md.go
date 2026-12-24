@@ -27,7 +27,7 @@ func widgetsMarkdown(r *registry.Registry) []byte {
 		fmt.Fprintf(&b, "| [%s](#%s) | %d | %s | %s | %s |\n", w.Type, mdAnchor(w.Type), w.Layer, w.Category, w.Phase, mdCell(w.Description))
 	}
 	for _, w := range r.Widgets {
-		writeWidgetSection(&b, w)
+		writeWidgetSection(&b, r.Channels, w)
 	}
 
 	b.WriteString("\n## Value types\n\nStructured prop values. A literal is an object of the fields below or, where listed, the name of a constant.\n")
@@ -68,8 +68,8 @@ func widgetsMarkdown(r *registry.Registry) []byte {
 }
 
 // writeWidgetSection renders one widget's section.
-func writeWidgetSection(b *bytes.Buffer, w *registry.Widget) {
-	fmt.Fprintf(b, "\n### %s\n\n%s\n\n%s\n", w.Type, w.Description, widgetMeta(w))
+func writeWidgetSection(b *bytes.Buffer, channels []*registry.Channel, w *registry.Widget) {
+	fmt.Fprintf(b, "\n### %s\n\n%s\n\n%s\n\nText channels: %s\n", w.Type, w.Description, widgetMeta(w), mdClasses(channels, w.Channels))
 	if w.Deprecated != nil {
 		fmt.Fprintf(b, "\n**Deprecated** in revision %d: %s\n", w.Deprecated.Revision, w.Deprecated.Message)
 	}
@@ -218,18 +218,18 @@ func actionsMarkdown(r *registry.Registry) []byte {
 		fmt.Fprintf(&b, "| [%s](#%s) | %s | %s | %s |\n", a.Name, mdAnchor(a.Name), a.Category, a.Phase, mdCell(a.Description))
 	}
 	for _, a := range r.Actions {
-		writeActionSection(&b, a)
+		writeActionSection(&b, r.Channels, a)
 	}
 	return b.Bytes()
 }
 
 // writeActionSection renders one action's section.
-func writeActionSection(b *bytes.Buffer, a *registry.Action) {
+func writeActionSection(b *bytes.Buffer, channels []*registry.Channel, a *registry.Action) {
 	fmt.Fprintf(b, "\n### %s\n\n%s\n\nID %d · %s · %s", a.Name, a.Description, a.ID, a.Category, a.Phase)
 	if len(a.Effects) > 0 {
 		b.WriteString(" · effects: " + strings.Join(a.Effects, ", "))
 	}
-	b.WriteString("\n")
+	b.WriteString("\n\nText channels: " + mdClasses(channels, a.Channels) + "\n")
 	if len(a.TypeParams) > 0 {
 		b.WriteString("\nType parameters:\n\n")
 		for _, tp := range a.TypeParams {

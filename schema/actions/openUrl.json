@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "navigation",
   "description": "Opens an external URL on an allowlisted domain, or a deep link, outside the app.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "sms-link"
+    }
+  },
   "inputs": [
     {
       "name": "url",

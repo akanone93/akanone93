@@ -20,6 +20,11 @@ import (
 // steps: actions by permanent ID, inputs checked against their types,
 // successors as step indices (BND-017).
 func (u *unit) checkGraph(g *graph) {
+	u.unused(g.unwritten, func() { u.lowerSteps(g) })
+}
+
+// lowerSteps checks a graph and lowers its steps.
+func (u *unit) lowerSteps(g *graph) {
 	if g.scope == nil {
 		return // not type-checked: its page or plugin failed earlier
 	}
@@ -77,6 +82,10 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 		out.timeoutMs = uint32(max(0, min(*st.TimeoutMs, 1<<32-1))) //nolint:gosec // G115: clamped.
 	}
 	out.inputs = u.checkInputs(g, &a, input, ptr)
+	if a.Name == sendSMSAction {
+		u.checkSendSMS(g, input, ptr)
+		u.markMessaging(g.plugin)
+	}
 	u.stepFeatures(g, &a, st, ptr)
 	u.checkDeviceStep(g, a.Name, input, ptr)
 	if a.Name == "signTransaction" {
@@ -116,6 +125,9 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 		}
 		out.branches = append(out.branches, branch{name: name, step: j})
 	}
+	if stepSettings(st) != nil {
+		u.unused(!u.channelOn(g.plugin), func() { u.checkStepChannel(g, i, out) })
+	}
 	return out
 }
 
@@ -139,6 +151,8 @@ func branchNames(a *registry.Action, input map[string]json.RawMessage) []string 
 // action's or flow's inputs. handled is false for any other input.
 func (u *unit) specialInput(g *graph, action, input string, raw json.RawMessage, c vctx, bind map[string]*texpr) (v *value, handled bool) {
 	switch [2]string{action, input} {
+	case [2]string{sendSMSAction, "params"}:
+		return u.smsParams(g, raw, c), true
 	case [2]string{"navigate", "params"}, [2]string{"openDialog", "params"}, [2]string{"openBottomSheet", "params"}:
 		return u.routeParams(g, raw, bind["P"], c), true
 	case [2]string{"patchState", "patch"}:
@@ -226,6 +240,10 @@ func (u *unit) paramsLeftOut(g *graph, action string, input map[string]json.RawM
 
 // checkInput checks one input.
 func (u *unit) checkInput(g *graph, a *registry.Action, in registry.Input, raw json.RawMessage, c vctx, bind map[string]*texpr) *value {
+	if in.Ref == "smsTemplate" {
+		// checkSendSMS reports a template that does not resolve.
+		return &value{kind: fbs.ValueKindString, s: literalString(raw)}
+	}
 	if in.Ref == "function" {
 		return u.checkFunctionRef(g, in, raw, c)
 	}

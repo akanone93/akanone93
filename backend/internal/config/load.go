@@ -34,8 +34,11 @@ func Defaults() Config {
 			Directory:    "data/objects",
 			SignedURLTTL: Duration(15 * 60e9),
 		},
-		Cache:   Cache{Backend: "memory"},
-		Signing: Signing{Backend: "file", Directory: "data/keys", Keys: SigningKeys{Targets: "targets", Snapshot: "snapshot", Timestamp: "timestamp", Control: "control", Audit: "audit", FunctionArtifact: "function-artifact"}},
+		Cache: Cache{Backend: "memory"},
+		Signing: Signing{Backend: "file", Directory: "data/keys", Keys: SigningKeys{
+			Targets: "targets", Snapshot: "snapshot", Timestamp: "timestamp", Control: "control", Audit: "audit", FunctionArtifact: "function-artifact",
+			RuntimeProof: "plux-runtime-proof", RuntimeAgreement: "plux-runtime-agreement",
+		}},
 		Auth: Auth{
 			Studio: StudioAuth{
 				AllowPasswordLogin: true,
@@ -73,6 +76,7 @@ func Defaults() Config {
 		},
 		// ADR-0063: builds in namespaces, one at a time.
 		Builder: Builder{Sandbox: "namespaces", Concurrency: 1},
+		USSD:    USSD{DrainTimeout: Duration(30 * time.Second)},
 		// Appendix H: dev sessions in the development environment only;
 		// the relay pings every 30 s and closes a silent socket after 120 s.
 		DevSession: DevSession{
@@ -92,7 +96,7 @@ func Defaults() Config {
 // knownSections are the top-level keys this phase accepts.
 var knownSections = []string{
 	"server", "database", "objectStorage", "cache", "signing", "auth",
-	"observability", "telemetry", "limits", "retention", "assets", "attestation", "audit", "updateMetadata", "gateway", "egress", "ai", "fnrunner", "functions", "builder", "renderWorker", "notifications", "push", "devSession",
+	"observability", "telemetry", "limits", "retention", "assets", "attestation", "audit", "updateMetadata", "gateway", "egress", "ai", "fnrunner", "functions", "builder", "ussd", "renderWorker", "notifications", "push", "devSession",
 }
 
 // futureSections are sections of Appendix H that belong to a later phase.

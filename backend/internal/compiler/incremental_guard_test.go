@@ -30,7 +30,7 @@ import (
 var unitFields = map[string]string{
 	"calendars": "fact", "use": "fact", "features": "fact", "icons": "fact",
 	"gateway": "report", "opts": "plugin level", "project": "plugin level", "diags": "plugin level",
-	"a11y": "report", "l10n": "report", "focus": "memo", "validating": "memo", "memo": "memo", "next": "memo",
+	"a11y": "report", "channelReports": "report", "smsTemplates": "report", "l10n": "report", "focus": "memo", "validating": "memo", "memo": "memo", "next": "memo",
 	"sensitiveByOwner": "per page",
 	"ids":              "index", "plugins": "index", "pages": "index", "routes": "index", "hostEvents": "index", "tabValues": "index",
 	"graphs": "index", "components": "index", "shared": "index", "appGraphs": "index", "appTriggers": "index", "tkeys": "index",
@@ -38,7 +38,7 @@ var unitFields = map[string]string{
 	"graph":      "index",
 	"deviceUses": "report", "stored": "report", "collections": "report",
 	"files":    "plugin level",
-	"appScope": "plugin level", "appState": "plugin level", "appSources": "plugin level", "varValues": "plugin level", "envs": "plugin level", "exprs": "per page",
+	"appScope": "plugin level", "appState": "plugin level", "appSources": "plugin level", "varValues": "plugin level", "envs": "plugin level", "channelValues": "plugin level", "exprs": "per page",
 	"dataConfigs": "plugin level", "fnSteps": "per page", "fnUntyped": "per page",
 	"appOut": "plugin level", "pluginOuts": "plugin level", "app": "plugin level", "outputs": "plugin level",
 }

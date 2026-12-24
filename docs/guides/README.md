@@ -12,6 +12,7 @@ the vocabulary the others use.
 | [Run it locally](run-locally.md) | The stack, the CLI, tests, end-to-end runs and benchmarks |
 | [Routing](routing.md) | Pages, navigation and the router adapters |
 | [Testing](testing.md) | Testing pages and actions |
+| [USSD operator onboarding](ussd-operators.md) | Getting a mobile operator to production; running the role is in [Running USSD](../operations/ussd.md) |
 | [Studio guides](studio/README.md) | Using Plux Studio: canvas and editing, publishing and releases, functions, data, localisation, design system, analytics and replay, experiments and flags, Plux Test, administration and security |
 
 The remaining guides in this directory cover single topics, such as [state](state.md),

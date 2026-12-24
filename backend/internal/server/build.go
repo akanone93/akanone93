@@ -130,15 +130,50 @@ func newTracer(ctx context.Context, cfg *config.Config, version string) (*observ
 	})
 }
 
-// newNoDataServer assembles a process whose only roles are egress or builder:
-// it holds no database, cache, storage or signing credential (ADR-0063,
-// ADR-0064).
-func newNoDataServer(cfg *config.Config, log *slog.Logger, metrics *observability.Metrics, tracer *observability.Tracer) (*Server, error) {
+// newNoDataServer assembles a process without the main database, object
+// storage or a signing credential. Its roles are fnrunner, egress and builder,
+// which hold no credential at all (FN-013, FN-016, ADR-0063, ADR-0064), and
+// ussd, which has a database user of its own and the shared cache (L-8,
+// DEP-063).
+func newNoDataServer(ctx context.Context, cfg *config.Config, log *slog.Logger, metrics *observability.Metrics, tracer *observability.Tracer, closers *closeStack) (*Server, error) {
 	limitSet, err := cfg.LimitSet()
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
-	return New(Deps{Config: cfg, Log: log, Metrics: metrics, Tracer: tracer, Limits: limitSet})
+	d := Deps{Config: cfg, Log: log, Metrics: metrics, Tracer: tracer, Limits: limitSet}
+	if cfg.Has(config.RoleUSSD) {
+		if d.USSDDB, err = openUSSD(ctx, cfg, log, nil, closers); err != nil {
+			return nil, err
+		}
+		if d.Cache, err = buildCache(cfg); err != nil {
+			return nil, err
+		}
+		closers.push(func() { _ = d.Cache.Close() })
+	}
+	return New(d)
+}
+
+// openDatabases connects the process to the main database, migrates it when
+// the configuration asks for it, and returns it with the ussd role's (see
+// openUSSD).
+func openDatabases(ctx context.Context, cfg *config.Config, log *slog.Logger, closers *closeStack) (db, ussdDB *storage.DB, err error) {
+	db, err = storage.Open(ctx, storage.Options{
+		URL:            cfg.Database.URL.Value(),
+		MaxConnections: cfg.Database.MaxConnections,
+		ConnectTimeout: 15 * time.Second,
+		Log:            log,
+	})
+	if err != nil {
+		return nil, nil, err //nolint:wrapcheck // storage names what failed
+	}
+	closers.push(db.Close)
+	if cfg.Database.MigrateOnStart {
+		if err := migrateAll(ctx, db); err != nil {
+			return nil, nil, err
+		}
+	}
+	ussdDB, err = openUSSD(ctx, cfg, log, db, closers)
+	return db, ussdDB, err
 }
 
 // Build opens the dependencies the configured roles need and assembles
@@ -162,31 +197,17 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		return fail(err)
 	}
 
-	if cfg.NoDataAccess() {
-		// fnrunner, egress and builder hold no database, cache, storage or
-		// signing credential (FN-013, FN-016, ADR-0063, ADR-0064).
-		srv, err := newNoDataServer(cfg, log, metrics, tracer)
+	if cfg.NoMainDatabase() {
+		srv, err := newNoDataServer(ctx, cfg, log, metrics, tracer, &closers)
 		if err != nil {
 			return fail(err)
 		}
 		return &Built{Server: srv, Close: closers.closeAll}, nil
 	}
 
-	db, err := storage.Open(ctx, storage.Options{
-		URL:            cfg.Database.URL.Value(),
-		MaxConnections: cfg.Database.MaxConnections,
-		ConnectTimeout: 15 * time.Second,
-		Log:            log,
-	})
+	db, ussdDB, err := openDatabases(ctx, cfg, log, &closers)
 	if err != nil {
 		return fail(err)
-	}
-	closers.push(db.Close)
-
-	if cfg.Database.MigrateOnStart {
-		if err := migrateAll(ctx, db); err != nil {
-			return fail(err)
-		}
 	}
 
 	store, err := buildObjects(ctx, cfg)
@@ -218,7 +239,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 
 	srv, err := New(Deps{
 		Config: cfg, Log: log, Metrics: metrics, Tracer: tracer,
-		DB: db, Objects: store, Cache: shared, Jobs: jobClient, Limits: limitSet,
+		DB: db, USSDDB: ussdDB, Objects: store, Cache: shared, Jobs: jobClient, Limits: limitSet,
 		KMS: services.KMS, Edition: o.edition,
 	})
 	if err != nil {

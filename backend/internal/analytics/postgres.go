@@ -91,6 +91,9 @@ func (p *Postgres) WriteEvents(ctx context.Context, b Batch) error {
 	if len(b.Events) == 0 {
 		return nil
 	}
+	if b.Channel != "" {
+		return p.writeTextEvents(ctx, b)
+	}
 	months := map[time.Time]bool{}
 	for _, e := range b.Events {
 		months[month(e.Time)] = true
@@ -159,6 +162,53 @@ func batchIDs(b Batch) (org, app, env, dev pgtype.UUID, err error) {
 	return org, app, env, dev, nil
 }
 
+// writeTextEvents writes the events of a text channel, which has no device
+// (CHN-022). Their table is not partitioned, so the role that answers the
+// phone networks needs no right to make partitions.
+func (p *Postgres) writeTextEvents(ctx context.Context, b Batch) error {
+	var ids [3]pgtype.UUID
+	for i, s := range []string{b.OrganizationID, b.AppID, b.EnvironmentID} {
+		id, err := storage.UUID(s)
+		if err != nil {
+			return plxerr.New(plxerr.InvalidFormat, "an identifier of the batch is not valid")
+		}
+		ids[i] = id
+	}
+	params := make([]dbgen.InsertTextEventParams, 0, len(b.Events))
+	for _, e := range b.Events {
+		id, err := storage.UUID(e.ID)
+		if err != nil {
+			return plxerr.New(plxerr.InvalidFormat, "the event identifier is not valid")
+		}
+		fields := e.Fields
+		if len(fields) == 0 {
+			fields = []byte("{}")
+		}
+		params = append(params, dbgen.InsertTextEventParams{
+			ID: id, OrganizationID: ids[0], AppID: ids[1], EnvironmentID: ids[2], Channel: b.Channel, UserHash: b.UserHash,
+			Name: e.Name, Time: storage.Timestamp(e.Time), ReleaseSequence: e.ReleaseSequence, PluginKey: e.PluginKey,
+			Route: e.Route, Fields: fields, Locale: b.Locale, Category: e.Category,
+		})
+	}
+	err := p.db.InTx(ctx, storage.Tenant{OrganizationID: b.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+		results := dbgen.New(tx).InsertTextEvent(ctx, params)
+		var first error
+		results.Exec(func(_ int, err error) {
+			if err != nil && first == nil {
+				first = err
+			}
+		})
+		if err := results.Close(); err != nil && first == nil {
+			first = err
+		}
+		return first
+	})
+	if err != nil {
+		return fmt.Errorf("analytics: write text events: %w", err)
+	}
+	return nil
+}
+
 // rkey identifies a rollup row.
 type rkey struct {
 	app, env                    pgtype.UUID
@@ -166,6 +216,7 @@ type rkey struct {
 	bucket                      time.Time
 	release                     int64
 	plugin, page, class, locale string
+	channel                     string
 }
 
 // acc accumulates a rollup row.
@@ -252,7 +303,7 @@ func rollupRange(ctx context.Context, q *dbgen.Queries, org pgtype.UUID, from, t
 	for _, r := range rows {
 		k := rkey{
 			app: r.AppID, env: r.EnvironmentID, name: r.Name, bucket: storage.Time(r.Bucket), release: r.ReleaseSequence,
-			plugin: r.PluginKey, page: r.Page, class: r.DeviceClass, locale: r.Locale,
+			plugin: r.PluginKey, page: r.Page, class: r.DeviceClass, locale: r.Locale, channel: r.Channel,
 		}
 		a := groups[k]
 		if a == nil {
@@ -288,7 +339,7 @@ func replace(ctx context.Context, q *dbgen.Queries, org pgtype.UUID, g Granulari
 		if err := q.UpsertRollup(ctx, dbgen.UpsertRollupParams{
 			OrganizationID: org, AppID: k.app, EnvironmentID: k.env, Granularity: string(g), EventName: k.name,
 			Bucket: storage.Timestamp(k.bucket), ReleaseSequence: k.release, PluginKey: k.plugin, Page: k.page,
-			DeviceClass: k.class, Locale: k.locale, Events: a.events, ValueCount: a.valueCount, ValueSum: a.sum,
+			DeviceClass: k.class, Locale: k.locale, Channel: k.channel, Events: a.events, ValueCount: a.valueCount, ValueSum: a.sum,
 			ValueMin: a.min, ValueMax: a.max, Histogram: slices.Clone(a.hist[:]),
 		}); err != nil {
 			return err //nolint:wrapcheck // wrapped by the caller
@@ -319,6 +370,8 @@ func compareRest(a, b rkey) int {
 		return cmp.Compare(a.class, b.class)
 	case a.locale != b.locale:
 		return cmp.Compare(a.locale, b.locale)
+	case a.channel != b.channel:
+		return cmp.Compare(a.channel, b.channel)
 	case a.app != b.app:
 		return slices.Compare(a.app.Bytes[:], b.app.Bytes[:])
 	}
@@ -375,7 +428,7 @@ func fold(ctx context.Context, q *dbgen.Queries, org pgtype.UUID, from, to Granu
 		}
 		k := rkey{
 			app: r.AppID, env: r.EnvironmentID, name: r.EventName, bucket: b, release: r.ReleaseSequence,
-			plugin: r.PluginKey, page: r.Page, class: r.DeviceClass, locale: r.Locale,
+			plugin: r.PluginKey, page: r.Page, class: r.DeviceClass, locale: r.Locale, channel: r.Channel,
 		}
 		a := groups[k]
 		if a == nil {
@@ -407,7 +460,7 @@ func (p *Postgres) Query(ctx context.Context, org string, q Query) (Series, erro
 	err = p.db.InTx(ctx, storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
 		rows, err = dbgen.New(tx).QueryRollups(ctx, dbgen.QueryRollupsParams{
-			AppID: app, Granularity: string(q.Granularity), EventName: q.Metric, EnvironmentID: env,
+			AppID: app, Granularity: string(q.Granularity), EventName: q.Metric, EnvironmentID: env, Channel: q.Channel,
 			FromTime: storage.Timestamp(q.From), ToTime: storage.Timestamp(q.To), RowLimit: int32(q.Limit + 1), //nolint:gosec // bounded by api.pageSize
 		})
 		return err //nolint:wrapcheck // wrapped below
@@ -445,7 +498,7 @@ func (p *Postgres) Window(ctx context.Context, org string, g Granularity, from, 
 	if err != nil {
 		return nil, fmt.Errorf("analytics: read rollups: %w", err)
 	}
-	all := []Dimension{ByEnvironment, ByRelease, ByPlugin, ByPage, ByDeviceClass, ByLocale}
+	all := []Dimension{ByEnvironment, ByRelease, ByPlugin, ByPage, ByDeviceClass, ByLocale, ByChannel}
 	pts := groupBy(rows, all, true)
 	return pts, nil
 }
@@ -487,6 +540,8 @@ func groupBy(rows []dbgen.AnalyticsRollup, keep []Dimension, withApp bool) []Poi
 				g.DeviceClass = r.DeviceClass
 			case ByLocale:
 				g.Locale = r.Locale
+			case ByChannel:
+				g.Channel = r.Channel
 			}
 		}
 		k := gkey{name: r.EventName, gran: r.Granularity, bucket: storage.Time(r.Bucket), group: g}
@@ -539,21 +594,32 @@ func compareGroups(appA, appB string, a, b Group) int {
 		return cmp.Compare(a.Page, b.Page)
 	case a.DeviceClass != b.DeviceClass:
 		return cmp.Compare(a.DeviceClass, b.DeviceClass)
+	case a.Locale != b.Locale:
+		return cmp.Compare(a.Locale, b.Locale)
 	}
-	return cmp.Compare(a.Locale, b.Locale)
+	return cmp.Compare(a.Channel, b.Channel)
 }
 
-// Purge deletes raw events and rollups past their cut-offs.
+// Purge deletes raw events and rollups past their cut-offs, and the test
+// numbers of text channels that expired.
 func (p *Postgres) Purge(ctx context.Context, org string, pu Purge) (Purged, error) {
 	var out Purged
 	err := p.db.InTx(ctx, storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		orgID := storage.MustUUID(org)
-		var err error
+		err := q.PurgeTestNumbers(ctx, orgID)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
 		if !pu.RawBefore.IsZero() {
 			if out.Raw, err = q.DeleteRawEventsBefore(ctx, dbgen.DeleteRawEventsBeforeParams{OrganizationID: orgID, Time: storage.Timestamp(pu.RawBefore)}); err != nil {
 				return err //nolint:wrapcheck // wrapped below
 			}
+			text, err := q.DeleteTextEventsBefore(ctx, dbgen.DeleteTextEventsBeforeParams{OrganizationID: orgID, Time: storage.Timestamp(pu.RawBefore)})
+			if err != nil {
+				return err //nolint:wrapcheck // wrapped below
+			}
+			out.Raw += text
 		}
 		if !pu.RollupsBefore.IsZero() {
 			if out.Rollups, err = q.DeleteRollupsBefore(ctx, dbgen.DeleteRollupsBeforeParams{OrganizationID: orgID, Bucket: storage.Timestamp(pu.RollupsBefore)}); err != nil {

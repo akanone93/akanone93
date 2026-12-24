@@ -113,8 +113,8 @@ CNF
   echo "Issued the development server certificate .secrets/tls/server.crt (valid 90 days; restart plux-server to load a renewed one)."
 }
 
-# The roles api/worker (plux-server), fnrunner, egress, builder, ai and the render
-# worker talk over mutual TLS 1.3 (SEC-043): each presents a certificate signed by one
+# The roles api/worker (plux-server), fnrunner, egress, builder, ai, ussd and the
+# render worker talk over mutual TLS 1.3 (SEC-043): each presents a certificate signed by one
 # internal CA and trusts no other. The CA is separate from the development
 # CA above, which people install in their operating system: trusting that
 # one must never vouch for a role. The internal CA (1 year) is name-
@@ -131,7 +131,8 @@ internal_tls() {
   # A CA made before a role existed does not allow its name: it is made again
   # (the keys of the roles are kept, their certificates are issued again).
   if [ ! -s .secrets/ca/internal-ca.crt ] || ! openssl x509 -checkend "$month" -noout -in .secrets/ca/internal-ca.crt >/dev/null \
-    || ! openssl x509 -noout -text -in .secrets/ca/internal-ca.crt | grep -q 'DNS:plux-ai'; then
+    || ! openssl x509 -noout -text -in .secrets/ca/internal-ca.crt | grep -q 'DNS:plux-ai' \
+    || ! openssl x509 -noout -text -in .secrets/ca/internal-ca.crt | grep -q 'DNS:plux-ussd'; then
     cat > "$tmp/internal-ca.cnf" <<'CNF'
 [req]
 distinguished_name = dn
@@ -144,14 +145,14 @@ CN = Plux internal CA
 basicConstraints = critical,CA:TRUE,pathlen:0
 keyUsage = critical,keyCertSign,cRLSign
 subjectKeyIdentifier = hash
-nameConstraints = critical,permitted;DNS:plux-server,permitted;DNS:plux-fnrunner,permitted;DNS:plux-egress,permitted;DNS:plux-builder,permitted;DNS:plux-render-worker,permitted;DNS:plux-ai
+nameConstraints = critical,permitted;DNS:plux-server,permitted;DNS:plux-fnrunner,permitted;DNS:plux-egress,permitted;DNS:plux-builder,permitted;DNS:plux-render-worker,permitted;DNS:plux-ai,permitted;DNS:plux-ussd
 CNF
     openssl ecparam -name prime256v1 -genkey -noout -out .secrets/ca/internal-ca.key
     openssl req -new -x509 -sha256 -days 365 -key .secrets/ca/internal-ca.key -config "$tmp/internal-ca.cnf" -out .secrets/ca/internal-ca.crt
     renew=1
     echo "Generated the internal CA .secrets/ca/internal-ca.crt (valid 1 year); it is not for installing anywhere."
   fi
-  for svc in plux-server plux-fnrunner plux-egress plux-builder plux-render-worker plux-ai; do
+  for svc in plux-server plux-fnrunner plux-egress plux-builder plux-render-worker plux-ai plux-ussd; do
     dir=.secrets/internal/$svc
     mkdir -p "$dir"
     # The roles run as another user than the one running this script; the
@@ -236,6 +237,16 @@ reader_password() {
 ai_env() { grep '^PLUX_DATABASE_URL=' .secrets/plux-server.env > .secrets/plux-ai.env; }
 reader_password
 ai_env
+# The ussd role's database user (DEP-063), added to an older .secrets/ too.
+ussd_credentials() {
+  if ! grep -q '^PLUX_USSD_PASSWORD=' .secrets/postgres.env; then
+    ussd=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    printf 'PLUX_USSD_PASSWORD=%s\n' "$ussd" >> .secrets/postgres.env
+    printf 'PLUX_USSD_DATABASE_URL=postgres://plux_ussd:%s@postgres:5432/plux?sslmode=disable\n' "$ussd" > .secrets/plux-ussd.env
+    echo "Added the database credential of the ussd role; an existing postgres volume needs the role created by hand (docs/operations/ussd.md)."
+  fi
+}
+ussd_credentials
 [ -s .secrets/studio.env ] || studio_env
 dev_tls
 internal_tls

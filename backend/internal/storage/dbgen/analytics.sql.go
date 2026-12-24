@@ -13,17 +13,17 @@ import (
 
 const aggregateRawEvents = `-- name: AggregateRawEvents :many
 SELECT date_bin('5 minutes', e.time, TIMESTAMPTZ '2000-01-01 00:00:00+00')::timestamptz AS bucket,
-       e.app_id, e.environment_id, s.series::text AS name, e.release_sequence, e.plugin_key, e.route AS page, e.device_class, e.locale,
+       e.app_id, e.environment_id, s.series::text AS name, e.release_sequence, e.plugin_key, e.route AS page, e.device_class, e.locale, e.channel,
        COALESCE(plux_value_bucket(plux_event_value(e.name, e.fields)), -1)::integer AS hist_bucket,
        count(*)::bigint AS events,
        count(plux_event_value(e.name, e.fields))::bigint AS value_count,
        COALESCE(sum(plux_event_value(e.name, e.fields)), 0)::double precision AS value_sum,
        COALESCE(min(plux_event_value(e.name, e.fields)), 0)::double precision AS value_min,
        COALESCE(max(plux_event_value(e.name, e.fields)), 0)::double precision AS value_max
-  FROM analytics_events e
+  FROM analytics_all_events e
  CROSS JOIN LATERAL unnest(plux_event_series(e.name, e.fields)) AS s(series)
  WHERE e.organization_id = $1 AND e.time >= $2::timestamptz AND e.time < $3::timestamptz
- GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+ GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 `
 
 type AggregateRawEventsParams struct {
@@ -42,6 +42,7 @@ type AggregateRawEventsRow struct {
 	Page            string
 	DeviceClass     string
 	Locale          string
+	Channel         string
 	HistBucket      int32
 	Events          int64
 	ValueCount      int64
@@ -74,6 +75,7 @@ func (q *Queries) AggregateRawEvents(ctx context.Context, arg AggregateRawEvents
 			&i.Page,
 			&i.DeviceClass,
 			&i.Locale,
+			&i.Channel,
 			&i.HistBucket,
 			&i.Events,
 			&i.ValueCount,
@@ -153,6 +155,23 @@ type DeleteRollupsBeforeParams struct {
 
 func (q *Queries) DeleteRollupsBefore(ctx context.Context, arg DeleteRollupsBeforeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteRollupsBefore, arg.OrganizationID, arg.Bucket)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteTextEventsBefore = `-- name: DeleteTextEventsBefore :execrows
+DELETE FROM analytics_text_events WHERE organization_id = $1 AND time < $2
+`
+
+type DeleteTextEventsBeforeParams struct {
+	OrganizationID pgtype.UUID
+	Time           pgtype.Timestamptz
+}
+
+func (q *Queries) DeleteTextEventsBefore(ctx context.Context, arg DeleteTextEventsBeforeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTextEventsBefore, arg.OrganizationID, arg.Time)
 	if err != nil {
 		return 0, err
 	}
@@ -514,7 +533,7 @@ func (q *Queries) ListRetentionSettings(ctx context.Context, organizationID pgty
 }
 
 const listRollupsInWindow = `-- name: ListRollupsInWindow :many
-SELECT organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram FROM analytics_rollups
+SELECT organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram, channel FROM analytics_rollups
  WHERE organization_id = $1 AND granularity = $2 AND bucket >= $3::timestamptz AND bucket < $4::timestamptz
 `
 
@@ -557,6 +576,7 @@ func (q *Queries) ListRollupsInWindow(ctx context.Context, arg ListRollupsInWind
 			&i.ValueMin,
 			&i.ValueMax,
 			&i.Histogram,
+			&i.Channel,
 		); err != nil {
 			return nil, err
 		}
@@ -569,12 +589,13 @@ func (q *Queries) ListRollupsInWindow(ctx context.Context, arg ListRollupsInWind
 }
 
 const queryRollups = `-- name: QueryRollups :many
-SELECT organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram FROM analytics_rollups
+SELECT organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram, channel FROM analytics_rollups
  WHERE app_id = $1 AND granularity = $2 AND event_name = $3
    AND ($4::uuid IS NULL OR environment_id = $4::uuid)
-   AND bucket >= $5::timestamptz AND bucket < $6::timestamptz
+   AND ($5::text = '' OR channel = $5::text)
+   AND bucket >= $6::timestamptz AND bucket < $7::timestamptz
  ORDER BY bucket
- LIMIT $7
+ LIMIT $8
 `
 
 type QueryRollupsParams struct {
@@ -582,6 +603,7 @@ type QueryRollupsParams struct {
 	Granularity   string
 	EventName     string
 	EnvironmentID pgtype.UUID
+	Channel       string
 	FromTime      pgtype.Timestamptz
 	ToTime        pgtype.Timestamptz
 	RowLimit      int32
@@ -593,6 +615,7 @@ func (q *Queries) QueryRollups(ctx context.Context, arg QueryRollupsParams) ([]A
 		arg.Granularity,
 		arg.EventName,
 		arg.EnvironmentID,
+		arg.Channel,
 		arg.FromTime,
 		arg.ToTime,
 		arg.RowLimit,
@@ -622,6 +645,7 @@ func (q *Queries) QueryRollups(ctx context.Context, arg QueryRollupsParams) ([]A
 			&i.ValueMin,
 			&i.ValueMax,
 			&i.Histogram,
+			&i.Channel,
 		); err != nil {
 			return nil, err
 		}
@@ -771,7 +795,7 @@ func (q *Queries) SupersedeScheduledChange(ctx context.Context, arg SupersedeSch
 
 const touchedBuckets = `-- name: TouchedBuckets :many
 SELECT DISTINCT date_bin('5 minutes', time, TIMESTAMPTZ '2000-01-01 00:00:00+00')::timestamptz AS bucket
-  FROM analytics_events
+  FROM analytics_all_events
  WHERE organization_id = $1 AND received_at > $2::timestamptz AND received_at <= $3::timestamptz
  ORDER BY 1
 `
@@ -905,9 +929,9 @@ func (q *Queries) UpsertRetentionSetting(ctx context.Context, arg UpsertRetentio
 
 const upsertRollup = `-- name: UpsertRollup :exec
 INSERT INTO analytics_rollups (organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key,
-                               page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-ON CONFLICT (app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale)
+                               page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram, channel)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+ON CONFLICT (app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, channel)
 DO UPDATE SET events = EXCLUDED.events, value_count = EXCLUDED.value_count, value_sum = EXCLUDED.value_sum,
               value_min = EXCLUDED.value_min, value_max = EXCLUDED.value_max, histogram = EXCLUDED.histogram
 `
@@ -930,6 +954,7 @@ type UpsertRollupParams struct {
 	ValueMin        float64
 	ValueMax        float64
 	Histogram       []int64
+	Channel         string
 }
 
 func (q *Queries) UpsertRollup(ctx context.Context, arg UpsertRollupParams) error {
@@ -951,6 +976,7 @@ func (q *Queries) UpsertRollup(ctx context.Context, arg UpsertRollupParams) erro
 		arg.ValueMin,
 		arg.ValueMax,
 		arg.Histogram,
+		arg.Channel,
 	)
 	return err
 }

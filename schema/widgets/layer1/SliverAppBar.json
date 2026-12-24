@@ -30,6 +30,12 @@
     "role": "header",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "title"
+    }
+  },
   "props": [
     {
       "name": "automaticallyImplyLeading",

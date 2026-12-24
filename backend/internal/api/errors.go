@@ -95,6 +95,13 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.AccessTokenInvalid:           connect.CodeUnauthenticated,
 	plxerr.ReplayCacheUnavailable:       connect.CodeUnavailable,
 	plxerr.UserTokenInvalid:             connect.CodeUnauthenticated,
+	plxerr.SMSNotAllowed:                connect.CodePermissionDenied,
+	plxerr.PushNotAllowed:               connect.CodePermissionDenied,
+	plxerr.SMSTemplateInvalid:           connect.CodeInvalidArgument,
+	plxerr.AdapterCapabilityMissing:     connect.CodeFailedPrecondition,
+	plxerr.SimulatorProfileInvalid:      connect.CodeInvalidArgument,
+	plxerr.TextSessionUnknown:           connect.CodeNotFound,
+	plxerr.TextReleaseUnavailable:       connect.CodeFailedPrecondition,
 	plxerr.CertificatePinMismatch:       connect.CodeUnavailable,
 	plxerr.DevelopmentKeyInProduction:   connect.CodePermissionDenied,
 	plxerr.UpdateMetadataInvalid:        connect.CodePermissionDenied,
@@ -230,6 +237,20 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.SocketTicketInvalid:             connect.CodeUnauthenticated,
 	plxerr.DevSessionDeviceLimit:           connect.CodeResourceExhausted,
 
+	// A server runtime that is not enrolled, or not for this (USSD-031).
+	plxerr.ServerRuntimeRefused: connect.CodePermissionDenied,
+	// What a session of a text channel may not do (CHN-019, USSD-022,
+	// USSD-026, USSD-027).
+	plxerr.SessionTokenInvalid:     connect.CodeUnauthenticated,
+	plxerr.ChannelNotAllowed:       connect.CodePermissionDenied,
+	plxerr.ExceptionFactorsMissing: connect.CodePermissionDenied,
+	plxerr.USSDApprovalInvalid:     connect.CodePermissionDenied,
+	plxerr.ChannelElementRefused:   connect.CodeFailedPrecondition,
+	// Configuring short codes and their operators.
+	plxerr.ShortCodeConflict:       connect.CodeAlreadyExists,
+	plxerr.RouteTargetInvalid:      connect.CodeInvalidArgument,
+	plxerr.OwnershipProofFailed:    connect.CodeFailedPrecondition,
+	plxerr.GatewayNotAuthenticated: connect.CodeFailedPrecondition,
 	// AI generation (AI-001 to AI-044). What a request to a model failed of
 	// is also kept in its proposal.
 	plxerr.AIOutputInvalid:         connect.CodeFailedPrecondition,

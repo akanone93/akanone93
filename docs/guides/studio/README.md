@@ -14,6 +14,7 @@ machine first, follow [Run it locally](../run-locally.md) §4.
 |---|---|
 | [Apps](apps.md) | Find your apps in the grid or list, read a card, pin, duplicate, export and archive an app, and read its limits usage |
 | [Canvas and editing](canvas.md) | Arrange plugins on the app canvas, edit screens on the plugin canvas, link screens, undo, recover from conflicts and restore snapshots |
+| [USSD: what the channel shows](channels.md) | Turn USSD on, fix what it cannot show, set an element's USSD section and send SMS |
 | [Publishing and releases](publishing.md) | Publish plugins, read the build reports, roll out, pause, roll back and switch a plugin off |
 | [Functions](functions.md) | Inspect deployed functions, see their capabilities and metrics, and edit Rust source |
 | [Data](data.md) | Import API definitions, edit mocks, and design on-device collections and migrations |
@@ -22,6 +23,7 @@ machine first, follow [Run it locally](../run-locally.md) §4.
 | [Analytics and replay](analytics.md) | Read usage, funnels, errors and performance, and replay a session |
 | [Experiments and flags](experiments.md) | Create an experiment from the canvas, read results, and ship a winner or flip a flag |
 | [Plux Test](plux-test.md) | Write test scenarios and read the runs that `plux test` and CI report |
+| [Text channels (USSD)](ussd.md) | Register short codes, edit their menus, configure connections and enrol server runtimes |
 | [Administration and security](security-and-admin.md) | Pair devices, manage approvals, members, roles and sign-in, and read the audit log |
 
 Navigation: the sidebar holds the organisation's pages and, under **App areas**, the pages of one

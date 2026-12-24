@@ -7,6 +7,12 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ar\n"
 
+#. No proof yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofNone"
+msgstr "—"
+
 #. Appended to the title of a duplicated screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -850,6 +856,12 @@ msgstr "{kind, select, syslog {Syslog (RFC 5424)} cef {CEF} otlp {سجلات OTL
 msgid "style.elevation"
 msgstr "{level, select, none {بلا ظل} custom {ظل مخصّص} other {ارتفاع {level}}}"
 
+#. Segment counter of a language
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.segmentsIn"
+msgstr "{locale}: {segments} رسالة، {length} حرفًا"
+
 #. Summary of a parsed import file.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -1150,6 +1162,12 @@ msgstr "تم تحديد {name}"
 msgid "apps.settings.title"
 msgstr "إعدادات {name}"
 
+#. Confirm dialog body, naming the effect.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeBody"
+msgstr "تتوقف {name} عن خدمة تطبيقاتها فورًا، وتنتهي جلساتها. لا يمكن التراجع عن ذلك."
+
 #. Heading of the last wizard step; name is the new app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -1215,6 +1233,12 @@ msgstr "{nodes} من {limit} عقدة"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.quality.nodes"
 msgstr "{nodes} من {limit} عنصر"
+
+#. The USSD screen is longer than the operator allows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.over"
+msgstr "{over, plural, zero {# حرف زائد} one {حرف واحد زائد} two {حرفان زائدان} few {# أحرف زائدة} many {# حرفًا زائدًا} other {# حرف زائد}}"
 
 #. Summary of a finished test run: the number of tests that passed and failed.
 #. js-lingui-explicit-id
@@ -1468,6 +1492,12 @@ msgstr "{seconds, plural, zero {صالح مرة واحدة، انتهى الوق
 msgid "timeline.meta"
 msgstr "{seconds} ث · {tracks, plural, zero {لا مسارات} one {مسار واحد} two {مساران} few {# مسارات} many {# مسارًا} other {# مسار}}"
 
+#. Segment counter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.segments"
+msgstr "{segments} رسالة، {length} حرفًا"
+
 #. An icon set of the icon picker: Material Symbols or the Cupertino (iOS) icons.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -1588,11 +1618,35 @@ msgstr "{type, select, Text {نص} FilledButton {زر} Icon {أيقونة} Sized
 msgid "pluginCanvas.oneSelected"
 msgstr "تم تحديد {type}"
 
+#. What a USSD screen takes of its room.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.screenRoom"
+msgstr "{used} من {allowed} حرفًا"
+
+#. Beside the meter; encoding is GSM 7-bit or Unicode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.used"
+msgstr "{used} من {allowed} حرفًا، {encoding}"
+
 #. Usage reading of a meter: used and the limit in force, each with its unit.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} من {limit}"
+
+#. Label budget
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.budgetGsm"
+msgstr "{used} من {limit} حرفًا"
+
+#. Label budget
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.budgetUcs"
+msgstr "{used} من {limit} حرفًا (UCS-2)"
 
 #. State of the installation's enterprise licence.
 #. js-lingui-explicit-id
@@ -1702,6 +1756,12 @@ msgstr "المضيف نطاق بأحرف صغيرة دون https://، مثل app
 msgid "devices.paramsHint"
 msgstr "كائن JSON، مثل {\"id\": \"42\"}. اتركه فارغًا لصفحة بلا معلمات."
 
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKeyKept"
+msgstr "يوجد مفتاح محفوظ ولا يُعرض أبدًا. اتركه فارغًا للاحتفاظ به."
+
 #. Error under the key name field when the name is in use.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -1737,6 +1797,12 @@ msgstr "خريطة من"
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.typeMapNull"
 msgstr "خريطة أو لا شيء"
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opensMenu"
+msgstr "قائمة تطبيقات"
 
 #. Help under the path of an operation; {brace} is an example like /tasks/{id}.
 #. js-lingui-explicit-id
@@ -1780,11 +1846,23 @@ msgstr "يبدأ المسار بشرطة مائلة، وتتكون أجزاؤه 
 msgid "gateway.op.hint"
 msgstr "المسار التابع لعملية يتبع قواعدها. والمسار الذي لا تغطيه عملية يتبع قواعد الخدمة الخلفية."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rulePin"
+msgstr "لا يُطلب رقم PIN إلا خلال المهلة التي يحددها إعداد الأمان ussdPushPinWindowSeconds بعد إجراء بدأه الشخص."
+
 #. Under a host event that a step of a plugin sends.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.used"
 msgstr "ترسل إضافةٌ هذا الحدث، لذلك يبقى اسمه ولا يمكن إزالته."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleConsent"
+msgstr "لا يُرسل الدفع إلا إلى شخص وافق عليه."
 
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
@@ -1821,6 +1899,12 @@ msgstr "مفتاح الأمان أو مفتاح المرور هو عاملك ا�
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badSegmentKey"
 msgstr "يتكون مفتاح الشريحة من أحرف صغيرة وأرقام وشرطات، ويبدأ بحرف."
+
+#. Refusal of an SMS parameter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.sensitiveRefused"
+msgstr "لا يمكن إرسال قيمة حساسة برسالة قصيرة."
 
 #. Shown when the app has fewer than two pages.
 #. js-lingui-explicit-id
@@ -1929,6 +2013,12 @@ msgstr "ملغى"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.budgetOver"
 msgstr "تجاوز plugin.assetBytes: يفشل نشر هذه الإضافة حتى تستخدم أصولًا أقل أو أصغر."
+
+#. Checkbox.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.unknownSwap"
+msgstr "قبول إجابة غير معروفة عن استبدال الشريحة"
 
 #. Button that accepts the invitation.
 #. js-lingui-explicit-id
@@ -2086,6 +2176,12 @@ msgstr "محرر مخطط الإجراءات"
 msgid "library.canvas.flagged.action"
 msgstr "مسار حالة في إجراء: {expression}"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colActions"
+msgstr "الإجراءات"
+
 #. Column heading of the row actions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -2133,6 +2229,24 @@ msgstr "إجراءات {name}"
 #: apps/web/src/features/action-graph/component-events.messages.ts
 msgid "componentEvents.actionsTitle"
 msgstr "إجراءات {name}"
+
+#. Heading above the actions that ran; opens on demand.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.traces"
+msgstr "إجراءات هذه الخطوة"
+
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateActive"
+msgstr "نشط"
+
+#. Runtime status.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.active"
+msgstr "نشط"
 
 #. State of a device that is not revoked.
 #. js-lingui-explicit-id
@@ -2194,10 +2308,22 @@ msgstr "الفاعل"
 msgid "admin.colActor"
 msgstr "الفاعل"
 
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classMapped"
+msgstr "مُكيَّف"
+
 #. JSON Patch operation that adds a value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.opAdd"
+msgstr "إضافة"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.add"
 msgstr "إضافة"
 
 #. The label a newly inserted floating action button starts with, in the app being built.
@@ -2241,6 +2367,12 @@ msgstr "أضف {name}"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.addNamed"
 msgstr "إضافة {name} إلى المخطط"
+
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuAdd"
+msgstr "إضافة {plugin}"
 
 #. Button that adds a plugin key to app.json's plugins list.
 #. js-lingui-explicit-id
@@ -2404,6 +2536,12 @@ msgstr "إضافة استبدال"
 msgid "design.brandAddTitle"
 msgstr "إضافة استبدال إلى {brand}"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addEntry"
+msgstr "إضافة تطبيق إلى القائمة"
+
 #. Validation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -2536,6 +2674,12 @@ msgstr "إضافة عنصر"
 msgid "designers.source.itemAdd"
 msgstr "إضافة عنصر"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addKey"
+msgstr "إضافة مفتاح"
+
 #. Button that adds the typed translation key to the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -2547,6 +2691,12 @@ msgstr "إضافة مفتاح"
 #: apps/web/src/features/plugin-canvas/timelines.messages.ts
 msgid "timeline.addKeyframe"
 msgstr "إضافة إطار مفتاحي عند {at}"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addLanguage"
+msgstr "إضافة لغة"
 
 #. Button that writes the navigation link to the document.
 #. js-lingui-explicit-id
@@ -2626,6 +2776,12 @@ msgstr "إضافة قيمة لشريحة"
 msgid "appNavigation.addShell"
 msgstr "إضافة غلاف"
 
+#. Quick add button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.addSms"
+msgstr "إضافة رسالة بعد {port}"
+
 #. Button that adds a rollout stage.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
@@ -2643,6 +2799,12 @@ msgstr "إضافة عنصر حالة"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.addStep"
 msgstr "إضافة خطوة"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addSubCode"
+msgstr "إضافة رمز فرعي"
 
 #. Button that adds a tab to the shell with that key.
 #. js-lingui-explicit-id
@@ -2691,6 +2853,12 @@ msgstr "إضافة رمز"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.upstreams.add"
 msgstr "إضافة خدمة خلفية"
+
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeFix"
+msgstr "إضافة بديل USSD"
 
 #. Button that adds a value to an enum.
 #. js-lingui-explicit-id
@@ -2883,6 +3051,12 @@ msgstr "الكل"
 msgid "library.kind.all"
 msgstr "الكل"
 
+#. Problems filter: every finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterAll"
+msgstr "الكل"
+
 #. Status filter button: active and archived apps.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -2906,6 +3080,12 @@ msgstr "كل التطبيقات"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.stagesParallel"
 msgstr "جميعًا معًا"
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelAll"
+msgstr "كل القنوات"
 
 #. Link back to the list.
 #. js-lingui-explicit-id
@@ -2991,6 +3171,12 @@ msgstr "التوزيع"
 msgid "admin.destinations.allowPrivate"
 msgstr "السماح بعنوان خاص أو محلي (للتطوير فقط)"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addNumber"
+msgstr "السماح بالرقم"
+
 #. Switch that lets an upstream resolve to a private network address.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -3003,11 +3189,23 @@ msgstr "السماح بالعناوين الخاصة وعناوين الاستر
 msgid "admin.allowed"
 msgstr "مسموح"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.hours"
+msgstr "مسموح لمدة (ساعات)"
+
 #. Group of the HTTP methods the gateway forwards.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.methods"
 msgstr "الطرق المسموح بها"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.networks"
+msgstr "الشبكات المسموح بها (مفصولة بفواصل)"
 
 #. Placeholder of the visibility condition field when it is empty.
 #. js-lingui-explicit-id
@@ -3044,6 +3242,12 @@ msgstr "حفظت نسخة سابقة من هذه الصفحة الأيقونات
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.incompleteValues"
 msgstr "يحتاج التعداد إلى قيمة واحدة على الأقل، وكل قيمة إلى اسم."
+
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionWarningTitle"
+msgstr "الاستثناء يخفض ملف الأمان"
 
 #. Shown when the experiment key is not a valid name.
 #. js-lingui-explicit-id
@@ -3213,6 +3417,12 @@ msgstr "تعريفات واجهات البرمجة"
 msgid "gateway.auth.apiKey"
 msgstr "مفتاح API"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.app"
+msgstr "التطبيق"
+
 #. Heading of the app's own documents (app.json, the theme, the translation keys) in the JSON editor's list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/json-editor/json-editor.messages.ts
@@ -3302,6 +3512,12 @@ msgstr "أيقونة التطبيق"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.grantApp"
 msgstr "معرّف التطبيق (فارغ للمؤسسة)"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appLink"
+msgstr "رابط التطبيق المرسل برسالة"
 
 #. Button in the app canvas's Overview: opens the Action graph editor on what the app does on resume, pause, a push, an error and host events.
 #. js-lingui-explicit-id
@@ -3477,11 +3693,29 @@ msgstr "تطبيق"
 msgid "admin.applyNow"
 msgstr "تطبيق فوري"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colApproval"
+msgstr "الموافقة"
+
+#. Key use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useApproval"
+msgstr "الموافقة"
+
 #. Name of the approval publish step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.stepApproval"
 msgstr "الموافقة"
+
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorInapp"
+msgstr "الموافقة في التطبيق المسجل"
 
 #. Heading.
 #. js-lingui-explicit-id
@@ -3541,6 +3775,12 @@ msgstr "يجب أن تأتي الموافقات من فرق مختلفة"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.fieldApprovers"
 msgstr "عدد الموافقات المطلوبة"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.approve"
+msgstr "موافقة"
 
 #. Bulk action: approve the selected messages.
 #. js-lingui-explicit-id
@@ -3637,6 +3877,12 @@ msgstr "التطبيقات"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.apps.title"
 msgstr "التطبيقات"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.scopes"
+msgstr "التطبيقات المسموح بخدمتها"
 
 #. Caption on the organisation home.
 #. js-lingui-explicit-id
@@ -3751,6 +3997,18 @@ msgstr "اطلب من مسؤول إنشاء تطبيق."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.noorg.body"
 msgstr "اطلب من مسؤول دعوتك إلى مؤسسة."
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.consent"
+msgstr "طلب الموافقة على القياس"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usePinInPush"
+msgstr "طلب رقم PIN داخل الدفع"
 
 #. Choice of a caching policy (networkFirst).
 #. js-lingui-explicit-id
@@ -3908,6 +4166,18 @@ msgstr "سجل التدقيق {sequence}"
 msgid "approvals.auditHeading"
 msgstr "سجلات التدقيق"
 
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatesTitle"
+msgstr "مندوبو المصادقة والتخزين"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.authDelegate"
+msgstr "مندوب المصادقة"
+
 #. Label of the field for the one-time code.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -3938,11 +4208,23 @@ msgstr "تخطيط تلقائي"
 msgid "devices.latency"
 msgstr "من الحفظ التلقائي إلى الجهاز: {ms} مللي ثانية"
 
+#. The text a new USSD alternative shows
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeText"
+msgstr "متاح في التطبيق"
+
 #. Hold of a request that waits for approvers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.holdAwaiting"
 msgstr "بانتظار الموافقة"
+
+#. Button: to the screen before.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.back"
+msgstr "رجوع"
 
 #. Button that returns to the previous wizard step.
 #. js-lingui-explicit-id
@@ -4332,6 +4614,18 @@ msgstr "إصابات الذاكرة المؤقتة"
 msgid "designers.source.cacheKey"
 msgstr "مفتاح التخزين المؤقت"
 
+#. Heading; shown once after creation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.callbackTitle"
+msgstr "مسار الاستدعاء"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transport"
+msgstr "طريقة الاستدعاء"
+
 #. Before the plugins that call a function, each a button that selects the plugin on the app canvas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -4343,6 +4637,12 @@ msgstr "تستدعيها"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.api.camera"
 msgstr "الكاميرا"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.cancel"
+msgstr "إلغاء"
 
 #. Button that closes a type dialog unchanged.
 #. js-lingui-explicit-id
@@ -4758,6 +5058,12 @@ msgstr "التغييرات"
 msgid "approvals.riskChangesFunctionUsedBy"
 msgstr "يغيّر دالة يستخدمها آخرون"
 
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesCaption"
+msgstr "تسري التغييرات دون إصدار جديد."
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -4788,6 +5094,18 @@ msgstr "يتطلب تغيير البوابة صلاحية gateway.manage."
 msgid "shell.needs-manage"
 msgstr "يتطلب تغيير إعدادات الغلاف صلاحية إدارة التطبيق."
 
+#. Warning
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataNote"
+msgstr "تغيير المخزن لا ينقل أي بيانات."
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colChannel"
+msgstr "القناة"
+
 #. Label of the channel filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -4800,11 +5118,29 @@ msgstr "القناة"
 msgid "publish.channel"
 msgstr "القناة"
 
+#. Filter of the Problems list
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filter"
+msgstr "القناة"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.colChannel"
 msgstr "القناة"
+
+#. Sidebar entry: an app's settings on USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navSettings"
+msgstr "إعدادات القناة"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.settingsTitle"
+msgstr "إعدادات القناة"
 
 #. Kind name in the unread step.
 #. js-lingui-explicit-id
@@ -4817,6 +5153,12 @@ msgstr "القنوات"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.unit.codepoints"
 msgstr "حرفًا"
+
+#. Accessible name of the meter of the characters a USSD screen uses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.budget"
+msgstr "الأحرف في هذه الشاشة"
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -5142,6 +5484,12 @@ msgstr "شهادة العميل (mTLS)"
 msgid "admin.destinations.clientCertificate"
 msgstr "شهادة العميل (PEM، اختياري)"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientCertificate"
+msgstr "شهادة العميل (PEM)"
+
 #. Field of an OAuth client ID.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -5153,6 +5501,12 @@ msgstr "معرّف العميل"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.destinations.clientKey"
 msgstr "المفتاح الخاص للعميل (PEM، اختياري)"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKey"
+msgstr "المفتاح الخاص للعميل (PEM)"
 
 #. A device API.
 #. js-lingui-explicit-id
@@ -5400,6 +5754,12 @@ msgstr "إغلاق حوار النموذج التجريبي"
 msgid "rustEditor.close"
 msgstr "إغلاق محرر Rust"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.close"
+msgstr "إغلاق المحاكي"
+
 #. Accessible name of the button that closes the state designer.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -5430,6 +5790,12 @@ msgstr "قريب من plugin.assetBytes: سيحذّر النشر من ذلك."
 msgid "releases.stateClosing"
 msgstr "قيد الإنهاء"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colCode"
+msgstr "الرمز"
+
 #. Tab of the right panel: the functions the selection uses.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -5447,6 +5813,12 @@ msgstr "الرمز"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.device.code"
 msgstr "الرمز من طرفيتك"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codeField"
+msgstr "الرمز بدون النجمة والمربع"
 
 #. Button of the Layers tab: closes every row of the tree.
 #. js-lingui-explicit-id
@@ -5640,6 +6012,12 @@ msgstr "تقارير الامتثال"
 msgid "admin.licence.complianceReports"
 msgstr "تحتاج تقارير الامتثال إلى ترخيص مؤسسي يشملها؛ ولا يزال بالإمكان تنزيل التقارير السابقة."
 
+#. An element that is a component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.component"
+msgstr "مكوّن"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -5796,11 +6174,29 @@ msgstr "قيم الإعداد"
 msgid "apps.settings.configure"
 msgstr "الإعداد"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.confirm"
+msgstr "تأكيد"
+
 #. Button that confirms the action of a dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.confirm"
 msgstr "تأكيد"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useConfirmation"
+msgstr "تأكيد إجراء بدأه الشخص للتو"
+
+#. Button for installation administrators.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.confirmOperator"
+msgstr "تأكيد من المشغّل"
 
 #. Title of the type-to-confirm dialog.
 #. js-lingui-explicit-id
@@ -5850,11 +6246,35 @@ msgstr "اربط هاتفًا أو محاكيًا لترى تطبيقك مباش
 msgid "devices.consoleConnecting"
 msgstr "جارٍ الاتصال…"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionName"
+msgstr "اسم الاتصال"
+
 #. Accessible name of a connection point of a step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.handle"
 msgstr "نقطة اتصال"
+
+#. Sidebar entry: connections to operators.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navConnections"
+msgstr "الاتصالات"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsTitle"
+msgstr "الاتصالات"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsCaption"
+msgstr "الاتصالات بالمشغّلين والمزوّدين."
 
 #. Drawer tab: PXL against device state.
 #. js-lingui-explicit-id
@@ -6048,6 +6468,18 @@ msgstr "تعذرت القراءة"
 msgid "list.defaultError"
 msgstr "تعذّر التحميل"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colCountry"
+msgstr "البلد"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.countryField"
+msgstr "البلد (حرفان)"
+
 #. Label of the crash-free rate over all active devices.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
@@ -6113,6 +6545,12 @@ msgstr "إنشاء تطبيق"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.apps.create"
 msgstr "إنشاء تطبيق"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.create"
+msgstr "إنشاء الاتصال"
 
 #. Button that creates an environment of the chosen app.
 #. js-lingui-explicit-id
@@ -6239,6 +6677,12 @@ msgstr "أنشئ جدول {name} ({detail})"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.createToken"
 msgstr "إنشاء رمز"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.created"
+msgstr "تاريخ الإنشاء"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -6498,6 +6942,12 @@ msgstr "حالة البيانات"
 msgid "preview.mockOf"
 msgstr "البيانات: {source}"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colDay"
+msgstr "اليوم"
+
 #. Column heading: a calendar day.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -6690,6 +7140,18 @@ msgstr "متراجع"
 msgid "motion.delay"
 msgstr "التأخير (ms)"
 
+#. Sidebar entry: auth and storage delegates.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navDelegates"
+msgstr "المندوبون"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delete"
+msgstr "حذف"
+
 #. Button that deletes the type.
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
@@ -6761,6 +7223,12 @@ msgstr "حذف {key}"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.delete"
 msgstr "حذف {name}"
+
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.deleteTitle"
+msgstr "حذف {name}؟"
 
 #. Question that asks to confirm deleting a plugin (GOV-031, A44).
 #. js-lingui-explicit-id
@@ -6912,6 +7380,12 @@ msgstr "وسم الإضافة كمتقادمة"
 msgid "panels.docsDeprecated"
 msgstr "متقادم"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.descriptionField"
+msgstr "الوصف"
+
 #. Label of the optional description of a type or a field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
@@ -7043,6 +7517,18 @@ msgstr "فصل نسخة المكوّن"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.detach.title"
 msgstr "فصل هذه النسخة؟"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colDetail"
+msgstr "التفاصيل"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.details"
+msgstr "التفاصيل"
 
 #. Heading of the inspector's foldable section with the tabs (Properties, Actions, JSON and the others).
 #. js-lingui-explicit-id
@@ -7230,6 +7716,24 @@ msgstr "تستخدم الأجهزة القيمة الافتراضية للتطب
 msgid "apps.settings.key-hint"
 msgstr "تجد الأجهزة والروابط وواجهة البرمجة التطبيقَ بمفتاحه، لذلك لا يتغيّر."
 
+#. Button that starts the simulated session.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.call"
+msgstr "اتصال"
+
+#. What to dial. {dial} is a number, {expires} a time.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dialThis"
+msgstr "اطلب {dial} من هاتف هذا المشغّل قبل {expires}، ثم أعد تحميل القائمة."
+
+#. On the simulated phone before a session.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.idle"
+msgstr "اطلب رمزًا للبدء."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -7254,6 +7758,18 @@ msgstr "الفروق بين اللقطتين"
 msgid "approvals.simDistinctTeams"
 msgstr "فرق مختلفة"
 
+#. Under the field for the USSD code.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.dialHint"
+msgstr "الأرقام بعد الرمز تختار من الشاشات الأولى: *847*1*2#."
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.subCode"
+msgstr "الأرقام مثل 2*5"
+
 #. Whether children go in a row or a column.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -7271,6 +7787,12 @@ msgstr "الاتجاه"
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.direction"
 msgstr "الاتجاه"
+
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.disabled"
+msgstr "معطّل"
 
 #. D37 button: drop the unsaved changes.
 #. js-lingui-explicit-id
@@ -7307,6 +7829,12 @@ msgstr "هل تريد تجاهل تغييراتك على المصدر؟"
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobDiscarded"
 msgstr "مهملة"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dismiss"
+msgstr "إغلاق"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -7458,6 +7986,12 @@ msgstr "اسحب لتغيير المسافة بين العناصر."
 msgid "appCanvas.hint"
 msgstr "اسحب للنقل · المسافة + السحب للتحريك · Ctrl + التمرير للتكبير · انقر مرتين للفتح"
 
+#. Drag handle name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dragEntry"
+msgstr "اسحب لإعادة ترتيب العنصر {position}"
+
 #. Which branch or visibility the canvas draws.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/condition-panel.messages.ts
@@ -7493,6 +8027,12 @@ msgstr "حذف الحقول (مفصولة بفواصل)"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.uploadIconsHint"
 msgstr "أفلت ملفات SVG هنا، أو انقر لاختيارها. تُحفظ ضمن icons/."
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dropOffTitle"
+msgstr "الانسحاب حسب الشاشة"
 
 #. Menu item above a screen: make a copy of it.
 #. js-lingui-explicit-id
@@ -7632,6 +8172,12 @@ msgstr "اللامركزية"
 msgid "cmd.group.edit"
 msgstr "تحرير"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.edit"
+msgstr "تعديل"
+
 #. Why a snapshot was made: an edit was saved.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -7655,6 +8201,12 @@ msgstr "تحرير"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.editNamed"
 msgstr "تحرير {key}"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.editConnection"
+msgstr "تعديل {name}"
 
 #. Button in the Code tab that opens the Rust editor for the named function.
 #. js-lingui-explicit-id
@@ -7895,6 +8447,12 @@ msgstr "فارغ: أحدث إصدار."
 msgid "designers.source.hasMoreHelp"
 msgstr "فارغ: يوجد المزيد ما دام الجزء ممتلئًا."
 
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enabled"
+msgstr "مفعّل"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -7919,17 +8477,35 @@ msgstr "النهاية"
 msgid "publish.rollout.endAt"
 msgstr "الانتهاء (فارغ: عند الاكتمال)"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.endDate"
+msgstr "تاريخ الانتهاء"
+
 #. Label of the end date field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.endLabel"
 msgstr "نهاية الطرح"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowEnd"
+msgstr "إنهاء الجلسة"
+
 #. State of a rollout.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.stateEnded"
 msgstr "منتهٍ"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.endpoint"
+msgstr "نقطة النهاية"
 
 #. Explains the abort button.
 #. js-lingui-explicit-id
@@ -7942,6 +8518,18 @@ msgstr "ينهي الطرح ويعيد القناة إلى إصدارها الس
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.secretsHint"
 msgstr "ينتهي بـ"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enrol"
+msgstr "تسجيل بيئة التشغيل"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enrolRequest"
+msgstr "طلب التسجيل الذي تطبعه خدمة ussd"
 
 #. The transition a widget plays when it appears.
 #. js-lingui-explicit-id
@@ -8135,6 +8723,12 @@ msgstr "الإدخال"
 msgid "actionGraph.entry"
 msgstr "البداية"
 
+#. Group name of a menu entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.entry"
+msgstr "العنصر {position}"
+
 #. Switch: the page is the one the plugin opens first.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -8164,6 +8758,18 @@ msgstr "جهاز أندرويد اقتصادي"
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.enumKind"
 msgstr "تعداد من القيم"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.environment"
+msgstr "البيئة"
+
+#. Which environment's variables the simulated session reads.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.environment"
+msgstr "البيئة"
 
 #. Label of the environment picker of the releases, kill switch, experiments and flags pages.
 #. js-lingui-explicit-id
@@ -8459,6 +9065,12 @@ msgstr "الأحداث"
 msgid "hostEvents.intro"
 msgstr "أحداث بين التطبيق والتطبيق المضيف الذي يعمل فيه. تُرسل خطوة emitHostEvent حدثًا، ويعالج منطق التطبيق الحدث الذي يرسله المضيف."
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsTitle"
+msgstr "أحداث جلسات الاختبار"
+
 #. Title of the dialog with the events a component declares; {name} is the component's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -8483,6 +9095,12 @@ msgstr "كل التطبيقات"
 msgid "admin.auditCaption"
 msgstr "كل تغيير في هذه المؤسسة، قابل للبحث والتصدير."
 
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuDefault"
+msgstr "تُدرج كل الإضافات المفعّلة."
+
 #. A restriction that applies in every environment of its app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -8506,6 +9124,12 @@ msgstr "تستجيب كل صفحة بالفعل للعنوان {example} على 
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.appIntro"
 msgstr "يمكن لكل إضافة في التطبيق استخدام هذه الأنواع."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleAudit"
+msgstr "يُسجَّل كل دفع في التدقيق."
 
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
@@ -8554,6 +9178,12 @@ msgstr "كل ما يستخدم هذا النوع يتبع الاسم الجدي�
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.needControl"
 msgstr "يجب أن يكون متغير واحد بالضبط هو الضابط."
+
+#. Sidebar entry: USSD security exceptions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navExceptions"
+msgstr "الاستثناءات"
 
 #. Checkbox that hides the widget from screen readers.
 #. js-lingui-explicit-id
@@ -8663,6 +9293,12 @@ msgstr "التجارب في طبقة واحدة متنافية: يشارك ال�
 msgid "experiments.listCaption"
 msgstr "تجارب هذه البيئة مع حالتها ونسبة المستخدمين الذين تصل إليهم."
 
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateExpired"
+msgstr "منتهية"
+
 #. State of a request whose approval expired.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -8674,6 +9310,12 @@ msgstr "منتهي الصلاحية"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.statusExpired"
 msgstr "منتهي"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colExpires"
+msgstr "تنتهي"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -8806,6 +9448,18 @@ msgstr "استخراج التحديد إلى مكوّن"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.extract.title"
 msgstr "استخراج إلى مكوّن"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colFactors"
+msgstr "العوامل"
+
+#. Checkbox group.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorsGroup"
+msgstr "العوامل التي يجب أن تتوفر في الجلسة"
 
 #. Status.
 #. js-lingui-explicit-id
@@ -9395,6 +10049,12 @@ msgstr "من الإصدار"
 msgid "data.planFrom"
 msgstr "من الإصدار {from}"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.functionName"
+msgstr "الدالة"
+
 #. What a kill switch disables.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -9514,6 +10174,12 @@ msgstr "دوال الإضافة"
 msgid "panelTabs.codeList"
 msgstr "الدوال التي يستخدمها التحديد"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.funnel"
+msgstr "مسار التحويل"
+
 #. Link to the funnels page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -9604,6 +10270,12 @@ msgstr "يولّد مشروع Flutter من الإعدادات المحفوظة �
 msgid "shell.project.running"
 msgstr "جارٍ توليد المشروع"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.generation"
+msgstr "الجيل"
+
 #. Heading of the first-run checklist on the organisation home.
 #. js-lingui-explicit-id
 #: apps/web/src/features/onboarding/onboarding.messages.ts
@@ -9651,6 +10323,12 @@ msgstr "أعطه اسمًا."
 #: apps/web/src/features/profile/profile.messages.ts
 msgid "profile.keys.nameRequired"
 msgstr "أعطِ المفتاح اسمًا، مثل الحاسوب المحمول أو YubiKey."
+
+#. Note under the path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.callbackNote"
+msgstr "أعطِ هذا المسار للمزوّد. يُعرض الآن فقط."
 
 #. Accessible name of the button that navigates to one use of the item.
 #. js-lingui-explicit-id
@@ -9790,6 +10468,12 @@ msgstr "مجموعة"
 msgid "admin.teamsCaption"
 msgstr "مجموعات تتلقى المنح والقيود معًا."
 
+#. A text encoding of USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.gsm"
+msgstr "GSM ‏7 بت"
+
 #. Label of the field that lists the guardrail metric events.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -9808,11 +10492,23 @@ msgstr "تم تجاوز حاجز الأمان"
 msgid "experiments.guardrails"
 msgstr "حواجز الأمان"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colGuards"
+msgstr "الحُرّاس"
+
 #. Label of the action graphs run before the page opens; any of them can stop or redirect it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.guards"
 msgstr "الحراس"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.guards"
+msgstr "الحُرّاس، مفصولون بفواصل (فارغ للتطبيق كله)"
 
 #. Canvas tool that pans the canvas by dragging.
 #. js-lingui-explicit-id
@@ -9825,6 +10521,12 @@ msgstr "اليد"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.requests.release"
 msgstr "تسليم"
+
+#. Button that ends the session.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.hangUp"
+msgstr "إنهاء المكالمة"
 
 #. A device API.
 #. js-lingui-explicit-id
@@ -9867,6 +10569,12 @@ msgstr "عنوان"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.semHeadingLevel"
 msgstr "مستوى العنوان"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colHealth"
+msgstr "السلامة"
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -9928,6 +10636,18 @@ msgstr "الارتفاع"
 msgid "preview.height"
 msgstr "الارتفاع (بكسل منطقي)"
 
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modeInstitution"
+msgstr "لدى المؤسسة: تذهب كل قراءة وكتابة إلى مندوب التخزين لديك، ويجب تهيئته ضمن المندوبين."
+
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataInstitution"
+msgstr "لدى مؤسستك"
+
 #. Label of the help menu.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -9958,6 +10678,12 @@ msgstr "سداسي"
 msgid "panels.layerHidden"
 msgstr "مخفي"
 
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.hidden"
+msgstr "مخفي"
+
 #. Option: the status bar, camera cutout and home indicator are not drawn (their space stays).
 #. js-lingui-explicit-id
 #: apps/web/src/features/preview/preview.messages.ts
@@ -9970,11 +10696,35 @@ msgstr "مخفية"
 msgid "analytics.replayMasked"
 msgstr "مخفي"
 
+#. Why an element is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.reasonHidden"
+msgstr "مخفي على USSD"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuHide"
+msgstr "إخفاء {entry}"
+
 #. Tooltip of a layer's eye: hides the widget on the canvas only; the device is not affected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.layerHide"
 msgstr "إخفاء على اللوحة (Ctrl+Shift+H)"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hide"
+msgstr "إخفاء في USSD"
+
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hideFix"
+msgstr "إخفاء في USSD"
 
 #. Button that collapses the plugins panel of the canvas.
 #. js-lingui-explicit-id
@@ -10072,6 +10822,24 @@ msgstr "الرئيسية"
 msgid "pluginCanvas.partHome"
 msgstr "الرئيسية"
 
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.homeMenu"
+msgstr "القائمة الرئيسية"
+
+#. The screens of a text channel that belong to no page of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelMenu"
+msgstr "القائمة الرئيسية"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuTitle"
+msgstr "عنوان القائمة الرئيسية"
+
 #. Kind name in the unread step.
 #. js-lingui-explicit-id
 #: apps/web/src/components/setup-to-do.messages.ts
@@ -10126,6 +10894,18 @@ msgstr "خطوط التطبيق المضيف"
 msgid "shell.project.title"
 msgstr "مشروع المضيف"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataPlux"
+msgstr "لدى Plux"
+
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modePlux"
+msgstr "مستضاف لدى Plux: يحتفظ خادم Plux بالبيانات لكل تطبيق وشخص، ولا يلزمك شيء."
+
 #. Heading of the list of web hosts whose https links open the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
@@ -10179,6 +10959,12 @@ msgstr "روابط http وhttps مخصصة للمضيفين."
 #: apps/web/src/features/designers/source-loading.messages.ts
 msgid "designers.source.mockStatus"
 msgstr "حالة HTTP"
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transportHttps"
+msgstr "نقطة HTTPS"
 
 #. Sized by its content.
 #. js-lingui-explicit-id
@@ -10396,6 +11182,12 @@ msgstr "في التطبيق"
 msgid "admin.restrictions.environment"
 msgstr "في البيئة"
 
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateInForce"
+msgstr "سارية"
+
 #. Option: lost when the plugin closes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -10600,6 +11392,12 @@ msgstr "نسخة من {name}"
 msgid "library.usage"
 msgstr "النسخ عبر التطبيقات"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keysTitle"
+msgstr "مفاتيح المؤسسة"
+
 #. A configuration value's type.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -10792,6 +11590,12 @@ msgstr "الجهة المُصدِرة"
 msgid "dialog.create.failed"
 msgstr "تعذّر الإنشاء. حاول مرة أخرى."
 
+#. Why an element, such as an icon, is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.reasonSilent"
+msgstr "ليس له ما يُقال نصًا"
+
 #. STU-071: the item is the app's or plugin's entry and cannot be deleted until another is chosen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/safety/safety.messages.ts
@@ -10853,6 +11657,12 @@ msgstr "العنصر {row}"
 #: apps/web/src/features/panels/list-panel.messages.ts
 msgid "list.items"
 msgstr "العناصر"
+
+#. Why an element is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.reasonReplaced"
+msgstr "يظهر بديله"
 
 #. Shown when the widget's events have no steps.
 #. js-lingui-explicit-id
@@ -11136,11 +11946,29 @@ msgstr "المفتاح (حرف، ثم حروف وأرقام وشرطات سفل�
 msgid "security.ceremony"
 msgstr "دليل تشغيل مراسم المفاتيح"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keys"
+msgstr "أجيال المفاتيح"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colKeyId"
+msgstr "اسم المفتاح"
+
 #. Label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.keyStorage"
 msgstr "تخزين المفتاح"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.backend"
+msgstr "مخزن المفاتيح"
 
 #. Label of the DPoP key thumbprint.
 #. js-lingui-explicit-id
@@ -11207,6 +12035,12 @@ msgstr "مفتاح الإيقاف الطارئ"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killTitle"
 msgstr "مفتاح الإيقاف الطارئ"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colKind"
+msgstr "النوع"
 
 #. Label of the choice between an object and an enum.
 #. js-lingui-explicit-id
@@ -11292,6 +12126,12 @@ msgstr "نوع {name}"
 msgid "assets.kinds"
 msgstr "أنواع الأصول"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colLabel"
+msgstr "التسمية"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -11304,11 +12144,23 @@ msgstr "التسمية"
 msgid "appNavigation.label"
 msgstr "التسمية"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menuLabel"
+msgstr "التسمية ({language})"
+
 #. Label of the release label field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.label"
 msgstr "تسمية (اختياري)"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.numberLabel"
+msgstr "تسمية الرقم"
 
 #. Field: what the confirmation calls the value.
 #. js-lingui-explicit-id
@@ -11328,6 +12180,12 @@ msgstr "نوع التسمية"
 msgid "preview.landscape"
 msgstr "أفقي"
 
+#. The language of the simulated person.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.language"
+msgstr "اللغة"
+
 #. Label of the language choice.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -11339,6 +12197,12 @@ msgstr "اللغة"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.locale"
 msgstr "اللغة"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.languageCode"
+msgstr "رمز اللغة مثل am"
 
 #. Label of the field that searches the languages by name, or takes a locale code such as de or pt-BR.
 #. js-lingui-explicit-id
@@ -11441,6 +12305,12 @@ msgstr "آخر نشر {when}"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.publishedBy"
 msgstr "آخر نشر بواسطة {name}، {when}"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colLastSeen"
+msgstr "آخر ظهور"
 
 #. Label.
 #. js-lingui-explicit-id
@@ -11556,6 +12426,12 @@ msgstr "أدنى {what}"
 msgid "dialog.unsaved.leave"
 msgstr "مغادرة"
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.excludePage"
+msgstr "استبعاد {page}"
+
 #. Hint on the details step when importing an archive.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -11573,6 +12449,12 @@ msgstr "المغادرة دون حفظ؟"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.left"
 msgstr "يسار"
+
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classSilent"
+msgstr "يُحذف مع إبقاء محتواه"
 
 #. Accessible name of the dock at the left of the canvas.
 #. js-lingui-explicit-id
@@ -11941,6 +12823,12 @@ msgstr "تحميل المزيد"
 
 #. Shown while a page loads.
 #. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.loading"
+msgstr "جارٍ التحميل"
+
+#. Shown while a page loads.
+#. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.loading"
 msgstr "جارٍ التحميل"
@@ -12263,6 +13151,12 @@ msgstr "أحرف صغيرة وأرقام وواصلات، بحد أقصى 64 ح�
 msgid "gateway.field.assurance"
 msgstr "أدنى مستوى ضمان"
 
+#. Button: to the app's first screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.home"
+msgstr "القائمة الرئيسية"
+
 #. Button that adds the raw value to the theme as a new token and uses it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/theme-card.messages.ts
@@ -12473,6 +13367,24 @@ msgstr "الأعضاء والدعوات"
 msgid "functions.metricMemory"
 msgstr "ذروة الذاكرة (بايت)"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menu"
+msgstr "عناصر القائمة"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.pluginLabel"
+msgstr "عنصر القائمة"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menuTitle"
+msgstr "عنوان القائمة ({language})"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -12491,11 +13403,23 @@ msgstr "الرسالة"
 msgid "designers.source.connect"
 msgstr "الرسالة بعد الاتصال"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pausedMessage"
+msgstr "الرسالة أثناء الإيقاف ({language})"
+
 #. Accessible name of the region where short messages (toasts) appear, such as a change that was not saved.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.toasts"
 msgstr "الرسائل"
+
+#. Palette group
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.messaging"
+msgstr "المراسلة"
 
 #. Label of the HTTP method.
 #. js-lingui-explicit-id
@@ -12731,6 +13655,12 @@ msgstr "تنقّل"
 msgid "pluginCanvas.move"
 msgstr "نقل"
 
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuUp"
+msgstr "نقل {entry} لأعلى"
+
 #. Button: opens a dialog to place a box at exact canvas coordinates (keyboard alternative to dragging).
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12742,6 +13672,18 @@ msgstr "نقل {name} إلى…"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.routes.move"
 msgstr "نقل {where} إلى إضافة أخرى…"
+
+#. Button name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.moveDown"
+msgstr "نقل العنصر {position} للأسفل"
+
+#. Button name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.moveUp"
+msgstr "نقل العنصر {position} للأعلى"
 
 #. Accessible name of the button that moves a tab one place later.
 #. js-lingui-explicit-id
@@ -12802,6 +13744,12 @@ msgstr "ملّي ثانية"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.mine"
 msgstr "تطبيقاتي"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colName"
+msgstr "الاسم"
 
 #. Label of the name of a type, a field or a value.
 #. js-lingui-explicit-id
@@ -12934,6 +13882,12 @@ msgstr "الاسم"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.create.name"
 msgstr "الاسم"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimeName"
+msgstr "الاسم (أحرف صغيرة وأرقام وشرطات)"
 
 #. Accessible name of the name field of one entry of a property that maps names to values.
 #. js-lingui-explicit-id
@@ -13115,6 +14069,12 @@ msgstr "قريب من الحد"
 msgid "panels.minTarget"
 msgstr "يتطلب هدف لمس لا يقل عن 44 في 44 dp."
 
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classBlocked"
+msgstr "يحتاج إلى بديل"
+
 #. Status: translated and waiting for a review.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -13175,6 +14135,12 @@ msgstr "أبدًا"
 msgid "approvals.never"
 msgstr "أبدًا"
 
+#. No time recorded.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.never"
+msgstr "أبدًا"
+
 #. Shown when there is no date.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -13228,6 +14194,18 @@ msgstr "عنوان URL أساسي جديد"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.newCode"
 msgstr "رمز جديد"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.newConnection"
+msgstr "اتصال جديد"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rotateRequest"
+msgstr "طلب تسجيل جديد"
 
 #. Button that opens the fields that create an environment of the chosen app.
 #. js-lingui-explicit-id
@@ -13306,6 +14284,12 @@ msgstr "مؤسسة جديدة"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.newPath"
 msgstr "مسار جديد"
+
+#. Dialog text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retireBody"
+msgstr "تتوقف أرقام PIN والموافقات الجديدة عن استخدام هذا المفتاح فورًا. لا يمكن التراجع."
 
 #. Button and dialog title: add a plugin to the app.
 #. js-lingui-explicit-id
@@ -13535,6 +14519,12 @@ msgstr "لا توجد تغييرات."
 msgid "designers.source.errorNetwork"
 msgstr "لا اتصال"
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsEmpty"
+msgstr "لم تُهيَّأ أي اتصالات بعد."
+
 #. Empty state of the custom icons.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -13637,11 +14627,23 @@ msgstr "لا توجد أخطاء."
 msgid "actionGraph.noDeclaredEvents"
 msgstr "لا يوجد حدث معرَّف هنا"
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsEmpty"
+msgstr "لا أحداث بعد. اتصل من رقم اختبار."
+
 #. Shown in the events dialog of a component that declares none.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
 msgid "componentEvents.noEvents"
 msgstr "لا أحداث بعد."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsEmpty"
+msgstr "لم يُطلب أي استثناء لهذا التطبيق وهذه البيئة."
 
 #. Shown when no experiment matches.
 #. js-lingui-explicit-id
@@ -13738,6 +14740,12 @@ msgstr "لا توجد صور بعد. ارفعها من علامة التبويب
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.impact.none"
 msgstr "لا توجد نسخة تستخدم هذا المكوّن بعد."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keysEmpty"
+msgstr "لا يوجد مفتاح بعد. يحتاج المندوب العامل إلى مفتاح PIN."
 
 #. Empty state.
 #. js-lingui-explicit-id
@@ -13859,6 +14867,12 @@ msgstr "لا توجد إضافة بها تغييرات غير منشورة."
 msgid "appCanvas.noPluginMatches"
 msgstr "لا توجد إضافة مطابقة."
 
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsersNone"
+msgstr "لا تستخدم أي إضافة تخزين الجهاز، لذا لا يغير الاختيار شيئًا بعد."
+
 #. Shown on the heatmap when no plugin references a translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -13913,6 +14927,12 @@ msgstr "لم يُولَّد أي مشروع بعد"
 msgid "panels.noPropMatch"
 msgstr "لا توجد خاصية مطابقة."
 
+#. A code has no connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.providerNone"
+msgstr "لا يوجد مزوّد"
+
 #. An environment without a release, in the app canvas's Overview.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -13954,6 +14974,12 @@ msgstr "لا يوجد مسار يطابق البحث."
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.noRuns"
 msgstr "لم يُبلَّغ عن أي تشغيل بعد."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesEmpty"
+msgstr "لم تُسجَّل أي بيئة تشغيل بعد."
 
 #. Empty state of the scenarios table.
 #. js-lingui-explicit-id
@@ -14015,6 +15041,18 @@ msgstr "لا يوجد مفتاح أمان بعد. أضف مفتاحًا لتتم
 msgid "experiments.noSegments"
 msgstr "لا توجد شرائح بعد."
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesEmpty"
+msgstr "لم يُسجَّل أي رمز قصير بعد."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsEmpty"
+msgstr "لا يوجد رمز قصير بانتظار قرار."
+
 #. Shown for a command without a shortcut.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -14039,6 +15077,12 @@ msgstr "دون إصدارات في المتجر"
 msgid "analytics.errorNotFound"
 msgstr "لا توجد مجموعة أخطاء كهذه."
 
+#. The code of the address does not exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesUnknown"
+msgstr "لا يوجد رمز قصير كهذا."
+
 #. The app has no tabbed shells.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
@@ -14056,6 +15100,12 @@ msgstr "بلا فريق"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.insert.none"
 msgstr "لا توجد قوالب بعد."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersEmpty"
+msgstr "لا يوجد رقم اختبار مسموح."
 
 #. Shown when the tokens search keeps no token.
 #. js-lingui-explicit-id
@@ -14255,6 +15305,24 @@ msgstr "غير مسموح"
 msgid "panelTabs.perfUnknown"
 msgstr "غير متاح"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataNone"
+msgstr "لم يُختر"
+
+#. Choice of the simulated person's language: the app asks, or uses its default.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.languageUnset"
+msgstr "لم تُختر بعد"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.notConfigured"
+msgstr "لم يُهيأ بعد."
+
 #. The developer console's state while it is closed or has no dev session.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -14315,11 +15383,23 @@ msgstr "غير مثبت: محاذاة المكدس تحدد موضعه."
 msgid "approvals.productionNever"
 msgstr "ليست إنتاجًا"
 
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateUnproven"
+msgstr "غير مُثبَت"
+
 #. Detail card of a plugin: it has no published version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.neverPublished"
 msgstr "لم يُنشر بعد"
+
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.notReady"
+msgstr "غير جاهز: {problem}"
 
 #. Fallback of a missing time.
 #. js-lingui-explicit-id
@@ -14338,6 +15418,12 @@ msgstr "غير محدد"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.stateFallsBack"
 msgstr "غير معيّن: تستخدم هذه الحالة الافتراضي. تعرضها اللوحة."
+
+#. Heading above the elements of the page that the channel leaves out.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.leftOut"
+msgstr "لا يظهر على USSD"
 
 #. Says the version carries no signature.
 #. js-lingui-explicit-id
@@ -14404,6 +15490,18 @@ msgstr "JSON غير صالح: {message}"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.notFound"
 msgstr "صفحة المسار غير الموجود"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noteField"
+msgstr "ملاحظة (مطلوبة للرفض)"
+
+#. Why a code was refused.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionNote"
+msgstr "ملاحظة: {note}"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -14483,6 +15581,12 @@ msgstr "لا شيء في المكتبة يطابق. احفظ تحديدًا كق
 msgid "clipboard.reportIntro"
 msgstr "لا يُضاف شيء دون علمك. اختر ما يحدث لكل عنصر مفقود؛ لا يُلصق شيء حتى تؤكد."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleQuiet"
+msgstr "لا يُرسل شيء خلال ساعات الهدوء."
+
 #. The JSON tab of the inspector when no widget is selected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -14549,6 +15653,12 @@ msgstr "لا شيء لعرضه."
 msgid "admin.nothing"
 msgstr "لا شيء لعرضه."
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usageEmpty"
+msgstr "لم يُحتسب شيء في هذه الفترة."
+
 #. Shown in a drawer tab that has no events.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -14609,6 +15719,12 @@ msgstr "أعلمني: {name}"
 msgid "shell.col.current"
 msgstr "الآن"
 
+#. Column: the screens of the release people have.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNow"
+msgstr "الآن"
+
 #. Option of the list of target steps that leaves the port unconnected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -14633,6 +15749,12 @@ msgstr "رقم"
 msgid "designers.source.firstPage"
 msgstr "رقم الصفحة الأولى"
 
+#. Field for a USSD code such as *847#.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.dial"
+msgstr "الرقم المطلوب طلبه"
+
 #. Accessible name of the large two-digit number to pick on the phone.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -14644,6 +15766,12 @@ msgstr "الرقم المطلوب اختياره: {n}"
 #: apps/web/src/features/devices/join.messages.ts
 msgid "devices.join.number"
 msgstr "الرقم المطلوب اختياره: {n}"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesCaption"
+msgstr "الأرقام التي يطلبها الناس، وإثبات أنها تخصكم."
 
 #. The gateway signs in with the OAuth 2.0 client credentials grant.
 #. js-lingui-explicit-id
@@ -14669,11 +15797,29 @@ msgstr "الحالات"
 msgid "analytics.conversionColumn"
 msgstr "من الخطوة الأولى"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colConversion"
+msgstr "نسبة من الخطوة الأولى"
+
 #. A switch setting that is off.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.off"
 msgstr "إيقاف"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.enabled"
+msgstr "التوفير عبر USSD"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.handoff"
+msgstr "عرض المتابعة عبر USSD دون بيانات"
 
 #. Status chip: the browser has no network.
 #. js-lingui-explicit-id
@@ -14753,6 +15899,12 @@ msgstr "قيمة واحدة"
 msgid "approvals.stagesSequential"
 msgstr "واحدًا بعد الآخر"
 
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opensApp"
+msgstr "تطبيقًا واحدًا"
+
 #. Help under the conditions of a segment. Do not translate the example attributes, operators and values.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -14788,6 +15940,12 @@ msgstr "قائمة خطوط لكل نظام كتابة مع بدائل حتى ل
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.indexesHelp"
 msgstr "فهرس واحد في كل سطر؛ افصل الحقول بفواصل."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleLimit"
+msgstr "يتلقى الرقم الواحد {count} إشعارات دفع على الأكثر يوميًا من التطبيق (القيمة الافتراضية للتثبيت)."
 
 #. Help under the type an operation takes.
 #. js-lingui-explicit-id
@@ -15023,6 +16181,12 @@ msgstr "فتح الشاشة الهدف"
 msgid "newApp.done.open"
 msgstr "فتح التطبيق"
 
+#. Link.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingOpen"
+msgstr "فتح طلب الموافقة"
+
 #. Button after a duplicate whose server-side setup is still to do: opens the new app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -15155,6 +16319,30 @@ msgstr "العمليات"
 msgid "data.sourceCaption"
 msgstr "العمليات والمخططات وعناوين URL لكل بيئة والنموذج التجريبي لهذا المصدر."
 
+#. The operator profile whose screen limits apply.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.profile"
+msgstr "مشغّل الشبكة"
+
+#. How ownership was proven.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofOperator"
+msgstr "تأكيد المشغّل"
+
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorSim"
+msgstr "رقم المشغل مع فحص استبدال الشريحة"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reference"
+msgstr "مرجع المشغّل مثل رقم العقد"
+
 #. Label: optional packages added to the shell, separated by commas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -15189,6 +16377,12 @@ msgstr "الترتيب"
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.group.organisation"
+msgstr "المؤسسة"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colOrganisation"
 msgstr "المؤسسة"
 
 #. Label of the organisation switcher.
@@ -15316,6 +16510,12 @@ msgstr "إضافة أخرى"
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.routeExternal"
 msgstr "إضافات أخرى تفتح هذا المسار ({plugins})؛ غيّرها أولًا."
+
+#. Heading of channel findings that name no flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.otherFindings"
+msgstr "ملاحظات USSD أخرى"
 
 #. A shape's border line: its colour and width.
 #. js-lingui-explicit-id
@@ -15515,6 +16715,12 @@ msgstr "الصفحة أو التدفق"
 msgid "pluginCanvas.pageParts"
 msgstr "أجزاء الصفحة"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.page"
+msgstr "مسار الصفحة"
+
 #. Label: the route of the page under test.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -15533,10 +16739,22 @@ msgstr "حالة الصفحة التي لا يمكن تحويلها إلى مع�
 msgid "library.canvas.converted.heading"
 msgstr "حالة الصفحة التي تحولت إلى معاملات"
 
+#. Which page of the app the simulated phone shows, as plugin/page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.page"
+msgstr "الصفحة: {page}"
+
 #. Heading of the settings that load a long list in parts.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
 msgid "designers.source.pages"
+msgstr "الصفحات"
+
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.pages"
 msgstr "الصفحات"
 
 #. Accessible name of the links between the pages of the data area.
@@ -15671,6 +16889,12 @@ msgstr "المعاملات: {names}"
 msgid "approvals.colPart"
 msgstr "الجزء"
 
+#. The screen was split because the operator allows fewer characters.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.part"
+msgstr "الجزء {part} من شاشة أطول من أن تتسع لها شاشة واحدة"
+
 #. Status.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -15803,6 +17027,12 @@ msgstr "إيقاف مؤقت"
 msgid "publish.rollout.actionPause"
 msgstr "إيقاف الطرح مؤقتاً"
 
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.paused"
+msgstr "إيقاف USSD مؤقتًا لهذا التطبيق"
+
 #. State of a rollout.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -15899,6 +17129,24 @@ msgstr "الشخص"
 msgid "admin.restrictions.subjectPerson"
 msgstr "شخص · {name}"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.newNumber"
+msgstr "رقم الهاتف"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumber"
+msgstr "رقم الهاتف للاختبار"
+
+#. Accessible name of the simulated phone's display.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.screen"
+msgstr "شاشة الهاتف"
+
 #. Title of the card listing the phones signed in to the Plux Dev app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -15965,11 +17213,23 @@ msgstr "اختر هذا الرقم على الهاتف للسماح له بال�
 msgid "apps.card.pin-short"
 msgstr "تثبيت"
 
+#. Key use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usePin"
+msgstr "PIN"
+
 #. Button on an app's card that pins the app to the top; name is the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.pin"
 msgstr "تثبيت {name}"
+
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorPin"
+msgstr "رقم PIN تتحقق منه المؤسسة"
 
 #. Tooltip of the pin button of an app that is pinned.
 #. js-lingui-explicit-id
@@ -16055,6 +17315,12 @@ msgstr "التشغيل عند ظهور الصفحة"
 msgid "timeline.scrub"
 msgstr "رأس التشغيل"
 
+#. Under the title of the USSD simulator.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.caption"
+msgstr "يشغّل المسودة المحفوظة ببياناتها التجريبية. لا تُستدعى أي واجهة برمجية، ويُقبل كل رقم سري."
+
 #. Label of the plugin choice.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -16138,6 +17404,12 @@ msgstr "لوحة الإضافة"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.editorTitle"
 msgstr "محرر الإضافة"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.plugin"
+msgstr "مفتاح الإضافة"
 
 #. Label of the plugin key field.
 #. js-lingui-explicit-id
@@ -16235,6 +17507,12 @@ msgstr "الإضافات هي لبنات بناء التطبيق. أضف أول 
 msgid "appCanvas.boxes"
 msgstr "الإضافات على اللوحة"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsers"
+msgstr "الإضافات التي تستخدم تخزين الجهاز"
+
 #. The count a plural message is shown with on the canvas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/locale-tools.messages.ts
@@ -16246,6 +17524,12 @@ msgstr "مثال صيغة الجمع"
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.functionNote"
 msgstr "لا تحمّل تطبيقات Plux مصدر بيانات من دالة بعد، لذلك يبقى هذا المصدر فارغًا على الجهاز. استدعِ الدالة من إجراء بدلًا من ذلك واحفظ ما تعيده في الحالة."
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transportFunction"
+msgstr "دالة Plux"
 
 #. Kind of data source: a Plux Function. Plux Function is a product name.
 #. js-lingui-explicit-id
@@ -16379,6 +17663,12 @@ msgstr "اضغط Enter أو Space لتحديد الخطوة."
 msgid "actionGraph.nodeHint"
 msgstr "اضغط Enter أو Space لتحديد الخطوة. اربطها عبر القوائم داخل الخطوة، واحذفها بالضغط على Delete."
 
+#. Heading of the menu preview.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.preview"
+msgstr "معاينة"
+
 #. Button of the plugin canvas's top bar that opens the preview switches (device frame, theme, locale, text scale).
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -16505,6 +17795,12 @@ msgstr "المشكلات"
 msgid "actionGraph.problems"
 msgstr "المشكلات"
 
+#. Heading above the error codes of a step.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.problems"
+msgstr "مشكلات في هذه الخطوة"
+
 #. Drawer tab: action runs.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -16534,6 +17830,12 @@ msgstr "بيئات الإنتاج"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.productionOnly"
 msgstr "الإنتاج فقط"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProfile"
+msgstr "الملف التعريفي"
 
 #. Label of the profile menu button and its first entry.
 #. js-lingui-explicit-id
@@ -16601,6 +17903,24 @@ msgstr "ترقية"
 msgid "releases.promote"
 msgstr "ترقية الإصدار"
 
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useServerPrompt"
+msgstr "طلبات يبدأها خادم التطبيق"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProof"
+msgstr "الإثبات"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.thumbprint"
+msgstr "بصمة مفتاح الإثبات"
+
 #. Scope option.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -16637,6 +17957,30 @@ msgstr "الخاصية"
 msgid "library.adopt.noDiff"
 msgstr "تبقى الخصائص والفتحات كما هي."
 
+#. Button that starts the proof.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.startProof"
+msgstr "إثبات الملكية"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsCaption"
+msgstr "رموز مُثبتة من كل المؤسسات بانتظار قرارك."
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProvider"
+msgstr "المزوّد"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.profile"
+msgstr "ملف المزوّد"
+
 #. Visibility: the whole installation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -16648,6 +17992,12 @@ msgstr "عام"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.visibility.note"
 msgstr "العناصر العامة مرئية لكامل التثبيت ويتم فحصها بحثًا عن الأسرار أولًا."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.publicKey"
+msgstr "المفتاح العام (base64 لنقطة P-256 غير المضغوطة)"
 
 #. Caption.
 #. js-lingui-explicit-id
@@ -16714,10 +18064,22 @@ msgstr "نشر…"
 msgid "history.reasonPublish"
 msgstr "منشور"
 
+#. Sidebar entry: network-initiated USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navPush"
+msgstr "الدفع من الشبكة"
+
 #. Label of the switch that adds push notification support to the native project.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.field.push"
+msgstr "الإشعارات الفورية"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colPushes"
 msgstr "الإشعارات الفورية"
 
 #. Label of the field for a PXL expression.
@@ -16810,6 +18172,18 @@ msgstr "في الانتظار. ينتظر الإنشاء المهام الساب
 msgid "quick.title"
 msgstr "إجراءات سريعة"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietStart"
+msgstr "بداية ساعات الهدوء"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietEnd"
+msgstr "نهاية ساعات الهدوء"
+
 #. Label of the radius of every corner.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -16833,6 +18207,12 @@ msgstr "الفائدة"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.lost.retake"
 msgstr "إعادة الاستلام والتطبيق"
+
+#. Heading of blocked elements of one flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.reachedBy"
+msgstr "يمكن الوصول عبر {flow}"
 
 #. Column saying whether the gateway or devices use a value.
 #. js-lingui-explicit-id
@@ -16936,11 +18316,35 @@ msgstr "جارٍ قراءة المصدر…"
 msgid "appCanvas.releases.checking"
 msgstr "جارٍ القراءة…"
 
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ready"
+msgstr "جاهز"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reason"
+msgstr "السبب"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.reason"
 msgstr "السبب"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeReason"
+msgstr "سبب الإلغاء"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchReason"
+msgstr "سبب التغيير"
 
 #. Why a visual diff failed, as the server reports it.
 #. js-lingui-explicit-id
@@ -17056,11 +18460,41 @@ msgstr "تقليل الحركة"
 msgid "designers.source.cacheHelp"
 msgstr "تحديث البيانات يسأل واجهة البرمجة دائمًا."
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.refuse"
+msgstr "رفض"
+
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRefused"
+msgstr "مرفوض"
+
 #. Button that generates the host project again from the current settings.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.project.regenerate"
 msgstr "إعادة توليد المشروع"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.region"
+msgstr "منطقة نقطة النهاية (رمز البلد)"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegateRegion"
+msgstr "منطقة نقطة النهاية (حرفان)"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.register"
+msgstr "تسجيل رمز قصير"
 
 #. A setup step; detail is how the upstream authenticates, such as 'mtls'.
 #. js-lingui-explicit-id
@@ -17079,6 +18513,12 @@ msgstr "تاريخ التسجيل"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.devicesCaption"
 msgstr "الأجهزة المسجلة في هذه البيئة."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.registeredName"
+msgstr "الاسم المسجل، يظهر أولاً على كل شاشة مدفوعة"
 
 #. Names the metrics that failed the health gate.
 #. js-lingui-explicit-id
@@ -17110,6 +18550,12 @@ msgstr "مرفوض"
 msgid "approvals.statusRejected"
 msgstr "مرفوض"
 
+#. Button that gives a code up.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.release"
+msgstr "التخلي"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -17133,6 +18579,12 @@ msgstr "إصدار"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.colRelease"
 msgstr "الإصدار"
+
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.releaseTitle"
+msgstr "التخلي عن {code}؟"
 
 #. Chip on the top layer of the home picture: the release live in production.
 #. js-lingui-explicit-id
@@ -17224,6 +18676,12 @@ msgstr "الإصدارات"
 msgid "publish.releasesTo"
 msgstr "يُنشر إلى {environment}، القناة {channel}."
 
+#. Button that reads the data again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reload"
+msgstr "إعادة التحميل"
+
 #. Button that reloads the page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -17240,6 +18698,12 @@ msgstr "إعادة تحميل الشاشة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.opRemove"
+msgstr "إزالة"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.remove"
 msgstr "إزالة"
 
 #. Button: remove one scenario.
@@ -17289,6 +18753,12 @@ msgstr "إزالة"
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.removeStep"
 msgstr "إزالة {action}"
+
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuRemove"
+msgstr "إزالة {entry}"
 
 #. Accessible name of the button that removes a host font from the list.
 #. js-lingui-explicit-id
@@ -17385,6 +18855,12 @@ msgstr "إزالة الفحص المخصص {n}"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataRemove"
 msgstr "إزالة مصدر البيانات"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.removeDelegate"
+msgstr "إزالة المندوب"
 
 #. Button that removes the chosen state entry unless something still reads it.
 #. js-lingui-explicit-id
@@ -17614,6 +19090,12 @@ msgstr "هل تريد إزالة مفتاح الأمان هذا؟"
 msgid "designers.themeRemoveToken"
 msgstr "إزالة الرمز {token}"
 
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.removeAlternative"
+msgstr "إزالة بديل USSD"
+
 #. Button that removes a server-held value from an operation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -17818,6 +19300,12 @@ msgstr "استبدال ما يشغّله"
 msgid "assets.replace"
 msgstr "استبدال…"
 
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hasAlternative"
+msgstr "يُستبدل ببديل في USSD."
+
 #. Explains what Replace does to an asset that is named by its key, as asset:key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -17841,6 +19329,12 @@ msgstr "لوحة إعادة التشغيل"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.navReplays"
 msgstr "إعادة التشغيل"
+
+#. Field for what the person types on the phone.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.reply"
+msgstr "الرد"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -17890,6 +19384,12 @@ msgstr "التقارير"
 msgid "auth.scene.bank-request"
 msgstr "طلب"
 
+#. Form heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.requestTitle"
+msgstr "طلب استثناء"
+
 #. Button that asks the approvers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -17901,6 +19401,12 @@ msgstr "طلب الموافقة"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.request-edit"
 msgstr "طلب التحرير"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.request"
+msgstr "طلب الاستثناء"
 
 #. Column heading: when the request was made.
 #. js-lingui-explicit-id
@@ -18064,6 +19570,12 @@ msgstr "الإجابة"
 msgid "designers.source.kindRest"
 msgstr "واجهة برمجة REST"
 
+#. Button: dials the same code again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.restart"
+msgstr "إعادة البدء"
+
 #. Button that restores one snapshot.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -18190,6 +19702,30 @@ msgstr "الاحتفاظ"
 msgid "admin.retentionTitle"
 msgstr "الاحتفاظ"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retire"
+msgstr "إيقاف"
+
+#. Dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retireKey"
+msgstr "هل تريد إيقاف المفتاح {name}؟"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retired"
+msgstr "متقاعد"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colRetired"
+msgstr "أُوقف"
+
 #. State of background jobs that failed and will be tried again.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -18256,17 +19792,53 @@ msgstr "مراجعة من ملف"
 msgid "library.revisions"
 msgstr "المراجعات"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionRevoke"
+msgstr "إلغاء"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.revoke"
 msgstr "إلغاء"
 
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeTitle"
+msgstr "إلغاء {name}؟"
+
 #. Button that revokes a device.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.revoke"
 msgstr "إلغاء الجهاز"
+
+#. Button that confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeException"
+msgstr "إلغاء الاستثناء"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revoke"
+msgstr "إلغاء"
+
+#. Runtime status.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revoked"
+msgstr "مُلغى"
+
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRevoked"
+msgstr "ملغاة"
 
 #. State of a revoked device.
 #. js-lingui-explicit-id
@@ -18285,6 +19857,12 @@ msgstr "ملغى"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.revokedAt"
 msgstr "أُلغي في"
+
+#. Why it was revoked.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokedReason"
+msgstr "أُلغيت: {reason}"
 
 #. Edge inset on the right.
 #. js-lingui-explicit-id
@@ -18429,6 +20007,12 @@ msgstr "إصدارات الجذر المقدَّمة"
 msgid "admin.rotate"
 msgstr "تدوير"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rotate"
+msgstr "تدوير المفاتيح"
+
 #. Label of a route in an expectation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -18471,6 +20055,12 @@ msgstr "اسم المسار"
 msgid "shell.field.router"
 msgstr "الموجِّه"
 
+#. Link to what a code opens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesLink"
+msgstr "المسارات"
+
 #. Tab of the app canvas's left dock: every route of the app, each opening its screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -18482,6 +20072,12 @@ msgstr "المسارات"
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.row"
 msgstr "صف"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushRulesTitle"
+msgstr "القواعد السارية"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -18500,6 +20096,12 @@ msgstr "التشغيل بعد ما يشغّله"
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.runGap"
 msgstr "فجوة الأسطر"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runTest"
+msgstr "تشغيل الاختبار"
 
 #. Button that builds the source and runs its stored test cases.
 #. js-lingui-explicit-id
@@ -18554,6 +20156,12 @@ msgstr "التشغيلات"
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.handlerSet"
 msgstr "ينفّذ إجراءات"
+
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classNative"
+msgstr "يعمل كما هو"
 
 #. Label of where the function runs.
 #. js-lingui-explicit-id
@@ -18639,6 +20247,12 @@ msgstr "عدم تطابق نسبة العينة: التوزيع الملاحظ �
 msgid "auth.scene.shop-colour"
 msgstr "رملي"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.save"
+msgstr "حفظ"
+
 #. Button that writes the changes of a type.
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
@@ -18669,6 +20283,12 @@ msgstr "حفظ"
 msgid "admin.save"
 msgstr "حفظ"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveScopes"
+msgstr "حفظ التطبيقات"
+
 #. Title of the save-as-template dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
@@ -18680,6 +20300,12 @@ msgstr "حفظ كقالب"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.save"
 msgstr "حفظ التغييرات"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveDelegate"
+msgstr "حفظ المندوب"
 
 #. Button that saves a flag.
 #. js-lingui-explicit-id
@@ -18764,6 +20390,12 @@ msgstr "محفوظ على الجهاز"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.inlineSaved"
 msgstr "حُفظ تحت مفتاح الترجمة {key}."
+
+#. Status after a save.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saved"
+msgstr "تم الحفظ."
 
 #. Shown after the name and description were saved.
 #. js-lingui-explicit-id
@@ -18897,6 +20529,12 @@ msgstr "الشاشة {title}"
 msgid "pluginCanvas.screenMenu"
 msgstr "قائمة الشاشة"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colStep"
+msgstr "الشاشة أو الحدث"
+
 #. Label of the field naming the screen or slot a screenshot belongs to.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -18981,6 +20619,12 @@ msgstr "الشاشات"
 msgid "cmd.palette.kind.page"
 msgstr "الشاشات"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colScreens"
+msgstr "الشاشات"
+
 #. Tab: the list of the plugin's screens.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -19034,6 +20678,12 @@ msgstr "الشاشات بترتيب التنقل"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.overviewScreens"
 msgstr "شاشات الإضافة"
+
+#. Heading of the comparison of what people see on a text channel, such as USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelHeading"
+msgstr "الشاشات على {channel}"
 
 #. Accessible name of the mini-map of a plugin's screens; the value lists the screen titles.
 #. js-lingui-explicit-id
@@ -19497,6 +21147,12 @@ msgstr "التحديد"
 msgid "panels.semLabel"
 msgstr "تسمية الدلالات"
 
+#. Button that sends the reply.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.send"
+msgstr "إرسال"
+
 #. Short visible label of the top bar's Send to device button; its accessible name is the full phrase.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -19520,6 +21176,12 @@ msgstr "إرسال"
 #: apps/web/src/features/designers/source-operations.messages.ts
 msgid "designers.source.uploadBody"
 msgstr "إرسال الملف"
+
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowSms"
+msgstr "إرسال النتيجة برسالة قصيرة"
 
 #. Label of the switch that sends the signed-in user's token with each request.
 #. js-lingui-explicit-id
@@ -19599,6 +21261,24 @@ msgstr "تم الإرسال إلى الجهاز."
 msgid "shell.list-hint"
 msgstr "افصل بين القيم المتعددة بفواصل."
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.serverRoots"
+msgstr "شهادات جذر الخادم (PEM، فارغ للعامة)"
+
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navRuntimes"
+msgstr "بيئات تشغيل الخادم"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesTitle"
+msgstr "بيئات تشغيل الخادم"
+
 #. Kind of data source: a stream of server-sent events (SSE).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
@@ -19628,6 +21308,12 @@ msgstr "إعادة تشغيل الجلسة"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.replaysTitle"
 msgstr "إعادة تشغيل الجلسات"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colSessions"
+msgstr "الجلسات"
 
 #. Metric name.
 #. js-lingui-explicit-id
@@ -19659,11 +21345,35 @@ msgstr "الجلسات"
 msgid "admin.sessionsHeading"
 msgstr "الجلسات"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelFilter"
+msgstr "الجلسات المحتسبة"
+
+#. Statement.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersNote"
+msgstr "تُبث جلسات هذه الأرقام هنا بالحجب نفسه المطبق على جلسات الأجهزة."
+
 #. Accessible name of the funnel bars.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.funnelChart"
 msgstr "الجلسات لكل خطوة من المسار"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colReached"
+msgstr "الجلسات التي وصلت"
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.bound"
+msgstr "محدد بترجمة أو تعبير؛ عدّله في محرر JSON."
 
 #. Button that sets the prop differently in the previewed locale.
 #. js-lingui-explicit-id
@@ -19731,6 +21441,12 @@ msgstr "تعيين القيم"
 msgid "experiments.setValuesNamed"
 msgstr "تعيين قيم {key}"
 
+#. A stored secret is never shown.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.secretSet"
+msgstr "مُعيَّن. اكتب قيمة جديدة لاستبداله."
+
 #. Column head: the setting's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -19772,6 +21488,12 @@ msgstr "الإعدادات"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.navSettings"
 msgstr "الإعدادات"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.settingsCaption"
+msgstr "إعدادات التطبيق على USSD لكل بيئة."
 
 #. Heading of the configuration entries no field edits.
 #. js-lingui-explicit-id
@@ -19899,17 +21621,59 @@ msgstr "تم الشحن كمهمة نشر."
 msgid "devices.code"
 msgstr "الرمز القصير"
 
+#. Installation sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navDecisions"
+msgstr "موافقات الرموز القصيرة"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsTitle"
+msgstr "موافقات الرموز القصيرة"
+
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navCodes"
+msgstr "الرموز القصيرة"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesTitle"
+msgstr "الرموز القصيرة"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.label"
+msgstr "تسمية قصيرة"
+
 #. Which state of the list the canvas draws.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
 msgid "list.show"
 msgstr "عرض"
 
+#. Accessible name of the button that selects a left-out element on the canvas.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.show"
+msgstr "إظهار {element} على اللوحة"
+
 #. Accessible name of a row of the plugins panel: selects the plugin and brings it into view.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.layers.show"
 msgstr "إظهار {name} على اللوحة"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.onlyPage"
+msgstr "عرض {page} في USSD فقط"
 
 #. Button that starts connecting a phone again.
 #. js-lingui-explicit-id
@@ -20036,6 +21800,12 @@ msgstr "عرض {screen}"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.chromeShown"
 msgstr "ظاهرة"
+
+#. What an element becomes on USSD
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.shownAs"
+msgstr "يُعرض كـ: {mapping}"
 
 #. Button of the environment whose secrets are listed below the list, which it shows.
 #. js-lingui-explicit-id
@@ -20319,6 +22089,18 @@ msgstr "الفتحات"
 msgid "preview.frame.android-small"
 msgstr "هاتف أندرويد صغير"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colSms"
+msgstr "أجزاء SMS"
+
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.templates"
+msgstr "قوالب الرسائل القصيرة"
+
 #. Accessible name of the list of snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -20330,6 +22112,12 @@ msgstr "اللقطات"
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
 msgid "clipboard.droppedTitle"
 msgstr "لم يتم نسخ بعض العناصر"
+
+#. Version conflict.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.conflict"
+msgstr "قام شخص آخر بتغيير المسارات. أعد التحميل لرؤيتها."
 
 #. Note shown after an import that produced variables while the app is read-only because another editor holds its lock.
 #. js-lingui-explicit-id
@@ -20493,6 +22281,12 @@ msgstr "قياسي"
 msgid "newApp.security.standard"
 msgstr "قياسي"
 
+#. Choice of the operator profile: no particular operator.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.defaultProfile"
+msgstr "الحدود القياسية"
+
 #. Label of the start date field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -20621,6 +22415,12 @@ msgstr "يبدأ بكلمة subscription. تفتحه خطوة subscribe في م�
 
 #. Column heading.
 #. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colState"
+msgstr "الحالة"
+
+#. Column heading.
+#. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.colState"
 msgstr "الحالة"
@@ -20714,6 +22514,12 @@ msgstr "الحالات"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.statesOf"
 msgstr "حالات {field}"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colStatus"
+msgstr "الحالة"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -20865,6 +22671,12 @@ msgstr "متوقفة"
 msgid "installation.navStorage"
 msgstr "التخزين"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageDelegate"
+msgstr "مندوب التخزين"
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -20967,6 +22779,12 @@ msgstr "النمط"
 msgid "style.styleCopied"
 msgstr "تم نسخ نمط {type}"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.subCodes"
+msgstr "الرموز الفرعية"
+
 #. Label of the field that names the varied nodes, page or prop.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -21051,6 +22869,12 @@ msgstr "تعطيل"
 msgid "releases.killClear"
 msgstr "تفعيل"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchProvider"
+msgstr "تبديل المزوّد"
+
 #. Command title; name is an organisation.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -21080,6 +22904,18 @@ msgstr "الإضافات المعطلة"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.killed"
 msgstr "مُطفأة"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.approvalNote"
+msgstr "تشغيل استخدام ما، أو تغيير الاسم أو ساعات الهدوء أثناء تشغيله، ينتظر موافقة شخص آخر. احفظ مرة أخرى بعد منحها. الإيقاف يسري فورًا."
+
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningTitle"
+msgstr "التبديل لا ينقل أي بيانات"
 
 #. Heading of the symbolicated path.
 #. js-lingui-explicit-id
@@ -21273,6 +23109,12 @@ msgstr "القالب"
 msgid "library.canvas.insert.pick"
 msgstr "القالب"
 
+#. Field of sendSms
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.template"
+msgstr "القالب"
+
 #. Group of search results.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -21297,11 +23139,29 @@ msgstr "المدة"
 msgid "publish.evidence.opTest"
 msgstr "اختبار"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testTitle"
+msgstr "استدعاء تجريبي"
+
 #. Label of a node test ID.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.testIdLabel"
 msgstr "معرّف الاختبار"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersTitle"
+msgstr "أرقام الاختبار"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.debugNeeded"
+msgstr "تتطلب أرقام الاختبار وجلساتها إذن تصحيح USSD."
 
 #. Heading of the run page.
 #. js-lingui-explicit-id
@@ -21369,11 +23229,23 @@ msgstr "نص"
 msgid "appNavigation.kindText"
 msgstr "نص"
 
+#. Sidebar area for USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navLabel"
+msgstr "القنوات النصية"
+
 #. Expectation kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.expectTextEquals"
 msgstr "النص يساوي"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.templateText"
+msgstr "نص {key}"
 
 #. Label of the preview text scale select.
 #. js-lingui-explicit-id
@@ -21386,6 +23258,24 @@ msgstr "حجم النص"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.textScale"
 msgstr "حجم النص"
+
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navSessions"
+msgstr "الجلسات النصية"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.sessionsTitle"
+msgstr "الجلسات النصية"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.text"
+msgstr "النص البديل"
 
 #. Shown on a join prompt when denying or letting the phone try again failed.
 #. js-lingui-explicit-id
@@ -21765,6 +23655,12 @@ msgstr "يُرسل التغيير عند عودة الاتصال. فقط للت�
 msgid "clipboard.dropLimit"
 msgstr "مجموعة التغييرات ممتلئة."
 
+#. Notice text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingBody"
+msgstr "يسري التغيير بعد الموافقة عليه."
+
 #. Shown when an atomic change across documents is refused by the server; nothing was written.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -21776,6 +23672,12 @@ msgstr "لم يُطبَّق التغيير لأن مستندًا تغيّر في
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.changeRefused"
 msgstr "لم يُطبَّق التغيير لأن مستندًا تغيّر في هذه الأثناء. لم تُكتب أي بيانات."
+
+#. A change was refused.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveFailed"
+msgstr "لم يتم حفظ التغيير."
 
 #. Shown when a change on a Gateway page was refused; the server's reason follows.
 #. js-lingui-explicit-id
@@ -21843,6 +23745,24 @@ msgstr "انتهت صلاحية الرمز. اعرض رمزًا جديدًا ل�
 msgid "auth.error.code-rejected"
 msgstr "الرمز غير صحيح أو منتهي الصلاحية."
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opens"
+msgstr "يفتح الرمز"
+
+#. Preview of a direct app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.previewApp"
+msgstr "يفتح الرمز {app} مباشرةً."
+
+#. Confirm dialog body.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.releaseBody"
+msgstr "لن يفتح الرمز أي شيء بعد الآن، ويمكن لأي جهة تسجيله مجددًا."
+
 #. Caption of the collections page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -21891,6 +23811,12 @@ msgstr "لا تذكر الإعدادات أي عمليات."
 msgid "refusal.step-up.failed"
 msgstr "لم يكتمل التأكيد. حاول مرة أخرى."
 
+#. Confirm dialog body.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.deleteBody"
+msgstr "تُزال الاتصال وأسراره."
+
 #. Status shown when the connection to the language server failed; {detail} is the reason.
 #. js-lingui-explicit-id
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
@@ -21932,6 +23858,18 @@ msgstr "القيمة الافتراضية ليست JSON صالحًا."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badJson"
 msgstr "يجب أن تكون القيمة الافتراضية JSON صالحًا."
+
+#. Result.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testPassed"
+msgstr "أجاب المندوب كما هو متوقع."
+
+#. Result.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testFailed"
+msgstr "لم يجتز المندوب الاختبار."
 
 #. Message when writing the Delivery choice was refused; the server's reason follows.
 #. js-lingui-explicit-id
@@ -22005,6 +23943,12 @@ msgstr "المسودة تنطبق على هذا التغيير."
 msgid "approvals.simNoMatch"
 msgstr "المسودة لا تنطبق على هذا التغيير."
 
+#. Heading above the errors of a draft that does not compile.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.invalid"
+msgstr "تحتوي المسودة على أخطاء، لذا لا يمكن تشغيلها."
+
 #. Status when the draft fails validation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -22058,6 +24002,12 @@ msgstr "تحدد سياسات الموافقة في البيئة من يجب أ�
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.assuranceDefault"
 msgstr "الافتراضي للبيئة"
+
+#. Failure of the live event list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsStopped"
+msgstr "توقفت الأحداث."
 
 #. Shown when the wizard registered an experiment but could not write its project files.
 #. js-lingui-explicit-id
@@ -22269,6 +24219,12 @@ msgstr "القيمة الأولية ليست JSON صالحًا."
 msgid "library.canvas.detach.description"
 msgstr "تصبح النسخة عقدًا عادية بمعرّفات جديدة ولا تتبع المكوّن بعد ذلك. يمكنك التراجع عن ذلك بخطوة واحدة."
 
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatesCaption"
+msgstr "خدمات المؤسسة التي تتحقق من رقم PIN وتحفظ بيانات المستخدم لجلسات USSD."
+
 #. Shown when the invitation is refused.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -22454,6 +24410,12 @@ msgstr "مكونات المؤسسة المقفلة والإصدار الذي ي�
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.ownerFloor"
 msgstr "ينطبق حد المالك: يحتفظ المالك الأخير بهذه الصلاحية."
+
+#. A read failed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.loadFailed"
+msgstr "تعذّر تحميل الصفحة."
 
 #. Shown in the form field panel when the page declares no form.
 #. js-lingui-explicit-id
@@ -22725,6 +24687,12 @@ msgstr "تعذّر حفظ الموضع الجديد للشاشة. عادت إل�
 msgid "pluginCanvas.failed"
 msgstr "تعذر تحميل الشاشات."
 
+#. The comparison of a text channel's screens failed with a Plux error code.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelProblem"
+msgstr "تعذّر إنشاء الشاشات: {code}."
+
 #. Audit log: under the entries, when a search of the log ended at its bound; Load more is a button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -22839,6 +24807,18 @@ msgstr "رفضه الخادم."
 msgid "design.saveRefused"
 msgstr "رفض الخادم هذا التغيير وتم التراجع عنه."
 
+#. After the last screen of a simulated session.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.ended"
+msgstr "انتهت الجلسة."
+
+#. A reply came after the simulated session had timed out.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.expired"
+msgstr "انتهت الجلسة. اطلب الرمز مجددًا."
+
 #. Shown when saving the shell settings failed without a reason from the server.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22868,6 +24848,12 @@ msgstr "تم حفظ إعدادات الغلاف."
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.simulateFailed"
 msgstr "فشلت المحاكاة."
+
+#. A call to the simulator failed; the server's reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.failed"
+msgstr "لم يستجب المحاكي."
 
 #. Shown when restoring a snapshot failed.
 #. js-lingui-explicit-id
@@ -22954,6 +24940,12 @@ msgstr "يتم نسخ القالب. لا تغيّر التعديلات اللا�
 msgid "newApp.template.failed"
 msgstr "تعذّر تحميل القوالب."
 
+#. Statement.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNote"
+msgstr "يستدعي الاختبار مندوب المصادقة دون رقم PIN حقيقي. لا تكتب رقم PIN هنا أبدًا."
+
 #. Status in the Code tab when the tests of a function could not run.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -23025,6 +25017,12 @@ msgstr "النوع مفقود أو غير معروف"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.failure.not-found"
 msgstr "انتهت صلاحية الرفع أو لم يعد موجودًا. ارفع الملف مرة أخرى."
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesCaption"
+msgstr "عمليات نشر ussd التي تخدم تطبيقاتكم. كل تغيير يطلب مفتاح الأمان."
 
 #. Choice: the error preview fails with Studio's own error.
 #. js-lingui-explicit-id
@@ -23116,6 +25114,12 @@ msgstr "لم يُطلب الفرق المرئي بعد."
 msgid "publish.err8062"
 msgstr "لم ينتهِ الفرق المرئي لهذا المحتوى. اطلبه وانتظر."
 
+#. Exception without guards.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.wholeApp"
+msgstr "التطبيق بأكمله"
+
 #. Shown when the app kill switch is set.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -23200,6 +25204,12 @@ msgstr "السمات"
 msgid "design.themesTitle"
 msgstr "السمات وطبقات العلامة"
 
+#. The comparison of a text channel's screens stopped at a limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelTruncated"
+msgstr "هناك شاشات أكثر من هذه."
+
 #. Shown when the plugin has no snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -23211,6 +25221,12 @@ msgstr "لا توجد لقطات بعد."
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.nameTaken"
 msgstr "يوجد بالفعل نوع باسم {name} في هذه الإضافة أو في التطبيق."
+
+#. Empty state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noApps"
+msgstr "لا يوجد تطبيق بعد."
 
 #. Help under the list of collections when there is none.
 #. js-lingui-explicit-id
@@ -23289,6 +25305,12 @@ msgstr "هذا التطبيق"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.pluginImportKeyTaken"
 msgstr "يحتوي هذا التطبيق بالفعل على إضافة بمفتاح الأرشيف. اختر اسمًا آخر للإضافة المستوردة."
+
+#. Empty state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dropOffNone"
+msgstr "لا يوجد لهذا التطبيق مسار تحويل. أنشئ واحدًا ضمن التحليلات بشاشات كخطوات."
 
 #. Shown when the app has no funnel.
 #. js-lingui-explicit-id
@@ -23458,6 +25480,18 @@ msgstr "لم يُنشر هذا المستند بعد، لذا لا يوجد ما
 msgid "approvals.simEnterprise"
 msgstr "تستخدم هذه المسودة مراحل أو فرقًا مختلفة، ويتطلب حفظها إصدار المؤسسات."
 
+#. Non-blocking warning.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.residency"
+msgstr "تقع نقطة النهاية هذه خارج منطقة إقامة البيانات لهذا التثبيت (PLX-6312)."
+
+#. Why the server refuses a menu entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.entryBlocked"
+msgstr "هذا العنصر محظور: {reason}"
+
 #. Notice that a state entry has a computed expression, which this designer does not edit.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -23524,6 +25558,12 @@ msgstr "هذا الحقل مطلوب"
 msgid "designers.source.headerSecret"
 msgstr "تحمل هذه الترويسة بيانات اعتماد، ويمكن لكل من لديه التطبيق قراءة كل ما فيه. فعّل «إرسال تسجيل دخول المستخدم» أو استدعِ واجهة البرمجة عبر بوابة Plux التي تحفظ المفاتيح على الخادم."
 
+#. Field error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.badKey"
+msgstr "هذا ليس base64."
+
 #. Error under a text area whose text is not JSON.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -23571,6 +25611,12 @@ msgstr "تعذّر تحميل هذه الصفحة"
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.notfound.body"
 msgstr "هذه الصفحة غير موجودة أو لا يمكنك رؤيتها."
+
+#. A version of the app has no such page on the text channel.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.noScreens"
+msgstr "هذه الصفحة غير موجودة على القناة."
 
 #. Body of the licence page.
 #. js-lingui-explicit-id
@@ -23631,6 +25677,12 @@ msgstr "لا يمكن لهذه الإضافة استدعاء أي دالة بع�
 #: apps/web/src/features/editor/editor.messages.ts
 msgid "editor.conflict.title"
 msgstr "تغيّرت هذه الإضافة على الخادم"
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.noTemplates"
+msgstr "لا تعرّف هذه الإضافة أي قالب رسائل."
 
 #. Explains a plugin missing from app.json's plugins list.
 #. js-lingui-explicit-id
@@ -23702,6 +25754,12 @@ msgstr "لا يجوز لهذه الإضافة استدعاء أي دالة."
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.colCandidate"
+msgstr "هذا الإصدار"
+
+#. Column: the screens of the release under review.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNew"
 msgstr "هذا الإصدار"
 
 #. Error PLX-8061.
@@ -23806,6 +25864,12 @@ msgstr "عبر بوابة Plux"
 msgid "publish.evidence.thumbQueued"
 msgstr "ستظهر الصور المصغّرة عند انتهاء العرض."
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colTime"
+msgstr "الوقت"
+
 #. Option: the timeline runs in time, not by scroll.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/timelines.messages.ts
@@ -23835,6 +25899,12 @@ msgstr "الوقت"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colTime"
 msgstr "الوقت"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.timeZone"
+msgstr "المنطقة الزمنية (اسم IANA)"
 
 #. Label of the route timeline a custom transition plays.
 #. js-lingui-explicit-id
@@ -24292,6 +26362,12 @@ msgstr "إلغاء الأرشفة"
 msgid "publish.diffSame"
 msgstr "دون تغيير"
 
+#. No change in a release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.changeNone"
+msgstr "دون تغيير"
+
 #. Command title.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -24309,6 +26385,12 @@ msgstr "تراجع"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.health.bad"
 msgstr "غير سليم"
+
+#. A text encoding of USSD (UCS-2).
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.unicode"
+msgstr "يونيكود"
 
 #. Shown when the author of a snapshot is not known.
 #. js-lingui-explicit-id
@@ -24508,6 +26590,24 @@ msgstr "الاستخدام"
 msgid "analytics.usageTitle"
 msgstr "الاستخدام"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usageTitle"
+msgstr "الاستخدام خلال آخر 30 يومًا"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.sessionsCaption"
+msgstr "الاستخدام، وأين ينسحب الأشخاص، وما تفعله أرقام الاختبار."
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colUse"
+msgstr "الاستخدام"
+
 #. Label of the choice of what a new flow is for: steps other actions run, or a page guard.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/flows.messages.ts
@@ -24622,6 +26722,12 @@ msgstr "استخدم كلمات بأحرف صغيرة تفصل بينها نقا
 msgid "dialog.stepup.use"
 msgstr "استخدام مفتاح الأمان أو مفتاح المرور"
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appOn"
+msgstr "استخدام التطبيق عبر USSD"
+
 #. Choice of a caching policy (cacheFirst).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
@@ -24688,11 +26794,107 @@ msgstr "مطالبات المستخدم"
 msgid "gateway.identity.title"
 msgstr "تسجيل دخول المستخدمين"
 
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navUserData"
+msgstr "مخزن بيانات المستخدم"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataTitle"
+msgstr "مخزن بيانات المستخدم"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userData"
+msgstr "مخزن بيانات المستخدم"
+
 #. Detail card of a plugin: the names of the Plux Functions it uses.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.functionsUsed"
 msgstr "يستخدم {names}"
+
+#. Title of the channel section
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.section"
+msgstr "USSD"
+
+#. Problems filter: USSD findings
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterUssd"
+msgstr "USSD"
+
+#. Notice on every step that asks for a PIN or another secret (USSD-039).
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.visible"
+msgstr "لا يستطيع USSD إخفاء ما يُكتب. كل من يرى الشاشة يمكنه قراءة هذا الرقم السري."
+
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionWarningBody"
+msgstr "لا يمكن لـ USSD إثبات هوية الجهاز. يستطيع المشغل قراءة رقم PIN المكتوب عليه، وتتلقى الشريحة المستبدلة الجلسة. اطلب استثناءً لما يحتاجه فقط؛ يجب أن يوافق عليه شخص آخر ويُسجَّل في التدقيق."
+
+#. Why an element is missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.reasonBlocked"
+msgstr "لا يستطيع USSD تشغيله"
+
+#. Card title
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appTitle"
+msgstr "قناة USSD"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsTitle"
+msgstr "استثناءات USSD"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataOff"
+msgstr "لم يُفعَّل USSD لهذا التطبيق. فعّله أولاً في إعدادات التطبيق."
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelUssd"
+msgstr "USSD فقط"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.ussdOnly"
+msgstr "USSD فقط (دون تطبيق Flutter)"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushTitle"
+msgstr "دفع USSD"
+
+#. Dialog text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.removeDelegateBody"
+msgstr "ستفشل جلسات USSD التي تحتاجه حتى يُهيأ غيره."
+
+#. Name of the panel that plays the app as a USSD session, and of the command that opens it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/simulator/simulator.messages.ts
+msgid "simulator.title"
+msgstr "محاكي USSD"
 
 #. Short version label beside a collection in the database designer's list, e.g. v3.
 #. js-lingui-explicit-id
@@ -24717,6 +26919,12 @@ msgstr "الإصدار {version} · {placement}"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.valid"
 msgstr "سليمة"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colFrom"
+msgstr "صالح من"
 
 #. Status when the edited JSON passed validation.
 #. js-lingui-explicit-id
@@ -24994,6 +27202,12 @@ msgstr "غيّر عناصر محددة من اللوحة، وقسّم الجمه
 msgid "experiments.colVerdict"
 msgstr "الحكم"
 
+#. How ownership was proven.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofDial"
+msgstr "اتصال التحقق"
+
 #. Text in a sample app screen drawn beside the sign-in form. Seal saying the screen's release signature was checked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -25222,6 +27436,18 @@ msgstr "انتظار"
 msgid "installation.jobWaiting"
 msgstr "في الانتظار"
 
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateProven"
+msgstr "بانتظار الموافقة"
+
+#. Notice heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingTitle"
+msgstr "بانتظار الموافقة"
+
 #. Approval is pending.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -25233,6 +27459,12 @@ msgstr "بانتظار الموافقين. يمكنك إغلاق Studio؛ سيع
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.project.queued"
 msgstr "في انتظار مولّد المشاريع"
+
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRequested"
+msgstr "بانتظار الموافقة"
 
 #. Level label of a console line.
 #. js-lingui-explicit-id
@@ -25287,6 +27519,18 @@ msgstr "مرجّحة بعدد الأجهزة"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.title"
 msgstr "مرحبًا بك في {name}"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesTitle"
+msgstr "ما يفتحه {code}"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushCaption"
+msgstr "ما يجوز للتطبيق أن يبدأه على هاتف الشخص. كل استخدام متوقف حتى يوافق عليه شخص آخر."
 
 #. First line of the App navigation form.
 #. js-lingui-explicit-id
@@ -25354,11 +27598,23 @@ msgstr "ما تعرضه اللوحة عند معاينة هاتين الحالت
 msgid "clipboard.actionFor"
 msgstr "ما سيُفعل بـ {id}"
 
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningBody"
+msgstr "ما خُزِّن في أحد الوضعين لا يوجد في الآخر. يبدأ الأشخاص من جديد، وتبقى البيانات القديمة في مكانها."
+
 #. Label of the event a quick action runs on, e.g. onPressed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.event"
 msgstr "عند"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowCall"
+msgstr "عند استغراق الطلب وقتًا طويلًا"
 
 #. Label of what a failed health gate does.
 #. js-lingui-explicit-id
@@ -25414,6 +27670,18 @@ msgstr "عند التحميل أو التغيير"
 msgid "admin.colWhere"
 msgstr "أين"
 
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataCaption"
+msgstr "أين يحفظ التطبيق ما تخزنه الإضافات للأشخاص في القنوات النصية التي لا تخزين فيها على الجهاز."
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsCaption"
+msgstr "أين يمكن لتطبيق في ملف الأمان الأقصى أن يعمل عبر USSD رغم ذلك، وبأي تحققات."
+
 #. Label of the list that chooses how long the entry's value is kept.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -25443,6 +27711,12 @@ msgstr "المواضع التي تختلف فيها نسختك عن نسخة ا�
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.healthCaption"
 msgstr "هل يستجيب كل جزء من التثبيت."
+
+#. Card caption
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appCaption"
+msgstr "إمكانية استخدام التطبيق برمز قصير وكيفية ذلك."
 
 #. Caption.
 #. js-lingui-explicit-id
@@ -25485,6 +27759,12 @@ msgstr "لماذا يملك شخص صلاحية أو يفتقدها، مع ذك�
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.explain.title"
 msgstr "لماذا هذا غير متاح؟"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionRevokeReason"
+msgstr "سبب الإلغاء"
 
 #. Column head: the reason the change needs a new store build.
 #. js-lingui-explicit-id
@@ -25570,6 +27850,12 @@ msgstr "العمل"
 msgid "admin.workloads"
 msgstr "هويات أحمال العمل"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.workload"
+msgstr "هوية عبء العمل (اختيارية)"
+
 #. One of five short stories under the sample screen on the sign-in page. Its title.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -25593,6 +27879,12 @@ msgstr "تغليف داخل"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.command.wrap"
 msgstr "لف التحديد في عمود"
+
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKeyWrite"
+msgstr "للكتابة فقط: لن يُعرض مرة أخرى."
 
 #. Field label: horizontal canvas coordinate of a box, in canvas units.
 #. js-lingui-explicit-id
@@ -25708,6 +28000,12 @@ msgstr "يمكنك قراءة هذا المصدر لكن لا يمكنك تغي�
 msgid "onboarding.dismiss.hint"
 msgstr "يمكنك إظهار قائمة التحقق هذه مجددًا من قائمة المساعدة."
 
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.readOnly"
+msgstr "لا يمكنك التعديل الآن."
+
 #. Shown when the editor is read-only (no lock on the plugin or insufficient permission).
 #. js-lingui-explicit-id
 #: apps/web/src/features/json-editor/json-editor.messages.ts
@@ -25725,6 +28023,12 @@ msgstr "لا يمكنك قراءته."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.forbidden.title"
 msgstr "ليس لديك صلاحية الوصول"
+
+#. Why an action is disabled.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noPermission"
+msgstr "ليست لديك صلاحية لهذا."
 
 #. Title shown when the server refuses a page for a missing permission.
 #. js-lingui-explicit-id

@@ -40,10 +40,19 @@
         "release.publish",
         "restrictions.manage",
         "secrets.manage",
+        "sms.templates.manage",
         "tokens.manage",
         "translations.approve",
         "translations.edit",
-        "trash.manage"
+        "trash.manage",
+        "ussd.adapters.manage",
+        "ussd.debug",
+        "ussd.exceptions.request",
+        "ussd.manage",
+        "ussd.push.manage",
+        "ussd.shortcodes.manage",
+        "ussd.simulate",
+        "ussd.view"
       ]
     },
     {
@@ -67,7 +76,9 @@
         "release.promote",
         "release.publish",
         "rollout.manage",
-        "search.read"
+        "search.read",
+        "ussd.simulate",
+        "ussd.view"
       ]
     },
     {
@@ -85,7 +96,10 @@
         "plugin.edit",
         "plugin.read",
         "release.publish",
-        "translations.edit"
+        "translations.edit",
+        "ussd.debug",
+        "ussd.simulate",
+        "ussd.view"
       ]
     },
     {
@@ -100,7 +114,9 @@
         "plugin.edit",
         "plugin.read",
         "search.read",
-        "translations.edit"
+        "translations.edit",
+        "ussd.simulate",
+        "ussd.view"
       ]
     },
     {
@@ -125,7 +141,9 @@
         "function.read",
         "organization.read",
         "plugin.read",
-        "search.read"
+        "search.read",
+        "ussd.simulate",
+        "ussd.view"
       ]
     },
     {
@@ -145,7 +163,8 @@
         "plugin.read",
         "policies.manage",
         "reconstruction.view",
-        "search.read"
+        "search.read",
+        "ussd.view"
       ]
     },
     {
@@ -163,7 +182,8 @@
         "organization.read",
         "plugin.read",
         "reconstruction.view",
-        "search.read"
+        "search.read",
+        "ussd.view"
       ]
     },
     {
@@ -175,7 +195,8 @@
         "devsession.observe",
         "function.read",
         "organization.read",
-        "plugin.read"
+        "plugin.read",
+        "ussd.view"
       ]
     }
   ]

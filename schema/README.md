@@ -7,6 +7,7 @@ Language-neutral contracts shared by the compiler, the runtime and Studio. Every
 | `json/` | JSON Schema 2020-12 for documents (§7, ADR-0025); `json/registry/` for widget descriptors, value types, enums and actions | Go validator; generated Go, Dart and TypeScript types |
 | `widgets/` | Widget descriptors (Layers 1 and 2), value types, enums, the permanent-ID lock, the Flutter API snapshot and the generated coverage table (§8, ADR-0010) | Compiler registry, runtime decoders, Studio, AI grounding |
 | `actions/` | Built-in action descriptors with typed inputs and outputs (Appendix D) | Compiler, runtime, Studio |
+| `channels/` | Text channels: encodings with their screen limits, and the control keys with their labels (spec §36, ADR-0123); every widget and action descriptor states its class on each | Compiler, server, Studio |
 | `pxl/` | PXL bytecode (opcodes, constant tags, error kinds), standard-library signatures and ISO 4217 currencies (ADR-0009) | Go checker and VM, Dart VM (generated tables) |
 | `fbs/` | FlatBuffers IDL for bundle sections: every type in `bundle.fbs`, the root type and file identifier of each section kind in `sections/` (§9, ADR-0002, [bundle-format.md](../docs/reference/bundle-format.md)) | Generated Go and Dart accessors, verifier layout tables |
 | `ai/` | JSON Schema of what a model answers: the items it needs or its edit operations (ADR-0017) | AI service, CLI |

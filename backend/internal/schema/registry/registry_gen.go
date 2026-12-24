@@ -11,6 +11,7 @@ var widgets = [...]Widget{
 		Type: "AccountCard", ID: 169, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "account_balance_wallet", Description: "An account with its masked number and balance; flipping shows the back.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "name", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The account's name."},
 			{Name: "maskedNumber", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The account number, masked."},
@@ -26,6 +27,7 @@ var widgets = [...]Widget{
 		Type: "ActionChip", ID: 61, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "bolt", Description: "A chip that triggers an action related to primary content.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "labelStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "labelPadding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -58,6 +60,7 @@ var widgets = [...]Widget{
 		Type: "Align", ID: 8, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "format_align_center", Description: "Aligns its child within itself and optionally sizes itself based on the child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "widthFactor", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -71,6 +74,7 @@ var widgets = [...]Widget{
 		Type: "AmountInput", ID: 159, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "payments", Description: "A money entry field: the locale's group and decimal separators, the currency's minor units, and a range.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "amount"}},
 		Props: []Prop{
 			{Name: "label", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The field's label."},
 			{Name: "currency", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The ISO 4217 code of the amount."},
@@ -87,6 +91,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedAlign", ID: 141, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "align_horizontal_center", Description: "Animates its child's alignment.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "heightFactor", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -105,6 +110,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedContainer", ID: 139, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "animation", Description: "A `Container` that animates to new values of its props.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "padding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -131,6 +137,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedCrossFade", ID: 148, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "compare", Description: "Cross-fades between two children, sizing to the one shown.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "crossFadeState", ID: 1, Type: "CrossFadeState", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "firstCurve", ID: 2, Type: "Curve", Required: false, Default: "\"linear\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -154,6 +161,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedOpacity", ID: 140, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "opacity", Description: "Animates its child's opacity.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "opacity", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}, Max: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alwaysIncludeSemantics", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -171,6 +179,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedPadding", ID: 142, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "padding", Description: "Animates the padding around its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "padding", ID: 1, Type: "EdgeInsets", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "curve", ID: 2, Type: "Curve", Required: false, Default: "\"linear\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The curve of the animation."},
@@ -187,6 +196,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedPositioned", ID: 143, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "open_with", Description: "Animates the position of its child in a `Stack`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "left", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "top", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -208,6 +218,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedRotation", ID: 145, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "rotate_right", Description: "Animates its child's rotation, in turns.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "turns", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alignment", ID: 2, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -226,6 +237,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedScale", ID: 144, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "zoom_out_map", Description: "Animates its child's scale.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "scale", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alignment", ID: 2, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -244,6 +256,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedSize", ID: 149, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "aspect_ratio", Description: "Animates its own size to its child's.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "curve", ID: 2, Type: "Curve", Required: false, Default: "\"linear\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The curve of the animation."},
@@ -262,6 +275,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedSlide", ID: 146, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "arrow_right_alt", Description: "Animates its child's offset, in multiples of its size.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "offset", ID: 1, Type: "Offset", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "curve", ID: 2, Type: "Curve", Required: false, Default: "\"linear\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The curve of the animation."},
@@ -278,6 +292,7 @@ var widgets = [...]Widget{
 		Type: "AnimatedSwitcher", ID: 147, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "swap_horiz", Description: "Cross-fades between its old and new child when the child changes.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "duration", ID: 1, Type: "duration", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The animation's length in milliseconds; zero when the platform asks for reduced motion (ANI-007)."},
 			{Name: "reverseDuration", ID: 2, Type: "duration", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The length of the reverse animation in milliseconds."},
@@ -292,6 +307,7 @@ var widgets = [...]Widget{
 		Type: "AppBar", ID: 87, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "web_asset", Description: "A Material top app bar.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleHeader, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "title"}},
 		Props: []Prop{
 			{Name: "automaticallyImplyLeading", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "automaticallyImplyActions", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -330,6 +346,7 @@ var widgets = [...]Widget{
 		Type: "AspectRatio", ID: 14, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "aspect_ratio", Description: "Sizes its child to a specific aspect ratio.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 6, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "aspectRatio", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -341,6 +358,7 @@ var widgets = [...]Widget{
 		Type: "AudioPlayer", ID: 204, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "headphones", Description: "Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1000, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot play sound."}},
 		Props: []Prop{
 			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "title", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The title shown, and spoken for the player."},
@@ -359,6 +377,7 @@ var widgets = [...]Widget{
 		Type: "Autocomplete", ID: 124, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "checklist", Description: "A text field that offers the `options` containing the typed text, ignoring case.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "options", ID: 1, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "hintText", ID: 2, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
@@ -373,6 +392,7 @@ var widgets = [...]Widget{
 		Type: "BackButton", ID: 84, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "arrow_back", Description: "A back-arrow button that pops the current route.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "style", ID: 2, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -385,6 +405,7 @@ var widgets = [...]Widget{
 		Type: "BackdropFilter", ID: 112, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "blur_on", Description: "Blurs everything painted behind its child (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "filter", ID: 1, Type: "BlurFilter", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "blendMode", ID: 2, Type: "BlendMode", Required: false, Default: "\"srcOver\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -398,6 +419,7 @@ var widgets = [...]Widget{
 		Type: "Badge", ID: 62, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "notifications", Description: "A small label, typically a count, on top of its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "backgroundColor", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "textColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -418,6 +440,7 @@ var widgets = [...]Widget{
 		Type: "BarChart", ID: 194, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "bar_chart", Description: "Bars per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "series", ID: 1, Type: "list<ChartSeries>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The series; they share the labels."},
 			{Name: "labels", ID: 2, Type: "list<string>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The label of each position along the horizontal axis."},
@@ -430,6 +453,7 @@ var widgets = [...]Widget{
 		Type: "BarcodeScanner", ID: 200, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "barcode_reader", Description: "A live camera preview that reads QR codes and one-dimensional barcodes of the chosen formats. Needs the `camera` device API: the plugin declares it, the app approves it (SEC-080), and the host declares the camera usage description. Ships in `plux_scanner`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no camera. Ask for the number under the code."}},
 		Props: []Prop{
 			{Name: "formats", ID: 1, Type: "list<BarcodeFormat>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The formats to read; every format when empty or absent."},
 			{Name: "torch", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether the torch is on."},
@@ -448,6 +472,7 @@ var widgets = [...]Widget{
 		Type: "Baseline", ID: 16, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "vertical_align_bottom", Description: "Positions its child according to the child's baseline.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 6, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "baseline", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "baselineType", ID: 2, Type: "TextBaseline", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -460,6 +485,7 @@ var widgets = [...]Widget{
 		Type: "BiometricButton", ID: 107, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "interaction", Icon: "fingerprint", Description: "A button that triggers a biometric step-up (SEC-027).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 80, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "pin-step"}},
 		Props: []Prop{
 			{Name: "label", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The button text."},
 			{Name: "reason", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "Why the app asks, shown by the system prompt."},
@@ -473,6 +499,7 @@ var widgets = [...]Widget{
 		Type: "BottomAppBar", ID: 88, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "call_to_action", Description: "A Material bottom app bar.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "elevation", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -491,6 +518,7 @@ var widgets = [...]Widget{
 		Type: "BottomNavigationBar", ID: 129, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "bottom_app_bar", Description: "A bar of two or more items along the bottom; tapping one fires `onTap` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTab, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<Destination>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Two or more items; `selectedIcon` is the active icon."},
 			{Name: "currentIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -513,6 +541,7 @@ var widgets = [...]Widget{
 		Type: "CalendarDatePicker", ID: 125, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "calendar_month", Description: "A month grid for picking a date in the Gregorian calendar.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "date"}},
 		Props: []Prop{
 			{Name: "initialDate", ID: 1, Type: "date", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "firstDate", ID: 2, Type: "date", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -528,6 +557,7 @@ var widgets = [...]Widget{
 		Type: "Card", ID: 54, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "crop_landscape", Description: "A Material card: a panel with slightly rounded corners and an elevation shadow.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "shadowColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -547,6 +577,7 @@ var widgets = [...]Widget{
 		Type: "Carousel", ID: 184, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "layout", Icon: "view_carousel", Description: "Pages of children swiped horizontally, with page indicators and optional autoplay. Autoplay stops when the device reduces motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 100, Role: RoleList, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "autoplay", ID: 1, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Advances on its own."},
 			{Name: "intervalMs", ID: 2, Type: "int", Required: false, Default: "5000", Constraints: Constraints{Min: Bound{Value: 500, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Milliseconds between automatic advances."},
@@ -562,6 +593,7 @@ var widgets = [...]Widget{
 		Type: "CartSummary", ID: 167, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "shopping_cart", Description: "The lines, subtotal, tax and total of a cart, with a checkout action.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 100, Role: RoleGroup, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "lines", ID: 1, Type: "list<CartLine>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The cart's lines."},
 			{Name: "subtotal", ID: 2, Type: "money", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The sum of the lines."},
@@ -583,6 +615,7 @@ var widgets = [...]Widget{
 		Type: "Center", ID: 9, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "filter_center_focus", Description: "Centres its child within itself.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "widthFactor", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "heightFactor", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -595,6 +628,7 @@ var widgets = [...]Widget{
 		Type: "Checkbox", ID: 68, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "check_box", Description: "A Material checkbox.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleCheckbox, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "tristate", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -622,6 +656,7 @@ var widgets = [...]Widget{
 		Type: "CheckboxListTile", ID: 69, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "check_box", Description: "A list tile with a checkbox.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 45, Role: RoleCheckbox, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "activeColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -670,6 +705,7 @@ var widgets = [...]Widget{
 		Type: "Chip", ID: 57, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "label", Description: "A compact element representing an attribute, with an optional delete action.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "labelStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "labelPadding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -703,6 +739,7 @@ var widgets = [...]Widget{
 		Type: "ChoiceChip", ID: 59, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "label", Description: "A chip representing a single choice from a set.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "labelStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "labelPadding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -741,6 +778,7 @@ var widgets = [...]Widget{
 		Type: "CircleAvatar", ID: 51, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "account_circle", Description: "A circle showing an image, initials or an icon, typically for a person.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "backgroundColor", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "backgroundImage", ID: 2, Type: "ImageSource", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -762,6 +800,7 @@ var widgets = [...]Widget{
 		Type: "CircularProgressIndicator", ID: 64, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "progress_activity", Description: "A circular progress indicator, determinate or indeterminate.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleProgress, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}, Max: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "backgroundColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -781,6 +820,7 @@ var widgets = [...]Widget{
 		Type: "ClipOval", ID: 21, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "circle", Description: "Clips its child to an oval.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "clipBehavior", ID: 1, Type: "Clip", Required: false, Default: "\"antiAlias\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -792,6 +832,7 @@ var widgets = [...]Widget{
 		Type: "ClipRRect", ID: 20, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "rounded_corner", Description: "Clips its child to a rounded rectangle.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "borderRadius", ID: 1, Type: "BorderRadius", Required: false, Default: "\"zero\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 2, Type: "Clip", Required: false, Default: "\"antiAlias\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -804,6 +845,7 @@ var widgets = [...]Widget{
 		Type: "CloseButton", ID: 85, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "close", Description: "A close button that pops the current route.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "style", ID: 2, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -816,6 +858,7 @@ var widgets = [...]Widget{
 		Type: "ColoredBox", ID: 19, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "format_color_fill", Description: "Paints a colour behind its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "isAntiAlias", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -828,6 +871,7 @@ var widgets = [...]Widget{
 		Type: "Column", ID: 25, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "view_agenda", Description: "Lays out its children vertically.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "mainAxisAlignment", ID: 1, Type: "MainAxisAlignment", Required: false, Default: "\"start\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "mainAxisSize", ID: 2, Type: "MainAxisSize", Required: false, Default: "\"max\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -843,6 +887,7 @@ var widgets = [...]Widget{
 		Type: "ConsentCheckbox", ID: 171, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "fact_check", Description: "A checkbox that records consent to a versioned document, with a link to read it.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleCheckbox, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "label", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "What the person consents to."},
 			{Name: "documentVersion", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The version of the document the consent covers."},
@@ -859,6 +904,7 @@ var widgets = [...]Widget{
 		Type: "ConstrainedBox", ID: 11, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "fit_screen", Description: "Imposes additional constraints on its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "constraints", ID: 1, Type: "BoxConstraints", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -870,6 +916,7 @@ var widgets = [...]Widget{
 		Type: "Container", ID: 6, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "check_box_outline_blank", Description: "A box with optional padding, margin, size constraints, alignment, colour and decoration.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "padding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -892,6 +939,7 @@ var widgets = [...]Widget{
 		Type: "CountdownTimer", ID: 186, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "timer", Description: "The time left until `endsAt`, updated once a second.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "endsAt", ID: 1, Type: "dateTime", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The instant the countdown ends."},
 			{Name: "format", ID: 2, Type: "CountdownFormat", Required: false, Default: "\"hms\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "How the remaining time is written."},
@@ -904,6 +952,7 @@ var widgets = [...]Widget{
 		Type: "CountryPicker", ID: 164, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "flag", Description: "A searchable list of countries named in the locale, with flags.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleList, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The ISO 3166 code selected."},
 			{Name: "searchHint", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The hint of the search field."},
@@ -916,6 +965,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoActivityIndicator", ID: 95, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "progress_activity", Description: "An iOS-style activity indicator.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 12, Role: RoleProgress, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "color", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "animating", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -926,6 +976,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoButton", ID: 91, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "cupertino", Icon: "smart_button", Description: "An iOS-style button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "sizeStyle", ID: 1, Type: "CupertinoButtonSize", Required: false, Default: "\"large\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "padding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -953,6 +1004,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoContextMenu", ID: 158, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "cupertino", Icon: "touch_app", Description: "Shows `actions` when `child` is long-pressed; choosing one fires `onAction` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleMenu, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "actions", ID: 1, Type: "list<ContextMenuAction>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The actions, in order."},
 			{Name: "enableHapticFeedback", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -968,6 +1020,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoDatePicker", ID: 157, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "cupertino", Icon: "calendar_month", Description: "An iOS-style date and time wheel; `onDateTimeChanged` carries the chosen dateTime in the offset of `initialDateTime`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "date"}},
 		Props: []Prop{
 			{Name: "mode", ID: 1, Type: "CupertinoDatePickerMode", Required: false, Default: "\"dateAndTime\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "initialDateTime", ID: 2, Type: "dateTime", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -990,6 +1043,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoListSection", ID: 97, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "view_list", Description: "An iOS-style list section with an optional header and footer.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "margin", ID: 1, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "backgroundColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1011,6 +1065,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoListTile", ID: 98, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "list_alt", Description: "An iOS-style list row.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "backgroundColor", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "backgroundColorActivated", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1033,6 +1088,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoNavigationBar", ID: 154, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "cupertino", Icon: "web_asset", Description: "An iOS-style navigation bar with `leading`, `middle` and `trailing` slots.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "title"}},
 		Props: []Prop{
 			{Name: "automaticallyImplyLeading", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "automaticallyImplyMiddle", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1053,6 +1109,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoPicker", ID: 156, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "cupertino", Icon: "view_agenda", Description: "An iOS-style scrolling wheel over its children; `selectedIndex` is bound to state and `onSelectedItemChanged` reports the wheel.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleList, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "itemExtent", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The height of each child."},
 			{Name: "selectedIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected child; the wheel follows it when it changes."},
@@ -1073,6 +1130,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoSlider", ID: 93, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "tune", Description: "An iOS-style slider.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleSlider, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "number"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "min", ID: 2, Type: "double", Required: false, Default: "0.0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1091,6 +1149,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoSlidingSegmentedControl", ID: 94, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "view_week", Description: "An iOS-style sliding segmented control; `values[i]` identifies segment `children[i]`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "values", ID: 1, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The value of each segment, in order."},
 			{Name: "disabledChildren", ID: 2, Type: "list<string>", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1112,6 +1171,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoSwitch", ID: 92, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "toggle_on", Description: "An iOS-style switch.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleSwitch, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "bool", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "activeTrackColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1140,6 +1200,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoTabBar", ID: 155, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "cupertino", Icon: "tab", Description: "An iOS-style tab bar; bind `currentIndex` to a state key and `onTap` to the action that changes it.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleTab, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<TabBarItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The tabs, at least two."},
 			{Name: "currentIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected tab."},
@@ -1157,6 +1218,7 @@ var widgets = [...]Widget{
 		Type: "CupertinoTextField", ID: 96, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "cupertino", Icon: "input", Description: "An iOS-style text input whose text is bound to `value`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 110, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
 			{Name: "decoration", ID: 2, Type: "BoxDecoration", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1226,6 +1288,7 @@ var widgets = [...]Widget{
 		Type: "CurrencyPicker", ID: 165, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "currency_exchange", Description: "A searchable list of currencies named in the locale.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleList, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The ISO 4217 code selected."},
 			{Name: "currencies", ID: 2, Type: "list<string>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The codes offered; every currency of the locale when absent."},
@@ -1239,6 +1302,7 @@ var widgets = [...]Widget{
 		Type: "CustomScrollView", ID: 35, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "view_stream", Description: "A scroll view composed of slivers.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "scrollDirection", ID: 1, Type: "Axis", Required: false, Default: "\"vertical\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "reverse", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1261,6 +1325,7 @@ var widgets = [...]Widget{
 		Type: "DataScope", ID: 109, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "structure", Icon: "cloud_sync", Description: "Shows one of `loading`, `empty`, `error` or `success` for a data source. Set `source` to derive the state from the named data source: loading and error from its status, empty when its value is null, an empty list or an empty map. An explicit `status` or `isEmpty` overrides what `source` derives. The subtree reads the source as `data.<source>`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "status", ID: 1, Type: "ListStatus", Required: false, Default: "\"ready\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Loading, error or ready; overrides the status derived from `source`."},
 			{Name: "isEmpty", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The source has no content; shows the `empty` slot while ready. Overrides the emptiness derived from `source`."},
@@ -1277,6 +1342,7 @@ var widgets = [...]Widget{
 		Type: "DataTable", ID: 117, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "table_rows", Description: "A Material table with headings, sorting and optional row selection (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "columns", ID: 1, Type: "list<DataColumn>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "rows", ID: 2, Type: "list<list<string>>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "One list of cell texts per row, each as long as `columns`; bind it with `$expr`."},
@@ -1310,6 +1376,7 @@ var widgets = [...]Widget{
 		Type: "DecoratedBox", ID: 18, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "format_paint", Description: "Paints a decoration behind or in front of its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "decoration", ID: 1, Type: "BoxDecoration", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "position", ID: 2, Type: "DecorationPosition", Required: false, Default: "\"background\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1322,6 +1389,7 @@ var widgets = [...]Widget{
 		Type: "Dismissible", ID: 133, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "interaction", Icon: "swipe", Description: "Dismisses its child with a swipe and fires `onDismissed` with the direction.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "Swiping has no equivalent on a keypad. Offer the action as a button on USSD."}},
 		Props: []Prop{
 			{Name: "direction", ID: 1, Type: "DismissDirection", Required: false, Default: "\"horizontal\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "resizeDuration", ID: 2, Type: "duration", Required: false, Default: "300", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1343,6 +1411,7 @@ var widgets = [...]Widget{
 		Type: "Divider", ID: 52, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "horizontal_rule", Description: "A thin horizontal line with padding on either side.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "height", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "thickness", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1356,6 +1425,7 @@ var widgets = [...]Widget{
 		Type: "DragTarget", ID: 135, Layer: 1, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "interaction", Icon: "move_to_inbox", Description: "Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleNone, Interactive: true,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "Dragging has no equivalent on a keypad."}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "accepts", ID: 1, Type: "T", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type."},
@@ -1375,6 +1445,7 @@ var widgets = [...]Widget{
 		Type: "Draggable", ID: 134, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "interaction", Icon: "drag_indicator", Description: "Lets the user drag its child, carrying a typed `data` payload to a `DragTarget`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: true,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "Dragging has no equivalent on a keypad."}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "data", ID: 1, Type: "T", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The payload a `DragTarget` receives when the child is dropped on it."},
@@ -1402,6 +1473,7 @@ var widgets = [...]Widget{
 		Type: "Drawer", ID: 130, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "menu", Description: "A panel that slides in from the edge; fill `Scaffold.drawer` or `Scaffold.endDrawer` with it.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "backgroundColor", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "elevation", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1420,6 +1492,7 @@ var widgets = [...]Widget{
 		Type: "DropdownMenu", ID: 76, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "arrow_drop_down_circle", Description: "A Material 3 dropdown menu with optional text filtering.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 80, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "enabled", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "width", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1459,6 +1532,7 @@ var widgets = [...]Widget{
 		Type: "DualCalendarDatePicker", ID: 207, Layer: 2, Phase: "P8", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "calendar_month", Description: "A month grid in one calendar with the day numbers of a second calendar beside them; Gregorian beside Hijri, Ethiopic or Persian (I18N-003).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "date"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "date?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected date."},
 			{Name: "firstDate", ID: 2, Type: "date?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The earliest date that can be chosen; the start of 1900 when absent."},
@@ -1474,6 +1548,7 @@ var widgets = [...]Widget{
 		Type: "ElevatedButton", ID: 78, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material elevated button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1494,6 +1569,7 @@ var widgets = [...]Widget{
 		Type: "EmptyState", ID: 100, Layer: 2, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "feedback", Icon: "inbox", Description: "A standard empty state: icon, title, message and an optional action.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "icon", ID: 1, Type: "IconData?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The illustration icon."},
 			{Name: "title", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The headline."},
@@ -1507,6 +1583,7 @@ var widgets = [...]Widget{
 		Type: "ErrorState", ID: 101, Layer: 2, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "feedback", Icon: "error", Description: "A standard error state: icon, title, message and an optional retry action.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "icon", ID: 1, Type: "IconData?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The illustration icon."},
 			{Name: "title", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The headline."},
@@ -1524,6 +1601,7 @@ var widgets = [...]Widget{
 		Type: "Expanded", ID: 31, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "open_in_full", Description: "Makes its child fill the available space along the main axis of a Row, Column or Flex.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 3, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "flex", ID: 1, Type: "int", Required: false, Default: "1", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -1535,6 +1613,7 @@ var widgets = [...]Widget{
 		Type: "ExpansionTile", ID: 56, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "expand_more", Description: "A list tile that expands to reveal its children.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 45, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "showTrailingIcon", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "initiallyExpanded", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1575,6 +1654,7 @@ var widgets = [...]Widget{
 		Type: "FadeTransition", ID: 150, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "gradient", Description: "Fades its child by a track of a page timeline.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "timeline", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of a timeline of the page."},
 			{Name: "track", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value."},
@@ -1588,6 +1668,7 @@ var widgets = [...]Widget{
 		Type: "FileUploader", ID: 190, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "upload_file", Description: "Pick a file, preview it and upload it with progress. Picking needs `plux_media`; without it the control is disabled and PLX-5401 is reported. The upload is a transfer operation of a data source.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 140, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot send a file. Do this step in the app."}},
 		Props: []Prop{
 			{Name: "dataSource", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The data source holding the upload operation."},
 			{Name: "operation", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The upload operation of the data source."},
@@ -1605,6 +1686,7 @@ var widgets = [...]Widget{
 		Type: "FilledButton", ID: 79, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material filled button; `tonal` selects the filled-tonal style.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1626,6 +1708,7 @@ var widgets = [...]Widget{
 		Type: "FilterBar", ID: 173, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "filter_list", Description: "A horizontally scrolling row of filter chips.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleList, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "filters", ID: 1, Type: "list<ChoiceItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The chips."},
 		},
@@ -1637,6 +1720,7 @@ var widgets = [...]Widget{
 		Type: "FilterChip", ID: 60, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "filter_alt", Description: "A chip that filters content by a tag or description.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "labelStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "labelPadding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1680,6 +1764,7 @@ var widgets = [...]Widget{
 		Type: "FittedBox", ID: 15, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "fit_screen", Description: "Scales and positions its child within itself according to `fit`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "fit", ID: 1, Type: "BoxFit", Required: false, Default: "\"contain\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alignment", ID: 2, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1693,6 +1778,7 @@ var widgets = [...]Widget{
 		Type: "Flex", ID: 26, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "view_week", Description: "Lays out its children along a configurable axis.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "direction", ID: 1, Type: "Axis", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "mainAxisAlignment", ID: 2, Type: "MainAxisAlignment", Required: false, Default: "\"start\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1710,6 +1796,7 @@ var widgets = [...]Widget{
 		Type: "Flexible", ID: 32, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "expand", Description: "Controls how its child flexes along the main axis of a Row, Column or Flex.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 3, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "flex", ID: 1, Type: "int", Required: false, Default: "1", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "fit", ID: 2, Type: "FlexFit", Required: false, Default: "\"loose\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1722,6 +1809,7 @@ var widgets = [...]Widget{
 		Type: "FloatingActionButton", ID: 83, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "add_circle", Description: "A Material floating action button; `extended` shows an icon and a label.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 35, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "tooltip", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
 			{Name: "foregroundColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1759,6 +1847,7 @@ var widgets = [...]Widget{
 		Type: "ForEach", ID: 3, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "repeat", Description: "Repeats its `item` template for every element of a bounded list, eagerly; use ListView for long or lazy lists.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 3, Role: RoleNone, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The bounded list to repeat over; the item is `item`, its position `index`."},
@@ -1771,6 +1860,7 @@ var widgets = [...]Widget{
 		Type: "FormScope", ID: 103, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.3.0"},
 		Category: "structure", Icon: "assignment", Description: "Scopes a form declared on the page or component to its subtree: below it the `form` root is that form's state (`form.values.<field>`, `form.errors.<field>`, `form.valid`, `form.status`), kept up to date as the form changes.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 2, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "form", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of the form to scope; a literal naming a form the page or component declares."},
 		},
@@ -1782,6 +1872,7 @@ var widgets = [...]Widget{
 		Type: "FractionallySizedBox", ID: 13, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "photo_size_select_large", Description: "Sizes its child to a fraction of the available space.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 6, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "widthFactor", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1795,6 +1886,7 @@ var widgets = [...]Widget{
 		Type: "GestureDetector", ID: 89, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "interaction", Icon: "touch_app", Description: "Detects taps, long presses, drags and scale gestures on its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "behavior", ID: 1, Type: "HitTestBehavior", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "excludeFromSemantics", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1870,6 +1962,7 @@ var widgets = [...]Widget{
 		Type: "GridView", ID: 37, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "grid_view", Description: "A lazily built, scrollable grid of `item` templates over `items` (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 35, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -1910,6 +2003,7 @@ var widgets = [...]Widget{
 		Type: "Hero", ID: 137, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "flight_takeoff", Description: "Marks its child as a shared element that flies between pages with the same `tag`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "tag", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The shared tag; the same strings as the node-level `hero` (ANI-004)."},
 			{Name: "transitionOnUserGestures", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1924,6 +2018,7 @@ var widgets = [...]Widget{
 		Type: "IbanInput", ID: 163, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "account_balance", Description: "An IBAN entry shown in groups of four, with the mod-97 check.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 80, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "iban"}},
 		Props: []Prop{
 			{Name: "label", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The field's label."},
 			{Name: "value", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The IBAN without spaces."},
@@ -1937,6 +2032,7 @@ var widgets = [...]Widget{
 		Type: "Icon", ID: 49, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "star", Description: "An icon from the Material or Cupertino icon set.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "icon", ID: 1, Type: "IconData", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "size", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1957,6 +2053,7 @@ var widgets = [...]Widget{
 		Type: "IconButton", ID: 82, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "radio_button_unchecked", Description: "A Material icon button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "iconSize", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "visualDensity", ID: 2, Type: "VisualDensity", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -1991,6 +2088,7 @@ var widgets = [...]Widget{
 		Type: "If", ID: 1, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "call_split", Description: "Renders its `then` slot while `condition` is true, otherwise its optional `else` slot.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 2, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "condition", ID: 1, Type: "bool", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Which slot to render."},
 		},
@@ -2003,6 +2101,7 @@ var widgets = [...]Widget{
 		Type: "Image", ID: 50, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "image", Description: "An image from a bundled asset or a URL, with loading and error states.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "source", ID: 1, Type: "ImageSource", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The asset or URL to show."},
 			{Name: "semanticLabel", ID: 2, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
@@ -2031,6 +2130,7 @@ var widgets = [...]Widget{
 		Type: "ImageGallery", ID: 189, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "photo_library", Description: "Swipeable images, each pinch-zoomable, with page indicators.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "images", ID: 1, Type: "list<ImageSource>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The images."},
 			{Name: "initialPage", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The index first shown."},
@@ -2045,6 +2145,7 @@ var widgets = [...]Widget{
 		Type: "IndexedStack", ID: 29, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "layers", Description: "Shows the child at `index` from a stack of children.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "{\"start\":-1,\"y\":-1}", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "textDirection", ID: 2, Type: "TextDirection", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2058,6 +2159,7 @@ var widgets = [...]Widget{
 		Type: "InfiniteList", ID: 175, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "scrolling", Icon: "view_list", Description: "A lazily built, paginated list of `item` templates over `items`, with empty, loading and error states (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The items loaded so far; the template repeats over them as `item` and `index`."},
@@ -2079,6 +2181,7 @@ var widgets = [...]Widget{
 		Type: "InkWell", ID: 90, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "interaction", Icon: "touch_app", Description: "A rectangular area that responds to touch with a Material ink splash.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "focusColor", ID: 1, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "hoverColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2118,6 +2221,7 @@ var widgets = [...]Widget{
 		Type: "InputChip", ID: 58, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "label", Description: "A chip representing a complex piece of information, such as a contact.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "labelStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "labelPadding", ID: 2, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2163,6 +2267,7 @@ var widgets = [...]Widget{
 		Type: "InteractiveViewer", ID: 136, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "interaction", Icon: "zoom_in", Description: "Pans and zooms its child with gestures.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "clipBehavior", ID: 1, Type: "Clip", Required: false, Default: "\"hardEdge\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "panAxis", ID: 2, Type: "PanAxis", Required: false, Default: "\"free\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2189,6 +2294,7 @@ var widgets = [...]Widget{
 		Type: "KycCameraCapture", ID: 108, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "input", Icon: "photo_camera", Description: "ID document and selfie capture with framing guides and quality checks. Ships in `plux_media`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no camera. Do this step in the app or at a branch."}},
 		Props: []Prop{
 			{Name: "mode", ID: 1, Type: "KycCaptureMode", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "What to capture."},
 		},
@@ -2200,6 +2306,7 @@ var widgets = [...]Widget{
 		Type: "LimitedBox", ID: 12, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "aspect_ratio", Description: "Limits its size only when it is unconstrained.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "maxWidth", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "maxHeight", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2212,6 +2319,7 @@ var widgets = [...]Widget{
 		Type: "LineChart", ID: 193, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "show_chart", Description: "A line per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "A curve has no text form. Show its key figures on USSD."}},
 		Props: []Prop{
 			{Name: "series", ID: 1, Type: "list<ChartSeries>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The series; they share the labels."},
 			{Name: "labels", ID: 2, Type: "list<string>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The label of each position along the horizontal axis."},
@@ -2224,6 +2332,7 @@ var widgets = [...]Widget{
 		Type: "LinearProgressIndicator", ID: 65, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "linear_scale", Description: "A linear progress indicator, determinate or indeterminate.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleProgress, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}, Max: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "backgroundColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2241,6 +2350,7 @@ var widgets = [...]Widget{
 		Type: "ListTile", ID: 55, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "list_alt", Description: "A fixed-height row with leading and trailing content and one to three lines of text.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 35, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "isThreeLine", ID: 1, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "dense", ID: 2, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2285,6 +2395,7 @@ var widgets = [...]Widget{
 		Type: "ListView", ID: 36, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "list", Description: "A lazily built, scrollable list of `item` templates over `items`, with empty, loading and error states (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -2321,6 +2432,7 @@ var widgets = [...]Widget{
 		Type: "LiveEtaCard", ID: 181, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "feedback", Icon: "local_shipping", Description: "A card with a live estimate of arrival: minutes left and a status line. Bind `etaMinutes` and `status` to a stream data source value; changes are announced.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "title", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The headline, such as the order or ride."},
 			{Name: "etaMinutes", ID: 2, Type: "int?", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Minutes until arrival; bind it to a stream data source value."},
@@ -2333,6 +2445,7 @@ var widgets = [...]Widget{
 		Type: "LottieView", ID: 205, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1200, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "animate", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it plays."},
@@ -2353,6 +2466,7 @@ var widgets = [...]Widget{
 		Type: "MapView", ID: 197, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "map", Description: "A map with markers and lines. Tiles come from `tileUrlTemplate`, fetched over HTTPS from a domain the plugin declares (SEC-080); the Google package ignores the template and uses the host's API key. Showing the user's location needs the `location` device API and its permission. Each marker is a semantics node with its title.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 900, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot show a map. Show the address on USSD."}},
 		Props: []Prop{
 			{Name: "semanticLabel", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "What the map shows, spoken before its markers."},
 			{Name: "center", ID: 2, Type: "LatLng", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The map centre."},
@@ -2376,6 +2490,7 @@ var widgets = [...]Widget{
 		Type: "MarkdownView", ID: 192, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "markdown", Description: "Formatted text from Markdown: headings, paragraphs, emphasis, lists, quotes, code and links. Raw HTML is shown as text; images are bundle assets.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 500, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "paged-text"}},
 		Props: []Prop{
 			{Name: "source", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The Markdown text."},
 		},
@@ -2387,6 +2502,7 @@ var widgets = [...]Widget{
 		Type: "MaskedText", ID: 161, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "visibility_off", Description: "A sensitive number with all but its last digits hidden; the hidden digits never reach screen readers.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleText, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The full value."},
 			{Name: "mask", ID: 2, Type: "MaskKind", Required: false, Default: "\"card\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "How the value is hidden."},
@@ -2402,6 +2518,7 @@ var widgets = [...]Widget{
 		Type: "Match", ID: 2, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "alt_route", Description: "Renders the branch whose case equals `value`, or `otherwise`. `cases[i]` selects `branches[i]`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 3, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The value compared with each case."},
 			{Name: "cases", ID: 2, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Case values; `cases[i]` selects `branches[i]`."},
@@ -2415,6 +2532,7 @@ var widgets = [...]Widget{
 		Type: "MaterialBanner", ID: 119, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "campaign", Description: "A banner with a message, an optional leading widget and actions (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleAlert, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "contentTextStyle", ID: 1, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "elevation", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2442,6 +2560,7 @@ var widgets = [...]Widget{
 		Type: "MenuAnchor", ID: 121, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "menu_open", Description: "Opens a menu of `items` from its anchor `child`; choosing one fires `onSelected` with its value.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleMenu, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<MenuItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The menu entries."},
 			{Name: "consumeOutsideTap", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2459,6 +2578,7 @@ var widgets = [...]Widget{
 		Type: "MoneyText", ID: 160, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "attach_money", Description: "An amount written for the locale and currency, read aloud with the currency's name.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "money", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The amount."},
 			{Name: "display", ID: 2, Type: "MoneyDisplay", Required: false, Default: "\"symbol\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "How the currency is written."},
@@ -2470,6 +2590,7 @@ var widgets = [...]Widget{
 		Type: "NativeSlot", ID: 110, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "structure", Icon: "extension", Description: "Places a host-app native slot, named by the literal `name`, with the props and events that slot declares. Equivalent to a node whose `type` is that name.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "The widget belongs to the host app, which does not run on USSD."}},
 		Props: []Prop{
 			{Name: "name", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The native slot name from the host catalogue; a literal."},
 		},
@@ -2478,6 +2599,7 @@ var widgets = [...]Widget{
 		Type: "NavigationBar", ID: 128, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "bottom_navigation", Description: "A bar of destinations along the bottom; choosing one fires `onDestinationSelected` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTab, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "destinations", ID: 1, Type: "list<Destination>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "selectedIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2497,6 +2619,7 @@ var widgets = [...]Widget{
 		Type: "NavigationDrawer", ID: 131, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "menu_open", Description: "A drawer of destinations; choosing one fires `onDestinationSelected` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "destinations", ID: 1, Type: "list<Destination>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "selectedIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2518,6 +2641,7 @@ var widgets = [...]Widget{
 		Type: "NavigationRail", ID: 132, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "side_navigation", Description: "A column of destinations along the side; choosing one fires `onDestinationSelected` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTab, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "destinations", ID: 1, Type: "list<Destination>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "selectedIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2543,6 +2667,7 @@ var widgets = [...]Widget{
 		Type: "NestedScrollView", ID: 115, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "scrolling", Icon: "vertical_split", Description: "A scroll view whose `headerSlivers` scroll together with a scrollable `body` (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "scrollDirection", ID: 1, Type: "Axis", Required: false, Default: "\"vertical\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "reverse", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2561,6 +2686,7 @@ var widgets = [...]Widget{
 		Type: "OfflineBanner", ID: 102, Layer: 2, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "feedback", Icon: "cloud_off", Description: "A banner shown while the device is offline.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "message", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The text shown while offline."},
 			{Name: "visible", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether the banner can show: while true it shows whenever the device is offline; false hides it."},
@@ -2570,6 +2696,7 @@ var widgets = [...]Widget{
 		Type: "OnboardingPager", ID: 177, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "slideshow", Description: "Swipeable onboarding pages with page indicators and a Done button on the last page.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 140, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		Props: []Prop{
 			{Name: "currentPage", ID: 1, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The zero-based page shown."},
 			{Name: "nextLabel", ID: 2, Type: "string", Required: false, Default: "\"Next\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The Next button's text."},
@@ -2585,6 +2712,7 @@ var widgets = [...]Widget{
 		Type: "Opacity", ID: 22, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "opacity", Description: "Makes its child partially transparent.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "opacity", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}, Max: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alwaysIncludeSemantics", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2597,6 +2725,7 @@ var widgets = [...]Widget{
 		Type: "OrderTrackerMap", ID: 198, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "delivery_dining", Description: "A map of a delivery: origin, destination, route and a courier marker that glides between position updates. Tiles come from `tileUrlTemplate` as in `MapView`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1000, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot show a map. Show the order's status on USSD."}},
 		Props: []Prop{
 			{Name: "semanticLabel", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "What the map shows, spoken before its markers."},
 			{Name: "origin", ID: 2, Type: "LatLng", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Where the order starts."},
@@ -2616,6 +2745,7 @@ var widgets = [...]Widget{
 		Type: "OtpInput", ID: 106, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "input", Icon: "pin", Description: "One-time code entry with platform autofill: SMS User Consent API on Android, one-time-code autofill on iOS (SEC-090).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 140, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "otp"}},
 		Props: []Prop{
 			{Name: "length", ID: 1, Type: "int", Required: false, Default: "6", Constraints: Constraints{Min: Bound{Value: 4, Set: true}, Max: Bound{Value: 12, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The number of characters."},
 			{Name: "alphabet", ID: 2, Type: "OtpAlphabet", Required: false, Default: "\"numeric\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The characters accepted."},
@@ -2629,6 +2759,7 @@ var widgets = [...]Widget{
 		Type: "OutlinedButton", ID: 80, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "crop_16_9", Description: "A Material outlined button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2649,6 +2780,7 @@ var widgets = [...]Widget{
 		Type: "Padding", ID: 7, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "padding", Description: "Insets its child by the given padding.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "padding", ID: 1, Type: "EdgeInsets", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -2660,6 +2792,7 @@ var widgets = [...]Widget{
 		Type: "PageView", ID: 38, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "view_carousel", Description: "Pages through `item` templates over `items`, one page at a time (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -2690,6 +2823,7 @@ var widgets = [...]Widget{
 		Type: "PaymentCard", ID: 170, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "credit_card", Description: "A payment card: brand, masked number, expiry and holder; flipping shows the back.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 90, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "brand", ID: 1, Type: "CardBrand", Required: false, Default: "\"other\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The card network."},
 			{Name: "maskedNumber", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The card number, masked."},
@@ -2706,6 +2840,7 @@ var widgets = [...]Widget{
 		Type: "PhoneInput", ID: 162, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "phone", Description: "A phone number entry in E.164 with a country picker and validation.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 100, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "phone"}},
 		Props: []Prop{
 			{Name: "label", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The field's label."},
 			{Name: "value", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The number in E.164 form."},
@@ -2720,6 +2855,7 @@ var widgets = [...]Widget{
 		Type: "PieChart", ID: 195, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "pie_chart", Description: "A pie of labelled slices. Screen readers get a text summary per slice, and `showTable` adds a data table.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "slices", ID: 1, Type: "list<PieSlice>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The slices."},
 			{Name: "title", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "A heading above the chart, also its spoken name."},
@@ -2731,6 +2867,7 @@ var widgets = [...]Widget{
 		Type: "PopupMenuButton", ID: 120, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "more_vert", Description: "A button that opens a menu of `items`; choosing one fires `onSelected` with its value.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleMenu, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<MenuItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The menu entries."},
 			{Name: "initialValue", ID: 2, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The value of the entry shown as selected."},
@@ -2756,6 +2893,7 @@ var widgets = [...]Widget{
 		Type: "Positioned", ID: 28, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "open_with", Description: "Positions its child inside a Stack.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "left", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "top", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2772,6 +2910,7 @@ var widgets = [...]Widget{
 		Type: "PositionedDirectional", ID: 208, Layer: 1, Phase: "P11", Revision: 1, Runtimes: []string{"0.6.0"},
 		Category: "layout", Icon: "open_with", Description: "Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "start", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "top", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2788,6 +2927,7 @@ var widgets = [...]Widget{
 		Type: "PriceTag", ID: 166, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "sell", Description: "A price, with the original price struck through and announced as the former price.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "price", ID: 1, Type: "money", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The current price."},
 			{Name: "originalPrice", ID: 2, Type: "money?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The price before a reduction."},
@@ -2798,6 +2938,7 @@ var widgets = [...]Widget{
 		Type: "ProductCard", ID: 182, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "shopping_bag", Description: "A product tile: image, title, price, an optional struck-through original price and badge, and an add-to-cart button. Prices arrive as formatted strings.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "image", ID: 1, Type: "ImageSource?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The product image."},
 			{Name: "title", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The product name."},
@@ -2815,6 +2956,7 @@ var widgets = [...]Widget{
 		Type: "ProfileHeader", ID: 179, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "layout", Icon: "account_circle", Description: "A person's avatar, name and subtitle with an actions row.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleHeader, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "name", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The person's name."},
 			{Name: "subtitle", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "A line below the name."},
@@ -2829,6 +2971,7 @@ var widgets = [...]Widget{
 		Type: "PromoBanner", ID: 185, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "campaign", Description: "A campaign banner: image, title, subtitle, a call to action and, when `endsAt` is set, a countdown.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 110, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "title", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The headline."},
 			{Name: "subtitle", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "A line below the title."},
@@ -2844,6 +2987,7 @@ var widgets = [...]Widget{
 		Type: "QrCodeView", ID: 201, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "qr_code", Description: "Draws a QR code for a text, offline. Ships in `plux_scanner`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 200, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot show an image. Show the code as text or send it by SMS."}},
 		Props: []Prop{
 			{Name: "data", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text the code holds. It can be sensitive; it is drawn on the device and never sent."},
 			{Name: "size", ID: 2, Type: "double", Required: false, Default: "200.0", Constraints: Constraints{Min: Bound{Value: 16, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The side of the square, in logical pixels."},
@@ -2858,6 +3002,7 @@ var widgets = [...]Widget{
 		Type: "QrScanner", ID: 199, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "qr_code_scanner", Description: "A live camera preview that reads QR codes. Needs the `camera` device API: the plugin declares it, the app approves it (SEC-080), and the host declares the camera usage description. Ships in `plux_scanner`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 400, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no camera. Ask for the code as text."}},
 		Props: []Prop{
 			{Name: "torch", ID: 1, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether the torch is on."},
 			{Name: "cameraFacing", ID: 2, Type: "CameraFacing", Required: false, Default: "\"back\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Which camera to open."},
@@ -2875,6 +3020,7 @@ var widgets = [...]Widget{
 		Type: "QuantityStepper", ID: 183, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "add_circle", Description: "A decrease button, the quantity and an increase button; screen readers adjust it with increase and decrease actions.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleSlider, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "number"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "int", Required: false, Default: "1", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The current quantity."},
 			{Name: "min", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The smallest quantity."},
@@ -2891,6 +3037,7 @@ var widgets = [...]Widget{
 		Type: "Radio", ID: 70, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "radio_button_checked", Description: "A Material radio button, selected when `groupValue` equals `value`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleRadio, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "groupValue", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected value of the group; the runtime provides the RadioGroup."},
@@ -2919,6 +3066,7 @@ var widgets = [...]Widget{
 		Type: "RadioListTile", ID: 71, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "radio_button_checked", Description: "A list tile with a radio button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 45, Role: RoleRadio, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "groupValue", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected value of the group; the runtime provides the RadioGroup."},
@@ -2967,6 +3115,7 @@ var widgets = [...]Widget{
 		Type: "RangeSlider", ID: 75, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "tune", Description: "Selects a range from a continuous or discrete set of values.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleSlider, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "A range needs two values at once. Use two number inputs on USSD."}},
 		Props: []Prop{
 			{Name: "values", ID: 1, Type: "RangeValues", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "min", ID: 2, Type: "double", Required: false, Default: "0.0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -2988,6 +3137,7 @@ var widgets = [...]Widget{
 		Type: "RatingBar", ID: 187, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "star", Description: "A read-only row of stars; screen readers read `3.5 of 5`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The rating."},
 			{Name: "max", ID: 2, Type: "int", Required: false, Default: "5", Constraints: Constraints{Min: Bound{Value: 1, Set: true}, Max: Bound{Value: 10, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The number of stars."},
@@ -2999,6 +3149,7 @@ var widgets = [...]Widget{
 		Type: "RatingInput", ID: 188, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "star_rate", Description: "Stars the user taps to rate; each star is a button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "number"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The current rating, 0 for none."},
 			{Name: "max", ID: 2, Type: "int", Required: false, Default: "5", Constraints: Constraints{Min: Bound{Value: 1, Set: true}, Max: Bound{Value: 10, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The number of stars."},
@@ -3012,6 +3163,7 @@ var widgets = [...]Widget{
 		Type: "RefreshIndicator", ID: 113, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "interaction", Icon: "refresh", Description: "Pull-to-refresh over a scrollable child; `onRefresh` runs its handlers (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "displacement", ID: 1, Type: "double", Required: false, Default: "40.0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "edgeOffset", ID: 2, Type: "double", Required: false, Default: "0.0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3034,6 +3186,7 @@ var widgets = [...]Widget{
 		Type: "ReorderableListView", ID: 114, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "scrolling", Icon: "reorder", Description: "A list whose `item` templates the user can drag into a new order; the page updates its list on `onReorder` (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleList, Interactive: true,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "Changing the order needs dragging. Show a plain list on USSD."}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -3069,6 +3222,7 @@ var widgets = [...]Widget{
 		Type: "Responsive", ID: 4, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "devices", Description: "Renders a different subtree per window-size class: `compact`, `medium` (600–839 dp) and `expanded` (≥ 840 dp).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 3, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Slots: []Slot{
 			{Name: "compact", ID: 1, List: false, Required: true, Template: false, Revision: 1, Deprecated: nil, Description: "Below 600 dp."},
 			{Name: "medium", ID: 2, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: "From 600 to 839 dp; falls back to compact."},
@@ -3079,6 +3233,7 @@ var widgets = [...]Widget{
 		Type: "RichText", ID: 47, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "format_color_text", Description: "Text built from styled spans (Flutter `Text.rich`).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "textSpan", ID: 1, Type: "TextSpan", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "style", ID: 2, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3098,6 +3253,7 @@ var widgets = [...]Widget{
 		Type: "RiveView", ID: 206, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "artboard", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The artboard to show, or the file's default."},
@@ -3118,6 +3274,7 @@ var widgets = [...]Widget{
 		Type: "RotationTransition", ID: 153, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "autorenew", Description: "Rotates its child by a track of a page timeline, in turns.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "timeline", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of a timeline of the page."},
 			{Name: "track", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value."},
@@ -3132,6 +3289,7 @@ var widgets = [...]Widget{
 		Type: "Row", ID: 24, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "view_column", Description: "Lays out its children horizontally.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "mainAxisAlignment", ID: 1, Type: "MainAxisAlignment", Required: false, Default: "\"start\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "mainAxisSize", ID: 2, Type: "MainAxisSize", Required: false, Default: "\"max\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3147,6 +3305,7 @@ var widgets = [...]Widget{
 		Type: "SafeArea", ID: 23, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "security", Description: "Insets its child to avoid system intrusions such as the status bar and notch.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 6, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "left", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "top", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3163,6 +3322,7 @@ var widgets = [...]Widget{
 		Type: "Scaffold", ID: 86, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "web", Description: "The basic Material page structure: app bar, body, floating action button, bottom bar.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "floatingActionButtonLocation", ID: 1, Type: "FloatingActionButtonLocation", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "persistentFooterAlignment", ID: 2, Type: "Alignment", Required: false, Default: "{\"start\":1,\"y\":0}", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3198,6 +3358,7 @@ var widgets = [...]Widget{
 		Type: "ScaleTransition", ID: 152, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "zoom_in_map", Description: "Scales its child by a track of a page timeline.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "timeline", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of a timeline of the page."},
 			{Name: "track", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value."},
@@ -3212,6 +3373,7 @@ var widgets = [...]Widget{
 		Type: "Scrollbar", ID: 45, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "drag_handle", Description: "Shows a Material scrollbar for its scrollable child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "thumbVisibility", ID: 1, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "trackVisibility", ID: 2, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3228,6 +3390,7 @@ var widgets = [...]Widget{
 		Type: "SearchAnchor", ID: 123, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "manage_search", Description: "A search bar that opens a view listing the `suggestions` that match the text; choosing one fires `onSelected`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "suggestions", ID: 1, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The suggestions; the runtime lists those that contain the typed text, ignoring case."},
 			{Name: "isFullScreen", ID: 2, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3242,6 +3405,7 @@ var widgets = [...]Widget{
 		Type: "SearchBar", ID: 122, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "search", Description: "A text field styled as a search bar.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
 			{Name: "hintText", ID: 2, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
@@ -3260,6 +3424,7 @@ var widgets = [...]Widget{
 		Type: "SearchField", ID: 172, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "search", Description: "A search box that reports the query once typing pauses, with optional suggestions.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "\"\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text in the field."},
 			{Name: "hint", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The placeholder."},
@@ -3275,6 +3440,7 @@ var widgets = [...]Widget{
 		Type: "SecurePinPad", ID: 105, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "input", Icon: "dialpad", Description: "PIN entry with an optional randomised layout and haptic-only key feedback (SEC-090).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 150, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "pin"}},
 		Props: []Prop{
 			{Name: "length", ID: 1, Type: "int", Required: false, Default: "4", Constraints: Constraints{Min: Bound{Value: 4, Set: true}, Max: Bound{Value: 12, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The number of digits."},
 			{Name: "randomizeLayout", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Shuffles the digit positions each time the pad appears."},
@@ -3288,6 +3454,7 @@ var widgets = [...]Widget{
 		Type: "SecureTextField", ID: 104, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "input", Icon: "password", Description: "Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning (SEC-090).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "secret"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text, bound two-way. Sensitive: never logged, traced or persisted (SEC-092)."},
 			{Name: "label", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The field label."},
@@ -3303,6 +3470,7 @@ var widgets = [...]Widget{
 		Type: "SegmentedButton", ID: 77, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "view_week", Description: "Selects one or more options from a small set of segments.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 50, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "segments", ID: 1, Type: "list<ButtonSegment>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "selected", ID: 2, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3324,6 +3492,7 @@ var widgets = [...]Widget{
 		Type: "SelectableText", ID: 48, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "select_all", Description: "Text the user can select and copy.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleText, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "data", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
 			{Name: "style", ID: 2, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3354,6 +3523,7 @@ var widgets = [...]Widget{
 		Type: "SettingsList", ID: 178, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "layout", Icon: "settings", Description: "Settings rows grouped under section headers.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleList, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "sections", ID: 1, Type: "list<SettingsSection>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The groups; the children are divided among them in order by `count`."},
 		},
@@ -3363,6 +3533,7 @@ var widgets = [...]Widget{
 		Type: "SignaturePad", ID: 202, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "draw", Description: "A box the user signs in with a finger. `onChanged` fires with SVG path data or a base64 PNG, and with an empty string when cleared.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 800, Role: RoleImage, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot take a drawn signature. Use a PIN step on USSD."}},
 		Props: []Prop{
 			{Name: "format", ID: 1, Type: "string", Required: false, Default: "\"svg\"", Constraints: Constraints{Pattern: "^(svg|png)$"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "`svg` for path data, `png` for a base64 PNG."},
 			{Name: "strokeWidth", ID: 2, Type: "double", Required: false, Default: "2.0", Constraints: Constraints{Min: Bound{Value: 0.5, Set: true}, Max: Bound{Value: 12, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The pen width."},
@@ -3378,6 +3549,7 @@ var widgets = [...]Widget{
 		Type: "SingleChildScrollView", ID: 34, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "swipe_vertical", Description: "Makes a single child scrollable.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "scrollDirection", ID: 1, Type: "Axis", Required: false, Default: "\"vertical\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "reverse", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3397,6 +3569,7 @@ var widgets = [...]Widget{
 		Type: "SizedBox", ID: 10, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "crop_square", Description: "A box with a fixed width and height, or a spacer.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "width", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "height", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3409,6 +3582,7 @@ var widgets = [...]Widget{
 		Type: "SkeletonLoader", ID: 99, Layer: 2, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "feedback", Icon: "hourglass_empty", Description: "Shimmering placeholder blocks shown while content loads.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleProgress, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "lines", ID: 1, Type: "int", Required: false, Default: "3", Constraints: Constraints{Min: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Number of text-line placeholders."},
 			{Name: "avatar", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Show a round avatar placeholder."},
@@ -3419,6 +3593,7 @@ var widgets = [...]Widget{
 		Type: "SlideTransition", ID: 151, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "animation", Icon: "trending_flat", Description: "Slides its child by a track of a page timeline, in multiples of the child's size along `axis`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "timeline", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of a timeline of the page."},
 			{Name: "track", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value."},
@@ -3434,6 +3609,7 @@ var widgets = [...]Widget{
 		Type: "Slider", ID: 74, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "tune", Description: "Selects a value from a continuous or discrete range.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleSlider, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "number"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "double", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "secondaryTrackValue", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3462,6 +3638,7 @@ var widgets = [...]Widget{
 		Type: "SliverAppBar", ID: 41, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "web_asset", Description: "A Material app bar that integrates with a CustomScrollView and can expand, float and pin.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 40, Role: RoleHeader, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "title"}},
 		Props: []Prop{
 			{Name: "automaticallyImplyLeading", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "automaticallyImplyActions", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3508,6 +3685,7 @@ var widgets = [...]Widget{
 		Type: "SliverFillRemaining", ID: 44, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "fullscreen", Description: "Fills the remaining space of a CustomScrollView with its child.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 6, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "hasScrollBody", ID: 1, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "fillOverscroll", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3520,6 +3698,7 @@ var widgets = [...]Widget{
 		Type: "SliverGrid", ID: 40, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "grid_view", Description: "A lazily built grid of `item` templates inside a CustomScrollView (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -3550,6 +3729,7 @@ var widgets = [...]Widget{
 		Type: "SliverList", ID: 39, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "list", Description: "A lazily built list of `item` templates inside a CustomScrollView (WGT-012).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleList, Interactive: false,
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Props: []Prop{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -3574,6 +3754,7 @@ var widgets = [...]Widget{
 		Type: "SliverPadding", ID: 43, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "padding", Description: "Insets a sliver by the given padding.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "padding", ID: 1, Type: "EdgeInsets", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -3585,6 +3766,7 @@ var widgets = [...]Widget{
 		Type: "SliverPersistentHeader", ID: 116, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "scrolling", Icon: "vertical_align_top", Description: "A sliver header between `minExtent` and `maxExtent` tall that can stay pinned or float (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleHeader, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "pinned", ID: 1, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "floating", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3599,6 +3781,7 @@ var widgets = [...]Widget{
 		Type: "SliverToBoxAdapter", ID: 42, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "scrolling", Icon: "crop_free", Description: "Places an ordinary widget inside a CustomScrollView.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 4, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Slots: []Slot{
 			{Name: "child", ID: 1, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
 		},
@@ -3607,6 +3790,7 @@ var widgets = [...]Widget{
 		Type: "Slot", ID: 5, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "structure", Icon: "widgets", Description: "Inside a component, the place where an instance's slot fill is rendered; `fallback` renders when the instance leaves it empty.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Props: []Prop{
 			{Name: "name", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The component slot rendered here."},
 		},
@@ -3618,6 +3802,7 @@ var widgets = [...]Widget{
 		Type: "SortSheet", ID: 174, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "sort", Description: "A list of radio rows to choose a sort order from; a page of kind bottom sheet hosts it.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 80, Role: RoleRadio, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "title", ID: 1, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "A header above the rows."},
 			{Name: "options", ID: 2, Type: "list<ChoiceItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The orders offered; their `selected` is ignored in favour of `selected`."},
@@ -3631,6 +3816,7 @@ var widgets = [...]Widget{
 		Type: "Spacer", ID: 33, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "space_bar", Description: "Takes up flexible empty space in a Row, Column or Flex.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 2, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "flex", ID: 1, Type: "int", Required: false, Default: "1", Constraints: Constraints{Min: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
@@ -3639,6 +3825,7 @@ var widgets = [...]Widget{
 		Type: "Sparkline", ID: 196, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "ssid_chart", Description: "A small line of values with no axes, for lists and cards; screen readers get one text summary.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 150, Role: RoleImage, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "A curve has no text form. Show its key figures on USSD."}},
 		Props: []Prop{
 			{Name: "values", ID: 1, Type: "list<double>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The values."},
 			{Name: "semanticLabel", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "What the values are, spoken before the summary."},
@@ -3649,6 +3836,7 @@ var widgets = [...]Widget{
 		Type: "Stack", ID: 27, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "layers", Description: "Places its children on top of each other.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "alignment", ID: 1, Type: "Alignment", Required: false, Default: "{\"start\":-1,\"y\":-1}", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "textDirection", ID: 2, Type: "TextDirection", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3661,6 +3849,7 @@ var widgets = [...]Widget{
 		Type: "StatusTimeline", ID: 180, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "feedback", Icon: "timeline", Description: "A vertical timeline of steps, each done, current, pending or failed; the current step is announced.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 70, Role: RoleList, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "steps", ID: 1, Type: "list<TimelineStep>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The steps, in order."},
 		},
@@ -3669,6 +3858,7 @@ var widgets = [...]Widget{
 		Type: "Stepper", ID: 118, Layer: 1, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "structure", Icon: "checklist", Description: "A sequence of steps; the child at each step's index is its content (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		Props: []Prop{
 			{Name: "steps", ID: 1, Type: "list<StepItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "type", ID: 2, Type: "StepperType", Required: false, Default: "\"vertical\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3697,6 +3887,7 @@ var widgets = [...]Widget{
 		Type: "Switch", ID: 72, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "toggle_on", Description: "A Material on/off switch.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleSwitch, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "bool", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "activeThumbColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3731,6 +3922,7 @@ var widgets = [...]Widget{
 		Type: "SwitchListTile", ID: 73, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "toggle_on", Description: "A list tile with a switch.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 45, Role: RoleSwitch, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "choice"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "bool", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "activeThumbColor", ID: 2, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3781,6 +3973,7 @@ var widgets = [...]Widget{
 		Type: "TabBar", ID: 126, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "tab", Description: "A row of tabs; the selected one is `selectedIndex`, and tapping a tab fires `onTap` with its index.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleTab, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Props: []Prop{
 			{Name: "tabs", ID: 1, Type: "list<TabItem>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "selectedIndex", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The selected tab; bind it to the state key a TabBarView shares."},
@@ -3799,6 +3992,7 @@ var widgets = [...]Widget{
 		Type: "TabBarView", ID: 127, Layer: 1, Phase: "P4", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "navigation", Icon: "view_carousel", Description: "Shows the child at `index`, and pages between children by swiping; `onIndexChanged` reports the page.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleGroup, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		Props: []Prop{
 			{Name: "index", ID: 1, Type: "int", Required: false, Default: "0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The shown child; bind it to the state key a TabBar shares."},
 			{Name: "viewportFraction", ID: 2, Type: "double", Required: false, Default: "1.0", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3812,6 +4006,7 @@ var widgets = [...]Widget{
 		Type: "Table", ID: 111, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "layout", Icon: "table_chart", Description: "A grid of cells; `children` fill it row by row, `columns` to a row (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleGroup, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "columns", ID: 1, Type: "int", Required: false, Default: "1", Constraints: Constraints{Min: Bound{Value: 1, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Cells per row; the children are laid out row-major and the last row is padded with empty cells."},
 			{Name: "columnWidths", ID: 2, Type: "list<ColumnWidth>", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The width rule of each column by position; columns beyond the list use `defaultColumnWidth`."},
@@ -3827,6 +4022,7 @@ var widgets = [...]Widget{
 		Type: "TermsViewer", ID: 191, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "display", Icon: "gavel", Description: "Terms in Markdown that scroll, with an accept button that enables once the end was reached.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 600, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "paged-text"}},
 		Props: []Prop{
 			{Name: "source", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The terms as Markdown."},
 			{Name: "version", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The version of the terms, sent with `onAccepted`."},
@@ -3842,6 +4038,7 @@ var widgets = [...]Widget{
 		Type: "Text", ID: 46, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "text_fields", Description: "A run of text with a single style.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 20, Role: RoleText, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "data", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
 			{Name: "style", ID: 2, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3861,6 +4058,7 @@ var widgets = [...]Widget{
 		Type: "TextButton", ID: 81, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "text_snippet", Description: "A Material text button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "option"}},
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3882,6 +4080,7 @@ var widgets = [...]Widget{
 		Type: "TextField", ID: 66, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "input", Description: "A Material text input whose text is bound to `value`.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 120, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
 			{Name: "decoration", ID: 2, Type: "InputDecoration", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -3944,6 +4143,7 @@ var widgets = [...]Widget{
 		Type: "TextFormField", ID: 67, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "input", Icon: "input", Description: "A text input for use inside a form (validation arrives with FormScope, P5).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 130, Role: RoleTextField, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative, Mapping: "input", Input: "text"}},
 		Props: []Prop{
 			{Name: "value", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
 			{Name: "initialValue", ID: 2, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -4009,6 +4209,7 @@ var widgets = [...]Widget{
 		Type: "Timeline", ID: 138, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "structure", Icon: "timeline", Description: "Plays a page timeline for its subtree: it starts the named timeline when shown, and optionally restarts it when it ends (ANI-002).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "timeline", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The name of a timeline of the page."},
 			{Name: "autoplay", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Start the timeline when the widget is shown."},
@@ -4022,6 +4223,7 @@ var widgets = [...]Widget{
 		Type: "Tooltip", ID: 63, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "info", Description: "Shows a text label when its child is long-pressed or hovered.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 15, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "message", ID: 1, Type: "string", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: ""},
 			{Name: "richMessage", ID: 2, Type: "TextSpan", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -4053,6 +4255,7 @@ var widgets = [...]Widget{
 		Type: "TransactionListItem", ID: 168, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "commerce", Icon: "receipt_long", Description: "A transaction row: title, subtitle, signed amount in a credit or debit colour, status and date.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "text"}},
 		Props: []Prop{
 			{Name: "title", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "What the transaction was."},
 			{Name: "subtitle", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "A line below the title."},
@@ -4069,6 +4272,7 @@ var widgets = [...]Widget{
 		Type: "Transform", ID: 17, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "transform", Description: "Rotates, scales, translates or flips its child before painting.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 8, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "origin", ID: 1, Type: "Offset", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alignment", ID: 2, Type: "Alignment", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -4090,6 +4294,7 @@ var widgets = [...]Widget{
 		Type: "VerticalDivider", ID: 53, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "display", Icon: "more_vert", Description: "A thin vertical line with padding on either side.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 5, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "width", ID: 1, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "thickness", ID: 2, Type: "double", Required: false, Default: "", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -4103,6 +4308,7 @@ var widgets = [...]Widget{
 		Type: "VideoPlayer", ID: 203, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "videocam", Description: "A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleGroup, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot show video."}},
 		Props: []Prop{
 			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "captions", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "Captions as WebVTT text."},
@@ -4124,6 +4330,7 @@ var widgets = [...]Widget{
 		Type: "WizardForm", ID: 176, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
 		Category: "input", Icon: "linear_scale", Description: "A multi-step form: one child per step, a progress indicator, and Back, Next and Submit buttons that validate the step through the enclosing form.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 160, Role: RoleNone, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		Props: []Prop{
 			{Name: "titles", ID: 1, Type: "list<string>", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The title of each step, in order."},
 			{Name: "currentStep", ID: 2, Type: "int", Required: false, Default: "0", Constraints: Constraints{Min: Bound{Value: 0, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The zero-based step shown."},
@@ -4143,6 +4350,7 @@ var widgets = [...]Widget{
 		Type: "Wrap", ID: 30, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
 		Category: "layout", Icon: "wrap_text", Description: "Lays out its children in runs, wrapping to the next run when a run is full.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 10, Role: RoleNone, Interactive: false,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Props: []Prop{
 			{Name: "direction", ID: 1, Type: "Axis", Required: false, Default: "\"horizontal\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "alignment", ID: 2, Type: "WrapAlignment", Required: false, Default: "\"start\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
@@ -4155,6 +4363,23 @@ var widgets = [...]Widget{
 			{Name: "clipBehavior", ID: 9, Type: "Clip", Required: false, Default: "\"none\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 		},
 		Children: &Children{Min: 0, Max: 0},
+	},
+}
+
+// channels holds every text channel, sorted by key. It is read-only.
+var channels = [...]Channel{
+	{
+		Key: "ussd", ID: 1, Phase: "P17", Title: "USSD", Description: "Numbered text screens on any GSM handset, without a data connection or an installation (spec §36, ADR-0123).",
+		Encodings: []Encoding{
+			{Name: "gsm7", Limit: "ussd.screenCharsGsm", Description: "The GSM 7-bit default alphabet with its extension table; a character of the extension table counts twice."},
+			{Name: "ucs2", Limit: "ussd.screenCharsUnicode", Description: "UCS-2, counted in UTF-16 code units; used when a screen has a character GSM-7 lacks, such as Ethiopic."},
+		},
+		Controls: []Control{
+			{Name: "back", Key: "0", Label: map[string]string{"am": "ተመለስ", "en": "Back"}, Description: "Returns to the screen before this one."},
+			{Name: "home", Key: "00", Label: map[string]string{"am": "ዋና ማውጫ", "en": "Main menu"}, Description: "Returns to the app's home menu."},
+			{Name: "more", Key: "98", Label: map[string]string{"am": "ተጨማሪ", "en": "More"}, Description: "Shows the next part of a long text or list."},
+			{Name: "skip", Key: "#", Label: map[string]string{"am": "ዝለል", "en": "Skip"}, Description: "Leaves an optional input empty and goes to the next one."},
+		},
 	},
 }
 
@@ -5464,6 +5689,7 @@ var enums = [...]Enum{
 var actions = [...]Action{
 	{
 		Name: "announce", ID: 58, Phase: "P8", Category: "feedback", Description: "Has the screen reader announce a message without moving focus (A11Y-006).",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "line-next-screen"}},
 		Inputs: []Input{
 			{Name: "message", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The translated message to announce."},
 			{Name: "assertiveness", ID: 2, Type: "Assertiveness", Required: false, Default: "\"polite\"", Ref: "", Description: "Whether the announcement waits for the current speech or interrupts it."},
@@ -5472,6 +5698,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "apiCall", ID: 16, Phase: "P5", Category: "data", Description: "Calls a declared REST or GraphQL operation and returns its typed response.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"I", "O", "T"},
 		Inputs: []Input{
 			{Name: "operation", ID: 1, Type: "string", Required: true, Default: "", Ref: "operation", Description: "The operation."},
@@ -5483,6 +5710,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "biometricAuth", ID: 47, Phase: "P6", Category: "security", Description: "Asks the user to confirm with a biometric or the device credential; takes the success or failure branch.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "pin-step"}},
 		Inputs: []Input{
 			{Name: "reason", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "Why the app asks, shown by the system prompt."},
 			{Name: "allowDeviceCredential", ID: 2, Type: "bool", Required: false, Default: "true", Ref: "", Description: "Accept the device PIN, pattern or password as a fallback."},
@@ -5493,6 +5721,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "callFlow", ID: 29, Phase: "P5", Category: "control", Description: "Runs a reusable named action graph with typed input and returns its output (ACT-061).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"I", "O"},
 		Inputs: []Input{
 			{Name: "flow", ID: 1, Type: "string", Required: true, Default: "", Ref: "flow", Description: "The flow."},
@@ -5502,6 +5731,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "callNative", ID: 52, Phase: "P4", Category: "host", Description: "Invokes a custom action the host app registered, with typed input and output (ACT-060).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "The action belongs to the host app, which does not run on USSD."}},
 		TypeParameters: []string{"I", "O"},
 		Inputs: []Input{
 			{Name: "action", ID: 1, Type: "string", Required: true, Default: "", Ref: "nativeAction", Description: "The native action."},
@@ -5512,6 +5742,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "capturePhoto", ID: 43, Phase: "P5", Category: "device", Description: "Takes a photo with the camera.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no camera."}},
 		Inputs: []Input{
 			{Name: "maxDimension", ID: 1, Type: "int?", Required: false, Default: "", Ref: "", Description: "Scale the photo down so neither side exceeds this many pixels."},
 		},
@@ -5521,6 +5752,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "condition", ID: 30, Phase: "P4", Category: "control", Description: "Takes the then branch when a PXL condition holds, otherwise the else branch.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "when", ID: 1, Type: "bool", Required: true, Default: "", Ref: "", Description: "The condition."},
 		},
@@ -5528,6 +5760,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "controlAnimation", ID: 50, Phase: "P5", Category: "animation", Description: "Plays, pauses, reverses, seeks or stops a timeline.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Inputs: []Input{
 			{Name: "animation", ID: 1, Type: "string", Required: true, Default: "", Ref: "animation", Description: "The timeline."},
 			{Name: "command", ID: 2, Type: "AnimationCommand", Required: true, Default: "", Ref: "", Description: "The command."},
@@ -5537,6 +5770,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "copyToClipboard", ID: 39, Phase: "P5", Category: "device", Description: "Copies text to the clipboard; blocked on secure pages.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "sms-content"}},
 		Inputs: []Input{
 			{Name: "text", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The text."},
 		},
@@ -5544,6 +5778,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "dbDelete", ID: 23, Phase: "P5", Category: "localDb", Description: "Deletes the record with a key; deleting a missing record succeeds.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "collection", ID: 1, Type: "string", Required: true, Default: "", Ref: "collection", Description: "The collection."},
 			{Name: "key", ID: 2, Type: "string", Required: true, Default: "", Ref: "", Description: "The record key."},
@@ -5552,6 +5787,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "dbInsert", ID: 20, Phase: "P5", Category: "localDb", Description: "Inserts a record into a local collection and returns its key.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "collection", ID: 1, Type: "string", Required: true, Default: "", Ref: "collection", Description: "The collection."},
@@ -5562,6 +5798,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "dbQuery", ID: 24, Phase: "P5", Category: "localDb", Description: "Returns the records of a collection that match a filter, in order.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "collection", ID: 1, Type: "string", Required: true, Default: "", Ref: "collection", Description: "The collection."},
@@ -5576,6 +5813,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "dbUpdate", ID: 21, Phase: "P5", Category: "localDb", Description: "Updates fields of the record with a key; fails if it does not exist.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "collection", ID: 1, Type: "string", Required: true, Default: "", Ref: "collection", Description: "The collection."},
@@ -5586,6 +5824,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "dbUpsert", ID: 22, Phase: "P5", Category: "localDb", Description: "Inserts a record, or replaces the record with the same key.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "collection", ID: 1, Type: "string", Required: true, Default: "", Ref: "collection", Description: "The collection."},
@@ -5596,12 +5835,14 @@ var actions = [...]Action{
 	},
 	{
 		Name: "delay", ID: 34, Phase: "P5", Category: "control", Description: "Waits for a duration; the wait is cancelled with the run.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "duration", ID: 1, Type: "duration", Required: true, Default: "", Ref: "", Description: "How long to wait, in milliseconds."},
 		},
 	},
 	{
 		Name: "emitEvent", ID: 56, Phase: "P5", Category: "component", Description: "Inside a component, emits one of the component's declared events with a payload of its declared type, to the instance's handler or to PluxView.onEvent.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"E"},
 		Inputs: []Input{
 			{Name: "event", ID: 1, Type: "string", Required: true, Default: "", Ref: "componentEvent", Description: "The component event."},
@@ -5610,6 +5851,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "emitHostEvent", ID: 51, Phase: "P4", Category: "host", Description: "Sends a typed event to the host app.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "The host app does not run on USSD."}},
 		TypeParameters: []string{"E"},
 		Inputs: []Input{
 			{Name: "event", ID: 1, Type: "string", Required: true, Default: "", Ref: "hostEvent", Description: "The host event."},
@@ -5619,6 +5861,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "forEach", ID: 32, Phase: "P5", Category: "control", Description: "Runs the body branch once per item of a list, in order, bounded by the list length and the action.forEachItems limit (ACT-005).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "items", ID: 1, Type: "list<T>", Required: true, Default: "", Ref: "", Description: "The items."},
@@ -5627,6 +5870,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "getLocation", ID: 46, Phase: "P5", Category: "device", Description: "Reads the device's current position once.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no access to the phone's location. Ask for the place."}},
 		Inputs: []Input{
 			{Name: "accuracy", ID: 1, Type: "LocationAccuracy", Required: false, Default: "\"balanced\"", Ref: "", Description: "The accuracy to ask for."},
 		},
@@ -5635,6 +5879,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "haptic", ID: 9, Phase: "P5", Category: "feedback", Description: "Plays a haptic feedback pattern.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Inputs: []Input{
 			{Name: "pattern", ID: 1, Type: "HapticPattern", Required: false, Default: "\"light\"", Ref: "", Description: "The pattern."},
 		},
@@ -5642,6 +5887,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "invokeFunction", ID: 28, Phase: "P7", Category: "compute", Description: "Calls a Plux Function with typed input and output, on the device or the server according to its placement.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"I", "O"},
 		Inputs: []Input{
 			{Name: "function", ID: 1, Type: "string", Required: true, Default: "", Ref: "function", Description: "The function."},
@@ -5652,6 +5898,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "kvGet", ID: 25, Phase: "P5", Category: "localDb", Description: "Reads a value from the plugin's key-value store.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "key", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The key."},
@@ -5661,6 +5908,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "kvRemove", ID: 27, Phase: "P5", Category: "localDb", Description: "Removes a key from the plugin's key-value store.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "key", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The key."},
 		},
@@ -5668,6 +5916,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "kvSet", ID: 26, Phase: "P5", Category: "localDb", Description: "Writes a value to the plugin's key-value store.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "key", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The key."},
@@ -5677,10 +5926,12 @@ var actions = [...]Action{
 	},
 	{
 		Name: "logout", ID: 54, Phase: "P5", Category: "host", Description: "Signals logout to the host app, which wipes plugin data according to its policy.",
-		Effects: []string{"storage", "security", "host"},
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
+		Effects:  []string{"storage", "security", "host"},
 	},
 	{
 		Name: "navigate", ID: 1, Phase: "P4", Category: "navigation", Description: "Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"P"},
 		Inputs: []Input{
 			{Name: "route", ID: 1, Type: "route", Required: true, Default: "", Ref: "", Description: "The target route."},
@@ -5692,6 +5943,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "openBottomSheet", ID: 4, Phase: "P4", Category: "navigation", Description: "Presents a bottom-sheet page and waits for its result.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		TypeParameters: []string{"P", "R"},
 		Inputs: []Input{
 			{Name: "route", ID: 1, Type: "route", Required: true, Default: "", Ref: "", Description: "The bottom-sheet page."},
@@ -5703,6 +5955,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "openDialog", ID: 3, Phase: "P4", Category: "navigation", Description: "Presents a dialog page and waits for its result.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "screen"}},
 		TypeParameters: []string{"P", "R"},
 		Inputs: []Input{
 			{Name: "route", ID: 1, Type: "route", Required: true, Default: "", Ref: "", Description: "The dialog page."},
@@ -5714,6 +5967,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "openUrl", ID: 6, Phase: "P5", Category: "navigation", Description: "Opens an external URL on an allowlisted domain, or a deep link, outside the app.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "sms-link"}},
 		Inputs: []Input{
 			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The HTTPS URL or deep link; its domain must be declared by the plugin (SEC-080)."},
 		},
@@ -5721,6 +5975,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "parallel", ID: 33, Phase: "P5", Category: "control", Description: "Runs the named branches concurrently and continues when all have finished; the first error cancels the others.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "lanes", ID: 1, Type: "list<string>", Required: true, Default: "", Ref: "", Description: "The branches to run."},
 		},
@@ -5728,6 +5983,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "patchState", ID: 12, Phase: "P5", Category: "state", Description: "Merges fields into an object state entry; with optimistic set, the patch is rolled back if a later step of the run fails (ACT-007).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "path", ID: 1, Type: "string", Required: true, Default: "", Ref: "state", Description: "The object state entry."},
@@ -5738,6 +5994,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "pickFile", ID: 44, Phase: "P5", Category: "device", Description: "Lets the user pick files.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot send a file."}},
 		Inputs: []Input{
 			{Name: "mimeTypes", ID: 1, Type: "list<string>", Required: false, Default: "", Ref: "", Description: "Accepted media types; any type when empty."},
 			{Name: "multiple", ID: 2, Type: "bool", Required: false, Default: "false", Ref: "", Description: "Allow picking more than one file."},
@@ -5748,6 +6005,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "pickImage", ID: 42, Phase: "P5", Category: "device", Description: "Lets the user pick images from the photo library.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD cannot send an image."}},
 		Inputs: []Input{
 			{Name: "multiple", ID: 1, Type: "bool", Required: false, Default: "false", Ref: "", Description: "Allow picking more than one image."},
 			{Name: "maxDimension", ID: 2, Type: "int?", Required: false, Default: "", Ref: "", Description: "Scale images down so neither side exceeds this many pixels."},
@@ -5758,6 +6016,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "pop", ID: 2, Phase: "P4", Category: "navigation", Description: "Pops the current page, optionally returning a typed result to the page that opened it.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"R"},
 		Inputs: []Input{
 			{Name: "result", ID: 1, Type: "R?", Required: false, Default: "", Ref: "", Description: "The result to return."},
@@ -5766,6 +6025,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "readConfig", ID: 57, Phase: "P6", Category: "data", Description: "Reads a live server-held configuration value of the app's environment; a strict value is read from the server each time and fails closed when it cannot be (DAT-094, DAT-097).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "key", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The key of the value."},
@@ -5776,6 +6036,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "refreshData", ID: 17, Phase: "P5", Category: "data", Description: "Reloads a data source, bypassing its cache, or loads the next page of a paginated source.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "source", ID: 1, Type: "string", Required: true, Default: "", Ref: "dataSource", Description: "The data source."},
 			{Name: "more", ID: 2, Type: "bool", Required: false, Default: "false", Ref: "", Description: "Loads the next page of a paginated source instead of reloading it (DAT-011)."},
@@ -5784,6 +6045,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "requestPermission", ID: 41, Phase: "P5", Category: "device", Description: "Requests a device permission the plugin declares; takes the granted or denied branch.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no app permissions to ask for."}},
 		Inputs: []Input{
 			{Name: "permission", ID: 1, Type: "string", Required: true, Default: "", Ref: "permission", Description: "The permission."},
 		},
@@ -5793,6 +6055,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "resetForm", ID: 15, Phase: "P5", Category: "forms", Description: "Resets every field of a form to its initial value and clears its errors.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "form", ID: 1, Type: "string", Required: true, Default: "", Ref: "form", Description: "The form scope."},
 		},
@@ -5800,6 +6063,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "resetState", ID: 11, Phase: "P5", Category: "state", Description: "Resets a state entry to its declared initial value.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "path", ID: 1, Type: "string", Required: true, Default: "", Ref: "state", Description: "The state entry."},
 		},
@@ -5807,6 +6071,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "scanCode", ID: 45, Phase: "P5", Category: "device", Description: "Scans a QR code or barcode with the camera.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "USSD has no camera. Ask for the code as text."}},
 		Inputs: []Input{
 			{Name: "formats", ID: 1, Type: "list<BarcodeFormat>", Required: false, Default: "", Ref: "", Description: "Accepted formats; every format when empty."},
 		},
@@ -5815,7 +6080,19 @@ var actions = [...]Action{
 		Effects:  []string{"device"},
 	},
 	{
+		Name: "sendSms", ID: 59, Phase: "P17", Category: "messaging", Description: "Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient` (CHN-027, ADR-0130).",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
+		TypeParameters: []string{"P"},
+		Inputs: []Input{
+			{Name: "template", ID: 1, Type: "string", Required: true, Default: "", Ref: "smsTemplate", Description: "The key of the template."},
+			{Name: "params", ID: 2, Type: "P", Required: false, Default: "", Ref: "", Description: "The template's parameters."},
+			{Name: "to", ID: 3, Type: "string?", Required: false, Default: "", Ref: "", Description: "Another recipient in E.164 form; absent means the person's own number."},
+		},
+		Effects: []string{"network"},
+	},
+	{
 		Name: "setLocale", ID: 37, Phase: "P8", Category: "app", Description: "Changes the app's locale to one it supports.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "locale", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "A BCP 47 language tag the app declares."},
 		},
@@ -5823,6 +6100,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "setState", ID: 10, Phase: "P5", Category: "state", Description: "Writes a value to a state entry.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "path", ID: 1, Type: "string", Required: true, Default: "", Ref: "state", Description: "The state entry, such as page.amount."},
@@ -5832,6 +6110,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "setThemeMode", ID: 38, Phase: "P8", Category: "app", Description: "Changes the app's theme mode.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Inputs: []Input{
 			{Name: "mode", ID: 1, Type: "ThemeMode", Required: true, Default: "", Ref: "", Description: "The theme mode."},
 		},
@@ -5839,6 +6118,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "share", ID: 40, Phase: "P5", Category: "device", Description: "Opens the platform share sheet with text, a URL or a picked file.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "sms-content"}},
 		Inputs: []Input{
 			{Name: "text", ID: 1, Type: "string?", Required: false, Default: "", Ref: "", Description: "The text to share."},
 			{Name: "url", ID: 2, Type: "string?", Required: false, Default: "", Ref: "", Description: "A URL to share."},
@@ -5848,6 +6128,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "showSnackbar", ID: 7, Phase: "P5", Category: "feedback", Description: "Shows a transient message at the bottom of the screen, with an optional action.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "line-next-screen"}},
 		Inputs: []Input{
 			{Name: "message", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The message."},
 			{Name: "actionLabel", ID: 2, Type: "string?", Required: false, Default: "", Ref: "", Description: "Label of the action button."},
@@ -5858,6 +6139,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "showToast", ID: 8, Phase: "P5", Category: "feedback", Description: "Shows a short transient message.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "line-next-screen"}},
 		Inputs: []Input{
 			{Name: "message", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The message."},
 			{Name: "duration", ID: 2, Type: "duration", Required: false, Default: "2000", Ref: "", Description: "How long the message stays, in milliseconds."},
@@ -5866,6 +6148,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "signTransaction", ID: 48, Phase: "P6", Category: "security", Description: "Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "sca"}},
 		Inputs: []Input{
 			{Name: "transaction", ID: 1, Type: "string", Required: true, Default: "", Ref: "operation", Description: "The transaction to confirm, `<source>.<operation>` as apiCall names it: a mutating operation of a source that declares `transaction`. The runtime asks the server for its challenge."},
 			{Name: "amount", ID: 2, Type: "money", Required: true, Default: "", Ref: "", Description: "The amount shown to and confirmed by the user."},
@@ -5877,6 +6160,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "startAnimation", ID: 49, Phase: "P5", Category: "animation", Description: "Plays a timeline from the start.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Inputs: []Input{
 			{Name: "animation", ID: 1, Type: "string", Required: true, Default: "", Ref: "animation", Description: "The timeline."},
 		},
@@ -5884,6 +6168,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "startPayment", ID: 55, Phase: "P13", Category: "payments", Description: "Starts a payment the server verifies before it is confirmed (PAY-002).",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "Payment providers are classified for USSD in Phase P13."}},
 		Inputs: []Input{
 			{Name: "intent", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The server-created payment intent."},
 			{Name: "amount", ID: 2, Type: "money", Required: true, Default: "", Ref: "", Description: "The amount shown to the user."},
@@ -5894,6 +6179,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "stop", ID: 35, Phase: "P4", Category: "control", Description: "Ends the run, returning an optional result or failing with a custom error.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "result", ID: 1, Type: "T?", Required: false, Default: "", Ref: "", Description: "The run's result."},
@@ -5902,6 +6188,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "submitForm", ID: 14, Phase: "P5", Category: "forms", Description: "Validates a form and, when valid, returns its values as a typed object.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"T"},
 		Inputs: []Input{
 			{Name: "form", ID: 1, Type: "string", Required: true, Default: "", Ref: "form", Description: "The form scope."},
@@ -5912,6 +6199,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "subscribe", ID: 18, Phase: "P5", Category: "data", Description: "Opens a WebSocket or server-sent-events stream; messages arrive as the stream's events.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassBlocked, Reason: "A USSD screen cannot change while it is shown. Read the value once with refreshData."}},
 		TypeParameters: []string{"P"},
 		Inputs: []Input{
 			{Name: "stream", ID: 1, Type: "string", Required: true, Default: "", Ref: "stream", Description: "The stream."},
@@ -5921,6 +6209,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "switch", ID: 31, Phase: "P5", Category: "control", Description: "Takes the branch named by the value of a PXL expression, or the default branch.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "value", ID: 1, Type: "string", Required: true, Default: "", Ref: "", Description: "The value to branch on."},
 			{Name: "cases", ID: 2, Type: "list<string>", Required: true, Default: "", Ref: "", Description: "The values with their own branch."},
@@ -5930,6 +6219,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "switchTab", ID: 5, Phase: "P4", Category: "navigation", Description: "Switches to a tab of the enclosing tabbed shell.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "menu"}},
 		Inputs: []Input{
 			{Name: "tab", ID: 1, Type: "string", Required: true, Default: "", Ref: "tab", Description: "The tab to show."},
 		},
@@ -5937,10 +6227,12 @@ var actions = [...]Action{
 	},
 	{
 		Name: "sync", ID: 53, Phase: "P5", Category: "plux", Description: "Checks for new plugin releases now instead of waiting for the next scheduled sync.",
-		Effects: []string{"network"},
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
+		Effects:  []string{"network"},
 	},
 	{
 		Name: "trackEvent", ID: 36, Phase: "P5", Category: "analytics", Description: "Records a custom telemetry event with typed properties.",
+		Channels:       []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		TypeParameters: []string{"P"},
 		Inputs: []Input{
 			{Name: "name", ID: 1, Type: "string", Required: true, Default: "", Ref: "telemetryEvent", Description: "The event name, in snake_case."},
@@ -5950,6 +6242,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "unsubscribe", ID: 19, Phase: "P5", Category: "data", Description: "Closes a stream opened by subscribe.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassSilent}},
 		Inputs: []Input{
 			{Name: "stream", ID: 1, Type: "string", Required: true, Default: "", Ref: "stream", Description: "The stream."},
 		},
@@ -5957,6 +6250,7 @@ var actions = [...]Action{
 	},
 	{
 		Name: "validateForm", ID: 13, Phase: "P5", Category: "forms", Description: "Validates every field of a form and shows the errors; takes the valid or invalid branch.",
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassNative}},
 		Inputs: []Input{
 			{Name: "form", ID: 1, Type: "string", Required: true, Default: "", Ref: "form", Description: "The form scope."},
 		},

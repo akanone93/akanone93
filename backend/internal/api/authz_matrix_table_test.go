@@ -498,6 +498,152 @@ var matrix = map[string]entry{
 		return &pluxv1.DeleteFreezeRequest{Id: unknownID}
 	})),
 
+	// ServerRuntimeService (USSD-031): every call but the last needs
+	// ussd.runtimes.manage and an installation administrator, which the owner
+	// of the fixture is. The domain refuses each change after both are checked.
+	"ServerRuntimeService/EnrolServerRuntime":     atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.EnrolServerRuntimeRequest{Name: "ussd"})),
+	"ServerRuntimeService/ListServerRuntimes":     atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.ListServerRuntimesRequest{})),
+	"ServerRuntimeService/GetServerRuntime":       atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.GetServerRuntimeRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/SetServerRuntimeScopes": atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.SetServerRuntimeScopesRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/RotateServerRuntime":    atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.RotateServerRuntimeRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/RevokeServerRuntime":    atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.RevokeServerRuntimeRequest{ServerRuntimeId: unknownID, Reason: "x"})),
+	"ServerRuntimeService/RotateChannelKey":       atPerm(auth.USSDManage, anyone(&pluxv1.RotateChannelKeyRequest{AppId: unknownID})),
+
+	// UssdService (USSD-012 to USSD-014, CHN-024): reading needs ussd.view,
+	// changing codes and routes ussd.shortcodes.manage and changing settings
+	// ussd.manage; confirming and deciding are for an installation
+	// administrator. The domain refuses each change after the permission is
+	// checked, so that nothing is written.
+	"UssdService/RegisterShortCode": atPerm(auth.USSDShortCodesManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RegisterShortCodeRequest{OrgId: f.org}
+	})),
+	"UssdService/ListShortCodes": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListShortCodesRequest{OrgId: f.org}
+	})),
+	"UssdService/StartShortCodeProof": atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.StartShortCodeProofRequest{ShortCodeId: unknownID})),
+	"UssdService/ConfirmShortCode":    {kind: installation, build: anyone(&pluxv1.ConfirmShortCodeRequest{ShortCodeId: unknownID, Reference: "x"})},
+	"UssdService/DecideShortCode":     {kind: installation, build: anyone(&pluxv1.DecideShortCodeRequest{ShortCodeId: unknownID, Approve: true})},
+	"UssdService/ReleaseShortCode":    atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.ReleaseShortCodeRequest{ShortCodeId: unknownID})),
+	"UssdService/GetShortCodeRoutes":  atPerm(auth.USSDView, anyone(&pluxv1.GetShortCodeRoutesRequest{ShortCodeId: unknownID})),
+	"UssdService/SetShortCodeRoutes": atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.SetShortCodeRoutesRequest{
+		Routes: &pluxv1.ShortCodeRoutes{ShortCodeId: unknownID},
+	})),
+	"UssdService/GetUssdSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdSettingsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdService/SetUssdSettings": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SetUssdSettingsRequest{Settings: &pluxv1.UssdSettings{
+			AppId: f.app, Environment: "development", PausedMessage: map[string]string{"no language": "x"},
+		}}
+	})),
+
+	// Metering and test numbers (CHN-030, USSD-038): reading usage needs
+	// ussd.view, the test numbers and their events ussd.debug.
+	"UssdService/GetUssdUsage": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdUsageRequest{OrgId: f.org, From: "2026-01-01", To: "2026-01-02"}
+	})),
+	"UssdService/AllowUssdTestNumber": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.AllowUssdTestNumberRequest{AppId: f.app, Environment: "development", Number: "+251911000000"}
+	})),
+	"UssdService/ListUssdTestNumbers": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdTestNumbersRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdService/RemoveUssdTestNumber": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RemoveUssdTestNumberRequest{AppId: f.app, Environment: "development", Id: unknownID}
+	})),
+	"UssdService/ReadUssdDebugEvents": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ReadUssdDebugEventsRequest{AppId: f.app, Environment: "development"}
+	})),
+	// UssdSimulatorService (STU-135): every call needs ussd.simulate. No
+	// session is begun: the first call names no gateway profile there is.
+	"UssdSimulatorService/SimulateStart": atPerm(auth.USSDSimulate, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SimulateStartRequest{AppId: f.app, EnvironmentId: f.dev, Profile: "none", Dial: "*847#"}
+	})),
+	"UssdSimulatorService/SimulateStep": atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateStepRequest{SessionId: unknownID, Reply: "1"})),
+	"UssdSimulatorService/SimulateEnd":  atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateEndRequest{SessionId: unknownID})),
+
+	// UssdAdapterService (USSD-002, USSD-010): reading needs ussd.view and
+	// every change ussd.adapters.manage. The domain refuses each change after
+	// the permission is checked, so that nothing is written.
+	"UssdAdapterService/ListGatewayProfiles": atPerm(auth.USSDView, anyone(&pluxv1.ListGatewayProfilesRequest{})),
+	"UssdAdapterService/ListUssdAdapters": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdAdaptersRequest{OrgId: f.org}
+	})),
+	"UssdAdapterService/CreateUssdAdapter": atPerm(auth.USSDAdaptersManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.CreateUssdAdapterRequest{OrgId: f.org}
+	})),
+	"UssdAdapterService/UpdateUssdAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.UpdateUssdAdapterRequest{Id: unknownID, Name: "x"})),
+	"UssdAdapterService/DeleteUssdAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.DeleteUssdAdapterRequest{Id: unknownID})),
+	"UssdAdapterService/SwitchShortCodeAdapter": atPerm(auth.USSDAdaptersManage, anyone(&pluxv1.SwitchShortCodeAdapterRequest{
+		ShortCodeId: unknownID, AdapterId: unknownID,
+	})),
+
+	// UssdIdentityService (USSD-020, USSD-026): reading needs ussd.view, a
+	// change of a delegate or its keys ussd.manage, and an exception
+	// ussd.exceptions.request. The domain refuses each change after the
+	// permission is checked, so that nothing is written or called.
+	"UssdIdentityService/GetUssdDelegate": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/PutUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.PutUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/DeleteUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.DeleteUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/TestUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.TestUssdDelegateRequest{AppId: f.app, Environment: "development", Msisdn: "+251911000001"}
+	})),
+	"UssdIdentityService/AddInstitutionKey": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.AddInstitutionKeyRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/RetireInstitutionKey": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RetireInstitutionKeyRequest{AppId: f.app, Environment: "development", InstitutionKeyId: unknownID}
+	})),
+	"UssdIdentityService/RequestUssdException": atPerm(auth.USSDExceptionsRequest, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RequestUssdExceptionRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/ListUssdExceptions": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdExceptionsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/RevokeUssdException": atPerm(auth.USSDExceptionsRequest, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RevokeUssdExceptionRequest{AppId: f.app, Environment: "development", ExceptionId: unknownID, Reason: "x"}
+	})),
+
+	// MessagingService (CHN-027, USSD-030): a device sends, reading needs
+	// ussd.view and changing the settings sms.templates.manage, each on the
+	// environment. The domain refuses the change after the permission is
+	// checked, so that nothing is written.
+	"MessagingService/SendSms": {kind: deviceRPC, build: anyone(&pluxv1.SendSmsRequest{})},
+	"MessagingService/GetSmsSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetSmsSettingsRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+	"MessagingService/UpdateSmsSettings": atPerm(auth.SMSTemplatesManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.UpdateSmsSettingsRequest{Settings: &pluxv1.SmsSettings{AppId: f.app, EnvironmentId: unknownID}}
+	})),
+	"MessagingService/ListSmsTemplates": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListSmsTemplatesRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+	"MessagingService/ListSmsMessages": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListSmsMessagesRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+
+	// UssdPushService (USSD-029): reading needs ussd.view, and switching a use
+	// or starting a session ussd.push.manage. The domain refuses the change
+	// after the permission is checked, so that nothing is written.
+	"UssdPushService/GetUssdPushSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdPushSettingsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/SetUssdPushSettings": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SetUssdPushSettingsRequest{Settings: &pluxv1.UssdPushSettings{AppId: f.app, Environment: "development"}}
+	})),
+	"UssdPushService/SendUssdPrompt": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SendUssdPromptRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/ListUssdPushes": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdPushesRequest{AppId: f.app, Environment: "development"}
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {

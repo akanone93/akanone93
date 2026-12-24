@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "control",
   "description": "Runs the named branches concurrently and continues when all have finished; the first error cancels the others.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "lanes",

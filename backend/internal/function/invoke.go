@@ -177,9 +177,34 @@ func NewInvoker(o InvokerOptions) (*Invoker, error) {
 	return &Invoker{o: o}, nil
 }
 
-// Caller is the device that invokes, as authenticated for the request.
+// TextAccess decides what a session of a text channel may do and who its
+// person is; gateway.FunctionAccess is one.
+type TextAccess interface {
+	// Admit refuses a function that needs an assurance level the session does
+	// not have, unless an exception covers it (USSD-026).
+	Admit(ctx context.Context, need string) error
+	// UserClaims returns the verified person as JSON, nil for one who has not
+	// signed in (USSD-022).
+	UserClaims(ctx context.Context) ([]byte, error)
+}
+
+// TextSession is a session of a text channel that invokes where there is no
+// device (CHN-025).
+type TextSession struct {
+	// Subject names the session where a device is named by its identifier: in
+	// the rates and the idempotency keys.
+	Subject string
+	Access  TextAccess
+}
+
+// Caller is the device that invokes, as authenticated for the request, or a
+// session of a text channel.
 type Caller struct {
+	// Device is the device. For a text session it holds the organisation, the
+	// app and the environment, the assurance level AL0 and no identifier.
 	Device device.Identity
+	// Text is set for a session of a text channel.
+	Text *TextSession
 	// UserToken is the token ExchangeUserToken returned, when the call
 	// acts for a user (SEC-026).
 	UserToken string
@@ -189,6 +214,14 @@ type Caller struct {
 	// check has made single-use; the platform evidence of an invocation
 	// is bound to it (FN-020).
 	ProofID string
+}
+
+// subject names the caller in rates and idempotency keys.
+func (c Caller) subject() string {
+	if c.Text != nil {
+		return c.Text.Subject
+	}
+	return c.Device.DeviceID
 }
 
 // Call is one invocation a device asks for (FN-020).
@@ -247,10 +280,10 @@ func (i *Invoker) invoke(ctx context.Context, c Caller, call Call) (Result, erro
 	if most := lim.Get(limits.FunctionInputSize); int64(len(call.Input)) > most {
 		return Result{}, plxerr.New(plxerr.FunctionInputTooLarge, "the input is at most function.inputSize = %d bytes", most)
 	}
-	if err := i.rate(ctx, "rate:fn:device:"+d.DeviceID, lim.Get(limits.FunctionInvocationsPerMinutePerDevice)); err != nil {
+	if err := i.rate(ctx, "rate:fn:device:"+c.subject(), lim.Get(limits.FunctionInvocationsPerMinutePerDevice)); err != nil {
 		return Result{}, err
 	}
-	inv, err := i.authorised(ctx, d, call)
+	inv, err := i.authorised(ctx, c, call)
 	if err != nil {
 		return Result{}, err
 	}
@@ -287,7 +320,12 @@ func (i *Invoker) rate(ctx context.Context, key string, limit int64) error {
 
 // authorised checks everything that needs neither the idempotency record
 // nor the signature: the pin, the placement and the assurance.
-func (i *Invoker) authorised(ctx context.Context, d device.Identity, call Call) (Invocable, error) {
+//
+// A version placed on the device is not for the server, except for a text
+// session, which has no device: its functions run here in place of the phone's
+// interpreter (CHN-025).
+func (i *Invoker) authorised(ctx context.Context, c Caller, call Call) (Invocable, error) {
+	d := c.Device
 	if call.Version <= 0 || ValidateName(call.Function) != nil {
 		return Invocable{}, plxerr.New(plxerr.FunctionNotFound, "no such function version")
 	}
@@ -296,27 +334,48 @@ func (i *Invoker) authorised(ctx context.Context, d device.Identity, call Call) 
 	if err != nil {
 		return Invocable{}, err //nolint:wrapcheck // a domain error
 	}
-	if !found && i.o.DevPins != nil {
+	if !found && i.o.DevPins != nil && c.Text == nil {
 		// No release pins it: a device that has paired with a dev session
 		// runs the versions its dev bundles pin (ADR-0087 Revision).
 		if pin, found, err = i.o.DevPins.DevPinned(ctx, d, call.Function, call.Version); err != nil {
 			return Invocable{}, err //nolint:wrapcheck // a domain error
 		}
 	}
-	if !found || pin.Placement != PlacementServer {
+	if !found || (pin.Placement != PlacementServer && (c.Text == nil || pin.Placement != PlacementDevice)) {
 		return Invocable{}, notPinned
 	}
 	inv, err := i.o.Declarations.LoadInvocable(ctx, d.OrganizationID, d.AppID, d.EnvironmentID, call.Function, call.Version)
 	if err != nil {
 		return Invocable{}, err //nolint:wrapcheck // a domain error
 	}
-	if inv.Version.Placement != PlacementServer || !slices.Equal(pin.ModuleSHA256, inv.Version.ModuleSHA256) {
+	if inv.Version.Placement != pin.Placement || !slices.Equal(pin.ModuleSHA256, inv.Version.ModuleSHA256) {
 		return Invocable{}, notPinned
 	}
-	if err := i.checkAssurance(ctx, d, inv.Declaration); err != nil {
+	if err := i.checkAssurance(ctx, c, inv); err != nil {
 		return Invocable{}, err
 	}
+	if c.Text != nil {
+		return inv, textRuns(call.Function, inv)
+	}
 	return inv, nil
+}
+
+// textRuns refuses a function that a text session cannot run as a device
+// would: one that asks for the evidence or the signature of a device, and one
+// placed on the device that keeps values there. The key-value namespace of the
+// server belongs to the function and not to a person, so what a phone keeps
+// for its owner would be shared by everybody.
+func textRuns(name string, inv Invocable) error {
+	d := inv.Declaration
+	switch {
+	case d.Attestation:
+		return plxerr.New(plxerr.AssuranceInsufficient, "the function %s needs the attestation of a device", name)
+	case d.SCA:
+		return plxerr.New(plxerr.ChannelElementRefused, "the function %s needs a transaction signed on a device", name)
+	case inv.Version.Placement == PlacementDevice && d.Capabilities.KV:
+		return plxerr.New(plxerr.ChannelElementRefused, "the function %s keeps values on the device", name)
+	}
+	return nil
 }
 
 // attested requires a function that declares `attestation` to carry fresh
@@ -344,8 +403,14 @@ func (i *Invoker) attested(ctx context.Context, c Caller, call Call, decl Declar
 // checkAssurance requires the assurance level the function declares, or
 // the environment's defaultFunctionAssurance when it declares none
 // (FN-020, SEC-007).
-func (i *Invoker) checkAssurance(ctx context.Context, d device.Identity, decl Declaration) error {
-	need := decl.Assurance
+//
+// The default is for functions of the server. One placed on the device that
+// declares no level needs none: a phone runs it without asking the server.
+func (i *Invoker) checkAssurance(ctx context.Context, c Caller, inv Invocable) error {
+	d, need := c.Device, inv.Declaration.Assurance
+	if need == "" && inv.Version.Placement == PlacementDevice {
+		need = string(device.AL0)
+	}
 	if need == "" {
 		var err error
 		if need, err = i.o.DefaultAssurance(ctx, d.AppID, d.EnvironmentID); err != nil {
@@ -355,6 +420,9 @@ func (i *Invoker) checkAssurance(ctx context.Context, d device.Identity, decl De
 	want := device.Level(need).Rank()
 	if want < 0 {
 		return fmt.Errorf("function: %q is not an assurance level", need)
+	}
+	if c.Text != nil {
+		return c.Text.Access.Admit(ctx, need) //nolint:wrapcheck // a domain error
 	}
 	if device.Level(d.Assurance).Rank() < want {
 		return plxerr.New(plxerr.AssuranceInsufficient, "this function needs assurance level %s", need)
@@ -372,7 +440,7 @@ func (i *Invoker) keyed(ctx context.Context, c Caller, call Call, inv Invocable,
 	}
 	sum := sha256.Sum256(call.Input)
 	key := idempotency.Call{
-		Subject: "function:" + c.Device.DeviceID + ":" + call.Function, Key: call.IdempotencyKey, Procedure: "FunctionService/Invoke",
+		Subject: "function:" + c.subject() + ":" + call.Function, Key: call.IdempotencyKey, Procedure: "FunctionService/Invoke",
 		Request: append([]byte(fmt.Sprintf("%d:", call.Version)), sum[:]...),
 		Window:  time.Duration(lim.Get(limits.FunctionIdempotencyWindow)) * time.Millisecond,
 	}
@@ -490,7 +558,7 @@ type ChallengeRequest struct {
 // invocation the function does not ask to confirm is a mistake the device
 // learns of here rather than by a challenge nobody checks.
 func (i *Invoker) CreateChallenge(ctx context.Context, d device.Identity, r ChallengeRequest) (SCAChallenge, error) {
-	inv, err := i.authorised(ctx, d, Call{Function: r.Function, Version: r.Version})
+	inv, err := i.authorised(ctx, Caller{Device: d}, Call{Function: r.Function, Version: r.Version})
 	if err != nil {
 		return SCAChallenge{}, err
 	}
@@ -515,7 +583,13 @@ func (i *Invoker) CreateChallenge(ctx context.Context, d device.Identity, r Chal
 // may read: none unless it declares the claims capability, in which case
 // a token that does not verify refuses the call (SEC-026).
 func (i *Invoker) userClaims(ctx context.Context, c Caller, name string, decl Declaration) ([]byte, error) {
-	if !decl.Capabilities.Claims || c.UserToken == "" {
+	if !decl.Capabilities.Claims {
+		return nil, nil
+	}
+	if c.Text != nil {
+		return c.Text.Access.UserClaims(ctx) //nolint:wrapcheck // a domain error
+	}
+	if c.UserToken == "" {
 		return nil, nil
 	}
 	if i.o.Users == nil {
@@ -543,13 +617,17 @@ type runSpec struct {
 // the declaration and the registry allow (FN-011, ADR-0064).
 func (i *Invoker) run(ctx context.Context, lim limits.Set, s runSpec) (*fnpb.FunctionRunnerServiceInvokeResponse, error) {
 	decl, v := s.inv.Declaration, s.inv.Version
-	lm := invocationLimits(lim, decl.Limits)
+	lm, capabilities, variables := invocationLimits(lim, decl.Limits), decl.Capabilities, decl.Env
+	if v.Placement == PlacementDevice {
+		// It gets what a phone gives it: its input, a log and a clock.
+		lm, capabilities, variables = deviceLimits(lim, decl.Limits), Capabilities{}, nil
+	}
 	timeout := time.Duration(lm.TimeoutMs) * time.Millisecond
-	env, err := i.o.Environment.EnvironmentVariables(ctx, s.org, s.app, s.env, decl.Env)
+	env, err := i.o.Environment.EnvironmentVariables(ctx, s.org, s.app, s.env, variables)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error
 	}
-	if !decl.Capabilities.Claims {
+	if !capabilities.Claims {
 		s.claims = nil
 	}
 	grant, _, err := i.o.Grants.Issue(GrantClaims{
@@ -563,7 +641,7 @@ func (i *Invoker) run(ctx context.Context, lim limits.Set, s runSpec) (*fnpb.Fun
 	defer cancel()
 	resp, err := i.o.Runner.Run(ctx, &fnpb.FunctionRunnerServiceInvokeRequest{
 		Function: v.Name, Version: uint32(v.Version), ModuleSha256: HexSHA256(v.ModuleSHA256), Input: s.input, //nolint:gosec // versions are positive
-		Limits: lm.proto(), Capabilities: capabilitiesOf(decl.Capabilities), Claims: s.claims, Grant: string(grant), Depth: s.depth,
+		Limits: lm.proto(), Capabilities: capabilitiesOf(capabilities), Claims: s.claims, Grant: string(grant), Depth: s.depth,
 		Traceparent: s.traceparent, App: s.app, Environment: s.env, AssuranceLevel: s.assurance, Env: env,
 	})
 	i.record(ctx, s, resp)
@@ -611,6 +689,17 @@ func invocationLimits(lim limits.Set, d DeclaredLimits) limitSet {
 		LogBytes:    lim.Get(limits.FunctionLogBytes),
 		InputBytes:  lim.Get(limits.FunctionInputSize),
 	}
+}
+
+// deviceLimits are those of a function placed on the device, which a text
+// session runs here under the limits a phone would apply (CHN-025, FN-053): it
+// has the device's time and memory and calls nothing.
+func deviceLimits(lim limits.Set, d DeclaredLimits) limitSet {
+	out := invocationLimits(lim, d)
+	out.TimeoutMs = min(out.TimeoutMs, lim.Get(limits.FunctionDeviceTimeout))
+	out.MemoryBytes = min(out.MemoryBytes, lim.Get(limits.FunctionDeviceMemory))
+	out.HTTPCalls, out.CallDepth = 0, 0
+	return out
 }
 
 // proto is the limits on the internal protocol.

@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Opens the platform share sheet with text, a URL or a picked file.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "sms-content"
+    }
+  },
   "inputs": [
     {
       "name": "text",

@@ -40,7 +40,7 @@ func TestFunnels_ANL_020(t *testing.T) {
 		t.Errorf("a viewer lists %d funnels, %v", len(list), err)
 	}
 	now := f.Clock.Now()
-	got, steps, err := svc.FunnelResult(ctx, f.Viewer(), created.ID, now.Add(-48*time.Hour), now.Add(time.Hour))
+	got, steps, err := svc.FunnelResult(ctx, f.Viewer(), created.ID, "", now.Add(-48*time.Hour), now.Add(time.Hour))
 	if err != nil || got.ID != created.ID || len(steps) != 2 || steps[0].Event != "screen_view" {
 		t.Errorf("result = %+v, %+v, %v", got, steps, err)
 	}
@@ -49,7 +49,7 @@ func TestFunnels_ANL_020(t *testing.T) {
 	}
 	other := f.Owner
 	other.OrganizationID = "018f0000-0000-7000-8000-00000000f00d"
-	if _, _, err := svc.FunnelResult(ctx, other, created.ID, now.Add(-time.Hour), now); !errors.Is(err, plxerr.Sentinel(plxerr.ResourceNotFound)) {
+	if _, _, err := svc.FunnelResult(ctx, other, created.ID, "", now.Add(-time.Hour), now); !errors.Is(err, plxerr.Sentinel(plxerr.ResourceNotFound)) {
 		t.Errorf("another organisation read the funnel: %v", err)
 	}
 	if err := svc.DeleteFunnel(ctx, other, created.ID); !errors.Is(err, plxerr.Sentinel(plxerr.ResourceNotFound)) {
@@ -94,7 +94,7 @@ func TestFunnelResultCountsOrderedSessions_ANL_020(t *testing.T) {
 	funnelEvents(t, f, third, start, "session_start", "screen_view", "session_start", "action_run")
 	// Outside the range.
 	funnelEvents(t, f, third, start.Add(-48*time.Hour), "session_start", "screen_view", "action_run")
-	_, steps, err := f.Analytics.FunnelResult(ctx, f.Viewer(), fn.ID, start.Add(-time.Minute), start.Add(time.Hour))
+	_, steps, err := f.Analytics.FunnelResult(ctx, f.Viewer(), fn.ID, "", start.Add(-time.Minute), start.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestFunnelResultCountsOrderedSessions_ANL_020(t *testing.T) {
 		t.Errorf("steps = %+v, want 4 then 1 sessions", steps)
 	}
 	noRead := auth.Principal{Identity: f.Owner.Identity, OrganizationID: f.Org, Permissions: []auth.Permission{auth.AppRead}}
-	if _, _, err := f.Analytics.FunnelResult(ctx, noRead, fn.ID, start, start.Add(time.Hour)); err == nil {
+	if _, _, err := f.Analytics.FunnelResult(ctx, noRead, fn.ID, "", start, start.Add(time.Hour)); err == nil {
 		t.Error("a principal without analytics.read read the result")
 	}
 }
@@ -120,11 +120,11 @@ func TestFunnelResultScanLimit_ANL_020(t *testing.T) {
 	}
 	start := f.Clock.Now().Add(-time.Hour)
 	funnelEvents(t, f, f.Device, start, "session_start", "screen_view", "action_run")
-	if _, _, err := f.Analytics.FunnelResult(ctx, f.Owner, fn.ID, start.Add(-time.Minute), start.Add(time.Hour)); err != nil {
+	if _, _, err := f.Analytics.FunnelResult(ctx, f.Owner, fn.ID, "", start.Add(-time.Minute), start.Add(time.Hour)); err != nil {
 		t.Errorf("a range at the limit: %v", err)
 	}
 	funnelEvents(t, f, f.Device, start.Add(time.Minute), "screen_view")
-	if _, _, err := f.Analytics.FunnelResult(ctx, f.Owner, fn.ID, start.Add(-time.Minute), start.Add(time.Hour)); !errors.Is(err, plxerr.Sentinel(plxerr.LimitExceeded)) {
+	if _, _, err := f.Analytics.FunnelResult(ctx, f.Owner, fn.ID, "", start.Add(-time.Minute), start.Add(time.Hour)); !errors.Is(err, plxerr.Sentinel(plxerr.LimitExceeded)) {
 		t.Errorf("a range over the limit: %v", err)
 	}
 }

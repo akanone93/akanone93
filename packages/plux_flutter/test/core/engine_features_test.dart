@@ -12,8 +12,8 @@ import 'package:plux_flutter/src/core/features.dart';
 const _vector = '../../schema/testdata/features/engine.json';
 
 /// Features the compiler can require that this runtime deliberately does not
-/// support yet, each with the runtime version that brings it. Empty: a
-/// feature appears here only by a decision, never to make this test pass.
+/// support yet, each with the runtime version that brings it. A feature
+/// appears here only by a decision, never to make this test pass.
 const Map<String, String> _notYet = {};
 
 void main() {

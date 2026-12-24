@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Reads the device's current position once.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no access to the phone's location. Ask for the place."
+    }
+  },
   "inputs": [
     {
       "name": "accuracy",

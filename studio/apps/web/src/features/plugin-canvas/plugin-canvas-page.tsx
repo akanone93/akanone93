@@ -77,6 +77,7 @@ import { usePageChecks } from "../problems/use-page-checks.ts";
 import { useFunctionList, useValidation, type Validation } from "../problems/use-validation.ts";
 import { browserValidator } from "../problems/validator-client.ts";
 import { RustEditorHost } from "../rust-editor/index.ts";
+import { SimulatorHost } from "../simulator/index.ts";
 import { useStateTarget } from "../state-designer/index.ts";
 import { TypesSection } from "../types/index.ts";
 import { a11yMarksOf } from "./a11y-marks.ts";
@@ -1320,20 +1321,25 @@ function PluginCanvasView({
       }),
     );
   }, [selection, screenOf]);
+  // Selects a node and brings it into view; undefined for one that is not on this canvas.
+  const nodeAction = useCallback(
+    (id: string): (() => void) | undefined =>
+      !index.parent.has(id)
+        ? undefined
+        : () => {
+            store.set(selectIds(index, store.get(), id, false));
+            reveal(surfaceRef.current, canvasRef.current, screenOf.get(id), id);
+          },
+    [index, store, screenOf],
+  );
   // A finding in a page selects its widget, or the page's screen, and brings it into view (build log row 423).
   const selectProblem = useCallback(
     (p: Problem): (() => void) | undefined => {
       const pages = new Map(live.map((d) => [d.path, d.parsed]));
       const id = problemNode(p, pages, (n) => index.parent.has(n));
-      if (id === undefined) {
-        return undefined;
-      }
-      return () => {
-        store.set(selectIds(index, store.get(), id, false));
-        reveal(surfaceRef.current, canvasRef.current, screenOf.get(id), id);
-      };
+      return id === undefined ? undefined : nodeAction(id);
     },
-    [live, index, store, screenOf],
+    [live, index, nodeAction],
   );
   const structure = useCallback(
     (kind: StructureKind) =>
@@ -2531,6 +2537,7 @@ function PluginCanvasView({
                             onDeviceLink={devices.onLink}
                           />
                           {libraryDialog}
+                          <SimulatorHost appId={params.app} locales={appLocales} nodeAction={nodeAction} />
                           <RuntimePinContext.Provider value={runtimePin}>
                             <RightDock
                               sizeClass={sizeClassOf(look.device.width)}

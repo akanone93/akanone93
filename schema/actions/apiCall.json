@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "data",
   "description": "Calls a declared REST or GraphQL operation and returns its typed response.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "I",

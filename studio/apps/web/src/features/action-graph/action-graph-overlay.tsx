@@ -8,6 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/component
 import { type Problem, scopeAt } from "@plux/validator";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SheetEmpty, SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
+import { channelMessages } from "../channels/channels.messages.ts";
 import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { JSON_DEBOUNCE_MS } from "../json-editor/json-editor-overlay.tsx";
 import { lifecycleEvents } from "../panels/page-settings-model.ts";
@@ -92,6 +93,48 @@ function groupLabel(g: CatalogueGroup, m: ActionGraphMessages): string {
         : m.groupFlow;
 }
 
+const isMessaging = (e: CatalogueEntry): boolean => e.group === "builtin" && e.action === "sendSms";
+
+/** `sendSms` has its own entry at the head of the palette (STU-148). */
+function MessagingGroup(props: {
+  entries: readonly CatalogueEntry[];
+  canEdit: boolean;
+  m: ActionGraphMessages;
+  onAdd: (e: CatalogueEntry) => void;
+}) {
+  const channel = channelMessages(useLingui().i18n);
+  if (props.entries.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-label={channel.messaging} className="flex flex-col gap-0.5">
+      <h4 className="px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground">{channel.messaging}</h4>
+      {props.entries.map((e) => (
+        <Tooltip key={e.key} content={e.description} disabledTrigger={!props.canEdit}>
+          <button
+            type="button"
+            className="sheet-item graph-entry"
+            disabled={!props.canEdit}
+            aria-label={props.m.addNamed(e.label)}
+            draggable={props.canEdit}
+            onDragStart={(ev) => {
+              ev.dataTransfer.setData(ENTRY_DRAG_TYPE, e.key);
+              ev.dataTransfer.effectAllowed = "copy";
+            }}
+            onClick={() => props.onAdd(e)}
+          >
+            <span className="graph-entry-icon" data-group="builtin" aria-hidden="true">
+              <Icon name="device-mobile" size="pill" />
+            </span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs">{e.label}</span>
+            <Icon name="plus" size="pill" />
+          </button>
+        </Tooltip>
+      ))}
+    </section>
+  );
+}
+
 function CataloguePanel(props: {
   catalogue: readonly CatalogueEntry[];
   canEdit: boolean;
@@ -119,8 +162,9 @@ function CataloguePanel(props: {
         />
       </InputGroup>
       {shown.length === 0 && !noFunctions && <p className="px-2 text-xs text-muted-foreground">{m.nothingFound}</p>}
+      <MessagingGroup entries={shown.filter(isMessaging)} canEdit={props.canEdit} m={m} onAdd={props.onAdd} />
       {GROUPS.map((g) => {
-        const entries = shown.filter((e) => e.group === g);
+        const entries = shown.filter((e) => e.group === g && !isMessaging(e));
         return entries.length === 0 ? null : (
           <section key={g} aria-label={groupLabel(g, m)} className="flex flex-col gap-0.5">
             <h4 className="flex items-center gap-2 px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground">

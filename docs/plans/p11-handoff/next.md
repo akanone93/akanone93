@@ -31,7 +31,7 @@ Models per [agent-rules.md](agent-rules.md); at most three agents at once. Brief
    the reference-laptop benchmark (STU-120, NFR-031, M-4), the six legal reviews (O-7; list in
    [open.md](open.md)).
 7. **Stop and wait.** After the exit report, wait for the maintainer's go-ahead. The cross-phase
-   audit is parked as the last phase, after P12, the USSD phase and P16 (maintainer, 2026-10-29):
+   audit is parked as the last phase, after P17 (full USSD, before P12), P12 and P16 (maintainer, 2026-10-29 and 2026-11-11):
    [audit-phase.md](../audit-phase.md), items in [audit-phase-notes.md](../audit-phase-notes.md).
    The [manual checks](../../manual-checks/README.md) of layers 1 and 2 are written; layer 3 is
    written in the audit.

@@ -100,7 +100,8 @@ func (f functionRoles) startRunner(t *testing.T) fnpbconnect.FunctionRunnerServi
 		t.Fatalf("Build the fnrunner and egress roles: %v", err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- built.Server.Run(ctx) }()
+	// Closed after the result, so the cleanup returns when a check took it.
+	go func() { done <- built.Server.Run(ctx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done; built.Close() })
 
 	cert, err := tls.LoadX509KeyPair(f.certFile, f.keyFile)

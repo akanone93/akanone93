@@ -5,6 +5,12 @@
   "phase": "P4",
   "category": "host",
   "description": "Sends a typed event to the host app.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "The host app does not run on USSD."
+    }
+  },
   "typeParameters": [
     {
       "name": "E",

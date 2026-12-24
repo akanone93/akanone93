@@ -1,0 +1,116 @@
+{
+  "description": "A menu in English with a selected value.",
+  "screen": {
+    "title": "Payments",
+    "body": [
+      {
+        "kind": "text",
+        "text": "Choose what to do."
+      }
+    ],
+    "prompt": {
+      "kind": "choice",
+      "choices": [
+        {
+          "label": "Send money"
+        },
+        {
+          "label": "Pay a bill",
+          "selected": true
+        },
+        {
+          "label": "Balance"
+        }
+      ]
+    },
+    "locale": "en-GB",
+    "canBack": true,
+    "canHome": true
+  },
+  "budget": {
+    "gsm7": 182,
+    "ucs2": 80,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Payments\nChoose what to do.\n1. Send money\n2. Pay a bill *\n3. Balance\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "1",
+      "expect": {
+        "reply": "choice",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": " ٣ ",
+      "expect": {
+        "reply": "choice",
+        "index": 2,
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "0",
+      "expect": {
+        "reply": "back",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "00",
+      "expect": {
+        "reply": "home",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "4",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "#",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "+1",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    }
+  ]
+}

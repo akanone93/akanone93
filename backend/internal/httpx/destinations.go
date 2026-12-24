@@ -56,6 +56,16 @@ const (
 	// KindFunctionEgress is the upstream of the function runner's egress
 	// proxy (FN-013).
 	KindFunctionEgress Kind = "functions.egress"
+	// KindUSSDOperator is the message centre of a mobile operator, over SMPP.
+	KindUSSDOperator Kind = "ussd.operator"
+	// KindUSSDProvider is the HTTP interface of an operator or aggregator.
+	KindUSSDProvider Kind = "ussd.provider"
+	// KindAuthDelegate is the endpoint of an institution that verifies the
+	// PIN of a person on USSD.
+	KindAuthDelegate Kind = "ussd.auth-delegate"
+	// KindStorageDelegate is the endpoint of an institution that keeps the
+	// data of its people on text channels.
+	KindStorageDelegate Kind = "userdata.delegate"
 	// KindAIProvider is the model provider of an AI request, reached by the
 	// ai role through the egress proxy (AI-001, ADR-0134).
 	KindAIProvider Kind = "ai.provider"
@@ -218,6 +228,30 @@ var registry = []Destination{
 		Purpose:      "The upstream calls of a Plux Function, through the CONNECT proxy of the function runner (FN-013).",
 		ConfiguredBy: ByOrganisation, Setting: "The domains a function declares and an administrator approves",
 		Default: DefaultOff, Data: "Whatever the function sends to a domain it is allowed.",
+	},
+	{
+		Kind: KindUSSDOperator, Name: "Mobile operator (SMPP)",
+		Purpose:      "Carries USSD sessions and SMS to an operator's message centre (USSD-005).",
+		ConfiguredBy: ByOrganisation, Setting: "USSD adapters (Studio, USSD)",
+		Default: DefaultNone, Data: "Telephone numbers, the texts of screens and messages, and the bind credentials.",
+	},
+	{
+		Kind: KindUSSDProvider, Name: "USSD and SMS provider (HTTP)",
+		Purpose:      "Sends SMS and push sessions through an operator's or aggregator's API (USSD-004, USSD-006).",
+		ConfiguredBy: ByOrganisation, Setting: "USSD adapters (Studio, USSD)",
+		Default: DefaultNone, Data: "Telephone numbers, the texts of screens and messages, and the provider's credential.",
+	},
+	{
+		Kind: KindAuthDelegate, Name: "Auth delegate",
+		Purpose:      "Asks the institution who a caller is and to verify a sealed PIN (USSD-020).",
+		ConfiguredBy: ByOrganisation, Setting: "Auth delegate (Studio, USSD)",
+		Default: DefaultNone, Data: "The telephone number, the session, the PIN sealed to the institution's key and what a transaction showed.",
+	},
+	{
+		Kind: KindStorageDelegate, Name: "Storage delegate",
+		Purpose:      "Keeps the data of people on text channels with the institution (CHN-017).",
+		ConfiguredBy: ByOrganisation, Setting: "User-data store (Studio, USSD)",
+		Default: DefaultNone, Data: "The institution's ID of the person and the records a plugin stores.",
 	},
 	{
 		Kind: KindAIProvider, Name: "AI provider",

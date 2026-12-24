@@ -77,7 +77,11 @@ type Batch struct {
 	// session_start reported them; locale is empty without analytics
 	// consent.
 	DeviceClass, Locale string
-	Events              []Event
+	// Channel is the text channel the events came over, empty for a device;
+	// DeviceID is then empty, and UserHash is the person's keyed hash where
+	// the events may carry one (CHN-022).
+	Channel, UserHash string
+	Events            []Event
 }
 
 // Dimension is one way to group rollups.
@@ -91,11 +95,12 @@ const (
 	ByPage        Dimension = "page"
 	ByDeviceClass Dimension = "device_class"
 	ByLocale      Dimension = "locale"
+	ByChannel     Dimension = "channel"
 )
 
 // Dimensions lists them in order.
 func Dimensions() []Dimension {
-	return []Dimension{ByEnvironment, ByRelease, ByPlugin, ByPage, ByDeviceClass, ByLocale}
+	return []Dimension{ByEnvironment, ByRelease, ByPlugin, ByPage, ByDeviceClass, ByLocale, ByChannel}
 }
 
 // Query asks for the rollups of one event name of one app.
@@ -103,6 +108,9 @@ type Query struct {
 	AppID string
 	// EnvironmentID restricts the query to one environment; empty for all.
 	EnvironmentID string
+	// Channel restricts the query to the events of one text channel; empty
+	// for all.
+	Channel string
 	// Metric is the event name.
 	Metric      string
 	Granularity Granularity
@@ -125,6 +133,7 @@ type Group struct {
 	Page          string
 	DeviceClass   string
 	Locale        string
+	Channel       string
 }
 
 // Point is one bucket of one series.

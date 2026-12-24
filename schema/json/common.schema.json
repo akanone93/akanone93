@@ -812,6 +812,9 @@
           "type": "integer",
           "minimum": 1
         },
+        "channels": {
+          "$ref": "#/$defs/stepChannels"
+        },
         "description": {
           "$ref": "#/$defs/description"
         }
@@ -1184,6 +1187,9 @@
         },
         "a11yWaivers": {
           "$ref": "#/$defs/a11yWaivers"
+        },
+        "channels": {
+          "$ref": "#/$defs/nodeChannels"
         },
         "experiment": {
           "$ref": "#/$defs/name",
@@ -1903,6 +1909,120 @@
         "dark"
       ],
       "description": "A theme a golden run renders."
+    },
+    "messagingCapability": {
+      "enum": [
+        "sms",
+        "sms.anyRecipient",
+        "ussd.push"
+      ],
+      "description": "What a plugin may send: SMS to the person's own number, SMS to any number, or USSD sessions the server starts (CHN-027, USSD-029)."
+    },
+    "userDataMode": {
+      "enum": [
+        "plux",
+        "institution"
+      ],
+      "description": "Who keeps the user data of text channels (CHN-016, CHN-017)."
+    },
+    "slowCallPolicy": {
+      "enum": [
+        "sms",
+        "end"
+      ],
+      "description": "What a text channel does with a call that outlasts its time budget (CHN-020)."
+    },
+    "nodeChannels": {
+      "type": "object",
+      "x-plux-type": "NodeChannels",
+      "description": "The node's settings for text channels; the Flutter channel ignores them (CHN-006).",
+      "properties": {
+        "ussd": {
+          "$ref": "#/$defs/nodeChannel"
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
+    },
+    "nodeChannel": {
+      "type": "object",
+      "x-plux-type": "NodeChannel",
+      "description": "How a text channel shows a node. Without settings the class of its widget decides (CHN-002).",
+      "properties": {
+        "hide": {
+          "type": "boolean",
+          "description": "Leaves the node and its children out of the channel."
+        },
+        "label": {
+          "$ref": "#/$defs/propValue",
+          "description": "The text of the node's choice or prompt on the channel; absent means the widget's own text."
+        },
+        "text": {
+          "$ref": "#/$defs/propValue",
+          "description": "What the channel shows in place of the node's content."
+        },
+        "alternative": {
+          "$ref": "#/$defs/node",
+          "description": "A node that takes this node's place on the channel only. It is checked in the same scope (CHN-006)."
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
+    },
+    "stepChannels": {
+      "type": "object",
+      "x-plux-type": "StepChannels",
+      "description": "The step's settings for text channels; the Flutter channel ignores them (CHN-006).",
+      "properties": {
+        "ussd": {
+          "$ref": "#/$defs/stepChannel"
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
+    },
+    "stepChannel": {
+      "type": "object",
+      "x-plux-type": "StepChannel",
+      "description": "How a text channel runs a step: skipped, or with another action on the same edges.",
+      "properties": {
+        "hide": {
+          "type": "boolean",
+          "description": "Skips the step on the channel: the run goes on with `onSuccess` or `next`."
+        },
+        "alternative": {
+          "type": "object",
+          "x-plux-type": "StepAlternative",
+          "description": "An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it.",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$",
+              "description": "Action name from the catalogue (Appendix D)."
+            },
+            "input": {
+              "$ref": "#/$defs/props"
+            }
+          },
+          "patternProperties": {
+            "^x-": true
+          },
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
     }
   }
 }

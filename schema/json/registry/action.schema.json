@@ -9,7 +9,8 @@
     "id",
     "phase",
     "category",
-    "description"
+    "description",
+    "channels"
   ],
   "properties": {
     "$schema": {
@@ -41,6 +42,7 @@
         "animation",
         "component",
         "host",
+        "messaging",
         "plux",
         "payments"
       ]
@@ -110,7 +112,8 @@
               "hostEvent",
               "nativeAction",
               "telemetryEvent",
-              "componentEvent"
+              "componentEvent",
+              "smsTemplate"
             ],
             "description": "What a string input names; the compiler resolves it and Studio offers a picker."
           },
@@ -152,6 +155,9 @@
           "host"
         ]
       }
+    },
+    "channels": {
+      "$ref": "common.schema.json#/$defs/channels"
     },
     "deprecated": {
       "$ref": "common.schema.json#/$defs/deprecation"

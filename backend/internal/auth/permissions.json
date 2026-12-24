@@ -562,6 +562,17 @@
       "readOnly": false
     },
     {
+      "name": "sms.templates.manage",
+      "description": "Set the SMS sender of an app and switch its SMS templates off or on.",
+      "area": "sms",
+      "feature": "templates",
+      "action": "manage",
+      "risk": "medium",
+      "stepUp": false,
+      "scope": "environment",
+      "readOnly": false
+    },
+    {
       "name": "sso.manage",
       "description": "Configure identity providers, SAML, SCIM and group mappings.",
       "area": "sso",
@@ -626,6 +637,105 @@
       "stepUp": false,
       "scope": "app",
       "readOnly": false
+    },
+    {
+      "name": "ussd.adapters.manage",
+      "description": "Configure USSD gateway adapters and switch the provider of a short code.",
+      "area": "ussd",
+      "feature": "adapters",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "organization",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.debug",
+      "description": "Follow the live USSD sessions of allowlisted test numbers.",
+      "area": "ussd",
+      "feature": "ussd",
+      "action": "debug",
+      "risk": "medium",
+      "stepUp": false,
+      "scope": "environment",
+      "readOnly": true
+    },
+    {
+      "name": "ussd.exceptions.request",
+      "description": "Request or revoke a USSD exception to the security profile.",
+      "area": "ussd",
+      "feature": "exceptions",
+      "action": "request",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "environment",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.manage",
+      "description": "Change the USSD settings, delegates, menus and user-data store of an app.",
+      "area": "ussd",
+      "feature": "ussd",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "environment",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.push.manage",
+      "description": "Switch the uses of USSD push on or off.",
+      "area": "ussd",
+      "feature": "push",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "environment",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.runtimes.manage",
+      "description": "Enrol, rotate and revoke server runtimes; the call also needs an installation administrator.",
+      "area": "ussd",
+      "feature": "runtimes",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "organization",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.shortcodes.manage",
+      "description": "Register short codes, prove their ownership and change their routes.",
+      "area": "ussd",
+      "feature": "shortcodes",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "organization",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.simulate",
+      "description": "Run an app in the USSD simulator.",
+      "area": "ussd",
+      "feature": "ussd",
+      "action": "simulate",
+      "risk": "low",
+      "stepUp": false,
+      "scope": "app",
+      "readOnly": false
+    },
+    {
+      "name": "ussd.view",
+      "description": "View USSD settings, short codes, adapters without secrets, exceptions and usage.",
+      "area": "ussd",
+      "feature": "ussd",
+      "action": "view",
+      "risk": "low",
+      "stepUp": false,
+      "scope": "organization",
+      "readOnly": true
     },
     {
       "name": "webhooks.manage",

@@ -78,6 +78,7 @@ final class ReconstructionGate {
     'refreshData',
     'requestPermission',
     'scanCode',
+    'sendSms',
     'setLocale',
     'setThemeMode',
     'share',
