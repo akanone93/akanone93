@@ -329,7 +329,7 @@ sequenceDiagram
 | `config.GetEffective` | `staff`, `system` | Value and origin of a key | `permission` |
 | `config.ListVersions`, `GetVersion` | `staff`, `system` | Versions, releases, check results | `permission` |
 | `config.PutDraft`, `Validate`, `Withdraw` | `staff` | Prepare drafts and releases, run checks, give up | `permission` |
-| `config.PutTrial` | `system` (the owner module of the kind) | Result of a trial or silent run for one content hash | `none` |
+| `config.PutTrial` | `system` | Result of a trial or silent run for one content hash | `none` |
 | `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
 | `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
 | `config.Promote` | `staff` | Take the package of a tested release into `live` | `four-eyes+reason` |
@@ -458,6 +458,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | The `rates` document holds sources and margins, not live rates | Rates change too often for approval; `pricing` watches them | — |
 | Going back is a new version | History stays complete and the checks run again | `CFG-052` |
 | Each part checks the signatures of a release itself | A program that only stores and delivers rules cannot make one | [ADR W-0015](../adr/w-0015-cells-and-parts.md) |
+| `config.PutTrial` accepts a result only from the module that owns the kind (§15); any other caller is refused | "The owner module of the kind" is a fact of the request, which a declaration cannot name | §6, §15 |
 | `test` and `live` are separate cells; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
 
 ## 15. Kinds of documents

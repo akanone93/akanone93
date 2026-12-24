@@ -143,7 +143,13 @@
   { "name": "a key that no schema has", "operation": "GetEffective", "given": "a key that no schema has",
     "request": {"key": "sample_code"},
     "refusal": {"code": "WLT-1568"} },
-  { "name": "switching on with the approval of one person only", "operation": "SetFeature", "given": "switching on with the approval of one person only",
+  { "name": "switching on with the approval of one person only", "operation": "SetFeature", "caller": "staff", "given": "switching on with the approval of one person only",
     "request": {"name": "sample_code", "reason": "Sample text", "on": true},
-    "refusal": {"code": "WLT-0012"} }
+    "refusal": {"code": "WLT-0012"} },
+  { "name": "switching on with a second person", "operation": "SetFeature", "caller": "staff", "approval": "four-eyes+reason", "given": "switching on with the approval of one person only",
+    "request": {"name": "sample_code", "reason": "Sample text", "on": true},
+    "answer": {"feature": {"name": "sample_code"}} },
+  { "name": "capabilities of somebody else", "operation": "GetCapabilities", "caller": "customer", "foreign": true,
+    "request": {"partyId": "pty_01m8qedc00e008000000000002"},
+    "refusal": {"code": "WLT-0004"} }
 ]

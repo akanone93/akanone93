@@ -22,39 +22,41 @@ kit_contract::module_errors! {
     /// Why the configuration refuses. Nothing is stored when it does.
     pub enum ConfigError(Configuration) {
         /// Schema, reference or translation fault, at this path.
-        DocumentInvalid { path: Code } = DOCUMENT_INVALID;
+        DocumentInvalid { path: Code } = DOCUMENT_INVALID, InvalidArgument, No;
         /// A value is less strict than that of a higher level.
-        BoundViolated { value: Code, bound: Code } = BOUND_VIOLATED;
+        BoundViolated { value: Code, bound: Code } = BOUND_VIOLATED, FailedPrecondition, No;
         /// Legal values without verification are used in `live`.
-        ValueUnverified { keys: Vec<Code> } = VALUE_UNVERIFIED;
+        ValueUnverified { keys: Vec<Code> } = VALUE_UNVERIFIED, FailedPrecondition, No;
         /// The state does not allow the action.
-        VersionState = VERSION_STATE;
+        VersionState = VERSION_STATE, FailedPrecondition, No;
         /// The draft is based on a replaced version.
-        BaseOutdated { differences: Vec<Code> } = BASE_OUTDATED;
+        BaseOutdated { differences: Vec<Code> } = BASE_OUTDATED, FailedPrecondition, NewIntention;
         /// Another version of this document is scheduled.
-        AlreadyScheduled = ALREADY_SCHEDULED;
+        AlreadyScheduled = ALREADY_SCHEDULED, FailedPrecondition, NewIntention;
         /// The package of a promotion is refused.
-        PackageInvalid = PACKAGE_INVALID;
+        PackageInvalid = PACKAGE_INVALID, InvalidArgument, No;
         /// Items of the checklist are not passed.
-        ChecklistIncomplete { items: Vec<Code> } = CHECKLIST_INCOMPLETE;
+        ChecklistIncomplete { items: Vec<Code> } = CHECKLIST_INCOMPLETE, FailedPrecondition, NewIntention;
         /// The institution cannot move to this state.
-        InstitutionState = INSTITUTION_STATE;
+        InstitutionState = INSTITUTION_STATE, FailedPrecondition, No;
         /// The function is off while the institution is suspended or closing.
-        FunctionSuspended = FUNCTION_SUSPENDED;
+        FunctionSuspended = FUNCTION_SUSPENDED, FailedPrecondition, NewIntention;
         /// A needed feature or provider is missing.
-        FeatureDependency { missing: Vec<Code> } = FEATURE_DEPENDENCY;
+        FeatureDependency { missing: Vec<Code> } = FEATURE_DEPENDENCY, FailedPrecondition, NewIntention;
         /// A document holds a secret. The value is neither stored nor repeated.
-        SecretInDocument = SECRET_IN_DOCUMENT;
+        SecretInDocument = SECRET_IN_DOCUMENT, InvalidArgument, No;
         /// The app is older than the minimum.
-        AppUpdateRequired = APP_UPDATE_REQUIRED;
+        AppUpdateRequired = APP_UPDATE_REQUIRED, FailedPrecondition, NewIntention;
         /// Assets of the brand are missing or wrong for the build.
-        BrandIncomplete { faults: Vec<Code> } = BRAND_INCOMPLETE;
+        BrandIncomplete { faults: Vec<Code> } = BRAND_INCOMPLETE, FailedPrecondition, No;
         /// The code of the institution is used already.
-        InstitutionExists = INSTITUTION_EXISTS;
+        InstitutionExists = INSTITUTION_EXISTS, AlreadyExists, No;
         /// No schema has this key.
-        UnknownKey = UNKNOWN_KEY;
+        UnknownKey = UNKNOWN_KEY, InvalidArgument, No;
         /// A release does not carry the signatures, digest or number that it needs.
-        ReleaseNotSigned = RELEASE_NOT_SIGNED;
+        ReleaseNotSigned = RELEASE_NOT_SIGNED, FailedPrecondition, No;
+        /// The institution does not serve this place.
+        PlaceNotServed = PLACE_NOT_SERVED, FailedPrecondition, No;
     }
 }
 
@@ -74,11 +76,12 @@ pub mod suite {
         Configuration::BRAND_INCOMPLETE,
         Configuration::INSTITUTION_EXISTS,
         Configuration::RELEASE_NOT_SIGNED,
+        Configuration::PLACE_NOT_SERVED,
     ];
 
     /// Runs all checks and returns what was found; an empty list is a pass.
     pub async fn run(bench: &impl Bench) -> Vec<String> {
-        let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| (*code).into()).collect();
+        let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| code.code()).collect();
         run_all::<_, ConfigError>(bench, OPERATIONS, CASES, &elsewhere).await
     }
 }
