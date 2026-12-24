@@ -142,10 +142,10 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-040` | A customer **MUST** be able to set lower limits per movement and per day, for all payments or for a group, valid at once. | E | Medium | SPEC |
-| `PRL-041` | A higher own limit **MUST** need an approval and start only after `pricing.limitRaiseDelay`. The customer **MUST** be informed on every registered channel when it is asked for and when it starts. | I, E | High | SPEC |
-| `PRL-042` | A recovery, a new device or a report of fraud **MUST** cancel every waiting increase. | I | High | SPEC |
-| `PRL-043` | Staff **MUST** be able to grant a higher limit to one customer for a set time, with a reason and a second person, never above the country pack. | I, S | High | SPEC |
+| `PRL-040` | A customer **MUST** be able to set lower limits per movement and per day, for all payments or for a group, valid at once. | E | Medium | WIP |
+| `PRL-041` | A higher own limit **MUST** need an approval and start only after `pricing.limitRaiseDelay`. The customer **MUST** be informed on every registered channel when it is asked for and when it starts. | I, E | High | WIP |
+| `PRL-042` | A recovery, a new device or a report of fraud **MUST** cancel every waiting increase. | I | High | WIP |
+| `PRL-043` | Staff **MUST** be able to grant a higher limit to one customer for a set time, with a reason and a second person, never above the country pack. | I, S | High | WIP |
 
 ### 5.6 Changing rules
 

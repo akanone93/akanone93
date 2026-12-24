@@ -249,6 +249,18 @@ pub(crate) fn rules(limits: Vec<Limit>, home: PlaceRules) -> LimitRules {
     LimitRules::check(limit_set(limits), &products, packs(home), calendar).unwrap()
 }
 
+/// The same with groups for which customers set own limits.
+#[allow(dead_code, reason = "the tests of the database use it")]
+pub(crate) fn rules_with_own(limits: Vec<Limit>, home: PlaceRules, own: Vec<Group>) -> LimitRules {
+    let calendar = Calendar::new(home.zone.clone(), 1).unwrap();
+    let products = [allowed("p2p_transfer", "XOF", (1, 1_000_000))];
+    let set = LimitSet {
+        own_groups: own,
+        ..limit_set(limits)
+    };
+    LimitRules::check(set, &products, packs(home), calendar).unwrap()
+}
+
 /// A movement between two customers whose devices and accounts are old.
 pub(crate) fn movement(movement_type: &str, amount: Money, time: &str) -> LimitRequest {
     let side = |party: &str| LimitSide {

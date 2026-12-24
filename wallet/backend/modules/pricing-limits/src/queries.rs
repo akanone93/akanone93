@@ -47,6 +47,31 @@ kit_db::queries! {
     read CountersOfMovement = "queries/counters_of_movement.sql": (RowId) -> (RowId);
     /// Ends a reservation or returns a confirmed one.
     write SettleReservation = "queries/settle_reservation.sql": (RowId, &'a str, &'a str) -> ();
+    /// The own limits of a party.
+    read OwnLimits = "queries/own_limits.sql":
+        (&'a str) -> (String, String, Option<i64>, String, Option<i64>, Option<i64>);
+    /// Adds an own limit without a value, or locks the one that is there.
+    write AddOwnLimit = "queries/add_own_limit.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    /// Changes an own limit.
+    write WriteOwnLimit = "queries/write_own_limit.sql":
+        (&'a str, &'a str, &'a str, Option<i64>, Option<i64>, Option<i64>, i64) -> ();
+    /// The hours that a party has chosen.
+    read OwnHours = "queries/own_hours.sql":
+        (&'a str) -> (String, i64, i64, Option<i64>, Option<i64>);
+    /// Adds the hours of the pack as the first choice, or locks the chosen ones.
+    write AddOwnHours = "queries/add_own_hours.sql": (&'a str, &'a str, i64, i64, i64) -> ();
+    /// Changes chosen hours.
+    write WriteOwnHours = "queries/write_own_hours.sql":
+        (&'a str, &'a str, i64, Option<i64>, Option<i64>, i64) -> ();
+    /// Drops every waiting raise of an own limit.
+    write CancelLimitRaises = "queries/cancel_limit_raises.sql": (&'a str, i64) -> ();
+    /// Drops every waiting wider choice of hours.
+    write CancelHourRaises = "queries/cancel_hour_raises.sql": (&'a str, i64) -> ();
+    /// Grants a temporary limit.
+    write AddTemporaryLimit = "queries/add_temporary_limit.sql":
+        (&'a str, &'a str, i64, &'a str, i64, i64, &'a str, &'a str, &'a str) -> ();
+    /// The temporary limits of a party that run.
+    read TemporaryLimits = "queries/temporary_limits.sql": (&'a str, i64) -> (String, i64, String);
 }
 
 /// Every statement of the module, for the check against a migrated database.

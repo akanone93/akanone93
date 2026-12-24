@@ -15,6 +15,7 @@
 mod harness;
 mod limits;
 mod limits_database;
+mod personal;
 mod queries;
 mod races;
 #[path = "../rules/support.rs"]

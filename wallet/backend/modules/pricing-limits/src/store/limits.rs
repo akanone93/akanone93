@@ -20,7 +20,7 @@ use crate::queries::{
     AddEntries, AddReservation, CountersOfMovement, FindCounters, FindReservation, KeyColumns,
     LockCounters, OpenCounters, ReadCounters, SettleReservation,
 };
-use crate::request::{LimitRequest, Personal};
+use crate::request::LimitRequest;
 
 /// The code of the register for "no currency".
 const NO_CURRENCY: &str = "XXX";
@@ -249,7 +249,7 @@ impl PricingLimits {
         request: &LimitRequest,
         receiver_balance: Option<Money>,
     ) -> Result<Verdict, PricingError> {
-        let claims = Self::claims(rules, rates, request)?;
+        let claims = self.claims(tx, rules, rates, request).await?;
         let ids = find_ids(tx, &claims).await?;
         let balance = balance_for(&claims, rates, receiver_balance)?;
         let states = read_states(tx, &claims, &ids, request.at, balance).await?;
@@ -257,12 +257,17 @@ impl PricingLimits {
         judge(request, &judged)
     }
 
-    fn claims(
+    /// The claims of a movement with what each side has set for itself or was granted.
+    pub(super) async fn claims(
+        &self,
+        tx: &mut Tx<'_>,
         rules: &LimitRules,
         rates: &ReferenceRates,
         request: &LimitRequest,
     ) -> Result<Vec<Claim>, PricingError> {
-        rules.claims(request, rates, &Personal::default(), &Personal::default())
+        let source = Self::personal(tx, rules, request.source.as_ref(), request.at).await?;
+        let receiver = Self::personal(tx, rules, request.receiver.as_ref(), request.at).await?;
+        rules.claims(request, rates, &source, &receiver)
     }
 
     /// The first half of `pricing.ReserveLimits`: locks every counter that the movement needs.
@@ -277,7 +282,7 @@ impl PricingLimits {
         rates: &ReferenceRates,
         request: LimitRequest,
     ) -> Result<LockedLimits, PricingError> {
-        let claims = Self::claims(rules, rates, &request)?;
+        let claims = self.claims(tx, rules, rates, &request).await?;
         let keys: Vec<&CounterKey> = claims
             .iter()
             .filter_map(|claim| claim.counter.as_ref())
