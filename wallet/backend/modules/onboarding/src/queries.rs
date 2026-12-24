@@ -43,6 +43,8 @@ kit_db::queries! {
         (i64, i64) -> (RowId);
     read ListApplications = "queries/list_applications.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+    read HeldSteps = "queries/held_steps.sql":
+        (&'a str) -> (String);
     read ListSteps = "queries/list_steps.sql":
         (RowId) -> (String, String, Option<Vec<u8>>, Option<i64>, Option<i64>, bool);
     write PutStep = "queries/put_step.sql":

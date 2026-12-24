@@ -14,7 +14,7 @@ use crate::app::{
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{Pack, Ports, kind_word};
-use crate::queries::{CurrentJourney, FindJourney, FindPartyOpen, ListApplications};
+use crate::queries::{CurrentJourney, FindJourney, FindPartyOpen, HeldSteps, ListApplications};
 use crate::{
     GetApplicationRequest, GetApplicationResponse, GetRequirementsRequest, GetRequirementsResponse,
     ListApplicationsRequest, ListApplicationsResponse, OnboardingApplication,
@@ -153,7 +153,7 @@ impl<P: Ports> OnboardingModule<P> {
         };
         let higher = have.is_some_and(|have| crate::rules::higher(&pack.levels, &have, &level));
         let pack = &pack;
-        let (journey, done) = ctx
+        let (journey, done, held) = ctx
             .read_boxed(|rx| {
                 let (kind, level, today) = (kind.as_str(), level.as_str(), today.as_str());
                 Box::pin(async move {
@@ -161,20 +161,23 @@ impl<P: Ports> OnboardingModule<P> {
                     let found = rx.optional::<CurrentJourney>(params).await?;
                     let found = found.ok_or(kit_errors::GeneralError::NotFound)?;
                     let mut done = Vec::new();
+                    let mut held = Vec::new();
                     if let Some(party) = party {
                         let party = party.to_string();
+                        held = rx.all::<HeldSteps>((party.as_str(),)).await?;
                         let open = rx.optional::<FindPartyOpen>((party.as_str(), kind)).await?;
                         if let Some((id,)) = open {
                             done = read_steps(rx, crate::app::application_of(id)?).await?;
                         }
                     }
-                    Ok::<_, Fault>((journey_of(&found.2)?, done))
+                    Ok::<_, Fault>((journey_of(&found.2)?, done, held))
                 })
             })
             .await?;
         let steps: Vec<_> = journey
             .into_iter()
             .filter(|s| !is_done(&done, s.code.as_str()))
+            .filter(|s| held.iter().all(|(code,)| code != s.code.as_str()))
             .collect();
         let documents = steps
             .iter()

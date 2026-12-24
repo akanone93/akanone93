@@ -403,3 +403,34 @@ async fn an_upgrade_takes_no_number_of_another_and_needs_the_sign_in() {
     assert_eq!(world.fake.state().registered.len(), records);
     assert_eq!(world.fake.state().levels[&party], "level1");
 }
+
+// Verifies: ONB-004, ONB-016.
+#[tokio::test]
+async fn requirements_name_only_what_a_customer_still_lacks() {
+    use kit_contract::Wire;
+    use onboarding::{GetRequirementsRequest, OnboardingApi, op};
+
+    let world = World::new().await;
+    let id = world.applied(MINE, PHONE, "1000000001").await;
+    world.pin_and_device(id).await;
+    let signed_in = Phone {
+        party: Some(world.party(id)),
+        ..MINE
+    };
+    let request = GetRequirementsRequest::accept(serde_json::json!({
+        "kind": "ONBOARDING_KIND_NEW_CUSTOMER",
+    }))
+    .unwrap();
+    let admitted = world.customer::<op::GetRequirements>(signed_in);
+    let mut context = world.context();
+    let wanted = world
+        .module
+        .get_requirements(&mut context, &admitted, request)
+        .await
+        .unwrap();
+    let asked: Vec<&str> = wanted.steps.iter().map(|s| s.code.as_str()).collect();
+    assert!(
+        !asked.contains(&"terms") && !asked.contains(&"register"),
+        "{asked:?}"
+    );
+}
