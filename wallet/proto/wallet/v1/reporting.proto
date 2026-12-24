@@ -1,0 +1,615 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Reports, their runs and files, and the returns to authorities.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Produces every report of the institution and keeps the calendar of returns.
+// Every text field ends its comment with "Type:".
+service ReportService {
+  // Definitions and runs that the person may see.
+  rpc ListReports(ReportServiceListReportsRequest) returns (ReportServiceListReportsResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a report.
+  rpc RequestReport(ReportServiceRequestReportRequest) returns (ReportServiceRequestReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.view", "wallet.report.finance", "wallet.report.personal"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["queue_report"]
+    };
+  }
+  // Cancels a queued or running run.
+  rpc CancelReport(ReportServiceCancelReportRequest) returns (ReportServiceCancelReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel_report"]
+    };
+  }
+  // The state of one run.
+  rpc GetReport(ReportServiceGetReportRequest) returns (ReportServiceGetReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One part of the file of a run.
+  rpc DownloadReport(ReportServiceDownloadReportRequest) returns (ReportServiceDownloadReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_download"]
+    };
+  }
+  // The calendar of returns.
+  rpc ListObligations(ReportServiceListObligationsRequest) returns (ReportServiceListObligationsResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.regulatory.prepare", "wallet.report.regulatory.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One submission with its checks.
+  rpc GetSubmission(ReportServiceGetSubmissionRequest) returns (ReportServiceGetSubmissionResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.regulatory.prepare", "wallet.report.regulatory.approve", "wallet.report.suspicious"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Attaches a ready run to an obligation.
+  rpc PrepareSubmission(ReportServicePrepareSubmissionRequest) returns (ReportServicePrepareSubmissionResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.regulatory.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["prepare_submission"]
+    };
+  }
+  // Compliance approval of one file hash.
+  rpc ApproveSubmission(ReportServiceApproveSubmissionRequest) returns (ReportServiceApproveSubmissionResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.regulatory.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["approve_submission"]
+    };
+  }
+  // Sends a return or records its hand-over.
+  rpc SubmitReport(ReportServiceSubmitReportRequest) returns (ReportServiceSubmitReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.regulatory.send"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["mark_sending", "send", "store_receipt"]
+    };
+  }
+  // A suspicious-activity report from a case.
+  rpc PrepareSuspiciousReport(ReportServicePrepareSuspiciousReportRequest) returns (ReportServicePrepareSuspiciousReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.suspicious"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["prepare_suspicious"]
+    };
+  }
+  // Sends a delivery again.
+  rpc RepeatDelivery(ReportServiceRepeatDeliveryRequest) returns (ReportServiceRepeatDeliveryResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.finance"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["repeat_delivery"]
+    };
+  }
+  // Deliveries by day.
+  rpc ListDeliveries(ReportServiceListDeliveriesRequest) returns (ReportServiceListDeliveriesResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.finance"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The management pages.
+  rpc GetFigures(ReportServiceGetFiguresRequest) returns (ReportServiceGetFiguresResponse) {
+    option (declaration) = {
+      permission: ["wallet.report.figures"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// State of a run.
+enum ReportState {
+  // Not given.
+  REPORT_STATE_UNSPECIFIED = 0;
+  // Queued.
+  REPORT_STATE_QUEUED = 1;
+  // Running.
+  REPORT_STATE_RUNNING = 2;
+  // Ready.
+  REPORT_STATE_READY = 3;
+  // Blocked.
+  REPORT_STATE_BLOCKED = 4;
+  // Failed.
+  REPORT_STATE_FAILED = 5;
+  // Cancelled.
+  REPORT_STATE_CANCELLED = 6;
+  // Expired.
+  REPORT_STATE_EXPIRED = 7;
+}
+
+// Who may read.
+enum ReportClass {
+  // Not given.
+  REPORT_CLASS_UNSPECIFIED = 0;
+  // Open.
+  REPORT_CLASS_OPEN = 1;
+  // Confidential.
+  REPORT_CLASS_CONFIDENTIAL = 2;
+  // Secret.
+  REPORT_CLASS_SECRET = 3;
+}
+
+// Which rules apply.
+enum ReportKind {
+  // Not given.
+  REPORT_KIND_UNSPECIFIED = 0;
+  // Management.
+  REPORT_KIND_MANAGEMENT = 1;
+  // Financial.
+  REPORT_KIND_FINANCIAL = 2;
+  // Regulatory.
+  REPORT_KIND_REGULATORY = 3;
+  // Suspicious.
+  REPORT_KIND_SUSPICIOUS = 4;
+}
+
+// Kind of file.
+enum ReportFormat {
+  // Not given.
+  REPORT_FORMAT_UNSPECIFIED = 0;
+  // Csv.
+  REPORT_FORMAT_CSV = 1;
+  // Xlsx.
+  REPORT_FORMAT_XLSX = 2;
+  // Pdf.
+  REPORT_FORMAT_PDF = 3;
+  // Xml.
+  REPORT_FORMAT_XML = 4;
+}
+
+// Kind of period.
+enum ReportPeriod {
+  // Not given.
+  REPORT_PERIOD_UNSPECIFIED = 0;
+  // Day.
+  REPORT_PERIOD_DAY = 1;
+  // Week.
+  REPORT_PERIOD_WEEK = 2;
+  // Month.
+  REPORT_PERIOD_MONTH = 3;
+  // Quarter.
+  REPORT_PERIOD_QUARTER = 4;
+  // Year.
+  REPORT_PERIOD_YEAR = 5;
+  // Range.
+  REPORT_PERIOD_RANGE = 6;
+}
+
+// State of a submission.
+enum ReportSubmissionState {
+  // Not given.
+  REPORT_SUBMISSION_STATE_UNSPECIFIED = 0;
+  // Open.
+  REPORT_SUBMISSION_STATE_OPEN = 1;
+  // Prepared.
+  REPORT_SUBMISSION_STATE_PREPARED = 2;
+  // Approved.
+  REPORT_SUBMISSION_STATE_APPROVED = 3;
+  // Sending.
+  REPORT_SUBMISSION_STATE_SENDING = 4;
+  // Submitted.
+  REPORT_SUBMISSION_STATE_SUBMITTED = 5;
+  // Overdue.
+  REPORT_SUBMISSION_STATE_OVERDUE = 6;
+}
+
+// How a return leaves.
+enum ReportChannel {
+  // Not given.
+  REPORT_CHANNEL_UNSPECIFIED = 0;
+  // Connector.
+  REPORT_CHANNEL_CONNECTOR = 1;
+  // Download.
+  REPORT_CHANNEL_DOWNLOAD = 2;
+}
+
+// A value for one filter.
+message ReportParameter {
+  // The filter. Type: code.
+  string name = 1;
+  // The value. Type: token.
+  string value = 2;
+}
+
+// A definition that the person may run.
+message ReportDefinition {
+  // Code. Type: code.
+  string code = 1;
+  // Version.
+  uint32 version = 2;
+  // Data set. Type: code.
+  string data_set = 3;
+  // Kind.
+  ReportKind kind = 4;
+  // Class.
+  ReportClass class = 5;
+  // Period.
+  ReportPeriod period = 6;
+  // Formats.
+  repeated ReportFormat formats = 7;
+}
+
+// The total of one column in one currency.
+message ReportTotal {
+  // Column. Type: code.
+  string column = 1;
+  // Sum.
+  Money total = 2;
+}
+
+// One run.
+message ReportRun {
+  // The run. Type: rpt_.
+  string id = 1;
+  // Definition. Type: code.
+  string definition_code = 2;
+  // Version.
+  uint32 definition_version = 3;
+  // State.
+  ReportState state = 4;
+  // First day. Type: business date.
+  string period_from = 5;
+  // Last day. Type: business date.
+  string period_to = 6;
+  // Who asked: stf_ ID or schedule. Type: entity.
+  string requested_by = 7;
+  // Time up to which the data is complete. Type: instant.
+  optional string data_as_of = 8;
+  // Age of the data when it was read.
+  uint64 data_age_seconds = 9;
+  // Totals per currency.
+  repeated ReportTotal totals = 10;
+  // Hash of the file. Type: hash.
+  optional string sha256 = 11;
+  // Lines of the file.
+  uint64 rows = 12;
+  // When the file goes. Type: instant.
+  optional string expires_at = 13;
+  // Run that this corrects. Type: rpt_.
+  optional string supersedes = 14;
+  // Lines that differ from the superseded run.
+  uint64 changed_lines = 15;
+  // Why stopped. Type: code.
+  optional string reason_code = 16;
+}
+
+// The result of one check rule.
+message ReportCheck {
+  // Rule. Type: code.
+  string rule = 1;
+  // Whether it passed.
+  bool passed = 2;
+  // First failing line, 0 for the whole file.
+  uint64 line = 3;
+}
+
+// One obligation of the calendar.
+message ReportSubmission {
+  // The obligation. Type: uuid.
+  string id = 1;
+  // Entry of the calendar. Type: code.
+  string obligation_code = 2;
+  // Due time. Type: instant.
+  string due_at = 3;
+  // State.
+  ReportSubmissionState state = 4;
+  // Attached run. Type: rpt_.
+  optional string report_id = 5;
+  // Hash of the attached file. Type: hash.
+  optional string sha256 = 6;
+  // Number of the preparation.
+  uint32 attempt = 7;
+  // Channel.
+  optional ReportChannel channel = 8;
+  // Receipt. Type: token.
+  optional string receipt_ref = 9;
+  // Results of the checks.
+  repeated ReportCheck checks = 10;
+}
+
+// A delivery to general ledger or warehouse.
+message ReportDelivery {
+  // Day. Type: business date.
+  string business_date = 1;
+  // Receiver. Type: code.
+  string target = 2;
+  // State. Type: code.
+  string state = 3;
+  // Control sum. Type: hash.
+  string control_sum = 4;
+  // Receipt. Type: token.
+  optional string receipt_ref = 5;
+}
+
+// One management figure.
+message ReportFigure {
+  // Figure. Type: code.
+  string code = 1;
+  // Value. Type: decimal.
+  string value = 2;
+  // Data set. Type: code.
+  string source = 3;
+  // Time of the data. Type: instant.
+  string data_as_of = 4;
+}
+
+// Request of ListReports.
+message ReportServiceListReportsRequest {
+  // Entries, 1 to 100, default 20.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListReports.
+message ReportServiceListReportsResponse {
+  // Definitions, at most 200.
+  repeated ReportDefinition definitions = 1;
+  // Runs.
+  repeated ReportRun reports = 2;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time of the answer. Type: instant.
+  string as_of = 4;
+}
+
+// Request of RequestReport.
+message ReportServiceRequestReportRequest {
+  // Definition. Type: code.
+  string definition_code = 1;
+  // First day. Type: business date.
+  string period_from = 2;
+  // Last day. Type: business date.
+  string period_to = 3;
+  // Format.
+  ReportFormat format = 4;
+  // At most 20.
+  repeated ReportParameter parameters = 5;
+}
+
+// Answer of RequestReport.
+message ReportServiceRequestReportResponse {
+  // The run.
+  ReportRun report = 1;
+}
+
+// Request of CancelReport.
+message ReportServiceCancelReportRequest {
+  // The run. Type: rpt_.
+  string report_id = 1;
+}
+
+// Answer of CancelReport.
+message ReportServiceCancelReportResponse {
+  // The run.
+  ReportRun report = 1;
+}
+
+// Request of GetReport.
+message ReportServiceGetReportRequest {
+  // The run. Type: rpt_.
+  string report_id = 1;
+}
+
+// Answer of GetReport.
+message ReportServiceGetReportResponse {
+  // The run.
+  ReportRun report = 1;
+}
+
+// Request of DownloadReport.
+message ReportServiceDownloadReportRequest {
+  // The run. Type: rpt_.
+  string report_id = 1;
+  // Part, beginning with 0.
+  uint32 position = 2;
+}
+
+// Answer of DownloadReport.
+message ReportServiceDownloadReportResponse {
+  // The part.
+  FilePart part = 1;
+  // Number of parts.
+  uint32 parts = 2;
+}
+
+// Request of ListObligations.
+message ReportServiceListObligationsRequest {
+  // Entries, 1 to 100, default 20.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListObligations.
+message ReportServiceListObligationsResponse {
+  // Obligations.
+  repeated ReportSubmission submissions = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time of the answer. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetSubmission.
+message ReportServiceGetSubmissionRequest {
+  // The obligation. Type: uuid.
+  string submission_id = 1;
+}
+
+// Answer of GetSubmission.
+message ReportServiceGetSubmissionResponse {
+  // The submission.
+  ReportSubmission submission = 1;
+}
+
+// Request of PrepareSubmission.
+message ReportServicePrepareSubmissionRequest {
+  // The obligation. Type: uuid.
+  string submission_id = 1;
+  // The run. Type: rpt_.
+  string report_id = 2;
+}
+
+// Answer of PrepareSubmission.
+message ReportServicePrepareSubmissionResponse {
+  // The submission.
+  ReportSubmission submission = 1;
+}
+
+// Request of ApproveSubmission.
+message ReportServiceApproveSubmissionRequest {
+  // The obligation. Type: uuid.
+  string submission_id = 1;
+  // Hash of the file that is approved. Type: hash.
+  string sha256 = 2;
+}
+
+// Answer of ApproveSubmission.
+message ReportServiceApproveSubmissionResponse {
+  // The submission.
+  ReportSubmission submission = 1;
+}
+
+// Request of SubmitReport.
+message ReportServiceSubmitReportRequest {
+  // The obligation. Type: uuid.
+  string submission_id = 1;
+  // Hash of the file. Type: hash.
+  string sha256 = 2;
+  // Channel.
+  ReportChannel channel = 3;
+  // Proof of hand-over of a download. Type: token.
+  optional string hand_over_reference = 4;
+  // Why late. Type: personal text.
+  optional string late_reason = 5;
+}
+
+// Answer of SubmitReport.
+message ReportServiceSubmitReportResponse {
+  // The submission.
+  ReportSubmission submission = 1;
+}
+
+// Request of PrepareSuspiciousReport.
+message ReportServicePrepareSuspiciousReportRequest {
+  // Case of risk. Type: cas_.
+  string case_id = 1;
+}
+
+// Answer of PrepareSuspiciousReport.
+message ReportServicePrepareSuspiciousReportResponse {
+  // The run.
+  ReportRun report = 1;
+}
+
+// Request of RepeatDelivery.
+message ReportServiceRepeatDeliveryRequest {
+  // Day. Type: business date.
+  string business_date = 1;
+  // Receiver. Type: code.
+  string target = 2;
+}
+
+// Answer of RepeatDelivery.
+message ReportServiceRepeatDeliveryResponse {
+  // The delivery.
+  ReportDelivery delivery = 1;
+}
+
+// Request of ListDeliveries.
+message ReportServiceListDeliveriesRequest {
+  // Entries, 1 to 100, default 20.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListDeliveries.
+message ReportServiceListDeliveriesResponse {
+  // Deliveries.
+  repeated ReportDelivery deliveries = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time of the answer. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetFigures.
+message ReportServiceGetFiguresRequest {
+  // Management page. Type: code.
+  string page = 1;
+}
+
+// Answer of GetFigures.
+message ReportServiceGetFiguresResponse {
+  // Figures.
+  repeated ReportFigure figures = 1;
+  // Time of the answer. Type: instant.
+  string as_of = 2;
+}

@@ -1,0 +1,240 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module needs from outside: its settings, the owner modules of its data, the
+//! rights of staff, a store for its files, the way to an authority and a place for alerts.
+//! Whatever a port does not know, it answers with [`Unavailable`] or with a refusal.
+
+use core::future::Future;
+use core::pin::Pin;
+use core::time::Duration;
+use std::sync::Arc;
+
+use kit_ids::{BusinessDate, Instant, PartyId, ReportId, StaffId};
+use kit_money::Money;
+
+use crate::{Definition, Fact, Total, delivered};
+
+/// The port did not do what was asked, and nothing is known beyond that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unavailable;
+
+/// The answer of a port.
+pub type Answer<'a, T> = Pin<Box<dyn Future<Output = Result<T, Unavailable>> + Send + 'a>>;
+
+/// What a check rule looks at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RuleTest {
+    /// The file has a line.
+    NotEmpty,
+    /// No amount is below zero.
+    NoNegative,
+    /// No line has this category.
+    NoCategory(String),
+}
+
+/// A check rule of the country pack or the institution.
+#[derive(Clone, Debug)]
+pub struct CheckRule {
+    /// Code, as definitions name it.
+    pub code: String,
+    /// The test.
+    pub test: RuleTest,
+}
+
+/// One due time of a return.
+#[derive(Clone, Copy, Debug)]
+pub struct Due {
+    /// When the return is due.
+    pub at: Instant,
+    /// From when the owner is reminded, `report.reminderBefore` in business days.
+    pub remind_at: Instant,
+}
+
+/// One entry of the calendar of returns.
+#[derive(Clone, Debug)]
+pub struct Obligation {
+    /// Code of the entry.
+    pub code: String,
+    /// The definition whose report is owed.
+    pub definition_code: String,
+    /// Due times.
+    pub due: Vec<Due>,
+}
+
+/// One scheduled run.
+#[derive(Clone, Debug)]
+pub struct Scheduled {
+    /// Definition.
+    pub definition_code: String,
+    /// First day.
+    pub from: BusinessDate,
+    /// Last day.
+    pub to: BusinessDate,
+}
+
+/// The settings of the module. Values outside the bounds of the document are brought to
+/// the nearest bound where they are used.
+#[derive(Clone, Debug)]
+pub struct Settings {
+    /// `report.definitions`.
+    pub definitions: Vec<Definition>,
+    /// Check rules.
+    pub rules: Vec<CheckRule>,
+    /// `report.calendar`.
+    pub calendar: Vec<Obligation>,
+    /// `taxes.residenceReports`: definition codes.
+    pub residence_reports: Vec<String>,
+    /// Runs whose schedule is due.
+    pub scheduled: Vec<Scheduled>,
+    /// `report.freshness`.
+    pub freshness: Duration,
+    /// `report.fileLifetime`.
+    pub file_lifetime: Duration,
+    /// `report.sendAlertAfter`.
+    pub send_alert_after: Duration,
+    /// `report.maxAttempts`.
+    pub max_attempts: u32,
+    /// `report.concurrentRuns`.
+    pub concurrent_runs: u32,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            definitions: delivered(),
+            rules: Vec::new(),
+            calendar: Vec::new(),
+            residence_reports: Vec::new(),
+            scheduled: Vec::new(),
+            freshness: Duration::from_secs(300),
+            file_lifetime: Duration::from_hours(30 * 24),
+            send_alert_after: Duration::from_hours(1),
+            max_attempts: 3,
+            concurrent_runs: 3,
+        }
+    }
+}
+
+/// Gives the settings that count at this moment.
+pub trait Configuration: Send + Sync {
+    /// The present settings.
+    fn current(&self) -> Arc<Settings>;
+}
+
+impl Configuration for Arc<Settings> {
+    fn current(&self) -> Arc<Settings> {
+        Self::clone(self)
+    }
+}
+
+/// The confirmed tax residence of one customer and the balance at the end of a day.
+#[derive(Clone, Debug)]
+pub struct Residence {
+    /// The customer.
+    pub party_id: PartyId,
+    /// Places of the confirmed declarations; empty if there is none.
+    pub declared: Vec<String>,
+    /// The place that the other data of the customer show.
+    pub place: Option<String>,
+    /// Balance.
+    pub balance: Money,
+    /// Version of this state.
+    pub version: i64,
+}
+
+/// The owner modules of the data, through their interfaces. The module only reads.
+pub trait Books: Send + Sync {
+    /// Whether every business day from `from` to `to` is closed.
+    fn closed(&self, from: BusinessDate, to: BusinessDate) -> Answer<'_, bool>;
+    /// The totals that the owner itself states, per category and currency.
+    fn totals<'a>(
+        &'a self,
+        data_set: &'a str,
+        from: BusinessDate,
+        to: BusinessDate,
+    ) -> Answer<'a, Vec<Total>>;
+    /// Every record of one day.
+    fn rows<'a>(&'a self, data_set: &'a str, day: BusinessDate) -> Answer<'a, Vec<Fact>>;
+    /// Declarations and balances at the end of a day.
+    fn residence(&self, day: BusinessDate) -> Answer<'_, Vec<Residence>>;
+}
+
+/// What is known of a member of staff beyond the proof of the request.
+pub trait Staff: Send + Sync {
+    /// The areas of the person, for `confidential` reports of the own area.
+    fn areas(&self, staff: StaffId) -> Answer<'_, Vec<String>>;
+    /// Whether the person holds the permission now.
+    fn holds<'a>(&'a self, staff: StaffId, permission: &'a str) -> Answer<'a, bool>;
+    /// Counts an export of personal data and says whether PTY-043 allows it.
+    fn export_personal(
+        &self,
+        staff: StaffId,
+        second: Option<StaffId>,
+        records: u64,
+    ) -> Answer<'_, bool>;
+}
+
+/// Object storage. It sees only encrypted parts.
+pub trait Files: Send + Sync {
+    /// Stores one part.
+    fn put<'a>(&'a self, file: &'a str, part: u32, bytes: Vec<u8>) -> Answer<'a, ()>;
+    /// Reads one part.
+    fn get<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, Vec<u8>>;
+    /// Removes one part; a part that is not there is no fault.
+    fn remove<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, ()>;
+}
+
+/// What became of a return that was handed to the connector.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sent {
+    /// The authority has it and gave this receipt.
+    Receipt(String),
+    /// It certainly did not leave.
+    NotSent,
+    /// Nothing is known.
+    Unknown,
+}
+
+/// The connector `report_delivery`. The authority takes one reference once.
+pub trait Delivery: Send + Sync {
+    /// Sends the file under the reference.
+    fn send<'a>(
+        &'a self,
+        reference: &'a str,
+        obligation: &'a str,
+        file: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Sent> + Send + 'a>>;
+}
+
+/// What somebody has to be told. It carries codes and IDs only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Alert {
+    /// To the finance controller: a financial report differs from the ledger.
+    LedgerDiffers(ReportId),
+    /// To the owner: a return is due soon.
+    DueSoon(String),
+    /// To the compliance officer: a return is overdue.
+    Overdue(String),
+    /// A return has no receipt after `report.sendAlertAfter`.
+    NoReceipt(String),
+    /// A read model differs from its owner.
+    DataDiffers {
+        /// Data set.
+        data_set: String,
+        /// Business day.
+        day: BusinessDate,
+    },
+    /// Two events of one version have other content.
+    EventConflict(String),
+    /// A scheduled report is ready for this receiver.
+    ReportFor(StaffId, ReportId),
+    /// To the owner: a receiver no longer holds the rights and got nothing.
+    ReceiverRemoved(StaffId, ReportId),
+}
+
+/// Takes alerts.
+pub trait Alerts: Send + Sync {
+    /// Raises one.
+    fn raise(&self, alert: Alert) -> Answer<'_, ()>;
+}

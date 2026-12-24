@@ -1475,6 +1475,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "reporting"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "reporting",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "reporting-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "reporting",
+ "tokio",
+]
+
+[[package]]
 name = "reqcheck"
 version = "0.0.0"
 dependencies = [
