@@ -131,7 +131,7 @@ function Enrol({ apps, run }: { readonly apps: readonly App[]; readonly run: Run
     }
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={m.enrol} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.enrol} onSubmit={submit}>
       <h2 className="text-label font-medium">{m.enrol}</h2>
       <Field label={m.enrolRequest}>
         <Textarea required={true} value={request} onChange={(e) => setRequest(e.target.value)} />

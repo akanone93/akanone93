@@ -70,7 +70,8 @@ export function ExceptionsPage(): ReactElement {
     >
       <Alert variant="destructive">
         <AlertTitle>{m.exceptionWarningTitle}</AlertTitle>
-        <AlertDescription>{m.exceptionWarningBody}</AlertDescription>
+        {/* The variant's own red for running text is just under 4.5:1 on white. */}
+        <AlertDescription className="text-foreground!">{m.exceptionWarningBody}</AlertDescription>
       </Alert>
       {pending !== undefined && <PendingApproval request={pending} />}
       {target.appId === "" ? (
@@ -163,7 +164,7 @@ function Revoke({
     }
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={m.revokeException} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.revokeException} onSubmit={submit}>
       <Field label={m.exceptionRevokeReason}>
         <Input required={true} autoFocus={true} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
@@ -217,7 +218,7 @@ function RequestForm({
     }
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={m.requestTitle} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.requestTitle} onSubmit={submit}>
       <h2 className="text-label font-medium">{m.requestTitle}</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="text-caption font-medium">{m.factorsGroup}</legend>

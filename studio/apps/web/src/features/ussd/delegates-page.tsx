@@ -183,7 +183,7 @@ function SettingsForm({
     }
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={m.saveDelegate} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.saveDelegate} onSubmit={submit}>
       <Field label={m.transport}>
         <Select
           label={m.transport}
@@ -314,7 +314,7 @@ function Keys({
           ],
         }))}
       />
-      <form className="flex flex-col gap-3" aria-label={m.addKey} onSubmit={submit}>
+      <form className="ussd-form flex flex-col gap-3" aria-label={m.addKey} onSubmit={submit}>
         <Field label={m.colUse}>
           <Select
             label={m.colUse}
@@ -363,7 +363,7 @@ function TestCall({
     setMsisdn("");
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={m.testTitle} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.testTitle} onSubmit={submit}>
       <h3 className="text-caption font-medium">{m.testTitle}</h3>
       <p className="text-caption text-muted-foreground">{m.testNote}</p>
       <Field label={m.testNumber}>

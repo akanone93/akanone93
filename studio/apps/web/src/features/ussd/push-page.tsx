@@ -111,7 +111,7 @@ function PushForm({
     ["ussd-push-pin", m.usePinInPush, pinInPush, setPinInPush],
   ] as const;
   return (
-    <form className="flex flex-col gap-3" aria-label={m.pushTitle} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={m.pushTitle} onSubmit={submit}>
       {pending !== undefined && <PendingApproval request={pending} />}
       {uses.map(([id, label, on, set]) => (
         <div key={id} className="flex items-center gap-2 text-sm">
