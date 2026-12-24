@@ -258,7 +258,7 @@ async fn a_known_key_with_any_other_content_is_refused() {
         other(&|p| (p.lines[0].side, p.lines[1].side) = (Credit, Debit)),
         other(&|p| p.lines[0].amount = money(1)),
         other(&|p| p.movement_id = world.movement()),
-        other(&|p| p.rule = code("transfer/2")),
+        other(&|p| p.rule = code("transfer:2")),
         other(&|p| p.kind = code("fee")),
         other(&|p| p.value_date = Some(date("2026-03-09"))),
         other(&|p| p.business_date = Some(date("2026-03-11"))),
@@ -373,4 +373,25 @@ async fn a_refusal_leaves_the_transaction_of_the_caller_usable() {
         .await;
     assert!(stored.is_ok());
     assert_eq!(world.amounts(wallet).await, (1, 0, 1));
+}
+
+// Verifies: LED-020, LED-063.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rule_without_version_and_an_adjustment_without_two_staff_are_refused() {
+    let world = World::new().await;
+    let (wallet, bank) = world.funded(500).await;
+    let before = world.stored();
+    for rule in ["transfer", "transfer:0", "transfer/1", "transfer:01", ":1"] {
+        let mut posting = world.transfer(rule.trim_start_matches(':'), wallet, bank, 1);
+        posting.rule = code(rule);
+        assert_eq!(
+            refusal(world.post(&posting).await),
+            "InvalidRequest { field: \"rule\" }",
+            "{rule}"
+        );
+    }
+    let mut posting = world.transfer("adjust", wallet, bank, 1);
+    posting.kind = code("adjustment");
+    assert_eq!(refusal(world.post(&posting).await), "NotAllowed");
+    assert_eq!(world.stored(), before);
 }

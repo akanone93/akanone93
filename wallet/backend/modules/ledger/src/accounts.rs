@@ -62,7 +62,8 @@ async fn find(tx: &mut Tx<'_>, id: RowId) -> Result<LedgerAccount, Fault> {
 
 impl Ledger {
     /// Opens an account with a code of the active chart. The same owner, code and currency
-    /// always get the same account, whatever else the request says; also when it is closed.
+    /// always get the same account, whatever else the request says. A closed
+    /// account is not returned: a new one is opened beside it.
     ///
     /// # Errors
     /// `UnknownAccountCode`, and `InvalidRequest` for a limit that does not fit the policy.

@@ -33,8 +33,6 @@ CREATE TABLE ledger.account (
     opened_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', clock_timestamp()),
     closed_at timestamptz,
     cause_id uuid NOT NULL,
-    -- Opening again finds the first one, also when it is closed (LED-003).
-    CONSTRAINT account_once UNIQUE NULLS NOT DISTINCT (code, currency, owner_ref),
     CONSTRAINT account_limit_fits_policy
         CHECK ((policy = 'overdraft') = (overdraft_limit IS NOT NULL)),
     CONSTRAINT account_closed_has_time CHECK ((status = 'closed') = (closed_at IS NOT NULL)),
@@ -43,6 +41,10 @@ CREATE TABLE ledger.account (
     CONSTRAINT account_proof_blocks CHECK (failed_proof IS NULL OR status = 'blocked')
 );
 COMMENT ON TABLE ledger.account IS 'Accounts of the ledger. owner_ref is an ID, never a name.';
+-- One account that is not closed for each owner, code and currency; a closed one stays and a new
+-- one is opened beside it (LED-003).
+CREATE UNIQUE INDEX account_once ON ledger.account (code, currency, owner_ref)
+    NULLS NOT DISTINCT WHERE status <> 'closed';
 CREATE INDEX account_by_time ON ledger.account (opened_at, id);
 CREATE INDEX account_by_owner ON ledger.account (owner_ref, opened_at, id);
 SELECT kit.keep('ledger.account', 'state');
@@ -130,21 +132,26 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     found_id uuid;
 BEGIN
-    INSERT INTO ledger.account
-        (id, code, class, normal_side, currency, owner_ref, policy, overdraft_limit, busy)
-    VALUES (p_id, p_code, p_class, p_normal_side, p_currency, p_owner_ref, p_policy,
-        p_overdraft_limit, p_busy)
-    ON CONFLICT ON CONSTRAINT account_once DO NOTHING;
-    IF FOUND THEN
-        INSERT INTO ledger.balance (account_id, normal_side, lowest)
-        VALUES (p_id, p_normal_side, CASE p_policy
-            WHEN 'no_overdraft' THEN 0 WHEN 'overdraft' THEN -p_overdraft_limit END);
-        RETURN p_id;
-    END IF;
-    SELECT a.id INTO STRICT found_id FROM ledger.account AS a
-    WHERE a.code = p_code AND a.currency = p_currency
-        AND a.owner_ref IS NOT DISTINCT FROM p_owner_ref;
-    RETURN found_id;
+    LOOP
+        INSERT INTO ledger.account
+            (id, code, class, normal_side, currency, owner_ref, policy, overdraft_limit, busy)
+        VALUES (p_id, p_code, p_class, p_normal_side, p_currency, p_owner_ref, p_policy,
+            p_overdraft_limit, p_busy)
+        ON CONFLICT (code, currency, owner_ref) WHERE status <> 'closed' DO NOTHING;
+        IF FOUND THEN
+            INSERT INTO ledger.balance (account_id, normal_side, lowest)
+            VALUES (p_id, p_normal_side, CASE p_policy
+                WHEN 'no_overdraft' THEN 0 WHEN 'overdraft' THEN -p_overdraft_limit END);
+            RETURN p_id;
+        END IF;
+        SELECT a.id INTO found_id FROM ledger.account AS a
+        WHERE a.code = p_code AND a.currency = p_currency
+            AND a.owner_ref IS NOT DISTINCT FROM p_owner_ref AND a.status <> 'closed';
+        -- Nothing is found where the other account was closed meanwhile; then try again.
+        IF FOUND THEN
+            RETURN found_id;
+        END IF;
+    END LOOP;
 END;
 $$;
 

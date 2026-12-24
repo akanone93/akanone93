@@ -270,6 +270,15 @@ BEGIN
         r_outcome := 'TOO_MANY_LINES';
         RETURN;
     END IF;
+    IF p_codes[2] !~ '^[a-z][a-z0-9_.-]{0,39}:[1-9][0-9]{0,5}$' THEN
+        r_outcome := 'INVALID_RULE';
+        RETURN;
+    END IF;
+    -- An adjustment needs the evidence of two staff, on every account (LED-063).
+    IF p_codes[3] = 'adjustment' AND NOT ledger.is_adjustment(p_codes[3]) THEN
+        r_outcome := 'NOT_ALLOWED';
+        RETURN;
+    END IF;
     SELECT c.r_outcome, c.r_account INTO r_outcome, r_account FROM ledger.check_lines(
         p_codes[3], p_accounts, p_sides, p_amounts, p_currencies) AS c;
     IF r_outcome IS NULL AND (p_reverses IS NOT NULL OR p_codes[3] = 'reversal') THEN

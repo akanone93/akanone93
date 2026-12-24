@@ -96,8 +96,10 @@ async fn the_same_owner_code_and_currency_get_the_same_account() {
     let first = world.open(nobody.clone()).await.unwrap().id;
     assert_eq!(world.open(nobody).await.unwrap().id, first);
     world.close(opened[0]).await.unwrap();
-    let again = world.open(request).await.unwrap();
-    assert_eq!((again.id, again.status), (opened[0], Closed));
+    let new = futures(8, async || world.open(request.clone()).await.unwrap()).await;
+    assert!(new.iter().all(|account| account.id == new[0].id));
+    assert_ne!(new[0].id, opened[0]);
+    assert_eq!(new[0].status, ledger::LedgerAccountStatus::Open);
 }
 
 /// The same work several times at once.
@@ -173,8 +175,8 @@ async fn a_blocked_side_and_a_closed_account_refuse_every_line() {
             status
         );
         let out = world.transfer(&format!("out/{wallet}"), wallet, bank, 1);
-        let back = world.transfer(&format!("in/{wallet}"), bank, wallet, 1);
-        for (posting, expected) in [(out, of_debit), (back, of_credit)] {
+        let credit = world.transfer(&format!("in/{wallet}"), bank, wallet, 1);
+        for (posting, expected) in [(out, of_debit), (credit, of_credit)] {
             let before = world.stored();
             match world.post(&posting).await {
                 Ok(_) => assert_eq!(expected, "", "{status:?}"),

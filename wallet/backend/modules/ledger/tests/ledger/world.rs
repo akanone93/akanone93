@@ -199,7 +199,7 @@ impl World {
         LedgerPosting {
             source_key: code(key),
             movement_id: self.movement(),
-            rule: code("transfer/1"),
+            rule: code("transfer:1"),
             kind: code("transfer"),
             reverses: None,
             business_date: None,

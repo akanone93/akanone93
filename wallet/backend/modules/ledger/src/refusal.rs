@@ -66,6 +66,7 @@ fn general(word: &str) -> Fault {
         "INVALID_LINES" => "lines",
         "INVALID_CAPTURES" => "captures",
         "INVALID_KIND" => "kind",
+        "INVALID_RULE" => "rule",
         "INVALID_VALUE_DATE" => "value_date",
         "INVALID_EXPIRES_AT" => "expires_at",
         "INVALID_AMOUNT" => "amount",

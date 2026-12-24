@@ -87,7 +87,7 @@ async fn the_owner_cannot_change_or_remove_what_is_posted() {
 const BY_HAND: &str = "INSERT INTO ledger.journal (id, source_key, movement_id, rule, kind, \
     business_date, value_date, posted_at, line_count) VALUES \
     ('01890000-0000-7000-8000-0000000000a1', 'by-hand', '01890000-0000-7000-8000-0000000000a2', \
-    'r/1', 'transfer', '2026-03-10', '2026-03-10', '2026-03-10', 2);";
+    'r:1', 'transfer', '2026-03-10', '2026-03-10', '2026-03-10', 2);";
 
 fn lines(values: &[(kit_ids::LedgerAccountId, &str, i64)]) -> String {
     let rows: Vec<String> = values

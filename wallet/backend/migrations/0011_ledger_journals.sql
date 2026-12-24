@@ -73,7 +73,8 @@ CREATE TABLE ledger.journal (
     id uuid NOT NULL,
     source_key text NOT NULL CHECK (length(source_key) <= 100),
     movement_id uuid NOT NULL,
-    rule text NOT NULL CHECK (rule ~ '^[A-Za-z0-9_.:/+-]{1,100}$'),
+    -- Type of the movement and version of its posting rule, from 1 (LED-020).
+    rule text NOT NULL CHECK (rule ~ '^[a-z][a-z0-9_.-]{0,39}:[1-9][0-9]{0,5}$'),
     kind text NOT NULL CHECK (kind ~ '^[a-z][a-z0-9_]{0,99}$'),
     reverses uuid,
     business_date date NOT NULL,
