@@ -10,22 +10,46 @@ use kit_ids::{Clock, Instant, MovementId};
 
 use crate::PricingError;
 
+mod commission;
 mod limits;
+mod personal;
+mod rates;
+mod remaining;
 
+pub use commission::{CommissionBooking, Payable, Taken};
 pub use limits::{LimitReached, LockedLimits, Reserved};
+pub use personal::{OwnChange, OwnLimitChange, TemporaryGrant};
+pub use rates::{NewRate, StoredRate, TwoPeople, UsableRate};
+pub use remaining::Remaining;
 
 /// The migrations of the module in their order.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    30,
-    "0030_pricing_limits",
-    include_str!("../../../migrations/0030_pricing_limits.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        30,
+        "0030_pricing_limits",
+        include_str!("../../../migrations/0030_pricing_limits.sql"),
+    ),
+    Migration::new(
+        31,
+        "0031_pricing_rates",
+        include_str!("../../../migrations/0031_pricing_rates.sql"),
+    ),
+    Migration::new(
+        32,
+        "0032_pricing_commission",
+        include_str!("../../../migrations/0032_pricing_commission.sql"),
+    ),
+    Migration::new(
+        33,
+        "0033_pricing_personal",
+        include_str!("../../../migrations/0033_pricing_personal.sql"),
+    ),
+];
 
 /// Fees, exchange and limits with their stored state. Rules come with each call, as the active
 /// version that `config` reports; this module never keeps a version of its own.
 #[derive(Clone)]
 pub struct PricingLimits {
-    #[expect(dead_code, reason = "no stored operation asks for the time yet")]
     clock: Arc<dyn Clock>,
 }
 

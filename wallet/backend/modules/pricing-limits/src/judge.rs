@@ -109,7 +109,7 @@ impl Claim {
 /// which limits stand in the rules.
 ///
 /// # Errors
-/// `Request` for an amount below the minimum of a limit; `ChangedMeanwhile` if the free movement
+/// `BelowMinimum` for an amount below the minimum of a limit; `ChangedMeanwhile` if the free movement
 /// that the price promised is gone, because the price must then be made again.
 pub(crate) fn judge(
     request: &LimitRequest,
@@ -117,12 +117,10 @@ pub(crate) fn judge(
 ) -> Result<Verdict, PricingError> {
     let mut refused: Option<Exceeded<'_>> = None;
     let mut demands: Vec<Demand> = Vec::new();
+    check_minimum(request, claims)?;
     for (claim, state) in claims {
         let resets_at = claim.resets_at(state, request.at)?;
         for check in &claim.checks {
-            if check.minimum.is_some_and(|minimum| claim.value < minimum) {
-                return Err(PricingError::Request { field: "amount" });
-            }
             let Some(maximum) = check.maximum else {
                 continue;
             };
@@ -166,6 +164,38 @@ pub(crate) fn judge(
         .map(|exceeded| exceeded.refusal(request))
         .transpose()?;
     Ok(Verdict { refusal, demands })
+}
+
+/// Refuses an amount below a minimum, and names the smallest amount that all minimums allow.
+/// A sender hears nothing about the minimum of the receiver.
+fn check_minimum(
+    request: &LimitRequest,
+    claims: &[(&Claim, CounterState)],
+) -> Result<(), PricingError> {
+    let below = claims.iter().flat_map(|(claim, _)| {
+        claim.checks.iter().filter_map(move |check| {
+            let minimum = check.minimum.filter(|minimum| claim.value < *minimum)?;
+            Some((check, minimum))
+        })
+    });
+    let Some((check, minimum)) = below.max_by_key(|(check, minimum)| (check.side, *minimum)) else {
+        return Ok(());
+    };
+    let currency = check
+        .currency
+        .ok_or(PricingError::Request { field: "amount" })?;
+    if check.side == Side::Receiver && !request.receiver_approves {
+        let refusal = LimitRefusal {
+            limit: check.limit.clone(),
+            scope: check.scope,
+            movement_type: request.movement_type.clone(),
+            side: check.side,
+            reached: Reached::Receiver,
+        };
+        return Err(PricingRefusal::Limit(Box::new(refusal)).into());
+    }
+    let smallest = Money::new(currency, minimum);
+    Err(PricingRefusal::BelowMinimum { smallest }.into())
 }
 
 impl Exceeded<'_> {
