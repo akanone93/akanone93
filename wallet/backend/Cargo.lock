@@ -1187,6 +1187,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "operations"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "operations",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "operations-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "operations",
+ "tokio",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

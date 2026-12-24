@@ -1,0 +1,17 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000002",
+  "type": "ops.itemDecided.v1",
+  "source": "cel_01m8qedc00e008000000000001/ops",
+  "subject": "held_1",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000002",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "itemId": "held_1",
+    "kind": "held_movements",
+    "subjectId": "mov_01m8qedc00e008000000000001",
+    "decisionCode": "release"
+  }
+}

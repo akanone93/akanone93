@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of operations.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// ops.customerOpened.
+message OpsCustomerOpened {
+  // View id. Type: uuid.
+  string view_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Role code. Type: code.
+  string role_code = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+  // Customer visible.
+  bool customer_visible = 5;
+}
+
+// ops.itemDecided.
+message OpsItemDecided {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Subject id. Type: entity.
+  string subject_id = 3;
+  // Decision code. Type: code.
+  string decision_code = 4;
+}
+
+// ops.itemOverdue.
+message OpsItemOverdue {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Subject id. Type: entity.
+  string subject_id = 3;
+}
+
+// ops.adjustmentPosted.
+message OpsAdjustmentPosted {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Movement id. Type: mov_.
+  string movement_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// ops.accessRefused.
+message OpsAccessRefused {
+  // Staff id. Type: stf_.
+  string staff_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Error code. Type: code.
+  string error_code = 3;
+}
+
+// ops.exportProduced.
+message OpsExportProduced {
+  // Export id. Type: uuid.
+  string export_id = 1;
+  // Staff id. Type: stf_.
+  string staff_id = 2;
+  // Row count.
+  uint64 row_count = 3;
+}

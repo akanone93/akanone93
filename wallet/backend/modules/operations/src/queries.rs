@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every query of the module.
+
+use kit_db::RowId;
+
+kit_db::queries! {
+    module = "operations", list = ALL;
+    read OpenItemOf = "queries/open_item_of.sql": (&'a str, &'a str) -> (String, String);
+    write OpenView = "queries/open_view.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, &'a str, i64, &'a str, &'a str) -> (i64, i64);
+    read ReadView = "queries/read_view.sql":
+        (RowId, &'a str) -> (String, i64, i64, String, String, String);
+    read LiveView = "queries/live_view.sql": (&'a str, &'a str) -> (String);
+    write CloseView = "queries/close_view.sql": (RowId, &'a str) -> ();
+    write CountReveal = "queries/count_reveal.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str, i32) -> ();
+    read ListViewRows = "queries/list_views.sql":
+        (&'a str, Option<RowId>) -> (String, i64, String, String);
+    write NewAction = "queries/new_action.sql":
+        (RowId, &'a str, &'a str, &'a str, Option<RowId>, Option<&'a str>, i16, &'a str, RowId,
+            &'a str, Option<&'a str>, &'a [u8], &'a [u8]) -> ();
+    read ActionByKey = "queries/action_by_key.sql": (&'a str, RowId) ->
+        (RowId, String, String, String, i16, String, RowId, String, Option<String>, Vec<u8>, String);
+    read ActionById = "queries/action_by_id.sql": (RowId) ->
+        (RowId, String, String, String, i16, String, RowId, String, Option<String>, Vec<u8>, String);
+    write MoveAction = "queries/move_action.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, Option<&'a str>) -> ();
+    read ClaimedItem = "queries/claimed_item.sql":
+        (&'a str, &'a str, i64) -> (String, Option<String>, String, String);
+    read ListItems = "queries/list_items.sql":
+        (&'a [String], i32, Option<&'a str>, Option<&'a str>) ->
+        (String, String, Option<String>, i16, String, i64, String,
+            Option<String>, Option<i64>, String, i64, Option<String>, String);
+    read ItemRow = "queries/item_row.sql":
+        (&'a str, i64) -> (String, String, Option<String>, String, String, Option<String>, i64,
+            bool);
+    write SetItem = "queries/set_item.sql":
+        (&'a str, &'a str, Option<&'a str>, Option<&'a str>, i64) -> ();
+    write AddComment = "queries/add_comment.sql": (&'a str, &'a str, &'a str) -> ();
+    write AddLink = "queries/add_link.sql": (&'a str, &'a str) -> ();
+    read Comments = "queries/comments.sql": (&'a str) -> (String);
+    read Links = "queries/links.sql": (&'a str) -> (String);
+    read DecidedBefore = "queries/decided_before.sql": (&'a str, &'a str) -> (String);
+    write AddDecided = "queries/add_decided.sql": (&'a str, &'a str) -> ();
+    read Proposal = "queries/proposal.sql":
+        (&'a str) -> (Option<String>, Option<String>, Option<String>);
+    write Propose = "queries/propose.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    write FinishItem = "queries/finish_item.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    write ReturnToQueue = "queries/return_item.sql": (&'a str, i64) -> ();
+    take TellOverdue = "queries/tell_overdue.sql": () -> (String, String, String);
+    take EscalateDue = "queries/escalate_due.sql": (i64) -> (String, String, String);
+    read QueueStats = "queries/queue_stats.sql":
+        (&'a [String]) -> (String, i64, i64, i64, i64, i64, i64);
+    write WriteAudit = "queries/write_audit.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
+            Option<&'a str>, &'a str, &'a str) -> ();
+    read ListAuditRows = "queries/list_audit.sql":
+        (&'a [String], &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>,
+            Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<i64>, Option<i64>,
+            Option<i64>) -> (String, i64, String, String, Vec<String>, Option<String>, String);
+    read AuditCursor = "queries/audit_cursor.sql": (&'a str, &'a [String]) -> (i64);
+    read VerifyChain = "queries/verify_chain.sql": (i64, i64, i64) -> (i64, Option<i64>);
+    read AuditHashes = "queries/audit_hashes.sql": (&'a [i64]) -> (i64, Vec<u8>);
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, RowId, &'a [u8], Option<&'a str>) -> (String);
+    write CountSearch = "queries/count_search.sql": (RowId, &'a str, &'a str, i32) -> ();
+    write KeepResult = "queries/keep_result.sql": (RowId, i32, Option<&'a str>) -> ();
+    write PutItem = "queries/put_item.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>, i16, &'a str, Option<i64>, i64) -> ();
+    read ItemOrigin = "queries/item_origin.sql": (&'a str) -> (String, String, Option<String>);
+    write WithdrawItem = "queries/withdraw_item.sql": (&'a str, &'a [String]) -> (String, String, Option<String>, String);
+    write FreeIdle = "queries/free_idle.sql": (i64) -> ();
+    take ClaimFirst = "queries/claim_first.sql": (&'a [String], &'a str) -> (String, String, String, Option<String>, String);
+    read ItemHolder = "queries/item_holder.sql": (&'a str) -> (String, Option<String>);
+    read OpenItems = "queries/open_items.sql": (&'a [String]) -> (String, Option<String>);
+    read ReadItem = "queries/read_item.sql":
+        (&'a str, i32) -> (String, String, Option<String>, i16, String, i64, String,
+            Option<String>, Option<i64>, String, i64, Option<String>);
+    read OwnParties = "queries/own_parties.sql": (&'a [String], &'a str, &'a str) -> (String);
+}
