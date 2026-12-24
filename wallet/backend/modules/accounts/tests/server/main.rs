@@ -19,6 +19,7 @@
 )]
 
 mod fixtures;
+mod links;
 mod suite;
 mod view;
 mod world;
