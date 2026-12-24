@@ -19,6 +19,7 @@ mod interface;
 mod queue;
 mod rights;
 mod search;
+mod system;
 mod tick;
 mod view;
 mod work;

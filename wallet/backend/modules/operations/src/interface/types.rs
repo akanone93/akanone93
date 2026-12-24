@@ -378,6 +378,8 @@ kit_contract::message! {
         state: kit_contract::Code,
         /// Job id.
         job_id: Option<kit_contract::EntityRef>,
+        /// Seen at.
+        seen_at: Option<kit_ids::Instant>,
     }
     /// Request of `SearchCustomers`.
     pub struct SearchCustomersRequest {

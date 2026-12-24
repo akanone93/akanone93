@@ -110,4 +110,7 @@ kit_db::queries! {
     take ExpireAdjustments = "queries/expire_adjustments.sql": () -> (RowId,);
     read AdjustmentReport = "queries/adjustment_report.sql":
         (i64,) -> (RowId, String, String, String, i64, Vec<String>);
+    write KeepValue = "queries/keep_value.sql":
+        (&'a str, &'a [String], &'a [String], &'a [String]) -> (i64,);
+    read KnownValues = "queries/known_values.sql": (&'a str,) -> (String, i64);
 }

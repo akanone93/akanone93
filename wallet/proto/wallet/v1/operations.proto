@@ -1099,6 +1099,8 @@ message OpsSystemEntry {
   string state = 2;
   // Job id. Type: entity.
   optional string job_id = 3;
+  // Seen at. Type: instant.
+  optional string seen_at = 4;
 }
 
 // Request of SearchCustomers.

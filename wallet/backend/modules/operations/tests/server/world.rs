@@ -26,7 +26,8 @@ use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, DecisionCall, Down,
-    OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Visibility, Watch,
+    OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, System, SystemValue,
+    Visibility, Watch,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -53,6 +54,7 @@ pub(crate) struct Others {
     pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
     pub(crate) watched: Mutex<Vec<Record>>,
+    pub(crate) test_cell: Mutex<bool>,
     pub(crate) balance: Mutex<Option<i64>>,
     pub(crate) refundable: Mutex<bool>,
     pub(crate) no_case: Mutex<bool>,
@@ -162,6 +164,43 @@ impl Books for Others {
 
     fn change_life_seconds(&self) -> u32 {
         259_200
+    }
+}
+
+impl System for Others {
+    async fn area(&self, _: &Principal, _: &'static str) -> Result<Vec<SystemValue>, Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        Ok(vec![SystemValue {
+            name: Code::parse("sample").unwrap(),
+            state: Code::parse("sample").unwrap(),
+            job: None,
+        }])
+    }
+
+    async fn repeat_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {
+        self.steered(key)
+    }
+
+    async fn stop_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {
+        self.steered(key)
+    }
+
+    fn is_test(&self) -> bool {
+        *self.test_cell.lock().unwrap()
+    }
+}
+
+impl Others {
+    fn steered(&self, key: &str) -> Result<(), ActFault> {
+        self.asked.lock().unwrap().push(key.to_owned());
+        let mut lost = self.lost.lock().unwrap();
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        Ok(())
     }
 }
 

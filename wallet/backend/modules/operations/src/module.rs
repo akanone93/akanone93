@@ -407,6 +407,43 @@ macro_rules! operations {
                 self.adjustment_reject(tx, admitted, request).await.map_err(refusal)
             }
 
+            async fn repeat_job(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::RepeatJob>,
+                request: RepeatJobRequest,
+            ) -> Result<RepeatJobResponse, Halt<OpsError>> {
+                let what = ("ops.RepeatJob", false);
+                self.steer(context, admitted, what, &request.job_id, &request.reason)
+                    .await?;
+                Ok(RepeatJobResponse {
+                    job_id: request.job_id,
+                })
+            }
+
+            async fn stop_job(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::StopJob>,
+                request: StopJobRequest,
+            ) -> Result<StopJobResponse, Halt<OpsError>> {
+                let what = ("ops.StopJob", true);
+                self.steer(context, admitted, what, &request.job_id, &request.reason)
+                    .await?;
+                Ok(StopJobResponse {
+                    job_id: request.job_id,
+                })
+            }
+
+            async fn get_system_state(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::GetSystemState>,
+                request: GetSystemStateRequest,
+            ) -> Result<GetSystemStateResponse, Refusal<OpsError>> {
+                self.system_state(context, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -422,9 +459,6 @@ operations! {
     reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse;
     acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse;
     acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse;
-    reads get_system_state(op::GetSystemState, GetSystemStateRequest) -> GetSystemStateResponse;
-    acts repeat_job(op::RepeatJob, RepeatJobRequest) -> RepeatJobResponse;
-    acts stop_job(op::StopJob, StopJobRequest) -> StopJobResponse;
     writes sign_checklist(op::SignChecklist, SignChecklistRequest) -> SignChecklistResponse;
     writes write_shift_note(op::WriteShiftNote, WriteShiftNoteRequest) -> WriteShiftNoteResponse;
     writes acknowledge_shift_note(op::AcknowledgeShiftNote, AcknowledgeShiftNoteRequest) -> AcknowledgeShiftNoteResponse;

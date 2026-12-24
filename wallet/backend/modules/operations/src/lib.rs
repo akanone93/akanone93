@@ -28,6 +28,7 @@ mod reads;
 mod search;
 mod sensitive;
 mod sign;
+mod system;
 mod tick;
 mod view;
 mod work;
@@ -41,6 +42,7 @@ pub use peers::{
     ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, Visibility,
 };
 pub use ports::{Alarms, Record, Watch};
+pub use system::{System, SystemValue};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -97,6 +99,11 @@ pub const MIGRATIONS: &[Migration] = &[
         288,
         "0288_operations_adjustments",
         include_str!("../../../migrations/0288_operations_adjustments.sql"),
+    ),
+    Migration::new(
+        289,
+        "0289_operations_work",
+        include_str!("../../../migrations/0289_operations_work.sql"),
     ),
 ];
 
