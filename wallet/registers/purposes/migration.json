@@ -1,0 +1,60 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "migration",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "migration"
+      ],
+      "operation": "migration.ResolveOldCode",
+      "purpose": "Translate an old code",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "migration.StartRun",
+    "migration.UploadFile",
+    "migration.CheckRun",
+    "migration.StartTrial",
+    "migration.ApproveRun",
+    "migration.ListRuns",
+    "migration.GetRun",
+    "migration.GetErrorFile",
+    "migration.GetQualityReport",
+    "migration.ListMatches",
+    "migration.ListWaves",
+    "migration.GetWave",
+    "migration.GetLaunchList",
+    "migration.SignLaunchPoint",
+    "migration.PauseRun",
+    "migration.ResumeRun",
+    "migration.RollbackRun",
+    "migration.AcceptRun",
+    "migration.SignOpeningBalances",
+    "migration.LinkParty",
+    "migration.DecideMatch",
+    "migration.StartSwitch",
+    "migration.GoBack",
+    "migration.ResolveOldCode",
+    "migration.PlanWave",
+    "migration.AdvanceWave",
+    "migration.ResumeRollout",
+    "migration.StopRollout",
+    "migration.StartFullExport",
+    "migration.ConfirmDeletion"
+  ]
+}

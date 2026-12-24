@@ -316,9 +316,9 @@ impl Module {
             Self::Insights => &[],
             Self::Trust => &[],
             Self::Reach => &[],
-            Self::Operations => &[],
-            Self::Reporting => &[],
-            Self::Migration => &[],
+            Self::Operations => &["ops.SearchCustomers", "ops.OpenCustomer", "ops.CloseCustomer", "ops.GetCustomerSection", "ops.RevealValue", "ops.ConfirmPresence", "ops.PrepareAction", "ops.RejectAction", "ops.ApproveAction", "ops.ClaimItem", "ops.TakeNext", "ops.ReleaseItem", "ops.HandOverItem", "ops.EscalateItem", "ops.CommentItem", "ops.LinkItems", "ops.DecideItem", "ops.ApproveDecision", "ops.ReturnItem", "ops.PrepareAdjustment", "ops.WithdrawAdjustment", "ops.EnterAmount", "ops.ApproveAdjustment", "ops.RejectAdjustment", "ops.RequestExport", "ops.DownloadExport", "ops.PrepareBulk", "ops.ApproveBulk", "ops.RepeatJob", "ops.StopJob", "ops.SignChecklist", "ops.WriteShiftNote", "ops.AcknowledgeShiftNote", "ops.PublishAnnouncement", "ops.DeclareStaffLink", "ops.PutFilter", "ops.EndFilter"],
+            Self::Reporting => &["report.RequestReport", "report.CancelReport", "report.DownloadReport", "report.PrepareSubmission", "report.ApproveSubmission", "report.SubmitReport", "report.PrepareSuspiciousReport", "report.RepeatDelivery"],
+            Self::Migration => &["migration.StartRun", "migration.UploadFile", "migration.CheckRun", "migration.StartTrial", "migration.ApproveRun", "migration.SignLaunchPoint", "migration.PauseRun", "migration.ResumeRun", "migration.RollbackRun", "migration.AcceptRun", "migration.SignOpeningBalances", "migration.LinkParty", "migration.DecideMatch", "migration.StartSwitch", "migration.GoBack", "migration.PlanWave", "migration.AdvanceWave", "migration.ResumeRollout", "migration.StopRollout", "migration.StartFullExport", "migration.ConfirmDeletion"],
         }
     }
 
