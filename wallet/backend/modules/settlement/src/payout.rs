@@ -178,43 +178,57 @@ impl<O: Outside> SettlementModule<O> {
         .await
     }
 
-    async fn order(&self, ctx: &mut Context, id: &str, found: &Stored) -> Result<PayOrder, Fault> {
+    /// The order of the last attempt, with its number.
+    async fn order(
+        &self,
+        ctx: &mut Context,
+        id: &str,
+        found: &Stored,
+    ) -> Result<(i32, PayOrder), Fault> {
         let last = rows!(ctx, LastPayout, (id,))?
             .pop()
             .ok_or(Fault::Damaged("payout"))?;
         let (attempt, amount, pay_to, destination_id, ..) = last;
         let signers = rows!(ctx, Signers, (id,))?.pop();
-        Ok(PayOrder {
+        let order = PayOrder {
             key: format!("{id}.{attempt}"),
             batch: found.batch.clone(),
             pay_to,
             destination_id,
             amount,
             signers: signers.map(|r| (r.0, r.1)),
-        })
+        };
+        Ok((attempt, order))
     }
 
     async fn submit(&self, ctx: &mut Context, id: &str, found: &Stored) -> Result<(), Fault> {
-        let order = self.order(ctx, id, found).await?;
+        let (attempt, order) = self.order(ctx, id, found).await?;
         let answer = self.outside.pay(&order).await;
-        self.apply(ctx, id, answer).await
+        self.apply(ctx, id, attempt, answer).await
     }
 
     /// After a stop or an unknown answer: what `movement` knows under the key of the attempt.
     async fn recover(&self, ctx: &mut Context, id: &str, found: &Stored) -> Result<(), Fault> {
-        let order = self.order(ctx, id, found).await?;
+        let (attempt, order) = self.order(ctx, id, found).await?;
         match self.outside.payment(&order.key).await {
             // Nothing was submitted: the same order under the same key.
             Payment::NotSent => self.submit(ctx, id, found).await,
-            answer => self.apply(ctx, id, answer).await,
+            answer => self.apply(ctx, id, attempt, answer).await,
         }
     }
 
-    /// Stores what `movement` says. Anything that is not certain changes nothing.
-    async fn apply(&self, ctx: &mut Context, id: &str, answer: Payment) -> Result<(), Fault> {
+    /// Stores what `movement` says about one attempt. Anything that is not certain changes
+    /// nothing.
+    async fn apply(
+        &self,
+        ctx: &mut Context,
+        id: &str,
+        attempt: i32,
+        answer: Payment,
+    ) -> Result<(), Fault> {
         ctx.transaction_boxed(cause("settlement.Outcome"), |tx| {
             let answer = answer.clone();
-            Box::pin(async move { outcome(tx, id, &answer).await })
+            Box::pin(async move { outcome(tx, id, attempt, &answer).await })
         })
         .await
     }
@@ -238,20 +252,31 @@ impl<O: Outside> SettlementModule<O> {
         let (id, destination, pay_to) = (id.as_str(), destination.as_str(), pay_to.as_str());
         ctx.transaction_boxed(cause("settlement.Returned"), |tx| {
             Box::pin(async move {
-                if tx.run::<MarkReturned>((id, attempt)).await? == 0 {
-                    return Ok::<_, Fault>(());
-                }
                 let batch = stored(tx, id).await?.ok_or(Fault::Damaged("batch"))?.batch;
-                if pay_to == "account" {
-                    let counterparty = batch.counterparty.as_str();
-                    tx.run::<AccountReturned>((counterparty, destination))
-                        .await?;
-                }
-                failed(tx, id, &batch, "returned").await
+                bounced(tx, id, attempt, &batch, (pay_to, destination)).await
             })
         })
         .await
     }
+}
+
+/// A completed payout that came back: told once, and its account waits for its owner.
+async fn bounced(
+    tx: &mut Tx<'_>,
+    id: &str,
+    attempt: i32,
+    batch: &crate::SettlementBatch,
+    (pay_to, destination): (&str, &str),
+) -> Result<(), Fault> {
+    if tx.run::<MarkReturned>((id, attempt)).await? == 0 {
+        return Ok(());
+    }
+    if pay_to == "account" {
+        let counterparty = batch.counterparty.as_str();
+        tx.run::<AccountReturned>((counterparty, destination))
+            .await?;
+    }
+    failed(tx, id, batch, "returned").await
 }
 
 async fn failed(
@@ -275,7 +300,18 @@ async fn failed(
     publish(tx, id, &event).await
 }
 
-async fn outcome(tx: &mut Tx<'_>, id: &str, answer: &Payment) -> Result<(), Fault> {
+/// The movement that an answer is about, and whether the answer says anything at all.
+fn about(answer: &Payment) -> (bool, Option<&str>) {
+    match answer {
+        Payment::Completed { movement_id, .. }
+        | Payment::Pending { movement_id }
+        | Payment::Returned { movement_id } => (true, Some(movement_id)),
+        Payment::Failed { movement_id, .. } => (true, movement_id.as_deref()),
+        Payment::NotSent | Payment::Unknown => (false, None),
+    }
+}
+
+async fn outcome(tx: &mut Tx<'_>, id: &str, asked: i32, answer: &Payment) -> Result<(), Fault> {
     let found = stored(tx, id).await?.ok_or_else(not_found)?;
     let batch = found.batch;
     let (money_code, party) = (batch.currency.code(), batch.counterparty.as_str());
@@ -284,24 +320,22 @@ async fn outcome(tx: &mut Tx<'_>, id: &str, answer: &Payment) -> Result<(), Faul
         .optional::<LastPayout>((id,))
         .await?
         .ok_or(Fault::Damaged("payout"))?;
-    let (attempt, amount, pay_to, ..) = last;
-    let (word, state, movement, why) = match answer {
+    let (attempt, amount, pay_to, destination, _, under) = last;
+    let (says, movement) = about(answer);
+    let formed = movement.is_none_or(|m| kit_ids::MovementId::parse(m).is_ok());
+    // An answer to an earlier attempt says nothing about this one, and once a movement is
+    // stored only an answer about that one is believed.
+    let other = under.is_some() && under.as_deref() != movement;
+    if !says || !formed || attempt != asked || other {
+        return Ok(());
+    }
+    let (word, why) = match answer {
         // Another amount than the one ordered is not an answer to this order.
-        Payment::Completed {
-            movement_id,
-            amount: moved,
-        } if *moved == amount => ("completed", "paid", Some(movement_id.as_str()), None),
-        Payment::Failed {
-            movement_id,
-            reason,
-        } => (
-            "failed",
-            "failed",
-            movement_id.as_deref(),
-            Some(reason.as_str()),
-        ),
-        Payment::Pending { movement_id } => {
-            let pending = (id, attempt, "pending", Some(movement_id.as_str()), None);
+        Payment::Completed { amount: moved, .. } if *moved == amount => ("completed", None),
+        Payment::Returned { .. } => ("completed", None),
+        Payment::Failed { reason, .. } => ("failed", Some(reason.as_str())),
+        Payment::Pending { .. } => {
+            let pending = (id, attempt, "pending", movement, None);
             tx.run::<PayoutOutcome>(pending).await?;
             return Ok(());
         }
@@ -316,16 +350,35 @@ async fn outcome(tx: &mut Tx<'_>, id: &str, answer: &Payment) -> Result<(), Faul
     {
         return Ok(());
     }
+    let state = if word == "completed" {
+        "paid"
+    } else {
+        "failed"
+    };
     tx.run::<FinishPaying>((id, state, movement)).await?;
     if state == "failed" {
         return failed(tx, id, &batch, why.unwrap_or("unknown")).await;
     }
+    paid(tx, id, &batch, (amount, &pay_to, movement)).await?;
+    // The bank has sent it back before anybody asked: completed, and then returned.
+    if matches!(answer, Payment::Returned { .. }) {
+        return bounced(tx, id, attempt, &batch, (&pay_to, &destination)).await;
+    }
+    Ok(())
+}
+
+async fn paid(
+    tx: &mut Tx<'_>,
+    id: &str,
+    batch: &crate::SettlementBatch,
+    (amount, pay_to, movement): (i64, &str, Option<&str>),
+) -> Result<(), Fault> {
     let movement = movement.and_then(|m| kit_ids::MovementId::parse(m).ok());
     let event = SettlementEvent::BatchPaid(SettlementBatchPaid {
         batch_id: batch.id,
         counterparty: batch.counterparty.clone(),
         party_id: batch.party_id,
-        amount: money(&batch, amount),
+        amount: money(batch, amount),
         currency: batch.currency,
         pay_to: if pay_to == "wallet" {
             SettlementPayTo::Wallet

@@ -14,6 +14,8 @@
 )]
 
 mod database;
+mod faults;
+mod rows;
 mod world;
 
 use kit_contract::Caller;

@@ -12,7 +12,7 @@ use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, cause, rows, told_held};
 use crate::ports::{Outside, Standing};
 use crate::queries::{
-    Counterparty, EndContract, HoldAll, LastVersion, LockCounterparty, PutAccount, PutAgreement,
+    Counterparty, EndContract, HoldAll, KeepAccount, LastVersion, LockCounterparty, PutAgreement,
     PutCounterparty, Suspend, Waiting,
 };
 use crate::{SettlementBatchKind, SettlementError};
@@ -143,7 +143,7 @@ impl<O: Outside> SettlementModule<O> {
                 let row = (agreement.as_str(), version, from, doc.as_str());
                 tx.run::<PutAgreement>(row).await?;
                 if let (false, Some(id)) = (a.to_wallet, &a.destination_id) {
-                    tx.run::<PutAccount>((pair.0, id.as_str(), party.as_str()))
+                    tx.run::<KeepAccount>((pair.0, id.as_str(), party.as_str()))
                         .await?;
                 }
                 Ok(Ok(version))

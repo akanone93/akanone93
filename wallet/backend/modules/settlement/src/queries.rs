@@ -50,6 +50,8 @@ queries! {
     write MarkReturned = "queries/mark_returned.sql": (&'a str, i32) -> ();
     write AccountReturned = "queries/account_returned.sql": (&'a str, &'a str) -> ();
     write PutAccount = "queries/put_account.sql": (&'a str, &'a str, &'a str) -> ();
+    write KeepAccount = "queries/keep_account.sql": (&'a str, &'a str, &'a str) -> ();
+    write HoldSuspended = "queries/hold_suspended.sql": (&'a str,) -> (String);
     read Accounts = "queries/accounts.sql": (&'a str,) -> (String, String);
     write EndAccount = "queries/end_account.sql": (&'a str, &'a str) -> ();
     write RetryFailed = "queries/retry_failed.sql": (&'a str,) -> ();

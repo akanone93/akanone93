@@ -10,11 +10,11 @@ use kit_errors::GeneralError;
 
 use crate::close::{Instant, Version};
 use crate::fault::{Fault, down, not_found};
-use crate::module::{SettlementModule, cause, hold, load, publish, rows, stored};
+use crate::module::{SettlementModule, cause, hold, load, publish, rows, stored, told_held};
 use crate::ports::{Booking, Decision, Outside, Registration, Standing};
 use crate::queries::{
-    Approve, Counterparty, KeepAnswer, LockBatches, PartiesOf, PutAccount, RequestBatch,
-    RetryFailed, TakeKey, VersionInForce,
+    Approve, Counterparty, HoldSuspended, KeepAnswer, LockBatches, PartiesOf, PutAccount,
+    RequestBatch, RetryFailed, TakeKey, VersionInForce,
 };
 use crate::{
     ApproveBatchRequest, ApproveBatchResponse, HoldBatchRequest, HoldBatchResponse,
@@ -290,6 +290,10 @@ impl<O: Outside> SettlementModule<O> {
                 }
                 tx.run::<PutAccount>((counterparty, id, party)).await?;
                 tx.run::<RetryFailed>((counterparty,)).await?;
+                // A decision from before a suspension releases nothing (`STL-026`).
+                for (held,) in tx.all::<HoldSuspended>((counterparty,)).await? {
+                    told_held(tx, &held, "suspended").await?;
+                }
                 let d = &answer_ref.destination;
                 let event = SettlementEvent::PayoutAccountChanged(SettlementPayoutAccountChanged {
                     counterparty: d.counterparty.clone(),

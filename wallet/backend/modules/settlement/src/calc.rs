@@ -45,7 +45,7 @@ pub(crate) fn sums(lines: &[Line]) -> Result<Sums, Fault> {
         match line.kind {
             Kind::Payment => {
                 let net = sub(sub(line.gross, line.fee)?, line.tax)?;
-                s.broken |= net != line.net;
+                s.broken |= net != line.net || line.gross < 0 || line.fee < 0 || line.tax < 0;
                 s.gross = add(s.gross, line.gross)?;
                 s.fees = add(s.fees, line.fee)?;
                 s.taxes = add(s.taxes, line.tax)?;
