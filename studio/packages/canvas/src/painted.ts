@@ -31,22 +31,7 @@ import type {
   TextSpec,
   TurnSpec,
 } from "./protocol.ts";
-
-/** Whether `spec` needs the painted path: anything a batched rounded rectangle cannot draw. */
-export function isPainted(spec: RectSpec): boolean {
-  return (
-    spec.radii !== undefined ||
-    spec.oval === true ||
-    spec.gradient !== undefined ||
-    spec.shadows !== undefined ||
-    spec.sides !== undefined ||
-    spec.opacity !== undefined ||
-    spec.clips !== undefined ||
-    spec.imageFit !== undefined ||
-    spec.arc !== undefined ||
-    spec.turn !== undefined
-  );
-}
+import { blurSigma } from "./scene.ts";
 
 /** The decoded image of a key, or null while it is missing. */
 export type ImageLookup = (key: string) => CkImage | null;
@@ -154,11 +139,6 @@ export function blendModeOf(ck: Pick<CanvasKit, "BlendMode">, name: string | und
   const key = name === undefined || name === "" ? "" : `${name[0]?.toUpperCase()}${name.slice(1)}`;
   const modes = ck.BlendMode as unknown as Readonly<Record<string, BlendMode | undefined>>;
   return (key === "" ? undefined : modes[key]) ?? ck.BlendMode.SrcIn;
-}
-
-/** Flutter's `Shadow.convertRadiusToSigma`: the blur radius of a box shadow as a Gaussian sigma. */
-export function blurSigma(radius: number): number {
-  return radius > 0 ? radius * 0.57735 + 0.5 : 0;
 }
 
 /** `rgba` with its alpha multiplied by `opacity`. */

@@ -13,14 +13,16 @@
 import { copyRect, intersects, makeRect, moveTurn, type Rect, setRect, turnBounds } from "./geometry.ts";
 import type {
   ClipSpec,
+  FrameSpec,
   GradientSpec,
   ItemSpec,
   LinkDot,
-  LinkPiece,
   LinkSpec,
   Point,
+  RectSpec,
   SceneOp,
   StrokeStyle,
+  TextSpec,
   TurnSpec,
 } from "./protocol.ts";
 import { MIN_ZOOM } from "./viewport.ts";
@@ -29,7 +31,7 @@ import { MIN_ZOOM } from "./viewport.ts";
 export const SHADOW_MARGIN = 24;
 /** Extra bounds around a box with a soft shadow (RectSpec `shadow`): the shadow's reach and its drop. */
 export const SOFT_SHADOW_MARGIN = 32;
-/** Text height as a multiple of its size, for bounds before layout. */
+/** The height of a line of text as a multiple of its size, for a text no layout measured. */
 export const TEXT_HEIGHT_FACTOR = 1.4;
 
 /** A scene item: its spec plus derived bounds and batching keys. */
@@ -207,18 +209,70 @@ export function turnOf(spec: ItemSpec): TurnSpec | undefined {
   return spec.kind === "rect" || spec.kind === "text" ? spec.turn : undefined;
 }
 
-/** The world bounds of `spec`, including stroke and shadow, written into `out`; of a turned item, where it is seen. */
+/** Whether `spec` needs the painted path: anything a batched rounded rectangle cannot draw. */
+export function isPainted(spec: RectSpec): boolean {
+  return (
+    spec.radii !== undefined ||
+    spec.oval === true ||
+    spec.gradient !== undefined ||
+    spec.shadows !== undefined ||
+    spec.sides !== undefined ||
+    spec.opacity !== undefined ||
+    spec.clips !== undefined ||
+    spec.imageFit !== undefined ||
+    spec.arc !== undefined ||
+    spec.turn !== undefined
+  );
+}
+
+/** Flutter's `Shadow.convertRadiusToSigma`: the blur radius of a box shadow as a Gaussian sigma. */
+export function blurSigma(radius: number): number {
+  return radius > 0 ? radius * 0.57735 + 0.5 : 0;
+}
+
+/** `out` grown by the box shadows `spec` paints: each its box, spread and moved, and three sigmas of blur, as Skia draws. */
+function withShadows(spec: ItemSpec, out: Rect): Rect {
+  if (spec.kind !== "rect") {
+    return out;
+  }
+  for (const s of spec.shadows ?? []) {
+    const reach = s.spread + 3 * blurSigma(s.blur);
+    setRect(
+      out,
+      Math.min(out.l, spec.x + s.dx - reach),
+      Math.min(out.t, spec.y + s.dy - reach),
+      Math.max(out.r, spec.x + spec.w + s.dx + reach),
+      Math.max(out.b, spec.y + spec.h + s.dy + reach),
+    );
+  }
+  return out;
+}
+
+/** The world bounds of all `spec` draws, its stroke and shadows included, written into `out`; of a turned item, where it is seen. */
 export function boundsOf(spec: ItemSpec, out: Rect): Rect {
+  return turnBounds(withShadows(spec, uprightBoundsOf(spec, out)), turnOf(spec));
+}
+
+/** `boundsOf` without the box shadows a widget paints, which are not part of the widget. */
+export function outlineOf(spec: ItemSpec, out: Rect): Rect {
   return turnBounds(uprightBoundsOf(spec, out), turnOf(spec));
 }
 
-/** `boundsOf` before the item's turn: the upright rectangle it is drawn as under it. */
+/** The height of a text: of all its lines as they were measured, else of one. */
+export function textHeight(spec: TextSpec): number {
+  return spec.h ?? spec.size * TEXT_HEIGHT_FACTOR;
+}
+
+/** `outlineOf` before the item's turn: the upright rectangle it is drawn as under it. */
 export function uprightBoundsOf(spec: ItemSpec, out: Rect): Rect {
   switch (spec.kind) {
     case "link":
       return linkBounds(spec, out);
-    case "text":
-      return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + spec.size * TEXT_HEIGHT_FACTOR);
+    case "text": {
+      // The letters of a line set tighter than they are high reach past its box.
+      const h = Math.max(textHeight(spec), spec.size * TEXT_HEIGHT_FACTOR);
+      return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + h);
+    }
     default: {
       const shadow = spec.kind === "frame" ? (spec.shadow ? SHADOW_MARGIN : 0) : spec.shadow ? SOFT_SHADOW_MARGIN : 0;
       const pad = (spec.stroke ? spec.stroke.width / 2 : 0) + shadow;
@@ -234,88 +288,104 @@ function shift(p: Point, dx: number, dy: number): Point {
 /** Antialiasing allowance around a moved box edge, in world units. */
 const EDGE_AA = 1;
 
-function sameItem(a: ItemSpec, b: ItemSpec): boolean {
-  const ka = Object.keys(a) as (keyof ItemSpec)[];
-  if (ka.length !== Object.keys(b).length) {
+/**
+ * Whether two values of an item are equal, whatever they hold, leaving out the fields in `but` at the top. Every field
+ * is compared, by no list of names, so one added to an item later counts at once; a field set to undefined is absent.
+ */
+function same(a: unknown, b: unknown, but?: ReadonlySet<string>): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
     return false;
   }
-  for (const key of ka) {
-    const va: unknown = a[key];
-    const vb: unknown = (b as unknown as Record<string, unknown>)[key];
-    if (key === ("via" as keyof ItemSpec)) {
-      if (!samePieces(va as readonly LinkPiece[] | undefined, vb as readonly LinkPiece[] | undefined)) {
-        return false;
-      }
-      continue;
+  const ra = a as Readonly<Record<string, unknown>>;
+  const rb = b as Readonly<Record<string, unknown>>;
+  for (const key in ra) {
+    if (but?.has(key) !== true && !same(ra[key], rb[key])) {
+      return false;
     }
-    if (va !== vb && !(typeof va === "object" && typeof vb === "object" && sameShallow(va, vb))) {
+  }
+  for (const key in rb) {
+    if (but?.has(key) !== true && ra[key] === undefined && rb[key] !== undefined) {
       return false;
     }
   }
   return true;
 }
 
-function samePieces(a: readonly LinkPiece[] | undefined, b: readonly LinkPiece[] | undefined): boolean {
-  if (a === b) {
-    return true;
-  }
-  if (a === undefined || b === undefined || a.length !== b.length) {
-    return false;
-  }
-  return a.every((p, i) => {
-    const q = b[i] as LinkPiece;
-    return sameShallow(p.c1, q.c1) && sameShallow(p.c2, q.c2) && sameShallow(p.to, q.to);
-  });
+/** A box: a device frame or a rectangle. */
+type BoxSpec = FrameSpec | RectSpec;
+
+/** The fields of a box that say where its edges are. */
+const EDGES: ReadonlySet<string> = new Set<keyof BoxSpec>(["x", "y", "w", "h"]);
+
+/**
+ * The fields of a box with which an edge that moves changes nothing away from it. Any other field a box has, one added
+ * later too, has it redrawn whole when an edge moves: what it paints may follow the size of the box (an oval, an arc, a
+ * fitted image), reach past it (a shadow) or lie elsewhere (a turn).
+ */
+const KEPT_INSIDE: ReadonlySet<string> = new Set<keyof FrameSpec | keyof RectSpec>([
+  "kind",
+  "id",
+  "name",
+  "frame",
+  "label",
+  "x",
+  "y",
+  "w",
+  "h",
+  "radius",
+  "fill",
+  "stroke",
+  "radii",
+  "sides",
+  "gradient",
+  "opacity",
+  "clips",
+  "z",
+]);
+
+/** The largest corner radius of a box. */
+function cornerOf(spec: BoxSpec): number {
+  return spec.kind === "rect" && spec.radii !== undefined ? Math.max(...spec.radii) : spec.radius;
 }
 
-function sameShallow(a: unknown, b: unknown): boolean {
-  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") {
-    return a === b;
+/** Whether a box paints the same away from an edge that moves (`KEPT_INSIDE`). */
+function keepsInside(spec: BoxSpec): boolean {
+  for (const [key, value] of Object.entries(spec)) {
+    if (value !== undefined && value !== false && !KEPT_INSIDE.has(key)) {
+      return false;
+    }
   }
-  const ra = a as Record<string, unknown>;
-  const rb = b as Record<string, unknown>;
-  const keys = Object.keys(ra);
-  return keys.length === Object.keys(rb).length && keys.every((k) => ra[k] === rb[k]);
+  // Dashes run on round the whole outline, and corners that do not fit the box are all scaled down with it.
+  return spec.stroke?.dash === undefined && 2 * cornerOf(spec) <= Math.min(spec.w, spec.h);
 }
 
-/** Whether two boxes are drawn alike apart from their geometry. */
-function sameBoxStyle(a: ItemSpec, b: ItemSpec): boolean {
-  if (a.kind !== b.kind || (a.kind !== "rect" && a.kind !== "frame") || (b.kind !== "rect" && b.kind !== "frame")) {
-    return false;
+/** How far from its edges a box paints them: its border, inside the box when it is painted, and its corners. */
+function edgeReach(spec: BoxSpec): number {
+  const stroke = spec.stroke?.width ?? 0;
+  if (spec.kind === "frame" || !isPainted(spec)) {
+    return stroke / 2 + cornerOf(spec) + EDGE_AA;
   }
-  if (a.kind === "frame" && b.kind === "frame" && (a.shadow || b.shadow || a.name !== b.name)) {
-    return false;
-  }
-  // A turned box's edges are not where its coordinates say: what it covered and covers is damaged whole.
-  if (turnOf(a) !== undefined || turnOf(b) !== undefined) {
-    return false;
-  }
-  // A shadow reaches past the moved edge's strip: the old and new bounds are damaged whole.
-  if (a.kind === "rect" && b.kind === "rect" && (a.shadow === true || b.shadow === true)) {
-    return false;
-  }
-  return (
-    a.z === b.z &&
-    a.radius === b.radius &&
-    a.fill === b.fill &&
-    a.stroke?.color === b.stroke?.color &&
-    a.stroke?.width === b.stroke?.width &&
-    a.stroke?.dash === b.stroke?.dash &&
-    (a.kind !== "rect" || b.kind !== "rect" || (a.frame === b.frame && a.label === b.label))
-  );
+  const { top, right, bottom, left } = spec.sides ?? {};
+  const border = Math.max(stroke, top?.width ?? 0, right?.width ?? 0, bottom?.width ?? 0, left?.width ?? 0);
+  return border + cornerOf(spec) + EDGE_AA;
 }
+
+const isBox = (spec: ItemSpec): spec is BoxSpec => spec.kind === "rect" || spec.kind === "frame";
 
 /**
  * Pushes to `out` the world rectangles whose pixels change when `old` (with
  * bounds `oldBounds`) becomes `next` (with bounds `nextBounds`). A box that
- * only moved an edge, with the same fill and stroke, damages just a strip
- * around each moved edge — its interior paints the same — so widening a
- * column does not dirty the whole column; a link damages the pieces along
- * its old and new curves (`liveDamageOf`); anything else damages the old and
- * the new bounds.
+ * only moved an edge, the same in every other field, damages just a strip
+ * around each moved edge — its interior paints the same (`keepsInside`) — so
+ * widening a column does not dirty the whole column; a link damages the
+ * pieces along its old and new curves (`liveDamageOf`); anything else damages
+ * the old and the new bounds.
  */
 export function damageOf(old: ItemSpec, oldBounds: Rect, next: ItemSpec, nextBounds: Rect, out: Rect[]): void {
-  if (sameItem(old, next)) {
+  if (same(old, next)) {
     return;
   }
   if (old.kind === "link" && next.kind === "link") {
@@ -324,17 +394,11 @@ export function damageOf(old: ItemSpec, oldBounds: Rect, next: ItemSpec, nextBou
     liveDamageOf(next, nextBounds, out);
     return;
   }
-  if (
-    !sameBoxStyle(old, next) ||
-    old.kind === "link" ||
-    old.kind === "text" ||
-    next.kind === "link" ||
-    next.kind === "text"
-  ) {
+  if (!isBox(old) || !isBox(next) || !same(old, next, EDGES) || !keepsInside(old) || !keepsInside(next)) {
     out.push(copyRect(oldBounds), copyRect(nextBounds));
     return;
   }
-  const pad = (next.stroke ? next.stroke.width / 2 : 0) + next.radius + EDGE_AA;
+  const pad = edgeReach(next);
   const t = Math.min(oldBounds.t, nextBounds.t) - pad;
   const b = Math.max(oldBounds.b, nextBounds.b) + pad;
   const l = Math.min(oldBounds.l, nextBounds.l) - pad;

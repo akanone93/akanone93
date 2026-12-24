@@ -41,26 +41,34 @@ const middle = (b: Placed | undefined) => (b === undefined ? Number.NaN : b.y + 
 describe("[STU-005] a chart's key", () => {
   const dots = (at: Placed | undefined) => (at?.paint?.boxes ?? []).filter((b) => b.w === 10 && b.oval === true);
 
-  test("a line chart's stands below its 220 high drawing, a dot in each series' colour before its name", () => {
-    const props = {
-      series: [
-        { name: "Teas", values: [3, 5] },
-        { name: "Coffees", values: [2, 4] },
-      ],
-      labels: ["Mon", "Tue"],
-    };
-    const at = boxesOf({ id: "n", type: "LineChart", props });
-    expect(at("n#drawing")).toMatchObject({ y: 0, h: 220 });
-    const own = at("n")?.paint;
-    expect(Math.max(...(own?.texts ?? []).map((t) => t.y))).toBeLessThan(220 - 16 + 1);
-    expect(Math.max(...(own?.lines ?? []).flatMap((l) => [l.y1, l.y2]))).toBeLessThan(220);
-    const [first, second] = dots(at("n"));
-    expect([first?.fill, second?.fill]).toEqual([roleColor(paint, "primary"), roleColor(paint, "tertiary")]);
-    // 10 of dot and 6 of space before the name, on its middle, 8 below the drawing.
-    expect(first?.x).toBe((at("n#p0")?.x ?? 0) - 16);
-    expect((first?.y ?? 0) + 5).toBeCloseTo(middle(at("n#p0")), 3);
-    expect(at("n#p0")?.y).toBe(228);
-  });
+  for (const type of ["LineChart", "BarChart"]) {
+    test(`a ${type}'s stands below its 220 high drawing, a dot in each series' colour before its name`, () => {
+      const props = {
+        series: [
+          { name: "Teas", values: [3, 5] },
+          { name: "Coffees", values: [2, 4] },
+        ],
+        labels: ["Mon", "Tue"],
+      };
+      const at = boxesOf({ id: "n", type, props });
+      expect(at("n#drawing")).toMatchObject({ y: 0, h: 220 });
+      const own = at("n")?.paint;
+      expect(Math.max(...(own?.texts ?? []).map((t) => t.y))).toBeLessThan(220 - 16 + 1);
+      expect(Math.max(...(own?.lines ?? []).flatMap((l) => [l.y1, l.y2]))).toBeLessThan(220);
+      const [first, second] = dots(at("n"));
+      expect([first?.fill, second?.fill]).toEqual([roleColor(paint, "primary"), roleColor(paint, "tertiary")]);
+      // 10 of dot and 6 of space before the name, on its middle, 8 below the drawing.
+      expect(first?.x).toBe((at("n#p0")?.x ?? 0) - 16);
+      expect((first?.y ?? 0) + 5).toBeCloseTo(middle(at("n#p0")), 3);
+      expect(at("n#p0")?.y).toBe(228);
+      expect([at("n#p0")?.text, at("n#p1")?.text]).toEqual(["Teas", "Coffees"]);
+      // The chart is as much higher: 8 and a line of `bodySmall`; one series has no key.
+      expect(at("n")?.h).toBe(228 + (at("n#p0")?.h ?? 0));
+      const one = boxesOf({ id: "n", type, props: { ...props, series: props.series.slice(1) } });
+      expect(one("n")?.h).toBe(220);
+      expect(dots(one("n"))).toEqual([]);
+    });
+  }
 
   test("a pie chart's stands below the pie, which is 176 across in its 180 high box", () => {
     const slices = [

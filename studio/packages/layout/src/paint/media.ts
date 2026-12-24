@@ -197,17 +197,28 @@ function lineChart(props: Obj, r: Rect, theme: PaintTheme, part: PartRect): Medi
   };
 }
 
-/** A sparkline: a line through its values, from the lowest to the highest and zero. */
+/** The space a sparkline keeps to its box on every side, and the radius of the dot at its last value. */
+const SPARK_PAD = 3;
+
+/**
+ * A sparkline, as the runtime's `SparklinePainter`: a line through its values from the lowest at the foot to the highest
+ * at the top, flat in the middle when they are equal, and a dot at the last.
+ */
 function sparkline(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
   const values = Array.isArray(props["values"]) ? props["values"].map((v) => num(v) ?? 0) : [];
-  const max = Math.max(...values, 1e-9);
-  const min = Math.min(...values, 0);
-  const [w, h] = [r.w - 4, r.h - 4];
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low;
+  const [w, h] = [r.w - 2 * SPARK_PAD, r.h - 2 * SPARK_PAD];
   const points = values.map((v, i) => ({
-    x: r.x + 2 + (values.length <= 1 ? w / 2 : (w * i) / (values.length - 1)),
-    y: r.y + 2 + h - ((v - min) / (max - min || 1)) * h,
+    x: r.x + (values.length === 1 ? r.w / 2 : SPARK_PAD + (w * i) / (values.length - 1)),
+    y: r.y + (span === 0 ? r.h / 2 : SPARK_PAD + h * (1 - (v - low) / span)),
   }));
-  return { ...empty(), lines: joined(points, seriesColor(theme, 0)) };
+  const color = seriesColor(theme, 0);
+  const dots = points.slice(-1).map(({ x, y }): BoxPaint => {
+    const size = 2 * SPARK_PAD;
+    return { x: x - SPARK_PAD, y: y - SPARK_PAD, w: size, h: size, oval: true, fill: color };
+  });
+  return { ...empty(dots), lines: joined(points, color) };
 }
 
 /**

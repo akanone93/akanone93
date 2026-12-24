@@ -17,7 +17,7 @@
 
 import { intersects, makeRect, type Rect, setRect, turnPoint, undoTurn } from "./geometry.ts";
 import type { ItemSpec, LinkSpec, Point, SceneOp } from "./protocol.ts";
-import { boundsOf, moveSpec, turnOf, uprightBoundsOf } from "./scene.ts";
+import { boundsOf, moveSpec, outlineOf, turnOf, uprightBoundsOf } from "./scene.ts";
 
 /** The default bucket size in world units. */
 export const HIT_CELL = 256;
@@ -110,7 +110,7 @@ export function shapeOf(spec: ItemSpec, out: Rect): Rect {
   if (spec.kind === "frame") {
     return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + spec.h);
   }
-  return boundsOf(spec, out);
+  return outlineOf(spec, out);
 }
 
 /** A spatial index of the scene's items for point and rectangle queries. */
