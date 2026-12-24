@@ -159,6 +159,9 @@ type Scope struct {
 	hidden
 
 	Organization, App, Environment string
+	// EnvironmentKey is the environment's key, such as `production`: what the
+	// institution knows it by. Environment is the identifier Plux uses.
+	EnvironmentKey string
 	// Session is the engine's own name of the session.
 	Session string
 	// MSISDN is the number in E.164, and NumberHash its keyed hash for this app,
@@ -171,7 +174,7 @@ type Scope struct {
 }
 
 func (s Scope) check() error {
-	for _, v := range []string{s.Organization, s.App, s.Environment, s.Session, s.MSISDN, s.NumberHash, s.Channel} {
+	for _, v := range []string{s.Organization, s.App, s.Environment, s.EnvironmentKey, s.Session, s.MSISDN, s.NumberHash, s.Channel} {
 		if v == "" {
 			return errors.New("session: the scope is not complete")
 		}
@@ -264,7 +267,7 @@ func rulesOf(v Values) (rules, error) {
 
 func (i *Identity) caller() delegate.Caller {
 	return delegate.Caller{
-		App: i.scope.App, Environment: i.scope.Environment, Channel: i.scope.Channel, Session: i.scope.Session,
+		App: i.scope.App, Environment: i.scope.EnvironmentKey, Channel: i.scope.Channel, Session: i.scope.Session,
 		MSISDN: i.scope.MSISDN, Locale: i.scope.Locale, Network: i.scope.Network,
 	}
 }

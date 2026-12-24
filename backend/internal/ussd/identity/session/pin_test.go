@@ -4,6 +4,7 @@
 package session_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"sync"
@@ -351,6 +352,30 @@ func TestUnrecordedPINIsNoSignIn_USSD_023(t *testing.T) {
 		_, err := i.VerifyPIN(t.Context(), c.pin)
 		if _, coded := plxerr.CodeOf(err); err == nil || coded || i.Identified().Authenticated {
 			t.Errorf("%s: the outcome counts although it was not recorded", c.event)
+		}
+	}
+}
+
+// The institution is told the environment by its key, as the test call of
+// Studio and a data-subject request do, and the envelope of the PIN is bound to
+// the same text.
+//
+// Verifies: USSD-020.
+func TestTheInstitutionKnowsTheEnvironmentByItsKey_USSD_020(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, delegatetest.Options{})
+	i := w.begin("s-key")
+	if p := i.Identify(t.Context()); p.UserID != userID {
+		t.Fatalf("the person is %q", p.UserID)
+	}
+	if _, err := i.VerifyPIN(t.Context(), goodPIN); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{delegate.OpIdentify, delegate.OpVerify} {
+		sent := w.server.Requests(op)
+		var r delegate.WireRequest
+		if len(sent) != 1 || json.Unmarshal(sent[0], &r) != nil || r.Environment != "production" {
+			t.Errorf("%s: %d requests, the first for the environment %q, want one for production", op, len(sent), r.Environment)
 		}
 	}
 }

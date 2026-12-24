@@ -40,7 +40,7 @@ Byte strings are base64url without padding (RFC 4648 §5), times are RFC 3339.
 | `v` | `1` |
 | `op` | `identify`, `verify` or `consent` |
 | `id` | A unique ID of the request, the same when `identify` is repeated |
-| `app`, `environment` | The app and its environment |
+| `app`, `environment` | The identifier of the app and the key of its environment, such as `production` |
 | `channel` | `ussd` |
 | `session` | The session at Plux |
 | `msisdn` | The number in E.164, as the operator passed it on an authenticated connection |

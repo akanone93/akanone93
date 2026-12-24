@@ -110,7 +110,7 @@ func (i *Identity) seal(ctx context.Context, secret string, t *delegate.Transact
 	if key.Key == nil {
 		return pinenv.Envelope{}, plxerr.New(plxerr.AuthDelegateFailed, "the app has no key of the institution to seal a PIN to")
 	}
-	binding := pinenv.Binding{App: i.scope.App, Environment: i.scope.Environment, Session: i.scope.Session}
+	binding := pinenv.Binding{App: i.scope.App, Environment: i.scope.EnvironmentKey, Session: i.scope.Session}
 	if _, err := rand.Read(binding.Nonce[:]); err != nil {
 		return pinenv.Envelope{}, fmt.Errorf("session: nonce: %w", err)
 	}

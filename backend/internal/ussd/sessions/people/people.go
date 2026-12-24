@@ -127,7 +127,7 @@ func (p *People) Open(ctx context.Context, s sessions.Step, c session.Challenges
 		ProofKey: p.o.ProofKey, IdentifyWait: p.wait(), Now: p.o.Now, Logger: p.o.Log,
 	}
 	out, err := session.New(d, session.Scope{
-		Organization: s.Organization, App: s.App, Environment: s.Environment, Session: s.Session,
+		Organization: s.Organization, App: s.App, Environment: s.Environment, EnvironmentKey: s.Serving.Environment, Session: s.Session,
 		MSISDN: s.Number, NumberHash: s.Person, Channel: channels.ChannelUSSD, Network: s.Network,
 	})
 	if err != nil {
@@ -184,14 +184,14 @@ func (p *People) Storage(ctx context.Context, s sessions.Step) (userdata.Delegat
 	if err != nil {
 		return userdata.Delegate{}, fmt.Errorf("people: read the storage delegate: %w", err)
 	}
-	if !ok || d.Transport != registry.TransportHTTPS {
+	if !ok || s.Serving == nil || d.Transport != registry.TransportHTTPS {
 		return userdata.Delegate{}, plxerr.New(plxerr.UserDataDelegateFailed, "the app has no storage delegate in service that this server can call")
 	}
 	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE)
 	if err != nil {
 		return userdata.Delegate{}, plxerr.Wrap(plxerr.UserDataDelegateFailed, err, "the storage delegate cannot be called")
 	}
-	return userdata.Delegate{EnvironmentID: s.Environment, App: s.App, Environment: s.Environment, Transport: transport}, nil
+	return userdata.Delegate{EnvironmentID: s.Environment, App: s.App, Environment: s.Serving.Environment, Transport: transport}, nil
 }
 
 // line returns the connection to a delegate. No error of it holds a secret.

@@ -91,7 +91,7 @@ func (b *bank) Open(_ context.Context, s sessions.Step, c session.Challenges) (*
 		Delegate: b, Registry: b, SIM: b, Cache: b.cache, Auditor: b, Challenges: c, Sealer: b.vault, Settings: rules{s.Serving.Settings},
 		ProofKey: proofKey, IdentifyWait: time.Second, Now: b.now, Logger: slog.New(slog.DiscardHandler),
 	}, session.Scope{
-		Organization: s.Organization, App: s.App, Environment: s.Environment, Session: s.Session,
+		Organization: s.Organization, App: s.App, Environment: s.Environment, EnvironmentKey: "production", Session: s.Session,
 		MSISDN: s.Number, NumberHash: s.Person, Channel: registry.ChannelUSSD,
 	})
 }

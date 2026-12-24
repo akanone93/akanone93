@@ -95,7 +95,9 @@ func (r *releases) serving(sequence int64) (*release.Serving, error) {
 	if rel == nil {
 		return nil, plxerr.New(plxerr.TextReleaseUnavailable, "the release is gone")
 	}
-	return &release.Serving{Release: rel, Sequence: sequence, Control: release.NewControlView(&controldoc.Document{}, time.Now)}, nil
+	return &release.Serving{
+		Release: rel, Sequence: sequence, Control: release.NewControlView(&controldoc.Document{}, time.Now), Environment: "production",
+	}, nil
 }
 
 func (r *releases) For(context.Context, release.Ref, release.Caller) (*release.Serving, error) {

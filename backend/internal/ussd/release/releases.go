@@ -75,6 +75,8 @@ type Serving struct {
 	Sequence int64
 	Settings Settings
 	Control  ControlView
+	// Environment is the environment's key, which people outside Plux know it by.
+	Environment string
 }
 
 // accepted is a manifest that has been verified, with what it leads to.
@@ -385,7 +387,7 @@ func (r *Releases) serve(ch *channel, a *accepted, epoch uint64) (*Serving, erro
 	if !r.client.holds(epoch) {
 		return nil, unavailable(ErrRefused, "the api role refuses this server runtime")
 	}
-	return &Serving{Release: a.opened.release, Sequence: a.sequence(), Settings: a.settings, Control: r.view(ch, a)}, nil
+	return &Serving{Release: a.opened.release, Sequence: a.sequence(), Settings: a.settings, Control: r.view(ch, a), Environment: ch.at.key}, nil
 }
 
 // keepLast makes a the release that serves when there is no newer one. While
