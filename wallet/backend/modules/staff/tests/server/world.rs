@@ -225,6 +225,7 @@ pub(crate) struct Person {
 
 pub(crate) struct World {
     cell: CellId,
+    releasers: std::sync::OnceLock<(Person, Person)>,
     pub(crate) db: TestDb,
     pub(crate) parts: Arc<Parts>,
     pub(crate) module: StaffModule<Around>,
@@ -300,6 +301,7 @@ impl World {
         });
         Self {
             cell,
+            releasers: std::sync::OnceLock::new(),
             db,
             parts,
             module,
@@ -440,12 +442,27 @@ impl World {
         });
     }
 
+    /// Two persons who hold the rights to release settings, made when first needed.
+    pub(crate) fn releasers(&self) -> &(Person, Person) {
+        self.releasers.get_or_init(|| {
+            let (editor, approver) = (self.member("editor"), self.member("approver"));
+            self.grant(editor.id, "config_editor", &["wallet.config.edit"]);
+            self.grant(approver.id, "config_approver", &["wallet.config.approve"]);
+            (editor, approver)
+        })
+    }
+
+    pub(crate) fn releasing_keys(&self) -> [&Key; 2] {
+        let (editor, approver) = self.releasers();
+        [&editor.keys[0], &approver.keys[0]]
+    }
+
     /// The institution does not require managed computers: the signed version that opens the
     /// sign-in in a test.
-    pub(crate) fn without_computers(&self, number: u64, more: &[(&str, &str)], by: [&Person; 2]) {
+    pub(crate) fn without_computers(&self, number: u64, more: &[(&str, &str)]) {
         let mut values = vec![("staff.managedComputers", "optional")];
         values.extend_from_slice(more);
-        let signers = [&by[0].keys[0], &by[1].keys[0]];
+        let signers = self.releasing_keys();
         self.publish(Self::version(number, &values, &signers), self.clock.now());
     }
 

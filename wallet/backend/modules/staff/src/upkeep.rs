@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! What time does without a request: rights end unused or unconfirmed (STF-023, STF-024),
+//! What time does without a request: idle persons are suspended, rights end unused or unconfirmed (STF-023, STF-024),
 //! changes expire (STF-036) and emergency accesses end. Each only takes away.
 
 use std::sync::Arc;
@@ -10,14 +10,16 @@ use kit_contract::{Code, Refusal};
 use kit_db::{Cause, Context, Tx};
 use kit_ids::StaffChangeId;
 
-use crate::changes::tell;
+use crate::changes::{person_changed, tell};
 use crate::common::{staff_id, uuid_text};
 use crate::fault::{Fault, refusal};
 use crate::module::{Core, id};
-use crate::queries::{AskReviews, EndEmergencies, EndUnused, ExpireChanges, LapseReviews};
+use crate::queries::{
+    AskReviews, EndEmergencies, EndUnused, ExpireChanges, LapseReviews, SuspendIdle,
+};
 use crate::{
     Outside, StaffChangeClass, StaffChangeExpired, StaffChangeKind, StaffEmergencyEnded,
-    StaffError, StaffEvent, StaffModule, StaffReviewDue,
+    StaffError, StaffEvent, StaffModule, StaffPersonState, StaffReviewDue,
 };
 
 async fn expire(tx: &mut Tx<'_>) -> Result<(), Fault> {
@@ -45,6 +47,15 @@ async fn end_emergencies(tx: &mut Tx<'_>) -> Result<(), Fault> {
             procedure: Code::parse(&procedure).map_err(|_| Fault::Damaged)?,
         });
         tell(tx, person, event).await?;
+    }
+    Ok(())
+}
+
+/// Suspends every person without a sign-in for 45 days, also one who never tries again (§3).
+async fn suspend_idle(tx: &mut Tx<'_>) -> Result<(), Fault> {
+    for (person,) in tx.all::<SuspendIdle>(()).await? {
+        let step = (Some(StaffPersonState::Active), StaffPersonState::Suspended);
+        person_changed(tx, staff_id(person)?, step, "dormant").await?;
     }
     Ok(())
 }
@@ -79,6 +90,8 @@ impl<O: Outside + 'static> StaffModule<O> {
             ctx.transaction_boxed(Cause::operation("staff.FollowTime"), move |tx| {
                 let core = Arc::clone(&core);
                 Box::pin(async move {
+                    // Persons before their assignments: one order of locks.
+                    suspend_idle(tx).await?;
                     core.rights_by_time(tx).await?;
                     expire(tx).await?;
                     end_emergencies(tx).await

@@ -13,7 +13,7 @@ use proofs::{Hash, StaffContent, StaffKind, Word as _};
 
 use crate::fault::Fault;
 use crate::module::Core;
-use crate::queries::{ActiveAmong, AddSetting, KeyByCredential, LatestSetting};
+use crate::queries::{AddSetting, KeyByCredential, LatestSetting, MayRelease};
 use crate::webauthn::{decode, signed};
 use crate::{Outside, SettingsVersion, StaffError, Trust};
 
@@ -224,8 +224,8 @@ fn content(version: &SettingsVersion, text: &str) -> Option<StaffContent> {
 }
 
 impl<O: Outside> Core<O> {
-    /// The settings in force. A newer version is taken only when two different active persons
-    /// have signed exactly its values with their keys.
+    /// The settings in force. A newer version is taken only when two different persons who hold
+    /// the right to release it have signed exactly its values with their keys.
     pub(crate) async fn rules(&self, tx: &mut Tx<'_>) -> Result<Rules, Fault> {
         let stored = tx.optional::<LatestSetting>(()).await?;
         let (mut number, text) = stored.unwrap_or_default();
@@ -303,8 +303,9 @@ impl<O: Outside> Core<O> {
         }
         let persons: Vec<_> = persons.into_iter().collect();
         // Read without a lock: the request locks its persons later, all in one statement.
-        let active = tx.all::<ActiveAmong>((&persons,)).await?;
-        let taken = active.len() == 2;
+        // Only those who hold the right for it now can release a setting (STF-020).
+        let may = tx.optional::<MayRelease>((&persons,)).await?;
+        let taken = may.is_some_and(|(may,)| may);
         Ok(taken.then_some((text, set)))
     }
 }

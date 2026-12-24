@@ -365,7 +365,21 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     RETURNING id;
 $$;
 
-GRANT EXECUTE ON FUNCTION staff.same_human(uuid, uuid),
+-- Whether these two may release settings of this module: two humans who hold the right to prepare
+-- or to approve them, at least one the right to approve (STF-020, STF-031).
+CREATE FUNCTION staff.may_release(p_persons uuid[]) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT coalesce(cardinality(p_persons) = 2
+        AND NOT staff.same_human(p_persons[1], p_persons[2])
+        AND (SELECT count(*) FILTER (WHERE staff.holds(x.id, ARRAY['wallet.config.edit',
+                    'wallet.config.approve'], NULL, NULL, NULL, NULL)) = 2
+                AND count(*) FILTER (WHERE staff.holds(x.id, ARRAY['wallet.config.approve'],
+                    NULL, NULL, NULL, NULL)) >= 1
+            FROM unnest(p_persons) AS x (id)), false);
+$$;
+
+GRANT EXECUTE ON FUNCTION staff.may_release(uuid[]),
+    staff.same_human(uuid, uuid),
     staff.holds(uuid, text[], text, text, bigint, text), staff.conflicting(uuid, text[])
     TO staff_write, staff_read;
 GRANT EXECUTE ON FUNCTION staff.act(uuid, text[]), staff.end_assignment(uuid, uuid),

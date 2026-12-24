@@ -105,7 +105,7 @@ kit_db::queries! {
     read LatestSetting = "queries/latest_setting.sql": () -> (i64, String);
     write AddSetting = "queries/add_setting.sql": (i64, &'a str) -> ();
     lock(1) LockPeople = "queries/lock_people.sql": (&'a [RowId]) -> (RowId, String, i64, bool);
-    read ActiveAmong = "queries/active_among.sql": (&'a [RowId]) -> (RowId);
+    read MayRelease = "queries/may_release.sql": (&'a [RowId]) -> (bool);
     read KeyByCredential = "queries/key_by_credential.sql":
         (&'a [u8]) -> (RowId, RowId, Vec<u8>, String, Vec<u8>);
     read KeyById = "queries/key_by_id.sql":
@@ -220,6 +220,7 @@ kit_db::queries! {
     write EndUnused = "queries/end_unused.sql": (i32) -> (i64);
     write AskReviews = "queries/ask_reviews.sql": () -> (String, i64);
     write LapseReviews = "queries/lapse_reviews.sql": () -> (i64);
+    write SuspendIdle = "queries/suspend_idle.sql": () -> (RowId);
     write ExpireChanges = "queries/expire_changes.sql": () -> (RowId, String, i16, Vec<u8>, RowId);
     write EndEmergencies = "queries/end_emergencies.sql": () -> (RowId, RowId, String);
 }
