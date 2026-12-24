@@ -58,7 +58,7 @@ Registered accounts to which money goes without a confirmation for each payment:
 
 ### 2.6 `policy`
 
-The caps and settings of the guard as one signed document: `version`, `content`, `digest`, signatures of two staff, `effective_at`. Exactly one version is in force.
+The caps and settings of the guard as one signed document: `version`, `content`, `digest`, signatures of two staff, `effective_at`. Exactly one version is in force. The content holds `two_proofs_from` as well: for each class and currency the amount from which two different proofs ([proofs](../contracts/proofs.md) §2) are demanded. The guard computes this from its own policy; it does not rely on a level that the engine names.
 
 ### 2.7 `counter`
 
@@ -130,7 +130,7 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 
 | Class | Checked by the guard itself |
 |---|---|
-| `person` | Signature of an `active` or `quiet` approval key of the payer over the signed bytes ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD ([proofs](../contracts/proofs.md) §2.5); content; `shown` with a release on the guard's own approved list; for `approve+` two different proofs |
+| `person` | Signature of an `active` or `quiet` approval key of the payer over the signed bytes ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD ([proofs](../contracts/proofs.md) §2.5); content; `shown` with a release on the guard's own approved list; from the amount `two_proofs_from` of the policy (§2.6) two different proofs ([proofs](../contracts/proofs.md) §2) |
 | `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content. Where the rule names a technical user: its statement `wallet-software` ([proofs](../contracts/proofs.md) §2.6), to a destination the administrators have confirmed, within its daily amount |
 | `mandate` | Mandate in its own register: destination, amount, rhythm, number, end |
 | `code` | Confirmation that made the payer code, and the confirmation of the agent who hands over the cash; ceiling and purpose |
@@ -483,4 +483,4 @@ They are part of the signed policy of the guard, not of the configuration of the
 | Cash with a code needs the confirmation of a registered person of the outlet | Any person with a key could else stand for the agent | — |
 | In connected mode the hold is needed at every exit for money of a customer | The hold is the cover there | — |
 | In native mode a second permit after a dead attempt counts again in the caps of the person; in connected mode once (`GRD-026`) | A lie about the first attempt must not be free | — |
-| `approve+`: a second proof is checked but not demanded, because no instruction names the level | Open: §4.2 asks for two proofs | A member of the instruction |
+| Two proofs are demanded from the amount `two_proofs_from`, which the signed policy holds for each class and currency; lowering it only demands more, so it acts at once and without `guard.loosenWait`, while raising it waits like any loosening (`GRD-031`, `GRD-032`). A class and currency for which the policy names no amount demands two proofs at every amount | The guard must not rely on a level that a taken-over engine names, and what is not known is refused | A signed policy |
