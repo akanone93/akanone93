@@ -41,7 +41,7 @@ import type {
   TextRunSpec,
   TurnSpec,
 } from "./protocol.ts";
-import { boundsOf, moveSpec } from "./scene.ts";
+import { moveSpec, outlineOf } from "./scene.ts";
 
 /** The style a screen's items are made with: the plugin's, with the foot of this screen's frame (ADR-0111). */
 interface FramedStyle extends ScreenStyle {
@@ -796,7 +796,7 @@ function inCorners(item: ItemSpec, f: { x: number; y: number; w: number; h: numb
   if (item.kind !== "rect" || item.frame === undefined || f.r <= 0) {
     return item;
   }
-  const box = item.turn === undefined ? undefined : boundsOf(item, makeRect(0, 0, 0, 0));
+  const box = item.turn === undefined ? undefined : outlineOf(item, makeRect(0, 0, 0, 0));
   const left = (box?.l ?? item.x) < f.x + f.r;
   const right = (box?.r ?? item.x + item.w) > f.x + f.w - f.r;
   const top = (box?.t ?? item.y) < f.y + f.r;

@@ -36,11 +36,11 @@ import { Batches, BatchLayer, color4f } from "./batch.ts";
 import { intersectInto, intersects, makeRect, type Rect, setRect, unionInto } from "./geometry.ts";
 import { gridLevels, gridPoints } from "./grid.ts";
 import { type Lod, lodForZoom, resolutionFor } from "./lod.ts";
-import { drawPainted, enterItem, isPainted, paragraphStyleOf, runStyleOf, textNeedsLayer } from "./painted.ts";
+import { drawPainted, enterItem, paragraphStyleOf, runStyleOf, textNeedsLayer } from "./painted.ts";
 import { type Direction, orderJobs } from "./progressive.ts";
 import type { FrameSpec, FrameStats, GridStyle, ItemSpec, RectSpec, TextSpec } from "./protocol.ts";
 import { Resources } from "./resources.ts";
-import { itemMeets, type Scene, type SceneItem } from "./scene.ts";
+import { isPainted, itemMeets, type Scene, type SceneItem } from "./scene.ts";
 import { type Tile, TileCache } from "./tiles.ts";
 import type { Viewport } from "./viewport.ts";
 
