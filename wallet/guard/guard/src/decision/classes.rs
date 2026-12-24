@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 
 use proofs::{
-    Act, Exit, Hash, LoanAccept, MovementType, Owner, PartyId, PayeeName, PaymentFile, ProofClass,
-    Reference, RowKey, RowValue, Step, Word as _,
+    Act, Exit, Hash, Line, LoanAccept, MovementType, Owner, PartyId, PayeeName, PaymentFile,
+    ProofClass, Reference, RowKey, RowValue, Step, Word as _,
 };
 
 use super::facts::{CompanyRule, Registers};
@@ -19,6 +19,7 @@ use crate::home::Desk;
 use crate::people::{Proven, Register, Who, confirm, read};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, Evidence, Item, PermitRequest};
+use crate::table::Mode;
 
 /// Checks the evidence of every class that is needed together.
 pub(super) fn prove(
@@ -51,7 +52,9 @@ pub(super) fn prove(
                 confirmations,
                 software: Some(software),
                 item: None,
-            } if confirmations.is_empty() => bench.software(software)?,
+            } if confirmations.is_empty() && order.act != MovementType::BulkPayment => {
+                bench.software(software)?;
+            }
             Evidence::Company { .. } => return Err(GuardError::EvidenceInvalid),
             Evidence::Mandate { id, execution } => bench.mandate(id, *execution)?,
             Evidence::Code { code, hand_over } => bench.code(code, hand_over.as_deref())?,
@@ -65,7 +68,9 @@ pub(super) fn prove(
     if classes.contains(&ProofClass::Rule) {
         bench.rule()?;
     }
-    if order.exit == Exit::Wallet {
+    // Where the balances lie in the bank's system, the money of a customer leaves only with its
+    // hold, at every exit.
+    if order.exit == Exit::Wallet || bench.desk.home.mode == Mode::Connected {
         bench.posting()?;
     }
     Ok(())
@@ -133,7 +138,7 @@ impl Bench<'_, '_> {
             let proven = if self.order.act == MovementType::OnlineApproval {
                 self.approves_online(confirmation, &payer)?
             } else {
-                self.pays(confirmation, Who::Only(&payer))?
+                self.pays(confirmation, Who::Only(&payer), None)?
             };
             if self.backed.uses.is_empty() {
                 self.once(&proven);
@@ -142,8 +147,14 @@ impl Bench<'_, '_> {
         Ok(())
     }
 
-    /// Checks a confirmation of this payment: content, name and day.
-    fn pays(&mut self, confirmation: &Confirmation, who: Who<'_>) -> Result<Proven, GuardError> {
+    /// Checks a confirmation of this payment: content, name, day, and for which company it
+    /// speaks. Only an agent acts for an outlet without being a company of the register.
+    fn pays(
+        &mut self,
+        confirmation: &Confirmation,
+        who: Who<'_>,
+        company: Option<&Line>,
+    ) -> Result<Proven, GuardError> {
         let content = read(confirmation)?;
         let facts = payment(
             (self.order, Step::Order),
@@ -151,6 +162,20 @@ impl Bench<'_, '_> {
             &self.registers.labels,
             (&content, confirmation),
         )?;
+        let outlet = matches!(
+            self.order.act,
+            MovementType::CashIn
+                | MovementType::ClaimTransfer
+                | MovementType::FloatTransfer
+                | MovementType::FloatWithdrawal
+        );
+        let speaks_for = match company {
+            Some(name) => facts.from.as_ref() == Some(name),
+            None => facts.from.is_none() || outlet,
+        };
+        if !speaks_for {
+            return Err(GuardError::ContentDiffers);
+        }
         self.backed.charges = facts.charges.minor_units();
         self.name(&facts.name)?;
         is_due(&facts, self.desk)?;
@@ -193,7 +218,7 @@ impl Bench<'_, '_> {
         for confirmation in confirmations {
             let proven = match &file {
                 Some(file) => self.confirm(confirmation, Who::Known, file.clone())?,
-                None => self.pays(confirmation, Who::Known)?,
+                None => self.pays(confirmation, Who::Known, Some(&rule.name))?,
             };
             signed.insert(self.approver(rule, &proven, &approved)?);
             if self.backed.uses.is_empty() {

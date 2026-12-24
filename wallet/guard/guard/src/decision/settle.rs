@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use proofs::{Exit, Hash, Instant, Owner, ServiceLevel, Word as _};
+use proofs::{Currency, Exit, Hash, Instant, LedgerAccountId, Owner, ServiceLevel, Word as _};
 
 use super::Backed;
 use super::caps::{self, Bucket, Mood, Reached};
@@ -39,8 +39,12 @@ pub(crate) struct Attempt {
 
 /// The last word of the watch about an account.
 #[derive(Clone)]
-pub(crate) struct Proven {
+pub(crate) struct Cover {
+    /// The ledger account that it speaks of.
+    pub(crate) account: LedgerAccountId,
     pub(crate) owner: Owner,
+    /// Nothing where the statement names none: then nothing is covered.
+    pub(crate) currency: Option<Currency>,
     pub(crate) available: u64,
     /// The sum of the permits, with charges, that the amount does not contain yet.
     pub(crate) outstanding: u64,
@@ -78,7 +82,7 @@ pub(crate) struct Books {
     pub(crate) statements: BTreeMap<(String, String), ([u8; 32], String)>,
     pub(crate) attempts: Vec<Attempt>,
     pub(crate) uses: BTreeMap<String, UsedBefore>,
-    pub(crate) cover: Option<Proven>,
+    pub(crate) cover: Option<Cover>,
     /// The allowance of the owner for this day was used.
     pub(crate) allowance_used: bool,
     pub(crate) buckets: Vec<Bucket>,
@@ -155,7 +159,7 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
             || silent.is_none_or(|time| time > content.watch_silence)
             || case.stops.tightens(order, now),
         safe,
-        counted: !books.attempts.is_empty(),
+        counted: backed.second,
     };
     caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
         error: GuardError::CapReached { again: cap.again },
@@ -236,7 +240,12 @@ fn attempts<'b>(
             return Err(GuardError::AlreadyUsed);
         }
     }
-    let first = books.attempts.iter().find(|other| !other.posting);
+    // Nothing follows a payment outside that is proven dead.
+    let first = books.attempts.iter().find(|other| {
+        !other.posting
+            && !other.dead
+            && backed.dead != other.permit.map(|permit| (other.instruction, permit))
+    });
     if backed.second && first.is_none() {
         return Err(GuardError::AlreadyUsed);
     }
@@ -256,9 +265,10 @@ fn unused(backed: &Backed, books: &Books, part: &str) -> Result<(), GuardError> 
         };
         let mut items = one.items.iter().map(|item| before.items.get(item));
         // An attempt that is repeated uses the same part again and adds nothing.
-        if items
-            .clone()
-            .all(|item| item.is_some_and(|other| other == part))
+        if !books.attempts.is_empty()
+            && items
+                .clone()
+                .all(|item| item.is_some_and(|other| other == part))
             && before.hash == one.hash
         {
             continue;
@@ -290,6 +300,9 @@ fn covered(
     let cover = books.cover.as_ref().ok_or(not)?;
     if cover.owner != order.payer {
         return Err(GuardError::NotOwner);
+    }
+    if cover.account != order.from || cover.currency.as_ref() != Some(backed.leaves.currency()) {
+        return Err(not);
     }
     let amount = backed.leaves.minor_units();
     let needed = amount.checked_add(charges).ok_or(not)?;

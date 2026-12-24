@@ -643,8 +643,13 @@ fn an_amount_above_a_cap_is_never_possible() {
     other.amount = proofs::Money::new(50_000, dollars.clone()).unwrap();
     other.charges = proofs::Money::new(0, dollars.clone()).unwrap();
     request.evidence = vec![Evidence::Person(vec![phone.confirm(&other, &quote(1))])];
-    request.instruction = cell.instruction(|body| body.currency = dollars);
+    request.instruction = cell.instruction(|body| body.currency = dollars.clone());
     cell.books.buckets.clear();
+    // The account that the watch speaks of is one of another currency.
+    assert_eq!(cell.refusal(&request), GuardError::NotCovered);
+    cell.books.cover.as_mut().unwrap().currency = None;
+    assert_eq!(cell.refusal(&request), GuardError::NotCovered);
+    cell.books.cover.as_mut().unwrap().currency = Some(dollars);
     assert_eq!(cell.refusal(&request), never);
 }
 

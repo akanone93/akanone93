@@ -18,5 +18,8 @@
 
 mod bench;
 mod classes;
+mod company;
 mod decision;
 mod people;
+mod registers;
+mod staff;

@@ -4,7 +4,7 @@
 //! The facts of a payment as the guard knows them, with what only the person has said, and the
 //! comparison of the name with the word of the connector (`contracts/proofs.md` §8.2).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use proofs::{
     Content, Date, Destination, Exchange, Hash, Label, Match, Money, MovementType, Name, NameCheck,
@@ -21,7 +21,8 @@ use crate::time::day_of;
 /// a card its holder.
 #[derive(Clone)]
 pub(crate) struct Labelled {
-    pub(crate) owner: Option<String>,
+    /// Who may act for it: the holder of a card, the people of an outlet.
+    pub(crate) persons: BTreeSet<String>,
     pub(crate) label: Label,
 }
 

@@ -50,7 +50,7 @@ pub(crate) struct Mood {
     pub(crate) reduced: bool,
     /// Only the quiet cap is left to a person.
     pub(crate) safe: bool,
-    /// The amount was counted for the person with an earlier instruction of the same movement.
+    /// The amount was counted for the person with the payment outside that this posting follows.
     pub(crate) counted: bool,
 }
 

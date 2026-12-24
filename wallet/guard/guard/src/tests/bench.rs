@@ -20,7 +20,8 @@ use proofs::{
 };
 
 use crate::decision::facts::Registers;
-use crate::decision::settle::{Books, Case, Grant, Heard, Proven, settle};
+use crate::decision::order::Order;
+use crate::decision::settle::{Books, Case, Cover as Covered, Grant, Heard, UsedBefore, settle};
 use crate::decision::stops::Stops;
 use crate::decision::{Backed, examine, order};
 use crate::home::{Desk, Home, Origins, Part, UsedStatement};
@@ -140,9 +141,14 @@ impl Peer {
     }
 
     pub(crate) fn sign<T: Kind>(&self, common: &Common, body: &T) -> String {
-        let draft = Draft::new(Algorithm::Es256, &text(&self.kid), common, body).unwrap();
+        self.try_sign(common, body).unwrap()
+    }
+
+    /// None where the library refuses to write such a statement.
+    pub(crate) fn try_sign<T: Kind>(&self, common: &Common, body: &T) -> Option<String> {
+        let draft = Draft::new(Algorithm::Es256, &text(&self.kid), common, body).ok()?;
         let signature = self.pair.sign(draft.bytes());
-        draft.sign(&signature).unwrap().as_str().to_owned()
+        Some(draft.sign(&signature).ok()?.as_str().to_owned())
     }
 }
 
@@ -218,6 +224,7 @@ pub(crate) struct Cell {
 
 /// What came out of a decision, to look at it.
 pub(crate) struct Decided {
+    pub(crate) order: Order,
     pub(crate) grant: Grant,
     pub(crate) backed: Backed,
     pub(crate) statements: Vec<UsedStatement>,
@@ -409,7 +416,31 @@ impl Cell {
             grant,
             statements: desk.used.clone(),
             backed,
+            order,
         })
+    }
+
+    /// Writes down what a permit used up, as the guard does with the permit.
+    pub(crate) fn remember(&mut self, decided: &Decided) {
+        let part = decided.backed.part(&decided.order);
+        for one in &decided.backed.uses {
+            let entry = self.books.uses.entry(one.reference.clone());
+            let entry = entry.or_insert_with(|| UsedBefore {
+                hash: one.hash,
+                amount: 0,
+                count: 0,
+                items: BTreeMap::new(),
+            });
+            entry.amount += decided.backed.leaves.minor_units();
+            entry.count += 1;
+            for item in &one.items {
+                entry.items.insert(item.clone(), part.clone());
+            }
+        }
+        for one in &decided.statements {
+            let name = (one.issuer.clone(), one.id.clone());
+            self.books.statements.insert(name, (one.hash, part.clone()));
+        }
     }
 
     pub(crate) fn refusal(&self, request: &PermitRequest) -> GuardError {
@@ -490,8 +521,10 @@ pub(crate) fn books(owner: PartyId) -> Books {
     Books {
         last: Some(at),
         heard: Some(Heard { at, received: at }),
-        cover: Some(Proven {
+        cover: Some(Covered {
+            account: id("lac", 1),
             owner: Owner::Party(owner),
+            currency: Some(etb()),
             available: 100_000_000,
             outstanding: 0,
             batch: 7,

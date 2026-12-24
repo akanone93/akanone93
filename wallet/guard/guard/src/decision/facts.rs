@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use proofs::{Date, Hash, Instant, MandateId, Money, Owner, PartyId, Releases, Rhythm};
+use proofs::{Date, Hash, Instant, Line, MandateId, Money, Owner, PartyId, Releases, Rhythm};
 
 use super::payee::Labels;
 use super::stops::Stops;
@@ -69,6 +69,8 @@ pub struct TechnicalUser {
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct CompanyRule {
     pub(crate) party: PartyId,
+    /// The name under which a confirmation says that it acts for this company.
+    pub(crate) name: Line,
     pub(crate) version: u32,
     pub(crate) steps: Vec<CompanyStep>,
     pub(crate) approvers: Vec<Approver>,
@@ -79,6 +81,8 @@ pub(crate) struct CompanyRule {
 #[derive(Clone)]
 pub(crate) struct Registered {
     pub(crate) id: String,
+    /// Hash of the destination in its machine form.
+    pub(crate) to_hash: Hash,
     pub(crate) owner: Owner,
     pub(crate) usable_from: Instant,
     pub(crate) cap_day: Money,

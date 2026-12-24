@@ -64,7 +64,9 @@ impl Bench<'_, '_> {
     /// The registered account of this instruction, if it may be used already.
     pub(super) fn registered(&mut self) -> Result<Registered, GuardError> {
         let registered = self.registers.destination.clone();
-        let registered = registered.ok_or(EvidenceInvalid)?;
+        let registered = registered
+            .filter(|one| one.to_hash == self.order.to_hash)
+            .ok_or(EvidenceInvalid)?;
         if self.desk.now < registered.usable_from {
             return Err(GuardError::DestinationWaiting {
                 again: Some(registered.usable_from),

@@ -5,14 +5,15 @@
 //! card, debit, origin and inbound money (`modules/guard.md` §4.2, §4.6 and §4.9).
 
 use proofs::{
-    Account, Algorithm, CardAsk, CardOnline, CodePurpose, Connector, Country, Expected, Hash, Key,
-    Keys, MandateId, MovementType, Name, Owner, PartyId, PayerCode, PersonKey, Reference, Rhythm,
-    RowKey, RowValue, Seen, SignedBytes, Software, Statement, Step, Text, Word as _,
+    Account, Algorithm, CardAsk, CardOnline, CodePurpose, Connector, Country, Destination,
+    Expected, Hash, Key, Keys, MandateId, MovementType, Name, Owner, PartyId, PayerCode, PersonKey,
+    Reference, Rhythm, RowKey, RowValue, Seen, SignedBytes, Software, Statement, Step, Text,
+    Word as _,
 };
 
 use super::Use;
 use super::classes::{Bench, rule_of};
-use super::payee::{amount, payee, payment};
+use super::payee::{amount, labelled, payee, payment};
 use crate::home::put_down;
 use crate::people::{Proven, Who, read};
 use crate::policy::{CapKind, CapOf, CapValue};
@@ -142,8 +143,8 @@ impl Bench<'_, '_> {
         }
     }
 
-    /// Another person than the payer has confirmed that exactly this amount is handed over. Which
-    /// persons work at the outlet the guard does not know.
+    /// Another person than the payer, one of the outlet that the money is for, has confirmed that
+    /// exactly this amount is handed over.
     fn hand_over(&mut self, agent: &Confirmation, payer: &PartyId) -> Result<(), GuardError> {
         let content = read(agent)?;
         let facts = payment(
@@ -153,7 +154,14 @@ impl Bench<'_, '_> {
             (&content, agent),
         )?;
         let proven = self.confirm(agent, Who::Known, facts)?;
-        if proven.person == *payer {
+        let outlet = match &self.order.to {
+            Destination::Agent(_) => labelled(&self.order.to),
+            _ => None,
+        };
+        let outlet = outlet.and_then(|name| self.registers.labels.get(&name));
+        let works_there =
+            outlet.is_some_and(|outlet| outlet.persons.contains(&proven.person.write()));
+        if proven.person == *payer || !works_there {
             return Err(EvidenceInvalid);
         }
         self.once(&proven);
@@ -182,14 +190,15 @@ impl Bench<'_, '_> {
         let online = self.order.act == MovementType::OnlineApproval;
         let known = format!("card:{}", asked.card.write());
         let known = self.registers.labels.get(&known).ok_or(EvidenceInvalid)?;
-        if known.owner != Some(self.payer()?.write()) {
+        if !known.persons.contains(&self.payer()?.write()) {
             return Err(GuardError::NotOwner);
         }
         if (asked.asks == CardAsk::Approval) != online {
             return Err(EvidenceInvalid);
         }
         let mut same = asked.amount.minor_units() == self.order.amount.minor_units()
-            && asked.currency == *self.order.amount.currency();
+            && asked.currency == *self.order.amount.currency()
+            && self.order.to_text.as_str() == format!("card:{}", asked.card.write());
         if online {
             let content = self.person_content()?;
             let card = Account::card(&known.label).map_err(|_| EvidenceInvalid)?;

@@ -14,7 +14,7 @@ pub(crate) mod order;
 pub(crate) mod payee;
 pub(crate) mod settle;
 mod special;
-mod staffed;
+pub(crate) mod staffed;
 pub(crate) mod stops;
 
 use proofs::{Closed as _, GateResult, Hash, Instant, Money, ProofClass, Scope, Seen, SeenResult};
