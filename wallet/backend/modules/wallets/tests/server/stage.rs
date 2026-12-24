@@ -45,6 +45,8 @@ pub(crate) fn settings() -> Settings {
     let mut all = Settings::new(currencies.to_vec());
     // The samples have a review date far ahead, so that no day makes them old.
     all.review_days = u16::MAX;
+    let safeguarded = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
+    all.safeguard_accounts = vec![(currencies[0], safeguarded)];
     all
 }
 

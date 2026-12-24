@@ -364,7 +364,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | SPEC |
 | `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | SPEC |
 | `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | SPEC |
-| `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | SPEC |
+| `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | WIP |
 | `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | SPEC |
 
 ### 5.6 Unused wallets and unclaimed money
@@ -547,6 +547,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
 | The time of `wallet.dormantAfter` starts at the opening. A confirmation counts when it is of the owner or of a joint holder, or when the wallet has no holder; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
 | Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |
+| A statement is taken only for an account of `wallet.safeguardAccounts` and in its currency. A version is the next of its day, and its opening balance is the closing balance of the latest version of the day before it; the first statement of an account starts where it starts | `WAL-054` names no rule for the first one | — |
 
 ## 15. Reference tables
 

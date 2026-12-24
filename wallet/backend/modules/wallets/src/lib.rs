@@ -21,6 +21,7 @@ mod opening;
 pub mod provider;
 mod queries;
 mod restrictions;
+mod statements;
 mod stops;
 
 pub use api::NativeWallets;
@@ -55,6 +56,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(63, "0063_wallet_changes"),
     migration!(64, "0064_wallet_endings"),
     migration!(65, "0065_wallet_dormancy"),
+    migration!(66, "0066_wallet_statements"),
 ];
 
 /// Every query, for the check against the migrated database.

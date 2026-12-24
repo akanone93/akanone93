@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
-use kit_ids::{Clock, Random};
+use kit_ids::{Clock, LedgerAccountId, Random};
 use kit_money::{Currency, Money};
 use ledger::Ledger;
 
@@ -39,6 +39,8 @@ pub struct Settings {
     pub dormant_after_months: u8,
     /// `wallet.dormancyNotice`: days before, each 1 to 180, at most five.
     pub dormancy_notice_days: Vec<u8>,
+    /// `wallet.safeguardAccounts`: the accounts of the safeguarded bank accounts.
+    pub safeguard_accounts: Vec<(Currency, LedgerAccountId)>,
 }
 
 impl Settings {
@@ -56,6 +58,7 @@ impl Settings {
             joint_survivor: false,
             dormant_after_months: 12,
             dormancy_notice_days: vec![60, 30, 7],
+            safeguard_accounts: Vec::new(),
         }
     }
 }

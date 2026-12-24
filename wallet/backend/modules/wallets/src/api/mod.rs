@@ -371,13 +371,19 @@ impl WalletApi for NativeWallets {
         act!(self, ctx, admitted, request, closing_for, read)
     }
 
-    fn put_statement(
+    async fn put_statement(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::PutStatement>,
-        _: PutStatementRequest,
-    ) -> impl Future<Output = Result<PutStatementResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::PutStatement>,
+        request: PutStatementRequest,
+    ) -> Result<PutStatementResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.statement_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn get_safeguarding(

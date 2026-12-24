@@ -115,6 +115,9 @@ kit_db::queries! {
         (i32, &'a [i32], i32) -> (RowId, String, String);
     /// Wakes a dormant wallet.
     write Reactivate = "queries/reactivate.sql": (RowId, &'a str) -> (String);
+    /// Takes a version of a statement of a safeguarded account once.
+    write PutStatement = "queries/put_statement.sql":
+        (RowId, &'a str, i32, &'a str, i64, i64, &'a str) -> (String);
     /// Blocks the wallets of a person who has died and ends the rights in others.
     write PartyDeceased = "queries/party_deceased.sql":
         (&'a str, bool) -> (RowId, String, bool);

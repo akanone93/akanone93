@@ -169,6 +169,7 @@ async fn situation(given: &str) -> World {
     if given == "the wallet is dormant" {
         asleep(&world).await;
     }
+    day_before(&world);
     let bank = world.xaf_bank().await;
     world.paid_in(bank, account, 10_000, "02").await;
     // The sample of a card shows the card alone.
@@ -201,6 +202,18 @@ async fn asleep(world: &World) {
          ALTER TABLE wallet.wallet DISABLE TRIGGER USER;
          UPDATE wallet.wallet SET etag = 4 WHERE id = '{third}';
          ALTER TABLE wallet.wallet ENABLE TRIGGER USER;"
+    ));
+}
+
+/// The statement of the day before that of the samples.
+fn day_before(world: &World) {
+    let account = crate::stage::uuid(&sample("lac", "0a"));
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.statement DISABLE TRIGGER USER;
+         INSERT INTO wallet.statement (account_id, business_date, version, currency, opening,
+             closing, content, cause_id)
+         VALUES ('{account}', '2026-11-30', 1, 'XAF', 0, 9000000, '{{}}', gen_random_uuid());
+         ALTER TABLE wallet.statement ENABLE TRIGGER USER;"
     ));
 }
 
@@ -355,7 +368,7 @@ impl Bench for Database {
 }
 
 /// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 10] = [
+pub(crate) const LATER: [&str; 9] = [
     "Claim",
     "DecideClaim",
     "ReleaseEstate",
@@ -363,7 +376,6 @@ pub(crate) const LATER: [&str; 10] = [
     "ListUnclaimed",
     "GetUnclaimed",
     "GetEstate",
-    "PutStatement",
     "GetSafeguarding",
     "RunSafeguarding",
 ];
