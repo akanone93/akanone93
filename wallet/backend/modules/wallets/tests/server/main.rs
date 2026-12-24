@@ -13,4 +13,5 @@
 mod money;
 mod opening;
 mod provider;
+mod rules;
 mod world;

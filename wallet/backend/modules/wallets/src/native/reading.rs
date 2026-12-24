@@ -34,7 +34,7 @@ fn answer<A: Wire>(kept: &[u8]) -> Result<A, Fault> {
 
 impl Wallets {
     /// The entries of a wallet, newest first.
-    pub(super) async fn entries(
+    pub(crate) async fn entries(
         &self,
         tx: &mut Tx<'_>,
         request: &ProviderEntriesRequest,

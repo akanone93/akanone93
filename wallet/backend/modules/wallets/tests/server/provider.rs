@@ -67,6 +67,7 @@ fn block(wallet: WalletId) -> Restriction {
         wallet_id: wallet,
         source: WalletRestrictionSource::Dormancy,
         side: WalletRestrictionSide::Both,
+        amount: None,
         reason_code: code("check"),
         reason_class: code("dormant"),
         order_ref: None,

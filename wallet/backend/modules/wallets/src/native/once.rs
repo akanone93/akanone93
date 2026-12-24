@@ -39,7 +39,7 @@ impl<A: Wire> kit_db::Answer for Stored<A> {
 }
 
 /// Why nothing was stored.
-pub(super) enum Stop {
+pub(crate) enum Stop {
     Refused(Box<Refused>),
     Database(kit_db::DbError),
 }
@@ -60,7 +60,7 @@ impl kit_db::Refusal for Stop {
     }
 }
 
-pub(super) fn stop(fault: Fault) -> Stop {
+pub(crate) fn stop(fault: Fault) -> Stop {
     let refused = match fault {
         Fault::Database(error) | Fault::Ledger(ledger::Fault::Database(error)) => {
             return Stop::Database(error);
@@ -74,7 +74,7 @@ pub(super) fn stop(fault: Fault) -> Stop {
 }
 
 /// The failure for a fault of the database after which nothing was changed.
-pub(super) fn passed(error: kit_db::DbError) -> Failure {
+pub(crate) fn passed(error: kit_db::DbError) -> Failure {
     match error.general() {
         Some(general) => general.into(),
         None => Failure::internal(error),

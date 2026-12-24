@@ -3,7 +3,7 @@
 
 //! Wallets over a ledger, on a database of their own.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, EntityRef, UuidText};
 use kit_db::{Cause, Context, Database, DbError, Tx, Work};
@@ -17,14 +17,70 @@ use ledger::{
     Chart, Intent, Ledger, LedgerEvent, LedgerPosting, LedgerSide, ModuleName, OpenAccountRequest,
 };
 use wallets::{
-    Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings, WalletEvent,
-    WalletKind, WalletPurpose, WalletSigning, Wallets,
+    About, Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings, Stops,
+    WalletEvent, WalletKind, WalletPurpose, WalletSigning, Wallets,
 };
 
 struct Silent;
 
 impl ledger::Outbox for Silent {
     fn write<'t>(&'t self, _: &'t mut Tx<'_>, _: LedgerEvent) -> Work<'t, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+/// The events that the wallets have written, and what is stopped.
+#[derive(Default)]
+pub(crate) struct Heard(pub(crate) Mutex<Vec<(String, WalletEvent)>>);
+
+/// What a test has stopped.
+#[derive(Clone, Default)]
+pub(crate) enum Order {
+    #[default]
+    Nothing,
+    NoAnswer,
+    Covers(About),
+}
+
+#[derive(Default)]
+pub(crate) struct Orders(Mutex<Order>);
+
+impl Orders {
+    /// No answer at all.
+    pub(crate) fn silent(&self) {
+        *self.0.lock().unwrap() = Order::NoAnswer;
+    }
+
+    /// Stops what has this party, this wallet or this class.
+    pub(crate) fn stop(&self, about: About) {
+        *self.0.lock().unwrap() = Order::Covers(about);
+    }
+}
+
+impl Stops for Orders {
+    fn holds<'t>(&'t self, _: &'t mut Tx<'_>, about: &'t About) -> Work<'t, Option<bool>, DbError> {
+        let order = self.0.lock().unwrap().clone();
+        let answer = match order {
+            Order::Nothing => Some(false),
+            Order::NoAnswer => None,
+            Order::Covers(stop) => Some(
+                stop.party.is_some() && stop.party == about.party
+                    || stop.wallet.is_some() && stop.wallet == about.wallet
+                    || stop.class.is_some() && stop.class == about.class,
+            ),
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+impl Outbox for Heard {
+    fn write<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        subject: String,
+        event: WalletEvent,
+    ) -> Work<'t, (), DbError> {
+        self.0.lock().unwrap().push((subject, event));
         Box::pin(async { Ok(()) })
     }
 }
@@ -42,6 +98,8 @@ pub(crate) struct World {
     pub(crate) wallets: Wallets,
     pub(crate) clock: Arc<FixedClock>,
     pub(crate) random: Arc<SeededRandom>,
+    pub(crate) heard: Arc<Heard>,
+    pub(crate) orders: Arc<Orders>,
 }
 
 pub(crate) fn code(text: &str) -> Code {
@@ -65,6 +123,10 @@ pub(crate) fn key(nth: u32) -> UuidText {
 
 impl World {
     pub(crate) async fn new() -> Self {
+        Self::with(Settings::new(vec![Currency::parse("ETB").unwrap()])).await
+    }
+
+    pub(crate) async fn with(settings: Settings) -> Self {
         let migrations = [ledger::MIGRATIONS, wallets::MIGRATIONS].concat();
         let db = TestDb::new(&migrations).await;
         let database = db.open("engine", kit_testdb::LIMITS);
@@ -83,13 +145,15 @@ impl World {
             ))),
             Arc::new(Silent),
         );
-        let settings = Settings::new(vec![Currency::parse("ETB").unwrap()]);
+        let heard = Arc::new(Heard::default());
+        let orders = Arc::new(Orders::default());
         let wallets = Wallets::new(
             ledger.clone(),
             clock.clone(),
             random.clone(),
             Arc::new(settings),
-            Arc::new(Silent),
+            heard.clone(),
+            orders.clone(),
         );
         let world = Self {
             db,
@@ -98,6 +162,8 @@ impl World {
             wallets,
             clock,
             random,
+            heard,
+            orders,
         };
         let day = BusinessDate::parse("2026-03-10").unwrap();
         while world

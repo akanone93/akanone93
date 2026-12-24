@@ -11,12 +11,14 @@
 mod interface;
 mod module;
 mod money;
+mod moved;
 mod native;
 mod number;
 mod opening;
 pub mod provider;
 mod queries;
 mod restrictions;
+mod stops;
 
 pub use interface::*;
 pub use module::{Fault, Outbox, Settings, Wallets};
@@ -25,6 +27,7 @@ pub use native::NativeProvider;
 pub use number::is_wallet_number;
 pub use opening::{Evidence, Opened, Opening, Proposed};
 pub use restrictions::{Restriction, TwoStaff};
+pub use stops::{About, Stops};
 
 use kit_db::Migration;
 
@@ -43,6 +46,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(60, "0060_wallet"),
     migration!(61, "0061_wallet_functions"),
     migration!(62, "0062_wallet_requests"),
+    migration!(63, "0063_wallet_changes"),
 ];
 
 /// Every query, for the check against the migrated database.

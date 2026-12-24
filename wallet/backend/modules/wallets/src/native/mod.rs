@@ -7,7 +7,7 @@
 //! every check of the present state. A refusal is not stored, so its repeat is checked again.
 
 mod changes;
-mod once;
+pub(crate) mod once;
 mod reading;
 
 use core::future::{Future, ready};
@@ -179,7 +179,7 @@ impl WalletProvider for NativeProvider {
     }
 }
 
-fn refusal(stopped: Stop) -> Refusal<WalletError> {
+pub(crate) fn refusal(stopped: Stop) -> Refusal<WalletError> {
     match stopped {
         Stop::Refused(refused) => Refusal::Passed(*refused),
         Stop::Database(error) => Refusal::Passed(Refused::from(passed(error))),

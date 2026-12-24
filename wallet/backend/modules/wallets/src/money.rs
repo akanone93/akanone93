@@ -6,6 +6,7 @@
 
 use kit_contract::Code;
 use kit_db::{RowId, Tx};
+use kit_errors::GeneralError;
 use kit_ids::{HoldId, Instant, JournalId, LedgerAccountId, MovementId, PartyId, WalletId};
 use kit_money::Money;
 use ledger::{
@@ -14,6 +15,7 @@ use ledger::{
     PostRequest, ReleaseHoldRequest, StoredJournal,
 };
 
+use crate::moved::Paid;
 use crate::queries::{
     AccountsOfWallets, CheckUse, FindHold, IsHolder, NoteHold, WalletsOfAccounts,
 };
@@ -112,6 +114,7 @@ impl Wallets {
             out: true,
             into: false,
         };
+        self.wallet_not_stopped(tx, wallet).await?;
         self.check(tx, &[debit], approved_by, true).await?;
         let account_id = LedgerAccountId::from_bytes(*row.account.as_bytes())
             .map_err(|_| Fault::Damaged("account"))?;
@@ -126,6 +129,8 @@ impl Wallets {
         let id = placed.hold.id;
         tx.optional::<NoteHold>((RowId::new(id.to_bytes()), row.id, reason.code()))
             .await?;
+        self.keep_minimum(tx, &[Paid { wallet, amount }]).await?;
+        self.moved(tx, &[wallet], Some(movement_id)).await?;
         Ok(id)
     }
 
@@ -142,11 +147,17 @@ impl Wallets {
         approved_by: &[PartyId],
     ) -> Result<StoredJournal, Fault> {
         let resolved = self.resolve(tx, lines, None).await?;
+        let wallets = wallets_of(lines);
+        for wallet in &wallets {
+            self.wallet_not_stopped(tx, *wallet).await?;
+        }
         self.check(tx, &resolved.uses, approved_by, true).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
         posting.source_key = intent.key.clone();
         let journal = self.ledger.post(tx, &PostRequest { posting }).await?;
+        self.keep_minimum(tx, &net_paid(lines, None)?).await?;
+        self.moved(tx, &wallets, Some(journal.movement_id)).await?;
         Ok(journal)
     }
 
@@ -167,6 +178,11 @@ impl Wallets {
         let payer = self.wallet_of(tx, hold).await?;
         let resolved = self.resolve(tx, lines, Some(payer)).await?;
         let amount = paid_by(lines, payer)?;
+        let mut wallets = wallets_of(lines);
+        wallets.push(payer);
+        for wallet in &wallets {
+            self.wallet_not_stopped(tx, *wallet).await?;
+        }
         self.check(tx, &resolved.uses, &[], true).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
@@ -178,6 +194,9 @@ impl Wallets {
         };
         let request = CaptureHoldRequest { capture, posting };
         let (_, journal) = self.ledger.capture_hold(tx, &request).await?;
+        self.keep_minimum(tx, &net_paid(lines, Some(payer))?)
+            .await?;
+        self.moved(tx, &wallets, Some(journal.movement_id)).await?;
         Ok(journal)
     }
 
@@ -192,12 +211,13 @@ impl Wallets {
         hold_id: HoldId,
         amount: Option<Money>,
     ) -> Result<(), Fault> {
-        self.wallet_of(tx, hold_id).await?;
+        let wallet = self.wallet_of(tx, hold_id).await?;
+        self.wallet_not_stopped(tx, wallet).await?;
         let request = ReleaseHoldRequest {
             release: LedgerHoldRelease { hold_id, amount },
         };
         self.ledger.release_hold(tx, intent, &request).await?;
-        Ok(())
+        self.moved(tx, &[wallet], None).await
     }
 
     /// Books the mirror of a whole journal that moved money of a wallet. Every wallet is
@@ -242,6 +262,10 @@ impl Wallets {
             });
         }
         let resolved = self.resolve(tx, &lines, None).await?;
+        let wallets = wallets_of(&lines);
+        for wallet in &wallets {
+            self.wallet_not_stopped(tx, *wallet).await?;
+        }
         self.check(tx, &resolved.uses, &[], false).await?;
         let kind = Code::parse("reversal").map_err(|_| Fault::Damaged("code"))?;
         let posting = LedgerPosting {
@@ -256,6 +280,8 @@ impl Wallets {
             captures: Vec::new(),
         };
         let journal = self.ledger.post(tx, &PostRequest { posting }).await?;
+        self.keep_minimum(tx, &net_paid(&lines, None)?).await?;
+        self.moved(tx, &wallets, Some(journal.movement_id)).await?;
         Ok((journal, lines))
     }
 
@@ -328,7 +354,11 @@ impl Wallets {
         let found = tx
             .optional::<FindHold>((RowId::new(hold.to_bytes()),))
             .await?;
-        let (wallet,) = found.ok_or_else(Fault::not_found)?;
+        let (wallet, reason) = found.ok_or_else(Fault::not_found)?;
+        // What an order holds is given back by lifting the restriction and in no other way.
+        if reason == WalletHoldReason::Order.code() {
+            return Err(Fault::General(GeneralError::NotAllowed));
+        }
         WalletId::from_bytes(*wallet.as_bytes()).map_err(|_| Fault::Damaged("id"))
     }
 
@@ -397,4 +427,44 @@ fn paid_by(lines: &[Line], wallet: WalletId) -> Result<Money, Fault> {
         }
     }
     total.ok_or_else(|| Fault::invalid("lines"))
+}
+
+/// Every wallet that a line names.
+fn wallets_of(lines: &[Line]) -> Vec<WalletId> {
+    let wallet = |line: &Line| match line.place {
+        Place::Wallet(wallet) => Some(wallet),
+        Place::Account(_) => None,
+    };
+    let mut all: Vec<WalletId> = lines.iter().filter_map(wallet).collect();
+    all.sort_unstable_by_key(|one| one.to_bytes());
+    all.dedup();
+    all
+}
+
+/// What the lines take out of each wallet, less what they give it; not the payer of a hold,
+/// whose money was checked when it was held.
+fn net_paid(lines: &[Line], payer: Option<WalletId>) -> Result<Vec<Paid>, Fault> {
+    let mut all = Vec::new();
+    for wallet in wallets_of(lines) {
+        let mine = |line: &&Line| line.place == Place::Wallet(wallet);
+        let mut units = 0_i64;
+        let mut currency = None;
+        for line in lines.iter().filter(mine) {
+            let amount = line.amount.minor_units();
+            let next = match line.side {
+                LedgerSide::Debit => units.checked_add(amount),
+                LedgerSide::Credit => units.checked_sub(amount),
+            };
+            units = next.ok_or_else(|| Fault::invalid("lines"))?;
+            currency = Some(line.amount.currency());
+        }
+        if let Some(currency) = currency
+            && units > 0
+            && payer != Some(wallet)
+        {
+            let amount = Money::new(currency, units);
+            all.push(Paid { wallet, amount });
+        }
+    }
+    Ok(all)
 }
