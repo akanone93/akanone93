@@ -133,6 +133,13 @@ pub(crate) fn figures(s: &Sums, i: Inputs, currency: Currency) -> Result<Figures
     })
 }
 
+/// The part of what is available that stays as float, and the part that may be paid
+/// (`STL-031`).
+pub(crate) fn float(available: i64, ceiling: Option<i64>) -> Result<(i64, i64), Fault> {
+    let kept = ceiling.map_or(0, |c| available.clamp(0, c.max(0)));
+    Ok((kept, sub(available, kept)?.max(0)))
+}
+
 /// Payout, charge and what is carried. A charge never makes a payout negative, and nothing is
 /// charged where nothing is paid.
 pub(crate) fn result(available: i64, charge: i64, minimum: i64) -> Result<(i64, i64, i64), Fault> {

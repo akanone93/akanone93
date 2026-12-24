@@ -16,6 +16,8 @@
 mod crash;
 mod database;
 mod faults;
+mod floats;
+mod interface;
 mod random;
 mod rows;
 mod world;

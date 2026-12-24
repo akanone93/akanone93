@@ -24,7 +24,18 @@ use crate::{SettlementBatchClosed, SettlementBatchKind, SettlementError, Settlem
 /// The counterparty of a currency as it is stored.
 pub(crate) type Party = (String, String, String, bool, bool);
 /// A version of an agreement as it is stored.
-pub(crate) type Version = (i32, i32, i64, i32, i32, i64, String, Option<String>, bool);
+pub(crate) type Version = (
+    i32,
+    i32,
+    i64,
+    i32,
+    i32,
+    i64,
+    String,
+    Option<String>,
+    bool,
+    Option<i64>,
+);
 
 /// What the owner or the staff have confirmed for a payout at once.
 #[derive(Debug, Clone)]
@@ -162,12 +173,11 @@ impl<O: Outside> SettlementModule<O> {
                 })
             })
             .await?;
-        let charge = self
-            .outside
-            .charge(counterparty, money, figures.available.max(0))
-            .await;
+        let (kept, above) = calc::float(figures.available, open.version.9)?;
+        let charge = self.outside.charge(counterparty, money, above).await;
         let charge = charge.ok_or_else(down)?;
-        let (payout, charge, _) = calc::result(figures.available, charge, open.version.2)?;
+        let (payout, charge, _) =
+            calc::result(sub(figures.available, kept)?, charge, open.version.2)?;
         Ok(Preview { payout, charge })
     }
 

@@ -44,6 +44,8 @@ pub(crate) struct State {
     /// The account is new in the register until the test says otherwise.
     pub(crate) accounts: HashMap<String, Destination>,
     pub(crate) register_fails: bool,
+    /// The register does not know this account.
+    pub(crate) unknown_account: Option<String>,
     /// The next new submission fails and moves nothing.
     pub(crate) fail_next: bool,
     pub(crate) confirmed: Vec<kit_contract::Confirmation>,
@@ -193,6 +195,9 @@ impl Outside for Parts {
         if state.register_fails {
             return Err(NoAnswer);
         }
+        if state.unknown_account.as_deref() == Some(order.account_id) {
+            return Ok(None);
+        }
         let known = state.accounts.get(order.account_id).cloned();
         Ok(Some(known.unwrap_or_else(|| {
             entry(order.account_id, order.counterparty, order.party_id)
@@ -280,6 +285,7 @@ pub(crate) fn agreement(minimum: i64, share: i32) -> Agreement {
         to_wallet: true,
         destination_id: Some("wallet-1".to_owned()),
         instant: true,
+        float_ceiling: None,
         valid_from: Instant::from_unix_millis(1_000_000_000_000).unwrap(),
     }
 }

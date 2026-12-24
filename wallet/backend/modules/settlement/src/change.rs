@@ -77,6 +77,26 @@ async fn keep(tx: &mut Tx<'_>, operation: &str, o: &Once, answer: &impl Wire) ->
     Ok(())
 }
 
+/// The first answer of a payout at once under this key; with `answer`, keeps it if there is
+/// none yet. Two calls at one moment get the same one.
+async fn kept_at_once(
+    ctx: &mut Context,
+    o: &Once,
+    answer: Option<&PayOutNowResponse>,
+) -> Result<Option<PayOutNowResponse>, Fault> {
+    const NAME: &str = "PayOutNow";
+    ctx.transaction_boxed(cause("settlement.PayOutNow"), |tx| {
+        Box::pin(async move {
+            let kept = first::<PayOutNowResponse>(tx, NAME, o).await?;
+            if let (None, Some(answer)) = (&kept, answer) {
+                keep(tx, NAME, o, answer).await?;
+            }
+            Ok::<_, Fault>(kept)
+        })
+    })
+    .await
+}
+
 impl<O: Outside> SettlementModule<O> {
     /// A person reaches a counterparty only if it is the own one.
     pub(crate) async fn own<P: Declared>(
@@ -214,6 +234,9 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<PayOutNowResponse, Fault> {
         self.own(admitted, request.counterparty.as_str()).await?;
         let o = once(admitted, request)?;
+        if let Some(answer) = kept_at_once(ctx, &o, None).await? {
+            return Ok(answer);
+        }
         let id = match self.closed_under(ctx, &o).await? {
             Some(id) => id,
             None => match self.close_at_once(ctx, admitted, request, &o).await {
@@ -227,7 +250,9 @@ impl<O: Outside> SettlementModule<O> {
             Ok(found) => found,
             Err(_) => load(ctx, &id).await?.ok_or_else(not_found)?,
         };
-        Ok(PayOutNowResponse { batch: found.batch })
+        let answer = PayOutNowResponse { batch: found.batch };
+        let first = kept_at_once(ctx, &o, Some(&answer)).await?;
+        Ok(first.unwrap_or(answer))
     }
 
     /// `SetPayoutAccount`: the confirmation goes to the register unchanged (`STL-003`).

@@ -97,25 +97,35 @@ pub mod suite {
     pub async fn run(bench: &impl Bench) -> Vec<String> {
         // No operation gives these: a document that fails is refused when it is taken over,
         // and a counterparty that is cut off is refused by `movement`.
+        checks(bench, &["1256", "1262"], |name| name != LEFT_OUT).await
+    }
+
+    /// The checks of the named operations only, for an implementation that has built no
+    /// other; `elsewhere` are the last digits of the errors that only the others give.
+    pub async fn run_only(bench: &impl Bench, built: &[&str], elsewhere: &[&str]) -> Vec<String> {
+        checks(bench, elsewhere, |name| built.contains(&name)).await
+    }
+
+    async fn checks(
+        bench: &impl Bench,
+        elsewhere: &[&str],
+        wanted: impl Fn(&str) -> bool,
+    ) -> Vec<String> {
         let elsewhere: Vec<_> = <SettlementError as ContractError>::codes()
             .into_iter()
-            .filter(|code| {
-                ["1256", "1262"]
-                    .iter()
-                    .any(|end| code.to_string().ends_with(end))
-            })
+            .filter(|code| elsewhere.iter().any(|end| code.to_string().ends_with(end)))
             .collect();
         // `EndPayoutAccount` is left out: its caller is a module and its approval the session,
         // which no module has. It stays refused until the maintainer decides.
         let table: Vec<_> = OPERATIONS
             .iter()
-            .filter(|o| o.name != LEFT_OUT)
+            .filter(|o| wanted(o.name))
             .copied()
             .collect();
         let cases: Vec<serde_json::Value> = serde_json::from_str(CASES).unwrap_or_default();
         let cases: Vec<_> = cases
             .into_iter()
-            .filter(|case| case["operation"] != LEFT_OUT)
+            .filter(|case| case["operation"].as_str().is_some_and(&wanted))
             .collect();
         let cases = serde_json::Value::Array(cases).to_string();
         run_all::<_, SettlementError>(bench, table.leak(), &cases, &elsewhere).await
