@@ -195,13 +195,15 @@ func (q *Queries) GetUssdDelegate(ctx context.Context, arg GetUssdDelegateParams
 }
 
 const getUssdDelegateByID = `-- name: GetUssdDelegateByID :one
-SELECT id, organization_id, app_id, enabled, version FROM ussd_delegates WHERE id = $1
+SELECT id, organization_id, app_id, environment_id, purpose, enabled, version FROM ussd_delegates WHERE id = $1
 `
 
 type GetUssdDelegateByIDRow struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Purpose        string
 	Enabled        bool
 	Version        int64
 }
@@ -215,6 +217,8 @@ func (q *Queries) GetUssdDelegateByID(ctx context.Context, id pgtype.UUID) (GetU
 		&i.ID,
 		&i.OrganizationID,
 		&i.AppID,
+		&i.EnvironmentID,
+		&i.Purpose,
 		&i.Enabled,
 		&i.Version,
 	)

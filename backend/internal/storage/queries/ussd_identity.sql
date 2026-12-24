@@ -10,7 +10,7 @@ SELECT * FROM ussd_delegates WHERE id = $1 FOR UPDATE;
 -- name: GetUssdDelegateByID :one
 -- The delegate for the one call that opens its secrets. It reads only what
 -- the ussd scope may see.
-SELECT id, organization_id, app_id, enabled, version FROM ussd_delegates WHERE id = $1;
+SELECT id, organization_id, app_id, environment_id, purpose, enabled, version FROM ussd_delegates WHERE id = $1;
 
 -- name: InsertUssdDelegate :one
 -- Answers no row when the app has a delegate of the purpose.
