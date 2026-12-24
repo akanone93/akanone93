@@ -263,6 +263,7 @@ pub use content::row::{Code, Row, RowKey, RowType, RowValue};
 pub use content::{Binding, Content, content};
 pub use draft::Draft;
 pub use evidence::keys::{Enrolled, PersonKey};
+pub use evidence::proofs::{ProofKind, Proofs};
 pub use evidence::sent::{PhoneSignature, SentEvidence, SentMethod};
 pub use evidence::shown::{Language, Release, Releases, Shown};
 pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};

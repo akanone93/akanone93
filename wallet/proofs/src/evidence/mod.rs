@@ -8,6 +8,7 @@
 //! against the enrolment of the person. The result is [`Approved`], which nothing else can make.
 
 pub(crate) mod keys;
+pub(crate) mod proofs;
 pub(crate) mod sent;
 pub(crate) mod shown;
 
@@ -23,6 +24,7 @@ use crate::statement::{Checked, Statement};
 use crate::words::{CellId, Hash, PartyId, Text, Word as _};
 use crate::{Channel, Instant, Refusal};
 use keys::{Enrolled, PersonKey};
+use proofs::{Proof, Proofs};
 use shown::{Releases, Shown};
 
 /// The bytes that the key of a phone signs: three hashes of 32 bytes. They tie the signature to
@@ -180,7 +182,8 @@ impl Evidence<'_> {
             facts,
             content,
             shown,
-            person: person.person.clone(),
+            proof: Proof::new(person.person.clone(), &self.method),
+            second: None,
             signed_hash: signed.hash(),
         }))
     }
@@ -251,7 +254,8 @@ pub struct Approved<A> {
     facts: A,
     content: Content,
     shown: Shown,
-    person: PartyId,
+    proof: Proof,
+    second: Option<Proof>,
     signed_hash: Hash,
 }
 
@@ -262,10 +266,19 @@ impl<A: Act> Approved<A> {
         &self.facts
     }
 
-    /// Who has confirmed.
+    /// Who has confirmed; with two proofs, who has given the first.
     #[must_use]
     pub const fn person(&self) -> &PartyId {
-        &self.person
+        self.proof.person()
+    }
+
+    /// Which kinds of proof were checked, and whether there are two different ones.
+    #[must_use]
+    pub const fn proofs(&self) -> Proofs<'_> {
+        Proofs {
+            first: &self.proof,
+            second: self.second.as_ref(),
+        }
     }
 
     /// The content that was confirmed.

@@ -193,6 +193,10 @@ A phone has two keys that matter here. Both belong to the runtime of the platfor
 
 A key that somebody on a server puts in place of the real one has no PIN proof and is worth nothing. For a further phone the same rules hold; the proofs that a new phone needs besides the PIN are those of [identity](../modules/identity.md) §4.6.
 
+### Two proofs
+
+An approval `approve+` consists of two different proofs over the same content: the approval key (finger or face), the PIN, the approval key of another trusted phone of the person, or another person with the right to decide. The same proof twice is one: the PIN is one proof on every channel, and the signature of the phone key beside a PIN, and the operator's network on USSD, are conditions of the PIN proof and no proofs of their own. A second person counts only where the content names in `for` the one for whom it is confirmed. The library says which kinds of proof a checked confirmation has (signature of the phone, PIN proof, sign of the network) and joins two confirmations only where they are different; the two are used once. Whether the second person has the right to decide is for the receiver.
+
 ### 2.4 Pass of a request
 
 Every request of the app carries a pass, made by the runtime of the platform with the session token that it keeps, and checked by every part that works on the request. A plugin sees neither token nor pass.
