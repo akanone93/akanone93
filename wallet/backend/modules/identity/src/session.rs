@@ -5,7 +5,7 @@
 //! app lock and the sign-out. Each one is checked against the session as it stands now.
 
 use kit_class::Personal;
-use kit_contract::{Admitted, Halt, Principal};
+use kit_contract::{Admitted, EntityRef, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{DeviceId, PartyId, SessionId};
@@ -41,6 +41,14 @@ pub(crate) struct Asking {
 }
 
 impl Asking {
+    /// The same person and phone in the session that follows.
+    pub(crate) fn moved_to(&self, session: SessionId) -> Self {
+        Self {
+            session,
+            ..self.clone()
+        }
+    }
+
     pub(crate) fn of(principal: &Principal) -> Result<Self, Fault> {
         let session = principal.evidence().session();
         let session = session.ok_or(Fault::General(GeneralError::ApprovalRequired))?;
@@ -69,6 +77,8 @@ pub(crate) struct Own {
     pub(crate) device: RowId,
     key: String,
     way: String,
+    role: String,
+    acting_for: Option<String>,
 }
 
 /// A refusal that leaves what was changed on the way to it in place.
@@ -106,7 +116,7 @@ pub(crate) async fn own_beside(
     sessions.push(id);
     tx.lock::<LockSession>(&sessions).await?;
     let found = tx.optional::<OwnSession>((id, idle)).await?;
-    let Some((party, _, key, state, reason, way, live, fresh)) = found else {
+    let Some((party, _, key, state, reason, way, role, acting_for, live, fresh)) = found else {
         return Ok(Err(IdentityError::DeviceNotTrusted));
     };
     let access = access.first().map(|(state,)| state.as_str());
@@ -145,6 +155,8 @@ pub(crate) async fn own_beside(
         device,
         key,
         way: way.ok_or_else(Fault::damaged)?,
+        role,
+        acting_for,
     }))
 }
 
@@ -158,14 +170,35 @@ fn ended(reason: Option<&str>) -> Result<IdentityError, Fault> {
     Ok(IdentityError::SignedOut { reason })
 }
 
+/// The stored party for whom a session acts.
+fn entity(stored: Option<String>) -> Result<Option<EntityRef>, Fault> {
+    let parsed = stored.map(|text| EntityRef::parse(&text).map_err(|_| Fault::damaged()));
+    parsed.transpose()
+}
+
 /// A stored session as the person sees it.
 pub(crate) fn view(
     found: SessionRow,
     party: PartyId,
     current: Option<SessionId>,
 ) -> Result<IdentitySession, Fault> {
-    let (id, device, channel, path, state, reason, way, place, created, signed, last, ends, over) =
-        found;
+    let (
+        id,
+        device,
+        channel,
+        path,
+        state,
+        reason,
+        way,
+        place,
+        created,
+        signed,
+        last,
+        ends,
+        over,
+        role,
+        acting_for,
+    ) = found;
     let id = SessionId::from_bytes(*id.as_bytes()).map_err(|_| Fault::damaged())?;
     let device = device
         .map(|device| DeviceId::from_bytes(*device.as_bytes()).map_err(|_| Fault::damaged()))
@@ -179,8 +212,8 @@ pub(crate) fn view(
         state: IdentitySessionState::of(&state).ok_or_else(Fault::damaged)?,
         end_reason: reason.and_then(|reason| IdentitySessionEnd::of(&reason)),
         way: way.and_then(|way| IdentityWay::of(&way)),
-        role: Some(IdentityRole::Customer),
-        acting_for: None,
+        role: IdentityRole::of(&role),
+        acting_for: entity(acting_for)?,
         browser: None,
         place: place.map(Personal::new),
         current: Some(id) == current,
@@ -231,7 +264,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         Ok(RenewTokenResponse { token })
     }
 
-    async fn next_token(&self, ctx: &mut Context, asking: &Asking) -> Result<IdentityToken, Fault> {
+    pub(crate) async fn next_token(
+        &self,
+        ctx: &mut Context,
+        asking: &Asking,
+    ) -> Result<IdentityToken, Fault> {
         let operation = "identity.RenewToken";
         let held = self.standing(ctx, asking, (Need::Token, operation)).await?;
         let claims = TokenClaims {
@@ -241,6 +278,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             key: held.key,
             with_device: held.way == IdentityWay::Device.code(),
             at: self.clock.now(),
+            role: IdentityRole::of(&held.role).ok_or_else(Fault::damaged)?,
+            acting_for: entity(held.acting_for)?,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
         // The session may have ended while the token was made: then nobody gets it.

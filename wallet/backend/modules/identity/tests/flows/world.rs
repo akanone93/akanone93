@@ -10,7 +10,7 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
 use identity::{Outside, Secrets, Settings, SignIn, Sim, TokenClaims, Trust, op};
 use kit_contract::testing::admitted;
-use kit_contract::{Admitted, Base64, Caller, Declared, PersonalText};
+use kit_contract::{Admitted, Base64, Caller, Declared, EntityRef, PersonalText};
 use kit_db::{Context, Database, DbError};
 use kit_ids::SessionId;
 use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
@@ -45,6 +45,12 @@ pub(crate) struct Answers {
     pub(crate) ended_keys: Mutex<Vec<String>>,
     /// The physical phone that the platform names.
     pub(crate) platform: Mutex<Option<String>>,
+    /// What `party` says to a right, in order; then it says nothing.
+    pub(crate) rights: Mutex<Vec<bool>>,
+    /// The claims of the last token.
+    pub(crate) claims: Mutex<Option<TokenClaims>>,
+    /// The numbers handed to `party`.
+    pub(crate) numbers: Mutex<Vec<String>>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -90,7 +96,8 @@ impl Outside for Double {
         *self.0.risk.lock().unwrap()
     }
 
-    async fn token(&self, _: &TokenClaims) -> Option<Base64> {
+    async fn token(&self, claims: &TokenClaims) -> Option<Base64> {
+        *self.0.claims.lock().unwrap() = Some(claims.clone());
         let held = self.0.held.lock().unwrap().clone();
         if let Some(held) = held {
             held.asked.notify_one();
@@ -130,6 +137,22 @@ impl Outside for Double {
 
     async fn platform_device(&self, _: &[u8]) -> Option<String> {
         self.0.platform.lock().unwrap().clone()
+    }
+
+    async fn check_right(
+        &self,
+        _: PartyId,
+        _: identity::IdentityRole,
+        _: &EntityRef,
+    ) -> Option<bool> {
+        let mut rights = self.0.rights.lock().unwrap();
+        (!rights.is_empty()).then(|| rights.remove(0))
+    }
+
+    async fn change_phone(&self, _: PartyId, number: &PersonalText, _: &str) -> Option<Instant> {
+        let _ = number;
+        self.0.numbers.lock().unwrap().push("changed".to_owned());
+        Some(kit_ids::Clock::now(&kit_ids::SystemClock))
     }
 
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {

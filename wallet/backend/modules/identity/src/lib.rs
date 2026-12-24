@@ -22,8 +22,11 @@ mod keys;
 mod manage;
 mod module;
 mod newphone;
+mod phonenumber;
+mod pinchange;
 mod proof;
 mod queries;
+mod roles;
 mod secrets;
 mod session;
 mod sets;
@@ -62,6 +65,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(84, "0084_identity_signals"),
     migration!(85, "0085_identity_persons"),
     migration!(86, "0086_identity_approvals"),
+    migration!(87, "0087_identity_roles"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

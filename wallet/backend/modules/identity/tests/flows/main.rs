@@ -22,6 +22,7 @@ mod newphone;
 mod phone;
 mod pin;
 mod removal;
+mod roles;
 mod sealed;
 mod sessions;
 mod world;

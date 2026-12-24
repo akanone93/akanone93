@@ -104,7 +104,23 @@ kit_db::queries! {
     /// A session as its own requests are checked against it.
     read OwnSession = "queries/own_session.sql":
         (RowId, i32) -> (Option<RowId>, Option<RowId>, Option<String>, String, Option<String>,
-            Option<String>, bool, bool);
+            Option<String>, String, Option<String>, bool, bool);
+    /// Opens the session of the new role after the one before has ended.
+    write AddSwitched = "queries/add_switched.sql":
+        (RowId, RowId, &'a str, Option<&'a str>) -> (At);
+    /// Ends the sessions that use a right, of one person or of all.
+    write EndActing = "queries/end_acting.sql": (&'a str, Option<RowId>, &'a str) -> ();
+    /// Counts and notes a change of the number.
+    write NotePhoneChange = "queries/note_phone_change.sql":
+        (RowId, RowId, &'a [u8], i32, bool) -> (String,);
+    /// The open code for a new number, locked for one try.
+    lock(4) LockPhoneCode = "queries/lock_phone_code.sql": (&'a [RowId]) -> (RowId, Vec<u8>, Vec<u8>, bool);
+    /// Notes the change of a PIN as a security event.
+    write NotePinChange = "queries/note_pin_change.sql": (RowId) -> ();
+    /// Whether this phone was trusted during the running cooling-off.
+    read FreshPhone = "queries/fresh_phone.sql": (RowId) -> (bool,);
+    /// Whether the cooling-off runs, and until when.
+    read RaisingNow = "queries/raising_now.sql": (RowId) -> (bool, Option<At>);
     /// The sessions of a person that still count.
     read LiveSessions = "queries/live_sessions.sql": (RowId) -> (RowId,);
     /// Ends sessions.
@@ -117,11 +133,11 @@ kit_db::queries! {
     write NoteToken = "queries/note_token.sql": (RowId) -> ();
     /// One session.
     read ViewSession = "queries/view_session.sql": (RowId) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
-        Option<String>, At, Option<At>, Option<At>, At, Option<At>);
+        Option<String>, At, Option<At>, Option<At>, At, Option<At>, String, Option<String>);
     /// The sessions of a person, newest first.
     read ListedSessions = "queries/list_sessions.sql":
         (RowId, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
-        Option<String>, At, Option<At>, Option<At>, At, Option<At>);
+        Option<String>, At, Option<At>, Option<At>, At, Option<At>, String, Option<String>);
     /// The access of a person, held by this change alone.
     lock(1) LockAccessAlone = "queries/lock_access_alone.sql": (&'a [RowId]) -> (String);
     /// A phone, held by this change alone.
@@ -218,6 +234,8 @@ pub(crate) type SessionRow = (
     Option<At>,
     At,
     Option<At>,
+    String,
+    Option<String>,
 );
 
 /// One entry of the list of ends.

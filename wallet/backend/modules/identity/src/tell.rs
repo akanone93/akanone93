@@ -13,7 +13,10 @@ use crate::IdentityWay;
 use crate::module::Fault;
 use crate::queries::{SignalRow, TakeSignals};
 use crate::secrets::hex;
-use crate::{IdentityAccessBlocked, IdentityAccessUnblocked, IdentityActor, IdentityChannel};
+use crate::{
+    IdentityAccessBlocked, IdentityAccessUnblocked, IdentityActor, IdentityChannel,
+    IdentityPinChanged, IdentityPinWay,
+};
 use crate::{IdentityCoolingOffCause, IdentityCoolingOffStarted, IdentityDeviceRegistered};
 use crate::{IdentityDeviceRemoved, IdentityEvent, IdentityKeyChanged, IdentityKeyKind};
 use crate::{IdentitySessionEnd, IdentitySessionEnded, IdentitySignInFailed, IdentitySignedIn};
@@ -118,6 +121,11 @@ fn event(row: SignalRow) -> Result<Option<(String, IdentityEvent)>, Fault> {
                 reason_code: code(removed.as_deref())?,
             })
         }
+        "pin_changed" => IdentityEvent::PinChanged(IdentityPinChanged {
+            party_id,
+            pin_way: IdentityPinWay::Changed,
+            channel: channel()?,
+        }),
         "key_changed" => IdentityEvent::KeyChanged(IdentityKeyChanged {
             thumbprint: thumbprint(key.as_deref())?,
             party_id,
@@ -129,6 +137,7 @@ fn event(row: SignalRow) -> Result<Option<(String, IdentityEvent)>, Fault> {
         },
     };
     let subject = match &event {
+        IdentityEvent::PinChanged(_) => party_id.to_string(),
         IdentityEvent::SignedIn(_)
         | IdentityEvent::SignInFailed(_)
         | IdentityEvent::SessionEnded(_) => session_id()?.to_string(),
