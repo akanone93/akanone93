@@ -367,6 +367,10 @@ message ApplyProposalRequest {
   // editor_session_id and step_id tag the write, so that Studio can undo it.
   string editor_session_id = 4;
   string step_id = 5;
+  // app_session_id holds the lock of the app's own draft where another
+  // editing session holds it than the plugin's, as in Studio. Empty means
+  // session_id.
+  string app_session_id = 6;
 }
 message ApplyProposalResponse {
   AiProposal proposal = 1;

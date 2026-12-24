@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+export * from "./gen/plux/v1/ai_pb.ts";
 export * from "./gen/plux/v1/analytics_pb.ts";
 export * from "./gen/plux/v1/app_pb.ts";
 export * from "./gen/plux/v1/app_project_pb.ts";

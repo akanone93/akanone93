@@ -501,6 +501,38 @@ func TestNobodysEditIsOverwritten_AI_005(t *testing.T) {
 	}
 }
 
+// Studio holds the lock of the open plugin and that of the app's own draft in
+// two editing sessions.
+//
+// Verifies: AI-005.
+func TestEveryDraftIsWrittenUnderItsOwnLock_AI_005(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.ada = w.member("lead@example.com", "admin") // the app's own draft needs app.manage
+	ctx := context.Background()
+	badge := `{"op":"createDocument","document":{"kind":"component","id":"@badge","key":"badge","name":"Badge","version":1,"root":{"type":"Text","props":{"data":"New"}}}}`
+	w.says(editing(setTitle + "," + badge))
+	p := w.ready(w.edit("Add a badge"))
+	w.lock(w.plugin.ID)
+	if _, _, err := w.docs.AcquireLock(ctx, w.ada, w.App, "", "tab-app", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.Apply(ctx, w.ada, p.ID, proposal.Decision{Session: tab}); err == nil {
+		t.Fatal("the plugin's session does not hold the lock of the app's draft")
+	}
+	done, err := w.svc.Apply(ctx, w.ada, p.ID, proposal.Decision{Session: tab, AppSession: "tab-app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plugins []string
+	for _, d := range done.Drafts {
+		plugins = append(plugins, d.PluginID)
+	}
+	if !slices.Equal(plugins, []string{"", w.plugin.ID}) {
+		t.Errorf("the drafts written are %q", plugins)
+	}
+}
+
 // Verifies: AI-042.
 func TestWhatTouchesSecurityIsAcceptedByName_AI_042(t *testing.T) {
 	t.Parallel()

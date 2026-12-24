@@ -290,7 +290,7 @@ func (s AI) ApplyProposal(ctx context.Context, req *connect.Request[pluxv1.Apply
 		}
 		m := req.Msg
 		w, err := s.h.Proposals.Apply(ctx, p, m.GetId(), proposal.Decision{
-			Changes: m.GetChanges(), Session: m.GetSessionId(), EditorSession: m.GetEditorSessionId(), Step: m.GetStepId(),
+			Changes: m.GetChanges(), Session: m.GetSessionId(), AppSession: m.GetAppSessionId(), EditorSession: m.GetEditorSessionId(), Step: m.GetStepId(),
 		})
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error

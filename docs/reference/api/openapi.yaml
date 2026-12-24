@@ -20876,6 +20876,13 @@ components:
         stepId:
           type: string
           title: step_id
+        appSessionId:
+          type: string
+          title: app_session_id
+          description: |-
+            app_session_id holds the lock of the app's own draft where another
+             editing session holds it than the plugin's, as in Studio. Empty means
+             session_id.
       title: ApplyProposalRequest
       additionalProperties: false
     plux.v1.ApplyProposalResponse:

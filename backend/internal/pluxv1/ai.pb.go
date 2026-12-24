@@ -1927,8 +1927,12 @@ type ApplyProposalRequest struct {
 	// editor_session_id and step_id tag the write, so that Studio can undo it.
 	EditorSessionId string `protobuf:"bytes,4,opt,name=editor_session_id,json=editorSessionId,proto3" json:"editor_session_id,omitempty"`
 	StepId          string `protobuf:"bytes,5,opt,name=step_id,json=stepId,proto3" json:"step_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// app_session_id holds the lock of the app's own draft where another
+	// editing session holds it than the plugin's, as in Studio. Empty means
+	// session_id.
+	AppSessionId  string `protobuf:"bytes,6,opt,name=app_session_id,json=appSessionId,proto3" json:"app_session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ApplyProposalRequest) Reset() {
@@ -1992,6 +1996,13 @@ func (x *ApplyProposalRequest) GetEditorSessionId() string {
 func (x *ApplyProposalRequest) GetStepId() string {
 	if x != nil {
 		return x.StepId
+	}
+	return ""
+}
+
+func (x *ApplyProposalRequest) GetAppSessionId() string {
+	if x != nil {
+		return x.AppSessionId
 	}
 	return ""
 }
@@ -4022,14 +4033,15 @@ const file_plux_v1_ai_proto_rawDesc = "" +
 	"\x17PreviewProposalResponse\x12+\n" +
 	"\x06before\x18\x01 \x03(\v2\x13.plux.v1.AiDocumentR\x06before\x12)\n" +
 	"\x05after\x18\x02 \x03(\v2\x13.plux.v1.AiDocumentR\x05after\x121\n" +
-	"\tconflicts\x18\x03 \x03(\v2\x13.plux.v1.AiConflictR\tconflicts\"\xa4\x01\n" +
+	"\tconflicts\x18\x03 \x03(\v2\x13.plux.v1.AiConflictR\tconflicts\"\xca\x01\n" +
 	"\x14ApplyProposalRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\achanges\x18\x02 \x03(\x05R\achanges\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x03 \x01(\tR\tsessionId\x12*\n" +
 	"\x11editor_session_id\x18\x04 \x01(\tR\x0feditorSessionId\x12\x17\n" +
-	"\astep_id\x18\x05 \x01(\tR\x06stepId\"\xb2\x01\n" +
+	"\astep_id\x18\x05 \x01(\tR\x06stepId\x12$\n" +
+	"\x0eapp_session_id\x18\x06 \x01(\tR\fappSessionId\"\xb2\x01\n" +
 	"\x15ApplyProposalResponse\x12/\n" +
 	"\bproposal\x18\x01 \x01(\v2\x13.plux.v1.AiProposalR\bproposal\x125\n" +
 	"\x06drafts\x18\x02 \x03(\v2\x1d.plux.v1.ChangeSetDraftResultR\x06drafts\x121\n" +

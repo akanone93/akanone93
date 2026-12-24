@@ -4,6 +4,7 @@
 package proposal
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -34,9 +35,10 @@ type Decision struct {
 	// Changes names the accepted changes; empty accepts every change that is
 	// not security-relevant.
 	Changes []int32
-	// Session holds the editing locks of the drafts; EditorSession and Step
-	// tag the write, so that it can be undone.
-	Session, EditorSession, Step string
+	// Session holds the editing locks of the drafts, and AppSession that of
+	// the app's own draft; empty means Session. EditorSession and Step tag
+	// the write, so that it can be undone.
+	Session, AppSession, EditorSession, Step string
 }
 
 // Written is what accepting a proposal did.
@@ -205,7 +207,7 @@ func (s *Service) apply(ctx context.Context, p auth.Principal, id string, d Deci
 	if err := unexpected(r.Changes, accepted, ops.Diff(r.current, result)); err != nil {
 		return Written{}, err
 	}
-	drafts, err := r.edits(result, d.Session)
+	drafts, err := r.edits(result, d)
 	if err != nil {
 		return Written{}, err
 	}
@@ -276,8 +278,9 @@ func unexpected(changes []ops.Change, accepted []int32, now []ops.Change) error 
 	return nil
 }
 
-// edits returns the change set that turns the draft into result.
-func (r *reviewed) edits(result *ops.Project, session string) ([]document.ChangeSetDraft, error) {
+// edits returns the change set that turns the draft into result, each draft
+// under the session that holds its lock.
+func (r *reviewed) edits(result *ops.Project, d Decision) ([]document.ChangeSetDraft, error) {
 	written, removed, err := result.Changed(r.current)
 	if err != nil {
 		return nil, fmt.Errorf("proposal: %w", err)
@@ -304,6 +307,10 @@ func (r *reviewed) edits(result *ops.Project, session string) ([]document.Change
 	}
 	var out []document.ChangeSetDraft
 	for _, plugin := range slices.Sorted(maps.Keys(byPlugin)) {
+		session := d.Session
+		if plugin == "" {
+			session = cmp.Or(d.AppSession, d.Session)
+		}
 		out = append(out, document.ChangeSetDraft{PluginID: plugin, Session: session, Edits: byPlugin[plugin]})
 	}
 	return out, nil
