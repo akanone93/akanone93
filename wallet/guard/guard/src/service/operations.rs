@@ -24,15 +24,30 @@ pub enum Operation {
     PutStop,
     /// The records of the permits, for the watch.
     ReadRecords,
+    /// `guard.RegisterKey`.
+    RegisterKey,
+    /// `guard.EndKey`.
+    EndKey,
+    /// `guard.ReportPinSet`.
+    ReportPinSet,
+    /// `guard.ReportPhoneChange`.
+    ReportPhoneChange,
+    /// `guard.ApplyStaffKeys`.
+    ApplyStaffKeys,
 }
 
 impl Operation {
-    /// The one caller of the operation, by its identity.
-    fn caller(self, home: &Home) -> &str {
-        match self {
+    /// Whether the table of callers names this identity for the operation.
+    fn allows(self, home: &Home, caller: &str) -> bool {
+        let named: &str = match self {
             Self::RequestPermit | Self::GetPermit => &home.engine.identity,
             Self::PutCover | Self::PutStop | Self::ReadRecords => &home.watch.identity,
-        }
+            Self::ReportPinSet => &home.pin.identity,
+            Self::ReportPhoneChange if caller == home.parties_part => &home.parties_part,
+            Self::RegisterKey | Self::EndKey | Self::ReportPhoneChange => &home.identity_part,
+            Self::ApplyStaffKeys => &home.staff_part,
+        };
+        !named.is_empty() && caller == named
     }
 }
 
@@ -54,7 +69,7 @@ pub struct Record {
 impl<S: Signer, C: Clock> Guard<S, C> {
     /// The table of callers: the transport hands over the identity that it has proven.
     pub(super) fn may(&self, operation: Operation, caller: &str) -> Result<(), GuardError> {
-        if caller == operation.caller(&self.home) {
+        if operation.allows(&self.home, caller) {
             Ok(())
         } else {
             Err(GuardError::EvidenceInvalid)
@@ -105,7 +120,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let mut client = self.pool.get().await.map_err(Fault::from)?;
         let transaction = client.transaction().await.map_err(Fault::from)?;
         // No permit is stored while the cover changes.
-        crate::store::maybe(&*transaction, "SELECT * FROM guard.lock_head()", &[]).await?;
+        crate::store::hold(&*transaction).await?;
         let times = (cover.common().iat, now);
         watch::put_cover(&*transaction, cover.body(), times).await?;
         transaction.commit().await.map_err(Fault::from)?;
@@ -130,6 +145,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         };
         let mut client = self.pool.get().await.map_err(Fault::from)?;
         let transaction = client.transaction().await.map_err(Fault::from)?;
+        crate::store::hold(&*transaction).await?;
         let order = (body.n, body.until, statement);
         watch::put_stop(&*transaction, order, restrict, (stop.common().iat, now)).await?;
         transaction.commit().await.map_err(Fault::from)?;

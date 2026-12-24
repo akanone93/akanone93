@@ -181,6 +181,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let client = self.pool.get().await.map_err(Fault::from)?;
         let registers = registers::load(&**client, request, None, now).await?;
         registers.stops.check(order, request, now)?;
+        ended_since(&**client, order, stored.at).await?;
         let statement = self.sign(&id, &stored, order).await?;
         let hash = Hash::of(statement.as_bytes());
         let once = "UPDATE guard.permit SET statement = $2, permit_hash = $3 \
@@ -230,6 +231,25 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let signature = signature.ok_or(GuardError::GuardUnavailable)?;
         let statement = draft.sign(&signature).map_err(unavailable)?;
         Ok(statement.as_str().to_owned())
+    }
+}
+
+/// A key of the payer that has ended since the decision signs nothing any more.
+async fn ended_since<C: tokio_postgres::GenericClient>(
+    client: &C,
+    order: &Order,
+    decided: Instant,
+) -> Result<(), GuardError> {
+    let Some(party) = order.party() else {
+        return Ok(());
+    };
+    let query = "SELECT 1 FROM guard.approval_key k JOIN guard.ended_key e USING (thumbprint) \
+                 WHERE k.party_id = $1 AND e.at >= $2";
+    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 2] =
+        [&party.write(), &crate::store::millis(decided)?];
+    match crate::store::maybe(client, query, &values).await? {
+        None => Ok(()),
+        Some(_) => Err(GuardError::EvidenceInvalid),
     }
 }
 

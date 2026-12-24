@@ -130,6 +130,24 @@ impl Db {
         Self { port, name, owner }
     }
 
+    /// Another connection of the owner.
+    pub(crate) async fn as_owner_again(&self) -> Client {
+        connect(self.port, "postgres", &self.name).await
+    }
+
+    /// Returns when so many connections of this database wait for a lock.
+    pub(crate) async fn waiting(&self, connections: i64) {
+        let query = "SELECT count(*) FROM pg_stat_activity \
+                     WHERE datname = current_database() AND wait_event_type = 'Lock'";
+        for _ in 0..1000 {
+            if self.count(query).await >= connections {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        panic!("nothing waits for a lock");
+    }
+
     pub(crate) async fn as_module(&self) -> Client {
         connect(self.port, "wallet_guard", &self.name).await
     }

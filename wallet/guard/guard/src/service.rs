@@ -3,17 +3,22 @@
 
 //! The operations of the guard over its database (`modules/guard.md` §6).
 
+mod keys;
 mod operations;
 mod permit;
+mod staff;
 
 use core::future::Future;
 
-use deadpool_postgres::Pool;
+use deadpool_postgres::{Object, Pool, Transaction};
 use proofs::{Hash, Instant, Text};
 
+pub use keys::Enrolment;
 pub use operations::{Operation, Record};
 
 use crate::home::Home;
+use crate::refusal::GuardError;
+use crate::store::{self, Fault};
 
 /// The time of the instance.
 pub trait Clock: Send + Sync {
@@ -59,5 +64,31 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             signer,
             clock,
         }
+    }
+
+    /// A transaction that changes a register, at the head of the chain: no permit is stored and
+    /// no other change is made while it runs. With it the time of the change. Nothing is added
+    /// while the clock is behind the last decision.
+    async fn adding<'a>(
+        &self,
+        client: &'a mut Object,
+    ) -> Result<(Transaction<'a>, Instant), GuardError> {
+        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let last = store::hold(&*transaction).await?;
+        let now = self.clock.now();
+        if now < last {
+            return Err(GuardError::GuardUnavailable);
+        }
+        Ok((transaction, now))
+    }
+
+    /// As [`Guard::adding`], for what only takes away: it is never refused for the clock.
+    async fn taking<'a>(
+        &self,
+        client: &'a mut Object,
+    ) -> Result<(Transaction<'a>, Instant), GuardError> {
+        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let last = store::hold(&*transaction).await?;
+        Ok((transaction, self.clock.now().max(last)))
     }
 }

@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Reads what the registers say about one request. Registers that are not stored here yet, staff
-//! keys, mandates, company rules, destinations and labels, stay empty: what needs them is
-//! refused.
+//! Reads what the registers say about one request. Registers that are not stored here yet,
+//! mandates, company rules, destinations and labels, stay empty: what needs them is refused.
 
 use std::collections::BTreeMap;
 
@@ -19,7 +18,6 @@ use crate::decision::stops::{Held, Stops};
 use crate::people::{KeyKind, KnownKeys, RegisteredKey};
 use crate::policy::{Policy, PolicyContent};
 use crate::request::PermitRequest;
-use crate::staff::StaffList;
 use crate::time::after;
 
 /// The registers as they are now, with the number that says so.
@@ -39,7 +37,7 @@ pub(crate) async fn load<C: GenericClient>(
         keys,
         quiet,
         releases: releases(client).await?,
-        staff: StaffList::default(),
+        staff: super::staff::load(client).await?,
         stops: stops(client, now).await?,
         mandate: None,
         rule: None,
@@ -50,21 +48,32 @@ pub(crate) async fn load<C: GenericClient>(
     })
 }
 
-async fn policy<C: GenericClient>(client: &C, now: Instant) -> Result<Policy, Fault> {
+/// The policy that acts; without one nothing is decided.
+pub(crate) async fn policy<C: GenericClient>(client: &C, now: Instant) -> Result<Policy, Fault> {
+    acting(client, now).await?.ok_or(Fault)
+}
+
+/// The policy that acts, if there is one.
+pub(crate) async fn acting<C: GenericClient>(
+    client: &C,
+    now: Instant,
+) -> Result<Option<Policy>, Fault> {
     let query = "SELECT version, content, digest, effective_at FROM guard.policy \
                  WHERE effective_at <= $1 ORDER BY version DESC LIMIT 1";
-    let row = maybe(client, query, &[&millis(now)?]).await?.ok_or(Fault)?;
+    let Some(row) = maybe(client, query, &[&millis(now)?]).await? else {
+        return Ok(None);
+    };
     let (version, content): (i32, String) = (row.try_get(0)?, row.try_get(1)?);
     let digest = hash(row.try_get(2)?)?;
     if digest != Hash::of(content.as_bytes()) {
         return Err(Fault);
     }
-    Ok(Policy {
+    Ok(Some(Policy {
         version: u32::try_from(version).map_err(|_| Fault)?,
         content: PolicyContent::read(&content).ok_or(Fault)?,
         digest,
         effective_at: Some(instant(row.try_get(3)?)?),
-    })
+    }))
 }
 
 /// The keys that the confirmations name, and since when their persons and the payer are quiet.
@@ -106,9 +115,13 @@ async fn keys<C: GenericClient>(
         parties.push(party);
         keys.insert(row.try_get(0)?, known);
     }
-    // Every new key begins a quiet period, also if nobody reports it.
-    let query = "SELECT party_id, max(added_at) FROM guard.approval_key \
-                 WHERE party_id = ANY($1) AND NOT ended GROUP BY party_id";
+    // Every new key begins a quiet period, also if nobody reports it, and also if it has ended
+    // since.
+    let query = "SELECT party_id, max(since) FROM (\
+                 SELECT party_id, added_at AS since FROM guard.approval_key \
+                 WHERE party_id = ANY($1) \
+                 UNION ALL SELECT party_id, since FROM guard.quiet WHERE party_id = ANY($1)\
+                 ) started GROUP BY party_id";
     let mut quiet = BTreeMap::new();
     for row in rows(client, query, &[&parties]).await? {
         let added = instant(row.try_get(1)?)?;
@@ -117,7 +130,7 @@ async fn keys<C: GenericClient>(
     Ok((keys, quiet))
 }
 
-async fn releases<C: GenericClient>(client: &C) -> Result<Releases, Fault> {
+pub(crate) async fn releases<C: GenericClient>(client: &C) -> Result<Releases, Fault> {
     let query = "SELECT digest, languages FROM guard.release WHERE NOT ended";
     let mut releases = Vec::new();
     for row in rows(client, query, &[]).await? {
