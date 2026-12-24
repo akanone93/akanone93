@@ -13,7 +13,7 @@ use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, Description, HealthAnswer, HealthWord};
 use crate::queries::{
     AddHealth, DropOperations, FindRegistration, FindStatus, ListRoutesQuery, LockHealth,
-    PutOperations, PutRegistration, SetHealth, SetUse,
+    MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse,
 };
 use crate::tell::tell;
 use crate::{
@@ -329,6 +329,7 @@ impl ConnectorModule {
                 if old == State::Paused {
                     return Ok(());
                 }
+                let blocked = tx.optional::<MainBlocked>((connector,)).await?.is_some();
                 let verdict = match finding {
                     Some(alarm) => Verdict {
                         state: State::Closed,
@@ -337,6 +338,13 @@ impl ConnectorModule {
                         } else {
                             Reason::ManifestDiffers
                         }),
+                        good: 0,
+                        bad: 0,
+                    },
+                    // A main operation whose breaker is open keeps the connector closed.
+                    None if blocked => Verdict {
+                        state: State::Closed,
+                        reason: Some(Reason::Breaker),
                         good: 0,
                         bad: 0,
                     },

@@ -8,6 +8,7 @@ use kit_db::{IdempotencyKey, RowId, Rx, Tx};
 use kit_ids::Instant;
 
 use crate::fault::Fault;
+use crate::gate::{Permission, Work, permitted};
 use crate::queries::{FindFacts, LockCall};
 use crate::registry::OperationKind;
 use crate::{ConnectorCallState as State, ConnectorError, ConnectorHealthState, ConnectorUse};
@@ -88,6 +89,13 @@ pub(crate) struct Facts {
 impl Facts {
     pub(crate) fn timeout_ms(&self) -> Result<u64, Fault> {
         u64::try_from(self.json.number("timeout_ms")?).map_err(|_| Fault::Damaged)
+    }
+
+    /// What this kind of work may do now.
+    pub(crate) fn permits(&self, work: Work) -> Permission {
+        let stopped = self.json.flag("stopped");
+        let blocked = self.json.flag("blocked");
+        permitted(work, (self.r#use, self.health), stopped, blocked)
     }
 
     /// The largest amount in this currency; none if the currency is not covered.

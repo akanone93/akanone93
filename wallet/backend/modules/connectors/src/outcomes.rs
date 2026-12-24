@@ -12,14 +12,15 @@ use kit_errors::GeneralError;
 use kit_ids::Instant;
 use serde_json::json;
 
+use crate::answer::Sent;
 use crate::fault::{Fault, refusal};
-use crate::gate::{Permission, Work, permitted};
+use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Inquiry;
 use crate::queries::{AddAttempt, Aged, CallJson, Enquirable, Handed, OpenItem, Over, Settle};
 use crate::records::{Call, Facts, facts, locked, row, uuid};
 use crate::registry::{OperationKind, read_json};
-use crate::send::{Sent, later_by, millis, parsed};
+use crate::send::{later_by, millis, parsed};
 use crate::tell::tell;
 use crate::{
     CloseCallRequest, ConnectorCall, ConnectorCallState as State, ConnectorCloseResult as Result_,
@@ -124,8 +125,7 @@ impl ConnectorModule {
         let operation = call.json.text("operation")?;
         let found = facts(tx, &connector, &operation).await?;
         let mute = found.json.optional("enquiry").as_deref() == Some("statement_only");
-        let state = (found.r#use, found.health);
-        if mute || permitted(Work::Enquiry, state, false, false) != Permission::Send {
+        if mute || found.permits(Work::Enquiry) != Permission::Send {
             return Ok(None);
         }
         let number = call.json.number("enquiries")?.saturating_add(1);

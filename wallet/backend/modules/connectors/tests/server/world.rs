@@ -89,6 +89,8 @@ pub(crate) fn trust() -> Trust {
         env: Env::Test,
         engine: identity("engine"),
         guard: identity("guard"),
+        part: identity("connector"),
+        watch: identity("watch"),
         keys: crate::signer::keys(),
     }
 }

@@ -22,6 +22,7 @@ use tokio::task::JoinSet;
 
 use crate::fault::{halt, refusal};
 use crate::outside::Ports;
+use crate::slots::Slots;
 use crate::{
     AddFileRequest, AddFileResponse, CallDirectRequest, CallDirectResponse, CloseCallRequest,
     CloseCallResponse, ConnectorApi, ConnectorError, DecideOpenItemRequest, DecideOpenItemResponse,
@@ -47,6 +48,7 @@ pub(crate) struct Inner {
     hash: hmac::Key,
     /// Sends that are still under way; they end with the module.
     under_way: Mutex<JoinSet<()>>,
+    pub(crate) load: Slots,
 }
 
 /// The module on its database. A clone is the same module.
@@ -70,6 +72,7 @@ impl ConnectorModule {
             ports,
             hash,
             under_way: Mutex::default(),
+            load: Slots::default(),
         }))
     }
 
@@ -215,6 +218,28 @@ operations! {
             Ok(CloseCallResponse { call })
         }
 
+        async fn pause(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::Pause>,
+            request: PauseRequest,
+        ) -> Result<PauseResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let connector = self.paused(tx, &by, request).await.map_err(refusal)?;
+            Ok(PauseResponse { connector })
+        }
+
+        async fn resume(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::Resume>,
+            request: ResumeRequest,
+        ) -> Result<ResumeResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let connector = self.resumed(tx, &by, &request).await.map_err(refusal)?;
+            Ok(ResumeResponse { connector })
+        }
+
         async fn get_health(
             &self,
             ctx: &mut Context,
@@ -250,8 +275,6 @@ operations! {
     writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
     writes decide_open_item(op::DecideOpenItem, DecideOpenItemRequest) -> DecideOpenItemResponse;
     writes repeat_hand_over(op::RepeatHandOver, RepeatHandOverRequest) -> RepeatHandOverResponse;
-    writes pause(op::Pause, PauseRequest) -> PauseResponse;
-    writes resume(op::Resume, ResumeRequest) -> ResumeResponse;
     acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;

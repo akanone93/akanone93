@@ -7,7 +7,8 @@
 use kit_ids::Instant;
 use proofs::{
     Amount, Asked, CellId, Checked, Connector, Currency, Env, Expected, Instruction, Keys, Kind,
-    Outgoing, Permit, Permitted, Seen, SeenResult, Single, Statement, Text, Tolerance, Word,
+    Outgoing, Permit, Permitted, Seen, SeenResult, Single, Statement, Stop, StopAction, Text,
+    Tolerance, Word,
 };
 
 /// How far a statement may be dated ahead of the clock of the cell.
@@ -22,6 +23,10 @@ pub struct Trust {
     pub env: Env,
     /// Identity of `engine`, which signs instructions and reads the statements of programs.
     pub engine: String,
+    /// Identity of this part, to which stop orders are addressed.
+    pub part: String,
+    /// Identity of the watch, which signs stop orders.
+    pub watch: String,
     /// Identity of the guard, which signs permits.
     pub guard: String,
     /// The public keys of engine, guard and programs.
@@ -149,6 +154,20 @@ impl Trust {
             instruction_hash: *instruction.hash().as_bytes(),
             permit_hash: *permit.hash().as_bytes(),
         })
+    }
+
+    /// A stop order of the watch that restricts: its number, what it acts on and its end.
+    /// `None` for one that is not proven, and for a lift, which needs more than the watch.
+    #[must_use]
+    pub fn stop(&self, statement: &str, now: Instant) -> Option<(u64, String, Option<u64>)> {
+        let now = proofs_instant(now)?;
+        let statement = self.checked::<Stop>(statement, &self.watch, &self.part, now)?;
+        let body = statement.body();
+        let StopAction::Restrict(order) = &body.action else {
+            return None;
+        };
+        let until = body.until.map(proofs::Instant::as_millis);
+        Some((body.n, order.scope.write(), until))
     }
 
     /// What the program has seen about this instruction and permit: the result of a statement

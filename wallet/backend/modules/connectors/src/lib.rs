@@ -8,6 +8,7 @@
 //! of a call, callback or file implements. Trait, types and the table of operations are generated
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
+mod answer;
 mod calls;
 mod classify;
 mod fault;
@@ -17,10 +18,12 @@ mod module;
 mod outcomes;
 mod outside;
 mod owners;
+mod protect;
 mod queries;
 mod records;
 mod registry;
 mod send;
+mod slots;
 mod statements;
 mod tell;
 
@@ -60,6 +63,11 @@ pub const MIGRATIONS: &[Migration] = &[
         182,
         "0182_connector_items",
         include_str!("../../../migrations/0182_connector_items.sql"),
+    ),
+    Migration::new(
+        183,
+        "0183_connector_protection",
+        include_str!("../../../migrations/0183_connector_protection.sql"),
     ),
 ];
 

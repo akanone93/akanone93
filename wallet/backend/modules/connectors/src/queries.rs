@@ -39,5 +39,14 @@ kit_db::queries! {
     write Handed = "queries/handed.sql": (RowId, bool, At, At, bool) -> ();
     read Enquirable = "queries/enquirable.sql": (At, i64) -> (RowId);
     write Aged = "queries/aged.sql": (At, i64) -> (RowId, String, String, i64);
+    read ScopeStopped = "queries/scope_stopped.sql": (&'a str) -> (i64);
+    write AddStop = "queries/add_stop.sql": (i64, &'a str, Option<At>) -> ();
+    read MainBlocked = "queries/main_blocked.sql": (&'a str) -> (String);
+    write Tally = "queries/tally.sql": (&'a str, &'a str, &'a str) -> (bool);
+    read DueProbes = "queries/due_probes.sql": (&'a str, At) -> (String, i64, i32);
+    write SetBreaker = "queries/set_breaker.sql":
+        (&'a str, &'a str, &'a str, i64, i32, Option<At>, At) -> ();
+    write PauseAll = "queries/pause_all.sql": (At) -> ();
+    write SkipNumbers = "queries/skip_numbers.sql": () -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

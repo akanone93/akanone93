@@ -387,7 +387,7 @@ async fn a_stop_at_any_step_never_pays_twice() {
     assert_eq!(world.around.sim.payments(), 1);
 }
 
-fn direct(world: &World, n: u8, operation: &str, content: &str) -> CallDirectRequest {
+pub(crate) fn direct(world: &World, n: u8, operation: &str, content: &str) -> CallDirectRequest {
     CallDirectRequest {
         connector_id: Code::parse("net-a").unwrap(),
         operation: Code::parse(operation).unwrap(),

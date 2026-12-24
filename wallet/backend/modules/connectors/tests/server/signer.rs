@@ -6,7 +6,7 @@
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
 use proofs::{
     Algorithm, Amount, Common, Connector, Draft, Env, Exit, Hash, Instruction, Key, Keys, Kind,
-    OutcomeSeen, Permit, ProofClass, Seen, SeenResult,
+    OutcomeSeen, Permit, ProofClass, Restrict, Seen, SeenResult, Stop, StopAction,
 };
 
 use crate::world::{CELL, START, identity, word};
@@ -14,6 +14,7 @@ use crate::world::{CELL, START, identity, word};
 const ENGINE: u8 = 1;
 const GUARD: u8 = 2;
 const PROGRAM: u8 = 3;
+const WATCH: u8 = 5;
 /// A key that nobody knows.
 pub(crate) const STRANGER: u8 = 4;
 
@@ -38,6 +39,7 @@ pub(crate) fn keys() -> Keys {
         key::<Instruction>(ENGINE, "engine"),
         key::<Permit>(GUARD, "guard"),
         key::<Connector>(PROGRAM, "program"),
+        key::<Stop>(WATCH, "watch"),
     ])
     .unwrap()
 }
@@ -126,6 +128,22 @@ impl Payment<'_> {
         let permit = self.signed_permit(GUARD, &instruction);
         (instruction, permit)
     }
+}
+
+/// A stop order of the watch.
+pub(crate) fn stop(n: u64, scope: &str) -> String {
+    let body = Stop {
+        n,
+        action: StopAction::Restrict(Restrict {
+            restriction: word("stop"),
+            scope: word(scope),
+            level: None,
+        }),
+        reason: word("suspected"),
+        until: None,
+    };
+    let jti = format!("stp_01m8qedc00e0080000000000{n:02}");
+    signed(WATCH, "watch", "connector", &jti, START + 86_000_000, &body)
 }
 
 /// The statement `outcome` of the program.

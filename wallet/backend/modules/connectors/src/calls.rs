@@ -13,15 +13,16 @@ use kit_errors::{GeneralError, RecordId, ToRead, Unresolved};
 use kit_ids::{ConsentId, MovementId};
 use serde_json::json;
 
+use crate::answer::Sent;
 use crate::classify::Passing;
 use crate::fault::{Fault, halt};
-use crate::gate::{Permission, Work, permitted};
+use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Exchange;
 use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
-use crate::send::{Sent, attempt_row, later_by, millis, parsed};
+use crate::send::{attempt_row, later_by, millis, parsed};
 use crate::{
     CallDirectRequest, CallDirectResponse, ConnectorAnswerClass as Class, ConnectorCall,
     ConnectorCallState as State, ConnectorError, StoreCallRequest, op,
@@ -102,7 +103,7 @@ fn covered(found: &Facts, asked: &Asking) -> Result<(), Fault> {
 }
 
 fn open_for(work: Work, found: &Facts) -> Result<(), Fault> {
-    match permitted(work, (found.r#use, found.health), false, false) {
+    match found.permits(work) {
         Permission::Send => Ok(()),
         Permission::Stopped => Err(GeneralError::StoppedForSafety.into()),
         Permission::Wait | Permission::Closed => {
@@ -239,7 +240,21 @@ impl ConnectorModule {
         if found.kind == OperationKind::Reading {
             covered(&found, &asked).map_err(halt)?;
             open_for(Work::Reading, &found).map_err(halt)?;
+            let _slot = self
+                .queued(&exchange.connector_id, timeout)
+                .await
+                .map_err(halt)?;
+            if !self.counted(ctx, &exchange).await.map_err(halt)? {
+                return Err(ConnectorError::ConnectorBusy.into());
+            }
             return self.read_outside(ctx, &found, exchange, timeout).await;
+        }
+        let _slot = self
+            .queued(&exchange.connector_id, timeout)
+            .await
+            .map_err(halt)?;
+        if !self.counted(ctx, &exchange).await.map_err(halt)? {
+            return Err(ConnectorError::ConnectorBusy.into());
         }
         self.effect(ctx, asked, &mut exchange, timeout).await
     }
