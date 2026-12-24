@@ -6,22 +6,35 @@
 //! Other modules see [`RiskApi`], its types and [`RiskError`]. The operations stand in
 //! `docs/modules/risk.md`.
 
+mod case_view;
+mod case_work;
 mod cases;
 mod condition;
 mod decide;
+mod decide_case;
+mod due;
 mod events;
 mod facts;
 mod fault;
+mod follow;
+mod info;
 mod interface;
 mod judge;
+mod keep;
+mod late;
 mod lists;
 mod module;
+mod monitor;
 mod name;
 mod once;
 mod packs;
+mod ports;
 mod protect;
 mod queries;
+mod rating;
+mod rating_ops;
 mod release;
+mod report;
 mod rules;
 mod screen;
 mod settings;
@@ -33,10 +46,12 @@ pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
 pub use packs::Packs;
+pub use ports::{Later, Ports};
+pub use rating::Profile;
 pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use screen::{Person, ScreenAnswer};
-pub use settings::{Later, Ports, Settings};
+pub use settings::{CaseTimes, Factor, Keeping, Monitoring, RatingSettings, Settings};
 pub use signals::Observation;
 
 use kit_db::Migration;
@@ -73,6 +88,26 @@ pub const MIGRATIONS: &[Migration] = &[
         "0143_risk_screening",
         include_str!("../../../migrations/0143_risk_screening.sql"),
     ),
+    Migration::new(
+        144,
+        "0144_risk_faults",
+        include_str!("../../../migrations/0144_risk_faults.sql"),
+    ),
+    Migration::new(
+        145,
+        "0145_risk_rating",
+        include_str!("../../../migrations/0145_risk_rating.sql"),
+    ),
+    Migration::new(
+        146,
+        "0146_risk_cases",
+        include_str!("../../../migrations/0146_risk_cases.sql"),
+    ),
+    Migration::new(
+        147,
+        "0147_risk_requests_kept",
+        include_str!("../../../migrations/0147_risk_requests_kept.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -85,7 +120,7 @@ kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
     pub enum RiskError(Codes) {
         /// No decision within `risk.decisionDeadline`.
-        DecisionNotAvailable = DECISION_NOT_AVAILABLE, Unavailable, NewIntention;
+        DecisionNotAvailable = DECISION_NOT_AVAILABLE, Unavailable, After(core::time::Duration::from_secs(1));
         /// A check of `RSK-020` failed; rule and condition are named.
         RuleSetInvalid = RULE_SET_INVALID, InvalidArgument, No;
         /// Trial result or silent run is missing; the earliest time is named.

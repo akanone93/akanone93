@@ -309,14 +309,12 @@ async fn a_challenge_is_met_only_by_all_it_asks_for() {
 #[tokio::test]
 async fn an_unbuilt_operation_is_refused() {
     let world = World::new(&[]).await;
-    let asked = admitted::<op::GetPartyRating>(Caller::Staff, 1, &[]);
-    let request =
-        <op::GetPartyRating as Declared>::Request::accept(serde_json::json!({ "partyId": OTHER }))
-            .unwrap();
+    let asked = admitted::<op::GetRuleQuality>(Caller::Staff, 1, &[]);
+    let request = <op::GetRuleQuality as Declared>::Request::accept(serde_json::json!({})).unwrap();
     let mut ctx = world.context();
     let refused = world
         .module
-        .get_party_rating(&mut ctx, &asked, request)
+        .get_rule_quality(&mut ctx, &asked, request)
         .await
         .unwrap_err();
     assert!(format!("{refused:?}").contains("WLT-0013"), "{refused:?}");

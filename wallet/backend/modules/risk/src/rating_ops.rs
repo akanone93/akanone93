@@ -1,0 +1,328 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The rating in the store: calculated again, shown and changed by persons.
+
+use kit_contract::{Admitted, Approval, Code};
+use kit_db::{Cause, Context, Tx};
+use kit_errors::GeneralError;
+use kit_ids::{CalendarDate, PartyId};
+use kit_money::Ppm;
+
+use crate::cases::{self, conflict, staff};
+use crate::fault::Fault;
+use crate::once::Once;
+use crate::queries::{
+    CaseOf, QueueRating, QueueReviews, RatingCases, RatingDone, RatingDue, RatingOf,
+};
+use crate::{
+    GetPartyRatingRequest, GetPartyRatingResponse, RiskFactor, RiskModule, RiskRating,
+    RiskRatingAction, RiskRatingSetBy, RiskRatingState, RiskRatingView, SetRatingRequest,
+    SetRatingResponse, op,
+};
+
+use crate::Profile;
+use crate::rating::{Change, Stored, announce, calculate, merged, rank, rounded, stored, write};
+
+impl RiskModule {
+    /// Calculates the rating of one party from its classes (`RSK-072`).
+    async fn recalculate(
+        &self,
+        tx: &mut Tx<'_>,
+        party: &str,
+        profile: &Profile,
+    ) -> Result<(), Fault> {
+        let settings = self.ports.settings();
+        let before = stored(tx, party).await?;
+        let days = i32::try_from(settings.rating.behaviour_days).unwrap_or(365);
+        let (behaviour, matched) = tx
+            .optional::<RatingCases>((party, days))
+            .await?
+            .ok_or(Fault::Damaged)?;
+        let found = calculate(
+            &settings.rating,
+            &settings.home_country,
+            profile,
+            &behaviour,
+            matched,
+        );
+        let after = merged(before.as_ref(), &found);
+        let change = Change {
+            set_by: "calculation",
+            signers: None,
+            lift: false,
+        };
+        write(tx, &settings, party, before.as_ref(), &after, change).await
+    }
+
+    /// Announces the rating that a confirmed match has just set.
+    pub(crate) async fn rating_changed(&self, tx: &mut Tx<'_>, party: &str) -> Result<(), Fault> {
+        let now = stored(tx, party).await?.ok_or(Fault::Damaged)?;
+        announce(tx, party, &now.rating, &now.state, &now.review_at).await
+    }
+
+    /// The ratings that are due: after a change of a factor, a case or on the review date.
+    pub(crate) async fn rate_due(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let most = i64::from(self.ports.settings().upkeep_batch);
+        ctx.transaction_boxed(Cause::operation("risk.RateParty"), |tx| {
+            Box::pin(async move {
+                tx.run::<QueueReviews>((most,)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await?;
+        let due = ctx
+            .read_boxed(|rx| Box::pin(async move { rx.all::<RatingDue>((most,)).await }))
+            .await?;
+        for (party,) in due {
+            // Without the classes the rating stays as it is, and stays due.
+            let Some(profile) = self.ports.profile(&party).await else {
+                continue;
+            };
+            let (party, profile) = (&*party, &profile);
+            ctx.transaction_boxed(Cause::operation("risk.RateParty"), |tx| {
+                Box::pin(async move {
+                    self.recalculate(tx, party, profile).await?;
+                    tx.run::<RatingDone>((party,)).await?;
+                    Ok::<_, Fault>(())
+                })
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
+    /// Queues the calculation of a party, in the transaction of what changed.
+    pub(crate) async fn queue_rating(tx: &mut Tx<'_>, party: &str) -> Result<(), Fault> {
+        tx.run::<QueueRating>((party,)).await?;
+        Ok(())
+    }
+
+    /// `risk.GetPartyRating`. The factor of behaviour is never shown: it would tell that a
+    /// case of money laundering exists (`RSK-084`), and this operation cannot read that right.
+    pub(crate) async fn party_rating(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetPartyRating>,
+        request: GetPartyRatingRequest,
+    ) -> Result<GetPartyRatingResponse, Fault> {
+        let party = request.party_id.to_string();
+        let person = admitted.principal().staff_id().map(|s| s.to_string());
+        let (party, person) = (&*party, person.as_deref());
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    if let Some(person) = person {
+                        let own = [person.to_owned()];
+                        let parties = [party.to_owned()];
+                        let found = rx.optional::<crate::queries::Conflict>((&own, &parties));
+                        if found.await?.is_none_or(|c| c.0) {
+                            return Ok(None);
+                        }
+                    }
+                    let row = rx.optional::<RatingOf>((party,)).await?;
+                    Ok::<_, Fault>(row)
+                })
+            })
+            .await?;
+        let row = found.ok_or(Fault::General(GeneralError::NotFound))?;
+        let shown = view(request.party_id, &row.0, &row.1, &row.3, &row.4, &row.5)?;
+        Ok(GetPartyRatingResponse { rating: shown })
+    }
+
+    /// `risk.SetRating`: one person raises; two other persons accept, refuse or lower.
+    pub(crate) async fn set_party_rating(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::SetRating>,
+        request: SetRatingRequest,
+    ) -> Result<SetRatingResponse, Fault> {
+        let once = Once::of(admitted, &request)?;
+        if let Some(first) = once.first(tx).await? {
+            return Ok(first);
+        }
+        let party = request.party_id.to_string();
+        let (person, second) = staff(admitted)?;
+        let persons: Vec<String> = [Some(person.clone()), second.clone()]
+            .into_iter()
+            .flatten()
+            .collect();
+        let (own, related) = conflict(tx, &persons, core::slice::from_ref(&party)).await?;
+        if own {
+            return Err(Fault::General(GeneralError::NotFound));
+        }
+        if related {
+            return Err(Fault::Own(crate::RiskError::ConflictOfInterest));
+        }
+        let before = stored(tx, &party).await?;
+        let before = before.ok_or(Fault::General(GeneralError::NotFound))?;
+        let wanted = request.rating.map(RiskRating::code);
+        let mut after = before.clone();
+        "staff".clone_into(&mut after.set_by);
+        let change = if request.action == RiskRatingAction::Raise {
+            raise(&mut after, &before, wanted, &person)?
+        } else {
+            let second = second.filter(|s| *s != person);
+            admitted
+                .demand(&[Approval::FourEyes, Approval::Reason])
+                .map_err(Fault::General)?;
+            let second = second.ok_or(Fault::Own(crate::RiskError::ConflictOfInterest))?;
+            let raiser = before.raised_by.as_ref();
+            if raiser == Some(&person) || raiser == Some(&second) {
+                return Err(Fault::Own(crate::RiskError::ConflictOfInterest));
+            }
+            let lift = two(&mut after, &before, request.action, wanted)?;
+            if before.state == "awaiting_acceptance" {
+                accept_case(tx, &party, &person, &second, &after).await?;
+            }
+            Signed {
+                first: person,
+                second: Some(second),
+                lift,
+            }
+        };
+        let signers = change.second.as_deref().map(|s| (&*change.first, s));
+        let settings = self.ports.settings();
+        let changed = Change {
+            set_by: "staff",
+            signers,
+            lift: change.lift,
+        };
+        write(tx, &settings, &party, Some(&before), &after, changed).await?;
+        let row = tx.optional::<RatingOf>((&party,)).await?;
+        let row = row.ok_or(Fault::Damaged)?;
+        let shown = view(request.party_id, &row.0, &row.1, &row.3, &row.4, &row.5)?;
+        let response = SetRatingResponse { rating: shown };
+        once.keep(tx, &response).await?;
+        Ok(response)
+    }
+}
+
+struct Signed {
+    first: String,
+    second: Option<String>,
+    lift: bool,
+}
+
+fn raise(
+    after: &mut Stored,
+    before: &Stored,
+    wanted: Option<&str>,
+    person: &str,
+) -> Result<Signed, Fault> {
+    let wanted = wanted.filter(|w| rank(w) > rank(&before.rating));
+    let wanted = wanted.ok_or(Fault::invalid("rating"))?;
+    wanted.clone_into(&mut after.rating);
+    after.floor = Some(wanted.to_owned());
+    after.raised_by = Some(person.to_owned());
+    after.state = if wanted == "high" {
+        "awaiting_acceptance".to_owned()
+    } else {
+        "current".to_owned()
+    };
+    Ok(Signed {
+        first: person.to_owned(),
+        second: None,
+        lift: false,
+    })
+}
+
+/// What two persons do; returns whether a confirmed match is lifted.
+fn two(
+    after: &mut Stored,
+    before: &Stored,
+    action: RiskRatingAction,
+    wanted: Option<&str>,
+) -> Result<bool, Fault> {
+    let waits = before.state == "awaiting_acceptance";
+    "current".clone_into(&mut after.state);
+    match action {
+        RiskRatingAction::Accept if waits => Ok(false),
+        RiskRatingAction::Refuse if waits => {
+            "prohibited".clone_into(&mut after.rating);
+            after.floor = Some("prohibited".to_owned());
+            Ok(false)
+        }
+        RiskRatingAction::Lower if !waits => {
+            let wanted = wanted.filter(|w| rank(w) < rank(&before.rating));
+            let wanted = wanted.ok_or(Fault::invalid("rating"))?;
+            wanted.clone_into(&mut after.rating);
+            after.floor = None;
+            Ok(before.rating == "prohibited")
+        }
+        _ => Err(Fault::General(GeneralError::ChangedMeanwhile)),
+    }
+}
+
+/// Ends the case of a rating that waited.
+async fn accept_case(
+    tx: &mut Tx<'_>,
+    party: &str,
+    first: &str,
+    second: &str,
+    after: &Stored,
+) -> Result<(), Fault> {
+    let Some((id, _)) = tx.optional::<CaseOf>((party, "rating")).await? else {
+        return Ok(());
+    };
+    let mut case = cases::lock_row(tx, id).await?.ok_or(Fault::Damaged)?;
+    let result = if after.rating == "prohibited" {
+        "not_accepted"
+    } else {
+        "accepted"
+    };
+    "assigned".clone_into(&mut case.state);
+    case.assigned_to = Some(first.to_owned());
+    cases::save(tx, &mut case, None, "claimed", &[]).await?;
+    "decided".clone_into(&mut case.state);
+    case.proposed_by = Some(first.to_owned());
+    case.result = Some(result.to_owned());
+    cases::save(tx, &mut case, Some(second), "rating", &[]).await?;
+    let result = crate::RiskCaseResult::of(result);
+    cases::closed(tx, id, "rating", party, result).await
+}
+
+fn view(
+    party: PartyId,
+    rating: &str,
+    state: &str,
+    factors: &str,
+    set_by: &str,
+    review: &str,
+) -> Result<RiskRatingView, Fault> {
+    let list: Vec<serde_json::Value> = serde_json::from_str(factors).map_err(|_| Fault::Damaged)?;
+    let number = |v: &serde_json::Value, name: &str| {
+        let found = v.get(name).and_then(serde_json::Value::as_u64);
+        found.and_then(|n| u32::try_from(n).ok()).unwrap_or(0)
+    };
+    let text = |v: &serde_json::Value, name: &str| {
+        let found = v.get(name).and_then(serde_json::Value::as_str);
+        Code::parse(found.unwrap_or("unknown")).map_err(|_| Fault::Damaged)
+    };
+    let mut shown = Vec::new();
+    let mut total = 0_u32;
+    for part in &list {
+        if part.get("factor").and_then(serde_json::Value::as_str) == Some("behaviour") {
+            continue;
+        }
+        let (points, weight) = (number(part, "points"), number(part, "weight"));
+        total = total.saturating_add(points.saturating_mul(weight));
+        let millionths =
+            i32::try_from(weight.saturating_mul(10_000)).map_err(|_| Fault::Damaged)?;
+        shown.push(RiskFactor {
+            factor: text(part, "factor")?,
+            class: text(part, "class")?,
+            points,
+            weight: Ppm::new(millionths).map_err(|_| Fault::Damaged)?,
+        });
+    }
+    Ok(RiskRatingView {
+        party_id: party,
+        rating: RiskRating::of(rating).ok_or(Fault::Damaged)?,
+        state: RiskRatingState::of(state).ok_or(Fault::Damaged)?,
+        review_date: CalendarDate::parse(review).map_err(|_| Fault::Damaged)?,
+        set_by: RiskRatingSetBy::of(set_by).ok_or(Fault::Damaged)?,
+        points: rounded(total).min(100),
+        factors: shown,
+    })
+}

@@ -15,7 +15,7 @@ fn now() -> Instant {
     kit_ids::Clock::now(&SystemClock)
 }
 
-async fn event(world: &World, kind: &str, id: &str, data: serde_json::Value) {
+pub(crate) async fn event(world: &World, kind: &str, id: &str, data: serde_json::Value) {
     let mut ctx = world.context();
     let (data, module) = (&data, &world.module);
     ctx.transaction_boxed(kit_db::Cause::operation("risk.Observe"), |tx| {
@@ -30,9 +30,9 @@ async fn event(world: &World, kind: &str, id: &str, data: serde_json::Value) {
     .unwrap();
 }
 
-// Verifies: RSK-002.
+// Verifies: RSK-002, RSK-005.
 #[tokio::test]
-async fn a_key_answered_with_no_decision_never_reads_a_yes() {
+async fn a_key_answered_with_no_decision_may_be_asked_again() {
     let world = World::new(&[]).await;
     world.tamper(
         "CREATE FUNCTION risk.slow() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS
@@ -41,18 +41,22 @@ async fn a_key_answered_with_no_decision_never_reads_a_yes() {
     );
     let request = <op::Decide as Declared>::Request::accept(payment(1, 100, PAYEE)).unwrap();
     let call = admitted::<op::Decide>(Caller::System, 1, &[]);
-    for limit in [150, 20_000] {
-        world.around.settings.lock().unwrap().decision_deadline_ms = limit;
-        let mut ctx = world.context();
-        let halted = world.module.decide(&mut ctx, &call, request.clone()).await;
-        let found = format!("{:?}", halted.unwrap_err());
-        let late = format!(
-            "{:?}",
-            kit_contract::Halt::<RiskError>::from(RiskError::DecisionNotAvailable)
-        );
-        assert_eq!(found, late);
-    }
+    world.around.settings.lock().unwrap().decision_deadline_ms = 150;
+    let mut ctx = world.context();
+    let halted = world.module.decide(&mut ctx, &call, request.clone()).await;
+    let found = format!("{:?}", halted.unwrap_err());
+    let late = format!(
+        "{:?}",
+        kit_contract::Halt::<RiskError>::from(RiskError::DecisionNotAvailable)
+    );
+    assert_eq!(found, late);
+    // Nothing of "no decision" is kept, and nothing is allowed by it.
     assert_eq!(world.db.ask("SELECT count(*) FROM risk.decision"), "0");
+    world.around.settings.lock().unwrap().decision_deadline_ms = 20_000;
+    let again = world.decide(1, &payment(1, 100, PAYEE)).await;
+    let third = world.decide(1, &payment(1, 100, PAYEE)).await;
+    assert_eq!(again.decision_id, third.decision_id);
+    assert_eq!(world.db.ask("SELECT count(*) FROM risk.decision"), "1");
 }
 
 // Verifies: RSK-012, RSK-015.
