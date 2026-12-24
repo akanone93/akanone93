@@ -464,6 +464,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | An incident without a class counts as I1; steps that are not known keep it from being closed; an unknown business day calendar makes a step due at once | In doubt the higher class and the earlier time | `CNS-085`, security §8.1 |
 | The interface has `incident_class`, `steps`, `filter` and `sent` for incidents | `CNS-082` and `CNS-085` need them and no field held them | `consent.proto` |
 | Marketing consent names exactly one channel group in `scope`, and `consent.Check` must name it | Separate consent per group | `CNS-083` |
+| The nightly job takes on at most `consent.retentionClaim` items (default 10, 1 to 100) after each look at the holds and calls for all of them at once; no call follows a hold placed before the look | A hold stops what is not yet acted on, without a query for each item | `Settings::retention_claim` |
 | Where data lies (`SCR-162`) is not decided here: the module only refuses connector places outside `consent.dataLocations` and tells staff of ending permits | The residency table and the writing parts are elsewhere | security §6.4 |
 | A retention run belongs to one program for five minutes without a sign of life; then another goes on | A stopped run is finished | `consent` settings |
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |

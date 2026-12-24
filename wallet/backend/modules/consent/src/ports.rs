@@ -49,6 +49,8 @@ pub struct Settings {
     pub receiver_notice_retry: Duration,
     /// How long a retention run belongs to the program that works on it without a sign of life.
     pub retention_lease: Duration,
+    /// How many items the nightly job takes on after one look at the holds; at least one.
+    pub retention_claim: u32,
     /// `consent.incidentNoticePeriod`.
     pub incident_notice_period: Duration,
     /// `consent.majorityGrace`.
@@ -67,6 +69,7 @@ impl Default for Settings {
             export_lifetime: Duration::from_secs(30 * DAY),
             receiver_notice_retry: Duration::from_secs(3 * DAY),
             retention_lease: Duration::from_mins(5),
+            retention_claim: 10,
             incident_notice_period: Duration::from_hours(72),
             majority_grace: Duration::from_secs(30 * DAY),
             reminder_points: [50, 80],

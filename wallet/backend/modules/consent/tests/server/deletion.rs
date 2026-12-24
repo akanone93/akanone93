@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::retention::{Store, place, publish, rules};
 use crate::world::{World, call, code, partner, request};
 
-async fn prepared() -> (World, Store) {
+pub(crate) async fn prepared() -> (World, Store) {
     let world = World::new().await;
     assert!(publish(&world, rules()).await);
     let store = Store::new(&world);
@@ -30,7 +30,7 @@ fn approving(world: &World) -> Admitted<op::StartPrivacyRequest> {
 }
 
 /// A deletion of `PERSON`, approved and waiting.
-async fn asked(world: &World) -> String {
+pub(crate) async fn asked(world: &World) -> String {
     let made = call!(
         world,
         start_privacy_request,
@@ -43,7 +43,7 @@ async fn asked(world: &World) -> String {
     made.id.as_str().to_owned()
 }
 
-async fn closed(world: &World) -> String {
+pub(crate) async fn closed(world: &World) -> String {
     let admitted = world.as_::<op::ConfirmClosed>(Caller::System);
     let value = json!({"partyId": PERSON});
     code(&call!(
@@ -65,7 +65,7 @@ async fn erase(world: &World, store: &Store) {
     world.module.erase(&mut context, store).await.unwrap();
 }
 
-fn state(world: &World) -> String {
+pub(crate) fn state(world: &World) -> String {
     world.db.ask(
         "SELECT r.state || (d.certificate_id IS NOT NULL)::text
          FROM consent.request AS r JOIN consent.deletion AS d ON d.request_id = r.id",

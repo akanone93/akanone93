@@ -211,10 +211,11 @@ BEGIN
 END;
 $$;
 
--- Records the items whose period has ended, counts those under a hold, and returns every item
--- of this module and category that is still to be acted on, those of a stopped run too.
+-- Records the items whose period has ended, counts those under a hold, and returns at most
+-- p_limit items of this module and category that are still to be acted on, those of a stopped
+-- run too. The caller asks again before each such claim, so a hold placed meanwhile stops them.
 CREATE FUNCTION consent.claim(
-    p_run uuid, p_category text, p_module text, p_items jsonb, p_lease_ms bigint
+    p_run uuid, p_category text, p_module text, p_items jsonb, p_lease_ms bigint, p_limit integer
 ) RETURNS SETOF text
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -245,7 +246,7 @@ BEGIN
         AND consent.covered(i.subjects, i.category);
     RETURN QUERY SELECT i.item_id FROM consent.run_item AS i WHERE i.run_id = p_run
         AND i.category = p_category AND i.module = p_module AND i.outcome = 'pending'
-        ORDER BY i.item_id;
+        ORDER BY i.item_id LIMIT p_limit;
 END;
 $$;
 
@@ -281,5 +282,5 @@ GRANT EXECUTE ON FUNCTION consent.categories(), consent.hold_json(consent.hold),
     consent.covered(text[], text), consent.rules_complete(), consent.run_json(consent.run)
     TO consent_write, consent_read;
 GRANT EXECUTE ON FUNCTION consent.open_run(uuid, bigint),
-    consent.claim(uuid, text, text, jsonb, bigint), consent.close_run(uuid, boolean)
+    consent.claim(uuid, text, text, jsonb, bigint, integer), consent.close_run(uuid, boolean)
     TO consent_write;
