@@ -8,7 +8,6 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
 use kit_errors::{Failure, GeneralError, Unresolved};
-use kit_ids::MovementId;
 use serde_json::Value;
 
 use crate::refusal::{general, is_fault, unknown_code};
@@ -110,6 +109,9 @@ impl Script {
                         "{} is not the code of an unknown result",
                         unknown.code
                     ));
+                }
+                if unknown.to_read().is_none() {
+                    return fault("it names one movement or one record".to_owned());
                 }
             }
         }
@@ -293,11 +295,10 @@ fn ended<O: Declared, E: ContractError>(reply: Reply) -> Result<O::Answer, Halt<
     match reply {
         Reply::Answer(answer) => Ok(answered::<O>(answer)?),
         Reply::Refusal(refusal) => Err(refused::<E>(refusal)?.into()),
-        Reply::Unknown(UnknownCase { code, movement_id }) => {
-            let movement = MovementId::parse(&movement_id).ok();
-            let known = unknown_code(&code).zip(movement);
-            let (code, movement) = known.ok_or_else(|| unusable(format!("no {code}")))?;
-            Err(Unresolved::new(code, movement).into())
+        Reply::Unknown(case) => {
+            let known = unknown_code(&case.code).zip(case.to_read());
+            let (code, to_read) = known.ok_or_else(|| unusable(format!("no {}", case.code)))?;
+            Err(Unresolved::new(code, to_read).into())
         }
     }
 }

@@ -5,9 +5,10 @@
 
 use std::path::Path;
 
-use kit_db::{Cause, DbError, RowId, check_queries, unused_files};
+use kit_db::{Cause, DbError, RowId, check_queries, shared_checks, unused_files};
 
 use crate::harness::{context, id, migrated};
+use crate::modules::{Other, Sample};
 use crate::sample::tools::TOOL_QUERIES;
 use crate::sample::{AddItem, FindItem, FindOther, OTHER_QUERIES, SAMPLE_QUERIES};
 
@@ -58,6 +59,15 @@ async fn the_queries_of_a_module_fit_the_migrated_database() {
     );
     let unused = unused_files(folder, "tests/server/queries", OTHER_QUERIES).unwrap();
     assert_eq!(unused.len(), 12);
+}
+
+// Verifies: SCR-054, ARC-003.
+#[tokio::test]
+async fn the_shared_queries_fit_the_schema_of_every_module() {
+    let database = migrated().await;
+    let mut ctx = database.context("part_one");
+    let every = [shared_checks::<Sample>(), shared_checks::<Other>()].concat();
+    assert_eq!(check_queries(&mut ctx, &every).await.unwrap(), [""; 0]);
 }
 
 // Verifies: SCR-054, ARC-003.

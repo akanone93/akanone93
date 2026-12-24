@@ -614,6 +614,9 @@ version = "0.0.0"
 dependencies = [
  "bytes",
  "deadpool-postgres",
+ "kit-errors",
+ "kit-money",
+ "proptest",
  "thiserror",
  "tokio",
  "tokio-postgres",
@@ -632,10 +635,25 @@ dependencies = [
 [[package]]
 name = "kit-events"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-ids",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
 
 [[package]]
 name = "kit-flow"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-jobs",
+ "tokio",
+]
 
 [[package]]
 name = "kit-ids"
@@ -652,6 +670,11 @@ dependencies = [
 [[package]]
 name = "kit-jobs"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-ids",
+ "tokio",
+]
 
 [[package]]
 name = "kit-money"

@@ -13,8 +13,8 @@ use kit_errors::codes::{
     connectors::Connectors, guard::Guard, identity::Identity, pricing_limits::PricingLimits,
 };
 use kit_errors::{
-    Advice, Class, Failure, GeneralError, ModuleError, Outward, Received, ReceivedValue,
-    Registered, Retry, Statement, UnknownCode, Unresolved,
+    Advice, Class, Failure, GeneralError, ModuleError, Outward, Received, ReceivedValue, RecordId,
+    Registered, Retry, Statement, ToRead, UnknownCode, Unresolved,
 };
 use kit_ids::{Instant, MovementId};
 use kit_money::{Currency, Money};
@@ -108,6 +108,11 @@ fn answered(name: &str) -> Option<Outward> {
         "refused proof" => refusal(Guard::CONTENT_DIFFERS.into(), no, Some("guard")),
         "unknown outcome" => unknown(Connectors::OUTCOME_UNKNOWN),
         "unknown after the deadline" => unknown(UnknownCode::DEADLINE_EXCEEDED),
+        "unknown outcome of a record" => {
+            let record = RecordId::parse("crd_01kd2ta000ephs4d2pf28aqkff").unwrap();
+            let unresolved = Unresolved::new(Connectors::OUTCOME_UNKNOWN, record);
+            Outward::unresolved(&unresolved, "t-1")
+        }
         "code and field of a later release" => return None,
         other => panic!("no case for {other}"),
     })
@@ -158,7 +163,12 @@ fn every_valid_answer_is_read() {
         match read.advice {
             Advice::No | Advice::NewIntention => None,
             Advice::After(seconds) => fields.insert("retry_after".into(), seconds.into()),
-            Advice::ReadState(id) => fields.insert("movement_id".into(), id.to_string().into()),
+            Advice::ReadState(ToRead::Movement(id)) => {
+                fields.insert("movement_id".into(), id.to_string().into())
+            }
+            Advice::ReadState(ToRead::Record(id)) => {
+                fields.insert("record_id".into(), id.to_string().into())
+            }
         };
         if let Some(step) = read.next_step {
             fields.insert("next_step".into(), step.into());
@@ -175,5 +185,26 @@ fn every_valid_answer_is_read() {
 fn every_malformed_answer_is_refused() {
     for (name, answer, _) in entries(&sample(), "refused") {
         assert_eq!(Received::read(&answer), None, "{name}");
+    }
+}
+
+// Verifies: ARC-060.
+#[test]
+fn the_record_of_a_step_is_an_entity_id_of_another_kind() {
+    let card = "crd_01kd2ta000ephs4d2pf28aqkff";
+    assert_eq!(RecordId::parse(card).unwrap().to_string(), card);
+    for text in [
+        "",
+        "crd",
+        "crd_",
+        "mov_01kd2ta000ephs4d2pf28aqkff",
+        "card_01kd2ta000ephs4d2pf28aqkff",
+        "CRD_01kd2ta000ephs4d2pf28aqkff",
+        "crd_01KD2TA000EPHS4D2PF28AQKFF",
+        "crd_01kd2ta000ephs4d2pf28aqkf",
+        "crd_00000000000000000000000000",
+        "crd_01kd2ta000ephs4d2pf28aqkff_x",
+    ] {
+        assert_eq!(RecordId::parse(text), None, "{text}");
     }
 }

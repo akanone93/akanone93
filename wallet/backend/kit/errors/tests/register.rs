@@ -169,7 +169,7 @@ fn an_unknown_outcome_names_its_movement_and_asks_to_read_it() {
         };
         let outward = Outward::unresolved(&unresolved, "t-3");
         assert_eq!(outward.code().to_string(), text);
-        assert_eq!(outward.advice(), Advice::ReadState(movement()));
+        assert_eq!(outward.advice(), Advice::ReadState(movement().into()));
         assert_eq!(outward.class(), Class::DeadlineExceeded);
         assert!(!format!("{outward:?}").contains(SECRET));
     }

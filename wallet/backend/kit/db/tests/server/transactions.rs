@@ -239,24 +239,35 @@ async fn a_serialisation_error_is_repeated_three_times_at_most() {
     assert_eq!(everything(&database), "0|0|0");
 }
 
-/// Changes two items one after the other and meets the other writer in between once.
+/// Changes two items one after the other and meets the other writer in between once. If it has
+/// to be done again, it changes nothing before the other writer has completed: the server gives
+/// a released row to whoever asks first, so a repeat that hurries can take it away from the
+/// writer that waits for it, and both then meet in a second deadlock.
 async fn change_both(
     ctx: &mut Context,
     order: [RowId; 2],
     meet: &Barrier,
     attempts: &AtomicU32,
+    [mine, others]: [&Notify; 2],
 ) -> Result<u64, DbError> {
     let first_time = AtomicU32::new(1);
     let [first, second] = order;
-    ctx.transaction(CHANGE, async |tx| {
-        attempts.fetch_add(1, Ordering::Relaxed);
-        tx.run::<ChangeItem>((first, 1)).await?;
-        if first_time.swap(0, Ordering::Relaxed) == 1 {
-            meet.wait().await;
-        }
-        tx.run::<ChangeItem>((second, 1)).await
-    })
-    .await
+    let result = ctx
+        .transaction(CHANGE, async |tx| {
+            attempts.fetch_add(1, Ordering::Relaxed);
+            let is_first = first_time.swap(0, Ordering::Relaxed) == 1;
+            if !is_first {
+                others.notified().await;
+            }
+            tx.run::<ChangeItem>((first, 1)).await?;
+            if is_first {
+                meet.wait().await;
+            }
+            tx.run::<ChangeItem>((second, 1)).await
+        })
+        .await;
+    mine.notify_one();
+    result
 }
 
 // Verifies: ARC-020, ARC-023.
@@ -266,9 +277,22 @@ async fn after_a_deadlock_the_loser_is_done_again() {
     let (mut one, mut two) = (database.context("part_one"), database.context("part_one"));
     add_items(&mut one, &[1, 2]).await;
     let (meet, attempts) = (Barrier::new(2), AtomicU32::new(0));
+    let (first, second) = (Notify::new(), Notify::new());
     let results = tokio::join!(
-        change_both(&mut one, [id(1), id(2)], &meet, &attempts),
-        change_both(&mut two, [id(2), id(1)], &meet, &attempts),
+        change_both(
+            &mut one,
+            [id(1), id(2)],
+            &meet,
+            &attempts,
+            [&first, &second]
+        ),
+        change_both(
+            &mut two,
+            [id(2), id(1)],
+            &meet,
+            &attempts,
+            [&second, &first]
+        ),
     );
     assert_eq!(results, (Ok(1), Ok(1)));
     assert_eq!(attempts.load(Ordering::Relaxed), 3);

@@ -5,9 +5,7 @@
 
 use core::time::Duration;
 
-use kit_ids::MovementId;
-
-use crate::{Class, Code, Failure, Retry, Unresolved, Value};
+use crate::{Class, Code, Failure, Retry, ToRead, Unresolved, Value};
 
 /// The advice in an answer: the field `retry` with the field that belongs to it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,8 +16,8 @@ pub enum Advice {
     After(u32),
     /// `new_intention`: a repeat needs a new idempotency key.
     NewIntention,
-    /// `read_state`: money may have moved; read the state of this movement.
-    ReadState(MovementId),
+    /// `read_state`: money may have moved; read the state of this movement or record.
+    ReadState(ToRead),
 }
 
 impl Advice {
@@ -78,14 +76,14 @@ impl Outward {
     }
 
     /// The form of an unknown outcome: always the class for "no answer in time", with the
-    /// movement and the advice to read its state.
+    /// movement or record and the advice to read its state.
     #[must_use]
     pub fn unresolved(unresolved: &Unresolved, trace_id: impl Into<String>) -> Self {
         Self {
             code: unresolved.code(),
             class: Class::DeadlineExceeded,
             values: Vec::new(),
-            advice: Advice::ReadState(unresolved.movement()),
+            advice: Advice::ReadState(unresolved.to_read()),
             next_step: None,
             trace_id: trace_id.into(),
         }
@@ -110,7 +108,7 @@ impl Outward {
         &self.values
     }
 
-    /// The fields `retry`, `retry_after` and `movement_id`.
+    /// The fields `retry`, `retry_after`, `movement_id` and `record_id`.
     #[must_use]
     pub fn advice(&self) -> Advice {
         self.advice

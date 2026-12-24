@@ -3,16 +3,16 @@
 
 //! Transactions that change data.
 
-use std::collections::BTreeSet;
 use std::marker::PhantomData;
 
 use crate::cause::open_cause;
 use crate::context::{Work, at_most_one, rows, statement};
-use crate::session::{Session, State};
-use crate::{Cause, Context, DbError, Deadline, Kind, Params, Query, RowId};
+use crate::order::{Locks, Table};
+use crate::session::{Session, State, Statement};
+use crate::{Cause, Context, DbError, Deadline, Kind, Params, Query, Request, RowId};
 
 /// How often a transaction is done again after a serialisation error or a deadlock.
-const REPEATS: u8 = 3;
+pub(crate) const REPEATS: u8 = 3;
 
 impl Context {
     /// Does the work in one transaction and completes it, or changes nothing.
@@ -68,17 +68,77 @@ impl Context {
         Err(DbError::Contention.into())
     }
 
-    async fn open_writing<'env>(&self, cause: &Cause) -> Result<Tx<'env>, DbError> {
+    /// Like [`transaction_boxed`](Self::transaction_boxed), but a first step decides inside the
+    /// same transaction whether the work is still to be done. If it is not, nothing is changed.
+    ///
+    /// # Errors
+    /// Those of [`transaction_boxed`](Self::transaction_boxed).
+    pub async fn transaction_unless<'env, S, T, E, F>(
+        &mut self,
+        cause: Cause,
+        first: &S,
+        mut work: F,
+    ) -> Result<Unless<T, S::Known>, E>
+    where
+        S: FirstStep,
+        F: for<'t> FnMut(&'t mut Tx<'env>) -> Work<'t, T, E> + Send,
+        E: From<DbError>,
+    {
+        for _ in 0..=REPEATS {
+            let mut tx = self.open_writing(&cause).await?;
+            match self.deadline.limit(first.decide(&mut tx)).await? {
+                Ok(None) => {}
+                Ok(Some(known)) => {
+                    tx.take_back(self.deadline).await;
+                    return Ok(Unless::Known(known));
+                }
+                Err(error) => match tx.end(self.deadline, Err::<T, _>(error)).await {
+                    Err(error) => return Err(error.into()),
+                    Ok(_) => continue,
+                },
+            }
+            let result = self.deadline.limit(work(&mut tx)).await?;
+            if let Some(value) = tx.end(self.deadline, result).await? {
+                return Ok(Unless::Done(value));
+            }
+        }
+        Err(DbError::Contention.into())
+    }
+
+    pub(crate) async fn open_writing<'env>(&self, cause: &Cause) -> Result<Tx<'env>, DbError> {
         let session = self.begin(false).await?;
         let opened = open_cause(&session, &self.database, &self.request, cause);
         let cause = self.deadline.limit(opened).await??;
         Ok(Tx {
             session,
             cause,
+            request: self.request.clone(),
             locks: Locks::default(),
             environment: PhantomData,
         })
     }
+}
+
+/// The step of a transaction that decides whether its work is still to be done, for example
+/// because an event was handled before or a job belongs to somebody else.
+pub trait FirstStep: Sync {
+    /// What is known when there is nothing left to do.
+    type Known: Send;
+
+    /// Notes the work as done, or answers what is known about it.
+    fn decide(
+        &self,
+        tx: &mut Tx<'_>,
+    ) -> impl Future<Output = Result<Option<Self::Known>, DbError>> + Send;
+}
+
+/// The result of a transaction with a first step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unless<T, K> {
+    /// The work was done.
+    Done(T),
+    /// There was nothing to do; nothing was changed.
+    Known(K),
 }
 
 /// An open transaction with its cause. Every statement runs as the role of its module. `'env` is
@@ -86,6 +146,7 @@ impl Context {
 pub struct Tx<'env> {
     session: Session,
     cause: RowId,
+    request: Request,
     locks: Locks,
     environment: PhantomData<&'env ()>,
 }
@@ -93,7 +154,7 @@ pub struct Tx<'env> {
 impl Tx<'_> {
     /// Completes the transaction or takes it back. `None` means that nothing was changed and
     /// that the work may be done again.
-    async fn end<T, E: From<DbError>>(
+    pub(crate) async fn end<T, E: From<DbError>>(
         self,
         deadline: Deadline,
         result: Result<T, E>,
@@ -115,10 +176,43 @@ impl Tx<'_> {
         }
     }
 
+    /// Takes everything back.
+    pub(crate) async fn take_back(self, deadline: Deadline) {
+        self.session.roll_back(deadline).await;
+    }
+
+    /// Runs a statement of this crate that belongs to a module.
+    pub(crate) async fn raw(
+        &mut self,
+        wanted: &Statement<'_>,
+    ) -> Result<Vec<tokio_postgres::Row>, DbError> {
+        self.session.rows(wanted).await
+    }
+
+    /// The request that is being worked on.
+    #[must_use]
+    pub fn request(&self) -> &Request {
+        &self.request
+    }
+
     /// The cause that every row of this transaction carries.
     #[must_use]
     pub fn cause(&self) -> RowId {
         self.cause
+    }
+
+    /// Goes on only for the present holder of the work. For a former one the transaction cannot
+    /// be completed any more, also when its work passes the error over.
+    ///
+    /// # Errors
+    /// `Replaced`.
+    pub fn only_if(&mut self, holds: bool) -> Result<(), DbError> {
+        if holds {
+            Ok(())
+        } else {
+            self.session.spoil();
+            Err(DbError::Replaced)
+        }
     }
 
     /// Runs a changing query without an answer and returns how many rows it touched.
@@ -160,8 +254,8 @@ impl Tx<'_> {
     pub async fn all<Q: Query>(&mut self, params: Q::Params<'_>) -> Result<Vec<Q::Row>, DbError> {
         const {
             assert!(
-                !matches!(Q::KIND, Kind::Lock(_)),
-                "a locking query needs `lock`"
+                matches!(Q::KIND, Kind::Read | Kind::Write),
+                "a locking query needs `lock` or `take`"
             );
         }
         rows::<Q>(&mut self.session, Q::MODULE.write_role(), &params).await
@@ -172,7 +266,7 @@ impl Tx<'_> {
     ///
     /// # Errors
     /// `LockOrder`, before anything is sent, if the transaction already holds a lock that comes
-    /// later in the fixed order: by the number of the table, then by key. All rows of one table
+    /// later in the fixed order: by module, number of the table, then key. All rows of one table
     /// are therefore locked with one call, or in ascending order.
     pub async fn lock<Q>(&mut self, keys: &[RowId]) -> Result<Vec<Q::Row>, DbError>
     where
@@ -187,7 +281,7 @@ impl Tx<'_> {
         let Kind::Lock(table) = Q::KIND else {
             return Err(DbError::LockOrder);
         };
-        let Some(keys) = self.locks.take(table, keys) else {
+        let Some(keys) = self.locks.take(Table::new(Q::MODULE, table), keys) else {
             self.session.spoil();
             return Err(DbError::LockOrder);
         };
@@ -198,58 +292,23 @@ impl Tx<'_> {
         )
         .await
     }
-}
 
-/// The locks that a transaction holds, as pairs of table number and key.
-#[derive(Default)]
-struct Locks(BTreeSet<(u16, RowId)>);
-
-impl Locks {
-    /// The keys in ascending order, each once, or `None` if a new one comes before a held one.
-    fn take(&mut self, table: u16, keys: &[RowId]) -> Option<Vec<RowId>> {
-        let wanted: BTreeSet<RowId> = keys.iter().copied().collect();
-        let last = self.0.last().copied();
-        let in_order = |key: &RowId| {
-            self.0.contains(&(table, *key)) || last.is_none_or(|last| (table, *key) > last)
-        };
-        if !wanted.iter().all(in_order) {
-            return None;
+    /// Changes rows that nobody else holds and returns them. It waits for no row, but others
+    /// wait for these, so nothing may be locked before.
+    ///
+    /// # Errors
+    /// `LockOrder`, before anything is sent, if the transaction already holds a lock.
+    pub async fn take<Q: Query>(&mut self, params: Q::Params<'_>) -> Result<Vec<Q::Row>, DbError> {
+        const {
+            assert!(
+                matches!(Q::KIND, Kind::Take),
+                "only a taking query can take"
+            );
         }
-        self.0.extend(wanted.iter().map(|key| (table, *key)));
-        Some(wanted.into_iter().collect())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn key(number: u8) -> RowId {
-        RowId::new([number; 16])
-    }
-
-    // Verifies: ARC-023.
-    #[test]
-    fn keys_are_locked_in_ascending_order_whatever_the_caller_gives() {
-        let mut locks = Locks::default();
-        let taken = locks.take(1, &[key(9), key(2), key(9), key(5)]);
-        assert_eq!(taken, Some(vec![key(2), key(5), key(9)]));
-    }
-
-    // Verifies: ARC-023.
-    #[test]
-    fn a_lock_that_comes_before_a_held_one_is_refused() {
-        let mut locks = Locks::default();
-        assert!(locks.take(2, &[key(5)]).is_some());
-        assert_eq!(locks.take(2, &[key(4)]), None, "smaller key");
-        assert_eq!(
-            locks.take(2, &[key(4), key(6)]),
-            None,
-            "one smaller key among others"
-        );
-        assert_eq!(locks.take(1, &[key(9)]), None, "earlier table");
-        assert_eq!(locks.take(2, &[key(5)]), Some(vec![key(5)]), "held already");
-        assert_eq!(locks.take(2, &[key(6)]), Some(vec![key(6)]), "larger key");
-        assert_eq!(locks.take(3, &[key(1)]), Some(vec![key(1)]), "later table");
+        if !self.locks.are_none() {
+            self.session.spoil();
+            return Err(DbError::LockOrder);
+        }
+        rows::<Q>(&mut self.session, Q::MODULE.write_role(), &params).await
     }
 }

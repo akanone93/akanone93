@@ -51,7 +51,8 @@ CREATE TABLE kit.causes (
     request bytea NOT NULL CHECK (octet_length(request) = 32),
     principal text NOT NULL CHECK (principal ~ '^[a-z][a-z0-9_-]{0,63}$'),
     proof_class text CHECK (proof_class IN (
-        'person', 'company', 'mandate', 'code', 'inbound', 'card', 'origin', 'rule', 'staff')),
+        'person', 'company', 'mandate', 'code', 'inbound', 'card', 'origin', 'rule', 'staff',
+        'debit')),
     proof_hash bytea CHECK (octet_length(proof_hash) = 32),
     CHECK ((proof_class IS NULL) = (proof_hash IS NULL)),
     -- One cause for each transaction. The time tells transactions of a restored database apart.
@@ -222,15 +223,24 @@ CREATE TABLE kit.modules (
 SELECT kit.keep('kit.modules', 'history');
 
 -- A module gets one schema and two roles: <module>_write for its transactions and <module>_read
--- for reading only. Neither can sign in, and neither has a right outside its schema.
+-- for reading only. Neither can sign in, and neither has a right outside its schema. Each function
+-- kit.equip_<subject>(module) of a later migration adds tables that every module has.
 CREATE FUNCTION kit.add_module(module text) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    equips text;
 BEGIN
     INSERT INTO kit.modules (name) VALUES (module);
     PERFORM kit.add_role(module || '_write', false), kit.add_role(module || '_read', false);
     EXECUTE format('CREATE SCHEMA %I', module);
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I, %I', module, module || '_write',
         module || '_read');
+    FOR equips IN
+        SELECT p.proname FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'kit' AND p.proname ~ '^equip_' ORDER BY p.proname
+    LOOP
+        EXECUTE format('SELECT kit.%I($1)', equips) USING module;
+    END LOOP;
 END;
 $$;
 

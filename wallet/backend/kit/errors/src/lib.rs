@@ -131,7 +131,7 @@ pub use failure::{Failure, WatchRecord};
 pub use general::GeneralError;
 #[cfg(feature = "json")]
 pub use json::{Received, ReceivedValue};
-pub use outcome::{Outcome, Unresolved};
+pub use outcome::{Outcome, RecordId, ToRead, Unresolved};
 pub use outward::{Advice, Outward};
 pub use statement::{ModuleError, Retry, Statement};
 pub use value::Value;
