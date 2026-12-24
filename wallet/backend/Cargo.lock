@@ -1071,6 +1071,7 @@ dependencies = [
  "pin",
  "pin-fake",
  "pricing-limits",
+ "proofs",
  "proptest",
  "thiserror",
  "tokio",

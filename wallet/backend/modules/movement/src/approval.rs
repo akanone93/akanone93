@@ -20,22 +20,23 @@ use crate::process::step;
 use crate::queries::{Decide, FindKey, FindQuote, HashOf, LockMovement, Need, Overdue};
 use crate::quote::act;
 use crate::stored::{Stored, load};
-use crate::submit::{key_of, proof};
+use crate::submit::{bytes, key_of, proof};
 use crate::{
     ApproveWithPinRequest, ApproveWithPinResponse, DecideApprovalRequest, DecideApprovalResponse,
     Engine, Movement, MovementDecision, MovementError, MovementEvidenceMethod, MovementShown,
     MovementState, MovementWaiting, SubmitRequest, op,
 };
 
-/// The object of what was shown, in the canonical form. Its values have no character that
-/// needs an escape.
-fn shown(shown: &MovementShown) -> String {
-    format!(
+/// The object of what was shown, in the canonical form of `proofs.md` §2.2, the bytes that the
+/// phone has signed: `lines` stands in base64url there. No value needs an escape.
+fn shown(shown: &MovementShown) -> Result<String, MovementError> {
+    let lines = bytes(shown.lines.as_str()).ok_or(MovementError::ApprovalInvalid)?;
+    Ok(format!(
         "{{\"language\":\"{}\",\"lines\":\"{}\",\"release\":\"{}\"}}",
         shown.language.as_str(),
-        shown.lines.as_str(),
+        proofs::Word::write(&proofs::Hash::from(lines)),
         shown.release.as_str()
-    )
+    ))
 }
 
 /// What one decision of a second person asks.
@@ -94,7 +95,7 @@ impl Engine {
         if let Some(content) = content {
             let phone_key = admitted.evidence().session();
             let phone_key = phone_key.ok_or(Fault::General(GeneralError::NotAuthenticated))?;
-            let seen = shown(&evidence.shown);
+            let seen = shown(&evidence.shown)?;
             let sealed = SealedPin {
                 party: customer.party,
                 device: customer.device,
@@ -353,4 +354,26 @@ fn decision(
         device: customer.device.to_string(),
         approval,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::{MovementShown, shown};
+
+    // Verifies: PRF-015.
+    #[test]
+    fn what_was_shown_is_written_as_the_phone_signs_it() {
+        let hash = |pair: &str| kit_contract::Hash::parse(&pair.repeat(32)).unwrap();
+        let seen = MovementShown {
+            release: hash("11"),
+            language: kit_contract::Language::parse("en").unwrap(),
+            lines: hash("22"),
+        };
+        let written = shown(&seen).unwrap();
+        let read = proofs::Shown::read(written.as_bytes()).unwrap();
+        assert_eq!(read.lines.as_bytes(), &[0x22; 32]);
+        assert_eq!(read.write().unwrap(), written);
+    }
 }

@@ -40,7 +40,7 @@ const ENVELOPE: &str = "c2VhbGVkIHBpbiA0ODIx";
 fn service(world: &World, who: &Person, content: &str, answer: &str) {
     let seen = format!(
         "{{\"language\":\"en\",\"lines\":\"{}\",\"release\":\"{}\"}}",
-        "22".repeat(32),
+        "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI",
         "11".repeat(32)
     );
     let phone_key = "ab".repeat(32);
