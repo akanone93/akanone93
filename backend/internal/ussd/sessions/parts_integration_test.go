@@ -5,7 +5,6 @@ package sessions_test
 
 import (
 	"context"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -87,7 +86,7 @@ func install(t *testing.T) *installed {
 	if _, err := channel.RotateChannelKey(ctx, w.Owner, w.App); err != nil {
 		t.Fatal(err)
 	}
-	in := &installed{World: w, role: asRole(t, w)}
+	in := &installed{World: w, role: storagetest.AsRole(t, w.DB, "plux_ussd")}
 	keys := ring{Keys: keyring.Keys{DB: w.DB, Crypter: w.Signer}, w: w}
 	set := func(context.Context, string, string) (limits.Set, error) { return limits.Defaults(), nil }
 	hosted, err := userdata.New(userdata.Options{DB: in.role, Keys: keys, Limits: set, Now: w.Clock})
@@ -135,36 +134,6 @@ func connect(t *testing.T, w *governancetest.World, sms *messaging.Service) {
 	if _, err := sms.UpdateSettings(t.Context(), w.Owner, messaging.Settings{App: w.App, Environment: w.Envs["production"], Adapter: c.Adapter.ID, Sender: "Demo"}); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// asRole connects to the world's database as plux_ussd; the test skips where
-// an administrator has not created the role.
-func asRole(t *testing.T, w *governancetest.World) *storage.DB {
-	t.Helper()
-	ctx := t.Context()
-	_, _ = w.DB.Pool().Exec(ctx, `GRANT plux_ussd TO CURRENT_USER`)
-	var member bool
-	var schema string
-	if err := w.DB.Pool().QueryRow(ctx, `SELECT coalesce((SELECT pg_has_role(oid, 'MEMBER') FROM pg_roles WHERE rolname = 'plux_ussd'), false), current_schema()`).Scan(&member, &schema); err != nil {
-		t.Fatal(err)
-	}
-	if !member {
-		t.Skip("the test user cannot act as plux_ussd (DEP-063)")
-	}
-	u, err := url.Parse(storagetest.URL())
-	if err != nil {
-		t.Fatal("the test database URL is not a URL")
-	}
-	q := u.Query()
-	q.Set("search_path", schema)
-	q.Set("role", "plux_ussd")
-	u.RawQuery = q.Encode()
-	db, err := storage.Open(ctx, storage.Options{URL: u.String(), MaxConnections: 4})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	return db
 }
 
 // rows returns every row of the tables, as text.

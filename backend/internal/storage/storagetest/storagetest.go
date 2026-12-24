@@ -16,6 +16,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"testing"
 	"time"
@@ -182,4 +183,37 @@ func token() string {
 		panic(fmt.Sprintf("storagetest: %v", err))
 	}
 	return hex.EncodeToString(b[:])
+}
+
+// AsRole connects to the schema of db as another database role, such as
+// plux_ussd (DEP-063), so that a test meets the rights it has in production.
+// It skips the test where an administrator has not created the role.
+func AsRole(t testing.TB, db *storage.DB, role string) *storage.DB {
+	t.Helper()
+	ctx := t.Context()
+	// It fails where the test user is not an administrator, who has then
+	// granted the role or not.
+	_, _ = db.Pool().Exec(ctx, `GRANT `+pgx.Identifier{role}.Sanitize()+` TO CURRENT_USER`) //nolint:misspell // pgx's own spelling
+	var member bool
+	var schema string
+	if err := db.Pool().QueryRow(ctx, `SELECT coalesce((SELECT pg_has_role(oid, 'MEMBER') FROM pg_roles WHERE rolname = $1), false), current_schema()`, role).Scan(&member, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if !member {
+		t.Skipf("the test user cannot act as %s (DEP-063)", role)
+	}
+	u, err := url.Parse(URL())
+	if err != nil {
+		t.Fatal("the test database URL is not a URL")
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	q.Set("role", role)
+	u.RawQuery = q.Encode()
+	out, err := storage.Open(ctx, storage.Options{URL: u.String(), MaxConnections: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(out.Close)
+	return out
 }
