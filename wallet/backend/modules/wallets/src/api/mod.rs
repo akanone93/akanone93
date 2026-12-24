@@ -355,13 +355,14 @@ impl WalletApi for NativeWallets {
         ready(off())
     }
 
-    fn close(
+    async fn close(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::Close>,
-        _: CloseRequest,
-    ) -> impl Future<Output = Result<CloseResponse, Halt<WalletError>>> + Send {
-        ready(halt_off())
+        ctx: &mut Context,
+        admitted: &Admitted<op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Halt<WalletError>> {
+        let read = record(&request.wallet_id);
+        act!(self, ctx, admitted, request, closing_for, read)
     }
 
     fn put_statement(

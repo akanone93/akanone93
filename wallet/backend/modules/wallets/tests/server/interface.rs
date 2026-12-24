@@ -9,10 +9,14 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::suite::Bench;
 use kit_contract::testing::Ask;
-use kit_contract::{Body, Call, Caller, Declared, Door, Halted, Module, Operation, enter, leave};
-use kit_db::Cause;
+use kit_contract::{
+    Body, Call, Caller, Declared, Door, EntityRef, Halted, Module, Operation, enter, leave,
+};
+use kit_db::{Cause, Tx, Work};
 use kit_ids::{Instant, MovementId};
-use wallets::{NativeWallets, OPERATIONS, WalletApi, WalletHoldReason, Wallets, op};
+use wallets::{
+    NativeWallets, OPERATIONS, Uses, WalletApi, WalletHoldReason, WalletObstacle, Wallets, op,
+};
 
 use crate::stage::{Made, OTHER, PERSON, sample, settings, xaf};
 use crate::world::{World, intent};
@@ -164,7 +168,10 @@ async fn situation(given: &str) -> World {
     }
     let bank = world.xaf_bank().await;
     world.paid_in(bank, account, 10_000, "02").await;
-    held(&world).await;
+    // The sample of a card shows the card alone.
+    if given != "a card uses the wallet" {
+        held(&world).await;
+    }
     if given == "staff have blocked outgoing money" {
         blocked(&world);
     }
@@ -261,6 +268,25 @@ impl Door for Real {
     }
 }
 
+/// What a module of cards has tied to the first wallet.
+pub(crate) struct Cards(pub(crate) bool);
+
+impl Uses for Cards {
+    fn of<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        wallet: kit_ids::WalletId,
+    ) -> Work<'t, Option<Vec<WalletObstacle>>, kit_db::DbError> {
+        let used = self.0 && wallet.to_string() == sample("wal", "01");
+        let card = WalletObstacle {
+            kind: crate::world::code("card"),
+            reference: Some(EntityRef::parse(&sample("crd", "01")).unwrap()),
+            next_step: crate::world::code("cards/close"),
+        };
+        Box::pin(async move { Ok(Some(if used { vec![card] } else { Vec::new() })) })
+    }
+}
+
 #[derive(Default)]
 struct Database(Kept);
 
@@ -278,7 +304,8 @@ impl Bench for Database {
             })
         });
         let before = counted(&world);
-        let api = NativeWallets::new(world.wallets.clone());
+        let cards = Cards(given == "a card uses the wallet");
+        let api = NativeWallets::new(world.wallets.clone().with_uses(Arc::new(cards)));
         core::future::ready(Real {
             world,
             api,
@@ -296,7 +323,7 @@ impl Bench for Database {
 }
 
 /// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 12] = [
+pub(crate) const LATER: [&str; 11] = [
     "Reactivate",
     "Claim",
     "DecideClaim",
@@ -305,7 +332,6 @@ pub(crate) const LATER: [&str; 12] = [
     "ListUnclaimed",
     "GetUnclaimed",
     "GetEstate",
-    "Close",
     "PutStatement",
     "GetSafeguarding",
     "RunSafeguarding",

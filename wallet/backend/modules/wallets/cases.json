@@ -138,7 +138,7 @@
     {"name": "an empty wallet is closed", "operation": "Close", "caller": "system",
       "request": {"walletId": "wal_01m8qedc00e008000000000002", "etag": "1", "reasonCode": "wish"},
       "answer": {"wallet": {"$": "other wallet"}},
-      "varies": ["wallet.closedAt", "wallet.etag"] },
+      "varies": ["wallet.closedAt", "wallet.etag", "wallet.ownerRef", "wallet.partyId"] },
     {"name": "something still uses the wallet", "operation": "Close", "given": "a card uses the wallet",
       "request": {"walletId": "wal_01m8qedc00e008000000000001", "etag": "1", "reasonCode": "wish"},
       "refusal": {"code": "WLT-1062", "values": {"obstacles": [{"kind": "card", "reference": "crd_01m8qedc00e008000000000001", "nextStep": "cards/close"}]}} },

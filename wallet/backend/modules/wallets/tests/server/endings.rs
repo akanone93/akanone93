@@ -1,0 +1,254 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Death of a person and closing of a wallet.
+
+use std::sync::Arc;
+
+use kit_errors::GeneralError;
+use kit_ids::{PartyId, RelationId, WalletId};
+use wallets::{
+    About, Fault, Place, Proposed, Settings, WalletError, WalletHolderRight, WalletPurpose,
+    WalletSigning, Wallets,
+};
+
+use crate::interface::Cards;
+use crate::world::{World, code, money};
+
+fn settings(survivor: bool) -> Settings {
+    let mut settings = Settings::new(vec![money(0).currency()]);
+    settings.joint_survivor = survivor;
+    settings
+}
+
+async fn fund(world: &World, name: &str, wallet: WalletId, units: i64) -> Result<(), Fault> {
+    let bank = Place::Account(world.bank().await);
+    world
+        .pay(name, bank, Place::Wallet(wallet), units, &[])
+        .await
+}
+
+/// Pays out of the wallet to the bank.
+async fn spend(
+    world: &World,
+    name: &str,
+    wallet: WalletId,
+    units: i64,
+    by: &[PartyId],
+) -> Result<(), Fault> {
+    let bank = Place::Account(world.bank().await);
+    world
+        .pay(name, Place::Wallet(wallet), bank, units, by)
+        .await
+}
+
+fn restricted(result: &Result<(), Fault>) -> bool {
+    matches!(
+        result,
+        Err(Fault::Refused(WalletError::WalletRestricted { .. }))
+    )
+}
+
+/// A statement written by hand with the rights of the module.
+fn by_role(world: &World, statement: &str) -> Result<String, String> {
+    by_hand(world, "engine", "SET LOCAL ROLE wallet_write", statement)
+}
+
+fn by_hand(world: &World, user: &str, role: &str, statement: &str) -> Result<String, String> {
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'wallet.Close', \
+                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+    world
+        .db
+        .psql(user, &["BEGIN", cause, role, statement, "COMMIT"])
+}
+
+async fn main_of(world: &World, nth: u32) -> (PartyId, WalletId) {
+    let party = world.party();
+    let opened = world.open(&world.main(nth, party)).await.unwrap();
+    (party, opened.wallet_id)
+}
+
+async fn joint_of(world: &World, nth: u32) -> (PartyId, PartyId, WalletId) {
+    let (owner, other) = (world.party(), world.party());
+    let proposed = Proposed {
+        party_id: other,
+        right: WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(nth, owner, proposed, WalletSigning::All);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    (owner, other, wallet)
+}
+
+async fn died(world: &World, party: PartyId) -> Result<usize, Fault> {
+    world
+        .run(async |w, tx| w.party_deceased(tx, party).await)
+        .await
+}
+
+// Verifies: WAL-070.
+#[tokio::test(flavor = "multi_thread")]
+async fn money_never_leaves_a_wallet_of_a_dead_person() {
+    let world = World::with(settings(false)).await;
+    let (party, wallet) = main_of(&world, 1).await;
+    fund(&world, "a", wallet, 100).await.unwrap();
+    let (owner, other, joint) = joint_of(&world, 2).await;
+    fund(&world, "b", joint, 100).await.unwrap();
+
+    world.orders.stop(About {
+        party: Some(party.to_string()),
+        wallet: None,
+        class: None,
+    });
+    let stopped = died(&world, party).await;
+    assert!(matches!(
+        stopped,
+        Err(Fault::General(GeneralError::StoppedForSafety))
+    ));
+    world.orders.stop(About {
+        party: None,
+        wallet: None,
+        class: None,
+    });
+
+    assert_eq!(died(&world, party).await.unwrap(), 1);
+    assert_eq!(died(&world, party).await.unwrap(), 0);
+    assert!(restricted(&spend(&world, "c", wallet, 1, &[]).await));
+    fund(&world, "d", wallet, 5).await.unwrap();
+
+    // The other holder of a joint wallet dies: `block` keeps the money where it is.
+    assert_eq!(died(&world, other).await.unwrap(), 1);
+    assert!(restricted(&spend(&world, "e", joint, 1, &[owner]).await));
+
+    // No new wallet and no new place as holder.
+    let again = world.open(&world.main(3, party)).await;
+    assert!(matches!(
+        again,
+        Err(Fault::Refused(WalletError::OpeningRefused { .. }))
+    ));
+
+    // Nobody lifts the block, not even by writing as the engine or as administrator.
+    for statement in [
+        "UPDATE wallet.restriction SET state = 'lifted'",
+        "INSERT INTO wallet.gone (party_id, cause_id)
+             VALUES ('pty_01m8qedc00e008000000000009', gen_random_uuid())",
+        "DELETE FROM wallet.gone",
+    ] {
+        let refused = by_role(&world, statement).unwrap_err();
+        assert!(refused.contains("permission denied"), "{refused}");
+    }
+    let lift = "UPDATE wallet.restriction SET state = 'lifted', lifted_by = 'wallets'
+         WHERE reason_code = 'deceased'";
+    let lifted = by_hand(&world, "postgres", "SELECT 1", lift);
+    assert!(lifted.unwrap_err().contains("a block for a death stays"));
+}
+
+// Verifies: WAL-070, WAL-043.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_survivor_keeps_a_joint_wallet_and_a_child_loses_the_guardian() {
+    let world = World::with(settings(true)).await;
+    let (owner, other, joint) = joint_of(&world, 1).await;
+    fund(&world, "a", joint, 100).await.unwrap();
+    let guardian = world.party();
+    let mut child = world.main(2, world.party());
+    child.purpose = WalletPurpose::Child;
+    child.holders = vec![Proposed {
+        party_id: guardian,
+        right: WalletHolderRight::Guardian,
+        relation_id: Some(RelationId::new(&*world.clock, &*world.random)),
+    }];
+    child.evidence.confirmed_by = Some(guardian);
+    let child = world.open(&child).await.unwrap().wallet_id;
+    fund(&world, "b", child, 50).await.unwrap();
+
+    // The owner dies; the other holder is left and confirms alone.
+    assert_eq!(died(&world, owner).await.unwrap(), 0);
+    let by_dead = spend(&world, "c", joint, 1, &[owner]).await;
+    assert!(matches!(
+        by_dead,
+        Err(Fault::Refused(WalletError::HolderApprovalMissing))
+    ));
+    spend(&world, "d", joint, 1, &[other]).await.unwrap();
+    // The last holder dies: nobody is left and the money stays.
+    assert_eq!(died(&world, other).await.unwrap(), 1);
+    assert!(restricted(&spend(&world, "e", joint, 1, &[other]).await));
+
+    assert_eq!(died(&world, guardian).await.unwrap(), 0);
+    assert!(restricted(&spend(&world, "f", child, 1, &[]).await));
+}
+
+async fn close(world: &World, wallet: WalletId) -> Result<(), Fault> {
+    let reason = code("wish");
+    let etag = world.db.ask(&format!(
+        "SELECT etag FROM wallet.wallet WHERE id = '{}'",
+        crate::stage::uuid(&wallet.to_string())
+    ));
+    let etag: i64 = etag.trim().parse().unwrap();
+    world
+        .run(async |w: &Wallets, tx| w.close(tx, wallet, etag, &reason).await)
+        .await
+}
+
+fn in_use(result: &Result<(), Fault>) -> bool {
+    matches!(result, Err(Fault::Refused(WalletError::WalletInUse { .. })))
+}
+
+// Verifies: WAL-080, WAL-081.
+// Example: WAL-081/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_an_empty_wallet_that_nothing_uses_is_closed() {
+    let mut world = World::with(settings(false)).await;
+    let (_, wallet) = main_of(&world, 1).await;
+    // While nobody can tell what is tied to a wallet it stays open.
+    let unknown = close(&world, wallet).await;
+    assert!(matches!(
+        unknown,
+        Err(Fault::General(GeneralError::FeatureDisabled))
+    ));
+    let plain = world.wallets.clone();
+    world.wallets = plain.clone().with_uses(Arc::new(Cards(false)));
+
+    fund(&world, "a", wallet, 10).await.unwrap();
+    let money_left = close(&world, wallet).await;
+    assert!(
+        format!("{money_left:?}").contains("ACCOUNT_NOT_EMPTY"),
+        "{money_left:?}"
+    );
+    let engine = "SELECT wallet.close(id) FROM wallet.wallet";
+    assert!(by_role(&world, engine).unwrap().contains("refused"));
+    let written = "UPDATE wallet.wallet SET state = 'closed'";
+    let refused = by_role(&world, written).unwrap_err();
+    assert!(refused.contains("permission denied"), "{refused}");
+    spend(&world, "b", wallet, 10, &[]).await.unwrap();
+    assert!(by_role(&world, engine).unwrap().contains("refused"));
+
+    let (party, blocked) = main_of(&world, 2).await;
+    died(&world, party).await.unwrap();
+    assert!(in_use(&close(&world, blocked).await));
+
+    close(&world, wallet).await.unwrap();
+    let late = fund(&world, "c", wallet, 1).await;
+    assert!(
+        matches!(late, Err(Fault::General(GeneralError::NotFound))),
+        "{late:?}"
+    );
+    assert!(close(&world, wallet).await.is_err());
+
+    // Closing and a credit at the same moment: exactly one of them happens.
+    for nth in 10..14 {
+        let (_, wallet) = main_of(&world, nth).await;
+        let name = format!("race{nth}");
+        let (closed, paid) = tokio::join!(close(&world, wallet), fund(&world, &name, wallet, 50));
+        assert!(closed.is_ok() != paid.is_ok(), "{closed:?} {paid:?}");
+    }
+    let lost = world.db.ask(
+        "SELECT count(*) FROM wallet.wallet AS w JOIN ledger.balance AS b
+             ON b.account_id = w.account_id
+         WHERE w.state = 'closed' AND b.booked_credit <> b.booked_debit",
+    );
+    assert_eq!(lost.trim(), "0");
+}

@@ -107,4 +107,15 @@ kit_db::queries! {
     read ByOwner = "queries/by_owner.sql": (
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
     ) -> (RowId);
+    /// Blocks the wallets of a person who has died and ends the rights in others.
+    write PartyDeceased = "queries/party_deceased.sql":
+        (&'a str, bool) -> (RowId, String, bool);
+    /// Whether one of these persons has died.
+    read Gone = "queries/gone.sql": (&'a [String]) -> (String);
+    /// Locks a wallet that is to be closed.
+    write CloseCheck = "queries/close_check.sql": (RowId, i64) -> (String);
+    /// What keeps a wallet open inside this module.
+    read Obstacles = "queries/obstacles.sql": (RowId) -> (String, Option<RowId>);
+    /// Closes an empty wallet whose account is closed.
+    write Close = "queries/close.sql": (RowId) -> (String);
 }

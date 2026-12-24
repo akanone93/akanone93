@@ -11,8 +11,9 @@ use kit_ids::{Clock, Random};
 use kit_money::{Currency, Money};
 use ledger::Ledger;
 
+use crate::endings::NoUses;
 use crate::queries::Find;
-use crate::{Stops, WalletError, WalletEvent};
+use crate::{Stops, Uses, WalletError, WalletEvent};
 
 /// The settings of wallets.md §9 that the built operations use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,6 +32,8 @@ pub struct Settings {
     pub minimum: Vec<Money>,
     /// `wallet.protectedAmount`, the same way.
     pub protected: Vec<Money>,
+    /// `wallet.jointOnDeath` is `survivor`; else `block`.
+    pub joint_survivor: bool,
 }
 
 impl Settings {
@@ -45,6 +48,7 @@ impl Settings {
             currencies,
             minimum: Vec::new(),
             protected: Vec::new(),
+            joint_survivor: false,
         }
     }
 }
@@ -110,6 +114,7 @@ pub struct Wallets {
     pub(crate) settings: Arc<Settings>,
     outbox: Arc<dyn Outbox>,
     pub(crate) stops: Arc<dyn Stops>,
+    pub(crate) uses: Arc<dyn Uses>,
 }
 
 impl Wallets {
@@ -130,7 +135,15 @@ impl Wallets {
             settings,
             outbox,
             stops,
+            uses: Arc::new(NoUses),
         }
+    }
+
+    /// The same wallets that ask these modules before they close a wallet.
+    #[must_use]
+    pub fn with_uses(mut self, uses: Arc<dyn Uses>) -> Self {
+        self.uses = uses;
+        self
     }
 
     pub(crate) async fn find(&self, tx: &mut Tx<'_>, id: RowId) -> Result<Row, Fault> {

@@ -387,8 +387,8 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | SPEC |
 | `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | SPEC |
 | `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | SPEC |
-| `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | SPEC |
-| `WAL-081` | If money arrives while a wallet is being closed, then either the money **MUST** be booked and the closing refused, or the wallet closed and the money refused. | P, F | High | SPEC |
+| `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | WIP |
+| `WAL-081` | If money arrives while a wallet is being closed, then either the money **MUST** be booked and the closing refused, or the wallet closed and the money refused. | P, F | High | WIP |
 | `WAL-082` | As a `ClosureParticipant` the module **MUST** list balances, holds, orders, joint wallets and unclaimed money, and **MUST** close all wallets of the party, also when the call is repeated after a crash. | I, F | High | SPEC |
 | `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | SPEC |
 | `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | SPEC |
@@ -542,6 +542,9 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Beside `commit_with` a change of the provider takes a first part of the caller (`PlaceHold`, `CaptureHold`, `ReleaseHold`, `Post`, `Reverse`). It runs after the key is claimed and before any lock of wallet or ledger, and may refuse: then nothing is changed and a repeat gives the same refusal. `commit_with` stays last and must not refuse | The counters of limits are locked first: movement, pricing, wallet, ledger (`ARC-023`) | — |
 | For a provider of a bank's own wallet system the first part belongs to the transaction that records the step before the call outside | That is the last point at which refusing still prevents the booking | — |
 | A refusal of the booking itself is not stored and takes the first part back; a repeat runs both again | A refusal of the present state may pass later | — |
+| Until the uses of other modules (`WalletUse`) are connected, no wallet is closed | Nobody can tell that nothing is tied to it | `Wallets::with_uses` |
+| A person closes only a wallet of their own, no wallet of a child, and a joint wallet only where one holder is enough; obstacles of holds alone are named `WLT-1062`, money left `WLT-1010` | No rule says who of several holders may close; the stricter reading | A row in §5.8 |
+| A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
 
 ## 15. Reference tables
 
