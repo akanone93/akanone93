@@ -185,8 +185,7 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
             || case.stops.tightens(order, now),
         safe,
         // In connected mode all instructions of one movement count once (`GRD-026`).
-        counted: backed.second
-            || (case.home.mode == Mode::Connected && !books.attempts.is_empty()),
+        counted: backed.second || (case.home.mode == Mode::Connected && !books.attempts.is_empty()),
     };
     let counted_under =
         caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
