@@ -34,7 +34,7 @@ The Go module `github.com/nightCode42/plux3/backend`: the Plux Server (`plux-ser
 | `internal/audit/` | The hash-chained, append-only audit log (`SEC-140`) | AGPL-3.0-only |
 | `internal/gateway/` | The secure gateway: upstream registry, assertions, user-token exchange, SCA verification, streaming proxy ([gateway.md](../docs/reference/gateway.md), [ADR-0056](../docs/adr/0056-secure-gateway-and-sca.md)) | AGPL-3.0-only |
 | `internal/signing/` | The only package that touches keys: file and Vault Transit backends, envelope encryption (`SEC-106`, `SEC-120`, L-3) | AGPL-3.0-only |
-| `internal/ai/` | AI generation: the provider client, the frame and prompts, the operations, and the loop that has the compiler check every answer ([ADR-0017](../docs/adr/0017-ai-generation-pipeline.md), [plan](../docs/plans/p12.md) §5) | AGPL-3.0-only |
+| `internal/ai/` | AI generation: the provider client, the frame and prompts, the operations, and the loop that has the compiler check every answer ([ADR-0017](../docs/adr/0017-ai-generation.md), [plan](../docs/plans/p12.md) §5) | AGPL-3.0-only |
 | `internal/server/` | Role wiring, health, lifecycle ([server.md](../docs/reference/server.md)) | AGPL-3.0-only |
 | `internal/<module>/` | Further server modules as listed in spec §6.3, added phase by phase | per `REUSE.toml` |
 
