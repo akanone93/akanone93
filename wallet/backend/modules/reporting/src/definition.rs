@@ -3,11 +3,24 @@
 
 //! The check of a definition (RPT-001, RPT-002). What is not known is refused.
 
-use crate::catalogue::{DATA_SETS, DataSet, Field};
+use kit_ids::StaffId;
+
+use crate::catalogue::{DATA_SETS, DataSet, Field, FieldType};
 use crate::{ReportClass, ReportError, ReportFormat, ReportKind, ReportPeriod};
 
 /// The most columns, filters and groups of one definition.
 const MOST: usize = 100;
+
+/// The element names of an `xml` file.
+#[derive(Clone, Debug)]
+pub struct Template {
+    /// The format it is for.
+    pub format: ReportFormat,
+    /// Name of the outer element.
+    pub root: String,
+    /// Name of the element of one line.
+    pub row: String,
+}
 
 /// A definition of the kind `reports`, as `configuration` holds it.
 #[derive(Clone, Debug)]
@@ -28,12 +41,16 @@ pub struct Definition {
     pub period: ReportPeriod,
     /// File formats.
     pub formats: Vec<ReportFormat>,
-    /// Formats for which a template is there.
-    pub templates: Vec<ReportFormat>,
+    /// The templates.
+    pub templates: Vec<Template>,
     /// Class.
     pub class: ReportClass,
     /// Role that owns it.
     pub owner: String,
+    /// Area of the own reports of a member of staff.
+    pub area: String,
+    /// Members of staff who get the scheduled report.
+    pub receivers: Vec<StaffId>,
     /// Which rules apply.
     pub kind: ReportKind,
     /// Codes of the check rules.
@@ -59,6 +76,30 @@ fn known(set: &DataSet, name: &str) -> Result<&'static Field, ReportError> {
     found.ok_or(ReportError::DefinitionInvalid)
 }
 
+/// Whether the columns, filters and groups fit together: nothing twice, only the filters that
+/// a run can apply, and in a grouped report no column that the groups do not give.
+fn shows(definition: &Definition, set: &DataSet) -> bool {
+    let twice = |names: &[String]| {
+        let mut seen = std::collections::BTreeSet::new();
+        !names.iter().all(|name| seen.insert(name))
+    };
+    let amount = |name: &String| {
+        let field = set.fields.iter().find(|field| field.name == name);
+        field.is_some_and(|field| field.kind == FieldType::Amount)
+    };
+    let filters = ["business_date", "category", "party_id"];
+    !twice(&definition.columns)
+        && !twice(&definition.grouping)
+        && definition
+            .filters
+            .iter()
+            .all(|f| filters.contains(&f.as_str()))
+        && !definition.grouping.iter().any(amount)
+        && (definition.grouping.is_empty()
+            || (definition.columns.iter())
+                .all(|column| amount(column) || definition.grouping.contains(column)))
+}
+
 /// Whether the definition may be used.
 ///
 /// # Errors
@@ -76,6 +117,9 @@ pub fn check(definition: &Definition) -> Result<&'static DataSet, ReportError> {
         &definition.grouping,
         &definition.checks,
     ];
+    if definition.receivers.len() > MOST || definition.templates.len() > MOST {
+        return invalid;
+    }
     if definition.columns.is_empty() || lists.iter().any(|list| list.len() > MOST) {
         return invalid;
     }
@@ -88,13 +132,19 @@ pub fn check(definition: &Definition) -> Result<&'static DataSet, ReportError> {
             return invalid;
         }
     }
-    // Text, sheet and page formats are written by the module; `xml` needs its template.
+    // `xml` needs its template, with names that can stand in a file.
+    let template = definition
+        .templates
+        .iter()
+        .find(|template| template.format == ReportFormat::Xml);
     let needs_template = definition.formats.contains(&ReportFormat::Xml)
-        && !definition.templates.contains(&ReportFormat::Xml);
+        && !template.is_some_and(|t| code_shaped(&t.root) && code_shaped(&t.row));
     let financial = definition.kind == ReportKind::Financial;
     let suspicious = definition.kind == ReportKind::Suspicious;
     if definition.formats.is_empty()
         || needs_template
+        || !code_shaped(&definition.area)
+        || !shows(definition, set)
         || (financial && !set.financial)
         || (suspicious && definition.class != ReportClass::Secret)
         || definition.checks.iter().any(|rule| !code_shaped(rule))

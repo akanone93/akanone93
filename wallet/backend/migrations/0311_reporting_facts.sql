@@ -4,7 +4,7 @@
 -- Read models. A record holds the newest state of one thing of an owner module, so that an
 -- event that comes twice or late changes nothing (RPT-007).
 
-CREATE TABLE reporting.fact (
+CREATE TABLE report.fact (
     data_set text NOT NULL CHECK (data_set ~ '^[a-z][a-z0-9_]{0,63}$'),
     record_key text NOT NULL CHECK (length(record_key) BETWEEN 1 AND 100),
     version bigint NOT NULL CHECK (version > 0),
@@ -15,10 +15,10 @@ CREATE TABLE reporting.fact (
     cause_id uuid NOT NULL,
     PRIMARY KEY (data_set, record_key)
 );
-CREATE INDEX fact_by_day ON reporting.fact (data_set, business_date, category, currency);
+CREATE INDEX fact_by_day ON report.fact (data_set, business_date, category, currency);
 
 -- A record only moves forward, whoever writes.
-CREATE FUNCTION reporting.guard_fact() RETURNS trigger
+CREATE FUNCTION report.guard_fact() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'DELETE' OR NEW.data_set <> OLD.data_set OR NEW.record_key <> OLD.record_key
@@ -27,7 +27,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER fact_forward BEFORE UPDATE OR DELETE ON reporting.fact
-    FOR EACH ROW EXECUTE FUNCTION reporting.guard_fact();
+CREATE TRIGGER fact_forward BEFORE UPDATE OR DELETE ON report.fact
+    FOR EACH ROW EXECUTE FUNCTION report.guard_fact();
 
-SELECT kit.keep('reporting.fact', 'state');
+SELECT kit.keep('report.fact', 'state');

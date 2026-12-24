@@ -4,7 +4,7 @@
 //! Definitions and read models: what is refused, and events that come twice or late.
 
 use kit_ids::Instant;
-use kit_money::Currency;
+use kit_money::{Currency, Money};
 use reporting::{
     Applied, Definition, Fact, ReportClass, ReportError, ReportFormat, ReportKind, ReportPeriod,
     age, apply, check, totals,
@@ -25,6 +25,8 @@ fn definition() -> Definition {
         templates: Vec::new(),
         class: ReportClass::Confidential,
         owner: "finance".into(),
+        area: "finance".into(),
+        receivers: Vec::new(),
         kind: ReportKind::Financial,
         checks: Vec::new(),
     }
@@ -92,8 +94,9 @@ fn movement(key: &str, version: i64, currency: &str, minor_units: i64) -> Fact {
         version,
         business_date: "2026-12-01".into(),
         category: "transfer".into(),
-        currency: Currency::parse(currency).unwrap(),
-        minor_units,
+        amount: Some(Money::new(Currency::parse(currency).unwrap(), minor_units)),
+        party_id: None,
+        detail: None,
     }
 }
 
@@ -124,9 +127,12 @@ async fn an_event_that_comes_twice_or_late_counts_once() {
         .unwrap();
     let found: Vec<_> = found
         .iter()
-        .map(|t| (t.currency.as_str(), t.minor_units, t.records))
+        .map(|t| (t.currency.as_deref(), t.minor_units, t.records))
         .collect();
-    assert_eq!(found, [("USD", 100, 1), ("XAF", 350, 2)]);
+    assert_eq!(
+        found,
+        [(Some("USD"), Some(100), 1), (Some("XAF"), Some(350), 2)]
+    );
     let unknown = totals(&mut context, "pin_secrets", "2026-12-01", "2026-12-01").await;
     assert_eq!(unknown.unwrap(), None);
 }
@@ -142,14 +148,14 @@ async fn the_database_refuses_to_go_back_and_to_write_elsewhere() {
     let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'report.ApplyEvent', \
                  '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
     for statement in [
-        "UPDATE reporting.fact SET version = 1, amount = 0",
-        "UPDATE reporting.fact SET amount = 0",
-        "DELETE FROM reporting.fact",
+        "UPDATE report.fact SET version = 1, amount = 0",
+        "UPDATE report.fact SET amount = 0",
+        "DELETE FROM report.fact",
     ] {
         let run = [
             "BEGIN",
             cause,
-            "SET LOCAL ROLE reporting_write",
+            "SET LOCAL ROLE report_write",
             statement,
             "COMMIT",
         ];
@@ -158,8 +164,8 @@ async fn the_database_refuses_to_go_back_and_to_write_elsewhere() {
     // No table outside the own schema and the kit can be changed by the role.
     let elsewhere = world.db.ask(
         "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN
-             ('reporting', 'kit', 'pg_catalog', 'information_schema')
-         AND has_table_privilege('reporting_write',
+             ('report', 'kit', 'pg_catalog', 'information_schema')
+         AND has_table_privilege('report_write',
              format('%I.%I', schemaname, tablename), 'INSERT, UPDATE, DELETE')",
     );
     assert_eq!(elsewhere, "0");

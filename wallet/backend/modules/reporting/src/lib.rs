@@ -8,16 +8,36 @@
 
 mod catalogue;
 mod definition;
+mod delivered;
+mod delivery;
+mod intake;
 mod interface;
+mod model;
 mod module;
+mod ports;
 mod queries;
 mod readmodel;
+mod render;
+mod returns;
+mod rights;
+mod runs;
+mod seal;
+mod submit;
+mod views;
+mod worker;
 
 pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
-pub use definition::{Definition, check};
+pub use definition::{Definition, Template, check};
+pub use delivered::delivered;
 pub use interface::*;
-pub use module::ReportModule;
+pub use model::Fault;
+pub use module::{Outside, ReportModule};
+pub use ports::{
+    Alert, Alerts, Answer, Books, CheckRule, Configuration, Delivery, Due, Files, Obligation,
+    Residence, RuleTest, Scheduled, Sent, Settings, Staff, Unavailable,
+};
 pub use readmodel::{Applied, Fact, Total, age, apply, totals};
+pub use seal::FileKey;
 
 use kit_db::Migration;
 use kit_errors::codes::reporting::Reporting as Codes;
@@ -39,7 +59,29 @@ pub const MIGRATIONS: &[Migration] = &[
         "0312_reporting_runs",
         include_str!("../../../migrations/0312_reporting_runs.sql"),
     ),
+    Migration::new(
+        313,
+        "0313_reporting_model",
+        include_str!("../../../migrations/0313_reporting_model.sql"),
+    ),
+    Migration::new(
+        314,
+        "0314_reporting_work",
+        include_str!("../../../migrations/0314_reporting_work.sql"),
+    ),
+    Migration::new(
+        315,
+        "0315_reporting_returns",
+        include_str!("../../../migrations/0315_reporting_returns.sql"),
+    ),
 ];
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "report"
+);
+
+kit_events::published!(ReportEvent: source = "reporting", module = crate::Storage, subscribers = []);
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

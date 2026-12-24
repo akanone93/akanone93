@@ -144,23 +144,23 @@ Events fill the operational read models; a nightly job after the day closing reb
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-001` | Every report **MUST** come from a definition of the kind `reports` with the fields of §2.1, changed only through the life cycle of `configuration`. | I, C | High | SPEC |
+| `RPT-001` | Every report **MUST** come from a definition of the kind `reports` with the fields of §2.1, changed only through the life cycle of `configuration`. | I, C | High | WIP |
 | `RPT-002` | If a definition names an unknown field, a column above the class of the definition, or a format without its template, then the check **MUST** refuse it with `WLT-2550`. | U | Medium | WIP |
-| `RPT-003` | The installation **MUST** deliver all definitions of §14, and a country pack **MUST** be able to add the regulator's with templates and check rules. | I, U | Medium | SPEC |
+| `RPT-003` | The installation **MUST** deliver all definitions of §14, and a country pack **MUST** be able to add the regulator's with templates and check rules. | I, U | Medium | WIP |
 | `RPT-004` | Every data set **MUST** have documented fields with type, meaning and class, and every run **MUST** state `data_as_of`. | C, U | Medium | WIP |
-| `RPT-005` | Operational data sets **MUST** be at most `report.freshness` behind; financial data sets **MUST** be filled from closed business days only. | I, L | High | SPEC |
+| `RPT-005` | Operational data sets **MUST** be at most `report.freshness` behind; financial data sets **MUST** be filled from closed business days only. | I, L | High | WIP |
 | `RPT-006` | If a data set is older than its limit, then the module **MUST** show the age on the report and, for financial and regulatory reports, refuse the run with `WLT-2551`. | F | High | WIP |
 | `RPT-007` | An event received twice or out of order **MUST** leave the read model as if each arrived once in order. | P, F | High | WIP |
-| `RPT-008` | A read model **MUST** be rebuildable from the tables of the owner modules without stopping reports, and a nightly comparison of counts and sums **MUST** alert on a difference. | I, F | High | SPEC |
+| `RPT-008` | A read model **MUST** be rebuildable from the tables of the owner modules without stopping reports, and a nightly comparison of counts and sums **MUST** alert on a difference. | I, F | High | WIP |
 | `RPT-009` | The module **MUST NOT** change data of another module. | S, U | High | WIP |
 
 ### 5.2 Correctness
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-010` | A financial report **MUST** name the business days it covers and **MUST** be refused with `WLT-2552` while any of them is not `closed`. | I | High | SPEC |
-| `RPT-011` | A financial report **MUST** state the totals of the ledger for its scope, and if its own totals differ by one minor unit, the run **MUST** become `blocked`, not be released and alert the finance controller. | I, P | High | SPEC |
-| `RPT-012` | The same definition version, parameters and closed days **MUST** give a byte-identical file. | P, I | High | SPEC |
+| `RPT-010` | A financial report **MUST** name the business days it covers and **MUST** be refused with `WLT-2552` while any of them is not `closed`. | I | High | WIP |
+| `RPT-011` | A financial report **MUST** state the totals of the ledger for its scope, and if its own totals differ by one minor unit, the run **MUST** become `blocked`, not be released and alert the finance controller. | I, P | High | WIP |
+| `RPT-012` | The same definition version, parameters and closed days **MUST** give a byte-identical file. | P, I | High | WIP |
 | `RPT-013` | A change after release **MUST** be a new run that supersedes the old one, with the difference per line shown; the old file **MUST** stay. | I | High | WIP |
 | `RPT-014` | Amounts **MUST** be written with the decimals of the currency and never rounded across currencies; totals **MUST** be per currency. | U | High | WIP |
 
@@ -168,28 +168,28 @@ Events fill the operational read models; a nightly job after the day closing reb
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-020` | A request above `report.syncMaxRows` **MUST** run as a background task on a replica with bounded memory, and **MUST NOT** raise the latency of payments above target. | L, F | High | SPEC |
-| `RPT-021` | At most `report.concurrentRuns` large runs **MUST** run per institution; further ones **MUST** wait in order. | I | Medium | SPEC |
-| `RPT-022` | The requester **MUST** be able to cancel a queued or running run, and **MUST** be told when it is ready or failed. | E | Low | SPEC |
+| `RPT-020` | A request above `report.syncMaxRows` **MUST** run as a background task on a replica with bounded memory, and **MUST NOT** raise the latency of payments above target. | L, F | High | WIP |
+| `RPT-021` | At most `report.concurrentRuns` large runs **MUST** run per institution; further ones **MUST** wait in order. | I | Medium | WIP |
+| `RPT-022` | The requester **MUST** be able to cancel a queued or running run, and **MUST** be told when it is ready or failed. | E | Low | WIP |
 | `RPT-023` | A crash of a task **MUST** lead to a repeat of the run, with at most `report.maxAttempts`, and **MUST NOT** leave a partial file readable. | F | High | WIP |
 | `RPT-024` | A repeated request with the same definition version, parameters and data time **MUST** return the existing run. | I | Medium | WIP |
-| `RPT-025` | Files **MUST** be encrypted, expire after `report.fileLifetime` and every download **MUST** be recorded with person and time. | S, I | High | SPEC |
-| `RPT-026` | The rights on a report and on each column **MUST** be checked at request and at download; a missing right **MUST** refuse with `WLT-2553`. | S | High | SPEC |
-| `RPT-027` | Personal columns **MUST** need the matching right and a reason, be limited by PTY-043 and be recorded in the audit log. | S | High | SPEC |
-| `RPT-028` | A scheduled report **MUST** be sent only to receivers who hold the rights at the time of sending; others are removed and the owner told. | S, I | High | SPEC |
+| `RPT-025` | Files **MUST** be encrypted, expire after `report.fileLifetime` and every download **MUST** be recorded with person and time. | S, I | High | WIP |
+| `RPT-026` | The rights on a report and on each column **MUST** be checked at request and at download; a missing right **MUST** refuse with `WLT-2553`. | S | High | WIP |
+| `RPT-027` | Personal columns **MUST** need the matching right and a reason, be limited by PTY-043 and be recorded in the audit log. | S | High | WIP |
+| `RPT-028` | A scheduled report **MUST** be sent only to receivers who hold the rights at the time of sending; others are removed and the owner told. | S, I | High | WIP |
 
 ### 5.4 Regulatory returns
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RPT-030` | The module **MUST** create each obligation of the calendar with its due time from the country pack and the institution. | U, I | High | WIP |
-| `RPT-031` | A submission **MUST** pass the check rules before approval; a failed rule **MUST** be shown with the line and **MUST** block approval with `WLT-2554`. | U, E | High | SPEC |
+| `RPT-031` | A submission **MUST** pass the check rules before approval; a failed rule **MUST** be shown with the line and **MUST** block approval with `WLT-2554`. | U, E | High | WIP |
 | `RPT-032` | A submission **MUST** be approved by the compliance officer, who **MUST** differ from the preparer, on the file hash; a changed file **MUST** need a new approval. | S, I | High | WIP |
 | `RPT-033` | An approved file **MUST** be sent through `report_delivery`, or downloaded with proof of hand-over, and the receipt **MUST** be stored. | C, E | High | WIP |
-| `RPT-034` | If sending fails or no receipt arrives, then the module **MUST** repeat with the same reference so that the authority receives it once, and alert after `report.sendAlertAfter`. | F, C | High | SPEC |
-| `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | SPEC |
+| `RPT-034` | If sending fails or no receipt arrives, then the module **MUST** repeat with the same reference so that the authority receives it once, and alert after `report.sendAlertAfter`. | F, C | High | WIP |
+| `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | WIP |
 | `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | WIP |
-| `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | SPEC |
+| `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | WIP |
 
 ### 5.5 Suspicious-activity reports
 
@@ -416,3 +416,16 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | The same event sequence with other content changes nothing and is a conflict | One of the two is wrong, and neither can be trusted | — |
 | A read model with more than 1,000 groups gives no totals | A part of the totals would look like all of them | — |
 | An overdue submission is still prepared and approved before it is sent | §3.2 draws no step for it; without one a late return could leave unapproved | Document change in §3.2 |
+| The database schema of the module is `report` | An event type begins with the name of its schema | — |
+| `confidential` and `secret` are read from the signed permissions of the request; the own area comes from the module's staff interface, and an unknown area is refused | The operations declare neither permission, so the declaration cannot give them | Declare them on the operations |
+| Each requester has a run of their own; all schedules share one | Only the requester cancels and is told (RPT-022); another person's run is not handed out | Document change in RPT-024 |
+| Every report runs in the background and counts towards `report.concurrentRuns` | One way that is bounded in memory | Performance budget |
+| Only `csv` and `xml` are written; a request for `xlsx` or `pdf` is refused | There is no writer for them; a wrong file is worse than none | Add a writer |
+| A scheduled run names a schedule ID (`sch_`) as its requester, never carries personal columns and is sent to staff only | The requester is an entity ID; nobody gives a reason for a schedule | Document change in §2.3 |
+| A data set of balances takes the last day of the period and never adds days | A sum of balances of several days is no figure | — |
+| A run corrects an older one only if its bytes differ; an older run with other bytes cannot be attached or sent | Equal files correct nothing; a stale figure must not leave | — |
+| A return is an unfiltered report | A part of the figures would be sent as the whole | Calendar entry that names the filter |
+| An approved return whose report was corrected is prepared again, which removes the approval | §3.2 draws no step for it, and RPT-032 asks for a new approval | Document change in §3.2 |
+| A return is `approved` again only if the first sending certainly did not leave; otherwise it stays `sending` and is repeated under the same reference | What is unknown stays unknown | — |
+| The export limit of personal data is asked when the first part is fetched; the second person is judged by the owner of PTY-043 | The number of records is known then | — |
+| The difference between two runs is stored per line; answers give the number of lines | No operation returns lines | Add an operation |

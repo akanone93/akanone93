@@ -4,8 +4,8 @@
 //! The read models: filled by events, read with totals per currency.
 
 use kit_db::{Cause, Context, DbError};
-use kit_ids::Instant;
-use kit_money::Currency;
+use kit_ids::{Instant, PartyId};
+use kit_money::Money;
 
 use crate::catalogue::DATA_SETS;
 use crate::queries::{ApplyFact, Totals};
@@ -24,10 +24,12 @@ pub struct Fact {
     pub business_date: String,
     /// Movement type or account code.
     pub category: String,
-    /// Currency of the amount.
-    pub currency: Currency,
-    /// Amount in minor units.
-    pub minor_units: i64,
+    /// The amount; none for a record that is only counted.
+    pub amount: Option<Money>,
+    /// The person whom the record is about.
+    pub party_id: Option<PartyId>,
+    /// A further code of the record.
+    pub detail: Option<String>,
 }
 
 /// What an event did to the read model.
@@ -39,6 +41,8 @@ pub enum Applied {
     Old,
     /// The same version was seen with other content: nothing changed, somebody must look.
     Conflict,
+    /// The data set does not exist or is filled from closed days only: nothing changed.
+    Refused,
 }
 
 /// One total.
@@ -46,10 +50,10 @@ pub enum Applied {
 pub struct Total {
     /// Movement type or account code.
     pub category: String,
-    /// Currency code.
-    pub currency: String,
-    /// Sum in minor units.
-    pub minor_units: i64,
+    /// Currency code; none for records without an amount.
+    pub currency: Option<String>,
+    /// Sum in minor units; none, not zero, for records without an amount.
+    pub minor_units: Option<i64>,
     /// Number of records.
     pub records: i64,
 }
@@ -59,18 +63,26 @@ pub struct Total {
 /// # Errors
 /// A database error, also for a data set that does not exist or a value out of shape.
 pub async fn apply(context: &mut Context, fact: &Fact) -> Result<Applied, DbError> {
+    // RPT-005: events never fill a data set that is taken from closed days.
+    let by_events = |set: &crate::DataSet| set.code == fact.data_set && !set.financial;
+    if !DATA_SETS.iter().any(by_events) {
+        return Ok(Applied::Refused);
+    }
     let word = context
         .transaction_boxed::<_, DbError, _>(Cause::operation("report.ApplyEvent"), |tx| {
             let fact = fact.clone();
             Box::pin(async move {
+                let party = fact.party_id.map(|party| party.to_string());
                 let params = (
                     fact.data_set,
                     fact.record_key.as_str(),
                     fact.version,
                     fact.business_date.as_str(),
                     fact.category.as_str(),
-                    fact.currency.code(),
-                    fact.minor_units,
+                    fact.amount.map(|amount| amount.currency().code()),
+                    fact.amount.map(Money::minor_units),
+                    party.as_deref(),
+                    fact.detail.as_deref(),
                 );
                 tx.optional::<ApplyFact>(params).await
             })

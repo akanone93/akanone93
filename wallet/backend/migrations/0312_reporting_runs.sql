@@ -4,7 +4,7 @@
 -- Runs and returns. What protects a released figure and an approved file stands here, so
 -- that it holds whoever writes (document §3).
 
-CREATE TABLE reporting.run (
+CREATE TABLE report.run (
     id uuid PRIMARY KEY,
     definition_code text NOT NULL CHECK (definition_code ~ '^[a-z][a-z0-9_]{0,63}$'),
     definition_version integer NOT NULL CHECK (definition_version > 0),
@@ -21,10 +21,10 @@ CREATE TABLE reporting.run (
     CHECK ((sha256 IS NULL) = (line_count IS NULL))
 );
 -- The same request has one run that lives (RPT-024).
-CREATE UNIQUE INDEX run_once ON reporting.run (request_digest)
+CREATE UNIQUE INDEX run_once ON report.run (request_digest)
     WHERE state IN ('queued', 'running', 'ready');
 
-CREATE FUNCTION reporting.guard_run() RETURNS trigger
+CREATE FUNCTION report.guard_run() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
@@ -46,17 +46,17 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER run_guard BEFORE INSERT OR UPDATE OR DELETE ON reporting.run
-    FOR EACH ROW EXECUTE FUNCTION reporting.guard_run();
-SELECT kit.keep('reporting.run', 'state');
+CREATE TRIGGER run_guard BEFORE INSERT OR UPDATE OR DELETE ON report.run
+    FOR EACH ROW EXECUTE FUNCTION report.guard_run();
+SELECT kit.keep('report.run', 'state');
 
-CREATE TABLE reporting.submission (
+CREATE TABLE report.submission (
     id uuid PRIMARY KEY,
     obligation_code text NOT NULL CHECK (obligation_code ~ '^[a-z][a-z0-9_]{0,63}$'),
     due_at timestamptz NOT NULL,
     state text NOT NULL CHECK (state IN
         ('open', 'prepared', 'approved', 'sending', 'submitted', 'overdue')),
-    report_id uuid REFERENCES reporting.run (id),
+    report_id uuid REFERENCES report.run (id),
     sha256 bytea,
     preparer text CHECK (preparer ~ '^stf_'),
     approver text CHECK (approver ~ '^stf_'),
@@ -73,10 +73,10 @@ CREATE TABLE reporting.submission (
     -- Sent means there is a receipt (RPT-033).
     CHECK ((state = 'submitted') = (receipt_ref IS NOT NULL))
 );
-CREATE INDEX submission_due ON reporting.submission (due_at) WHERE state <> 'submitted';
-CREATE INDEX submission_of_run ON reporting.submission (report_id);
+CREATE INDEX submission_due ON report.submission (due_at) WHERE state <> 'submitted';
+CREATE INDEX submission_of_run ON report.submission (report_id);
 
-CREATE FUNCTION reporting.guard_submission() RETURNS trigger
+CREATE FUNCTION report.guard_submission() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
@@ -111,12 +111,12 @@ BEGIN
         RAISE EXCEPTION 'approval is a step of its own' USING ERRCODE = 'WC003';
     END IF;
     -- Only the file of a finished run, by its own hash, can be attached.
-    IF NEW.report_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM reporting.run r
+    IF NEW.report_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM report.run r
         WHERE r.id = NEW.report_id AND r.sha256 = NEW.sha256 AND r.state = 'ready') THEN
         RAISE EXCEPTION 'no finished file with this hash' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER submission_guard BEFORE INSERT OR UPDATE OR DELETE ON reporting.submission
-    FOR EACH ROW EXECUTE FUNCTION reporting.guard_submission();
-SELECT kit.keep('reporting.submission', 'state');
+CREATE TRIGGER submission_guard BEFORE INSERT OR UPDATE OR DELETE ON report.submission
+    FOR EACH ROW EXECUTE FUNCTION report.guard_submission();
+SELECT kit.keep('report.submission', 'state');

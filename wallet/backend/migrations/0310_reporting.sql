@@ -4,5 +4,5 @@
 -- Schema and roles. Each table that follows is registered with kit.keep, which
 -- gives the rights of the roles; rules that protect money are constraints here.
 
-SELECT kit.add_module('reporting');
-SELECT kit.add_part('reporting', '{reporting}', '{}');
+SELECT kit.add_module('report');
+SELECT kit.add_part('report', '{report}', '{}');

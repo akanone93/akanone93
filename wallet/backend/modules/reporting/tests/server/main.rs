@@ -4,8 +4,18 @@
 //! The module on a real database.
 
 #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(clippy::arithmetic_side_effects, reason = "sums of a test")]
+#![allow(clippy::indexing_slicing, clippy::panic, reason = "a test may stop")]
+#![allow(
+    clippy::disallowed_methods,
+    reason = "a test stands for the request layer, which proves who calls"
+)]
 
+mod intake;
+mod interface;
 mod read_model;
+mod returns;
+mod runs;
 mod states;
 mod world;
 
@@ -21,14 +31,10 @@ async fn every_query_fits_the_database() {
         .unwrap();
     assert!(found.is_empty(), "{found:?}");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if folder.join("queries").is_dir() {
-        let left = unused_files(folder, "queries", reporting::QUERIES).unwrap();
-        assert!(left.is_empty(), "{left:?}");
-    }
+    let left = unused_files(folder, "queries", reporting::QUERIES).unwrap();
+    assert!(left.is_empty(), "{left:?}");
     assert_eq!(
-        world
-            .db
-            .ask("SELECT count(*) FROM kit.modules WHERE name = 'reporting'"),
-        "1"
+        world.count("SELECT count(*) FROM kit.modules WHERE name = 'report'"),
+        1
     );
 }

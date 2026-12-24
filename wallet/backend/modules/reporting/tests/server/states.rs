@@ -14,7 +14,7 @@ fn write(world: &World, statement: &str) -> bool {
     let run = [
         "BEGIN",
         CAUSE,
-        "SET LOCAL ROLE reporting_write",
+        "SET LOCAL ROLE report_write",
         statement,
         "COMMIT",
     ];
@@ -23,7 +23,7 @@ fn write(world: &World, statement: &str) -> bool {
 
 fn run_row(id: &str, state: &str, digest: &str) -> String {
     format!(
-        "INSERT INTO reporting.run (id, definition_code, definition_version, period_from,
+        "INSERT INTO report.run (id, definition_code, definition_version, period_from,
              period_to, request_digest, state)
          VALUES ('{id}', 'wallet_returns', 1, '2026-11-01', '2026-11-30', sha256('{digest}'),
              '{state}')"
@@ -53,24 +53,24 @@ async fn a_run_has_no_part_of_a_file_and_a_released_file_stays() {
         &world,
         &[
             &run_row(other, "queued", "a"),
-            "UPDATE reporting.run SET sha256 = sha256('f'), line_count = 1",
-            "UPDATE reporting.run SET state = 'ready', sha256 = sha256('f'), line_count = 1",
+            "UPDATE report.run SET sha256 = sha256('f'), line_count = 1",
+            "UPDATE report.run SET state = 'ready', sha256 = sha256('f'), line_count = 1",
         ],
     );
-    taken(&world, &["UPDATE reporting.run SET state = 'running'"]);
-    refused(&world, &["UPDATE reporting.run SET state = 'ready'"]);
+    taken(&world, &["UPDATE report.run SET state = 'running'"]);
+    refused(&world, &["UPDATE report.run SET state = 'ready'"]);
     taken(
         &world,
-        &["UPDATE reporting.run SET state = 'ready', sha256 = sha256('f'), line_count = 1"],
+        &["UPDATE report.run SET state = 'ready', sha256 = sha256('f'), line_count = 1"],
     );
     refused(
         &world,
         &[
-            "UPDATE reporting.run SET sha256 = sha256('g')",
-            "UPDATE reporting.run SET line_count = 2",
-            "UPDATE reporting.run SET state = 'queued', sha256 = NULL, line_count = NULL",
-            "UPDATE reporting.run SET period_to = '2026-12-01'",
-            "DELETE FROM reporting.run",
+            "UPDATE report.run SET sha256 = sha256('g')",
+            "UPDATE report.run SET line_count = 2",
+            "UPDATE report.run SET state = 'queued', sha256 = NULL, line_count = NULL",
+            "UPDATE report.run SET period_to = '2026-12-01'",
+            "DELETE FROM report.run",
         ],
     );
 }
@@ -84,59 +84,82 @@ async fn a_return_is_approved_by_another_person_for_one_file_and_sent_once() {
         &world,
         &[
             &run_row(RUN, "queued", "a"),
-            "UPDATE reporting.run SET state = 'running'",
+            "UPDATE report.run SET state = 'running'",
         ],
     );
     taken(
         &world,
-        &["UPDATE reporting.run SET state = 'ready', sha256 = sha256('f'), line_count = 1"],
+        &["UPDATE report.run SET state = 'ready', sha256 = sha256('f'), line_count = 1"],
     );
-    let obligation = "INSERT INTO reporting.submission (id, obligation_code, due_at, state)
+    let obligation = "INSERT INTO report.submission (id, obligation_code, due_at, state)
         VALUES (gen_random_uuid(), 'wallet_returns', '2027-01-15', 'open')";
     taken(&world, &[obligation]);
     let attach = |hash: &str| {
         format!(
-            "UPDATE reporting.submission SET state = 'prepared', report_id = '{RUN}',
+            "UPDATE report.submission SET state = 'prepared', report_id = '{RUN}',
                  sha256 = sha256('{hash}'), preparer = 'stf_1'"
         )
     };
-    let approve = "UPDATE reporting.submission SET state = 'approved', approver = 'stf_2'";
+    let approve = "UPDATE report.submission SET state = 'approved', approver = 'stf_2'";
     refused(&world, &[obligation, &attach("x"), approve]);
     taken(&world, &[&attach("f")]);
     refused(
         &world,
         &[
-            "UPDATE reporting.submission SET state = 'approved', approver = 'stf_1'",
-            "UPDATE reporting.submission SET state = 'sending'",
+            "UPDATE report.submission SET state = 'approved', approver = 'stf_1'",
+            "UPDATE report.submission SET state = 'sending'",
         ],
     );
     taken(&world, &[approve]);
     refused(
         &world,
         &[
-            "UPDATE reporting.submission SET sha256 = sha256('g')",
-            "UPDATE reporting.submission SET approver = 'stf_3'",
-            "UPDATE reporting.submission SET state = 'submitted', receipt_ref = 'r1'",
+            "UPDATE report.submission SET sha256 = sha256('g')",
+            "UPDATE report.submission SET approver = 'stf_3'",
+            "UPDATE report.submission SET state = 'submitted', receipt_ref = 'r1'",
         ],
     );
-    taken(
-        &world,
-        &["UPDATE reporting.submission SET state = 'sending'"],
-    );
+    taken(&world, &["UPDATE report.submission SET state = 'sending'"]);
     refused(
         &world,
-        &["UPDATE reporting.submission SET state = 'submitted'"],
+        &["UPDATE report.submission SET state = 'submitted'"],
     );
     taken(
         &world,
-        &["UPDATE reporting.submission SET state = 'submitted', receipt_ref = 'r1'"],
+        &["UPDATE report.submission SET state = 'submitted', receipt_ref = 'r1'"],
     );
     refused(
         &world,
         &[
-            "UPDATE reporting.submission SET state = 'sending', receipt_ref = NULL",
-            "UPDATE reporting.submission SET receipt_ref = 'r2'",
-            "DELETE FROM reporting.submission",
+            "UPDATE report.submission SET state = 'sending', receipt_ref = NULL",
+            "UPDATE report.submission SET receipt_ref = 'r2'",
+            "DELETE FROM report.submission",
+        ],
+    );
+}
+
+// Verifies: RPT-012, RPT-013.
+#[tokio::test]
+async fn a_released_report_gets_no_more_lines() {
+    let world = World::new().await;
+    let line = |n: u8| {
+        format!(
+            "INSERT INTO report.run_line (run_id, n, line_key, records)
+             VALUES ('{RUN}', {n}, 'k{n}', 1)"
+        )
+    };
+    taken(&world, &[&run_row(RUN, "queued", "a")]);
+    refused(&world, &[&line(1)]);
+    taken(&world, &["UPDATE report.run SET state = 'running'"]);
+    taken(&world, &[&line(1)]);
+    taken(&world, &["UPDATE report.run SET data_as_of = now()"]);
+    refused(
+        &world,
+        &[
+            &line(2),
+            "UPDATE report.run SET data_as_of = now() + interval '1 day'",
+            "UPDATE report.run_line SET records = 2",
+            "DELETE FROM report.run_line",
         ],
     );
 }
