@@ -14,7 +14,7 @@
 
 import { makeRect, turnBounds } from "./geometry.ts";
 import type { ItemSpec, SceneOp } from "./protocol.ts";
-import { moveSpec, TEXT_HEIGHT_FACTOR } from "./scene.ts";
+import { moveSpec, textHeight } from "./scene.ts";
 
 /** The style properties the tree sets. */
 export interface A11yStyleLike {
@@ -91,7 +91,7 @@ function boxOf(spec: ItemSpec): { x: number; y: number; w: number; h: number } {
       return { x: spec.x, y: spec.y, w: spec.w, h: spec.h };
     default: {
       const { x, y, w, turn } = spec;
-      const h = spec.kind === "text" ? spec.size * TEXT_HEIGHT_FACTOR : spec.h;
+      const h = spec.kind === "text" ? textHeight(spec) : spec.h;
       if (turn === undefined) {
         return { x, y, w, h };
       }

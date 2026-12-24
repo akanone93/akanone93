@@ -56,9 +56,9 @@ func unwrap(ctx context.Context, keys signing.RuntimeKeys, w *runtimepb.WrappedK
 
 // channelKey is one text-channel key of an app, split by purpose.
 type channelKey struct {
-	id                                 string
-	created                            time.Time
-	session, number, records, messages []byte
+	id                                         string
+	created                                    time.Time
+	session, number, records, messages, pushes []byte
 }
 
 func (k channelKey) clear() {
@@ -66,6 +66,7 @@ func (k channelKey) clear() {
 	clear(k.number)
 	clear(k.records)
 	clear(k.messages)
+	clear(k.pushes)
 }
 
 // appKeys are the keys of an app, the current one first.
@@ -145,6 +146,17 @@ func (k *ChannelKeys) MessageKey(ctx context.Context, organization, app string) 
 // OpenMessageKey returns the key of messages with an ID.
 func (k *ChannelKeys) OpenMessageKey(ctx context.Context, organization, app, id string) ([]byte, error) {
 	return k.byID(ctx, organization, app, id, func(c channelKey) []byte { return c.messages })
+}
+
+// PushKey returns the key the waiting pushes of an app are sealed under now,
+// and its ID.
+func (k *ChannelKeys) PushKey(ctx context.Context, organization, app string) (key []byte, id string, err error) {
+	return k.newest(ctx, organization, app, func(c channelKey) []byte { return c.pushes })
+}
+
+// OpenPushKey returns the key of pushes with an ID.
+func (k *ChannelKeys) OpenPushKey(ctx context.Context, organization, app, id string) ([]byte, error) {
+	return k.byID(ctx, organization, app, id, func(c channelKey) []byte { return c.pushes })
 }
 
 // numberPattern is the form of a number in E.164. Two spellings of a number
@@ -288,7 +300,11 @@ func (k *ChannelKeys) open(ctx context.Context, app string, sent *runtimepb.Chan
 		purpose textkeys.Purpose
 		to      *[]byte
 	}{
-		{textkeys.Session, &c.session}, {textkeys.NumberHash, &c.number}, {textkeys.UserData, &c.records}, {textkeys.Messages, &c.messages},
+		{textkeys.Session, &c.session},
+		{textkeys.NumberHash, &c.number},
+		{textkeys.UserData, &c.records},
+		{textkeys.Messages, &c.messages},
+		{textkeys.Pushes, &c.pushes},
 	} {
 		if *d.to, err = textkeys.Derive(key, d.purpose); err != nil {
 			c.clear()

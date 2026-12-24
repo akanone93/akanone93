@@ -736,7 +736,7 @@ the render splitter; ASVS checks for the new endpoints recorded in `docs/securit
 - User docs: the channel model and classes, building for USSD, the simulator, short codes,
   adapters, store modes and delegates (with the delegate contracts), exceptions and their
   factors, push, `sendSms`, residency.
-- The **operator onboarding document** (`docs/guides/ussd-operator-onboarding.md`, D-27): what to
+- The **operator onboarding document** (`docs/guides/ussd-operators.md`, D-27): what to
   request from Ethio Telecom and Safaricom Ethiopia (interface and specification, sandbox, test
   numbers, IP ranges, certificates, bind credentials, timeouts, character limits, push, SMS and
   SIM-swap support, delivery reports), how to fill in each profile, the acceptance tests

@@ -219,31 +219,50 @@ func TestContract_profiles_USSD_008(t *testing.T) {
 	for _, id := range []string{"ethio-telecom-smpp", "safaricom-et-smpp"} {
 		t.Run(id, func(t *testing.T) {
 			t.Parallel()
-			prof, err := profile.Lookup(id)
-			if err != nil {
-				t.Fatal(err)
-			}
 			adaptertest.Run(t, func(t *testing.T, h adapter.Handler) (adapter.Adapter, adaptertest.Client) {
-				r := start(t, h, func(p *smpp.Params) {
-					values := map[string]string{
-						"host": p.Host, "port": strconv.Itoa(p.Port), "systemId": systemID, "opEnd": "32", "opAbort": "33",
-						"replyTimeout": "2s",
-					}
-					secrets := map[string]string{"password": password}
-					if err := profile.Validate(prof, values, secrets); err != nil {
-						t.Fatal(err)
-					}
-					got, err := smpp.ParamsFromProfile(prof, values, secrets)
-					if err != nil {
-						t.Fatal(err)
-					}
-					got.Dial = p.Dial
-					got.ReconnectMin, got.ReconnectMax = p.ReconnectMin, p.ReconnectMax
-					*p = got
-				})
+				r := start(t, h, profileParams(t, id))
 				r.ready()
 				return r.a, &client{r: r}
 			})
 		})
+	}
+}
+
+// The Ethio Telecom profile passes the contract suite over SMPP; its HTTP
+// half is in the httpgw package.
+//
+// Verifies: USSD-007.
+func TestContract_EthioTelecomSMPP_USSD_007(t *testing.T) {
+	t.Parallel()
+	adaptertest.Run(t, func(t *testing.T, h adapter.Handler) (adapter.Adapter, adaptertest.Client) {
+		r := start(t, h, profileParams(t, "ethio-telecom-smpp"))
+		r.ready()
+		return r.a, &client{r: r}
+	})
+}
+
+// profileParams sets an adapter up as an administrator would with profile id.
+func profileParams(t *testing.T, id string) func(*smpp.Params) {
+	return func(p *smpp.Params) {
+		t.Helper()
+		prof, err := profile.Lookup(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		values := map[string]string{
+			"host": p.Host, "port": strconv.Itoa(p.Port), "systemId": systemID, "opEnd": "32", "opAbort": "33",
+			"replyTimeout": "2s",
+		}
+		secrets := map[string]string{"password": password}
+		if err := profile.Validate(prof, values, secrets); err != nil {
+			t.Fatal(err)
+		}
+		got, err := smpp.ParamsFromProfile(prof, values, secrets)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got.Dial = p.Dial
+		got.ReconnectMin, got.ReconnectMax = p.ReconnectMin, p.ReconnectMax
+		*p = got
 	}
 }

@@ -62,6 +62,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
+	messagekeys "github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -73,6 +74,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/scheduler"
 	"github.com/nightCode42/plux3/backend/internal/schema"
@@ -92,6 +94,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -169,6 +172,9 @@ type Services struct {
 	// Messaging decides on the SMS of apps and queues them for the ussd role
 	// (CHN-027, USSD-030).
 	Messaging *messaging.Service
+	// UssdPushes keeps what an app may push and queues its pushes for the ussd
+	// role (USSD-029).
+	UssdPushes *ussdpush.Service
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -597,10 +603,12 @@ type serviceKit struct {
 	log         *audit.Log
 	approvals   *approval.Service
 	runnerLink  *runnerLink
+	// registered reads what the apps have registered for their text channels.
+	registered *registry.Reader
 }
 
-// newServiceKit builds the audit log, the identifier generator and the
-// approval engine the services share. The services get only the
+// newServiceKit builds the audit log, the identifier generator, the approval
+// engine and the reader of the registered identities that the services share. The services get only the
 // envelope-encryption half of the backend.
 func newServiceKit(cfg *config.Config, db *storage.DB, shared cache.Cache, set limits.Set, backend signing.Crypter, work WorkDeps) (*serviceKit, error) {
 	if db == nil || shared == nil {
@@ -619,9 +627,13 @@ func newServiceKit(cfg *config.Config, db *storage.DB, shared cache.Cache, set l
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
+	registered, err := registry.NewReader(db, nil)
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
 	return &serviceKit{
 		cfg: cfg, db: db, shared: shared, set: set, backend: backend, work: work,
-		tokenSigner: tokenSigner, gen: gen, log: log, approvals: approvals,
+		tokenSigner: tokenSigner, gen: gen, log: log, approvals: approvals, registered: registered,
 	}, nil
 }
 
@@ -717,10 +729,11 @@ func (k *serviceKit) buildRuntime(ctx context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
+	registered := runtimegateway.Registered{Reader: k.registered}
 	svc.Gateway, err = buildGateway(gatewayDeps{
 		cfg: k.cfg, db: k.db, cache: k.shared, set: k.set, signer: k.tokenSigner, crypter: k.backend, ids: k.gen, audit: k.log, tenancy: svc.Tenancy,
 		devices: svc.Devices, configs: svc.SecurityConfig, trust: svc.DeviceTrust, metrics: k.work.Metrics, secretOf: secrets{t: svc.Tenancy},
-		identityHTTP: k.work.IdentityHTTP, functions: svc.Functions,
+		identityHTTP: k.work.IdentityHTTP, functions: svc.Functions, exceptions: registered, approvalKeys: registered,
 	})
 	if err != nil {
 		return err
@@ -813,10 +826,17 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if svc.Reconstruction, err = buildReconstruction(k.cfg, k.db, k.gen, k.log, svc.Tenancy, svc.Releases, k.work); err != nil {
 		return err
 	}
+	institutions, err := k.buildInstitutions(svc)
+	if err != nil {
+		return err
+	}
 	svc.DataSubjects, err = dsr.NewService(dsr.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen,
+		DB: k.db, Audit: k.log, IDs: k.gen, Institutions: institutions,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
+		},
+		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
+			return messagekeys.NumberHash(ctx, q, k.backend, app, number) //nolint:wrapcheck // wrapped by the caller
 		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, k.backend, app) //nolint:wrapcheck // wrapped by the caller
@@ -832,6 +852,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	// After the rollouts, which carry out a request's rollout plan.
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
 	if svc.Messaging, err = buildMessaging(k, svc); err != nil {
+		return err
+	}
+	if svc.UssdPushes, err = buildUSSDPush(k, svc); err != nil {
 		return err
 	}
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
@@ -1302,8 +1325,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging:     svc.Messaging,
-		UssdTelemetry: svc.UssdTelemetry,
+		Messaging: svc.Messaging, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1353,6 +1375,7 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewPluginServiceHandler(h.Plugin(), opts) },
@@ -1641,6 +1664,11 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	}
 	if w.svc.Messaging != nil {
 		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.UssdPushes != nil {
+		if _, err := w.svc.UssdPushes.Sweep(ctx, org); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 	}

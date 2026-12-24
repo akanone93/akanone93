@@ -16,3 +16,14 @@ func E164(number, region string) (string, bool) {
 	}
 	return "+" + strconv.Itoa(code) + national, true
 }
+
+// Region returns the ISO 3166-1 code of the country of a number with its
+// calling code, or "" for one that is not valid. Two countries may share a
+// calling code, so the national number decides.
+func Region(number string) string {
+	_, _, g := parse(number, "")
+	if g == nil {
+		return ""
+	}
+	return g.id
+}

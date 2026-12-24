@@ -2331,6 +2331,54 @@ type UssdException struct {
 	Version              int64
 }
 
+type UssdPush struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	PushUse        string
+	Plugin         string
+	Page           string
+	PinUntil       pgtype.Timestamptz
+	AdapterID      pgtype.UUID
+	ShortCode      string
+	State          string
+	Reason         string
+	NumberHash     []byte
+	Sealed         []byte
+	KeyID          pgtype.UUID
+	Attempts       int32
+	NextAttemptAt  pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	IdempotencyKey string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type UssdPushAction struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	NumberHash     []byte
+	ActedAt        pgtype.Timestamptz
+}
+
+type UssdPushSetting struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	Confirmation   bool
+	ServerPrompt   bool
+	PinInPush      bool
+	RegisteredName string
+	QuietStart     int32
+	QuietEnd       int32
+	TimeZone       string
+	Version        int64
+	UpdatedAt      pgtype.Timestamptz
+	UpdatedBy      string
+}
+
 type UssdSetting struct {
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID

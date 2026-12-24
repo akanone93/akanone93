@@ -183,10 +183,10 @@ function chartTitle(node: WidgetNode, ctx: WidgetContext, name: string): RenderB
 }
 
 /**
- * `LineChart`: the title, the drawing 220 high and, for several series, the key. The data table of `showTable` is
- * not laid out.
+ * `BarChart` and `LineChart`, one widget on the device (`PluxCartesianChart`): the title, the drawing 220 high and, for
+ * several series, the key. The data table of `showTable` is not laid out.
  */
-const lineChart: WidgetBuilder = (node, ctx) => {
+const cartesianChart: WidgetBuilder = (node, ctx) => {
   const series = structs(node, "series");
   return named(
     node,
@@ -536,9 +536,10 @@ const dualCalendarDatePicker: WidgetBuilder = (node, ctx) => {
 
 /** The batch D builders, by widget type. */
 export const layer2DWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]> = [
+  ["BarChart", cartesianChart],
   ["BarcodeScanner", scanner],
   ["DualCalendarDatePicker", dualCalendarDatePicker],
-  ["LineChart", lineChart],
+  ["LineChart", cartesianChart],
   ["LottieView", animation],
   ["MapView", map],
   ["MarkdownView", markdownView],

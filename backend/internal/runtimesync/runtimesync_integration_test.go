@@ -263,7 +263,7 @@ func TestScopeOfEveryCall_USSD_033(t *testing.T) {
 	}
 	wantRefused(t, "a connection of another app", secrets(adapter, otherConnection))
 	wantNotFound(t, "no such connection", secrets(adapter, noConnection))
-	wantNotFound(t, "a kind that is not served", secrets(runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE, ownConnection))
+	wantNotFound(t, "a kind that is not served", secrets(runtimepb.ConnectionKind_CONNECTION_KIND_UNSPECIFIED, ownConnection))
 	_, err = download(c, w.App, production, make([]byte, sha256.Size))
 	wantNotFound(t, "no such bundle", err)
 	_, err = c.GetManifest(ctx, connect.NewRequest(&runtimepb.GetManifestRequest{AppId: w.App, EnvironmentId: production, Channel: "nowhere"}))

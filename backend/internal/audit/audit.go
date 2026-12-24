@@ -429,6 +429,17 @@ const (
 	SMSQueued Action = "sms.queued"
 )
 
+// The actions of USSD push (USSD-029). An entry names the use, the page and
+// the connection, never the number or a parameter.
+const (
+	// USSDPushSettingsSet: the uses, the registered name or the quiet hours of
+	// an app's pushes changed in an environment.
+	USSDPushSettingsSet Action = "ussd.push_settings_set"
+	// USSDPushQueued: a push was accepted and waits for its hand-over to the
+	// operator.
+	USSDPushQueued Action = "ussd.push_queued"
+)
+
 // The actions of server runtimes and of the keys they are given (USSD-031 to
 // USSD-033, ADR-0125). The first four are in the installation's own chain, the
 // others in the chain of the organisation whose key it is.
@@ -663,6 +674,7 @@ var actions = sorted(
 	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
 	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
 	SMSSettingsSet, SMSQueued,
+	USSDPushSettingsSet, USSDPushQueued,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,

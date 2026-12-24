@@ -137,6 +137,116 @@ func (ShortCodeProof) EnumDescriptor() ([]byte, []int) {
 	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{1}
 }
 
+// UssdPushUse is what a push is for.
+type UssdPushUse int32
+
+const (
+	UssdPushUse_USSD_PUSH_USE_UNSPECIFIED UssdPushUse = 0
+	// USSD_PUSH_USE_CONFIRMATION confirms what the person started.
+	UssdPushUse_USSD_PUSH_USE_CONFIRMATION UssdPushUse = 1
+	// USSD_PUSH_USE_SERVER_PROMPT was started by a server of the app.
+	UssdPushUse_USSD_PUSH_USE_SERVER_PROMPT UssdPushUse = 2
+)
+
+// Enum value maps for UssdPushUse.
+var (
+	UssdPushUse_name = map[int32]string{
+		0: "USSD_PUSH_USE_UNSPECIFIED",
+		1: "USSD_PUSH_USE_CONFIRMATION",
+		2: "USSD_PUSH_USE_SERVER_PROMPT",
+	}
+	UssdPushUse_value = map[string]int32{
+		"USSD_PUSH_USE_UNSPECIFIED":   0,
+		"USSD_PUSH_USE_CONFIRMATION":  1,
+		"USSD_PUSH_USE_SERVER_PROMPT": 2,
+	}
+)
+
+func (x UssdPushUse) Enum() *UssdPushUse {
+	p := new(UssdPushUse)
+	*p = x
+	return p
+}
+
+func (x UssdPushUse) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UssdPushUse) Descriptor() protoreflect.EnumDescriptor {
+	return file_plux_v1_ussd_proto_enumTypes[2].Descriptor()
+}
+
+func (UssdPushUse) Type() protoreflect.EnumType {
+	return &file_plux_v1_ussd_proto_enumTypes[2]
+}
+
+func (x UssdPushUse) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UssdPushUse.Descriptor instead.
+func (UssdPushUse) EnumDescriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{2}
+}
+
+// UssdPushState is what became of a push.
+type UssdPushState int32
+
+const (
+	UssdPushState_USSD_PUSH_STATE_UNSPECIFIED UssdPushState = 0
+	UssdPushState_USSD_PUSH_STATE_QUEUED      UssdPushState = 1
+	// USSD_PUSH_STATE_SENT was accepted by the operator.
+	UssdPushState_USSD_PUSH_STATE_SENT   UssdPushState = 2
+	UssdPushState_USSD_PUSH_STATE_FAILED UssdPushState = 3
+	// USSD_PUSH_STATE_EXPIRED could not be handed over in time.
+	UssdPushState_USSD_PUSH_STATE_EXPIRED UssdPushState = 4
+)
+
+// Enum value maps for UssdPushState.
+var (
+	UssdPushState_name = map[int32]string{
+		0: "USSD_PUSH_STATE_UNSPECIFIED",
+		1: "USSD_PUSH_STATE_QUEUED",
+		2: "USSD_PUSH_STATE_SENT",
+		3: "USSD_PUSH_STATE_FAILED",
+		4: "USSD_PUSH_STATE_EXPIRED",
+	}
+	UssdPushState_value = map[string]int32{
+		"USSD_PUSH_STATE_UNSPECIFIED": 0,
+		"USSD_PUSH_STATE_QUEUED":      1,
+		"USSD_PUSH_STATE_SENT":        2,
+		"USSD_PUSH_STATE_FAILED":      3,
+		"USSD_PUSH_STATE_EXPIRED":     4,
+	}
+)
+
+func (x UssdPushState) Enum() *UssdPushState {
+	p := new(UssdPushState)
+	*p = x
+	return p
+}
+
+func (x UssdPushState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UssdPushState) Descriptor() protoreflect.EnumDescriptor {
+	return file_plux_v1_ussd_proto_enumTypes[3].Descriptor()
+}
+
+func (UssdPushState) Type() protoreflect.EnumType {
+	return &file_plux_v1_ussd_proto_enumTypes[3]
+}
+
+func (x UssdPushState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UssdPushState.Descriptor instead.
+func (UssdPushState) EnumDescriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{3}
+}
+
 type ShortCode struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -3352,6 +3462,804 @@ func (x *ReadUssdDebugEventsResponse) GetEvents() []*DevEvent {
 	return nil
 }
 
+// UssdQuietHours are the part of the day nobody is called in.
+type UssdQuietHours struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// start and end are times of the day, such as "21:00". The hours are over
+	// at end, on the next day when end is the earlier one.
+	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End   string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	// time_zone is the IANA name of the zone they are meant in, such as
+	// "Africa/Addis_Ababa".
+	TimeZone      string `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UssdQuietHours) Reset() {
+	*x = UssdQuietHours{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UssdQuietHours) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UssdQuietHours) ProtoMessage() {}
+
+func (x *UssdQuietHours) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UssdQuietHours.ProtoReflect.Descriptor instead.
+func (*UssdQuietHours) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *UssdQuietHours) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *UssdQuietHours) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+func (x *UssdQuietHours) GetTimeZone() string {
+	if x != nil {
+		return x.TimeZone
+	}
+	return ""
+}
+
+// UssdPushSettings are what an app may push in one environment.
+type UssdPushSettings struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	AppId       string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Environment string                 `protobuf:"bytes,2,opt,name=environment,proto3" json:"environment,omitempty"`
+	// confirmation lets the app confirm what a person has just started.
+	Confirmation bool `protobuf:"varint,3,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
+	// server_prompt lets the app's own servers start a session.
+	ServerPrompt bool `protobuf:"varint,4,opt,name=server_prompt,json=serverPrompt,proto3" json:"server_prompt,omitempty"`
+	// pin_in_push lets either of them ask for the PIN, shortly after an action
+	// of the person (`ussdPushPinWindowSeconds`).
+	PinInPush bool `protobuf:"varint,5,opt,name=pin_in_push,json=pinInPush,proto3" json:"pin_in_push,omitempty"`
+	// registered_name is what every pushed screen begins with.
+	RegisteredName string          `protobuf:"bytes,6,opt,name=registered_name,json=registeredName,proto3" json:"registered_name,omitempty"`
+	QuietHours     *UssdQuietHours `protobuf:"bytes,7,opt,name=quiet_hours,json=quietHours,proto3" json:"quiet_hours,omitempty"`
+	// version counts the changes; it is zero until the first.
+	Version       int64                  `protobuf:"varint,8,opt,name=version,proto3" json:"version,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UssdPushSettings) Reset() {
+	*x = UssdPushSettings{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UssdPushSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UssdPushSettings) ProtoMessage() {}
+
+func (x *UssdPushSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UssdPushSettings.ProtoReflect.Descriptor instead.
+func (*UssdPushSettings) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *UssdPushSettings) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *UssdPushSettings) GetEnvironment() string {
+	if x != nil {
+		return x.Environment
+	}
+	return ""
+}
+
+func (x *UssdPushSettings) GetConfirmation() bool {
+	if x != nil {
+		return x.Confirmation
+	}
+	return false
+}
+
+func (x *UssdPushSettings) GetServerPrompt() bool {
+	if x != nil {
+		return x.ServerPrompt
+	}
+	return false
+}
+
+func (x *UssdPushSettings) GetPinInPush() bool {
+	if x != nil {
+		return x.PinInPush
+	}
+	return false
+}
+
+func (x *UssdPushSettings) GetRegisteredName() string {
+	if x != nil {
+		return x.RegisteredName
+	}
+	return ""
+}
+
+func (x *UssdPushSettings) GetQuietHours() *UssdQuietHours {
+	if x != nil {
+		return x.QuietHours
+	}
+	return nil
+}
+
+func (x *UssdPushSettings) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *UssdPushSettings) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type GetUssdPushSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Environment   string                 `protobuf:"bytes,2,opt,name=environment,proto3" json:"environment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUssdPushSettingsRequest) Reset() {
+	*x = GetUssdPushSettingsRequest{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUssdPushSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUssdPushSettingsRequest) ProtoMessage() {}
+
+func (x *GetUssdPushSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUssdPushSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetUssdPushSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *GetUssdPushSettingsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetUssdPushSettingsRequest) GetEnvironment() string {
+	if x != nil {
+		return x.Environment
+	}
+	return ""
+}
+
+type GetUssdPushSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      *UssdPushSettings      `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUssdPushSettingsResponse) Reset() {
+	*x = GetUssdPushSettingsResponse{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUssdPushSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUssdPushSettingsResponse) ProtoMessage() {}
+
+func (x *GetUssdPushSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUssdPushSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetUssdPushSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *GetUssdPushSettingsResponse) GetSettings() *UssdPushSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type SetUssdPushSettingsRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Settings        *UssdPushSettings      `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetUssdPushSettingsRequest) Reset() {
+	*x = SetUssdPushSettingsRequest{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUssdPushSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUssdPushSettingsRequest) ProtoMessage() {}
+
+func (x *SetUssdPushSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUssdPushSettingsRequest.ProtoReflect.Descriptor instead.
+func (*SetUssdPushSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *SetUssdPushSettingsRequest) GetSettings() *UssdPushSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SetUssdPushSettingsRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type SetUssdPushSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// settings are those in force: unchanged while the change waits.
+	Settings *UssdPushSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// pending_approval names the approval the change waits for; empty when it
+	// took effect. The same request takes effect once the approval is given.
+	PendingApproval string `protobuf:"bytes,2,opt,name=pending_approval,json=pendingApproval,proto3" json:"pending_approval,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetUssdPushSettingsResponse) Reset() {
+	*x = SetUssdPushSettingsResponse{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUssdPushSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUssdPushSettingsResponse) ProtoMessage() {}
+
+func (x *SetUssdPushSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUssdPushSettingsResponse.ProtoReflect.Descriptor instead.
+func (*SetUssdPushSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *SetUssdPushSettingsResponse) GetSettings() *UssdPushSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SetUssdPushSettingsResponse) GetPendingApproval() string {
+	if x != nil {
+		return x.PendingApproval
+	}
+	return ""
+}
+
+type SendUssdPromptRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	AppId       string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Environment string                 `protobuf:"bytes,2,opt,name=environment,proto3" json:"environment,omitempty"`
+	// recipient is the person. Neither form appears in a log or audit entry.
+	//
+	// Types that are valid to be assigned to Recipient:
+	//
+	//	*SendUssdPromptRequest_Number
+	//	*SendUssdPromptRequest_EndUserId
+	Recipient isSendUssdPromptRequest_Recipient `protobuf_oneof:"recipient"`
+	// plugin is the key of a plugin, and page the key or the route of a page in
+	// it.
+	Plugin string `protobuf:"bytes,5,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	Page   string `protobuf:"bytes,6,opt,name=page,proto3" json:"page,omitempty"`
+	// params are the parameters the page declares, as text.
+	Params map[string]string `protobuf:"bytes,7,rep,name=params,proto3" json:"params,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// asks_pin says that the session may ask for the PIN.
+	AsksPin bool `protobuf:"varint,8,opt,name=asks_pin,json=asksPin,proto3" json:"asks_pin,omitempty"`
+	// idempotency_key makes a repeated call one push to the person (SRV-005).
+	IdempotencyKey string `protobuf:"bytes,9,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SendUssdPromptRequest) Reset() {
+	*x = SendUssdPromptRequest{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendUssdPromptRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendUssdPromptRequest) ProtoMessage() {}
+
+func (x *SendUssdPromptRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendUssdPromptRequest.ProtoReflect.Descriptor instead.
+func (*SendUssdPromptRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *SendUssdPromptRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetEnvironment() string {
+	if x != nil {
+		return x.Environment
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetRecipient() isSendUssdPromptRequest_Recipient {
+	if x != nil {
+		return x.Recipient
+	}
+	return nil
+}
+
+func (x *SendUssdPromptRequest) GetNumber() string {
+	if x != nil {
+		if x, ok := x.Recipient.(*SendUssdPromptRequest_Number); ok {
+			return x.Number
+		}
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetEndUserId() string {
+	if x != nil {
+		if x, ok := x.Recipient.(*SendUssdPromptRequest_EndUserId); ok {
+			return x.EndUserId
+		}
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetPage() string {
+	if x != nil {
+		return x.Page
+	}
+	return ""
+}
+
+func (x *SendUssdPromptRequest) GetParams() map[string]string {
+	if x != nil {
+		return x.Params
+	}
+	return nil
+}
+
+func (x *SendUssdPromptRequest) GetAsksPin() bool {
+	if x != nil {
+		return x.AsksPin
+	}
+	return false
+}
+
+func (x *SendUssdPromptRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type isSendUssdPromptRequest_Recipient interface {
+	isSendUssdPromptRequest_Recipient()
+}
+
+type SendUssdPromptRequest_Number struct {
+	// number is a phone number in E.164.
+	Number string `protobuf:"bytes,3,opt,name=number,proto3,oneof"`
+}
+
+type SendUssdPromptRequest_EndUserId struct {
+	// end_user_id is the institution's identifier of the person.
+	EndUserId string `protobuf:"bytes,4,opt,name=end_user_id,json=endUserId,proto3,oneof"`
+}
+
+func (*SendUssdPromptRequest_Number) isSendUssdPromptRequest_Recipient() {}
+
+func (*SendUssdPromptRequest_EndUserId) isSendUssdPromptRequest_Recipient() {}
+
+type SendUssdPromptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// push_id names the push in ListUssdPushes.
+	PushId        string `protobuf:"bytes,1,opt,name=push_id,json=pushId,proto3" json:"push_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendUssdPromptResponse) Reset() {
+	*x = SendUssdPromptResponse{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendUssdPromptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendUssdPromptResponse) ProtoMessage() {}
+
+func (x *SendUssdPromptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendUssdPromptResponse.ProtoReflect.Descriptor instead.
+func (*SendUssdPromptResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *SendUssdPromptResponse) GetPushId() string {
+	if x != nil {
+		return x.PushId
+	}
+	return ""
+}
+
+// UssdPush is the record of a push. It holds neither its number nor its
+// parameters.
+type UssdPush struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Use     UssdPushUse            `protobuf:"varint,2,opt,name=use,proto3,enum=plux.v1.UssdPushUse" json:"use,omitempty"`
+	Plugin  string                 `protobuf:"bytes,3,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	Page    string                 `protobuf:"bytes,4,opt,name=page,proto3" json:"page,omitempty"`
+	AsksPin bool                   `protobuf:"varint,5,opt,name=asks_pin,json=asksPin,proto3" json:"asks_pin,omitempty"`
+	State   UssdPushState          `protobuf:"varint,6,opt,name=state,proto3,enum=plux.v1.UssdPushState" json:"state,omitempty"`
+	// reason is a stable code or word for a push that did not arrive.
+	Reason        string                 `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UssdPush) Reset() {
+	*x = UssdPush{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UssdPush) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UssdPush) ProtoMessage() {}
+
+func (x *UssdPush) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UssdPush.ProtoReflect.Descriptor instead.
+func (*UssdPush) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *UssdPush) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UssdPush) GetUse() UssdPushUse {
+	if x != nil {
+		return x.Use
+	}
+	return UssdPushUse_USSD_PUSH_USE_UNSPECIFIED
+}
+
+func (x *UssdPush) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *UssdPush) GetPage() string {
+	if x != nil {
+		return x.Page
+	}
+	return ""
+}
+
+func (x *UssdPush) GetAsksPin() bool {
+	if x != nil {
+		return x.AsksPin
+	}
+	return false
+}
+
+func (x *UssdPush) GetState() UssdPushState {
+	if x != nil {
+		return x.State
+	}
+	return UssdPushState_USSD_PUSH_STATE_UNSPECIFIED
+}
+
+func (x *UssdPush) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *UssdPush) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *UssdPush) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type ListUssdPushesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Environment   string                 `protobuf:"bytes,2,opt,name=environment,proto3" json:"environment,omitempty"`
+	Page          *Page                  `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUssdPushesRequest) Reset() {
+	*x = ListUssdPushesRequest{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUssdPushesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUssdPushesRequest) ProtoMessage() {}
+
+func (x *ListUssdPushesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUssdPushesRequest.ProtoReflect.Descriptor instead.
+func (*ListUssdPushesRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *ListUssdPushesRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *ListUssdPushesRequest) GetEnvironment() string {
+	if x != nil {
+		return x.Environment
+	}
+	return ""
+}
+
+func (x *ListUssdPushesRequest) GetPage() *Page {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+type ListUssdPushesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pushes        []*UssdPush            `protobuf:"bytes,1,rep,name=pushes,proto3" json:"pushes,omitempty"`
+	Page          *PageResult            `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUssdPushesResponse) Reset() {
+	*x = ListUssdPushesResponse{}
+	mi := &file_plux_v1_ussd_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUssdPushesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUssdPushesResponse) ProtoMessage() {}
+
+func (x *ListUssdPushesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_ussd_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUssdPushesResponse.ProtoReflect.Descriptor instead.
+func (*ListUssdPushesResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_ussd_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *ListUssdPushesResponse) GetPushes() []*UssdPush {
+	if x != nil {
+		return x.Pushes
+	}
+	return nil
+}
+
+func (x *ListUssdPushesResponse) GetPage() *PageResult {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
 var File_plux_v1_ussd_proto protoreflect.FileDescriptor
 
 const file_plux_v1_ussd_proto_rawDesc = "" +
@@ -3609,7 +4517,69 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x14\n" +
 	"\x05after\x18\x03 \x01(\x04R\x05after\"H\n" +
 	"\x1bReadUssdDebugEventsResponse\x12)\n" +
-	"\x06events\x18\x01 \x03(\v2\x11.plux.v1.DevEventR\x06events*\xa9\x01\n" +
+	"\x06events\x18\x01 \x03(\v2\x11.plux.v1.DevEventR\x06events\"U\n" +
+	"\x0eUssdQuietHours\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end\x12\x1b\n" +
+	"\ttime_zone\x18\x03 \x01(\tR\btimeZone\"\xec\x02\n" +
+	"\x10UssdPushSettings\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
+	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\"\n" +
+	"\fconfirmation\x18\x03 \x01(\bR\fconfirmation\x12#\n" +
+	"\rserver_prompt\x18\x04 \x01(\bR\fserverPrompt\x12\x1e\n" +
+	"\vpin_in_push\x18\x05 \x01(\bR\tpinInPush\x12'\n" +
+	"\x0fregistered_name\x18\x06 \x01(\tR\x0eregisteredName\x128\n" +
+	"\vquiet_hours\x18\a \x01(\v2\x17.plux.v1.UssdQuietHoursR\n" +
+	"quietHours\x12\x18\n" +
+	"\aversion\x18\b \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"U\n" +
+	"\x1aGetUssdPushSettingsRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
+	"\venvironment\x18\x02 \x01(\tR\venvironment\"T\n" +
+	"\x1bGetUssdPushSettingsResponse\x125\n" +
+	"\bsettings\x18\x01 \x01(\v2\x19.plux.v1.UssdPushSettingsR\bsettings\"~\n" +
+	"\x1aSetUssdPushSettingsRequest\x125\n" +
+	"\bsettings\x18\x01 \x01(\v2\x19.plux.v1.UssdPushSettingsR\bsettings\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x7f\n" +
+	"\x1bSetUssdPushSettingsResponse\x125\n" +
+	"\bsettings\x18\x01 \x01(\v2\x19.plux.v1.UssdPushSettingsR\bsettings\x12)\n" +
+	"\x10pending_approval\x18\x02 \x01(\tR\x0fpendingApproval\"\x88\x03\n" +
+	"\x15SendUssdPromptRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
+	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x18\n" +
+	"\x06number\x18\x03 \x01(\tH\x00R\x06number\x12 \n" +
+	"\vend_user_id\x18\x04 \x01(\tH\x00R\tendUserId\x12\x16\n" +
+	"\x06plugin\x18\x05 \x01(\tR\x06plugin\x12\x12\n" +
+	"\x04page\x18\x06 \x01(\tR\x04page\x12B\n" +
+	"\x06params\x18\a \x03(\v2*.plux.v1.SendUssdPromptRequest.ParamsEntryR\x06params\x12\x19\n" +
+	"\basks_pin\x18\b \x01(\bR\aasksPin\x12'\n" +
+	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\x1a9\n" +
+	"\vParamsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\v\n" +
+	"\trecipient\"1\n" +
+	"\x16SendUssdPromptResponse\x12\x17\n" +
+	"\apush_id\x18\x01 \x01(\tR\x06pushId\"\xc5\x02\n" +
+	"\bUssdPush\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12&\n" +
+	"\x03use\x18\x02 \x01(\x0e2\x14.plux.v1.UssdPushUseR\x03use\x12\x16\n" +
+	"\x06plugin\x18\x03 \x01(\tR\x06plugin\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\tR\x04page\x12\x19\n" +
+	"\basks_pin\x18\x05 \x01(\bR\aasksPin\x12,\n" +
+	"\x05state\x18\x06 \x01(\x0e2\x16.plux.v1.UssdPushStateR\x05state\x12\x16\n" +
+	"\x06reason\x18\a \x01(\tR\x06reason\x129\n" +
+	"\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"s\n" +
+	"\x15ListUssdPushesRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
+	"\venvironment\x18\x02 \x01(\tR\venvironment\x12!\n" +
+	"\x04page\x18\x03 \x01(\v2\r.plux.v1.PageR\x04page\"l\n" +
+	"\x16ListUssdPushesResponse\x12)\n" +
+	"\x06pushes\x18\x01 \x03(\v2\x11.plux.v1.UssdPushR\x06pushes\x12'\n" +
+	"\x04page\x18\x02 \x01(\v2\x13.plux.v1.PageResultR\x04page*\xa9\x01\n" +
 	"\x0eShortCodeState\x12 \n" +
 	"\x1cSHORT_CODE_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SHORT_CODE_STATE_UNPROVEN\x10\x01\x12\x1b\n" +
@@ -3619,7 +4589,17 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x0eShortCodeProof\x12 \n" +
 	"\x1cSHORT_CODE_PROOF_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15SHORT_CODE_PROOF_DIAL\x10\x01\x12\x1d\n" +
-	"\x19SHORT_CODE_PROOF_OPERATOR\x10\x022\x86\v\n" +
+	"\x19SHORT_CODE_PROOF_OPERATOR\x10\x02*m\n" +
+	"\vUssdPushUse\x12\x1d\n" +
+	"\x19USSD_PUSH_USE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aUSSD_PUSH_USE_CONFIRMATION\x10\x01\x12\x1f\n" +
+	"\x1bUSSD_PUSH_USE_SERVER_PROMPT\x10\x02*\x9f\x01\n" +
+	"\rUssdPushState\x12\x1f\n" +
+	"\x1bUSSD_PUSH_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16USSD_PUSH_STATE_QUEUED\x10\x01\x12\x18\n" +
+	"\x14USSD_PUSH_STATE_SENT\x10\x02\x12\x1a\n" +
+	"\x16USSD_PUSH_STATE_FAILED\x10\x03\x12\x1b\n" +
+	"\x17USSD_PUSH_STATE_EXPIRED\x10\x042\x86\v\n" +
 	"\vUssdService\x12\\\n" +
 	"\x11RegisterShortCode\x12!.plux.v1.RegisterShortCodeRequest\x1a\".plux.v1.RegisterShortCodeResponse\"\x00\x12S\n" +
 	"\x0eListShortCodes\x12\x1e.plux.v1.ListShortCodesRequest\x1a\x1f.plux.v1.ListShortCodesResponse\"\x00\x12b\n" +
@@ -3642,7 +4622,12 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x11UpdateUssdAdapter\x12!.plux.v1.UpdateUssdAdapterRequest\x1a\".plux.v1.UpdateUssdAdapterResponse\"\x00\x12Y\n" +
 	"\x10ListUssdAdapters\x12 .plux.v1.ListUssdAdaptersRequest\x1a!.plux.v1.ListUssdAdaptersResponse\"\x00\x12\\\n" +
 	"\x11DeleteUssdAdapter\x12!.plux.v1.DeleteUssdAdapterRequest\x1a\".plux.v1.DeleteUssdAdapterResponse\"\x00\x12k\n" +
-	"\x16SwitchShortCodeAdapter\x12&.plux.v1.SwitchShortCodeAdapterRequest\x1a'.plux.v1.SwitchShortCodeAdapterResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
+	"\x16SwitchShortCodeAdapter\x12&.plux.v1.SwitchShortCodeAdapterRequest\x1a'.plux.v1.SwitchShortCodeAdapterResponse\"\x002\x83\x03\n" +
+	"\x0fUssdPushService\x12b\n" +
+	"\x13GetUssdPushSettings\x12#.plux.v1.GetUssdPushSettingsRequest\x1a$.plux.v1.GetUssdPushSettingsResponse\"\x00\x12b\n" +
+	"\x13SetUssdPushSettings\x12#.plux.v1.SetUssdPushSettingsRequest\x1a$.plux.v1.SetUssdPushSettingsResponse\"\x00\x12S\n" +
+	"\x0eSendUssdPrompt\x12\x1e.plux.v1.SendUssdPromptRequest\x1a\x1f.plux.v1.SendUssdPromptResponse\"\x00\x12S\n" +
+	"\x0eListUssdPushes\x12\x1e.plux.v1.ListUssdPushesRequest\x1a\x1f.plux.v1.ListUssdPushesResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
 
 var (
 	file_plux_v1_ussd_proto_rawDescOnce sync.Once
@@ -3656,172 +4641,207 @@ func file_plux_v1_ussd_proto_rawDescGZIP() []byte {
 	return file_plux_v1_ussd_proto_rawDescData
 }
 
-var file_plux_v1_ussd_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plux_v1_ussd_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_plux_v1_ussd_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_plux_v1_ussd_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
 var file_plux_v1_ussd_proto_goTypes = []any{
 	(ShortCodeState)(0),                    // 0: plux.v1.ShortCodeState
 	(ShortCodeProof)(0),                    // 1: plux.v1.ShortCodeProof
-	(*ShortCode)(nil),                      // 2: plux.v1.ShortCode
-	(*RegisterShortCodeRequest)(nil),       // 3: plux.v1.RegisterShortCodeRequest
-	(*RegisterShortCodeResponse)(nil),      // 4: plux.v1.RegisterShortCodeResponse
-	(*ListShortCodesRequest)(nil),          // 5: plux.v1.ListShortCodesRequest
-	(*ListShortCodesResponse)(nil),         // 6: plux.v1.ListShortCodesResponse
-	(*StartShortCodeProofRequest)(nil),     // 7: plux.v1.StartShortCodeProofRequest
-	(*StartShortCodeProofResponse)(nil),    // 8: plux.v1.StartShortCodeProofResponse
-	(*ConfirmShortCodeRequest)(nil),        // 9: plux.v1.ConfirmShortCodeRequest
-	(*ConfirmShortCodeResponse)(nil),       // 10: plux.v1.ConfirmShortCodeResponse
-	(*DecideShortCodeRequest)(nil),         // 11: plux.v1.DecideShortCodeRequest
-	(*DecideShortCodeResponse)(nil),        // 12: plux.v1.DecideShortCodeResponse
-	(*ReleaseShortCodeRequest)(nil),        // 13: plux.v1.ReleaseShortCodeRequest
-	(*ReleaseShortCodeResponse)(nil),       // 14: plux.v1.ReleaseShortCodeResponse
-	(*ShortCodeRoutes)(nil),                // 15: plux.v1.ShortCodeRoutes
-	(*UssdAppTarget)(nil),                  // 16: plux.v1.UssdAppTarget
-	(*UssdMenuEntry)(nil),                  // 17: plux.v1.UssdMenuEntry
-	(*UssdSubCode)(nil),                    // 18: plux.v1.UssdSubCode
-	(*GetShortCodeRoutesRequest)(nil),      // 19: plux.v1.GetShortCodeRoutesRequest
-	(*GetShortCodeRoutesResponse)(nil),     // 20: plux.v1.GetShortCodeRoutesResponse
-	(*SetShortCodeRoutesRequest)(nil),      // 21: plux.v1.SetShortCodeRoutesRequest
-	(*SetShortCodeRoutesResponse)(nil),     // 22: plux.v1.SetShortCodeRoutesResponse
-	(*UssdSettings)(nil),                   // 23: plux.v1.UssdSettings
-	(*GetUssdSettingsRequest)(nil),         // 24: plux.v1.GetUssdSettingsRequest
-	(*GetUssdSettingsResponse)(nil),        // 25: plux.v1.GetUssdSettingsResponse
-	(*SetUssdSettingsRequest)(nil),         // 26: plux.v1.SetUssdSettingsRequest
-	(*SetUssdSettingsResponse)(nil),        // 27: plux.v1.SetUssdSettingsResponse
-	(*GatewayProfile)(nil),                 // 28: plux.v1.GatewayProfile
-	(*GatewayProfileField)(nil),            // 29: plux.v1.GatewayProfileField
-	(*ListGatewayProfilesRequest)(nil),     // 30: plux.v1.ListGatewayProfilesRequest
-	(*ListGatewayProfilesResponse)(nil),    // 31: plux.v1.ListGatewayProfilesResponse
-	(*UssdAdapter)(nil),                    // 32: plux.v1.UssdAdapter
-	(*CreateUssdAdapterRequest)(nil),       // 33: plux.v1.CreateUssdAdapterRequest
-	(*CreateUssdAdapterResponse)(nil),      // 34: plux.v1.CreateUssdAdapterResponse
-	(*UpdateUssdAdapterRequest)(nil),       // 35: plux.v1.UpdateUssdAdapterRequest
-	(*UpdateUssdAdapterResponse)(nil),      // 36: plux.v1.UpdateUssdAdapterResponse
-	(*ListUssdAdaptersRequest)(nil),        // 37: plux.v1.ListUssdAdaptersRequest
-	(*ListUssdAdaptersResponse)(nil),       // 38: plux.v1.ListUssdAdaptersResponse
-	(*DeleteUssdAdapterRequest)(nil),       // 39: plux.v1.DeleteUssdAdapterRequest
-	(*DeleteUssdAdapterResponse)(nil),      // 40: plux.v1.DeleteUssdAdapterResponse
-	(*SwitchShortCodeAdapterRequest)(nil),  // 41: plux.v1.SwitchShortCodeAdapterRequest
-	(*SwitchShortCodeAdapterResponse)(nil), // 42: plux.v1.SwitchShortCodeAdapterResponse
-	(*GetUssdUsageRequest)(nil),            // 43: plux.v1.GetUssdUsageRequest
-	(*UssdUsage)(nil),                      // 44: plux.v1.UssdUsage
-	(*GetUssdUsageResponse)(nil),           // 45: plux.v1.GetUssdUsageResponse
-	(*UssdTestNumber)(nil),                 // 46: plux.v1.UssdTestNumber
-	(*AllowUssdTestNumberRequest)(nil),     // 47: plux.v1.AllowUssdTestNumberRequest
-	(*AllowUssdTestNumberResponse)(nil),    // 48: plux.v1.AllowUssdTestNumberResponse
-	(*ListUssdTestNumbersRequest)(nil),     // 49: plux.v1.ListUssdTestNumbersRequest
-	(*ListUssdTestNumbersResponse)(nil),    // 50: plux.v1.ListUssdTestNumbersResponse
-	(*RemoveUssdTestNumberRequest)(nil),    // 51: plux.v1.RemoveUssdTestNumberRequest
-	(*RemoveUssdTestNumberResponse)(nil),   // 52: plux.v1.RemoveUssdTestNumberResponse
-	(*ReadUssdDebugEventsRequest)(nil),     // 53: plux.v1.ReadUssdDebugEventsRequest
-	(*ReadUssdDebugEventsResponse)(nil),    // 54: plux.v1.ReadUssdDebugEventsResponse
-	nil,                                    // 55: plux.v1.ShortCodeRoutes.MenuTitleEntry
-	nil,                                    // 56: plux.v1.UssdMenuEntry.LabelEntry
-	nil,                                    // 57: plux.v1.UssdSettings.PausedMessageEntry
-	nil,                                    // 58: plux.v1.UssdAdapter.ValuesEntry
-	nil,                                    // 59: plux.v1.CreateUssdAdapterRequest.ValuesEntry
-	nil,                                    // 60: plux.v1.CreateUssdAdapterRequest.SecretsEntry
-	nil,                                    // 61: plux.v1.UpdateUssdAdapterRequest.ValuesEntry
-	nil,                                    // 62: plux.v1.UpdateUssdAdapterRequest.SecretsEntry
-	(*timestamppb.Timestamp)(nil),          // 63: google.protobuf.Timestamp
-	(*Page)(nil),                           // 64: plux.v1.Page
-	(*PageResult)(nil),                     // 65: plux.v1.PageResult
-	(*DevEvent)(nil),                       // 66: plux.v1.DevEvent
+	(UssdPushUse)(0),                       // 2: plux.v1.UssdPushUse
+	(UssdPushState)(0),                     // 3: plux.v1.UssdPushState
+	(*ShortCode)(nil),                      // 4: plux.v1.ShortCode
+	(*RegisterShortCodeRequest)(nil),       // 5: plux.v1.RegisterShortCodeRequest
+	(*RegisterShortCodeResponse)(nil),      // 6: plux.v1.RegisterShortCodeResponse
+	(*ListShortCodesRequest)(nil),          // 7: plux.v1.ListShortCodesRequest
+	(*ListShortCodesResponse)(nil),         // 8: plux.v1.ListShortCodesResponse
+	(*StartShortCodeProofRequest)(nil),     // 9: plux.v1.StartShortCodeProofRequest
+	(*StartShortCodeProofResponse)(nil),    // 10: plux.v1.StartShortCodeProofResponse
+	(*ConfirmShortCodeRequest)(nil),        // 11: plux.v1.ConfirmShortCodeRequest
+	(*ConfirmShortCodeResponse)(nil),       // 12: plux.v1.ConfirmShortCodeResponse
+	(*DecideShortCodeRequest)(nil),         // 13: plux.v1.DecideShortCodeRequest
+	(*DecideShortCodeResponse)(nil),        // 14: plux.v1.DecideShortCodeResponse
+	(*ReleaseShortCodeRequest)(nil),        // 15: plux.v1.ReleaseShortCodeRequest
+	(*ReleaseShortCodeResponse)(nil),       // 16: plux.v1.ReleaseShortCodeResponse
+	(*ShortCodeRoutes)(nil),                // 17: plux.v1.ShortCodeRoutes
+	(*UssdAppTarget)(nil),                  // 18: plux.v1.UssdAppTarget
+	(*UssdMenuEntry)(nil),                  // 19: plux.v1.UssdMenuEntry
+	(*UssdSubCode)(nil),                    // 20: plux.v1.UssdSubCode
+	(*GetShortCodeRoutesRequest)(nil),      // 21: plux.v1.GetShortCodeRoutesRequest
+	(*GetShortCodeRoutesResponse)(nil),     // 22: plux.v1.GetShortCodeRoutesResponse
+	(*SetShortCodeRoutesRequest)(nil),      // 23: plux.v1.SetShortCodeRoutesRequest
+	(*SetShortCodeRoutesResponse)(nil),     // 24: plux.v1.SetShortCodeRoutesResponse
+	(*UssdSettings)(nil),                   // 25: plux.v1.UssdSettings
+	(*GetUssdSettingsRequest)(nil),         // 26: plux.v1.GetUssdSettingsRequest
+	(*GetUssdSettingsResponse)(nil),        // 27: plux.v1.GetUssdSettingsResponse
+	(*SetUssdSettingsRequest)(nil),         // 28: plux.v1.SetUssdSettingsRequest
+	(*SetUssdSettingsResponse)(nil),        // 29: plux.v1.SetUssdSettingsResponse
+	(*GatewayProfile)(nil),                 // 30: plux.v1.GatewayProfile
+	(*GatewayProfileField)(nil),            // 31: plux.v1.GatewayProfileField
+	(*ListGatewayProfilesRequest)(nil),     // 32: plux.v1.ListGatewayProfilesRequest
+	(*ListGatewayProfilesResponse)(nil),    // 33: plux.v1.ListGatewayProfilesResponse
+	(*UssdAdapter)(nil),                    // 34: plux.v1.UssdAdapter
+	(*CreateUssdAdapterRequest)(nil),       // 35: plux.v1.CreateUssdAdapterRequest
+	(*CreateUssdAdapterResponse)(nil),      // 36: plux.v1.CreateUssdAdapterResponse
+	(*UpdateUssdAdapterRequest)(nil),       // 37: plux.v1.UpdateUssdAdapterRequest
+	(*UpdateUssdAdapterResponse)(nil),      // 38: plux.v1.UpdateUssdAdapterResponse
+	(*ListUssdAdaptersRequest)(nil),        // 39: plux.v1.ListUssdAdaptersRequest
+	(*ListUssdAdaptersResponse)(nil),       // 40: plux.v1.ListUssdAdaptersResponse
+	(*DeleteUssdAdapterRequest)(nil),       // 41: plux.v1.DeleteUssdAdapterRequest
+	(*DeleteUssdAdapterResponse)(nil),      // 42: plux.v1.DeleteUssdAdapterResponse
+	(*SwitchShortCodeAdapterRequest)(nil),  // 43: plux.v1.SwitchShortCodeAdapterRequest
+	(*SwitchShortCodeAdapterResponse)(nil), // 44: plux.v1.SwitchShortCodeAdapterResponse
+	(*GetUssdUsageRequest)(nil),            // 45: plux.v1.GetUssdUsageRequest
+	(*UssdUsage)(nil),                      // 46: plux.v1.UssdUsage
+	(*GetUssdUsageResponse)(nil),           // 47: plux.v1.GetUssdUsageResponse
+	(*UssdTestNumber)(nil),                 // 48: plux.v1.UssdTestNumber
+	(*AllowUssdTestNumberRequest)(nil),     // 49: plux.v1.AllowUssdTestNumberRequest
+	(*AllowUssdTestNumberResponse)(nil),    // 50: plux.v1.AllowUssdTestNumberResponse
+	(*ListUssdTestNumbersRequest)(nil),     // 51: plux.v1.ListUssdTestNumbersRequest
+	(*ListUssdTestNumbersResponse)(nil),    // 52: plux.v1.ListUssdTestNumbersResponse
+	(*RemoveUssdTestNumberRequest)(nil),    // 53: plux.v1.RemoveUssdTestNumberRequest
+	(*RemoveUssdTestNumberResponse)(nil),   // 54: plux.v1.RemoveUssdTestNumberResponse
+	(*ReadUssdDebugEventsRequest)(nil),     // 55: plux.v1.ReadUssdDebugEventsRequest
+	(*ReadUssdDebugEventsResponse)(nil),    // 56: plux.v1.ReadUssdDebugEventsResponse
+	(*UssdQuietHours)(nil),                 // 57: plux.v1.UssdQuietHours
+	(*UssdPushSettings)(nil),               // 58: plux.v1.UssdPushSettings
+	(*GetUssdPushSettingsRequest)(nil),     // 59: plux.v1.GetUssdPushSettingsRequest
+	(*GetUssdPushSettingsResponse)(nil),    // 60: plux.v1.GetUssdPushSettingsResponse
+	(*SetUssdPushSettingsRequest)(nil),     // 61: plux.v1.SetUssdPushSettingsRequest
+	(*SetUssdPushSettingsResponse)(nil),    // 62: plux.v1.SetUssdPushSettingsResponse
+	(*SendUssdPromptRequest)(nil),          // 63: plux.v1.SendUssdPromptRequest
+	(*SendUssdPromptResponse)(nil),         // 64: plux.v1.SendUssdPromptResponse
+	(*UssdPush)(nil),                       // 65: plux.v1.UssdPush
+	(*ListUssdPushesRequest)(nil),          // 66: plux.v1.ListUssdPushesRequest
+	(*ListUssdPushesResponse)(nil),         // 67: plux.v1.ListUssdPushesResponse
+	nil,                                    // 68: plux.v1.ShortCodeRoutes.MenuTitleEntry
+	nil,                                    // 69: plux.v1.UssdMenuEntry.LabelEntry
+	nil,                                    // 70: plux.v1.UssdSettings.PausedMessageEntry
+	nil,                                    // 71: plux.v1.UssdAdapter.ValuesEntry
+	nil,                                    // 72: plux.v1.CreateUssdAdapterRequest.ValuesEntry
+	nil,                                    // 73: plux.v1.CreateUssdAdapterRequest.SecretsEntry
+	nil,                                    // 74: plux.v1.UpdateUssdAdapterRequest.ValuesEntry
+	nil,                                    // 75: plux.v1.UpdateUssdAdapterRequest.SecretsEntry
+	nil,                                    // 76: plux.v1.SendUssdPromptRequest.ParamsEntry
+	(*timestamppb.Timestamp)(nil),          // 77: google.protobuf.Timestamp
+	(*Page)(nil),                           // 78: plux.v1.Page
+	(*PageResult)(nil),                     // 79: plux.v1.PageResult
+	(*DevEvent)(nil),                       // 80: plux.v1.DevEvent
 }
 var file_plux_v1_ussd_proto_depIdxs = []int32{
 	0,  // 0: plux.v1.ShortCode.state:type_name -> plux.v1.ShortCodeState
 	1,  // 1: plux.v1.ShortCode.proof:type_name -> plux.v1.ShortCodeProof
-	63, // 2: plux.v1.ShortCode.created_at:type_name -> google.protobuf.Timestamp
-	63, // 3: plux.v1.ShortCode.proven_at:type_name -> google.protobuf.Timestamp
-	63, // 4: plux.v1.ShortCode.decided_at:type_name -> google.protobuf.Timestamp
-	2,  // 5: plux.v1.RegisterShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
-	64, // 6: plux.v1.ListShortCodesRequest.page:type_name -> plux.v1.Page
-	2,  // 7: plux.v1.ListShortCodesResponse.short_codes:type_name -> plux.v1.ShortCode
-	65, // 8: plux.v1.ListShortCodesResponse.page:type_name -> plux.v1.PageResult
-	63, // 9: plux.v1.StartShortCodeProofResponse.expires_at:type_name -> google.protobuf.Timestamp
-	2,  // 10: plux.v1.ConfirmShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
-	2,  // 11: plux.v1.DecideShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
-	16, // 12: plux.v1.ShortCodeRoutes.app:type_name -> plux.v1.UssdAppTarget
-	17, // 13: plux.v1.ShortCodeRoutes.menu:type_name -> plux.v1.UssdMenuEntry
-	55, // 14: plux.v1.ShortCodeRoutes.menu_title:type_name -> plux.v1.ShortCodeRoutes.MenuTitleEntry
-	18, // 15: plux.v1.ShortCodeRoutes.sub_codes:type_name -> plux.v1.UssdSubCode
-	16, // 16: plux.v1.UssdMenuEntry.app:type_name -> plux.v1.UssdAppTarget
-	56, // 17: plux.v1.UssdMenuEntry.label:type_name -> plux.v1.UssdMenuEntry.LabelEntry
-	16, // 18: plux.v1.UssdSubCode.app:type_name -> plux.v1.UssdAppTarget
-	15, // 19: plux.v1.GetShortCodeRoutesResponse.routes:type_name -> plux.v1.ShortCodeRoutes
-	15, // 20: plux.v1.SetShortCodeRoutesRequest.routes:type_name -> plux.v1.ShortCodeRoutes
-	15, // 21: plux.v1.SetShortCodeRoutesResponse.routes:type_name -> plux.v1.ShortCodeRoutes
-	57, // 22: plux.v1.UssdSettings.paused_message:type_name -> plux.v1.UssdSettings.PausedMessageEntry
-	63, // 23: plux.v1.UssdSettings.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 24: plux.v1.GetUssdSettingsResponse.settings:type_name -> plux.v1.UssdSettings
-	23, // 25: plux.v1.SetUssdSettingsRequest.settings:type_name -> plux.v1.UssdSettings
-	23, // 26: plux.v1.SetUssdSettingsResponse.settings:type_name -> plux.v1.UssdSettings
-	29, // 27: plux.v1.GatewayProfile.fields:type_name -> plux.v1.GatewayProfileField
-	28, // 28: plux.v1.ListGatewayProfilesResponse.profiles:type_name -> plux.v1.GatewayProfile
-	58, // 29: plux.v1.UssdAdapter.values:type_name -> plux.v1.UssdAdapter.ValuesEntry
-	63, // 30: plux.v1.UssdAdapter.created_at:type_name -> google.protobuf.Timestamp
-	63, // 31: plux.v1.UssdAdapter.updated_at:type_name -> google.protobuf.Timestamp
-	59, // 32: plux.v1.CreateUssdAdapterRequest.values:type_name -> plux.v1.CreateUssdAdapterRequest.ValuesEntry
-	60, // 33: plux.v1.CreateUssdAdapterRequest.secrets:type_name -> plux.v1.CreateUssdAdapterRequest.SecretsEntry
-	32, // 34: plux.v1.CreateUssdAdapterResponse.adapter:type_name -> plux.v1.UssdAdapter
-	61, // 35: plux.v1.UpdateUssdAdapterRequest.values:type_name -> plux.v1.UpdateUssdAdapterRequest.ValuesEntry
-	62, // 36: plux.v1.UpdateUssdAdapterRequest.secrets:type_name -> plux.v1.UpdateUssdAdapterRequest.SecretsEntry
-	32, // 37: plux.v1.UpdateUssdAdapterResponse.adapter:type_name -> plux.v1.UssdAdapter
-	64, // 38: plux.v1.ListUssdAdaptersRequest.page:type_name -> plux.v1.Page
-	32, // 39: plux.v1.ListUssdAdaptersResponse.adapters:type_name -> plux.v1.UssdAdapter
-	65, // 40: plux.v1.ListUssdAdaptersResponse.page:type_name -> plux.v1.PageResult
-	2,  // 41: plux.v1.SwitchShortCodeAdapterResponse.short_code:type_name -> plux.v1.ShortCode
-	44, // 42: plux.v1.GetUssdUsageResponse.usage:type_name -> plux.v1.UssdUsage
-	63, // 43: plux.v1.UssdTestNumber.expires_at:type_name -> google.protobuf.Timestamp
-	46, // 44: plux.v1.AllowUssdTestNumberResponse.test_number:type_name -> plux.v1.UssdTestNumber
-	46, // 45: plux.v1.ListUssdTestNumbersResponse.test_numbers:type_name -> plux.v1.UssdTestNumber
-	66, // 46: plux.v1.ReadUssdDebugEventsResponse.events:type_name -> plux.v1.DevEvent
-	3,  // 47: plux.v1.UssdService.RegisterShortCode:input_type -> plux.v1.RegisterShortCodeRequest
-	5,  // 48: plux.v1.UssdService.ListShortCodes:input_type -> plux.v1.ListShortCodesRequest
-	7,  // 49: plux.v1.UssdService.StartShortCodeProof:input_type -> plux.v1.StartShortCodeProofRequest
-	9,  // 50: plux.v1.UssdService.ConfirmShortCode:input_type -> plux.v1.ConfirmShortCodeRequest
-	11, // 51: plux.v1.UssdService.DecideShortCode:input_type -> plux.v1.DecideShortCodeRequest
-	13, // 52: plux.v1.UssdService.ReleaseShortCode:input_type -> plux.v1.ReleaseShortCodeRequest
-	19, // 53: plux.v1.UssdService.GetShortCodeRoutes:input_type -> plux.v1.GetShortCodeRoutesRequest
-	21, // 54: plux.v1.UssdService.SetShortCodeRoutes:input_type -> plux.v1.SetShortCodeRoutesRequest
-	24, // 55: plux.v1.UssdService.GetUssdSettings:input_type -> plux.v1.GetUssdSettingsRequest
-	26, // 56: plux.v1.UssdService.SetUssdSettings:input_type -> plux.v1.SetUssdSettingsRequest
-	43, // 57: plux.v1.UssdService.GetUssdUsage:input_type -> plux.v1.GetUssdUsageRequest
-	47, // 58: plux.v1.UssdService.AllowUssdTestNumber:input_type -> plux.v1.AllowUssdTestNumberRequest
-	49, // 59: plux.v1.UssdService.ListUssdTestNumbers:input_type -> plux.v1.ListUssdTestNumbersRequest
-	51, // 60: plux.v1.UssdService.RemoveUssdTestNumber:input_type -> plux.v1.RemoveUssdTestNumberRequest
-	53, // 61: plux.v1.UssdService.ReadUssdDebugEvents:input_type -> plux.v1.ReadUssdDebugEventsRequest
-	30, // 62: plux.v1.UssdAdapterService.ListGatewayProfiles:input_type -> plux.v1.ListGatewayProfilesRequest
-	33, // 63: plux.v1.UssdAdapterService.CreateUssdAdapter:input_type -> plux.v1.CreateUssdAdapterRequest
-	35, // 64: plux.v1.UssdAdapterService.UpdateUssdAdapter:input_type -> plux.v1.UpdateUssdAdapterRequest
-	37, // 65: plux.v1.UssdAdapterService.ListUssdAdapters:input_type -> plux.v1.ListUssdAdaptersRequest
-	39, // 66: plux.v1.UssdAdapterService.DeleteUssdAdapter:input_type -> plux.v1.DeleteUssdAdapterRequest
-	41, // 67: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:input_type -> plux.v1.SwitchShortCodeAdapterRequest
-	4,  // 68: plux.v1.UssdService.RegisterShortCode:output_type -> plux.v1.RegisterShortCodeResponse
-	6,  // 69: plux.v1.UssdService.ListShortCodes:output_type -> plux.v1.ListShortCodesResponse
-	8,  // 70: plux.v1.UssdService.StartShortCodeProof:output_type -> plux.v1.StartShortCodeProofResponse
-	10, // 71: plux.v1.UssdService.ConfirmShortCode:output_type -> plux.v1.ConfirmShortCodeResponse
-	12, // 72: plux.v1.UssdService.DecideShortCode:output_type -> plux.v1.DecideShortCodeResponse
-	14, // 73: plux.v1.UssdService.ReleaseShortCode:output_type -> plux.v1.ReleaseShortCodeResponse
-	20, // 74: plux.v1.UssdService.GetShortCodeRoutes:output_type -> plux.v1.GetShortCodeRoutesResponse
-	22, // 75: plux.v1.UssdService.SetShortCodeRoutes:output_type -> plux.v1.SetShortCodeRoutesResponse
-	25, // 76: plux.v1.UssdService.GetUssdSettings:output_type -> plux.v1.GetUssdSettingsResponse
-	27, // 77: plux.v1.UssdService.SetUssdSettings:output_type -> plux.v1.SetUssdSettingsResponse
-	45, // 78: plux.v1.UssdService.GetUssdUsage:output_type -> plux.v1.GetUssdUsageResponse
-	48, // 79: plux.v1.UssdService.AllowUssdTestNumber:output_type -> plux.v1.AllowUssdTestNumberResponse
-	50, // 80: plux.v1.UssdService.ListUssdTestNumbers:output_type -> plux.v1.ListUssdTestNumbersResponse
-	52, // 81: plux.v1.UssdService.RemoveUssdTestNumber:output_type -> plux.v1.RemoveUssdTestNumberResponse
-	54, // 82: plux.v1.UssdService.ReadUssdDebugEvents:output_type -> plux.v1.ReadUssdDebugEventsResponse
-	31, // 83: plux.v1.UssdAdapterService.ListGatewayProfiles:output_type -> plux.v1.ListGatewayProfilesResponse
-	34, // 84: plux.v1.UssdAdapterService.CreateUssdAdapter:output_type -> plux.v1.CreateUssdAdapterResponse
-	36, // 85: plux.v1.UssdAdapterService.UpdateUssdAdapter:output_type -> plux.v1.UpdateUssdAdapterResponse
-	38, // 86: plux.v1.UssdAdapterService.ListUssdAdapters:output_type -> plux.v1.ListUssdAdaptersResponse
-	40, // 87: plux.v1.UssdAdapterService.DeleteUssdAdapter:output_type -> plux.v1.DeleteUssdAdapterResponse
-	42, // 88: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:output_type -> plux.v1.SwitchShortCodeAdapterResponse
-	68, // [68:89] is the sub-list for method output_type
-	47, // [47:68] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	77, // 2: plux.v1.ShortCode.created_at:type_name -> google.protobuf.Timestamp
+	77, // 3: plux.v1.ShortCode.proven_at:type_name -> google.protobuf.Timestamp
+	77, // 4: plux.v1.ShortCode.decided_at:type_name -> google.protobuf.Timestamp
+	4,  // 5: plux.v1.RegisterShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
+	78, // 6: plux.v1.ListShortCodesRequest.page:type_name -> plux.v1.Page
+	4,  // 7: plux.v1.ListShortCodesResponse.short_codes:type_name -> plux.v1.ShortCode
+	79, // 8: plux.v1.ListShortCodesResponse.page:type_name -> plux.v1.PageResult
+	77, // 9: plux.v1.StartShortCodeProofResponse.expires_at:type_name -> google.protobuf.Timestamp
+	4,  // 10: plux.v1.ConfirmShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
+	4,  // 11: plux.v1.DecideShortCodeResponse.short_code:type_name -> plux.v1.ShortCode
+	18, // 12: plux.v1.ShortCodeRoutes.app:type_name -> plux.v1.UssdAppTarget
+	19, // 13: plux.v1.ShortCodeRoutes.menu:type_name -> plux.v1.UssdMenuEntry
+	68, // 14: plux.v1.ShortCodeRoutes.menu_title:type_name -> plux.v1.ShortCodeRoutes.MenuTitleEntry
+	20, // 15: plux.v1.ShortCodeRoutes.sub_codes:type_name -> plux.v1.UssdSubCode
+	18, // 16: plux.v1.UssdMenuEntry.app:type_name -> plux.v1.UssdAppTarget
+	69, // 17: plux.v1.UssdMenuEntry.label:type_name -> plux.v1.UssdMenuEntry.LabelEntry
+	18, // 18: plux.v1.UssdSubCode.app:type_name -> plux.v1.UssdAppTarget
+	17, // 19: plux.v1.GetShortCodeRoutesResponse.routes:type_name -> plux.v1.ShortCodeRoutes
+	17, // 20: plux.v1.SetShortCodeRoutesRequest.routes:type_name -> plux.v1.ShortCodeRoutes
+	17, // 21: plux.v1.SetShortCodeRoutesResponse.routes:type_name -> plux.v1.ShortCodeRoutes
+	70, // 22: plux.v1.UssdSettings.paused_message:type_name -> plux.v1.UssdSettings.PausedMessageEntry
+	77, // 23: plux.v1.UssdSettings.updated_at:type_name -> google.protobuf.Timestamp
+	25, // 24: plux.v1.GetUssdSettingsResponse.settings:type_name -> plux.v1.UssdSettings
+	25, // 25: plux.v1.SetUssdSettingsRequest.settings:type_name -> plux.v1.UssdSettings
+	25, // 26: plux.v1.SetUssdSettingsResponse.settings:type_name -> plux.v1.UssdSettings
+	31, // 27: plux.v1.GatewayProfile.fields:type_name -> plux.v1.GatewayProfileField
+	30, // 28: plux.v1.ListGatewayProfilesResponse.profiles:type_name -> plux.v1.GatewayProfile
+	71, // 29: plux.v1.UssdAdapter.values:type_name -> plux.v1.UssdAdapter.ValuesEntry
+	77, // 30: plux.v1.UssdAdapter.created_at:type_name -> google.protobuf.Timestamp
+	77, // 31: plux.v1.UssdAdapter.updated_at:type_name -> google.protobuf.Timestamp
+	72, // 32: plux.v1.CreateUssdAdapterRequest.values:type_name -> plux.v1.CreateUssdAdapterRequest.ValuesEntry
+	73, // 33: plux.v1.CreateUssdAdapterRequest.secrets:type_name -> plux.v1.CreateUssdAdapterRequest.SecretsEntry
+	34, // 34: plux.v1.CreateUssdAdapterResponse.adapter:type_name -> plux.v1.UssdAdapter
+	74, // 35: plux.v1.UpdateUssdAdapterRequest.values:type_name -> plux.v1.UpdateUssdAdapterRequest.ValuesEntry
+	75, // 36: plux.v1.UpdateUssdAdapterRequest.secrets:type_name -> plux.v1.UpdateUssdAdapterRequest.SecretsEntry
+	34, // 37: plux.v1.UpdateUssdAdapterResponse.adapter:type_name -> plux.v1.UssdAdapter
+	78, // 38: plux.v1.ListUssdAdaptersRequest.page:type_name -> plux.v1.Page
+	34, // 39: plux.v1.ListUssdAdaptersResponse.adapters:type_name -> plux.v1.UssdAdapter
+	79, // 40: plux.v1.ListUssdAdaptersResponse.page:type_name -> plux.v1.PageResult
+	4,  // 41: plux.v1.SwitchShortCodeAdapterResponse.short_code:type_name -> plux.v1.ShortCode
+	46, // 42: plux.v1.GetUssdUsageResponse.usage:type_name -> plux.v1.UssdUsage
+	77, // 43: plux.v1.UssdTestNumber.expires_at:type_name -> google.protobuf.Timestamp
+	48, // 44: plux.v1.AllowUssdTestNumberResponse.test_number:type_name -> plux.v1.UssdTestNumber
+	48, // 45: plux.v1.ListUssdTestNumbersResponse.test_numbers:type_name -> plux.v1.UssdTestNumber
+	80, // 46: plux.v1.ReadUssdDebugEventsResponse.events:type_name -> plux.v1.DevEvent
+	57, // 47: plux.v1.UssdPushSettings.quiet_hours:type_name -> plux.v1.UssdQuietHours
+	77, // 48: plux.v1.UssdPushSettings.updated_at:type_name -> google.protobuf.Timestamp
+	58, // 49: plux.v1.GetUssdPushSettingsResponse.settings:type_name -> plux.v1.UssdPushSettings
+	58, // 50: plux.v1.SetUssdPushSettingsRequest.settings:type_name -> plux.v1.UssdPushSettings
+	58, // 51: plux.v1.SetUssdPushSettingsResponse.settings:type_name -> plux.v1.UssdPushSettings
+	76, // 52: plux.v1.SendUssdPromptRequest.params:type_name -> plux.v1.SendUssdPromptRequest.ParamsEntry
+	2,  // 53: plux.v1.UssdPush.use:type_name -> plux.v1.UssdPushUse
+	3,  // 54: plux.v1.UssdPush.state:type_name -> plux.v1.UssdPushState
+	77, // 55: plux.v1.UssdPush.created_at:type_name -> google.protobuf.Timestamp
+	77, // 56: plux.v1.UssdPush.updated_at:type_name -> google.protobuf.Timestamp
+	78, // 57: plux.v1.ListUssdPushesRequest.page:type_name -> plux.v1.Page
+	65, // 58: plux.v1.ListUssdPushesResponse.pushes:type_name -> plux.v1.UssdPush
+	79, // 59: plux.v1.ListUssdPushesResponse.page:type_name -> plux.v1.PageResult
+	5,  // 60: plux.v1.UssdService.RegisterShortCode:input_type -> plux.v1.RegisterShortCodeRequest
+	7,  // 61: plux.v1.UssdService.ListShortCodes:input_type -> plux.v1.ListShortCodesRequest
+	9,  // 62: plux.v1.UssdService.StartShortCodeProof:input_type -> plux.v1.StartShortCodeProofRequest
+	11, // 63: plux.v1.UssdService.ConfirmShortCode:input_type -> plux.v1.ConfirmShortCodeRequest
+	13, // 64: plux.v1.UssdService.DecideShortCode:input_type -> plux.v1.DecideShortCodeRequest
+	15, // 65: plux.v1.UssdService.ReleaseShortCode:input_type -> plux.v1.ReleaseShortCodeRequest
+	21, // 66: plux.v1.UssdService.GetShortCodeRoutes:input_type -> plux.v1.GetShortCodeRoutesRequest
+	23, // 67: plux.v1.UssdService.SetShortCodeRoutes:input_type -> plux.v1.SetShortCodeRoutesRequest
+	26, // 68: plux.v1.UssdService.GetUssdSettings:input_type -> plux.v1.GetUssdSettingsRequest
+	28, // 69: plux.v1.UssdService.SetUssdSettings:input_type -> plux.v1.SetUssdSettingsRequest
+	45, // 70: plux.v1.UssdService.GetUssdUsage:input_type -> plux.v1.GetUssdUsageRequest
+	49, // 71: plux.v1.UssdService.AllowUssdTestNumber:input_type -> plux.v1.AllowUssdTestNumberRequest
+	51, // 72: plux.v1.UssdService.ListUssdTestNumbers:input_type -> plux.v1.ListUssdTestNumbersRequest
+	53, // 73: plux.v1.UssdService.RemoveUssdTestNumber:input_type -> plux.v1.RemoveUssdTestNumberRequest
+	55, // 74: plux.v1.UssdService.ReadUssdDebugEvents:input_type -> plux.v1.ReadUssdDebugEventsRequest
+	32, // 75: plux.v1.UssdAdapterService.ListGatewayProfiles:input_type -> plux.v1.ListGatewayProfilesRequest
+	35, // 76: plux.v1.UssdAdapterService.CreateUssdAdapter:input_type -> plux.v1.CreateUssdAdapterRequest
+	37, // 77: plux.v1.UssdAdapterService.UpdateUssdAdapter:input_type -> plux.v1.UpdateUssdAdapterRequest
+	39, // 78: plux.v1.UssdAdapterService.ListUssdAdapters:input_type -> plux.v1.ListUssdAdaptersRequest
+	41, // 79: plux.v1.UssdAdapterService.DeleteUssdAdapter:input_type -> plux.v1.DeleteUssdAdapterRequest
+	43, // 80: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:input_type -> plux.v1.SwitchShortCodeAdapterRequest
+	59, // 81: plux.v1.UssdPushService.GetUssdPushSettings:input_type -> plux.v1.GetUssdPushSettingsRequest
+	61, // 82: plux.v1.UssdPushService.SetUssdPushSettings:input_type -> plux.v1.SetUssdPushSettingsRequest
+	63, // 83: plux.v1.UssdPushService.SendUssdPrompt:input_type -> plux.v1.SendUssdPromptRequest
+	66, // 84: plux.v1.UssdPushService.ListUssdPushes:input_type -> plux.v1.ListUssdPushesRequest
+	6,  // 85: plux.v1.UssdService.RegisterShortCode:output_type -> plux.v1.RegisterShortCodeResponse
+	8,  // 86: plux.v1.UssdService.ListShortCodes:output_type -> plux.v1.ListShortCodesResponse
+	10, // 87: plux.v1.UssdService.StartShortCodeProof:output_type -> plux.v1.StartShortCodeProofResponse
+	12, // 88: plux.v1.UssdService.ConfirmShortCode:output_type -> plux.v1.ConfirmShortCodeResponse
+	14, // 89: plux.v1.UssdService.DecideShortCode:output_type -> plux.v1.DecideShortCodeResponse
+	16, // 90: plux.v1.UssdService.ReleaseShortCode:output_type -> plux.v1.ReleaseShortCodeResponse
+	22, // 91: plux.v1.UssdService.GetShortCodeRoutes:output_type -> plux.v1.GetShortCodeRoutesResponse
+	24, // 92: plux.v1.UssdService.SetShortCodeRoutes:output_type -> plux.v1.SetShortCodeRoutesResponse
+	27, // 93: plux.v1.UssdService.GetUssdSettings:output_type -> plux.v1.GetUssdSettingsResponse
+	29, // 94: plux.v1.UssdService.SetUssdSettings:output_type -> plux.v1.SetUssdSettingsResponse
+	47, // 95: plux.v1.UssdService.GetUssdUsage:output_type -> plux.v1.GetUssdUsageResponse
+	50, // 96: plux.v1.UssdService.AllowUssdTestNumber:output_type -> plux.v1.AllowUssdTestNumberResponse
+	52, // 97: plux.v1.UssdService.ListUssdTestNumbers:output_type -> plux.v1.ListUssdTestNumbersResponse
+	54, // 98: plux.v1.UssdService.RemoveUssdTestNumber:output_type -> plux.v1.RemoveUssdTestNumberResponse
+	56, // 99: plux.v1.UssdService.ReadUssdDebugEvents:output_type -> plux.v1.ReadUssdDebugEventsResponse
+	33, // 100: plux.v1.UssdAdapterService.ListGatewayProfiles:output_type -> plux.v1.ListGatewayProfilesResponse
+	36, // 101: plux.v1.UssdAdapterService.CreateUssdAdapter:output_type -> plux.v1.CreateUssdAdapterResponse
+	38, // 102: plux.v1.UssdAdapterService.UpdateUssdAdapter:output_type -> plux.v1.UpdateUssdAdapterResponse
+	40, // 103: plux.v1.UssdAdapterService.ListUssdAdapters:output_type -> plux.v1.ListUssdAdaptersResponse
+	42, // 104: plux.v1.UssdAdapterService.DeleteUssdAdapter:output_type -> plux.v1.DeleteUssdAdapterResponse
+	44, // 105: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:output_type -> plux.v1.SwitchShortCodeAdapterResponse
+	60, // 106: plux.v1.UssdPushService.GetUssdPushSettings:output_type -> plux.v1.GetUssdPushSettingsResponse
+	62, // 107: plux.v1.UssdPushService.SetUssdPushSettings:output_type -> plux.v1.SetUssdPushSettingsResponse
+	64, // 108: plux.v1.UssdPushService.SendUssdPrompt:output_type -> plux.v1.SendUssdPromptResponse
+	67, // 109: plux.v1.UssdPushService.ListUssdPushes:output_type -> plux.v1.ListUssdPushesResponse
+	85, // [85:110] is the sub-list for method output_type
+	60, // [60:85] is the sub-list for method input_type
+	60, // [60:60] is the sub-list for extension type_name
+	60, // [60:60] is the sub-list for extension extendee
+	0,  // [0:60] is the sub-list for field type_name
 }
 
 func init() { file_plux_v1_ussd_proto_init() }
@@ -3831,15 +4851,19 @@ func file_plux_v1_ussd_proto_init() {
 	}
 	file_plux_v1_common_proto_init()
 	file_plux_v1_devevents_proto_init()
+	file_plux_v1_ussd_proto_msgTypes[59].OneofWrappers = []any{
+		(*SendUssdPromptRequest_Number)(nil),
+		(*SendUssdPromptRequest_EndUserId)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_v1_ussd_proto_rawDesc), len(file_plux_v1_ussd_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   61,
+			NumEnums:      4,
+			NumMessages:   73,
 			NumExtensions: 0,
-			NumServices:   2,
+			NumServices:   3,
 		},
 		GoTypes:           file_plux_v1_ussd_proto_goTypes,
 		DependencyIndexes: file_plux_v1_ussd_proto_depIdxs,

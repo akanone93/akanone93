@@ -600,13 +600,17 @@ func compareGroups(appA, appB string, a, b Group) int {
 	return cmp.Compare(a.Channel, b.Channel)
 }
 
-// Purge deletes raw events and rollups past their cut-offs.
+// Purge deletes raw events and rollups past their cut-offs, and the test
+// numbers of text channels that expired.
 func (p *Postgres) Purge(ctx context.Context, org string, pu Purge) (Purged, error) {
 	var out Purged
 	err := p.db.InTx(ctx, storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		orgID := storage.MustUUID(org)
-		var err error
+		err := q.PurgeTestNumbers(ctx, orgID)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
 		if !pu.RawBefore.IsZero() {
 			if out.Raw, err = q.DeleteRawEventsBefore(ctx, dbgen.DeleteRawEventsBeforeParams{OrganizationID: orgID, Time: storage.Timestamp(pu.RawBefore)}); err != nil {
 				return err //nolint:wrapcheck // wrapped below

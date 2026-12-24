@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # Draft hand-off note for docs/WORKLOG.md
 
 - 2026-12-23 (End-to-end audit of Studio, server and device; details in [README.md](README.md) and [findings.md](findings.md)) —
-  **194 findings: 167 fixed, 18 need the maintainer's decision, 8 open, 1 withdrawn.** *Tested:* 20 apps built in Studio,
+  **201 findings: 177 fixed, 20 need the maintainer's decision, 3 open, 1 withdrawn.** *Tested:* 20 apps built in Studio,
   covering the 208 widgets and 57 of the 58 actions (`emitEvent`, which runs only inside a component, is in no app); every
   option of every property in the properties panel; the data, navigation, native interop, identity, delivery and operations
   areas. *Device (installed apps and the Dev app on a Linux desktop, no phone):* 18 of the 20 apps passed, the bank ran up to

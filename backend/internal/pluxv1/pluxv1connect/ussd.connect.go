@@ -28,6 +28,8 @@ const (
 	UssdServiceName = "plux.v1.UssdService"
 	// UssdAdapterServiceName is the fully-qualified name of the UssdAdapterService service.
 	UssdAdapterServiceName = "plux.v1.UssdAdapterService"
+	// UssdPushServiceName is the fully-qualified name of the UssdPushService service.
+	UssdPushServiceName = "plux.v1.UssdPushService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -101,6 +103,18 @@ const (
 	// UssdAdapterServiceSwitchShortCodeAdapterProcedure is the fully-qualified name of the
 	// UssdAdapterService's SwitchShortCodeAdapter RPC.
 	UssdAdapterServiceSwitchShortCodeAdapterProcedure = "/plux.v1.UssdAdapterService/SwitchShortCodeAdapter"
+	// UssdPushServiceGetUssdPushSettingsProcedure is the fully-qualified name of the UssdPushService's
+	// GetUssdPushSettings RPC.
+	UssdPushServiceGetUssdPushSettingsProcedure = "/plux.v1.UssdPushService/GetUssdPushSettings"
+	// UssdPushServiceSetUssdPushSettingsProcedure is the fully-qualified name of the UssdPushService's
+	// SetUssdPushSettings RPC.
+	UssdPushServiceSetUssdPushSettingsProcedure = "/plux.v1.UssdPushService/SetUssdPushSettings"
+	// UssdPushServiceSendUssdPromptProcedure is the fully-qualified name of the UssdPushService's
+	// SendUssdPrompt RPC.
+	UssdPushServiceSendUssdPromptProcedure = "/plux.v1.UssdPushService/SendUssdPrompt"
+	// UssdPushServiceListUssdPushesProcedure is the fully-qualified name of the UssdPushService's
+	// ListUssdPushes RPC.
+	UssdPushServiceListUssdPushesProcedure = "/plux.v1.UssdPushService/ListUssdPushes"
 )
 
 // UssdServiceClient is a client for the plux.v1.UssdService service.
@@ -813,4 +827,174 @@ func (UnimplementedUssdAdapterServiceHandler) DeleteUssdAdapter(context.Context,
 
 func (UnimplementedUssdAdapterServiceHandler) SwitchShortCodeAdapter(context.Context, *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.SwitchShortCodeAdapter is not implemented"))
+}
+
+// UssdPushServiceClient is a client for the plux.v1.UssdPushService service.
+type UssdPushServiceClient interface {
+	// GetUssdPushSettings returns what an app may push in one environment.
+	GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error)
+	// SetUssdPushSettings replaces the settings. Switching a use on waits for
+	// the approval of somebody else, and so does another name or other quiet
+	// hours while a use stays on. Switching off takes effect at once.
+	SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error)
+	// SendUssdPrompt shows a page of the live release on a person's phone. It
+	// names a page and its parameters, never a text. PLX-6308 when the use is
+	// off or consent, quiet hours, the daily limit or the PIN window do not
+	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// connection cannot push.
+	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
+	// ListUssdPushes lists what became of recent pushes, without number or
+	// parameters.
+	ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error)
+}
+
+// NewUssdPushServiceClient constructs a client for the plux.v1.UssdPushService service. By default,
+// it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses, and
+// sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC()
+// or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewUssdPushServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) UssdPushServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	ussdPushServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdPushService").Methods()
+	return &ussdPushServiceClient{
+		getUssdPushSettings: connect.NewClient[pluxv1.GetUssdPushSettingsRequest, pluxv1.GetUssdPushSettingsResponse](
+			httpClient,
+			baseURL+UssdPushServiceGetUssdPushSettingsProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("GetUssdPushSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		setUssdPushSettings: connect.NewClient[pluxv1.SetUssdPushSettingsRequest, pluxv1.SetUssdPushSettingsResponse](
+			httpClient,
+			baseURL+UssdPushServiceSetUssdPushSettingsProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("SetUssdPushSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		sendUssdPrompt: connect.NewClient[pluxv1.SendUssdPromptRequest, pluxv1.SendUssdPromptResponse](
+			httpClient,
+			baseURL+UssdPushServiceSendUssdPromptProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("SendUssdPrompt")),
+			connect.WithClientOptions(opts...),
+		),
+		listUssdPushes: connect.NewClient[pluxv1.ListUssdPushesRequest, pluxv1.ListUssdPushesResponse](
+			httpClient,
+			baseURL+UssdPushServiceListUssdPushesProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("ListUssdPushes")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// ussdPushServiceClient implements UssdPushServiceClient.
+type ussdPushServiceClient struct {
+	getUssdPushSettings *connect.Client[pluxv1.GetUssdPushSettingsRequest, pluxv1.GetUssdPushSettingsResponse]
+	setUssdPushSettings *connect.Client[pluxv1.SetUssdPushSettingsRequest, pluxv1.SetUssdPushSettingsResponse]
+	sendUssdPrompt      *connect.Client[pluxv1.SendUssdPromptRequest, pluxv1.SendUssdPromptResponse]
+	listUssdPushes      *connect.Client[pluxv1.ListUssdPushesRequest, pluxv1.ListUssdPushesResponse]
+}
+
+// GetUssdPushSettings calls plux.v1.UssdPushService.GetUssdPushSettings.
+func (c *ussdPushServiceClient) GetUssdPushSettings(ctx context.Context, req *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error) {
+	return c.getUssdPushSettings.CallUnary(ctx, req)
+}
+
+// SetUssdPushSettings calls plux.v1.UssdPushService.SetUssdPushSettings.
+func (c *ussdPushServiceClient) SetUssdPushSettings(ctx context.Context, req *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error) {
+	return c.setUssdPushSettings.CallUnary(ctx, req)
+}
+
+// SendUssdPrompt calls plux.v1.UssdPushService.SendUssdPrompt.
+func (c *ussdPushServiceClient) SendUssdPrompt(ctx context.Context, req *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error) {
+	return c.sendUssdPrompt.CallUnary(ctx, req)
+}
+
+// ListUssdPushes calls plux.v1.UssdPushService.ListUssdPushes.
+func (c *ussdPushServiceClient) ListUssdPushes(ctx context.Context, req *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error) {
+	return c.listUssdPushes.CallUnary(ctx, req)
+}
+
+// UssdPushServiceHandler is an implementation of the plux.v1.UssdPushService service.
+type UssdPushServiceHandler interface {
+	// GetUssdPushSettings returns what an app may push in one environment.
+	GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error)
+	// SetUssdPushSettings replaces the settings. Switching a use on waits for
+	// the approval of somebody else, and so does another name or other quiet
+	// hours while a use stays on. Switching off takes effect at once.
+	SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error)
+	// SendUssdPrompt shows a page of the live release on a person's phone. It
+	// names a page and its parameters, never a text. PLX-6308 when the use is
+	// off or consent, quiet hours, the daily limit or the PIN window do not
+	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// connection cannot push.
+	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
+	// ListUssdPushes lists what became of recent pushes, without number or
+	// parameters.
+	ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error)
+}
+
+// NewUssdPushServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewUssdPushServiceHandler(svc UssdPushServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	ussdPushServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdPushService").Methods()
+	ussdPushServiceGetUssdPushSettingsHandler := connect.NewUnaryHandler(
+		UssdPushServiceGetUssdPushSettingsProcedure,
+		svc.GetUssdPushSettings,
+		connect.WithSchema(ussdPushServiceMethods.ByName("GetUssdPushSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceSetUssdPushSettingsHandler := connect.NewUnaryHandler(
+		UssdPushServiceSetUssdPushSettingsProcedure,
+		svc.SetUssdPushSettings,
+		connect.WithSchema(ussdPushServiceMethods.ByName("SetUssdPushSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceSendUssdPromptHandler := connect.NewUnaryHandler(
+		UssdPushServiceSendUssdPromptProcedure,
+		svc.SendUssdPrompt,
+		connect.WithSchema(ussdPushServiceMethods.ByName("SendUssdPrompt")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceListUssdPushesHandler := connect.NewUnaryHandler(
+		UssdPushServiceListUssdPushesProcedure,
+		svc.ListUssdPushes,
+		connect.WithSchema(ussdPushServiceMethods.ByName("ListUssdPushes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/plux.v1.UssdPushService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case UssdPushServiceGetUssdPushSettingsProcedure:
+			ussdPushServiceGetUssdPushSettingsHandler.ServeHTTP(w, r)
+		case UssdPushServiceSetUssdPushSettingsProcedure:
+			ussdPushServiceSetUssdPushSettingsHandler.ServeHTTP(w, r)
+		case UssdPushServiceSendUssdPromptProcedure:
+			ussdPushServiceSendUssdPromptHandler.ServeHTTP(w, r)
+		case UssdPushServiceListUssdPushesProcedure:
+			ussdPushServiceListUssdPushesHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedUssdPushServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedUssdPushServiceHandler struct{}
+
+func (UnimplementedUssdPushServiceHandler) GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.GetUssdPushSettings is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.SetUssdPushSettings is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.SendUssdPrompt is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.ListUssdPushes is not implemented"))
 }

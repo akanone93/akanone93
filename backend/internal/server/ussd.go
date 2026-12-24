@@ -40,6 +40,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -158,6 +159,29 @@ func (u messagingUsers) claims(ctx context.Context, d messaging.Device, token st
 		return nil, err //nolint:wrapcheck // a domain error
 	}
 	return user.Claims, nil
+}
+
+// buildUSSDPush builds the service that keeps what an app may push and queues
+// its pushes (USSD-029). The ussd role sends them. Until the profiles of the text
+// channels are there to tell who has agreed, it refuses every push.
+func buildUSSDPush(k *serviceKit, svc *Services) (*ussdpush.Service, error) {
+	s, err := ussdpush.New(ussdpush.Options{
+		DB: k.db, Audit: k.log, IDs: k.gen, Keys: keyring.Keys{DB: k.db, Crypter: k.backend}, Approvals: k.approvals, Documents: svc.Documents,
+		Limits: func(ctx context.Context, tx pgx.Tx, s ussdpush.Scope) (limits.Set, error) {
+			return svc.Tenancy.Effective(ctx, tx, s.Organization, s.App, "") //nolint:wrapcheck // a domain error
+		},
+		PINWindow: func(ctx context.Context, s ussdpush.Scope) (time.Duration, error) {
+			values, _, err := svc.SecurityConfig.Effective(ctx, s.App, s.Environment)
+			if err != nil {
+				return 0, err //nolint:wrapcheck // a domain error
+			}
+			return time.Duration(values.Get(settings.UssdPushPinWindowSeconds).Int()) * time.Second, nil
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
 }
 
 // openUSSD connects the ussd role with its own database user. Without one the

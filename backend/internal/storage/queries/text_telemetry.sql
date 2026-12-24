@@ -43,6 +43,9 @@ SELECT id, label, expires_at, created_by FROM ussd_test_numbers
 -- name: DeleteTestNumber :execrows
 DELETE FROM ussd_test_numbers WHERE id = $1 AND app_id = $2 AND environment_id = $3;
 
+-- name: PurgeTestNumbers :exec
+DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND expires_at < now();
+
 -- name: IsTestNumber :one
 SELECT EXISTS (SELECT 1 FROM ussd_test_numbers
                 WHERE organization_id = $1 AND app_id = $2 AND environment_id = $3 AND number_hash = $4

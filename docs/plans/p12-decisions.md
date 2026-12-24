@@ -5,21 +5,18 @@ SPDX-License-Identifier: Apache-2.0
 
 # P12 AI Generation — Decisions
 
-> **Status:** Complete as a record; §3 waits for the maintainer. D-1 to D-9 and OQ-1 are the
-> maintainer's (2026-10-26 to 2026-10-29). D-10 to D-31 were added on 2026-12-23 by the lead and
-> stand unless the maintainer vetoes them. Q-1 to Q-10 (§3) are the maintainer's to decide; each has
-> a recommendation, and the plan is written to it. Nothing here is implemented yet.
+> **Status:** Decided, except the rule of five nights in Q-8. D-1 to D-9 and OQ-1 are the
+> maintainer's (2026-10-26 to 2026-10-29), as are the answers to Q-1 to Q-10 (2026-12-24, §3).
+> D-10 to D-31 were added on 2026-12-23 by the lead and stand unless the maintainer vetoes them.
 
 - **Purpose:** settle the technical questions of P12 up front, so the implementing agent starts
   from decisions instead of reopening them.
 - **Scope:** spec §5.1 (P12), §23 (`AI-001` to `AI-060`), `I18N-013`, `SEC-191`.
 - **Used by:** the plan [p12.md](p12.md), [ADR-0017](../adr/0017-ai-generation.md) and ADR-0133 to
   ADR-0136.
-- **Order of the phases:** P12 runs after P17 (USSD) and before P16. The text-channel classes and
-  the numbers P17 reserves are therefore treated as existing (D-28).
-- **Applied so far:** the definition of a free model (OQ-1) in `AI-007` and `AI-050`, spec 1.38.0.
-  The other changes to the specification are listed in Q-10; their exact text is in
-  plan §4.1.
+- **Order of the phases:** P12 is built beside P17 (USSD, in its own session) and before P16. What
+  P17 numbers is left free, and only the USSD step waits for it (D-28).
+- **Applied:** specification 1.38.0 (the definition of a free model) and 1.39.0 (Q-10).
 
 ---
 
@@ -198,6 +195,10 @@ SPDX-License-Identifier: Apache-2.0
     the recursive structures, the index of everything and the detail block of every widget,
     action and type from `schema/` and the descriptors. The output is committed like all
     generated code (`CI-003`), so every schema change shows up in the prompt diff.
+    *Changed while building A1 (2026-12-24):* the server renders the same text at start from
+    the embedded schemas and the generated registry, and golden files are what is committed.
+    The purpose is kept (generated, every change visible in review); no second generator and
+    no way for the text to be older than the compiler.
   - **The instructions are hand-written, versioned files**, one per task (page, plugin, edit,
     action graph, translation, mock data, function), as standard-library Go templates under
     `backend/internal/ai/prompts/`, each with a version number. Every evaluation result and
@@ -347,7 +348,16 @@ the code works today.
 
 ---
 
-## 3. For the maintainer
+## 3. Questions to the maintainer, answered 2026-12-24
+
+| Question | Answer |
+|---|---|
+| Q-1, Q-2, Q-3, Q-5, Q-7, Q-9, Q-10 | **As recommended** |
+| Q-4 AI under `maximum` | **No restriction.** "The AI is used for development. Nothing other than developing a plugin should use AI, so production is safe; we allow AI's full feature on all security levels." This is neither A nor B: no rule per profile and no switch per app. The reason became a requirement of its own, `AI-044`: only authoring may call a model |
+| Q-6 MCP | **Parked.** `AI-060` and ADR-0136 stay as they are; milestone A10 is dropped |
+| Q-8 Numbers and permissions | Permissions and limits as listed. **The rule of five nights is open:** the maintainer asked what it means |
+
+The questions are kept below as they were asked.
 
 These are the maintainer's by `AGENTS.md` §7 (a security default, a limit, a gate, a dependency,
 the reading of a requirement) or because they set the scope of 1.0. The plan follows the recommendations; a different choice changes only

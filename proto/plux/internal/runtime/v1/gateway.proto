@@ -33,6 +33,11 @@ service RuntimeGatewayService {
   // Invoke runs a function: one of the server as for a device, and one placed
   // on the device in the function runner (CHN-025).
   rpc Invoke(InvokeRequest) returns (InvokeResponse) {}
+  // ReadConfig returns a live configuration value of the environment as it is
+  // now (DAT-090, DAT-094). It is what a device of the environment could read:
+  // a sensitive or a server-bound value does not exist here, and neither that
+  // nor an unknown key is told apart (PLX-6068).
+  rpc ReadConfig(ReadConfigRequest) returns (ReadConfigResponse) {}
 }
 
 // Session is the session a call is made for. Its identifier is in the proof and
@@ -123,6 +128,19 @@ message InvokeResponse {
     bytes output = 1;
     BusinessError business_error = 2;
   }
+}
+
+message ReadConfigRequest {
+  Session session = 1;
+  string key = 2;
+}
+
+message ReadConfigResponse {
+  // type is the type by the name of the action schema's ConfigValueType:
+  // "string", "int", "decimal" or "bool".
+  string type = 1;
+  // value is JSON; a decimal is a string.
+  bytes value = 2;
 }
 
 // BusinessError is an error the function declares itself (FN-022).

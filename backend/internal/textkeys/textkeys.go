@@ -29,6 +29,8 @@ const (
 	UserData Purpose = "plux/user-data/v1"
 	// Messages seals the text and the number of a waiting SMS (USSD-030).
 	Messages Purpose = "plux/sms/v1"
+	// Pushes seals the number and the parameters of a waiting push (USSD-029).
+	Pushes Purpose = "plux/ussd-push/v1"
 )
 
 // Derive returns the key of a text-channel key for a purpose.

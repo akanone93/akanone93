@@ -621,6 +621,22 @@ var matrix = map[string]entry{
 		return &pluxv1.ListSmsMessagesRequest{AppId: f.app, EnvironmentId: unknownID}
 	})),
 
+	// UssdPushService (USSD-029): reading needs ussd.view, and switching a use
+	// or starting a session ussd.push.manage. The domain refuses the change
+	// after the permission is checked, so that nothing is written.
+	"UssdPushService/GetUssdPushSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdPushSettingsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/SetUssdPushSettings": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SetUssdPushSettingsRequest{Settings: &pluxv1.UssdPushSettings{AppId: f.app, Environment: "development"}}
+	})),
+	"UssdPushService/SendUssdPrompt": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SendUssdPromptRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/ListUssdPushes": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdPushesRequest{AppId: f.app, Environment: "development"}
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {
