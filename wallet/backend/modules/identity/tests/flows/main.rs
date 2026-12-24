@@ -16,6 +16,7 @@
 mod blocking;
 mod codes;
 mod events;
+mod measure;
 mod newphone;
 mod phone;
 mod pin;

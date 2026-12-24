@@ -33,7 +33,7 @@ fn later(from: Instant, seconds: u64) -> Instant {
 }
 
 /// A request with a token of this session and a pass of this key.
-fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey) -> Admitted<O> {
+pub(crate) fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey) -> Admitted<O> {
     let cell = kit_ids::CellId::parse(CELL).unwrap();
     let party = PartyId::parse(party).unwrap();
     let token = Session::proven(session, party, thumb(key));

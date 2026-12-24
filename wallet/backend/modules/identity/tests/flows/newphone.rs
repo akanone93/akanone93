@@ -15,8 +15,9 @@ use pin_fake::PinFake;
 use proofs::{Algorithm, Common, Draft, Env, PinChannel, PinProof, PinPurpose, PinWay};
 use proofs::{SignedBytes, Word};
 
-use crate::phone::{Phone, active, base64, begin, complete, finger, row_id, trusted};
+use crate::phone::{Phone, active, base64, complete, finger, row_id, trusted};
 use crate::pin::{pin_service, text};
+use crate::sessions::{asked, renew, sign_in};
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, public, shown};
 
 pub(crate) const NUMBER: &str = "+999700000001";
@@ -141,7 +142,20 @@ pub(crate) fn sealed(joining: &Joining) -> IdentityConfirmation {
 
 /// The PIN service that answers the request of this new phone, with exactly its proofs.
 pub(crate) fn with_pin(world: World, joining: &Joining) -> World {
+    with_pins(world, &[joining])
+}
+
+fn with_pins(world: World, joinings: &[&Joining]) -> World {
     let (service, keys) = pin_service();
+    let script: Vec<String> = joinings
+        .iter()
+        .map(|joining| sample(&world, &service, joining))
+        .collect();
+    let script = format!("[{}]", script.join(","));
+    world.again(PinFake::new(&script).unwrap(), keys)
+}
+
+fn sample(world: &World, service: &PhoneKey, joining: &Joining) -> String {
     let device = joining.registered.device_id.to_string();
     let (content, shown) = (content_of(joining), shown());
     let signed = SignedBytes::new(&cell(), &content, shown.as_bytes());
@@ -169,21 +183,20 @@ pub(crate) fn with_pin(world: World, joining: &Joining) -> World {
     let draft = Draft::new(Algorithm::Es256, &kid, &common, &body).unwrap();
     let signature = service.sign(draft.bytes());
     let proof = base64(draft.sign(&signature).unwrap().as_str().as_bytes());
-    let script = format!(
-        r#"[{{ "name": "right", "operation": "CheckPin", "caller": "system",
+    format!(
+        r#"{{ "name": "{device}", "operation": "CheckPin", "caller": "system",
         "request": {{"partyId": "{PARTY}", "purpose": "PIN_PURPOSE_APPROVE",
         "maker": {{"phone": {{"deviceId": "{device}", "phoneKey": "{}"}}}},
         "envelope": {{"envelope": "{}", "content": "{}", "shown": "{}"}},
         "proofs": [{{"kind": "PIN_PROOF_KIND_NUMBER"}},
             {{"kind": "PIN_PROOF_KIND_FACE", "proof": "{}"}}]}},
-        "answer": {{"pinProof": "{proof}"}}, "varies": ["pinProof"] }}]"#,
+        "answer": {{"pinProof": "{proof}"}}, "varies": ["pinProof"] }}"#,
         joining.keys.phone_key.thumbprint(),
         base64(ENVELOPE),
         base64(&content),
         base64(shown.as_bytes()),
         base64(crate::world::FACE),
-    );
-    world.again(PinFake::new(&script).unwrap(), keys)
+    )
 }
 
 pub(crate) async fn finish(
@@ -379,7 +392,6 @@ async fn beyond_the_limit_a_phone_is_named_that_goes() {
         count(&world, "device WHERE removed_reason = 'replaced'"),
         "1"
     );
-    let _ = begin;
 }
 
 // Verifies: IDN-031.
@@ -413,4 +425,49 @@ async fn known_and_unknown_numbers_get_the_same_answers() {
             .load(std::sync::atomic::Ordering::SeqCst),
         0
     );
+}
+
+// Verifies: IDN-041.
+#[tokio::test]
+async fn two_registrations_at_once_stay_within_the_limit() {
+    let world = World::new().await;
+    trusted(&world);
+    let world = world.settle(identity::Settings {
+        max_devices: 2,
+        ..identity::Settings::default()
+    });
+    let (first, second) = (joining(&world).await, joining(&world).await);
+    let world = with_pins(world, &[&first, &second]);
+    let (one, other) = tokio::join!(finish(&world, &first, None), finish(&world, &second, None));
+    assert_eq!(usize::from(one.is_ok()) + usize::from(other.is_ok()), 1);
+    let refused = if one.is_ok() { other } else { one };
+    assert!(matches!(module_error(refused), E::DeviceLimit { .. }));
+    assert_eq!(count(&world, "device WHERE state = 'trusted'"), "2");
+}
+
+// Verifies: IDN-042.
+#[tokio::test]
+async fn a_person_removes_only_the_own_phone_and_its_session_renews_nothing() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let session = sign_in(&world, &phone).await;
+    let request = |device| RemoveDeviceRequest { device_id: device };
+    let admitted = asked::<op::RemoveDevice>(session, PARTY, &phone.phone_key);
+    let unknown = DeviceId::parse("dev_01m8qedc00e008000000000009").unwrap();
+    let mut context = world.context();
+    let answer = world
+        .sign_in
+        .remove_device(&mut context, &admitted, request(unknown))
+        .await;
+    assert_eq!(module_error(answer), E::DeviceNotTrusted);
+    let own = DeviceId::parse(DEVICE).unwrap();
+    let mut context = world.context();
+    let answer = world
+        .sign_in
+        .remove_device(&mut context, &admitted, request(own))
+        .await;
+    assert_eq!(answer.unwrap().device.state, IdentityDeviceState::Removed);
+    assert!(renew(&world, session, &phone.phone_key).await.is_err());
+    assert_eq!(active(&world), "0");
+    assert_eq!(count(&world, "device_key WHERE ended_at IS NULL"), "0");
 }
