@@ -162,6 +162,312 @@
       "description": "Steps one action run trace records; later steps are counted but not recorded."
     },
     {
+      "key": "ai.concurrentPerOrganization",
+      "unit": "count",
+      "default": 10,
+      "max": 1000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "AI requests of one organisation that run at the same time; more wait."
+    },
+    {
+      "key": "ai.concurrentPerUser",
+      "unit": "count",
+      "default": 2,
+      "max": 20,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "AI requests of one person that run at the same time; more wait."
+    },
+    {
+      "key": "ai.conversationBytes",
+      "unit": "bytes",
+      "default": 1048576,
+      "max": 8388608,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-004"
+      ],
+      "description": "The whole conversation with a model for one request, as sent."
+    },
+    {
+      "key": "ai.glossaryTerms",
+      "unit": "count",
+      "default": 2000,
+      "max": 50000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-030"
+      ],
+      "description": "Terms in an organisation's translation glossary and do-not-translate list."
+    },
+    {
+      "key": "ai.imageBytes",
+      "unit": "bytes",
+      "default": 5242880,
+      "max": 20971520,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-011"
+      ],
+      "description": "One image a person attaches to an AI request."
+    },
+    {
+      "key": "ai.imagesPerRequest",
+      "unit": "count",
+      "default": 4,
+      "max": 10,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-011"
+      ],
+      "description": "Images a person attaches to one AI request."
+    },
+    {
+      "key": "ai.jobDuration",
+      "unit": "milliseconds",
+      "default": 600000,
+      "max": 1500000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "Wall time of one AI request, all calls to the model included."
+    },
+    {
+      "key": "ai.needRounds",
+      "unit": "count",
+      "default": 4,
+      "max": 10,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-004"
+      ],
+      "description": "Times a model may ask for the details of widgets, actions and items before it has to answer."
+    },
+    {
+      "key": "ai.operationsPerProposal",
+      "unit": "operations",
+      "default": 2000,
+      "max": 20000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-005"
+      ],
+      "description": "Edit operations in the answers to one AI request."
+    },
+    {
+      "key": "ai.outputTokens",
+      "unit": "count",
+      "default": 32000,
+      "max": 200000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "Tokens of one answer of a model."
+    },
+    {
+      "key": "ai.promptBytes",
+      "unit": "bytes",
+      "default": 16384,
+      "max": 262144,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-010"
+      ],
+      "description": "The text a person writes for one AI request."
+    },
+    {
+      "key": "ai.providersPerOrganization",
+      "unit": "count",
+      "default": 10,
+      "max": 100,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-001"
+      ],
+      "description": "AI providers one organisation sets up."
+    },
+    {
+      "key": "ai.queuedPerOrganization",
+      "unit": "count",
+      "default": 100,
+      "max": 10000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "AI requests of one organisation that wait for their turn."
+    },
+    {
+      "key": "ai.repairAttempts",
+      "unit": "count",
+      "default": 3,
+      "max": 3,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-003"
+      ],
+      "description": "Times a model may repair an answer that does not pass the validators."
+    },
+    {
+      "key": "ai.requestsPerHourPerUser",
+      "unit": "count",
+      "default": 60,
+      "max": 10000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "AI requests one person starts per hour."
+    },
+    {
+      "key": "ai.tokensPerDayPerUser",
+      "unit": "count",
+      "default": 2000000,
+      "max": 1000000000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "Input and output tokens of one person's AI requests per day (UTC)."
+    },
+    {
+      "key": "ai.tokensPerMonthPerOrganization",
+      "unit": "count",
+      "default": 100000000,
+      "max": 1000000000000,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-041"
+      ],
+      "description": "Input and output tokens of an organisation's AI requests per calendar month (UTC)."
+    },
+    {
       "key": "analytics.funnelScanEvents",
       "unit": "count",
       "default": 500000,

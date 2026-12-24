@@ -28,6 +28,52 @@ const (
 	// ActionTraceSteps: Steps one action run trace records; later steps are
 	// counted but not recorded. (ACT-030)
 	ActionTraceSteps Key = "action.traceSteps"
+	// AiConcurrentPerOrganization: AI requests of one organisation that run at
+	// the same time; more wait. (AI-041)
+	AiConcurrentPerOrganization Key = "ai.concurrentPerOrganization"
+	// AiConcurrentPerUser: AI requests of one person that run at the same time;
+	// more wait. (AI-041)
+	AiConcurrentPerUser Key = "ai.concurrentPerUser"
+	// AiConversationBytes: The whole conversation with a model for one request,
+	// as sent. (AI-004)
+	AiConversationBytes Key = "ai.conversationBytes"
+	// AiGlossaryTerms: Terms in an organisation's translation glossary and
+	// do-not-translate list. (AI-030)
+	AiGlossaryTerms Key = "ai.glossaryTerms"
+	// AiImageBytes: One image a person attaches to an AI request. (AI-011)
+	AiImageBytes Key = "ai.imageBytes"
+	// AiImagesPerRequest: Images a person attaches to one AI request. (AI-011)
+	AiImagesPerRequest Key = "ai.imagesPerRequest"
+	// AiJobDuration: Wall time of one AI request, all calls to the model
+	// included. (AI-041)
+	AiJobDuration Key = "ai.jobDuration"
+	// AiNeedRounds: Times a model may ask for the details of widgets, actions
+	// and items before it has to answer. (AI-004)
+	AiNeedRounds Key = "ai.needRounds"
+	// AiOperationsPerProposal: Edit operations in the answers to one AI request.
+	// (AI-005)
+	AiOperationsPerProposal Key = "ai.operationsPerProposal"
+	// AiOutputTokens: Tokens of one answer of a model. (AI-041)
+	AiOutputTokens Key = "ai.outputTokens"
+	// AiPromptBytes: The text a person writes for one AI request. (AI-010)
+	AiPromptBytes Key = "ai.promptBytes"
+	// AiProvidersPerOrganization: AI providers one organisation sets up.
+	// (AI-001)
+	AiProvidersPerOrganization Key = "ai.providersPerOrganization"
+	// AiQueuedPerOrganization: AI requests of one organisation that wait for
+	// their turn. (AI-041)
+	AiQueuedPerOrganization Key = "ai.queuedPerOrganization"
+	// AiRepairAttempts: Times a model may repair an answer that does not pass
+	// the validators. (AI-003)
+	AiRepairAttempts Key = "ai.repairAttempts"
+	// AiRequestsPerHourPerUser: AI requests one person starts per hour. (AI-041)
+	AiRequestsPerHourPerUser Key = "ai.requestsPerHourPerUser"
+	// AiTokensPerDayPerUser: Input and output tokens of one person's AI requests
+	// per day (UTC). (AI-041)
+	AiTokensPerDayPerUser Key = "ai.tokensPerDayPerUser"
+	// AiTokensPerMonthPerOrganization: Input and output tokens of an
+	// organisation's AI requests per calendar month (UTC). (AI-041)
+	AiTokensPerMonthPerOrganization Key = "ai.tokensPerMonthPerOrganization"
 	// AnalyticsFunnelScanEvents: Raw events one funnel result may scan; a result
 	// that would scan more fails and asks for a narrower range. (ANL-020)
 	AnalyticsFunnelScanEvents Key = "analytics.funnelScanEvents"
@@ -767,6 +813,23 @@ var registry = [...]Definition{
 	{Key: ActionStepsPerRun, Unit: UnitCount, Default: 10000, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerRuntime, Phase: "P4", Description: "Steps one action run may execute."},
 	{Key: ActionTraceRuns, Unit: UnitCount, Default: 50, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Action run traces the runtime keeps for diagnostics; the oldest are dropped first."},
 	{Key: ActionTraceSteps, Unit: UnitCount, Default: 200, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P5", Description: "Steps one action run trace records; later steps are counted but not recorded."},
+	{Key: AiConcurrentPerOrganization, Unit: UnitCount, Default: 10, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "AI requests of one organisation that run at the same time; more wait."},
+	{Key: AiConcurrentPerUser, Unit: UnitCount, Default: 2, Warning: 0, Max: 20, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "AI requests of one person that run at the same time; more wait."},
+	{Key: AiConversationBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 8388608, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "The whole conversation with a model for one request, as sent."},
+	{Key: AiGlossaryTerms, Unit: UnitCount, Default: 2000, Warning: 0, Max: 50000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Terms in an organisation's translation glossary and do-not-translate list."},
+	{Key: AiImageBytes, Unit: UnitBytes, Default: 5242880, Warning: 0, Max: 20971520, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "One image a person attaches to an AI request."},
+	{Key: AiImagesPerRequest, Unit: UnitCount, Default: 4, Warning: 0, Max: 10, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Images a person attaches to one AI request."},
+	{Key: AiJobDuration, Unit: UnitMilliseconds, Default: 600000, Warning: 0, Max: 1500000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Wall time of one AI request, all calls to the model included."},
+	{Key: AiNeedRounds, Unit: UnitCount, Default: 4, Warning: 0, Max: 10, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Times a model may ask for the details of widgets, actions and items before it has to answer."},
+	{Key: AiOperationsPerProposal, Unit: UnitOperations, Default: 2000, Warning: 0, Max: 20000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Edit operations in the answers to one AI request."},
+	{Key: AiOutputTokens, Unit: UnitCount, Default: 32000, Warning: 0, Max: 200000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Tokens of one answer of a model."},
+	{Key: AiPromptBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "The text a person writes for one AI request."},
+	{Key: AiProvidersPerOrganization, Unit: UnitCount, Default: 10, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "AI providers one organisation sets up."},
+	{Key: AiQueuedPerOrganization, Unit: UnitCount, Default: 100, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "AI requests of one organisation that wait for their turn."},
+	{Key: AiRepairAttempts, Unit: UnitCount, Default: 3, Warning: 0, Max: 3, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Times a model may repair an answer that does not pass the validators."},
+	{Key: AiRequestsPerHourPerUser, Unit: UnitCount, Default: 60, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "AI requests one person starts per hour."},
+	{Key: AiTokensPerDayPerUser, Unit: UnitCount, Default: 2000000, Warning: 0, Max: 1000000000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Input and output tokens of one person's AI requests per day (UTC)."},
+	{Key: AiTokensPerMonthPerOrganization, Unit: UnitCount, Default: 100000000, Warning: 0, Max: 1000000000000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Input and output tokens of an organisation's AI requests per calendar month (UTC)."},
 	{Key: AnalyticsFunnelScanEvents, Unit: UnitCount, Default: 500000, Warning: 0, Max: 5000000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Raw events one funnel result may scan; a result that would scan more fails and asks for a narrower range."},
 	{Key: AnalyticsFunnelSteps, Unit: UnitCount, Default: 10, Warning: 0, Max: 20, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Steps one funnel may have."},
 	{Key: AnimCompositedSubtree, Unit: UnitCount, Default: 40, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler, Phase: "P5", Description: "Nodes below an animated opacity or layout prop before the compiler warns of an expensive animation."},

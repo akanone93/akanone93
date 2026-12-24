@@ -287,6 +287,21 @@ var secretPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*\S{8,}`),
 }
 
+// matchesSecret reports whether a text holds a credential of a known form.
+func matchesSecret(s string) bool {
+	return slices.ContainsFunc(secretPatterns, func(re *regexp.Regexp) bool { return re.MatchString(s) })
+}
+
+// HoldsSecret reports whether a text holds what looks like a credential:
+// one of a known form anywhere in it, or a word that is a long
+// random-looking token. It is the test behind PLX-1500, for text that must
+// not leave the server either (AI-040).
+func HoldsSecret(s string) bool {
+	return matchesSecret(s) || slices.ContainsFunc(strings.Fields(s), func(word string) bool {
+		return highEntropy(strings.Trim(word, "\"'`,;:()[]{}<>"))
+	})
+}
+
 // Thresholds of the entropy check (SEC-107): a token at least this long,
 // of key-like characters with letters and digits mixed, carrying at
 // least this many bits of Shannon entropy per character. Random base64
@@ -346,11 +361,9 @@ func (u *unit) lintValue(file, ptr string, v *value) {
 // lintString reports secret-like values (PLX-1500) and insecure URLs
 // (PLX-1502).
 func (u *unit) lintString(file, ptr, s string) {
-	for _, re := range secretPatterns {
-		if re.MatchString(s) {
-			u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
-			return
-		}
+	if matchesSecret(s) {
+		u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
+		return
 	}
 	if highEntropy(s) {
 		u.report(plxerr.SecretLikeValue, file, ptr, "the value is a long random-looking token, like a key or a password; bundles are readable on devices")

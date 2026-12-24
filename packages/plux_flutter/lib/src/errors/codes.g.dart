@@ -1336,6 +1336,48 @@ enum PluxErrorCode {
   /// Licence limit exceeded.
   licenseLimitExceeded(8603, 'LICENSE_LIMIT_EXCEEDED', 'Licence limit exceeded'),
 
+  /// AI output invalid.
+  aiOutputInvalid(9001, 'AI_OUTPUT_INVALID', 'AI output invalid'),
+
+  /// AI provider not reachable.
+  aiProviderUnreachable(9002, 'AI_PROVIDER_UNREACHABLE', 'AI provider not reachable'),
+
+  /// AI provider refused the credential.
+  aiCredentialRefused(9003, 'AI_CREDENTIAL_REFUSED', 'AI provider refused the credential'),
+
+  /// AI provider is limiting requests.
+  aiProviderRateLimited(9004, 'AI_PROVIDER_RATE_LIMITED', 'AI provider is limiting requests'),
+
+  /// No AI model for this task.
+  aiModelNotConfigured(9005, 'AI_MODEL_NOT_CONFIGURED', 'No AI model for this task'),
+
+  /// AI is not allowed here.
+  aiNotAllowed(9006, 'AI_NOT_ALLOWED', 'AI is not allowed here'),
+
+  /// AI quota used up.
+  aiQuotaExceeded(9007, 'AI_QUOTA_EXCEEDED', 'AI quota used up'),
+
+  /// Text looks like a credential.
+  aiSecretInText(9008, 'AI_SECRET_IN_TEXT', 'Text looks like a credential'),
+
+  /// Request too large for the model.
+  aiContextTooLarge(9009, 'AI_CONTEXT_TOO_LARGE', 'Request too large for the model'),
+
+  /// Model lacks an ability.
+  aiModelAbilityMissing(9010, 'AI_MODEL_ABILITY_MISSING', 'Model lacks an ability'),
+
+  /// Proposal expired or decided.
+  aiProposalClosed(9011, 'AI_PROPOSAL_CLOSED', 'Proposal expired or decided'),
+
+  /// Change conflicts with a newer edit.
+  aiChangeConflict(9012, 'AI_CHANGE_CONFLICT', 'Change conflicts with a newer edit'),
+
+  /// Not allowed for AI.
+  aiOperationNotAllowed(9013, 'AI_OPERATION_NOT_ALLOWED', 'Not allowed for AI'),
+
+  /// Unexpected answer from the AI provider.
+  aiProviderAnswerInvalid(9014, 'AI_PROVIDER_ANSWER_INVALID', 'Unexpected answer from the AI provider'),
+
   /// Invalid CLI configuration.
   cliConfigurationInvalid(9100, 'CLI_CONFIGURATION_INVALID', 'Invalid CLI configuration'),
 

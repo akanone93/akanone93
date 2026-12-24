@@ -18,6 +18,8 @@ import (
 // not safe for concurrent use.
 type Aliases struct {
 	schemas *Schemas
+	// project says which values are sensitive.
+	project *Project
 	mint    func() (string, error)
 	byID    map[string]string
 	byAlias map[string]string
@@ -25,10 +27,10 @@ type Aliases struct {
 	counts map[string]int
 }
 
-// NewAliases returns an empty table. mint creates identifiers.
-func NewAliases(schemas *Schemas, mint func() (string, error)) *Aliases {
+// NewAliases returns an empty table for a project. mint creates identifiers.
+func NewAliases(p *Project, mint func() (string, error)) *Aliases {
 	return &Aliases{
-		schemas: schemas, mint: mint,
+		schemas: p.schemas, project: p, mint: mint,
 		byID: map[string]string{}, byAlias: map[string]string{}, counts: map[string]int{},
 	}
 }
@@ -55,8 +57,9 @@ func (a *Aliases) Known(alias string) (string, bool) {
 	return id, ok
 }
 
-// Show returns a copy of a document in which every identifier is an alias
-// and the fields the server fills are left out.
+// Show returns a copy of a document in which every identifier is an alias.
+// Left out are the fields the server fills and the ones withheld from a
+// model; an edit that says the entity again gets those back.
 func (a *Aliases) Show(kind schema.DocumentKind, doc map[string]any) map[string]any {
 	out, _ := clone(doc).(map[string]any)
 	a.show(a.schemas.kinds[kind], out)
@@ -75,7 +78,11 @@ func (a *Aliases) ShowNode(node map[string]any) map[string]any {
 
 // show replaces the identifiers of a value in place.
 func (a *Aliases) show(n *shape, value any) {
-	w := walker{schemas: a.schemas, id: func(p place) {
+	w := walker{schemas: a.schemas, object: func(n *shape, obj map[string]any) {
+		for _, field := range a.project.withheld(n, obj) {
+			delete(obj, field)
+		}
+	}, id: func(p place) {
 		id, ok := p.value.(string)
 		if !ok {
 			return

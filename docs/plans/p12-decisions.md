@@ -458,7 +458,7 @@ the parts named.
   | `ai.outputTokens` | 32,000 | 200,000 | One answer |
   | `ai.conversationBytes` | 1,048,576 | 8,388,608 | The whole conversation |
   | `ai.operationsPerProposal` | 2,000 | 20,000 | Operations |
-  | `ai.jobSeconds` | 600 | 1,500 | One job, below the queue's 30 minutes |
+  | `ai.jobDuration` | 600,000 ms | 1,500,000 ms | One job, below the queue's 30 minutes (planned as `ai.jobSeconds`; the registry counts time in milliseconds) |
   | `ai.providersPerOrganization` | 10 | 100 | Providers |
   | `ai.glossaryTerms` | 2,000 | 50,000 | Terms per organisation |
 

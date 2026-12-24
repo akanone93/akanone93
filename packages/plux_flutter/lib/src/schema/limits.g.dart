@@ -43,6 +43,42 @@ enum PluxLimit {
   /// Steps one action run trace records; later steps are counted but not
   /// recorded.
   actionTraceSteps('action.traceSteps', PluxLimitUnit.count, 200, 0, 10000),
+  /// AI requests of one organisation that run at the same time; more wait.
+  aiConcurrentPerOrganization('ai.concurrentPerOrganization', PluxLimitUnit.count, 10, 0, 1000),
+  /// AI requests of one person that run at the same time; more wait.
+  aiConcurrentPerUser('ai.concurrentPerUser', PluxLimitUnit.count, 2, 0, 20),
+  /// The whole conversation with a model for one request, as sent.
+  aiConversationBytes('ai.conversationBytes', PluxLimitUnit.bytes, 1048576, 0, 8388608),
+  /// Terms in an organisation's translation glossary and do-not-translate list.
+  aiGlossaryTerms('ai.glossaryTerms', PluxLimitUnit.count, 2000, 0, 50000),
+  /// One image a person attaches to an AI request.
+  aiImageBytes('ai.imageBytes', PluxLimitUnit.bytes, 5242880, 0, 20971520),
+  /// Images a person attaches to one AI request.
+  aiImagesPerRequest('ai.imagesPerRequest', PluxLimitUnit.count, 4, 0, 10),
+  /// Wall time of one AI request, all calls to the model included.
+  aiJobDuration('ai.jobDuration', PluxLimitUnit.milliseconds, 600000, 0, 1500000),
+  /// Times a model may ask for the details of widgets, actions and items before
+  /// it has to answer.
+  aiNeedRounds('ai.needRounds', PluxLimitUnit.count, 4, 0, 10),
+  /// Edit operations in the answers to one AI request.
+  aiOperationsPerProposal('ai.operationsPerProposal', PluxLimitUnit.operations, 2000, 0, 20000),
+  /// Tokens of one answer of a model.
+  aiOutputTokens('ai.outputTokens', PluxLimitUnit.count, 32000, 0, 200000),
+  /// The text a person writes for one AI request.
+  aiPromptBytes('ai.promptBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// AI providers one organisation sets up.
+  aiProvidersPerOrganization('ai.providersPerOrganization', PluxLimitUnit.count, 10, 0, 100),
+  /// AI requests of one organisation that wait for their turn.
+  aiQueuedPerOrganization('ai.queuedPerOrganization', PluxLimitUnit.count, 100, 0, 10000),
+  /// Times a model may repair an answer that does not pass the validators.
+  aiRepairAttempts('ai.repairAttempts', PluxLimitUnit.count, 3, 0, 3),
+  /// AI requests one person starts per hour.
+  aiRequestsPerHourPerUser('ai.requestsPerHourPerUser', PluxLimitUnit.count, 60, 0, 10000),
+  /// Input and output tokens of one person's AI requests per day (UTC).
+  aiTokensPerDayPerUser('ai.tokensPerDayPerUser', PluxLimitUnit.count, 2000000, 0, 1000000000),
+  /// Input and output tokens of an organisation's AI requests per calendar
+  /// month (UTC).
+  aiTokensPerMonthPerOrganization('ai.tokensPerMonthPerOrganization', PluxLimitUnit.count, 100000000, 0, 1000000000000),
   /// Raw events one funnel result may scan; a result that would scan more fails
   /// and asks for a narrower range.
   analyticsFunnelScanEvents('analytics.funnelScanEvents', PluxLimitUnit.count, 500000, 0, 5000000),

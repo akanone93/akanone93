@@ -2258,6 +2258,76 @@ var registry = []Definition{
 		"Reduce usage or install a licence with a higher limit.", false,
 	},
 	{
+		AIOutputInvalid, "AI_OUTPUT_INVALID", SeverityError, "AI output invalid",
+		"The model's answer still had errors after the repair attempts, so nothing was proposed (AI-003).",
+		"Say the request in smaller steps, or choose a stronger model for the task.", false,
+	},
+	{
+		AIProviderUnreachable, "AI_PROVIDER_UNREACHABLE", SeverityError, "AI provider not reachable",
+		"The model's provider did not answer, failed, or broke off the answer (AI-001).",
+		"Try again in a moment. If it stays, check the provider's address and status in Admin.", false,
+	},
+	{
+		AICredentialRefused, "AI_CREDENTIAL_REFUSED", SeverityError, "AI provider refused the credential",
+		"The provider does not accept the credential stored for it (AI-001).",
+		"Enter a valid credential for the provider in Admin and test the model again.", false,
+	},
+	{
+		AIProviderRateLimited, "AI_PROVIDER_RATE_LIMITED", SeverityError, "AI provider is limiting requests",
+		"The provider takes no more requests for now, or its own quota is used up (AI-001).",
+		"Wait and try again, or raise the quota with the provider.", false,
+	},
+	{
+		AIModelNotConfigured, "AI_MODEL_NOT_CONFIGURED", SeverityError, "No AI model for this task",
+		"No provider and model is set up for the task; AI is off until one is (AI-001).",
+		"Add a provider and a model in Admin and assign it to the task.", false,
+	},
+	{
+		AINotAllowed, "AI_NOT_ALLOWED", SeverityError, "AI is not allowed here",
+		"The installation or the organisation has switched AI off, or allows local providers only and the model is not one (AI-040).",
+		"Ask an administrator to allow AI or to set up a local model.", false,
+	},
+	{
+		AIQuotaExceeded, "AI_QUOTA_EXCEEDED", SeverityError, "AI quota used up",
+		"The person or the organisation has used the AI requests or tokens its limits allow for now (AI-041).",
+		"Wait until the period ends, or ask an administrator to raise the limit.", false,
+	},
+	{
+		AISecretInText, "AI_SECRET_IN_TEXT", SeverityError, "Text looks like a credential",
+		"The prompt or the project holds a text that looks like a key or a password, so nothing was sent to the model (AI-040).",
+		"Remove the credential, store it as a secret, and replace it if it was ever shared.", false,
+	},
+	{
+		AIContextTooLarge, "AI_CONTEXT_TOO_LARGE", SeverityError, "Request too large for the model",
+		"The request does not fit the model's context window or the conversation limit (AI-004).",
+		"Select a smaller part of the page, shorten the prompt, or choose a model with a larger context window.", false,
+	},
+	{
+		AIModelAbilityMissing, "AI_MODEL_ABILITY_MISSING", SeverityError, "Model lacks an ability",
+		"The task needs something the model was tested not to have, such as reading images (AI-011).",
+		"Choose a model with the ability for the task.", false,
+	},
+	{
+		AIProposalClosed, "AI_PROPOSAL_CLOSED", SeverityError, "Proposal expired or decided",
+		"The proposal has been accepted, rejected or replaced already, or it is older than proposals are kept (AI-005, AI-043).",
+		"Send the request again.", false,
+	},
+	{
+		AIChangeConflict, "AI_CHANGE_CONFLICT", SeverityError, "Change conflicts with a newer edit",
+		"What the change was made for has been edited, moved or removed since, so the change was left out (AI-005).",
+		"Look at the current draft, and send the request again if the change is still wanted.", false,
+	},
+	{
+		AIOperationNotAllowed, "AI_OPERATION_NOT_ALLOWED", SeverityError, "Not allowed for AI",
+		"The model insisted on a change that only a person may make, such as one to the app's security settings (AI-042).",
+		"Make this change yourself, and ask the model for the rest.", false,
+	},
+	{
+		AIProviderAnswerInvalid, "AI_PROVIDER_ANSWER_INVALID", SeverityError, "Unexpected answer from the AI provider",
+		"The provider refused the request or answered in a form that is not the chat completions API (AI-001).",
+		"Check the provider's address and the model's name in Admin and test the model again.", false,
+	},
+	{
 		CLIConfigurationInvalid, "CLI_CONFIGURATION_INVALID", SeverityError, "Invalid CLI configuration",
 		"A command-line argument, flag or configuration value is invalid.",
 		"Run the command with `--help` to see the accepted arguments.", false,

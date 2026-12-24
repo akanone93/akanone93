@@ -67,7 +67,7 @@ func build(t *testing.T, files map[string][]byte) *fixture {
 	}
 	f := &fixture{schemas: schemas, base: base}
 	n := 0
-	f.aliases = ops.NewAliases(schemas, func() (string, error) {
+	f.aliases = ops.NewAliases(base, func() (string, error) {
 		n++
 		return fmt.Sprintf("0199f000-0000-7000-8000-%012x", n), nil
 	})
