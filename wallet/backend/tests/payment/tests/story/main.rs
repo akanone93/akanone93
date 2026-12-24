@@ -13,6 +13,9 @@
     clippy::print_stdout,
     clippy::disallowed_methods,
     clippy::disallowed_types,
+    clippy::unused_async_trait_impl,
+    clippy::type_complexity,
+    dead_code,
     reason = "a test may stop; its keys and stand-ins are its own"
 )]
 
@@ -24,7 +27,10 @@ mod keys;
 mod seal;
 
 mod customer;
+mod join;
 mod outside;
+mod phone;
 mod pinside;
+mod release;
 mod story;
 mod world;

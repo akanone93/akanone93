@@ -15,7 +15,7 @@ fn told(line: &str) {
     println!("> {line}");
 }
 
-fn birr(units: i64) -> String {
+fn money(units: i64) -> String {
     format!("ETB {}.{:02}", units / 100, units % 100)
 }
 
@@ -28,15 +28,15 @@ async fn the_first_complete_payment() {
     let bob = Customer::join(&world, "Bruk", "582937").await;
     told("Bruk joined the same way");
     alice.fund(&world, 100_000).await;
-    told(&format!("Staff movement: {} to Alice", birr(100_000)));
+    told(&format!("Staff movement: {} to Alice", money(100_000)));
     let quote = alice.quote(&world, &bob.number, AMOUNT).await.unwrap();
     let total = quote.total.minor_units();
     assert_eq!(total, AMOUNT + FEE + FEE * 15 / 100);
     told(&format!(
         "Quote: {} to Bruk, fee and tax {}, total {}",
-        birr(AMOUNT),
-        birr(total - AMOUNT),
-        birr(total)
+        money(AMOUNT),
+        money(total - AMOUNT),
+        money(total)
     ));
     assert_eq!(world.count("movement.movement"), 0);
     let evidence_before = world.count("identity.evidence");
@@ -50,8 +50,8 @@ async fn the_first_complete_payment() {
     assert_eq!(bob.available(&world).await, AMOUNT);
     told(&format!(
         "Balances: Alice {}, Bruk {}",
-        birr(100_000 - total),
-        birr(AMOUNT)
+        money(100_000 - total),
+        money(AMOUNT)
     ));
 
     let (of_alice, of_bob) = (alice.history(&world).await, bob.history(&world).await);
@@ -59,7 +59,7 @@ async fn the_first_complete_payment() {
     assert_eq!(of_alice[0].movement_id, paid.movement_id);
     assert_eq!(of_bob[0].movement_id, paid.movement_id);
     assert_eq!(
-        of_alice[0].total.map(|total| total.minor_units()),
+        of_alice[0].total.map(kit_money::Money::minor_units),
         Some(total)
     );
     // The receiver does not learn what the payer paid.

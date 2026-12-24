@@ -5,15 +5,17 @@
 //! program that joins them.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use configuration::values::Pack;
 use configuration::{MIGRATIONS as CONFIGURATION, Reader};
 use identity::{Secrets, Settings, SignIn, Trust};
-use kit_contract::{Code, PersonalText, UuidText};
-use kit_db::{Cause, Context, Database, Limits};
+use kit_contract::{Code, PersonalText, Refused, UuidText};
+use kit_db::{Cause, Context, Database, Limits, Work};
+use kit_errors::GeneralError;
 use kit_ids::{
     BusinessZone, CellId, Clock, ClosingTime, Instant, LedgerAccountId, PartyId, SystemClock,
     SystemRandom,
@@ -21,10 +23,10 @@ use kit_ids::{
 use kit_money::Currency;
 use kit_testdb::TestDb;
 use ledger::{Chart, Ledger};
-use movement::{Engine, Parts};
+use movement::{Engine, Parts, PinCheck, SealedPin};
 use parties::Parties;
 use parties::keys::LocalKeys;
-use payment::{Levels, PinDesk, Receivers, ReceiversParts, SignInPins, Tariffs};
+use payment::{PinDesk, Receivers, ReceiversParts, SignInPins, Tariffs};
 use pricing_limits as pricing;
 use proofs::{Algorithm, Env, PinProof, Release};
 use wallets::{NativeProvider, NativeWallets, Wallets};
@@ -39,6 +41,7 @@ pub(crate) type Identity = SignIn<Desk, Around>;
 pub(crate) const FEE: i64 = 500;
 pub(crate) const RELEASE: [u8; 32] = [0x11; 32];
 pub(crate) const LINES: [u8; 32] = [0x22; 32];
+const QUOTE_LIFETIME_MS: i64 = 120_000;
 const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
  {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
 
@@ -51,13 +54,16 @@ pub(crate) fn etb() -> Currency {
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    bytes.iter().fold(String::new(), |mut text, byte| {
+        write!(text, "{byte:02x}").unwrap();
+        text
+    })
 }
 
 /// Until when a request of the test may run.
 pub(crate) fn deadline() -> Instant {
     let now = SystemClock.now().unix_millis();
-    Instant::from_unix_millis(now + 30_000).unwrap()
+    Instant::from_unix_millis(now + 60_000).unwrap()
 }
 
 fn zone() -> BusinessZone {
@@ -70,24 +76,39 @@ fn closing() -> ClosingTime {
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
-    pub(crate) cell: CellId,
-    pub(crate) identity_db: Database,
-    pub(crate) people_db: Database,
-    pub(crate) engine_db: Database,
+    core: Core,
     pub(crate) identity: Arc<Identity>,
-    pub(crate) parties: Parties,
-    levels: Arc<Levels>,
-    pub(crate) wallets: Wallets,
-    pub(crate) ledger: Ledger,
-    pub(crate) pin: Arc<PinSide>,
-    pub(crate) sent: Arc<Mutex<Vec<String>>>,
-    pub(crate) faces: Arc<Mutex<BTreeMap<String, (PartyId, Vec<u8>)>>>,
     pub(crate) receivers: Arc<Receivers>,
     pub(crate) engine: Engine,
-    configuration: Arc<Reader>,
     /// Accounts of fees, tax and the bank.
     pub(crate) accounts: [LedgerAccountId; 3],
     numbers: AtomicU32,
+}
+
+impl std::ops::Deref for World {
+    type Target = Core;
+
+    fn deref(&self) -> &Core {
+        &self.core
+    }
+}
+
+/// The PIN check of the engine; the test lets the program end right after it.
+struct Dying {
+    inner: SignInPins<Desk, Around>,
+    die: Arc<AtomicBool>,
+}
+
+impl PinCheck for Dying {
+    fn check<'a>(&'a self, sealed: SealedPin<'a>) -> Work<'a, (), Refused> {
+        Box::pin(async move {
+            self.inner.check(sealed).await?;
+            if self.die.swap(false, Ordering::SeqCst) {
+                return Err(Refused::from(GeneralError::NotAllowed));
+            }
+            Ok(())
+        })
+    }
 }
 
 fn open(db: &TestDb, part: &str) -> Database {
@@ -97,46 +118,6 @@ fn open(db: &TestDb, part: &str) -> Database {
         lock_wait: Duration::from_secs(10),
     };
     db.open(part, limits)
-}
-
-/// A release with the institution, approved by two persons and active, written as the
-/// configuration tests write it: approval and activation have no operation here.
-fn release(db: &TestDb) {
-    let cause = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
-        '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
-    let author = "stf_00000000000000000000000009";
-    let id = "'00000000-0000-7000-8000-000000000001'";
-    let institution = r#"{"legalName":"A","languages":["en"]}"#;
-    let mut all = vec![
-        "INSERT INTO config.cell (institution, environment) \
-         VALUES ('ins_00000000000000000000000001', 'test')"
-            .to_owned(),
-        format!(
-            "INSERT INTO config.release (id, title, reason, created_by) \
-             VALUES ({id}, 'first', 'r', '{author}')"
-        ),
-        format!(
-            "INSERT INTO config.document_version (id, release_id, kind, name, schema_version, \
-             content, created_by, reason) VALUES (gen_random_uuid(), {id}, 'institution', \
-             'default', 1, convert_to('{institution}', 'UTF8'), '{author}', 'r')"
-        ),
-        format!("UPDATE config.release SET state = 'checked' WHERE id = {id}"),
-    ];
-    for signer in [1, 2] {
-        all.push(format!(
-            "INSERT INTO config.approval (release_id, digest, signer) SELECT id, \
-             config.digest(id), 'stf_{signer:026}' FROM config.release WHERE id = {id}"
-        ));
-    }
-    for state in ["approved", "scheduled", "active"] {
-        all.push(format!(
-            "UPDATE config.release SET state = '{state}', effective_at = now() WHERE id = {id}"
-        ));
-    }
-    for statement in all {
-        db.psql("postgres", &["BEGIN", cause, &statement, "COMMIT"])
-            .unwrap();
-    }
 }
 
 fn sign_in(around: Around, pin: &PinSide) -> Identity {
@@ -169,7 +150,7 @@ fn sign_in(around: Around, pin: &PinSide) -> Identity {
     )
 }
 
-fn parties(levels: Arc<Levels>, clock: Arc<SystemClock>, random: Arc<SystemRandom>) -> Parties {
+fn parties(clock: Arc<SystemClock>, random: Arc<SystemRandom>) -> Parties {
     let keys = LocalKeys::new(
         BTreeMap::from([(1, zeroize::Zeroizing::new([3; 32]))]),
         clock.clone(),
@@ -178,7 +159,8 @@ fn parties(levels: Arc<Levels>, clock: Arc<SystemClock>, random: Arc<SystemRando
         10_000,
     );
     let settings = parties::Settings::default();
-    Parties::new(clock, random, Arc::new(keys), &[42; 32], settings, levels)
+    let events = Arc::new(Silent);
+    Parties::new(clock, random, Arc::new(keys), &[42; 32], settings, events)
 }
 
 async fn accounts(ledger: &Ledger, ctx: &mut Context) -> [LedgerAccountId; 3] {
@@ -217,53 +199,67 @@ async fn accounts(ledger: &Ledger, ctx: &mut Context) -> [LedgerAccountId; 3] {
     opened.try_into().unwrap()
 }
 
-/// The program that joins the modules: started again, it remembers no receiver.
-fn program(world: &Built) -> (Arc<Receivers>, Engine) {
+/// What a program is made of; a program that is started again gets the same.
+pub(crate) struct Core {
+    pub(crate) cell: CellId,
+    pub(crate) parties: Parties,
+    pub(crate) wallets: Wallets,
+    pub(crate) pin: Arc<PinSide>,
+    pub(crate) sent: Arc<Mutex<Vec<String>>>,
+    pub(crate) faces: Arc<Mutex<BTreeMap<String, (PartyId, Vec<u8>)>>>,
+    pub(crate) identity_db: Database,
+    pub(crate) people_db: Database,
+    pub(crate) engine_db: Database,
+    facts_db: Database,
+    configuration: Arc<Reader>,
+    die_after_pin: Arc<AtomicBool>,
+}
+
+/// The program that joins the modules. It keeps nothing that a new one would lack.
+fn program(core: &Core) -> (Arc<Identity>, Arc<Receivers>, Engine) {
     let clock = Arc::new(SystemClock);
     let random = Arc::new(SystemRandom);
+    let around = Around {
+        parties: core.parties.clone(),
+        people: core.people_db.clone(),
+        pin: core.pin.clone(),
+        sent: Arc::clone(&core.sent),
+        faces: Arc::clone(&core.faces),
+    };
+    let identity = Arc::new(sign_in(around, &core.pin));
     let receivers = Arc::new(Receivers::new(ReceiversParts {
-        parties: world.parties.clone(),
-        levels: world.levels.clone(),
-        people: world.people_db.clone(),
-        wallets: NativeWallets::new(world.wallets.clone()),
-        engine: world.engine_db.clone(),
-        cell: CellId::parse(CELL).unwrap(),
+        parties: core.parties.clone(),
+        people: core.people_db.clone(),
+        wallets: NativeWallets::new(core.wallets.clone()),
+        engine: core.facts_db.clone(),
+        cell: core.cell,
         home: pricing::Code::parse("XT").unwrap(),
         deadline: Arc::new(deadline),
     }));
     let pins = SignInPins::new(
-        world.identity.clone(),
-        world.identity_db.clone(),
+        identity.clone(),
+        core.identity_db.clone(),
         Arc::new(deadline),
     );
     let engine = Engine::new(Parts {
-        wallets: world.wallets.clone(),
-        provider: NativeProvider::new(world.wallets.clone(), world.engine_db.clone()),
-        cell: CellId::parse(CELL).unwrap(),
+        wallets: core.wallets.clone(),
+        provider: NativeProvider::new(core.wallets.clone(), core.engine_db.clone()),
+        cell: core.cell,
         zone: zone(),
         closing: closing(),
         pricing: pricing::PricingLimits::new(clock.clone()),
-        configuration: world.configuration.clone(),
+        configuration: core.configuration.clone(),
         directory: receivers.clone(),
         screening: Arc::new(Silent),
-        pins: Arc::new(pins),
+        pins: Arc::new(Dying {
+            inner: pins,
+            die: core.die_after_pin.clone(),
+        }),
         guard: Arc::new(Silent),
         clock,
         random,
     });
-    (receivers, engine)
-}
-
-/// What a program is made of.
-struct Built<'a> {
-    parties: &'a Parties,
-    levels: &'a Arc<Levels>,
-    wallets: &'a Wallets,
-    people_db: &'a Database,
-    engine_db: &'a Database,
-    identity_db: &'a Database,
-    identity: &'a Arc<Identity>,
-    configuration: &'a Arc<Reader>,
+    (identity, receivers, engine)
 }
 
 impl World {
@@ -281,8 +277,6 @@ impl World {
         .concat();
         let db = TestDb::new(&migrations).await;
         let pin = Arc::new(PinSide::new(&db).await);
-        let identity_db = open(&db, "identity");
-        let people_db = open(&db, "people");
         let engine_db = open(&db, "engine");
         let clock = Arc::new(SystemClock);
         let random = Arc::new(SystemRandom);
@@ -297,18 +291,8 @@ impl World {
             Arc::new(Silent),
             Arc::new(Silent),
         );
-        let levels = Arc::new(Levels::default());
-        let parties = parties(levels.clone(), clock, random);
-        let (sent, faces) = (Arc::default(), Arc::default());
-        let around = Around {
-            parties: parties.clone(),
-            people: people_db.clone(),
-            pin: pin.clone(),
-            sent: Arc::clone(&sent),
-            faces: Arc::clone(&faces),
-        };
-        let identity = Arc::new(sign_in(around, &pin));
-        release(&db);
+        let parties = parties(clock, random);
+        crate::release::activate(&db);
         let tariffs = Tariffs {
             currency: etb(),
             home: "XT",
@@ -316,58 +300,54 @@ impl World {
             fee: FEE,
             tax_ppm: 150_000,
             daily,
-            quote_lifetime_ms: 120_000,
+            quote_lifetime_ms: QUOTE_LIFETIME_MS,
         };
         let mut staff = payment::context(&open(&db, "staff"), "stf_1").unwrap();
         let pack = Pack::read(PACK.as_bytes()).unwrap();
-        let reader = Reader::start(&mut staff, pack, Arc::new(tariffs));
+        let reader = Reader::start(
+            &mut staff,
+            pack,
+            Arc::new(tariffs),
+            Arc::new(SystemClock),
+            crate::release::trust(),
+        );
         let configuration = Arc::new(reader.await.unwrap());
         let mut money = payment::context(&engine_db, "movement").unwrap();
         let accounts = accounts(&ledger, &mut money).await;
-        let (receivers, engine) = program(&Built {
-            parties: &parties,
-            levels: &levels,
-            wallets: &wallets,
-            people_db: &people_db,
-            engine_db: &engine_db,
-            identity_db: &identity_db,
-            identity: &identity,
-            configuration: &configuration,
-        });
+        let core = Core {
+            cell: CellId::parse(CELL).unwrap(),
+            parties,
+            wallets,
+            pin,
+            sent: Arc::default(),
+            faces: Arc::default(),
+            identity_db: open(&db, "identity"),
+            people_db: open(&db, "people"),
+            facts_db: open(&db, "engine"),
+            engine_db,
+            configuration,
+            die_after_pin: Arc::default(),
+        };
+        let (identity, receivers, engine) = program(&core);
         Self {
             db,
-            cell: CellId::parse(CELL).unwrap(),
-            identity_db,
-            people_db,
-            engine_db,
+            core,
             identity,
-            parties,
-            levels,
-            wallets,
-            ledger,
-            pin,
-            sent,
-            faces,
             receivers,
             engine,
-            configuration,
             accounts,
             numbers: AtomicU32::new(1),
         }
     }
 
-    /// A new program over the same databases.
+    /// The program ends and a new one starts over the same databases.
     pub(crate) fn restart(&mut self) {
-        (self.receivers, self.engine) = program(&Built {
-            parties: &self.parties,
-            levels: &self.levels,
-            wallets: &self.wallets,
-            people_db: &self.people_db,
-            engine_db: &self.engine_db,
-            identity_db: &self.identity_db,
-            identity: &self.identity,
-            configuration: &self.configuration,
-        });
+        (self.identity, self.receivers, self.engine) = program(&self.core);
+    }
+
+    /// The next time the engine has a PIN checked, the program ends right after the check.
+    pub(crate) fn die_after_pin(&self) {
+        self.core.die_after_pin.store(true, Ordering::SeqCst);
     }
 
     pub(crate) fn next(&self) -> u32 {
@@ -378,8 +358,13 @@ impl World {
         UuidText::parse(&format!("0192f0c1-0000-4000-8000-{:012}", self.next())).unwrap()
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "every other helper is asked of the world"
+    )]
     pub(crate) fn context(&self, database: &Database, principal: &str) -> Context {
-        payment::context(database, principal).unwrap()
+        // The time of a minute: 200 payments may wait for one another in a test build.
+        kit_testdb::context(database, principal)
     }
 
     /// The number of rows that a question of the test counts.

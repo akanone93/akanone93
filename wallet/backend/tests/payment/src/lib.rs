@@ -7,7 +7,7 @@
 //! | Port of `movement` | Filled by |
 //! |---|---|
 //! | `Configuration` | the snapshot of `configuration` with [`Tariffs`] as its `Compile` |
-//! | `Directory` | [`Receivers`], from `wallet.Get`, `party.FindByValue` and [`Levels`] |
+//! | `Directory` | [`Receivers`], from `wallet.Get` and `party.GetMasked` |
 //! | `PinCheck` | [`SignInPins`], through `identity` to the PIN service |
 //!
 //! [`PinDesk`] is the `PinApi` of `identity` over the real PIN service.
@@ -17,7 +17,7 @@ mod pins;
 mod rules;
 pub mod text;
 
-pub use directory::{Levels, Receivers, ReceiversParts};
+pub use directory::{Receivers, ReceiversParts};
 pub use pins::{PinDesk, SignInPins};
 pub use rules::Tariffs;
 

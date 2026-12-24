@@ -131,6 +131,17 @@ impl ledger::Outbox for Silent {
     }
 }
 
+impl parties::Outbox for Silent {
+    fn write<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: String,
+        _: parties::PartyEvent,
+    ) -> Work<'t, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
 impl wallets::Outbox for Silent {
     fn write<'t>(
         &'t self,

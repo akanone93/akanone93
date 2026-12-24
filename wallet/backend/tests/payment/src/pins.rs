@@ -4,6 +4,7 @@
 //! The PIN service behind the `PinApi` of `identity`, and `identity` behind the `PinCheck` of
 //! the engine. A call that this build does not translate is refused.
 
+use std::future::ready;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -109,13 +110,13 @@ fn translated(request: &CheckPinRequest) -> Option<CheckPin> {
 
 macro_rules! later {
     ($kind:ident, $store:ty: $($method:ident($request:ty) -> $answer:ty = $op:ident;)+) => {$(
-        async fn $method(
+        fn $method(
             &self,
             _: &mut $store,
             _: &Admitted<op::$op>,
             _: $request,
-        ) -> Result<$answer, $kind<PinError>> {
-            Err($kind::Passed(LATER.into()))
+        ) -> impl Future<Output = Result<$answer, $kind<PinError>>> + Send {
+            ready(Err($kind::Passed(LATER.into())))
         }
     )+};
 }
@@ -142,7 +143,7 @@ impl<K: KeyService, G: Guard, S: Source> PinApi for PinDesk<K, G, S> {
 
     async fn end_phone(
         &self,
-        _: &mut <NoStore as Store>::Transaction<'_>,
+        (): &mut <NoStore as Store>::Transaction<'_>,
         _: &Admitted<op::EndPhone>,
         request: EndPhoneRequest,
     ) -> Result<EndPhoneResponse, Refusal<PinError>> {
