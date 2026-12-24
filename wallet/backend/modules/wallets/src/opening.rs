@@ -12,7 +12,7 @@ use kit_money::Currency;
 use ledger::{CloseAccountRequest, ModuleName, OpenAccountRequest};
 
 use crate::number::new_number;
-use crate::queries::{Answer, Open, SetAccount, SetHolders, SetSigning, SweepPending};
+use crate::queries::{Answer, Gone, Open, SetAccount, SetHolders, SetSigning, SweepPending};
 use crate::{
     About, Fault, WalletClosed, WalletError, WalletEvent, WalletHolderRight, WalletKind,
     WalletOpened, WalletPurpose, WalletSigning, Wallets,
@@ -176,6 +176,11 @@ impl Wallets {
             class: Some(opening.kind.code().to_owned()),
         };
         self.not_stopped(tx, &about).await?;
+        let mut persons = holders.parties.clone();
+        persons.push(opening.owner.to_string());
+        if tx.optional::<Gone>((&persons,)).await?.is_some() {
+            return Err(refused("owner"));
+        }
         let waits = holders.states.iter().any(|state| state == "asked");
         let (id, new) = self.insert(tx, opening, &holders).await?;
         let wallet_id = WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))?;
@@ -327,7 +332,7 @@ impl Wallets {
         Ok(swept.len())
     }
 
-    async fn close_account_of(
+    pub(crate) async fn close_account_of(
         &self,
         tx: &mut Tx<'_>,
         wallet_id: WalletId,
@@ -383,6 +388,9 @@ impl Wallets {
             .iter()
             .map(|one| one.relation_id.map(|id| id.to_string()))
             .collect();
+        if tx.optional::<Gone>((&parties,)).await?.is_some() {
+            return Err(Fault::invalid("holders"));
+        }
         let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
         let answer = tx
             .optional::<SetHolders>((

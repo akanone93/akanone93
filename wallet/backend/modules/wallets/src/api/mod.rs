@@ -283,13 +283,19 @@ impl WalletApi for NativeWallets {
         act!(self, ctx, admitted, request, lifting_for, read)
     }
 
-    fn reactivate(
+    async fn reactivate(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::Reactivate>,
-        _: ReactivateRequest,
-    ) -> impl Future<Output = Result<ReactivateResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::Reactivate>,
+        request: ReactivateRequest,
+    ) -> Result<ReactivateResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.reactivating_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn claim(
@@ -355,22 +361,29 @@ impl WalletApi for NativeWallets {
         ready(off())
     }
 
-    fn close(
+    async fn close(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::Close>,
-        _: CloseRequest,
-    ) -> impl Future<Output = Result<CloseResponse, Halt<WalletError>>> + Send {
-        ready(halt_off())
+        ctx: &mut Context,
+        admitted: &Admitted<op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Halt<WalletError>> {
+        let read = record(&request.wallet_id);
+        act!(self, ctx, admitted, request, closing_for, read)
     }
 
-    fn put_statement(
+    async fn put_statement(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::PutStatement>,
-        _: PutStatementRequest,
-    ) -> impl Future<Output = Result<PutStatementResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::PutStatement>,
+        request: PutStatementRequest,
+    ) -> Result<PutStatementResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.statement_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn get_safeguarding(

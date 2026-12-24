@@ -10,12 +10,13 @@ use kit_errors::GeneralError;
 use kit_ids::{CauseId, PartyId, StaffChangeId};
 
 use crate::moved::uuid_text;
-use crate::queries::IsHolder;
+use crate::queries::{Find, IsHolder};
 use crate::{
-    AnswerInvitationRequest, AnswerInvitationResponse, Evidence, Fault, LiftRestrictionRequest,
-    LiftRestrictionResponse, OpenRequest, OpenResponse, Opening, Proposed, Restriction,
-    SetHoldersRequest, SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff,
-    WalletError, WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
+    AnswerInvitationRequest, AnswerInvitationResponse, CloseRequest, CloseResponse, Evidence,
+    Fault, LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
+    Proposed, ReactivateRequest, ReactivateResponse, Restriction, SetHoldersRequest,
+    SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff, WalletError,
+    WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
     WalletRestrictionSource, Wallets,
 };
 
@@ -99,6 +100,72 @@ impl Wallets {
         let opened = self.open(tx, &opening).await?;
         Ok(OpenResponse {
             wallet: self.view(tx, opened.wallet_id).await?,
+        })
+    }
+
+    /// A dormant wallet is woken by a confirmation of its owner alone (`WAL-063`).
+    pub(super) async fn reactivating_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReactivateRequest,
+    ) -> Result<ReactivateResponse, Fault> {
+        let party = admitted.principal().party().ok_or_else(not_allowed)?;
+        if admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        self.reactivate(tx, request.wallet_id, party).await?;
+        Ok(ReactivateResponse {
+            wallet: self.view(tx, request.wallet_id).await?,
+        })
+    }
+
+    /// Who may close beside the request layer: a person only a wallet of their own that is no
+    /// wallet of a child, a joint wallet only where one holder is enough; staff with a second
+    /// signature.
+    async fn may_close<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        wallet: kit_ids::WalletId,
+    ) -> Result<(), Fault> {
+        let principal = admitted.principal();
+        if principal.calling_module().is_some() {
+            return Ok(());
+        }
+        if let Some(signed) = admitted.evidence().signed() {
+            return signed.second().map(|_| ()).ok_or_else(not_allowed);
+        }
+        let party = principal.party().ok_or_else(not_allowed)?;
+        let found = tx
+            .optional::<Find>((&[RowId::new(wallet.to_bytes())],))
+            .await?;
+        let (_, _, purpose, owner, _, _, _, signing, _) = found.ok_or_else(Fault::not_found)?;
+        if owner != party.to_string() {
+            return Err(Fault::not_found());
+        }
+        if purpose == "child" || admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        if signing == "all" {
+            return Err(WalletError::HolderApprovalMissing.into());
+        }
+        Ok(())
+    }
+
+    pub(super) async fn closing_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &CloseRequest,
+    ) -> Result<CloseResponse, Fault> {
+        self.may_close(tx, admitted, request.wallet_id).await?;
+        let etag = request.etag.as_str().parse::<i64>();
+        let etag = etag.map_err(|_| Fault::General(GeneralError::ChangedMeanwhile))?;
+        self.close(tx, request.wallet_id, etag, &request.reason_code)
+            .await?;
+        Ok(CloseResponse {
+            wallet: self.view(tx, request.wallet_id).await?,
         })
     }
 

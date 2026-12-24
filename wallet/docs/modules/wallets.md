@@ -342,10 +342,10 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-030` | One person with the right, or a module named in §15.2, **MUST** be able to restrict a wallet with reason, side and end. The restriction **MUST** act on every hold and posting that starts after its transaction. | S, I, F | High | WIP |
 | `WAL-031` | A hold placed before the restriction **MUST** still be captured or released. If a new hold or posting uses a blocked side, then it **MUST** be refused with `WLT-1051`. | P, I | High | WIP |
 | `WAL-032` | Only the source that set a restriction **MUST** be able to lift it; where §15.2 asks for two people, the module **MUST** check both signatures itself (`STF-030`); otherwise `WLT-1056`. A side that another restriction blocks **MUST** stay blocked. | S, P, I | High | WIP |
-| `WAL-033` | When an order names an amount, the module **MUST** hold the available money above `wallet.protectedAmount` up to this amount, add later credits until it is reached, and leave the rest usable. | P, I | High | SPEC |
+| `WAL-033` | When an order names an amount, the module **MUST** hold the available money above `wallet.protectedAmount` up to this amount, add later credits until it is reached, and leave the rest usable. | P, I | High | WIP |
 | `WAL-034` | A restriction of the sources `staff`, `risk` and `order` **MUST** have a review date at most `wallet.restrictionReview` ahead. On this date an item **MUST** go to staff, and the restriction **MUST** stay. | I, F | Medium | WIP |
 | `WAL-035` | The event about a restriction **MUST** carry only the reason class. If the reason is a suspicion, then the class **MUST** be `under_review`, and no answer **MUST** name a case. | S | High | WIP |
-| `WAL-036` | While a stop order covers the wallet, its party or this module, every change **MUST** be refused with `WLT-0018`. Nothing in this module **MUST** be able to end it. | S, F | High | SPEC |
+| `WAL-036` | While a stop order covers the wallet, its party or this module, every change **MUST** be refused with `WLT-0018`. Nothing in this module **MUST** be able to end it. | S, F | High | WIP |
 
 ### 5.4 Joint wallets and wallets of minors
 
@@ -364,17 +364,17 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | SPEC |
 | `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | SPEC |
 | `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | SPEC |
-| `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | SPEC |
+| `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | WIP |
 | `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | SPEC |
 
 ### 5.6 Unused wallets and unclaimed money
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-060` | Only an act of the owner **MUST** count as activity: a confirmed movement, a used payer code or `wallet.Reactivate`. Incoming money, fees, interest, schedules and acts of staff **MUST NOT** count. | U, I | Medium | SPEC |
-| `WAL-061` | The module **MUST** publish `wallet.dormancyNear` once at each time of `wallet.dormancyNotice`, and none after an act of the owner. | F, I | Medium | SPEC |
-| `WAL-062` | When `wallet.dormantAfter` has passed, the module **MUST** set `dormant`, refuse outgoing money with `WLT-1052` and book incoming money. The state **MUST NOT** cause a charge. | I, F | High | SPEC |
-| `WAL-063` | `wallet.Reactivate` **MUST** need a confirmation of the owner and a verified identity that is still valid, and **MUST** act at once. | E, S | High | SPEC |
+| `WAL-060` | Only an act of the owner **MUST** count as activity: a confirmed movement, a used payer code or `wallet.Reactivate`. Incoming money, fees, interest, schedules and acts of staff **MUST NOT** count. | U, I | Medium | WIP |
+| `WAL-061` | The module **MUST** publish `wallet.dormancyNear` once at each time of `wallet.dormancyNotice`, and none after an act of the owner. | F, I | Medium | WIP |
+| `WAL-062` | When `wallet.dormantAfter` has passed, the module **MUST** set `dormant`, refuse outgoing money with `WLT-1052` and book incoming money. The state **MUST NOT** cause a charge. | I, F | High | WIP |
+| `WAL-063` | `wallet.Reactivate` **MUST** need a confirmation of the owner and a verified identity that is still valid, and **MUST** act at once. | E, S | High | WIP |
 | `WAL-064` | When `wallet.unclaimedAfter` has passed, the module **MUST** create one item and publish `wallet.unclaimedDue`. The amount in `2600` **MUST** stay assigned to wallet and owner. | I, F | High | SPEC |
 | `WAL-065` | The owner **MUST** be able to claim kept money at any time with a confirmation, in the app and on USSD. If somebody else claims it, then documents and two staff **MUST** prove the right; otherwise `WLT-1061`. | E, S | High | SPEC |
 | `WAL-066` | If reactivation, claim and hand-over of the same money arrive at the same moment, then exactly one **MUST** win. An item **MUST** be paid at most once. | P, F | High | SPEC |
@@ -387,8 +387,8 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | SPEC |
 | `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | SPEC |
 | `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | SPEC |
-| `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | SPEC |
-| `WAL-081` | If money arrives while a wallet is being closed, then either the money **MUST** be booked and the closing refused, or the wallet closed and the money refused. | P, F | High | SPEC |
+| `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | WIP |
+| `WAL-081` | If money arrives while a wallet is being closed, then either the money **MUST** be booked and the closing refused, or the wallet closed and the money refused. | P, F | High | WIP |
 | `WAL-082` | As a `ClosureParticipant` the module **MUST** list balances, holds, orders, joint wallets and unclaimed money, and **MUST** close all wallets of the party, also when the call is repeated after a crash. | I, F | High | SPEC |
 | `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | SPEC |
 | `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | SPEC |
@@ -532,6 +532,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | In `native` mode the ledger rule of a posting of the provider is version 1 of its movement type, of a reversal `reversal:1` | §4.1 names no rule | A field in §4.1 |
 | `OpenWallet`, `CloseWallet`, prolonging a hold and a hold for a restriction are refused until they are built | Nothing is half done | Build them |
 | `approved_by` of the provider counts the one person whose confirmation the call of the module hands on; the text of the request counts for nothing | A module must not be able to state a confirmation; a joint wallet with `signing` `all` can so not be debited through the provider | Evidence of several persons in the kit |
+| A debit of a joint wallet with `signing` `all` through the provider stays refused with `WLT-1058`. No document says how the second holder gives a confirmation that is bound to one payment (hash, amount, currency, wallet, time limit, used once), who keeps it and who may ask for it; `movement.DecideApproval` belongs to `movement` | A confirmation of a person cannot be assumed from the request or from another person | An operation of `wallets` or `movement` that stores each holder's approval, and a kit evidence that hands on several |
 | `Reverse` takes back a whole journal that moved money of a wallet; named `lines` are refused. No holder is asked; state and blocks of every wallet are checked | The ledger reverses a journal whole and once | A partial reversal in the ledger |
 | `GetPosting` answers `WLT-0010` while a change with the key may be running | `not_known` must be certain | Decision record |
 | `ListEntries` takes one day (`from_date` = `to_date`) or none; other ranges are refused | The ledger lists by one day; a cut or filtered page would hide entries | A range in `ledger.ListLines` |
@@ -541,6 +542,12 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Beside `commit_with` a change of the provider takes a first part of the caller (`PlaceHold`, `CaptureHold`, `ReleaseHold`, `Post`, `Reverse`). It runs after the key is claimed and before any lock of wallet or ledger, and may refuse: then nothing is changed and a repeat gives the same refusal. `commit_with` stays last and must not refuse | The counters of limits are locked first: movement, pricing, wallet, ledger (`ARC-023`) | — |
 | For a provider of a bank's own wallet system the first part belongs to the transaction that records the step before the call outside | That is the last point at which refusing still prevents the booking | — |
 | A refusal of the booking itself is not stored and takes the first part back; a repeat runs both again | A refusal of the present state may pass later | — |
+| Until the uses of other modules (`WalletUse`) are connected, no wallet is closed | Nobody can tell that nothing is tied to it | `Wallets::with_uses` |
+| A person closes only a wallet of their own, no wallet of a child, and a joint wallet only where one holder is enough; obstacles of holds alone are named `WLT-1062`, money left `WLT-1010` | No rule says who of several holders may close; the stricter reading | A row in §5.8 |
+| A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
+| The time of `wallet.dormantAfter` starts at the opening. A confirmation counts when it is of the owner or of a joint holder, or when the wallet has no holder; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
+| Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |
+| A statement is taken only for an account of `wallet.safeguardAccounts` and in its currency. A version is the next of its day, and its opening balance is the closing balance of the latest version of the day before it; the first statement of an account starts where it starts | `WAL-054` names no rule for the first one | — |
 
 ## 15. Reference tables
 

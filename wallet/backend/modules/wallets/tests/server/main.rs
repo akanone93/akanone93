@@ -10,6 +10,7 @@
     reason = "tests may stop"
 )]
 
+mod endings;
 mod first;
 mod interface;
 mod money;
@@ -17,4 +18,5 @@ mod opening;
 mod provider;
 mod rules;
 mod stage;
+mod statements;
 mod world;

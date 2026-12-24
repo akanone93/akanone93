@@ -83,7 +83,8 @@ kit_db::queries! {
     /// Wallets as they are shown.
     read Views = "queries/views.sql": (&'a [RowId]) -> (
         RowId, String, String, String, String, String, String, String, i64, Option<i64>,
-        Option<i64>, i64, bool, bool
+        Option<i64>, i64, bool, bool,
+        Option<String>
     );
     /// The holders of a wallet.
     read Holders = "queries/holders.sql": (RowId) -> (
@@ -107,4 +108,25 @@ kit_db::queries! {
     read ByOwner = "queries/by_owner.sql": (
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
     ) -> (RowId);
+    /// Sets unused wallets dormant.
+    write SweepDormant = "queries/sweep_dormant.sql": (i32, i32) -> (RowId, String, String);
+    /// Notes the notices that are due before a wallet becomes dormant.
+    write NoticeDormancy = "queries/notice_dormancy.sql":
+        (i32, &'a [i32], i32) -> (RowId, String, String);
+    /// Wakes a dormant wallet.
+    write Reactivate = "queries/reactivate.sql": (RowId, &'a str) -> (String);
+    /// Takes a version of a statement of a safeguarded account once.
+    write PutStatement = "queries/put_statement.sql":
+        (RowId, &'a str, i32, &'a str, i64, i64, &'a str) -> (String);
+    /// Blocks the wallets of a person who has died and ends the rights in others.
+    write PartyDeceased = "queries/party_deceased.sql":
+        (&'a str, bool) -> (RowId, String, bool);
+    /// Whether one of these persons has died.
+    read Gone = "queries/gone.sql": (&'a [String]) -> (String);
+    /// Locks a wallet that is to be closed.
+    write CloseCheck = "queries/close_check.sql": (RowId, i64) -> (String);
+    /// What keeps a wallet open inside this module.
+    read Obstacles = "queries/obstacles.sql": (RowId) -> (String, Option<RowId>);
+    /// Closes an empty wallet whose account is closed.
+    write Close = "queries/close.sql": (RowId) -> (String);
 }
