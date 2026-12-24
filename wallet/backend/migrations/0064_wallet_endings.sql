@@ -93,7 +93,7 @@ BEGIN
         WHERE w.id = ANY (touched)
             AND (w.owner_ref = p_party OR (w.purpose = 'joint' AND EXISTS (
                 SELECT FROM wallet.holder AS h WHERE h.wallet_id = w.id AND h.party_id = p_party
-                    AND h.holder_right = 'joint_holder')))
+                    AND h.holder_right = 'joint_holder' AND h.state = 'active')))
             AND NOT (p_survivor AND w.purpose = 'joint' AND w.state = 'active' AND EXISTS (
                 SELECT FROM wallet.holder AS h WHERE h.wallet_id = w.id AND h.party_id <> p_party
                     AND h.state = 'active' AND h.holder_right IN ('owner', 'joint_holder')))

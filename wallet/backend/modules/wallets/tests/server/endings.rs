@@ -125,6 +125,21 @@ async fn money_never_leaves_a_wallet_of_a_dead_person() {
     assert_eq!(died(&world, other).await.unwrap(), 1);
     assert!(restricted(&spend(&world, "e", joint, 1, &[owner]).await));
 
+    // Who was only asked holds nothing: nothing is blocked and the place is never taken.
+    let (asking, asked) = (world.party(), world.party());
+    let proposed = Proposed {
+        party_id: asked,
+        right: WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(4, asking, proposed, WalletSigning::All);
+    let waiting = world.open(&opening).await.unwrap().wallet_id;
+    assert_eq!(died(&world, asked).await.unwrap(), 0);
+    let taken = world
+        .run(async |w, tx| w.answer_invitation(tx, waiting, asked, true).await)
+        .await;
+    assert!(taken.is_err());
+
     // No new wallet and no new place as holder.
     let again = world.open(&world.main(3, party)).await;
     assert!(matches!(
