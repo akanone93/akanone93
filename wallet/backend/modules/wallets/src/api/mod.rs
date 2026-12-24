@@ -27,7 +27,8 @@ use crate::{
     OpenResponse, PutStatementRequest, PutStatementResponse, ReactivateRequest, ReactivateResponse,
     ReleaseEstateRequest, ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse,
     RunSafeguardingRequest, RunSafeguardingResponse, SetHoldersRequest, SetHoldersResponse,
-    SetRestrictionRequest, SetRestrictionResponse, WalletApi, WalletError, Wallets, op,
+    SetRestrictionRequest, SetRestrictionResponse, WalletApi, WalletError, WalletProofKind,
+    Wallets, op,
 };
 
 /// [`WalletApi`] over the wallets and their database. Operations of parts that are not built
@@ -132,12 +133,6 @@ fn halted(stopped: Stop, to_read: Option<ToRead>) -> Halt<WalletError> {
 
 fn off<T>() -> Result<T, Refusal<WalletError>> {
     Err(GeneralError::FeatureDisabled.into())
-}
-
-fn halt_off<T>() -> Result<T, Halt<WalletError>> {
-    Err(Halt::Passed(Refused::from(Failure::from(
-        GeneralError::FeatureDisabled,
-    ))))
 }
 
 fn record(id: &impl ToString) -> Option<ToRead> {
@@ -386,21 +381,48 @@ impl WalletApi for NativeWallets {
         .map_err(refusal)
     }
 
-    fn get_safeguarding(
+    async fn get_safeguarding(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetSafeguarding>,
-        _: GetSafeguardingRequest,
-    ) -> impl Future<Output = Result<GetSafeguardingResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: GetSafeguardingRequest,
+    ) -> Result<GetSafeguardingResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetSafeguarding", |tx| async {
+            let found = wallets
+                .stored_proof(tx, request.currency, request.business_date, request.version)
+                .await?;
+            Ok::<_, Fault>(GetSafeguardingResponse { proof: found.0 })
+        })
     }
 
-    fn run_safeguarding(
+    async fn run_safeguarding(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::RunSafeguarding>,
-        _: RunSafeguardingRequest,
-    ) -> impl Future<Output = Result<RunSafeguardingResponse, Halt<WalletError>>> + Send {
-        ready(halt_off())
+        ctx: &mut Context,
+        admitted: &Admitted<op::RunSafeguarding>,
+        request: RunSafeguardingRequest,
+    ) -> Result<RunSafeguardingResponse, Halt<WalletError>> {
+        // The banks are asked outside the transaction.
+        let balances = self.wallets.read_banks(request.currency).await;
+        let (wallets, request, balances) = (&self.wallets, &request, &balances);
+        let cause = Cause::operation("wallet.RunSafeguarding");
+        let done = ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move {
+                once!(tx, admitted, request, async {
+                    if !balances.complete() {
+                        let after = core::time::Duration::from_secs(60);
+                        return Err(Fault::General(GeneralError::DependencyUnavailable {
+                            after,
+                        }));
+                    }
+                    let kind = WalletProofKind::OnDemand;
+                    let proof = wallets
+                        .prove_now(tx, request.currency, kind, balances)
+                        .await?;
+                    Ok::<_, Fault>(RunSafeguardingResponse { proof })
+                })
+            })
+        });
+        done.await.map_err(|stopped| halted(stopped, None))
     }
 }

@@ -129,4 +129,18 @@ kit_db::queries! {
     read Obstacles = "queries/obstacles.sql": (RowId) -> (String, Option<RowId>);
     /// Closes an empty wallet whose account is closed.
     write Close = "queries/close.sql": (RowId) -> (String);
+    /// Lets the database make a safeguarding proof.
+    write Prove = "queries/prove.sql": (
+        &'a str, Option<&'a str>, &'a str, &'a [RowId], &'a [i64], &'a [String], &'a [i32], i32,
+        i32
+    ) -> (Option<String>, Option<String>, Option<i32>, Option<bool>);
+    /// One stored proof.
+    read Proof = "queries/proof.sql": (&'a str, Option<&'a str>, Option<i32>) -> (
+        Option<String>, i32, String, Option<String>, i64, i64, i64, i64, i64, i64, String, String,
+        String, i64, Option<i64>
+    );
+    /// The free own money by the latest proofs.
+    read FreeOwnMoney = "queries/free_own.sql": (&'a str) -> (Option<i64>);
+    /// The proven days that a new statement changes.
+    read ProvenDays = "queries/proven_days.sql": (&'a str, RowId, &'a str) -> (Option<String>);
 }

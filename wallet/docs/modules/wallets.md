@@ -361,9 +361,9 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `WAL-050` | After each `ledger.dayClosed` the module **MUST** make the proof of §4.3 for each currency within `wallet.proofDeadline`, from the stored closing balances. The same inputs **MUST** give the same result. | P, I, F | High | SPEC |
-| `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | SPEC |
+| `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | WIP |
 | `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | SPEC |
-| `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | SPEC |
+| `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | WIP |
 | `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | WIP |
 | `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | SPEC |
 
@@ -548,6 +548,15 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | The time of `wallet.dormantAfter` starts at the opening. A confirmation counts only when it is of the owner or of a joint holder, also where a wallet has no holder; so the wallet of an owner that is no person is kept awake by no confirmation that this module can check; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
 | Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |
 | A statement is taken only for an account of `wallet.safeguardAccounts` and in its currency. A version is the next of its day, and its opening balance is the closing balance of the latest version of the day before it; the first statement of an account starts where it starts | `WAL-054` names no rule for the first one | — |
+| The database makes every proof from the ledger and the stored statements; the module role can neither write nor change one. The same inputs give the version that exists | A figure stated by the module could hide a shortfall | — |
+| A balance below zero counts for nothing on either side; what one customer owes never lowers what is owed to the others | §4.3 lets own money pay for money owed by customers | §4.3 |
+| Money that others owe counts by age with the newest amounts first, in days of the ledger (no day is left out), up to `wallet.safeguardCounting` days back | §4.3 names no order of settlement; weekends count, which is stricter than business days | §4.3 |
+| Every positive item that only the statement shows is taken off the money on its way in, whether or not it is explained | It may be a part that the statement already shows | §4.3 |
+| A statement whose opening is no longer the closing before it, after a correction, counts as missing: `incomplete` | A corrected statement must not hide a gap | §4.3 |
+| A statement is taken only for a ledger account `1000` of its currency, checked by the database | `WAL-054` names the source, not the account | — |
+| Own money of a result other than `covered` is reported as zero or below; free own money is zero unless the latest proof made and that of the latest day are `covered` | `WAL-051` | — |
+| Interest counts as owed from the statement items with code `interest`, rounded up, and is never released: no movement pays it on | `WAL-055` stays `SPEC` until a movement type pays interest on | A movement type |
+| `wallet.RunSafeguarding` answers `WLT-0010` while a bank does not answer; the check at the start of the day makes an `incomplete` proof | Unknown is never `covered` | — |
 
 ## 15. Reference tables
 

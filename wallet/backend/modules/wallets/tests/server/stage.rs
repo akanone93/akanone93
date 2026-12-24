@@ -4,6 +4,8 @@
 //! Makes the situations of the samples: wallets and money with the functions of the module and
 //! the ledger, then the IDs of the samples, set by the owner of the database.
 
+use core::future::Future;
+use core::pin::Pin;
 use std::fmt::Write as _;
 
 use kit_contract::EntityRef;
@@ -12,7 +14,7 @@ use kit_ids::{BusinessDate, Instant, LedgerAccountId};
 use kit_money::{Currency, Money};
 use ledger::LedgerSide::{Credit, Debit};
 use ledger::{LedgerPosting, LedgerPostingLine, OpenAccountRequest, PostRequest};
-use wallets::Settings;
+use wallets::{BankBalance, Banks, Settings};
 
 use crate::world::{World, code};
 
@@ -46,8 +48,26 @@ pub(crate) fn settings() -> Settings {
     // The samples have a review date far ahead, so that no day makes them old.
     all.review_days = u16::MAX;
     let safeguarded = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
-    all.safeguard_accounts = vec![(currencies[0], safeguarded)];
+    // No bank answers for the account of the second currency.
+    let silent = kit_ids::LedgerAccountId::parse(&sample("lac", "0b")).unwrap();
+    all.safeguard_accounts = vec![(currencies[0], safeguarded), (currencies[1], silent)];
     all
+}
+
+/// The bank of the samples: it answers for the account of the first currency alone.
+pub(crate) struct Bank;
+
+impl Banks for Bank {
+    fn balance<'a>(
+        &'a self,
+        account: LedgerAccountId,
+    ) -> Pin<Box<dyn Future<Output = Option<BankBalance>> + Send + 'a>> {
+        let answer = (account.to_string() == sample("lac", "0a")).then(|| BankBalance {
+            account,
+            balance: xaf(10_000_000),
+        });
+        Box::pin(async move { answer })
+    }
 }
 
 /// A wallet of a situation.

@@ -17,8 +17,9 @@ CREATE TABLE wallet.statement (
 );
 SELECT kit.keep('wallet.statement', 'history');
 
--- Outcomes: done, repeat, refused (another content under the version, a version that is not the
--- next, or an opening balance that is not the closing balance of the day before it).
+-- Outcomes: done, repeat, refused (an account that is no safeguarded account of the ledger in
+-- this currency, another content under the version, a version that is not the next, or an opening
+-- balance that is not the closing balance of the day before it).
 CREATE FUNCTION wallet.put_statement(p_account uuid, p_date text, p_version integer,
     p_currency text, p_opening bigint, p_closing bigint, p_content text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -28,6 +29,11 @@ DECLARE
     latest integer;
     before record;
 BEGIN
+    IF NOT EXISTS (SELECT FROM ledger.account AS a
+        WHERE a.id = p_account AND a.code = '1000' AND a.currency = p_currency)
+    THEN
+        RETURN 'refused';
+    END IF;
     PERFORM pg_advisory_xact_lock(7363, hashtext(p_account::text));
     SELECT s.content INTO kept FROM wallet.statement AS s
         WHERE s.account_id = p_account AND s.business_date = day AND s.version = p_version;

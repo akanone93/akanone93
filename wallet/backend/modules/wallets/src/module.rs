@@ -14,7 +14,8 @@ use ledger::Ledger;
 use crate::dormancy::NoIdentities;
 use crate::endings::NoUses;
 use crate::queries::Find;
-use crate::{Identities, Stops, Uses, WalletError, WalletEvent};
+use crate::safeguarding::{NoAlarm, NoBanks};
+use crate::{Alarm, Banks, Identities, Stops, Uses, WalletError, WalletEvent};
 
 /// The settings of wallets.md §9 that the built operations use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +42,25 @@ pub struct Settings {
     pub dormancy_notice_days: Vec<u8>,
     /// `wallet.safeguardAccounts`: the accounts of the safeguarded bank accounts.
     pub safeguard_accounts: Vec<(Currency, LedgerAccountId)>,
+    /// `wallet.safeguardCounting`.
+    pub safeguard_counting: Counting,
+    /// `wallet.safeguardTolerance` in parts per million of the required money, 0 to 10.
+    pub safeguard_tolerance_ppm: u8,
+    /// `wallet.safeguardInterest`: the part of customers and authority, in parts per million.
+    pub safeguard_interest_ppm: u32,
+}
+
+/// `wallet.safeguardCounting`: up to which age, 0 to 5 days, money that others owe counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Counting {
+    /// Account `1100`.
+    pub networks: u8,
+    /// Account `1110`.
+    pub cards: u8,
+    /// Account `1120`.
+    pub billers: u8,
+    /// Account `1200`.
+    pub transit: u8,
 }
 
 impl Settings {
@@ -59,6 +79,14 @@ impl Settings {
             dormant_after_months: 12,
             dormancy_notice_days: vec![60, 30, 7],
             safeguard_accounts: Vec::new(),
+            safeguard_counting: Counting {
+                networks: 2,
+                cards: 3,
+                billers: 2,
+                transit: 1,
+            },
+            safeguard_tolerance_ppm: 0,
+            safeguard_interest_ppm: 0,
         }
     }
 }
@@ -126,6 +154,8 @@ pub struct Wallets {
     pub(crate) stops: Arc<dyn Stops>,
     pub(crate) uses: Arc<dyn Uses>,
     pub(crate) identities: Arc<dyn Identities>,
+    pub(crate) banks: Arc<dyn Banks>,
+    pub(crate) alarm: Arc<dyn Alarm>,
 }
 
 impl Wallets {
@@ -148,6 +178,8 @@ impl Wallets {
             stops,
             uses: Arc::new(NoUses),
             identities: Arc::new(NoIdentities),
+            banks: Arc::new(NoBanks),
+            alarm: Arc::new(NoAlarm),
         }
     }
 
@@ -162,6 +194,20 @@ impl Wallets {
     #[must_use]
     pub fn with_uses(mut self, uses: Arc<dyn Uses>) -> Self {
         self.uses = uses;
+        self
+    }
+
+    /// The same wallets that ask these banks for present balances.
+    #[must_use]
+    pub fn with_banks(mut self, banks: Arc<dyn Banks>) -> Self {
+        self.banks = banks;
+        self
+    }
+
+    /// The same wallets that send the alert of the highest level here.
+    #[must_use]
+    pub fn with_alarm(mut self, alarm: Arc<dyn Alarm>) -> Self {
+        self.alarm = alarm;
         self
     }
 
