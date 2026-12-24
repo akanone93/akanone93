@@ -101,6 +101,8 @@ type walker struct {
 	back func(ctx context.Context)
 	// tabs says that a tab bar already offers the tabs of the page.
 	tabs bool
+	// left are the elements that the channel does not show.
+	left []LeftOut
 }
 
 // shown is a node with a widget that is on the page.
@@ -175,9 +177,11 @@ func (w *walker) visit(p place, i int) {
 	}
 	if c := n.channel; c != nil {
 		if c.hide {
+			w.leave(n, LeftOutHidden, "")
 			return
 		}
 		if c.alternative != 0 {
+			w.leave(n, LeftOutReplaced, "")
 			w.visit(p, c.alternative)
 			return
 		}
@@ -200,10 +204,11 @@ func (w *walker) visit(p place, i int) {
 // reports these, so one that gets here is a release that was published
 // against its advice (CHN-005, CHN-008).
 func (w *walker) refuse(x *shown) {
-	what := "a native slot"
+	what, why := "a native slot", ""
 	if x.widget != nil {
-		what = x.widget.Type
+		what, why = x.widget.Type, x.widget.On(registry.ChannelUSSD).Reason
 	}
+	w.leave(x.node, LeftOutBlocked, why)
 	w.s.reportOnce(x.id, plxerr.New(plxerr.ChannelElementRefused, "node %s: %s does not run on the channel", x.node.id, what))
 	w.add(x, &element{text: blocks(screen.BlockText, w.s.text(textInApp))})
 }
@@ -333,6 +338,9 @@ func (w *walker) visitWidget(x *shown) {
 	}
 	switch c.Mapping {
 	case "":
+		if c.Class == registry.ClassSilent && x.widget.Category == decoration && len(x.node.children)+len(x.node.slots) == 0 {
+			w.leave(x.node, LeftOutSilent, "")
+		}
 		w.container(x)
 	case registry.MappingText:
 		w.composite(x)

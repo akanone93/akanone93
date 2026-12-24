@@ -56,6 +56,10 @@ type ConversationOptions struct {
 	Channel string
 	// Log takes the codes of problems; nil for no log.
 	Log *slog.Logger
+	// Tracer takes the traces of the runs with every value that is not
+	// sensitive, as a development build of the app gives them (ACT-030,
+	// ACT-031). It is for previews; nil for none.
+	Tracer Tracer
 }
 
 // Conversation is a person's session with an app on a text channel: the
@@ -226,7 +230,7 @@ func (c *Conversation) use(s *Session, o ConversationOptions) {
 	maps.Copy(s.handlers, hostHandlers())
 	c.l = newLoader(s)
 	s.loader = c.l
-	c.r = newRunner(s, runnerOptions{tracer: c.traced})
+	c.r = newRunner(s, runnerOptions{tracer: c.traced, values: o.Tracer != nil})
 	s.runner = c.r
 }
 

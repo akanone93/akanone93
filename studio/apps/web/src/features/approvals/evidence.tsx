@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
 import { Table } from "../security/parts.tsx";
 import { approvalsMessages } from "./approvals.messages.ts";
+import { CHANNELS_REPORT, ChannelScreens, readChannels } from "./channel-screens.tsx";
 
 const decoder = new TextDecoder();
 
@@ -180,12 +181,16 @@ function GoldenPair({ image }: { readonly image: ReviewImage }): ReactElement {
 /** Reports, golden-image differences, install base and changelog: what an approver reads before deciding. */
 export function EvidenceBlocks({ review }: { readonly review: GetApprovalReviewResponse }): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
+  const sent = review.reports.find((r) => r.kind === CHANNELS_REPORT);
+  const channels = sent === undefined ? undefined : readChannels(sent.content);
+  const reports = channels === undefined ? review.reports : review.reports.filter((r) => r !== sent);
   return (
     <>
-      {review.reports.length > 0 && (
+      {channels !== undefined && <ChannelScreens report={channels} />}
+      {reports.length > 0 && (
         <section className="flex flex-col gap-2">
           <Heading>{m.reportsHeading}</Heading>
-          {review.reports.map((r) => (
+          {reports.map((r) => (
             <details key={r.kind}>
               <summary className="font-mono text-tag">{r.kind}</summary>
               <pre className="overflow-auto rounded-sm bg-raised p-3 font-mono text-tag">

@@ -211,6 +211,9 @@ func (l *dataLoader) refresh(ctx context.Context, sc *scopeState, spec *sourceSp
 		return l.watch(ctx, sc, spec, env)
 	default:
 	}
+	if l.s.onMocks() {
+		return l.showMock(sc, spec)
+	}
 	values, err := spec.inputs(env)
 	if err != nil {
 		return err
@@ -705,6 +708,9 @@ func (o *operationCall) request(approval *Approval) *request {
 
 // call sends the operation and gives its typed output.
 func (o *operationCall) call(ctx context.Context, approval *Approval) (actionResult, error) {
+	if o.c.session.onMocks() {
+		return actionResult{}, nil // as a device that shows mocks answers
+	}
 	raw, err := o.c.session.send(ctx, o.request(approval))
 	if err != nil {
 		return actionResult{}, err

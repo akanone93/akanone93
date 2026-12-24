@@ -540,9 +540,6 @@ var permissionsWithoutRPC = []auth.Permission{
 	// them (plan §2.4).
 	auth.LicenseManage,
 	auth.BackupManage,
-	// The P17 permissions, removed the same way by the slice that adds
-	// their first RPC (docs/plans/pre-12-full-ussd.md §2.4).
-	auth.USSDSimulate,
 }
 
 // Verifies: SEC-100, SEC-102, GOV-001, QA-008.

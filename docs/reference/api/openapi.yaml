@@ -18171,6 +18171,128 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.StartShortCodeProofResponse'
+  /plux.v1.UssdSimulatorService/SimulateEnd:
+    post:
+      tags:
+        - plux.v1.UssdSimulatorService
+      summary: SimulateEnd
+      description: SimulateEnd hangs up. A session that is over already is no error.
+      operationId: plux.v1.UssdSimulatorService.SimulateEnd
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SimulateEndRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SimulateEndResponse'
+  /plux.v1.UssdSimulatorService/SimulateStart:
+    post:
+      tags:
+        - plux.v1.UssdSimulatorService
+      summary: SimulateStart
+      description: |-
+        SimulateStart dials an app. It ends the caller's earlier session. A draft
+         that does not compile gives diagnostics and no session; PLX-9500 for an
+         unknown profile and PLX-4502 for an app that is not on the channel.
+      operationId: plux.v1.UssdSimulatorService.SimulateStart
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SimulateStartRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SimulateStartResponse'
+  /plux.v1.UssdSimulatorService/SimulateStep:
+    post:
+      tags:
+        - plux.v1.UssdSimulatorService
+      summary: SimulateStep
+      description: |-
+        SimulateStep answers the last screen. PLX-4500 when the session is over,
+         was never begun or is somebody else's.
+      operationId: plux.v1.UssdSimulatorService.SimulateStep
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SimulateStepRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SimulateStepResponse'
   /plux.v1.WebhookService/CreateWebhook:
     post:
       tags:
@@ -38681,6 +38803,18 @@ components:
       title: Signature
       additionalProperties: false
       description: Signature is one signature over a signed document (ADR-0004).
+    plux.v1.SimulateEndRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          title: session_id
+      title: SimulateEndRequest
+      additionalProperties: false
+    plux.v1.SimulateEndResponse:
+      type: object
+      title: SimulateEndResponse
+      additionalProperties: false
     plux.v1.SimulatePolicyRequest:
       type: object
       properties:
@@ -38742,6 +38876,90 @@ components:
       description: |-
         SimulateSecurityDetectionCommand makes `plux_security` report a
          detection, to try the app's response to it (SEC-071).
+    plux.v1.SimulateStartRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        releaseSequence:
+          type: string
+          title: release_sequence
+          format: int64
+          description: release_sequence is the release to play, zero for the draft.
+        profile:
+          type: string
+          title: profile
+          description: |-
+            profile is the ID of the gateway profile whose limits apply; empty for
+             the registry's.
+        locale:
+          type: string
+          title: locale
+          description: |-
+            locale is the person's language, empty for one who has chosen none and is
+             asked when the app has several.
+        dial:
+          type: string
+          title: dial
+          description: |-
+            dial is what is dialled, such as "*847#". The digits after the short code
+             choose from the first screens.
+      title: SimulateStartRequest
+      additionalProperties: false
+    plux.v1.SimulateStartResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          title: session_id
+          description: |-
+            session_id is empty when the draft does not compile, or when the first
+             screen was the last.
+        screen:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SimulatedScreen'
+          title: screen
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.Diagnostic'
+          title: diagnostics
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+          description: expires_at is when the session ends unless there is a reply.
+      title: SimulateStartResponse
+      additionalProperties: false
+    plux.v1.SimulateStepRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          title: session_id
+        reply:
+          type: string
+          title: reply
+          description: reply is what the person types. It may be a PIN and is kept nowhere.
+      title: SimulateStepRequest
+      additionalProperties: false
+    plux.v1.SimulateStepResponse:
+      type: object
+      properties:
+        screen:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SimulatedScreen'
+          title: screen
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: SimulateStepResponse
+      additionalProperties: false
     plux.v1.SimulatedChange:
       type: object
       properties:
@@ -38767,6 +38985,27 @@ components:
       title: SimulatedChange
       additionalProperties: false
       description: SimulatedChange is the sample change a draft policy is tried against.
+    plux.v1.SimulatedLeftOut:
+      type: object
+      properties:
+        nodeId:
+          type: string
+          title: node_id
+        element:
+          type: string
+          title: element
+          description: element is the type of the widget; empty for a component.
+        reason:
+          type: string
+          title: reason
+          description: reason is "hidden", "replaced", "blocked" or "silent".
+        detail:
+          type: string
+          title: detail
+          description: detail explains a blocked element.
+      title: SimulatedLeftOut
+      additionalProperties: false
+      description: SimulatedLeftOut is an element of a page that is not on its screen.
     plux.v1.SimulatedRequirement:
       type: object
       properties:
@@ -38804,6 +39043,155 @@ components:
       title: SimulatedRequirement
       additionalProperties: false
       description: SimulatedRequirement is what one matching policy asks of the approvers.
+    plux.v1.SimulatedScreen:
+      type: object
+      properties:
+        text:
+          type: string
+          title: text
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SimulatedScreenKind'
+          title: kind
+        encoding:
+          type: string
+          title: encoding
+          description: |-
+            encoding is "gsm7" or "ucs2"; characters is what the text takes of it, and
+             characters_allowed what the operator has room for (USSD-016).
+        characters:
+          type: integer
+          title: characters
+          format: int32
+        charactersAllowed:
+          type: integer
+          title: characters_allowed
+          format: int32
+        part:
+          type: integer
+          title: part
+          format: int32
+          description: |-
+            part counts from zero the parts of a screen that is too long for one, and
+             more says that another follows.
+        more:
+          type: boolean
+          title: more
+        backReply:
+          type: string
+          title: back_reply
+          description: |-
+            back_reply and home_reply are what to type to go there; empty when it
+             leads nowhere.
+        homeReply:
+          type: string
+          title: home_reply
+        pluginKey:
+          type: string
+          title: plugin_key
+          description: |-
+            plugin_key, page_key, page_id and route name the page; they are empty on
+             the home menu and the other screens around the pages.
+        pageKey:
+          type: string
+          title: page_key
+        pageId:
+          type: string
+          title: page_id
+        route:
+          type: string
+          title: route
+        leftOut:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SimulatedLeftOut'
+          title: left_out
+          description: left_out are the elements of the page that the channel does not show.
+        traces:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SimulatedTrace'
+          title: traces
+          description: |-
+            traces are the action graphs that ran in this step. Sensitive values are
+             redacted (ACT-031).
+        problems:
+          type: array
+          items:
+            type: string
+          title: problems
+          description: problems are the codes of what went wrong in this step.
+      title: SimulatedScreen
+      additionalProperties: false
+      description: |-
+        SimulatedScreen is what the phone shows and what a developer wants to know
+         about it.
+    plux.v1.SimulatedScreenKind:
+      type: string
+      title: SimulatedScreenKind
+      enum:
+        - SIMULATED_SCREEN_KIND_UNSPECIFIED
+        - SIMULATED_SCREEN_KIND_INFO
+        - SIMULATED_SCREEN_KIND_CHOICE
+        - SIMULATED_SCREEN_KIND_INPUT
+        - SIMULATED_SCREEN_KIND_SECRET
+        - SIMULATED_SCREEN_KIND_END
+      description: SimulatedScreenKind is what a screen asks for.
+    plux.v1.SimulatedTrace:
+      type: object
+      properties:
+        graphId:
+          type: string
+          title: graph_id
+        trigger:
+          type: string
+          title: trigger
+        status:
+          type: string
+          title: status
+          description: status is "ok", "failed", "cancelled" or "waiting".
+        errorCode:
+          type: string
+          title: error_code
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SimulatedTraceStep'
+          title: steps
+      title: SimulatedTrace
+      additionalProperties: false
+      description: SimulatedTrace is the record of an action graph that ran (ACT-030).
+    plux.v1.SimulatedTraceStep:
+      type: object
+      properties:
+        stepId:
+          type: string
+          title: step_id
+        action:
+          type: string
+          title: action
+        status:
+          type: string
+          title: status
+        errorCode:
+          type: string
+          title: error_code
+        note:
+          type: string
+          title: note
+          description: note says what the channel did differently from a device.
+        inputs:
+          type: object
+          title: inputs
+          additionalProperties:
+            type: string
+            title: value
+          description: inputs and output are JSON, with a sensitive value redacted.
+        output:
+          type: string
+          title: output
+      title: SimulatedTraceStep
+      additionalProperties: false
     plux.v1.SmsMessage:
       type: object
       properties:
@@ -41918,6 +42306,13 @@ tags:
       UssdPushService serves the sessions an app starts from the network's side
        (USSD-029, ADR-0130). Every use is off until it is switched on with an
        approval.
+  - name: plux.v1.UssdSimulatorService
+    description: |-
+      UssdSimulatorService plays an app's USSD flows beside the canvas (USSD-003,
+       STU-135). A simulated session runs the draft, or a release, compiled as a
+       development preview: data sources have their design-time values, no API is
+       called, no credential is used, every PIN is right and nothing is stored. It
+       needs ussd.simulate and belongs to the person who started it.
   - name: plux.v1.UssdIdentityService
     description: |-
       UssdIdentityService serves what an app says about identity on a text

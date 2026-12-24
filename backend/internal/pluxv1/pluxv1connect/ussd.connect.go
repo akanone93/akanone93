@@ -30,6 +30,8 @@ const (
 	UssdAdapterServiceName = "plux.v1.UssdAdapterService"
 	// UssdPushServiceName is the fully-qualified name of the UssdPushService service.
 	UssdPushServiceName = "plux.v1.UssdPushService"
+	// UssdSimulatorServiceName is the fully-qualified name of the UssdSimulatorService service.
+	UssdSimulatorServiceName = "plux.v1.UssdSimulatorService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -115,6 +117,15 @@ const (
 	// UssdPushServiceListUssdPushesProcedure is the fully-qualified name of the UssdPushService's
 	// ListUssdPushes RPC.
 	UssdPushServiceListUssdPushesProcedure = "/plux.v1.UssdPushService/ListUssdPushes"
+	// UssdSimulatorServiceSimulateStartProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateStart RPC.
+	UssdSimulatorServiceSimulateStartProcedure = "/plux.v1.UssdSimulatorService/SimulateStart"
+	// UssdSimulatorServiceSimulateStepProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateStep RPC.
+	UssdSimulatorServiceSimulateStepProcedure = "/plux.v1.UssdSimulatorService/SimulateStep"
+	// UssdSimulatorServiceSimulateEndProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateEnd RPC.
+	UssdSimulatorServiceSimulateEndProcedure = "/plux.v1.UssdSimulatorService/SimulateEnd"
 )
 
 // UssdServiceClient is a client for the plux.v1.UssdService service.
@@ -997,4 +1008,138 @@ func (UnimplementedUssdPushServiceHandler) SendUssdPrompt(context.Context, *conn
 
 func (UnimplementedUssdPushServiceHandler) ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.ListUssdPushes is not implemented"))
+}
+
+// UssdSimulatorServiceClient is a client for the plux.v1.UssdSimulatorService service.
+type UssdSimulatorServiceClient interface {
+	// SimulateStart dials an app. It ends the caller's earlier session. A draft
+	// that does not compile gives diagnostics and no session; PLX-9500 for an
+	// unknown profile and PLX-4502 for an app that is not on the channel.
+	SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error)
+	// SimulateStep answers the last screen. PLX-4500 when the session is over,
+	// was never begun or is somebody else's.
+	SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error)
+	// SimulateEnd hangs up. A session that is over already is no error.
+	SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error)
+}
+
+// NewUssdSimulatorServiceClient constructs a client for the plux.v1.UssdSimulatorService service.
+// By default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped
+// responses, and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewUssdSimulatorServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) UssdSimulatorServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	ussdSimulatorServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdSimulatorService").Methods()
+	return &ussdSimulatorServiceClient{
+		simulateStart: connect.NewClient[pluxv1.SimulateStartRequest, pluxv1.SimulateStartResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateStartProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStart")),
+			connect.WithClientOptions(opts...),
+		),
+		simulateStep: connect.NewClient[pluxv1.SimulateStepRequest, pluxv1.SimulateStepResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateStepProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStep")),
+			connect.WithClientOptions(opts...),
+		),
+		simulateEnd: connect.NewClient[pluxv1.SimulateEndRequest, pluxv1.SimulateEndResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateEndProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateEnd")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// ussdSimulatorServiceClient implements UssdSimulatorServiceClient.
+type ussdSimulatorServiceClient struct {
+	simulateStart *connect.Client[pluxv1.SimulateStartRequest, pluxv1.SimulateStartResponse]
+	simulateStep  *connect.Client[pluxv1.SimulateStepRequest, pluxv1.SimulateStepResponse]
+	simulateEnd   *connect.Client[pluxv1.SimulateEndRequest, pluxv1.SimulateEndResponse]
+}
+
+// SimulateStart calls plux.v1.UssdSimulatorService.SimulateStart.
+func (c *ussdSimulatorServiceClient) SimulateStart(ctx context.Context, req *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error) {
+	return c.simulateStart.CallUnary(ctx, req)
+}
+
+// SimulateStep calls plux.v1.UssdSimulatorService.SimulateStep.
+func (c *ussdSimulatorServiceClient) SimulateStep(ctx context.Context, req *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error) {
+	return c.simulateStep.CallUnary(ctx, req)
+}
+
+// SimulateEnd calls plux.v1.UssdSimulatorService.SimulateEnd.
+func (c *ussdSimulatorServiceClient) SimulateEnd(ctx context.Context, req *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error) {
+	return c.simulateEnd.CallUnary(ctx, req)
+}
+
+// UssdSimulatorServiceHandler is an implementation of the plux.v1.UssdSimulatorService service.
+type UssdSimulatorServiceHandler interface {
+	// SimulateStart dials an app. It ends the caller's earlier session. A draft
+	// that does not compile gives diagnostics and no session; PLX-9500 for an
+	// unknown profile and PLX-4502 for an app that is not on the channel.
+	SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error)
+	// SimulateStep answers the last screen. PLX-4500 when the session is over,
+	// was never begun or is somebody else's.
+	SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error)
+	// SimulateEnd hangs up. A session that is over already is no error.
+	SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error)
+}
+
+// NewUssdSimulatorServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewUssdSimulatorServiceHandler(svc UssdSimulatorServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	ussdSimulatorServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdSimulatorService").Methods()
+	ussdSimulatorServiceSimulateStartHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateStartProcedure,
+		svc.SimulateStart,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStart")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdSimulatorServiceSimulateStepHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateStepProcedure,
+		svc.SimulateStep,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStep")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdSimulatorServiceSimulateEndHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateEndProcedure,
+		svc.SimulateEnd,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateEnd")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/plux.v1.UssdSimulatorService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case UssdSimulatorServiceSimulateStartProcedure:
+			ussdSimulatorServiceSimulateStartHandler.ServeHTTP(w, r)
+		case UssdSimulatorServiceSimulateStepProcedure:
+			ussdSimulatorServiceSimulateStepHandler.ServeHTTP(w, r)
+		case UssdSimulatorServiceSimulateEndProcedure:
+			ussdSimulatorServiceSimulateEndHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedUssdSimulatorServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedUssdSimulatorServiceHandler struct{}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateStart is not implemented"))
+}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateStep is not implemented"))
+}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateEnd is not implemented"))
 }

@@ -554,6 +554,13 @@ var matrix = map[string]entry{
 	"UssdService/ReadUssdDebugEvents": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.ReadUssdDebugEventsRequest{AppId: f.app, Environment: "development"}
 	})),
+	// UssdSimulatorService (STU-135): every call needs ussd.simulate. No
+	// session is begun: the first call names no gateway profile there is.
+	"UssdSimulatorService/SimulateStart": atPerm(auth.USSDSimulate, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SimulateStartRequest{AppId: f.app, EnvironmentId: f.dev, Profile: "none", Dial: "*847#"}
+	})),
+	"UssdSimulatorService/SimulateStep": atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateStepRequest{SessionId: unknownID, Reply: "1"})),
+	"UssdSimulatorService/SimulateEnd":  atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateEndRequest{SessionId: unknownID})),
 
 	// UssdAdapterService (USSD-002, USSD-010): reading needs ussd.view and
 	// every change ussd.adapters.manage. The domain refuses each change after

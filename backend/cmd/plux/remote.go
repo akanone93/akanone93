@@ -20,6 +20,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
 
 // Further exit codes of the server commands (CLI-007).
@@ -71,9 +72,8 @@ type env struct {
 	// clone fetches a repository into an empty dir for plux git import;
 	// nil in tests that must not reach the network.
 	clone func(ctx context.Context, url, dir string) error
-	// simulator runs a compiled project's sessions for plux ussd simulate;
-	// nil means the build has no text executor.
-	simulator func(simProject) (simDriver, error)
+	// simulator makes what answers plux ussd simulate; tests replace it.
+	simulator func(simulator.Project) (simulator.Driver, error)
 }
 
 // newEnv returns the environment of a real run.
@@ -82,7 +82,7 @@ func newEnv(stdout, stderr io.Writer) env {
 	if err != nil {
 		dir = "."
 	}
-	return env{stdout: stdout, stderr: stderr, stdin: os.Stdin, creds: credentials{dir: filepath.Join(dir, "plux")}, httpClient: &http.Client{Timeout: 5 * time.Minute}, pollInterval: 500 * time.Millisecond, clone: cloneRepository}
+	return env{stdout: stdout, stderr: stderr, stdin: os.Stdin, creds: credentials{dir: filepath.Join(dir, "plux")}, httpClient: &http.Client{Timeout: 5 * time.Minute}, pollInterval: 500 * time.Millisecond, clone: cloneRepository, simulator: newSimulator}
 }
 
 // common are the flags of every server command.
