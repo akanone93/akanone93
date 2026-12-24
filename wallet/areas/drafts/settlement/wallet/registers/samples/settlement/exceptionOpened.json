@@ -1,0 +1,23 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000008",
+  "type": "settlement.exceptionOpened.v1",
+  "source": "cel_01m8qedc00e008000000000001/settlement",
+  "subject": "exc_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000008",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "exceptionId": "exc_01m8qedc00e008000000000001",
+    "kind": "SETTLEMENT_EXCEPTION_KIND_AMOUNT_DIFFERS",
+    "source": "core_banking_1",
+    "movementId": "mov_01m8qedc00e008000000000012",
+    "amount": {
+      "currencyCode": "ETB",
+      "minorUnits": "500"
+    },
+    "customerCharged": true,
+    "dueAt": "2026-12-02T14:00:00.000Z"
+  }
+}
