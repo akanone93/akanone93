@@ -78,7 +78,8 @@ pub(crate) async fn transaction<'env, T, F>(
 where
     F: for<'t> FnMut(&'t mut Tx<'env>) -> Work<'t, T, Fault> + Send,
 {
-    ctx.transaction_boxed(Cause::operation(operation), work).await
+    ctx.transaction_boxed(Cause::operation(operation), work)
+        .await
 }
 
 /// The request as written, refused where it holds what looks like a card number (`CRD-001`).
@@ -91,9 +92,7 @@ pub(crate) fn clean(request: &impl Wire) -> Result<serde_json::Value, Fault> {
 }
 
 /// The person who is signed in. A module that hands a person on is not one.
-pub(crate) fn person<O: kit_contract::Declared>(
-    admitted: &Admitted<O>,
-) -> Result<PartyId, Fault> {
+pub(crate) fn person<O: kit_contract::Declared>(admitted: &Admitted<O>) -> Result<PartyId, Fault> {
     let party = admitted.principal().party();
     party.ok_or(Fault::General(GeneralError::NotAllowed))
 }

@@ -8,11 +8,12 @@ use kit_db::Context;
 use kit_ids::CardId;
 use serde_json::json;
 
-use crate::authorise::{Authorisation, amount_of, overdue, reversal_sent, voided};
+use crate::authorise::Authorisation;
 use crate::module::{CardModule, transaction};
-use crate::queries::{DueCards, OpenAuthorisations, ReplacementOf, UnsentReversals};
+use crate::queries::{AnySuccessor, DueCards, OpenAuthorisations, UnsentReversals};
 use crate::replace::store_successor;
 use crate::request::end;
+use crate::reversal::{amount_of, overdue, reversal_sent, voided};
 use crate::store::{Fault, Row, lock, moment, save, tell};
 use crate::{CardError, CardEvent};
 
@@ -34,7 +35,9 @@ impl CardModule {
             let Ok(ids) = self.due(ctx, &after).await else {
                 return Err(CardError::ProcessorUnavailable);
             };
-            let Some(last) = ids.last() else { return Ok(()) };
+            let Some(last) = ids.last() else {
+                return Ok(());
+            };
             after.clone_from(last);
             for id in ids {
                 let _ = self.one_due(ctx, &id).await;
@@ -91,7 +94,8 @@ impl CardModule {
                         end(tx, &mut row, "cancelled", "not_activated", now).await?;
                     } else if since >= millis(settings.activation_reminder) && !row.reminded {
                         let last = row.sent_ms.unwrap_or(now);
-                        let last = moment(last.saturating_add(millis(settings.activation_lifetime)))?;
+                        let last =
+                            moment(last.saturating_add(millis(settings.activation_lifetime)))?;
                         let last = last.get(..10).unwrap_or_default();
                         row.reminded = true;
                         row = save(tx, &row).await?;
@@ -132,7 +136,10 @@ impl CardModule {
         let due = row.expiry_month.as_deref().is_some_and(|m| m < horizon);
         let products = self.parts.products.all();
         let product = products.iter().find(|p| p.code == row.product_code);
-        Ok(row.state == "active" && row.form != "single_use" && due && product.is_some_and(|p| p.renews))
+        Ok(row.state == "active"
+            && row.form != "single_use"
+            && due
+            && product.is_some_and(|p| p.renews))
     }
 
     async fn renew(
@@ -141,7 +148,8 @@ impl CardModule {
         row: &Row,
         new_id: String,
     ) -> Result<Option<String>, Fault> {
-        if tx.optional::<ReplacementOf>((&row.id,)).await?.is_some() {
+        // A renewal that was cancelled is not asked for again.
+        if tx.optional::<AnySuccessor>((&row.id,)).await?.is_some() {
             return Ok(None);
         }
         let new = store_successor(tx, row, self.successor(row, new_id)).await?;
@@ -163,7 +171,9 @@ impl CardModule {
             if a.state == "deciding" {
                 transaction(ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
-                    Box::pin(async move { overdue(tx, &a.id, &a.connector, &a.processor_ref).await })
+                    Box::pin(
+                        async move { overdue(tx, &a.id, &a.connector, &a.processor_ref).await },
+                    )
                 })
                 .await?;
             } else if self.parts.money.void(&a.id).await {

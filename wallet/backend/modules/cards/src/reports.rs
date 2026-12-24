@@ -45,7 +45,13 @@ impl CardModule {
     }
 
     /// Takes over a state that restricts more than the own one, and no other.
-    async fn adopt(&self, tx: &mut Tx<'_>, mut row: Row, state: &str, reason: &str) -> Result<(), Fault> {
+    async fn adopt(
+        &self,
+        tx: &mut Tx<'_>,
+        mut row: Row,
+        state: &str,
+        reason: &str,
+    ) -> Result<(), Fault> {
         let now = self.now_ms();
         let own = row.state.clone();
         let working = ["active", "frozen", "blocked"].contains(&own.as_str());
@@ -53,7 +59,7 @@ impl CardModule {
         match state {
             "producing" | "sent" | "returned" => return delivery(tx, row, state, now).await,
             "active" if own == "active" => {}
-            "frozen" if own == "frozen" || own == "blocked" => {}
+            "frozen" if own == "frozen" => {}
             // A freeze of the processor is kept as a block of the issuer, which the holder
             // cannot lift.
             "frozen" | "blocked" if own == "active" || own == "frozen" => {
@@ -68,20 +74,19 @@ impl CardModule {
                     row.block_reason = Some(reason.to_owned());
                 }
             }
-            "frozen" | "blocked" | "cancelled" if waiting => {
+            "frozen" | "blocked" | "cancelled" | "expired" if waiting => {
                 return end(tx, &mut row, "cancelled", "processor", now).await;
             }
             "cancelled" if working => {
                 return end(tx, &mut row, "cancelled", "processor", now).await;
             }
             "expired" if working => return end(tx, &mut row, "expired", "processor", now).await,
-            _ if row.is_final() => {}
+            "cancelled" | "expired" => {}
             _ => {
-                // Less than what is known here: nothing changes, and somebody looks at it.
+                // Less than what is known here: nothing changes, somebody looks at it, and
+                // the processor is told again.
                 self.parts.alerts.raise("card.processorState", &row.id);
-                if !row.is_final() {
-                    row.state_unsent = working;
-                }
+                row.state_unsent = row.processor_ref.is_some() && !waiting;
             }
         }
         save(tx, &row).await?;

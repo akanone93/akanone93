@@ -13,9 +13,19 @@ use crate::world::{OTHER, World, card};
 
 /// The operations of later steps.
 const LATER: [&str; 14] = [
-    "StartWalletProvisioning", "ListTokens", "RemoveToken", "ListRecurring", "BlockMerchant",
-    "AnswerOnlineApproval", "RaiseDispute", "AddDisputeEvidence", "WithdrawDispute",
-    "PrepareTopUp", "HandleClearing", "HandleOnlineApprovalRequest", "HandleTokenChange",
+    "StartWalletProvisioning",
+    "ListTokens",
+    "RemoveToken",
+    "ListRecurring",
+    "BlockMerchant",
+    "AnswerOnlineApproval",
+    "RaiseDispute",
+    "AddDisputeEvidence",
+    "WithdrawDispute",
+    "PrepareTopUp",
+    "HandleClearing",
+    "HandleOnlineApprovalRequest",
+    "HandleTokenChange",
     "HandleDisputeChange",
 ];
 
@@ -101,7 +111,8 @@ impl Bench for Stage {
         let world = World::seeded().await;
         let one = card(1);
         match given {
-            "" => {}
+            // The seeded person has seven cards already.
+            "" => world.outside.get().max_cards = Some(20),
             "the person has all cards" => world.outside.get().max_cards = Some(1),
             "the processor is down" => world.outside.get().down = true,
             "the session has ended" => world.outside.get().session_ended = true,
@@ -139,7 +150,11 @@ fn stored(world: &World) -> usize {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite_for_what_is_built() {
     let built = |name: &str| !LATER.contains(&name);
-    let table: Vec<Operation> = OPERATIONS.iter().filter(|o| built(o.name)).copied().collect();
+    let table: Vec<Operation> = OPERATIONS
+        .iter()
+        .filter(|o| built(o.name))
+        .copied()
+        .collect();
     let all: Value = serde_json::from_str(CASES).unwrap();
     let cases: Vec<&Value> = all
         .as_array()

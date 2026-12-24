@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
     Alerts, CardProcessor, Configuration, Funding, Issue, Issued, Later, Movements, NoMoney,
-    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said,
-    Session, Settings,
+    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
+    Settings,
 };
 use cards::{CardModule, Parts};
 use kit_db::Context;
@@ -62,12 +62,21 @@ impl Fakes {
     }
 
     fn said<T>(&self, value: T) -> Said<T> {
-        if self.get().down { Said::Unconfirmed } else { Said::Done(value) }
+        if self.get().down {
+            Said::Unconfirmed
+        } else {
+            Said::Done(value)
+        }
     }
 
     pub(crate) fn held(&self) -> i64 {
         self.get().holds.values().map(|hold| hold.2).sum()
     }
+}
+
+fn letter(c: char) -> char {
+    c.to_digit(10)
+        .map_or(c, |d| char::from(b'A' + u8::try_from(d).unwrap()))
 }
 
 fn ready<'a, T: Send + 'a>(value: T) -> Later<'a, T> {
@@ -80,7 +89,8 @@ impl CardProcessor for Fakes {
         self.get().issued.push(key.clone());
         ready(self.said(Issued {
             connector: "sample".to_owned(),
-            card_ref: format!("new-{}", &key[4..]).chars().filter(|c| !c.is_ascii_digit()).collect::<String>() + &format!("-{}", self.get().issued.len()),
+            // The same key gives the same card.
+            card_ref: key.chars().map(letter).collect(),
             last_four: "0001".to_owned(),
             expiry_month: "2029-12".to_owned(),
             scheme: "sample".to_owned(),
@@ -105,9 +115,18 @@ impl CardProcessor for Fakes {
         ready(self.said(()))
     }
 
-    fn start_session<'a>(&'a self, _: &'a str, _: bool, life: Duration) -> Later<'a, Said<Session>> {
+    fn start_session<'a>(
+        &'a self,
+        _: &'a str,
+        _: bool,
+        life: Duration,
+    ) -> Later<'a, Said<Session>> {
         let millis = i64::try_from(life.as_millis()).unwrap();
-        let end = if self.get().session_ended { NOW - 1_000 } else { NOW + millis };
+        let end = if self.get().session_ended {
+            NOW - 1_000
+        } else {
+            NOW + millis
+        };
         ready(self.said(Session {
             token: "session-1".to_owned(),
             expires_at: Instant::from_unix_millis(end).unwrap(),
@@ -118,7 +137,12 @@ impl CardProcessor for Fakes {
 impl Parties for Fakes {
     fn person(&self, party: PartyId) -> Later<'_, Option<Person>> {
         let child = self.get().child && party.to_string() == OTHER;
-        ready(Some(Person { level: 2, name: "Ada Example".to_owned(), latin_name: None, child }))
+        ready(Some(Person {
+            level: 2,
+            name: "Ada Example".to_owned(),
+            latin_name: None,
+            child,
+        }))
     }
 
     fn is_guardian(&self, guardian: PartyId, child: PartyId) -> Later<'_, bool> {
@@ -140,7 +164,9 @@ impl Products for Fakes {
         let classic = Product {
             code: "classic".to_owned(),
             kind: "wallet".to_owned(),
-            forms: ["physical", "virtual", "single_use"].map(str::to_owned).to_vec(),
+            forms: ["physical", "virtual", "single_use"]
+                .map(str::to_owned)
+                .to_vec(),
             min_level: 1,
             fee: self.get().paid_product.then(|| money("XAF", 500)),
             maximum: [Some(100_000), Some(200_000), Some(500_000)],
@@ -148,7 +174,11 @@ impl Products for Fakes {
             blocked_categories: vec!["gambling".to_owned()],
             renews: true,
         };
-        let debit = Product { code: "debit".to_owned(), kind: "debit".to_owned(), ..classic.clone() };
+        let debit = Product {
+            code: "debit".to_owned(),
+            kind: "debit".to_owned(),
+            ..classic.clone()
+        };
         vec![classic, debit]
     }
 
@@ -177,7 +207,12 @@ impl Movements for Fakes {
             let reserved = {
                 let mut out = self.get();
                 let wallet = payment.funding.clone();
-                let held: i64 = out.holds.values().filter(|h| h.0 == wallet).map(|h| h.2).sum();
+                let held: i64 = out
+                    .holds
+                    .values()
+                    .filter(|h| h.0 == wallet)
+                    .map(|h| h.2)
+                    .sum();
                 let amount = payment.amount.minor_units();
                 if out.silent_money {
                     Reserved::Unconfirmed
@@ -185,7 +220,8 @@ impl Movements for Fakes {
                     Reserved::Refused(NoMoney::Funds)
                 } else {
                     let movement = MOVEMENT.to_owned();
-                    out.holds.insert(payment.key.clone(), (wallet, movement.clone(), amount));
+                    out.holds
+                        .insert(payment.key.clone(), (wallet, movement.clone(), amount));
                     Reserved::Held(movement)
                 }
             };
@@ -205,7 +241,9 @@ impl Movements for Fakes {
     }
 
     fn release<'a>(&'a self, _: &'a str, amount: Money, key: &'a str) -> Later<'a, bool> {
-        self.get().released.push((key.to_owned(), amount.minor_units()));
+        self.get()
+            .released
+            .push((key.to_owned(), amount.minor_units()));
         ready(true)
     }
 
@@ -266,7 +304,12 @@ impl World {
             clock: Arc::clone(&clock) as Arc<dyn Clock>,
             random: Arc::new(SeededRandom::new(1)),
         };
-        Self { db, outside, clock, module: CardModule::new(parts) }
+        Self {
+            db,
+            outside,
+            clock,
+            module: CardModule::new(parts),
+        }
     }
 
     /// The cards of the samples: 1 active, 2 of somebody else, 3 sent, 4 frozen, 5 blocked,
@@ -277,7 +320,14 @@ impl World {
             (1, PERSON, "active", "NULL", "NULL", 0),
             (2, OTHER, "active", "NULL", "NULL", 0),
             (3, PERSON, "sent", "NULL", "NULL", 0),
-            (4, PERSON, "frozen", "NULL", "'pty_01jv000000e00800000000000a'", 0),
+            (
+                4,
+                PERSON,
+                "frozen",
+                "NULL",
+                "'pty_01jv000000e00800000000000a'",
+                0,
+            ),
             (5, PERSON, "blocked", "'risk'", "NULL", 0),
             (6, PERSON, "producing", "NULL", "NULL", 0),
             (7, PERSON, "sent", "NULL", "NULL", 3),
@@ -286,8 +336,16 @@ impl World {
         let mut rows = Vec::new();
         for (n, holder, state, reason, frozen, failures) in states {
             let id = card(n);
-            let activated = if [3, 6, 7].contains(&n) { "NULL".to_owned() } else { BEGAN.to_string() };
-            let sent = if state == "sent" { NOW.to_string() } else { "NULL".to_owned() };
+            let activated = if [3, 6, 7].contains(&n) {
+                "NULL".to_owned()
+            } else {
+                BEGAN.to_string()
+            };
+            let sent = if state == "sent" {
+                NOW.to_string()
+            } else {
+                "NULL".to_owned()
+            };
             rows.push(format!(
                 "INSERT INTO cards.card VALUES ('{id}', '{holder}', NULL, 'sample', 'ref-{n}', \
                  '4242', 'sample', 'wallet', 'physical', 'classic', 'plain', 'full', '{WALLET}', \
@@ -304,7 +362,7 @@ impl World {
             "INSERT INTO cards.authorisation VALUES ('01920000-0000-7000-8000-0000000000aa', \
              '{}', 'sample', 'auth-0', sha256('x'), 'chip', 'grocery', 'XA', 500, 'XAF', 500, \
              'XAF', 0, 'held', NULL, '{MOVEMENT}', false, '2026-11-30', '2026-11', 0, {BEGAN}, \
-             false, gen_random_uuid());",
+             false, false, gen_random_uuid());",
             card(1)
         ));
         world.by_the_owner(&rows.join("\n"));
@@ -314,7 +372,11 @@ impl World {
     /// Writes what no operation could write at once, to set up a situation.
     pub(crate) fn by_the_owner(&self, statements: &str) {
         let tables = ["card", "control", "authorisation"];
-        let each = |to: &str| tables.map(|t| format!("ALTER TABLE cards.{t} {to} TRIGGER ALL;")).join(" ");
+        let each = |to: &str| {
+            tables
+                .map(|t| format!("ALTER TABLE cards.{t} {to} TRIGGER ALL;"))
+                .join(" ")
+        };
         let _ = self.db.ask(&format!(
             "{} {statements} {} ALTER TABLE cards.card ENABLE ALWAYS TRIGGER guard_card;
              ALTER TABLE cards.authorisation ENABLE ALWAYS TRIGGER guard_authorisation;",
@@ -328,6 +390,9 @@ impl World {
     }
 
     pub(crate) fn state_of(&self, n: u32) -> String {
-        self.db.ask(&format!("SELECT state FROM cards.card WHERE id = '{}'", card(n)))
+        self.db.ask(&format!(
+            "SELECT state FROM cards.card WHERE id = '{}'",
+            card(n)
+        ))
     }
 }

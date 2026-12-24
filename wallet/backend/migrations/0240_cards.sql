@@ -80,7 +80,8 @@ CREATE INDEX card_controller ON cards.card (controller, id) WHERE controller IS 
 CREATE UNIQUE INDEX card_replacement ON cards.card (replaces_id)
     WHERE replaces_id IS NOT NULL AND state <> 'cancelled';
 CREATE INDEX card_due ON cards.card (id) WHERE state IN ('requested', 'approved', 'sent')
-    OR state_unsent OR controls_unsent OR fee_state = 'releasing';
+    OR state_unsent OR controls_unsent OR fee_state IN ('reserved', 'releasing');
+CREATE INDEX card_successor ON cards.card (replaces_id) WHERE replaces_id IS NOT NULL;
 CREATE INDEX card_expiry ON cards.card (expiry_month) WHERE state IN ('active', 'frozen', 'blocked');
 
 -- The states of §3.1, held against every writer.
@@ -170,6 +171,8 @@ CREATE TABLE cards.authorisation (
     decided_ms bigint NOT NULL,
     -- A hold that movement has not yet confirmed to be gone.
     void_unsent boolean NOT NULL,
+    -- A repeat has been told yes, so a late first caller does not take the hold away.
+    told boolean NOT NULL,
     cause_id uuid NOT NULL,
     UNIQUE (connector, processor_ref),
     CHECK (state <> 'held' OR movement_id IS NOT NULL),

@@ -6,11 +6,11 @@
 
 use core::time::Duration;
 
-use kit_contract::Admitted;
-use kit_db::{Context, Tx};
+use kit_contract::{Admitted, Wire};
+use kit_db::{Context, Deadline, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{HoldId, PartyId};
-use kit_money::{Currency, Money};
+use kit_money::Currency;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -18,17 +18,14 @@ use crate::controls::{settle, switched};
 use crate::module::{CardModule, clean, connector, transaction};
 use crate::ports::{NoMoney, Payment, Reserved};
 use crate::queries::{
-    DatabaseNow, FindAuthorisation, InsertAuthorisation, InsertReversal, ReversalSent,
-    SaveAuthorisation, Spent, UsedOnce,
+    DatabaseNow, FindAuthorisation, InsertAuthorisation, SaveAuthorisation, Spent, UsedOnce,
 };
 use crate::request::end;
+use crate::reversal::uuid;
 use crate::store::{
     Fault, Once, Row, by_reference, controls, lock, message, moment, not_found, tell,
 };
-use crate::{
-    CardEvent, HandleAuthorisationRequest, HandleAuthorisationResponse, HandleReversalRequest,
-    HandleReversalResponse, op,
-};
+use crate::{CardEvent, HandleAuthorisationRequest, HandleAuthorisationResponse, op};
 
 /// How often a repeat looks for the decision of the first call.
 const WAIT: Duration = Duration::from_millis(20);
@@ -57,6 +54,7 @@ pub(crate) struct Authorisation {
     pub(crate) deadline_ms: i64,
     pub(crate) decided_ms: i64,
     pub(crate) void_unsent: bool,
+    pub(crate) told: bool,
 }
 
 impl Authorisation {
@@ -84,6 +82,15 @@ impl Authorisation {
     }
 }
 
+/// One call of the processor.
+#[derive(Clone)]
+struct Asked {
+    once: Once,
+    processor: String,
+    request: HandleAuthorisationRequest,
+    hashed: String,
+}
+
 /// What the first transaction has found.
 enum Begun {
     Over(Box<HandleAuthorisationResponse>),
@@ -100,20 +107,21 @@ fn content(mut written: Value) -> String {
     written.to_string()
 }
 
-async fn database_now(tx: &mut Tx<'_>) -> Result<i64, Fault> {
+pub(crate) async fn database_now(tx: &mut Tx<'_>) -> Result<i64, Fault> {
     let found = tx.optional::<DatabaseNow>(()).await?;
     Ok(found.ok_or(Fault::Damaged("now"))?.0)
 }
 
-async fn store(tx: &mut Tx<'_>, authorisation: &Authorisation) -> Result<(), Fault> {
+pub(crate) async fn store(tx: &mut Tx<'_>, authorisation: &Authorisation) -> Result<(), Fault> {
     let text = serde_json::to_string(authorisation);
     let text = text.map_err(|_| Fault::Damaged("authorisation"))?;
-    tx.run::<SaveAuthorisation>((&authorisation.id, &text)).await?;
+    tx.run::<SaveAuthorisation>((&authorisation.id, &text))
+        .await?;
     Ok(())
 }
 
 /// Says that a payment was refused, with the reason (`CRD-043`).
-async fn tell_refused(tx: &mut Tx<'_>, a: &Authorisation) -> Result<(), Fault> {
+pub(crate) async fn tell_refused(tx: &mut Tx<'_>, a: &Authorisation) -> Result<(), Fault> {
     let amount = a.money(a.billing_minor)?;
     let reason = a.reason.as_deref().unwrap_or("system");
     let data = json!({ "cardId": a.card_id, "amount": amount, "reasonCode": reason });
@@ -121,7 +129,11 @@ async fn tell_refused(tx: &mut Tx<'_>, a: &Authorisation) -> Result<(), Fault> {
 }
 
 /// Ends an undecided authorisation with no. What may be held is to be released.
-async fn give_up(tx: &mut Tx<'_>, a: &mut Authorisation, reason: &str) -> Result<(), Fault> {
+pub(crate) async fn give_up(
+    tx: &mut Tx<'_>,
+    a: &mut Authorisation,
+    reason: &str,
+) -> Result<(), Fault> {
     "refused".clone_into(&mut a.state);
     a.reason = Some(reason.to_owned());
     a.void_unsent = true;
@@ -130,7 +142,7 @@ async fn give_up(tx: &mut Tx<'_>, a: &mut Authorisation, reason: &str) -> Result
 }
 
 /// A single-use card is over when its payment is (`CRD-017`).
-async fn spend_single_use(tx: &mut Tx<'_>, card: &str, now: i64) -> Result<(), Fault> {
+pub(crate) async fn spend_single_use(tx: &mut Tx<'_>, card: &str, now: i64) -> Result<(), Fault> {
     let mut row = lock(tx, card).await?;
     if row.form == "single_use" && ["active", "frozen", "blocked"].contains(&row.state.as_str()) {
         end(tx, &mut row, "cancelled", "used", now).await?;
@@ -146,99 +158,93 @@ impl CardModule {
         request: HandleAuthorisationRequest,
     ) -> Result<HandleAuthorisationResponse, Fault> {
         let hashed = content(clean(&request)?);
-        let started = tokio::time::Instant::now();
-        let deadline = self.settings().authorisation_deadline;
+        let limit = Deadline::after(self.settings().authorisation_deadline);
         if request.stand_in {
             // Booking what the processor decided alone is a later step; it stays unanswered.
             return Err(GeneralError::FeatureDisabled.into());
         }
-        let once = Once::of(admitted, &Value::String(hashed.clone()))?;
-        let processor = connector(admitted);
+        let asked = Asked {
+            once: Once::of(admitted, &Value::String(hashed.clone()))?,
+            processor: connector(admitted),
+            request,
+            hashed,
+        };
         loop {
-            let begun = {
-                let (module, once) = (self.clone(), once.clone());
-                let (processor, request, hashed) = (processor.clone(), request.clone(), hashed.clone());
-                transaction(ctx, "card.HandleAuthorisation", move |tx| {
-                    let (module, once) = (module.clone(), once.clone());
-                    let (processor, request, hashed) = (processor.clone(), request.clone(), hashed.clone());
-                    Box::pin(async move {
-                        module.begin(tx, &once, &processor, &request, &hashed).await
-                    })
-                })
-                .await?
-            };
+            let (module, asked_now) = (self.clone(), asked.clone());
+            let begun = transaction(ctx, "card.HandleAuthorisation", move |tx| {
+                let (module, asked) = (module.clone(), asked_now.clone());
+                Box::pin(async move { module.begin(tx, &asked).await })
+            })
+            .await?;
             match begun {
                 Begun::Over(answer) => return Ok(*answer),
-                Begun::Wait if started.elapsed() > deadline => {
-                    return Err(GeneralError::DeadlineExceeded.into());
+                Begun::Wait => {
+                    let waited = limit.limit(tokio::time::sleep(WAIT)).await;
+                    waited.map_err(|_| GeneralError::DeadlineExceeded)?;
                 }
-                Begun::Wait => tokio::time::sleep(WAIT).await,
-                Begun::Pay(authorisation, payment) => {
-                    let left = deadline.saturating_sub(started.elapsed());
-                    let paid = tokio::time::timeout(left, self.parts.money.pay(&payment)).await;
-                    let paid = paid.unwrap_or(Reserved::Unconfirmed);
-                    let answer = self
-                        .conclude(ctx, once, authorisation.processor_ref.clone(), processor, hashed, paid)
-                        .await?;
-                    self.void_open(ctx).await?;
-                    // A late approval is not sent; the processor reverses what it got no
-                    // answer for.
-                    if started.elapsed() > deadline && answer.approved_amount.is_some() {
-                        return Err(GeneralError::DeadlineExceeded.into());
-                    }
-                    return Ok(answer);
+                Begun::Pay(mine, payment) => {
+                    return self.decide(ctx, asked, &mine, &payment, limit).await;
                 }
             }
         }
     }
 
-    /// Repeat, card state, controls and card limits, in this order, under the lock of the card.
-    async fn begin(
+    /// Reserves the money and writes the decision. A no may come late; a yes that is not
+    /// written in time is taken back and never sent (`CRD-042`).
+    async fn decide(
         &self,
-        tx: &mut Tx<'_>,
-        once: &Once,
-        processor: &str,
-        request: &HandleAuthorisationRequest,
-        hashed: &str,
-    ) -> Result<Begun, Fault> {
-        if let Some(first) = once.answered(tx).await? {
-            return Ok(Begun::Over(Box::new(first)));
+        ctx: &mut Context,
+        asked: Asked,
+        mine: &Authorisation,
+        payment: &Payment,
+        limit: Deadline,
+    ) -> Result<HandleAuthorisationResponse, Fault> {
+        let paid = limit.limit(self.parts.money.pay(payment)).await;
+        let paid = paid.unwrap_or(Reserved::Unconfirmed);
+        let held = matches!(paid, Reserved::Held(_));
+        let conclude = self.conclude(ctx, asked, paid);
+        let concluded = if held {
+            limit.limit(conclude).await.ok()
+        } else {
+            Some(conclude.await)
+        };
+        let answer = concluded.transpose()?;
+        if answer.is_none() {
+            self.revoke(ctx, mine).await?;
         }
+        if answer.as_ref().is_none_or(|a| a.approved_amount.is_none()) {
+            // What is not released in time stays due for the next run.
+            let _ = limit.limit(self.parts.money.void(&mine.id)).await;
+        }
+        answer.ok_or_else(|| GeneralError::DeadlineExceeded.into())
+    }
+
+    /// Repeat, card state, controls and card limits, in this order, under the lock of the card.
+    async fn begin(&self, tx: &mut Tx<'_>, asked: &Asked) -> Result<Begun, Fault> {
+        let Asked {
+            once,
+            processor,
+            request,
+            hashed,
+        } = asked;
+        let stored = once.answered::<HandleAuthorisationResponse>(tx).await?;
         let id = by_reference(tx, processor, request.card_ref.as_str()).await?;
         let row = lock(tx, &id).await?;
         let reference = request.authorisation_ref.as_str();
-        let found = tx.optional::<FindAuthorisation>((processor, reference, hashed)).await?;
+        let found = tx
+            .optional::<FindAuthorisation>((processor, reference, hashed))
+            .await?;
+        // A repeat is answered from the authorisation as it now is: a late approval that was
+        // taken back is never given out from the stored answer.
         if let Some((text, same)) = found {
-            return self.repeated(tx, once, Authorisation::read(&text)?, same).await;
+            return self
+                .repeated(tx, once, Authorisation::read(&text)?, same)
+                .await;
         }
-        let new_id = HoldId::new(&*self.parts.clock, &*self.parts.random);
-        let now = self.now_ms();
-        let today = moment(now)?;
-        let millis = self.settings().authorisation_deadline.as_millis();
-        let until = database_now(tx).await?.saturating_add(i64::try_from(millis).unwrap_or(0));
-        let mut authorisation = Authorisation {
-            id: uuid(new_id.to_bytes()),
-            card_id: row.id.clone(),
-            connector: processor.to_owned(),
-            processor_ref: reference.to_owned(),
-            channel: request.channel.code().to_owned(),
-            category: request.merchant.category.as_str().to_owned(),
-            country: request.merchant.country.as_str().to_owned(),
-            amount_minor: request.amount.minor_units(),
-            amount_currency: request.amount.currency().code().to_owned(),
-            billing_minor: request.billing_amount.minor_units().max(0),
-            currency: row.currency.clone(),
-            reversed_minor: 0,
-            state: "deciding".to_owned(),
-            reason: None,
-            movement_id: None,
-            single_use: row.form == "single_use",
-            day: today.get(..10).unwrap_or_default().to_owned(),
-            month: today.get(..7).unwrap_or_default().to_owned(),
-            deadline_ms: until,
-            decided_ms: now,
-            void_unsent: false,
-        };
+        if let Some(first) = stored {
+            return Ok(Begun::Over(Box::new(first)));
+        }
+        let mut authorisation = self.new_authorisation(tx, &row, asked).await?;
         authorisation.reason = self.refusal(tx, &row, &authorisation, request).await?;
         if authorisation.reason.is_some() {
             "refused".clone_into(&mut authorisation.state);
@@ -257,10 +263,51 @@ impl CardModule {
             holder: PartyId::parse(&row.holder).map_err(|_| Fault::Damaged("holder"))?,
             funding: row.funding_ref.clone(),
             amount: request.billing_amount,
-            cash: request.channel.code() == "cash_machine" || request.kind.code() == "cash",
+            cash: is_cash(request),
             statement: request.statement.as_str().to_owned(),
         };
         Ok(Begun::Pay(Box::new(authorisation), Box::new(payment)))
+    }
+
+    async fn new_authorisation(
+        &self,
+        tx: &mut Tx<'_>,
+        row: &Row,
+        asked: &Asked,
+    ) -> Result<Authorisation, Fault> {
+        let request = &asked.request;
+        let new_id = HoldId::new(&*self.parts.clock, &*self.parts.random);
+        let now = self.now_ms();
+        let today = moment(now)?;
+        let millis = self.settings().authorisation_deadline.as_millis();
+        let until = database_now(tx)
+            .await?
+            .saturating_add(i64::try_from(millis).unwrap_or(0));
+        Ok(Authorisation {
+            id: uuid(new_id.to_bytes()),
+            card_id: row.id.clone(),
+            connector: asked.processor.clone(),
+            processor_ref: request.authorisation_ref.as_str().to_owned(),
+            channel: request.channel.code().to_owned(),
+            category: request.merchant.category.as_str().to_owned(),
+            country: request.merchant.country.as_str().to_owned(),
+            amount_minor: request.amount.minor_units(),
+            amount_currency: request.amount.currency().code().to_owned(),
+            billing_minor: request.billing_amount.minor_units().max(0),
+            // The currency that was sent: a held one is always that of the card.
+            currency: request.billing_amount.currency().code().to_owned(),
+            reversed_minor: 0,
+            state: "deciding".to_owned(),
+            reason: None,
+            movement_id: None,
+            single_use: row.form == "single_use",
+            day: today.get(..10).unwrap_or_default().to_owned(),
+            month: today.get(..7).unwrap_or_default().to_owned(),
+            deadline_ms: until,
+            decided_ms: now,
+            void_unsent: false,
+            told: false,
+        })
     }
 
     /// The same reference again: the same answer, or for other content a no and an alert.
@@ -272,7 +319,9 @@ impl CardModule {
         same: bool,
     ) -> Result<Begun, Fault> {
         if !same {
-            self.parts.alerts.raise("card.authorisationChanged", &first.card_id);
+            self.parts
+                .alerts
+                .raise("card.authorisationChanged", &first.card_id);
             let no = json!({ "decision": "CARD_DECISION_DECLINE", "reason": "system" });
             let answer = once.answer(tx, message(no)?).await?;
             return Ok(Begun::Over(Box::new(answer)));
@@ -283,7 +332,12 @@ impl CardModule {
             }
             give_up(tx, &mut first, "system").await?;
         }
-        let answer = once.answer(tx, first.answer()?).await?;
+        if first.state == "held" && first.reason.is_none() && !first.told {
+            first.told = true;
+            store(tx, &first).await?;
+        }
+        let answer = first.answer()?;
+        once.keep(tx, Some(&answer.write().to_string())).await?;
         Ok(Begun::Over(Box::new(answer)))
     }
 
@@ -310,15 +364,17 @@ impl CardModule {
         }
         let mut control = controls(tx, &row.id).await?;
         settle(&mut control, self.now_ms());
+        if is_cash(request) && !switched(&control, 3) {
+            return no("cash_machine");
+        }
         let used = match a.channel.as_str() {
             "online" => Some((0, "online")),
             "contactless" => Some((2, "contactless")),
-            "cash_machine" => Some((3, "cash_machine")),
             "stripe" => Some((4, "magnetic_stripe")),
             _ => None,
         };
-        if let Some((place, reason)) = used.filter(|(place, _)| !switched(&control, *place)) {
-            return Ok(Some(reason.to_owned()).filter(|_| place < 5));
+        if let Some((_, reason)) = used.filter(|(place, _)| !switched(&control, *place)) {
+            return no(reason);
         }
         if a.country != self.settings().home_country && !switched(&control, 1) {
             return no("abroad");
@@ -326,7 +382,11 @@ impl CardModule {
         if control.blocked.contains(&a.category) {
             return no("category");
         }
-        if control.merchants.iter().any(|m| m == request.merchant.merchant_ref.as_str()) {
+        if control
+            .merchants
+            .iter()
+            .any(|m| m == request.merchant.merchant_ref.as_str())
+        {
             return no("merchant_blocked");
         }
         if !control.regions.is_empty() && !control.regions.contains(&a.country) {
@@ -346,7 +406,9 @@ impl CardModule {
         // An authorisation that raises an earlier one counts with it for one payment.
         let mut payment = a.billing_minor;
         if let Some(earlier) = &request.increases_ref {
-            let found = tx.optional::<FindAuthorisation>((&a.connector, earlier.as_str(), "")).await?;
+            let found = tx
+                .optional::<FindAuthorisation>((&a.connector, earlier.as_str(), ""))
+                .await?;
             let earlier = found.map(|f| Authorisation::read(&f.0)).transpose()?;
             let Some(earlier) = earlier.filter(|e| e.card_id == a.card_id && e.state == "held")
             else {
@@ -368,9 +430,12 @@ impl CardModule {
             ("limit_day", day.saturating_add(a.billing_minor)),
             ("limit_month", month.saturating_add(a.billing_minor)),
         ];
-        let passed = wanted.iter().zip(own.iter().zip(most)).find(|((_, sum), (own, most))| {
-            [**own, *most].iter().flatten().any(|limit| sum > limit)
-        });
+        let passed = wanted
+            .iter()
+            .zip(own.iter().zip(most))
+            .find(|((_, sum), (own, most))| {
+                [**own, *most].iter().flatten().any(|limit| sum > limit)
+            });
         Ok(passed.map(|((reason, _), _)| (*reason).to_owned()))
     }
 
@@ -378,157 +443,70 @@ impl CardModule {
     async fn conclude(
         &self,
         ctx: &mut Context,
-        once: Once,
-        reference: String,
-        processor: String,
-        hashed: String,
+        asked: Asked,
         paid: Reserved,
     ) -> Result<HandleAuthorisationResponse, Fault> {
         transaction(ctx, "card.HandleAuthorisation", move |tx| {
-            let (once, reference) = (once.clone(), reference.clone());
-            let (processor, hashed, paid) = (processor.clone(), hashed.clone(), paid.clone());
-            Box::pin(async move {
-                if let Some(first) = once.answered(tx).await? {
-                    return Ok(first);
-                }
-                let params = (&*processor, &*reference, &*hashed);
-                let found = tx.optional::<FindAuthorisation>(params).await?;
-                let mut a = Authorisation::read(&found.ok_or_else(not_found)?.0)?;
-                // The card is locked before its authorisation is changed.
-                let card = lock(tx, &a.card_id).await?;
-                let found = tx.optional::<FindAuthorisation>(params).await?;
-                a = Authorisation::read(&found.ok_or_else(not_found)?.0)?;
-                if a.state == "deciding" {
-                    let late = database_now(tx).await? >= a.deadline_ms;
-                    match paid {
-                        Reserved::Held(movement) if card.state == "active" && !late => {
-                            "held".clone_into(&mut a.state);
-                            a.movement_id = Some(movement);
-                            store(tx, &a).await?;
-                        }
-                        Reserved::Refused(why) => {
-                            let why = match why {
-                                NoMoney::Funds => "funds",
-                                NoMoney::BankLimit => "bank_limit",
-                                NoMoney::Risk => "risk",
-                                NoMoney::System => "system",
-                            };
-                            give_up(tx, &mut a, why).await?;
-                        }
-                        _ if card.state != "active" => give_up(tx, &mut a, "card_state").await?,
-                        _ => give_up(tx, &mut a, "system").await?,
-                    }
-                }
-                once.answer(tx, a.answer()?).await
-            })
+            let (asked, paid) = (asked.clone(), paid.clone());
+            Box::pin(async move { conclude_locked(tx, &asked, paid).await })
         })
         .await
     }
-
-    pub(crate) async fn reverse(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::HandleReversal>,
-        request: HandleReversalRequest,
-    ) -> Result<HandleReversalResponse, Fault> {
-        let once = Once::of(admitted, &clean(&request)?)?;
-        let processor = connector(admitted);
-        let now = self.now_ms();
-        let answer = transaction(ctx, "card.HandleReversal", move |tx| {
-            let (once, processor, request) = (once.clone(), processor.clone(), request.clone());
-            Box::pin(async move {
-                if let Some(first) = once.answered::<HandleReversalResponse>(tx).await? {
-                    return Ok(first);
-                }
-                apply_reversal(tx, &processor, &request, now).await?;
-                once.answer(tx, message(json!({ "accepted": true }))?).await
-            })
-        })
-        .await?;
-        self.release_reversed(ctx).await?;
-        self.void_open(ctx).await?;
-        Ok(answer)
-    }
 }
 
-/// Releases a part of a hold, once for each reversal (`CRD-044`).
-async fn apply_reversal(
+async fn conclude_locked(
+    tx: &mut Tx<'_>,
+    asked: &Asked,
+    paid: Reserved,
+) -> Result<HandleAuthorisationResponse, Fault> {
+    let reference = asked.request.authorisation_ref.as_str();
+    let (card, mut a) = locked(tx, &asked.processor, reference).await?;
+    if a.state == "deciding" {
+        let late = database_now(tx).await? >= a.deadline_ms;
+        match paid {
+            Reserved::Held(movement) if card.state == "active" && !late => {
+                "held".clone_into(&mut a.state);
+                a.movement_id = Some(movement);
+                store(tx, &a).await?;
+            }
+            Reserved::Refused(why) => {
+                let why = match why {
+                    NoMoney::Funds => "funds",
+                    NoMoney::BankLimit => "bank_limit",
+                    NoMoney::Risk => "risk",
+                    NoMoney::System => "system",
+                };
+                give_up(tx, &mut a, why).await?;
+            }
+            _ if card.state != "active" => give_up(tx, &mut a, "card_state").await?,
+            _ => give_up(tx, &mut a, "system").await?,
+        }
+    }
+    let answer = a.answer()?;
+    asked
+        .once
+        .keep(tx, Some(&answer.write().to_string()))
+        .await?;
+    Ok(answer)
+}
+
+/// The authorisation under the lock of its card, which is taken first.
+pub(crate) async fn locked(
     tx: &mut Tx<'_>,
     processor: &str,
-    request: &HandleReversalRequest,
-    now: i64,
-) -> Result<(), Fault> {
-    let reference = request.authorisation_ref.as_str();
-    let found = tx.optional::<FindAuthorisation>((processor, reference, "")).await?;
+    reference: &str,
+) -> Result<(Row, Authorisation), Fault> {
+    let found = tx
+        .optional::<FindAuthorisation>((processor, reference, ""))
+        .await?;
     let card = Authorisation::read(&found.ok_or_else(not_found)?.0)?.card_id;
-    lock(tx, &card).await?;
-    let found = tx.optional::<FindAuthorisation>((processor, reference, "")).await?;
-    let mut a = Authorisation::read(&found.ok_or_else(not_found)?.0)?;
-    if a.state == "deciding" {
-        give_up(tx, &mut a, "system").await?;
-        return Ok(());
-    }
-    if a.state != "held" {
-        return Ok(());
-    }
-    let amount = request.amount;
-    let left = a.billing_minor.saturating_sub(a.reversed_minor);
-    let part = if amount.currency().code() == a.currency && amount.minor_units() > 0 {
-        amount.minor_units().min(left)
-    } else if amount.currency().code() == a.amount_currency && amount.minor_units() == a.amount_minor {
-        left
-    } else {
-        return Err(GeneralError::InvalidRequest { field: "amount" }.into());
-    };
-    let once = (processor, request.reversal_ref.as_str(), &*a.id, part, false);
-    if tx.run::<InsertReversal>(once).await? == 0 {
-        return Ok(());
-    }
-    a.reversed_minor = a.reversed_minor.saturating_add(part);
-    if a.reversed_minor == a.billing_minor {
-        "reversed".clone_into(&mut a.state);
-    }
-    store(tx, &a).await?;
-    if a.state == "reversed" {
-        spend_single_use(tx, &a.card_id, now).await?;
-    }
-    Ok(())
+    let card = lock(tx, &card).await?;
+    let found = tx
+        .optional::<FindAuthorisation>((processor, reference, ""))
+        .await?;
+    Ok((card, Authorisation::read(&found.ok_or_else(not_found)?.0)?))
 }
 
-/// The text of a `UUID`.
-pub(crate) fn uuid(bytes: [u8; 16]) -> String {
-    let n = u128::from_be_bytes(bytes);
-    let text = format!("{n:032x}");
-    let part = |from: usize, to: usize| text.get(from..to).unwrap_or_default().to_owned();
-    [part(0, 8), part(8, 12), part(12, 16), part(16, 20), part(20, 32)].join("-")
-}
-
-/// Keeps the types of the card of a payment in one place.
-pub(crate) fn amount_of(currency: &str, minor: i64) -> Result<Money, Fault> {
-    let currency = Currency::parse(currency).map_err(|_| Fault::Damaged("currency"))?;
-    Ok(Money::new(currency, minor))
-}
-
-/// Saves a settled authorisation and marks a sent reversal.
-pub(crate) async fn voided(tx: &mut Tx<'_>, mut a: Authorisation) -> Result<(), Fault> {
-    a.void_unsent = false;
-    store(tx, &a).await
-}
-
-pub(crate) async fn reversal_sent(tx: &mut Tx<'_>, processor: &str, reference: &str) -> Result<(), Fault> {
-    tx.run::<ReversalSent>((processor, reference)).await?;
-    Ok(())
-}
-
-/// Ends an authorisation that nobody has decided in time.
-pub(crate) async fn overdue(tx: &mut Tx<'_>, id: &str, processor: &str, reference: &str) -> Result<(), Fault> {
-    let found = tx.optional::<FindAuthorisation>((processor, reference, "")).await?;
-    let card = Authorisation::read(&found.ok_or_else(not_found)?.0)?.card_id;
-    lock(tx, &card).await?;
-    let found = tx.optional::<FindAuthorisation>((processor, reference, "")).await?;
-    let mut a = Authorisation::read(&found.ok_or_else(not_found)?.0)?;
-    if a.id == id && a.state == "deciding" && database_now(tx).await? > a.deadline_ms {
-        give_up(tx, &mut a, "system").await?;
-    }
-    Ok(())
+fn is_cash(request: &HandleAuthorisationRequest) -> bool {
+    request.channel.code() == "cash_machine" || request.kind.code() == "cash"
 }

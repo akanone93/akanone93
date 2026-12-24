@@ -23,9 +23,9 @@ use crate::{CardError, CardEvent};
 pub(crate) enum Fault {
     Card(CardError),
     General(GeneralError),
-    Database(DbError),
+    Database(#[expect(dead_code, reason = "for the reader of a debugger")] DbError),
     /// A stored or received value that the program cannot read.
-    Damaged(&'static str),
+    Damaged(#[expect(dead_code, reason = "for the reader of a debugger")] &'static str),
 }
 
 impl From<DbError> for Fault {
@@ -194,7 +194,11 @@ impl Row {
 /// The card with its row locked until the transaction ends.
 pub(crate) async fn lock(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
     let key = CardId::parse(id).map_err(|_| not_found())?;
-    let found = tx.lock::<LockCard>(&[RowId::new(key.to_bytes())]).await?.into_iter().next();
+    let found = tx
+        .lock::<LockCard>(&[RowId::new(key.to_bytes())])
+        .await?
+        .into_iter()
+        .next();
     Row::read(&found.ok_or_else(not_found)?.0)
 }
 
@@ -259,11 +263,20 @@ pub(crate) async fn save_controls(
 ) -> Result<(), Fault> {
     let text = serde_json::to_string(controls).map_err(|_| Fault::Damaged("controls"))?;
     let [payment, day, month] = controls.limits;
-    tx.run::<SaveControls>((card, payment, day, month, &text)).await?;
+    tx.run::<SaveControls>((card, payment, day, month, &text))
+        .await?;
     Ok(())
 }
 
 /// A change that was asked for under a key.
+/// What is stored under a key.
+pub(crate) enum Stored<A> {
+    New,
+    /// The change is made, the steps outside are not all taken: the IDs to go on with.
+    Pending(String),
+    Answered(Box<A>),
+}
+
 #[derive(Clone)]
 pub(crate) struct Once {
     caller: String,
@@ -322,6 +335,29 @@ impl Once {
         };
         let value = serde_json::from_str(&text).map_err(|_| Fault::Damaged("answer"))?;
         message(value).map(Some)
+    }
+
+    pub(crate) async fn stored<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Stored<A>, Fault> {
+        let Some(text) = self.first(tx).await? else {
+            return Ok(Stored::New);
+        };
+        if let Some(ids) = text.strip_prefix('?') {
+            return Ok(Stored::Pending(ids.to_owned()));
+        }
+        let value = serde_json::from_str(&text).map_err(|_| Fault::Damaged("answer"))?;
+        Ok(Stored::Answered(Box::new(message(value)?)))
+    }
+
+    /// Takes the key for a change whose answer comes after the steps outside.
+    pub(crate) async fn pending(&self, tx: &mut Tx<'_>, ids: &str) -> Result<(), Fault> {
+        self.keep(tx, Some(&format!("?{ids}"))).await
+    }
+
+    /// Keeps the answer unless there is one already, and gives the one that is kept.
+    pub(crate) async fn finalise<A: Wire>(&self, tx: &mut Tx<'_>, answer: A) -> Result<A, Fault> {
+        self.keep(tx, Some(&answer.write().to_string())).await?;
+        let kept = self.answered(tx).await?;
+        kept.ok_or(Fault::Damaged("answer"))
     }
 
     pub(crate) async fn answer<A: Wire>(&self, tx: &mut Tx<'_>, answer: A) -> Result<A, Fault> {

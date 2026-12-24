@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Approval, Declared};
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_ids::PartyId;
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
@@ -22,8 +23,13 @@ use crate::{
 };
 
 /// The switches that a temporary permission can name, in the order of `Controls::switches`.
-pub(crate) const SWITCHES: [&str; 5] =
-    ["online", "abroad", "contactless", "cash_machine", "magnetic_stripe"];
+pub(crate) const SWITCHES: [&str; 5] = [
+    "online",
+    "abroad",
+    "contactless",
+    "cash_machine",
+    "magnetic_stripe",
+];
 
 /// No country has this code: a list that would become empty must allow nothing, not all.
 const NOWHERE: &str = "ZZ";
@@ -37,6 +43,8 @@ struct Change {
     temporary: Option<Vec<(String, i64)>>,
     merchants: Option<Vec<String>>,
     limits: Option<[Option<i64>; 3]>,
+    /// The currencies that the limits were written in.
+    currencies: Vec<String>,
 }
 
 fn sorted(mut list: Vec<String>) -> Vec<String> {
@@ -47,7 +55,12 @@ fn sorted(mut list: Vec<String>) -> Vec<String> {
 
 /// Ends what has ended: switch-ons whose time has come and permissions that are over.
 pub(crate) fn settle(controls: &mut Controls, now: i64) {
-    let due: Vec<String> = controls.unlocks.iter().filter(|u| u.1 <= now).map(|u| u.0.clone()).collect();
+    let due: Vec<String> = controls
+        .unlocks
+        .iter()
+        .filter(|u| u.1 <= now)
+        .map(|u| u.0.clone())
+        .collect();
     controls.blocked.retain(|code| !due.contains(code));
     controls.unlocks.retain(|u| u.1 > now);
     controls.temporary.retain(|t| t.1 > now);
@@ -57,7 +70,10 @@ pub(crate) fn settle(controls: &mut Controls, now: i64) {
 pub(crate) fn switched(controls: &Controls, place: usize) -> bool {
     let name = SWITCHES.get(place);
     controls.switches.get(place).copied().unwrap_or(false)
-        || controls.temporary.iter().any(|t| Some(&t.0.as_str()) == name)
+        || controls
+            .temporary
+            .iter()
+            .any(|t| Some(&t.0.as_str()) == name)
 }
 
 /// The controls as the request wants them.
@@ -68,7 +84,8 @@ fn target(old: &Controls, change: &Change) -> Controls {
         *value = wanted;
         if !wanted {
             // Switching off also ends a temporary permission for the same use.
-            new.temporary.retain(|t| Some(&t.0.as_str()) != SWITCHES.get(place));
+            new.temporary
+                .retain(|t| Some(&t.0.as_str()) != SWITCHES.get(place));
         }
     }
     new.blocked = sorted(change.blocked.clone().unwrap_or(new.blocked));
@@ -79,6 +96,11 @@ fn target(old: &Controls, change: &Change) -> Controls {
     new.limits = change.limits.unwrap_or(new.limits);
     let blocked = new.blocked.clone();
     new.unlocks.retain(|u| blocked.contains(&u.0));
+    // A category that the request itself lists as blocked has no waiting switch-on: so the
+    // holder cancels one at once (CRD-034).
+    if let Some(listed) = &change.blocked {
+        new.unlocks.retain(|u| !listed.contains(&u.0));
+    }
     new
 }
 
@@ -96,7 +118,11 @@ fn meet(old: &Controls, new: &Controls) -> Controls {
         _ => {
             let both = |r: &&String| new.regions.contains(r);
             let both: Vec<String> = old.regions.iter().filter(both).cloned().collect();
-            if both.is_empty() { vec![NOWHERE.to_owned()] } else { both }
+            if both.is_empty() {
+                vec![NOWHERE.to_owned()]
+            } else {
+                both
+            }
         }
     };
     met.temporary = new
@@ -114,7 +140,12 @@ fn meet(old: &Controls, new: &Controls) -> Controls {
         };
     }
     let blocked = met.blocked.clone();
-    met.unlocks = old.unlocks.iter().filter(|u| blocked.contains(&u.0)).cloned().collect();
+    met.unlocks = old
+        .unlocks
+        .iter()
+        .filter(|u| blocked.contains(&u.0))
+        .cloned()
+        .collect();
     met.unlocks.retain(|u| new.unlocks.contains(u));
     met
 }
@@ -129,7 +160,8 @@ fn delay(old: &Controls, new: &mut Controls, settings: &Settings, now: i64) {
         new.blocked.push(code.clone());
         let at = old.unlocks.iter().find(|u| u.0 == *code).map(|u| u.1);
         new.unlocks.retain(|u| u.0 != *code);
-        new.unlocks.push((code.clone(), at.unwrap_or_else(|| now.saturating_add(wait))));
+        new.unlocks
+            .push((code.clone(), at.unwrap_or_else(|| now.saturating_add(wait))));
     }
     new.blocked = sorted(core::mem::take(&mut new.blocked));
 }
@@ -202,23 +234,43 @@ impl CardModule {
         request: SetControlsRequest,
     ) -> Result<SetControlsResponse, Fault> {
         let written = clean(&request)?;
-        let texts = |list: Vec<kit_contract::Code>| list.iter().map(|c| c.as_str().to_owned()).collect();
+        let texts =
+            |list: Vec<kit_contract::Code>| list.iter().map(|c| c.as_str().to_owned()).collect();
         let temporary = request.temporary.map(|t| {
-            let one = |e: &crate::CardTemporary| (e.control.as_str().to_owned(), e.ends_at.unix_millis());
+            let one =
+                |e: &crate::CardTemporary| (e.control.as_str().to_owned(), e.ends_at.unix_millis());
             t.entries.iter().map(one).collect()
         });
         let change = Change {
-            switches: [request.online, request.abroad, request.contactless, request.cash_machine,
-                request.magnetic_stripe],
+            switches: [
+                request.online,
+                request.abroad,
+                request.contactless,
+                request.cash_machine,
+                request.magnetic_stripe,
+            ],
             blocked: request.blocked_categories.map(|list| texts(list.codes)),
-            regions: request.regions.map(|list| list.codes.iter().map(|c| c.as_str().to_owned()).collect()),
+            regions: request
+                .regions
+                .map(|list| list.codes.iter().map(|c| c.as_str().to_owned()).collect()),
             temporary,
-            merchants: request.blocked_merchants.map(|list| list.refs.iter().map(|r| r.as_str().to_owned()).collect()),
+            merchants: request
+                .blocked_merchants
+                .map(|list| list.refs.iter().map(|r| r.as_str().to_owned()).collect()),
             limits: None,
+            currencies: Vec::new(),
         };
         let etag = request.etag.map(|e| e.as_str().to_owned());
-        self.change(ctx, admitted, &written, request.card_id, etag, change, "card.SetControls")
-            .await
+        self.change(
+            ctx,
+            admitted,
+            &written,
+            request.card_id,
+            etag,
+            change,
+            "card.SetControls",
+        )
+        .await
     }
 
     pub(crate) async fn change_limits(
@@ -228,24 +280,40 @@ impl CardModule {
         request: SetLimitsRequest,
     ) -> Result<SetLimitsResponse, Fault> {
         let written = clean(&request)?;
-        let limits = [request.limit_payment, request.limit_day, request.limit_month];
+        let limits = [
+            request.limit_payment,
+            request.limit_day,
+            request.limit_month,
+        ];
         if limits.iter().flatten().any(|m| m.minor_units() < 0) {
             return Err(GeneralError::InvalidRequest { field: "limit" }.into());
         }
-        let row = self.card_now(ctx, &request.card_id.to_string()).await?;
-        if limits.iter().flatten().any(|m| m.currency().code() != row.currency) {
-            return Err(GeneralError::InvalidRequest { field: "limit" }.into());
-        }
+        let currencies = limits
+            .iter()
+            .flatten()
+            .map(|m| m.currency().code().to_owned());
         let change = Change {
+            currencies: currencies.collect(),
             limits: Some(limits.map(|m| m.map(Money::minor_units))),
             ..Change::default()
         };
         let etag = request.etag.map(|e| e.as_str().to_owned());
-        self.change(ctx, admitted, &written, request.card_id, etag, change, "card.SetLimits")
-            .await
+        self.change(
+            ctx,
+            admitted,
+            &written,
+            request.card_id,
+            etag,
+            change,
+            "card.SetLimits",
+        )
+        .await
     }
 
-    #[expect(clippy::too_many_arguments, reason = "one call for both operations of §6")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one call for both operations of §6"
+    )]
     async fn change<O, A>(
         &self,
         ctx: &mut Context,
@@ -261,7 +329,9 @@ impl CardModule {
         A: kit_contract::Wire + Clone + Send + 'static,
     {
         let once = Once::of(admitted, written)?;
-        person(admitted)?;
+        let party = person(admitted)?;
+        let current = self.card_now(ctx, &card.to_string()).await?;
+        let may_widen = current.controller.is_none() || self.guards(&current, party).await?;
         let module = self.clone();
         let step = {
             let once = once.clone();
@@ -272,9 +342,11 @@ impl CardModule {
                     if let Some(first) = once.answered::<A>(tx).await? {
                         return Ok(Step::Over(first));
                     }
-                    let row = own(tx, &admitted, card).await?;
+                    let row = own(tx, admitted, card).await?;
                     row.unchanged(etag.as_deref())?;
-                    module.apply(tx, &once, &admitted, row, &change).await
+                    module
+                        .apply(tx, &once, admitted, row, &change, may_widen)
+                        .await
                 })
             })
             .await?
@@ -282,7 +354,9 @@ impl CardModule {
         let answer = match step {
             Step::Over(answer) => answer,
             Step::Confirm(row, wanted, version) => {
-                return self.confirm(ctx, once, *row, *wanted, version, operation).await;
+                return self
+                    .confirm(ctx, once, *row, *wanted, version, operation)
+                    .await;
             }
         };
         self.push_controls(ctx, &card.to_string()).await?;
@@ -297,6 +371,7 @@ impl CardModule {
         admitted: &Admitted<O>,
         mut row: Row,
         change: &Change,
+        may_widen: bool,
     ) -> Result<Step<A>, Fault> {
         if row.is_final() {
             return Err(refused(CardError::CardState));
@@ -310,8 +385,7 @@ impl CardModule {
         let widens = restricted != wanted;
         if widens {
             admitted.demand(&[Approval::Approve])?;
-            let party = person(admitted)?.to_string();
-            if row.controller.as_ref().is_some_and(|c| *c != party) {
+            if !may_widen {
                 return Err(refused(CardError::GuardianOnly));
             }
         }
@@ -330,15 +404,27 @@ impl CardModule {
             let version = row.version;
             return Ok(Step::Confirm(Box::new(row), Box::new(wanted), version));
         }
-        self.changed(tx, once, &row, &old, &stored).await.map(Step::Over)
+        self.changed(tx, once, &row, &old, &stored)
+            .await
+            .map(Step::Over)
     }
 
-    fn within_bounds(&self, row: &Row, change: &Change, wanted: &Controls, now: i64) -> Result<(), Fault> {
+    fn within_bounds(
+        &self,
+        row: &Row,
+        change: &Change,
+        wanted: &Controls,
+        now: i64,
+    ) -> Result<(), Fault> {
         let longest = self.settings().temporary_max.as_millis();
         let longest = now.saturating_add(i64::try_from(longest).unwrap_or(i64::MAX));
-        let bad = change.temporary.iter().flatten().any(|(name, end)| {
-            !SWITCHES.contains(&name.as_str()) || *end <= now || *end > longest
-        });
+        if change.currencies.iter().any(|c| *c != row.currency) {
+            return Err(GeneralError::InvalidRequest { field: "limit" }.into());
+        }
+        let bad =
+            change.temporary.iter().flatten().any(|(name, end)| {
+                !SWITCHES.contains(&name.as_str()) || *end <= now || *end > longest
+            });
         let lists = [&wanted.blocked, &wanted.regions, &wanted.merchants];
         if bad || lists.iter().any(|l| l.len() > 200) || wanted.temporary.len() > 5 {
             return Err(GeneralError::InvalidRequest { field: "controls" }.into());
@@ -372,14 +458,21 @@ impl CardModule {
             .map(|(name, _)| *name)
             .collect();
         let others = [
-            ("categories", old.blocked != new.blocked || old.unlocks != new.unlocks),
+            (
+                "categories",
+                old.blocked != new.blocked || old.unlocks != new.unlocks,
+            ),
             ("regions", old.regions != new.regions),
             ("temporary", old.temporary != new.temporary),
             ("merchants", old.merchants != new.merchants),
             ("limits", old.limits != new.limits),
         ];
         codes.extend(others.iter().filter(|o| o.1).map(|o| o.0));
-        let who = if row.controller.is_some() { "guardian" } else { "holder" };
+        let who = if row.controller.is_some() {
+            "guardian"
+        } else {
+            "holder"
+        };
         let data = json!({ "cardId": row.id, "controlCodes": codes, "who": who });
         tell(tx, &row.id, CardEvent::ControlsChanged, data).await?;
         let view = controls_view(row, new, self.maximum_of(row))?;
@@ -399,7 +492,9 @@ impl CardModule {
     ) -> Result<A, Fault> {
         let card_ref = row.processor_ref.as_deref().ok_or(Fault::Damaged("card"))?;
         let processor = &self.parts.processor;
-        let said = processor.set_controls(card_ref, &for_processor(&wanted)).await;
+        let said = processor
+            .set_controls(card_ref, &for_processor(&wanted))
+            .await;
         if said != Said::Done(()) {
             self.push_controls(ctx, &row.id).await?;
             return Err(refused(CardError::ProcessorUnavailable));
@@ -412,20 +507,36 @@ impl CardModule {
                 if let Some(first) = once.answered::<A>(tx).await? {
                     return Ok(Some(first));
                 }
-                let row = crate::store::lock(tx, &id).await?;
+                let mut row = crate::store::lock(tx, &id).await?;
                 if row.version != version {
+                    // The processor may hold the widening: it gets the stored controls again.
+                    row.controls_unsent = true;
+                    save(tx, &row).await?;
                     return Ok(None);
                 }
                 let old = controls(tx, &id).await?;
                 save_controls(tx, &id, &wanted).await?;
-                module.changed(tx, &once, &row, &old, &wanted).await.map(Some)
+                module
+                    .changed(tx, &once, &row, &old, &wanted)
+                    .await
+                    .map(Some)
             })
         })
         .await?;
-        match done {
-            Some(answer) => Ok(answer),
-            None => Err(GeneralError::ChangedMeanwhile.into()),
+        if let Some(answer) = done {
+            return Ok(answer);
         }
+        self.push_controls(ctx, &row.id).await?;
+        Err(GeneralError::ChangedMeanwhile.into())
+    }
+
+    /// Whether this person controls the card and is still the guardian of its holder.
+    pub(crate) async fn guards(&self, row: &Row, party: PartyId) -> Result<bool, Fault> {
+        if row.controller.as_deref() != Some(party.to_string().as_str()) {
+            return Ok(false);
+        }
+        let child = PartyId::parse(&row.holder).map_err(|_| Fault::Damaged("holder"))?;
+        Ok(self.parts.parties.is_guardian(party, child).await)
     }
 
     /// Gives the processor the stored controls. While something still ends or waits, the card
@@ -443,7 +554,11 @@ impl CardModule {
         .await?;
         settle(&mut stored, self.now_ms());
         let processor = &self.parts.processor;
-        if processor.set_controls(&card_ref, &for_processor(&stored)).await != Said::Done(()) {
+        if processor
+            .set_controls(&card_ref, &for_processor(&stored))
+            .await
+            != Said::Done(())
+        {
             return Ok(());
         }
         if !stored.temporary.is_empty() || !stored.unlocks.is_empty() {

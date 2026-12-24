@@ -11,10 +11,11 @@ use serde_json::json;
 
 use crate::life::{lost_or_stolen, own, tell_blocked};
 use crate::module::{CardModule, clean, is_staff, person, transaction};
+use crate::queries::ReplacementOf;
 use crate::request::end;
 use crate::store::{
-    Fault, Once, Row, controls, insert, lock, message, not_found, refused, save, save_controls,
-    tell,
+    Fault, Once, Row, Stored, controls, insert, lock, message, not_found, read, refused, save,
+    save_controls, tell,
 };
 use crate::{
     CancelRequest, CancelResponse, CardError, CardEvent, ReplaceRequest, ReplaceResponse, op,
@@ -28,7 +29,6 @@ impl CardModule {
         request: CancelRequest,
     ) -> Result<CancelResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
-        let admitted = admitted;
         let (id, now) = (request.card_id.to_string(), self.now_ms());
         let answer = transaction(ctx, "card.Cancel", move |tx| {
             let (once, admitted, request) = (once.clone(), admitted, request.clone());
@@ -36,14 +36,19 @@ impl CardModule {
                 if let Some(first) = once.answered::<CancelResponse>(tx).await? {
                     return Ok(first);
                 }
-                let mut row = own(tx, &admitted, request.card_id).await?;
+                let mut row = own(tx, admitted, request.card_id).await?;
                 row.unchanged(request.etag.as_ref().map(kit_contract::Code::as_str))?;
                 if row.is_final() {
                     return Err(refused(CardError::CardState));
                 }
-                let reason = if is_staff(&admitted) { "staff" } else { "holder" };
+                let reason = if is_staff(admitted) {
+                    "staff"
+                } else {
+                    "holder"
+                };
                 end(tx, &mut row, "cancelled", reason, now).await?;
-                once.answer(tx, message(json!({ "card": row.view()? }))?).await
+                once.answer(tx, message(json!({ "card": row.view()? }))?)
+                    .await
             })
         })
         .await?;
@@ -87,23 +92,37 @@ impl CardModule {
         }
         self.check_new_place(ctx, admitted, &request).await?;
         let new_id = CardId::new(&*self.parts.clock, &*self.parts.random).to_string();
-        let (module, admitted, id) = (self.clone(), admitted, request.card_id.to_string());
-        let (answer, made) = transaction(ctx, "card.Replace", move |tx| {
-            let (module, once, admitted) = (module.clone(), once.clone(), admitted);
+        let (module, id) = (self.clone(), request.card_id.to_string());
+        let keep = once.clone();
+        let stored = transaction(ctx, "card.Replace", move |tx| {
+            let (module, once) = (module.clone(), keep.clone());
             let (request, new_id) = (request.clone(), new_id.clone());
             Box::pin(async move {
-                module.store_replacement(tx, &once, &admitted, &request, new_id).await
+                module
+                    .store_replacement(tx, &once, admitted, &request, new_id)
+                    .await
             })
         })
         .await?;
         self.after_end(ctx, &id).await?;
-        if let Some(new) = made {
-            self.advance(ctx, &new).await?;
-            let old = self.card_now(ctx, &id).await?;
-            let new = self.card_now(ctx, &new).await?;
-            return message(json!({ "card": old.view()?, "newCard": new.view()? }));
-        }
-        Ok(answer)
+        let new = match stored {
+            Stored::Answered(first) => return Ok(*first),
+            Stored::Pending(new) => new,
+            Stored::New => return Err(Fault::Damaged("key")),
+        };
+        self.advance(ctx, &new).await?;
+        // A virtual card works at once, and the old one has then ended.
+        self.push_state(ctx, &id).await?;
+        transaction(ctx, "card.Replace", move |tx| {
+            let (once, id, new) = (once.clone(), id.clone(), new.clone());
+            Box::pin(async move {
+                let old = read(tx, &id).await?;
+                let new = read(tx, &new).await?;
+                let answer = json!({ "card": old.view()?, "newCard": new.view()? });
+                once.finalise(tx, message(answer)?).await
+            })
+        })
+        .await
     }
 
     /// Another place for the new card needs an approval and is checked as for a first card.
@@ -113,8 +132,14 @@ impl CardModule {
         admitted: &Admitted<op::Replace>,
         request: &ReplaceRequest,
     ) -> Result<(), Fault> {
-        let address = request.delivery_address_ref.as_ref().map(kit_contract::Token::as_str);
-        let branch = request.delivery_branch_code.as_ref().map(kit_contract::Code::as_str);
+        let address = request
+            .delivery_address_ref
+            .as_ref()
+            .map(kit_contract::Token::as_str);
+        let branch = request
+            .delivery_branch_code
+            .as_ref()
+            .map(kit_contract::Code::as_str);
         if address.is_none() && branch.is_none() {
             return Ok(());
         }
@@ -129,7 +154,8 @@ impl CardModule {
         }
         let holder = kit_ids::PartyId::parse(&row.holder).map_err(|_| Fault::Damaged("holder"))?;
         let asks = asks.unwrap_or(holder);
-        self.delivery_place(asks, holder, &row.form, address, branch).await
+        self.delivery_place(asks, holder, &row.form, address, branch)
+            .await
     }
 
     async fn store_replacement(
@@ -139,53 +165,62 @@ impl CardModule {
         admitted: &Admitted<op::Replace>,
         request: &ReplaceRequest,
         new_id: String,
-    ) -> Result<(ReplaceResponse, Option<String>), Fault> {
-        if let Some(first) = once.answered(tx).await? {
-            return Ok((first, None));
+    ) -> Result<Stored<ReplaceResponse>, Fault> {
+        let stored = once.stored(tx).await?;
+        if !matches!(stored, Stored::New) {
+            return Ok(stored);
         }
-        let now = self.now_ms();
         let mut old = own(tx, admitted, request.card_id).await?;
         old.unchanged(request.etag.as_ref().map(kit_contract::Code::as_str))?;
         let reason = request.reason.code();
         let lost = matches!(reason, "lost" | "stolen");
         let working = ["active", "frozen", "blocked"].contains(&old.state.as_str());
-        if !working && !(lost && ["producing", "sent"].contains(&old.state.as_str())) {
+        if !(working || lost && ["producing", "sent"].contains(&old.state.as_str())) {
             return Err(refused(CardError::CardState));
         }
-        if tx.optional::<crate::queries::ReplacementOf>((&old.id,)).await?.is_some() {
+        let waiting = tx.optional::<ReplacementOf>((&old.id,)).await?;
+        if waiting.is_some() && !lost {
             return Err(refused(CardError::CardState));
+        }
+        // A child gets no card without the guardian, but a loss blocks at once (CRD-018).
+        let child = old.controller.is_some()
+            && admitted
+                .principal()
+                .party()
+                .is_some_and(|p| p.to_string() == old.holder);
+        if child && !lost {
+            return Err(refused(CardError::GuardianOnly));
         }
         if lost {
-            if !lost_or_stolen(old.block_reason.as_deref()) {
-                old.block_reason = Some(reason.to_owned());
-            }
-            old.frozen_by = None;
-            if working {
-                "blocked".clone_into(&mut old.state);
-                old.state_unsent = true;
-                old = save(tx, &old).await?;
-                tell_blocked(tx, &old, reason).await?;
-            }
+            old = block_lost(tx, old, reason, working).await?;
         }
-        let made = if request.new_card {
-            Some(self.replacement(tx, &old, request, new_id).await?)
-        } else {
-            None
+        let made = match waiting {
+            Some((id,)) => Some(read(tx, &id).await?),
+            None if request.new_card && !child => {
+                Some(self.replacement(tx, &old, request, new_id).await?)
+            }
+            None => None,
         };
         if lost {
             old.replaced_by_id = made.as_ref().map(|new| new.id.clone());
-            let state = if made.is_some() && working { "replaced" } else { "cancelled" };
-            end(tx, &mut old, state, reason, now).await?;
+            let state = if made.is_some() && working {
+                "replaced"
+            } else {
+                "cancelled"
+            };
+            end(tx, &mut old, state, reason, self.now_ms()).await?;
             if state == "replaced" {
                 let new = old.replaced_by_id.clone();
                 let data = json!({ "cardId": old.id, "newCardId": new, "reason": reason });
                 tell(tx, &old.id, CardEvent::Replaced, data).await?;
             }
         }
-        let new = made.as_ref().map(Row::view).transpose()?;
-        let answer = message(json!({ "card": old.view()?, "newCard": new }))?;
-        let answer = once.answer(tx, answer).await?;
-        Ok((answer, made.map(|row| row.id)))
+        if let Some(new) = made {
+            once.pending(tx, &new.id).await?;
+            return Ok(Stored::Pending(new.id));
+        }
+        let answer = message(json!({ "card": old.view()? }))?;
+        Ok(Stored::Answered(Box::new(once.answer(tx, answer).await?)))
     }
 
     /// The new card, approved and with the controls of the old one (`CRD-026`).
@@ -196,8 +231,14 @@ impl CardModule {
         request: &ReplaceRequest,
         id: String,
     ) -> Result<Row, Fault> {
-        let address = request.delivery_address_ref.as_ref().map(|a| a.as_str().to_owned());
-        let branch = request.delivery_branch_code.as_ref().map(|b| b.as_str().to_owned());
+        let address = request
+            .delivery_address_ref
+            .as_ref()
+            .map(|a| a.as_str().to_owned());
+        let branch = request
+            .delivery_branch_code
+            .as_ref()
+            .map(|b| b.as_str().to_owned());
         let moved = address.is_some() || branch.is_some();
         let mut row = self.successor(old, id);
         if moved {
@@ -229,6 +270,26 @@ impl CardModule {
             ..Row::default()
         }
     }
+}
+
+/// Blocks a card that is lost or stolen; the first such reason stays.
+async fn block_lost(
+    tx: &mut Tx<'_>,
+    mut row: Row,
+    reason: &str,
+    working: bool,
+) -> Result<Row, Fault> {
+    if !lost_or_stolen(row.block_reason.as_deref()) {
+        row.block_reason = Some(reason.to_owned());
+    }
+    row.frozen_by = None;
+    if working {
+        "blocked".clone_into(&mut row.state);
+        row.state_unsent = true;
+        row = save(tx, &row).await?;
+        tell_blocked(tx, &row, reason).await?;
+    }
+    Ok(row)
 }
 
 pub(crate) async fn store_successor(tx: &mut Tx<'_>, old: &Row, row: Row) -> Result<Row, Fault> {

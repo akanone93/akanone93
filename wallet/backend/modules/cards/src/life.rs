@@ -13,13 +13,11 @@ use serde_json::json;
 use crate::module::{CardModule, clean, is_staff, person, transaction};
 use crate::ports::{Proof, Said};
 use crate::request::end;
-use crate::store::{
-    Fault, Once, Row, lock, message, not_found, refused, save, tell,
-};
+use crate::store::{Fault, Once, Row, lock, message, not_found, refused, save, tell};
 use crate::{
-    ActivateRequest, ActivateResponse, BlockRequest, BlockResponse, CardError, CardEvent, FreezeRequest, FreezeResponse, ReleaseActivationRequest,
-    ReleaseActivationResponse, UnblockRequest, UnblockResponse,
-    UnfreezeRequest, UnfreezeResponse, op,
+    ActivateRequest, ActivateResponse, BlockRequest, BlockResponse, CardError, CardEvent,
+    FreezeRequest, FreezeResponse, ReleaseActivationRequest, ReleaseActivationResponse,
+    UnblockRequest, UnblockResponse, UnfreezeRequest, UnfreezeResponse, op,
 };
 
 /// The locked card, only for somebody who may see it: for everybody else it does not exist.
@@ -72,7 +70,9 @@ impl CardModule {
             "blocked" => ("blocked", reason.unwrap_or("risk")),
             "cancelled" | "replaced" | "expired" => (
                 "cancelled",
-                reason.filter(|r| lost_or_stolen(Some(r))).unwrap_or("customer"),
+                reason
+                    .filter(|r| lost_or_stolen(Some(r)))
+                    .unwrap_or("customer"),
             ),
             _ => return Ok(()),
         };
@@ -129,7 +129,9 @@ impl CardModule {
             let (once, holder) = (once.clone(), holder.clone());
             transaction(ctx, "card.Activate", move |tx| {
                 let (once, holder, request) = (once.clone(), holder.clone(), request.clone());
-                Box::pin(async move { begin_activation(tx, &once, &holder, request, attempts).await })
+                Box::pin(
+                    async move { begin_activation(tx, &once, &holder, request, attempts).await },
+                )
             })
             .await?
         };
@@ -166,6 +168,10 @@ impl CardModule {
             Box::pin(async move { module.finish_activation(tx, &once, &id, now).await })
         })
         .await?;
+        let Some(answer) = answer else {
+            self.push_state(ctx, &row.id).await?;
+            return Err(refused(CardError::CardState));
+        };
         if let Some(old) = &row.replaces_id {
             self.push_state(ctx, old).await?;
         }
@@ -178,19 +184,30 @@ impl CardModule {
         once: &Once,
         id: &str,
         now: i64,
-    ) -> Result<ActivateResponse, Fault> {
+    ) -> Result<Option<ActivateResponse>, Fault> {
         // The key may be marked as taken by the first transaction of this very call.
         let mut row = lock(tx, id).await?;
-        require(&row, &["sent"])?;
+        if row.state != "sent" {
+            // The card ended while the processor activated it: it is told the truth again.
+            row.state_unsent = true;
+            save(tx, &row).await?;
+            return Ok(None);
+        }
         "active".clone_into(&mut row.state);
         row.activation_failures = 0;
         row.activated_ms = Some(now);
         let row = save(tx, &row).await?;
-        tell(tx, &row.id, CardEvent::Activated, json!({ "cardId": row.id })).await?;
+        tell(
+            tx,
+            &row.id,
+            CardEvent::Activated,
+            json!({ "cardId": row.id }),
+        )
+        .await?;
         self.retire_replaced(tx, &row, now).await?;
         let answer: ActivateResponse = message(json!({ "card": row.view()? }))?;
         once.keep(tx, Some(&answer.write().to_string())).await?;
-        Ok(answer)
+        Ok(Some(answer))
     }
 
     pub(crate) async fn freeze_card(
@@ -200,7 +217,6 @@ impl CardModule {
         request: FreezeRequest,
     ) -> Result<FreezeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
-        let admitted = admitted;
         let id = request.card_id.to_string();
         let answer = transaction(ctx, "card.Freeze", move |tx| {
             let (once, admitted, request) = (once.clone(), admitted, request.clone());
@@ -208,7 +224,7 @@ impl CardModule {
                 if let Some(first) = once.answered::<FreezeResponse>(tx).await? {
                     return Ok(first);
                 }
-                let mut row = own(tx, &admitted, request.card_id).await?;
+                let mut row = own(tx, admitted, request.card_id).await?;
                 row.unchanged(request.etag.as_ref().map(kit_contract::Code::as_str))?;
                 require(&row, &["active"])?;
                 // A module freezes for the person who decides about the card.
@@ -220,7 +236,8 @@ impl CardModule {
                 let row = save(tx, &row).await?;
                 let data = json!({ "cardId": row.id, "reason": "holder" });
                 tell(tx, &row.id, CardEvent::Frozen, data).await?;
-                once.answer(tx, message(json!({ "card": row.view()? }))?).await
+                once.answer(tx, message(json!({ "card": row.view()? }))?)
+                    .await
             })
         })
         .await?;
@@ -236,8 +253,13 @@ impl CardModule {
         request: UnfreezeRequest,
     ) -> Result<UnfreezeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
-        let party = person(admitted)?.to_string();
-        let admitted = admitted;
+        let signed_in = person(admitted)?;
+        let party = signed_in.to_string();
+        // A controller lifts a freeze only while being the guardian (CRD-018).
+        let card = self.card_now(ctx, &request.card_id.to_string()).await?;
+        if card.controller.as_ref() == Some(&party) && !self.guards(&card, signed_in).await? {
+            return Err(refused(CardError::GuardianOnly));
+        }
         let step = {
             let (once, request) = (once.clone(), request.clone());
             transaction(ctx, "card.Unfreeze", move |tx| {
@@ -247,7 +269,7 @@ impl CardModule {
                     if let Some(first) = once.answered::<UnfreezeResponse>(tx).await? {
                         return Ok(Err(Box::new(first)));
                     }
-                    let row = own(tx, &admitted, request.card_id).await?;
+                    let row = own(tx, admitted, request.card_id).await?;
                     row.unchanged(request.etag.as_ref().map(kit_contract::Code::as_str))?;
                     if row.state == "blocked" || lost_or_stolen(row.block_reason.as_deref()) {
                         return Err(refused(CardError::CardBlocked));
@@ -262,10 +284,11 @@ impl CardModule {
             })
             .await?
         };
-        match step {
-            Err(first) => Ok(*first),
-            Ok(row) => self.lift(ctx, once, row, "card.Unfreeze").await,
-        }
+        let row = match step {
+            Ok(row) => row,
+            Err(first) => return Ok(*first),
+        };
+        self.lift(ctx, once, row, "card.Unfreeze").await
     }
 
     /// Lets a card work again once the processor has confirmed it, and only if nothing has
@@ -278,45 +301,47 @@ impl CardModule {
         operation: &'static str,
     ) -> Result<A, Fault> {
         let card_ref = row.processor_ref.as_deref().ok_or(Fault::Damaged("card"))?;
-        let said = self.parts.processor.set_state(card_ref, "active", "customer").await;
+        let said = self
+            .parts
+            .processor
+            .set_state(card_ref, "active", "customer")
+            .await;
         if said != Said::Done(()) {
+            // For a card that the processor decides about, a lost answer may have lifted it:
+            // the processor is told the truth until it confirms.
+            if said == Said::Unconfirmed && row.kind != "wallet" {
+                self.tell_again(ctx, &row.id).await?;
+            }
             return Err(refused(CardError::ProcessorUnavailable));
         }
-        let id = row.id.clone();
+        let (id, keep) = (row.id.clone(), once.clone());
+        let version = row.version;
         let lifted = transaction(ctx, operation, move |tx| {
-            let (once, id) = (once.clone(), id.clone());
-            let version = row.version;
+            let (once, id) = (keep.clone(), id.clone());
+            Box::pin(async move { lift_locked::<A>(tx, &once, &id, version).await })
+        })
+        .await?;
+        if let Some(answer) = lifted {
+            return Ok(answer);
+        }
+        self.tell_again(ctx, &row.id).await?;
+        Err(GeneralError::ChangedMeanwhile.into())
+    }
+
+    /// Marks the state of a card as not yet confirmed and tells the processor.
+    async fn tell_again(&self, ctx: &mut Context, id: &str) -> Result<(), Fault> {
+        let card = id.to_owned();
+        transaction(ctx, "card.Sweep", move |tx| {
+            let card = card.clone();
             Box::pin(async move {
-                if let Some(first) = once.answered::<A>(tx).await? {
-                    return Ok(Some(first));
-                }
-                let mut row = lock(tx, &id).await?;
-                if row.version != version {
-                    // The processor has just heard `active`; it hears the truth again.
-                    row.state_unsent = true;
-                    save(tx, &row).await?;
-                    return Ok(None);
-                }
-                let was_frozen = row.state == "frozen";
-                "active".clone_into(&mut row.state);
-                row.frozen_by = None;
-                row.block_reason = None;
-                let row = save(tx, &row).await?;
-                if was_frozen {
-                    let data = json!({ "cardId": row.id, "reason": "holder" });
-                    tell(tx, &row.id, CardEvent::Unfrozen, data).await?;
-                } else {
-                    tell_blocked(tx, &row, "lifted").await?;
-                }
-                let answer: A = message(json!({ "card": row.view()? }))?;
-                once.answer(tx, answer).await.map(Some)
+                let mut row = lock(tx, &card).await?;
+                row.state_unsent = true;
+                save(tx, &row).await?;
+                Ok(())
             })
         })
         .await?;
-        match lifted {
-            Some(answer) => Ok(answer),
-            None => Err(GeneralError::ChangedMeanwhile.into()),
-        }
+        self.push_state(ctx, id).await
     }
 
     pub(crate) async fn unblock_card(
@@ -345,10 +370,11 @@ impl CardModule {
             })
             .await?
         };
-        match step {
-            Err(first) => Ok(*first),
-            Ok(row) => self.lift(ctx, once, row, "card.Unblock").await,
-        }
+        let row = match step {
+            Ok(row) => row,
+            Err(first) => return Ok(*first),
+        };
+        self.lift(ctx, once, row, "card.Unblock").await
     }
 
     pub(crate) async fn block_card(
@@ -380,7 +406,8 @@ impl CardModule {
                 row.state_unsent = true;
                 let row = save(tx, &row).await?;
                 tell_blocked(tx, &row, reason).await?;
-                once.answer(tx, message(json!({ "card": row.view()? }))?).await
+                once.answer(tx, message(json!({ "card": row.view()? }))?)
+                    .await
             })
         })
         .await?;
@@ -403,8 +430,38 @@ impl CardModule {
         require(&row, &["sent"])?;
         row.activation_failures = 0;
         let row = save(tx, &row).await?;
-        once.answer(tx, message(json!({ "card": row.view()? }))?).await
+        once.answer(tx, message(json!({ "card": row.view()? }))?)
+            .await
     }
+}
+
+/// The change of a lifted freeze or block; `None` if the card has changed meanwhile.
+async fn lift_locked<A: Wire>(
+    tx: &mut Tx<'_>,
+    once: &Once,
+    id: &str,
+    version: i64,
+) -> Result<Option<A>, Fault> {
+    if let Some(first) = once.answered::<A>(tx).await? {
+        return Ok(Some(first));
+    }
+    let mut row = lock(tx, id).await?;
+    if row.version != version {
+        return Ok(None);
+    }
+    let was_frozen = row.state == "frozen";
+    "active".clone_into(&mut row.state);
+    row.frozen_by = None;
+    row.block_reason = None;
+    let row = save(tx, &row).await?;
+    if was_frozen {
+        let data = json!({ "cardId": row.id, "reason": "holder" });
+        tell(tx, &row.id, CardEvent::Unfrozen, data).await?;
+    } else {
+        tell_blocked(tx, &row, "lifted").await?;
+    }
+    let answer: A = message(json!({ "card": row.view()? }))?;
+    once.answer(tx, answer).await.map(Some)
 }
 
 pub(crate) async fn tell_blocked(tx: &mut Tx<'_>, row: &Row, reason: &str) -> Result<(), Fault> {
@@ -421,13 +478,12 @@ async fn begin_activation(
     attempts: u32,
 ) -> Result<Activation, Fault> {
     if let Some(first) = once.first(tx).await? {
-        return Ok(match first.strip_prefix('!').map(str::parse) {
-            Some(left) => Activation::Wrong(left.map_err(|_| Fault::Damaged("answer"))?),
-            None => {
-                let value = serde_json::from_str(&first).map_err(|_| Fault::Damaged("answer"))?;
-                Activation::Over(Box::new(message(value)?))
-            }
-        });
+        if let Some(left) = first.strip_prefix('!') {
+            let left = left.parse().map_err(|_| Fault::Damaged("answer"))?;
+            return Ok(Activation::Wrong(left));
+        }
+        let value = serde_json::from_str(&first).map_err(|_| Fault::Damaged("answer"))?;
+        return Ok(Activation::Over(Box::new(message(value)?)));
     }
     let mut row = lock(tx, &request.card_id.to_string()).await?;
     if row.holder != holder {
@@ -446,7 +502,8 @@ async fn begin_activation(
     // Counted before anybody is asked, so that guessing at once or a lost answer gains nothing.
     row.activation_failures = row.activation_failures.saturating_add(1);
     let row = save(tx, &row).await?;
-    let wrong = matches!(&proof, Proof::LastFour(d) if Some(d.as_str()) != row.last_four.as_deref());
+    let wrong =
+        matches!(&proof, Proof::LastFour(d) if Some(d.as_str()) != row.last_four.as_deref());
     if wrong {
         let left = attempts.saturating_sub(row.activation_failures);
         once.keep(tx, Some(&format!("!{left}"))).await?;

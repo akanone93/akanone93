@@ -18,6 +18,7 @@ use crate::ports::Said;
 use crate::queries::{ListAuthorisationsOf, ListCards};
 use crate::request::forms_of;
 use crate::store::{Fault, Row, controls, message, moment, not_found, read, refused};
+use crate::text::holds_card_number;
 use crate::{
     CardError, GetRequest, GetResponse, ListAuthorisationsRequest, ListAuthorisationsResponse,
     ListRequest, ListResponse, StartDetailsViewRequest, StartDetailsViewResponse,
@@ -36,7 +37,9 @@ impl CardModule {
         request: ListRequest,
     ) -> Result<ListResponse, Fault> {
         let party = if is_staff(admitted) {
-            request.party_id.ok_or(GeneralError::InvalidRequest { field: "party_id" })?
+            request
+                .party_id
+                .ok_or(GeneralError::InvalidRequest { field: "party_id" })?
         } else {
             let own = person(admitted)?;
             if request.party_id.is_some_and(|wanted| wanted != own) {
@@ -45,14 +48,19 @@ impl CardModule {
             own
         };
         let size = page(request.page_size);
-        let after = request.page_token.map(|t| t.as_str().to_owned()).unwrap_or_default();
+        let after = request
+            .page_token
+            .map_or_else(String::new, |t| t.as_str().to_owned());
         let owner = party.to_string();
         let found = transaction(ctx, "card.List", move |tx| {
             let (owner, after) = (owner.clone(), after.clone());
             Box::pin(async move { Ok(tx.all::<ListCards>((&owner, &after, size)).await?) })
         })
         .await?;
-        let rows: Vec<Row> = found.iter().map(|f| Row::read(&f.0)).collect::<Result<_, _>>()?;
+        let rows: Vec<Row> = found
+            .iter()
+            .map(|f| Row::read(&f.0))
+            .collect::<Result<_, _>>()?;
         let entries: Vec<Value> = rows.iter().map(Row::view).collect::<Result<_, _>>()?;
         let full = i64::try_from(rows.len()).is_ok_and(|count| count == size);
         let next = rows.last().filter(|_| full).map(|row| row.id.clone());
@@ -69,7 +77,9 @@ impl CardModule {
             return Ok((Vec::new(), Vec::new()));
         };
         let forms = forms_of(&facts).into_iter();
-        let forms = forms.map(|(code, name)| json!({ "code": code, "name": name })).collect();
+        let forms = forms
+            .map(|(code, name)| json!({ "code": code, "name": name }))
+            .collect();
         let mut offers = Vec::new();
         for product in self.parts.products.all() {
             if product.min_level > facts.level {
@@ -100,7 +110,7 @@ impl CardModule {
         transaction(ctx, "card.Get", move |tx| {
             let (module, admitted) = (module.clone(), admitted);
             let id = request.card_id;
-            Box::pin(async move { module.one(tx, &admitted, id, now).await })
+            Box::pin(async move { module.one(tx, admitted, id, now).await })
         })
         .await
     }
@@ -133,7 +143,9 @@ impl CardModule {
             let (card, before) = (card.clone(), before.clone());
             Box::pin(async move {
                 read(tx, &card).await?;
-                Ok(tx.all::<ListAuthorisationsOf>((&card, &before, size)).await?)
+                Ok(tx
+                    .all::<ListAuthorisationsOf>((&card, &before, size))
+                    .await?)
             })
         })
         .await?;
@@ -144,7 +156,9 @@ impl CardModule {
         let full = i64::try_from(rows.len()).is_ok_and(|count| count == size);
         let next = rows.last().filter(|_| full).map(|a| a.id.clone());
         let entries: Vec<Value> = rows.iter().map(entry).collect::<Result<_, _>>()?;
-        message(json!({ "entries": entries, "nextPageToken": next, "asOf": moment(self.now_ms())? }))
+        message(
+            json!({ "entries": entries, "nextPageToken": next, "asOf": moment(self.now_ms())? }),
+        )
     }
 
     pub(crate) async fn pin_session(
@@ -179,7 +193,10 @@ impl CardModule {
         if row.holder != holder {
             return Err(not_found());
         }
-        let card_ref = row.processor_ref.as_deref().filter(|_| row.state == "active");
+        let card_ref = row
+            .processor_ref
+            .as_deref()
+            .filter(|_| row.state == "active");
         let card_ref = card_ref.ok_or_else(|| refused(CardError::CardState))?;
         let lifetime = self.settings().session_lifetime;
         let processor = &self.parts.processor;
@@ -191,7 +208,9 @@ impl CardModule {
         let now = self.now_ms();
         let longest = i64::try_from(lifetime.as_millis()).unwrap_or(i64::MAX);
         let end = session.expires_at.unix_millis();
-        if end <= now || end > now.saturating_add(longest) {
+        // A session that looks like a card number is not handed on (CRD-001).
+        let number = holds_card_number(&Value::String(session.token.clone()));
+        if number || end <= now || end > now.saturating_add(longest) {
             return Err(refused(CardError::SessionEnded));
         }
         message(json!({ "session": session.token, "expiresAt": moment(end)? }))
@@ -200,7 +219,11 @@ impl CardModule {
 
 fn entry(a: &Authorisation) -> Result<Value, Fault> {
     let money = |currency: &str, minor: i64| json!({ "currencyCode": currency, "minorUnits": minor.to_string() });
-    let held = if a.state == "held" { a.billing_minor.saturating_sub(a.reversed_minor) } else { 0 };
+    let held = if a.state == "held" {
+        a.billing_minor.saturating_sub(a.reversed_minor)
+    } else {
+        0
+    };
     let approved = a.reason.is_none();
     Ok(json!({
         "id": a.id, "amount": money(&a.amount_currency, a.amount_minor),

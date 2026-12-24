@@ -20,7 +20,9 @@ fn is_identifier(text: &str) -> bool {
     let entity = text.split_once('_').is_some_and(|(prefix, body)| {
         ["crd", "pty", "wal", "acc", "mov"].contains(&prefix)
             && body.len() == 26
-            && body.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            && body
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
             && body.starts_with('0')
             && body.bytes().any(|b| b.is_ascii_lowercase())
     });
@@ -62,11 +64,19 @@ fn looks_like_card(run: &[u32]) -> bool {
         0..=12 => false,
         13..=19 => {
             let sum: u32 = run.iter().rev().enumerate().fold(0, |sum, (at, value)| {
-                let value = if at % 2 == 1 { value.saturating_mul(2) } else { *value };
-                let value = if value > 9 { value.saturating_sub(9) } else { value };
+                let value = if at % 2 == 1 {
+                    value.saturating_mul(2)
+                } else {
+                    *value
+                };
+                let value = if value > 9 {
+                    value.saturating_sub(9)
+                } else {
+                    value
+                };
                 sum.saturating_add(value)
             });
-            sum % 10 == 0
+            sum.is_multiple_of(10)
         }
         _ => true,
     }
@@ -78,7 +88,9 @@ const NAME_LENGTH: usize = 21;
 fn printable(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= NAME_LENGTH
-        && name.chars().all(|c| c.is_ascii_alphabetic() || " -'.".contains(c))
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphabetic() || " -'.".contains(c))
 }
 
 /// The permitted forms of a verified name, each with its code. None where it is not Latin.
@@ -125,7 +137,12 @@ mod tests {
         ] {
             assert!(in_text(text), "{text}");
         }
-        for text in ["4111111111111112", "411111111111", "2026-12-01T09:15:04.120Z", "1234.5678"] {
+        for text in [
+            "4111111111111112",
+            "411111111111",
+            "2026-12-01T09:15:04.120Z",
+            "1234.5678",
+        ] {
             assert!(!in_text(text), "{text}");
         }
         assert!(is_identifier("crd_01m8qedc00e008000000000001"));
@@ -136,7 +153,10 @@ mod tests {
     // Verifies: CRD-011.
     #[test]
     fn a_name_has_only_its_permitted_forms() {
-        assert_eq!(name_forms("Ada Example")[0], ("full", "Ada Example".to_owned()));
+        assert_eq!(
+            name_forms("Ada Example")[0],
+            ("full", "Ada Example".to_owned())
+        );
         let long = name_forms("Maximiliana Theodora Longname");
         let codes: Vec<&str> = long.iter().map(|(code, _)| *code).collect();
         assert_eq!(codes, ["first_last", "initial_last"]);

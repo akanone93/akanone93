@@ -18,6 +18,7 @@ queries! {
     read ReplacementOf = "queries/replacement_of.sql": (&'a str,) -> (String,);
     write InsertCard = "queries/insert_card.sql": (&'a str,) -> ();
     write SaveCard = "queries/save_card.sql": (&'a str, &'a str) -> ();
+    read AnySuccessor = "queries/any_successor.sql": (&'a str,) -> (String,);
     read DueCards = "queries/due_cards.sql": (&'a str, &'a str) -> (String,);
     read ReadControls = "queries/read_controls.sql": (&'a str,) -> (Option<i64>, Option<i64>, Option<i64>, String, i64);
     write SaveControls = "queries/save_controls.sql": (&'a str, Option<i64>, Option<i64>, Option<i64>, &'a str) -> ();

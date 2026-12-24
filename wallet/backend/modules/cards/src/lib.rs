@@ -6,9 +6,9 @@
 //! Other modules see [`CardApi`], its types and [`CardError`]. The operations stand in
 //! `docs/modules/cards.md`.
 
-mod due;
-mod controls;
 mod authorise;
+mod controls;
+mod due;
 mod interface;
 mod life;
 mod module;
@@ -18,6 +18,7 @@ mod reads;
 mod replace;
 mod reports;
 mod request;
+mod reversal;
 mod store;
 mod text;
 
