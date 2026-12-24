@@ -6,6 +6,7 @@
 use proofs::{Instant, Restriction, Scope, ServiceLevel, Text, Word as _};
 
 use super::order::Order;
+use crate::people::KnownKeys;
 use crate::refusal::GuardError;
 use crate::request::PermitRequest;
 
@@ -58,19 +59,37 @@ impl Stops {
         &self,
         order: &Order,
         request: &PermitRequest,
+        registered: &KnownKeys,
         now: Instant,
     ) -> Result<(), GuardError> {
         let closed = ServiceLevel::Safe.is_wider_than(self.level);
-        let keys = request
-            .evidence
-            .iter()
-            .flat_map(|evidence| evidence.confirmations())
-            .filter_map(|confirmation| confirmation.key)
-            .filter_map(|key| Text::read(&key.write()).ok().map(Scope::Key));
-        let mut scopes = order.scopes().into_iter().chain(keys);
+        let mut scopes = order
+            .scopes()
+            .into_iter()
+            .chain(signers(request, registered));
         if self.gap || closed || scopes.any(|scope| self.stopped(&scope, now)) {
             return Err(GuardError::Stopped);
         }
         Ok(())
     }
+}
+
+/// The keys that a request names.
+pub(crate) fn keys(request: &PermitRequest) -> impl Iterator<Item = proofs::Hash> {
+    request
+        .evidence
+        .iter()
+        .flat_map(|evidence| evidence.confirmations())
+        .filter_map(|confirmation| confirmation.key)
+}
+
+/// The scopes of those keys and of the persons who hold them, whatever the evidence is for.
+pub(crate) fn signers(request: &PermitRequest, registered: &KnownKeys) -> Vec<Scope> {
+    let mut scopes = Vec::new();
+    for key in keys(request).map(|key| key.write()) {
+        let holder = registered.get(&key).map(|known| known.party.clone());
+        scopes.extend(holder.map(Scope::Party));
+        scopes.extend(Text::read(&key).ok().map(Scope::Key));
+    }
+    scopes
 }

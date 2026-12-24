@@ -21,7 +21,6 @@ use crate::time::{HOUR, MINUTE, after, before};
 
 // Verifies: GRD-014, GRD-016.
 #[test]
-#[ignore = "finding R9-11"]
 fn a_right_that_has_ended_does_not_come_back_from_the_ceremony() {
     let cell = Cell::new();
     let mut list = StaffList {
@@ -60,7 +59,6 @@ impl Signer for Away {
 
 // Verifies: GRD-001, GRD-015.
 #[tokio::test]
-#[ignore = "finding R9-12"]
 async fn a_stopped_key_is_not_forgotten_when_the_engine_repeats_without_evidence() {
     let mut world = World::new(1_000_000).await;
     let watch = Peer::second_key("watch", 10);
@@ -101,7 +99,6 @@ async fn a_stopped_key_is_not_forgotten_when_the_engine_repeats_without_evidence
 
 // Verifies: GRD-018, GRD-019, GRD-030, GRD-031.
 #[tokio::test]
-#[ignore = "finding R9-13"]
 async fn the_role_of_the_program_changes_no_register_without_the_signatures() {
     let world = World::new(1_000_000).await;
     let role = world.db.as_module().await;
@@ -147,7 +144,6 @@ fn copy(changes: &str) -> String {
 
 // Verifies: GRD-005, GRD-022.
 #[tokio::test]
-#[ignore = "finding R9-14"]
 async fn the_database_takes_no_permit_without_its_consent_and_its_counters() {
     let world = World::new(1_000_000).await;
     world.ask(&world.request(1, 1)).await.unwrap();
@@ -157,7 +153,6 @@ async fn the_database_takes_no_permit_without_its_consent_and_its_counters() {
 
 // Verifies: GRD-001.
 #[tokio::test]
-#[ignore = "finding R9-19"]
 async fn the_chain_covers_everything_that_a_record_says() {
     let world = World::new(1_000_000).await;
     world.ask(&world.request(1, 1)).await.unwrap();
@@ -179,7 +174,6 @@ async fn the_chain_covers_everything_that_a_record_says() {
 
 // Verifies: GRD-020, GRD-021.
 #[tokio::test]
-#[ignore = "finding R9-15"]
 async fn a_cover_cannot_contain_permits_that_were_never_given() {
     let world = World::new(60_000).await;
     let body = proofs::Cover {
@@ -206,7 +200,6 @@ async fn a_cover_cannot_contain_permits_that_were_never_given() {
 // Verifies: GRD-001.
 // Example: GRD-001/a
 #[tokio::test]
-#[ignore = "finding R9-16"]
 async fn a_database_that_does_not_answer_in_time_is_a_refusal() {
     let world = World::new(1_000_000).await;
     let slow = world.db.as_owner_again().await;
@@ -219,7 +212,6 @@ async fn a_database_that_does_not_answer_in_time_is_a_refusal() {
 
 // Verifies: GRD-011, GRD-025.
 #[tokio::test]
-#[ignore = "finding R9-17"]
 async fn a_quiet_period_that_ends_before_the_instruction_is_counted_too() {
     let world = World::new(10_000_000).await;
     let since = before(after(noon(), 5 * MINUTE), 72 * HOUR).as_millis();
@@ -238,7 +230,6 @@ async fn a_quiet_period_that_ends_before_the_instruction_is_counted_too() {
 
 // Verifies: GRD-011.
 #[tokio::test]
-#[ignore = "finding R9-18"]
 async fn a_change_of_the_number_is_reported_by_identity_only() {
     let world = World::new(1_000_000).await;
     let parties = world.cell.home.parties_part.clone();

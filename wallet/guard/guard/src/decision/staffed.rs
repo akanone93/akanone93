@@ -57,6 +57,8 @@ pub(crate) fn complete(order: &Order) -> Result<String, Refusal> {
         .text("amount", order.amount.minor_units().to_string())
         .text("currency", order.amount.currency().write())
         .text("to", order.to_hash.write())
+        .text("from", order.from.write())
+        .text("payer", order.payer.write())
         .write()
 }
 
@@ -138,6 +140,12 @@ impl Bench<'_, '_> {
             return Err(ContentDiffers);
         }
         let (items, most_amount) = if let Some(item) = item {
+            // A list names no type: only an operation that stands for exactly one pays by list.
+            if self.order.act != MovementType::SettlementPayout
+                || signed.op.as_str() != "settlement.ApproveBatch"
+            {
+                return Err(EvidenceInvalid);
+            }
             self.leads_to(item, signed.digest)?;
             self.backed.item = Some(item.n);
             (vec![format!("item {}", item.n)], Some(amount.minor_units()))

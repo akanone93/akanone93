@@ -251,7 +251,8 @@ impl Bench<'_, '_> {
         let needed = step(rule, &approved).ok_or(GuardError::EvidenceInvalid)?;
         // Where several approvers sign, each names in `for` the company for whom it is.
         let several = needed.1 > 1 || confirmations.len() > 1;
-        let company = several.then_some(&payer);
+        // The content of a file names no company, so each approval of a file names it in `for`.
+        let company = (several || file.is_some()).then_some(&payer);
         let proven = if let Some(file) = &file {
             let given = confirmations.iter().map(|one| (one, file.clone()));
             self.approvals(company, given.collect())?
@@ -316,16 +317,10 @@ impl Bench<'_, '_> {
         if u64::from(item.n) > *count || *total.currency() != item.currency {
             return Err(differs);
         }
-        if self.request.payee_statement.is_some() {
-            // The approvers have seen the file and no mark for each name: a name that the
-            // connector knows as another one is refused.
-            let connector = self.order.connector.as_ref();
-            let statement = self.request.payee_statement.as_ref();
-            let seen = open_payee(self.desk, statement, self.order.to_hash, connector)?;
-            let name = Hash::of(item.name.as_str().as_bytes());
-            if seen.is_some_and(|seen| seen.name_hash != name) {
-                return Err(differs);
-            }
+        // A file says nothing about a name check, so an outside payee needs the connector's
+        // exact match for the name of the item.
+        if self.order.is_outside() {
+            self.name(&PayeeName::Confirmed(item.name.clone()))?;
         }
         Ok(PaymentFile {
             count: *count,

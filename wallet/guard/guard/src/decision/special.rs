@@ -237,6 +237,15 @@ impl Bench<'_, '_> {
             let content = read(confirmation)?;
             let text = |key| content.row(key).map(RowValue::write).ok_or(ContentDiffers);
             let total = amount(&content, RowKey::Total)?;
+            // The caps count the total. No signed statement proves a rate, so a total in
+            // another currency, or below the amount of the request, is not taken.
+            let proven = total.as_ref().is_none_or(|total| {
+                total.currency() == self.order.amount.currency()
+                    && total.minor_units() >= self.order.amount.minor_units()
+            });
+            if !proven {
+                return Err(ContentDiffers);
+            }
             let facts = CardOnline {
                 card: Account::read(&text(RowKey::Card)?).map_err(|_| ContentDiffers)?,
                 amount: self.order.amount.clone(),

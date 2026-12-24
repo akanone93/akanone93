@@ -8,7 +8,7 @@ use core::time::Duration;
 use deadpool_postgres::Transaction;
 use proofs::{Algorithm, Amount, Common, Draft, Hash, Instant, Text, Word as _};
 
-use super::{Clock, Guard, Operation, Signed, Signer};
+use super::{Clock, Guard, Operation, Signed, Signer, within};
 use crate::decision::decide::{Prepared, prepare};
 use crate::decision::facts::Registers;
 use crate::decision::order::{self, Order};
@@ -53,8 +53,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let order = order::open(&mut desk, &request.instruction)?;
         let (mut waited, mut again) = (0_u64, 0_u32);
         loop {
-            match self.decide_once(request, &order, waited).await? {
-                Outcome::Stored(stored) => return self.answer(*stored, request, &order).await,
+            match within(self.decide_once(request, &order, waited)).await? {
+                Outcome::Stored(stored) => {
+                    return within(self.answer(*stored, request, &order)).await;
+                }
                 Outcome::Wait(most) if waited < most => {
                     tokio::time::sleep(Duration::from_millis(STEP)).await;
                     waited = waited.saturating_add(STEP);
@@ -126,22 +128,29 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 }
                 let part = prepared.backed.part(&prepared.order);
                 let evidence = prepared.backed.evidence;
-                let replaced = prepared.backed.dead.map(|(instruction, _)| instruction);
+                let replaced = prepared.backed.dead.as_ref().map(|dead| dead.0);
+                let prepared_relied = prepared.backed.relied.clone();
+                let prepared_keys = prepared.backed.keys.clone();
                 prepared
                     .settle(&self.home, registers, &books, now)
-                    .map(|permit| (permit, part, evidence, replaced))
+                    .map(|permit| {
+                        let relied = (prepared_relied, prepared_keys);
+                        (permit, part, evidence, replaced, relied)
+                    })
                     .map_err(|refused| refused.error)
             }
             Err(error) => Err(error),
         };
         let id;
         let answer = match &decided {
-            Ok((permit, part, evidence, replaced)) => {
+            Ok((permit, part, evidence, replaced, (relied, keys))) => {
                 id = permit_id(permit.instruction, now)?;
                 Answer::Granted(Granted {
                     permit,
                     id: &id,
                     part,
+                    relied,
+                    keys,
                     evidence: *evidence,
                     replaced: *replaced,
                     policy: registers.policy.version,
@@ -179,9 +188,17 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             return Err(GuardError::InstructionInvalid);
         }
         let client = self.pool.get().await.map_err(Fault::from)?;
-        let registers = registers::load(&**client, request, None, now).await?;
-        registers.stops.check(order, request, now)?;
-        ended_since(&**client, order, stored.at).await?;
+        // What the decision relied on is read from the record, not from the repeated request.
+        let stops = registers::stops(&**client, now).await?;
+        let known = crate::people::KnownKeys::new();
+        stops.check(order, request, &known, now)?;
+        for scope in &stored.relied {
+            let scope = proofs::Scope::read(scope).map_err(|_| Fault)?;
+            if stops.stopped(&scope, now) {
+                return Err(GuardError::Stopped);
+            }
+        }
+        ended_since(&**client, order, stored.at, &stored.keys).await?;
         let statement = self.sign(&id, &stored, order).await?;
         let hash = Hash::of(statement.as_bytes());
         let once = "UPDATE guard.permit SET statement = $2, permit_hash = $3 \
@@ -239,14 +256,16 @@ async fn ended_since<C: tokio_postgres::GenericClient>(
     client: &C,
     order: &Order,
     decided: Instant,
+    keys: &[String],
 ) -> Result<(), GuardError> {
-    let Some(party) = order.party() else {
-        return Ok(());
-    };
-    let query = "SELECT 1 FROM guard.approval_key k JOIN guard.ended_key e USING (thumbprint) \
-                 WHERE k.party_id = $1 AND e.at >= $2";
-    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 2] =
-        [&party.write(), &crate::store::millis(decided)?];
+    let party = order.party().map(proofs::Word::write);
+    // Any key of the payer that has ended since, and any key that confirmed, has to count still.
+    let query = "SELECT 1 FROM guard.ended_key e WHERE e.thumbprint = ANY($3) \
+                 UNION ALL SELECT 1 FROM guard.approval_key k \
+                 JOIN guard.ended_key e USING (thumbprint) \
+                 WHERE k.party_id = $1 AND e.at >= $2 LIMIT 1";
+    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 3] =
+        [&party, &crate::store::millis(decided)?, &keys];
     match crate::store::maybe(client, query, &values).await? {
         None => Ok(()),
         Some(_) => Err(GuardError::EvidenceInvalid),

@@ -107,6 +107,10 @@ pub struct Books {
     pub buckets: Vec<Bucket>,
     /// This payer has paid to this destination before.
     pub paid_before: bool,
+    /// The connector of each earlier attempt, by the hash of its instruction.
+    pub tried: BTreeMap<[u8; 32], String>,
+    /// What permits under a hold have taken, by part of a movement.
+    pub held_before: BTreeMap<String, u64>,
 }
 
 /// What is written with the permit.
@@ -261,6 +265,19 @@ fn attempts<'b>(
             && other.currency == backed.leaves.currency().write()
             && other.evidence == backed.evidence
     };
+    // Only the connector of an attempt can say that it is dead.
+    let died = |other: &Attempt| {
+        other.permit.is_some_and(|permit| {
+            backed
+                .dead
+                .as_ref()
+                .is_some_and(|(instruction, ended, by)| {
+                    *instruction == other.instruction
+                        && *ended == permit
+                        && books.tried.get(other.instruction.as_bytes()) == Some(by)
+                })
+        })
+    };
     for other in &books.attempts {
         if other.posting != posting {
             if backed.second && same(other) {
@@ -268,20 +285,16 @@ fn attempts<'b>(
             }
             return Err(GuardError::AlreadyUsed);
         }
-        let proven = other.dead
-            || (other.expires <= now
-                && other.permit.is_some()
-                && backed.dead == other.permit.map(|permit| (other.instruction, permit)));
+        let proven = other.dead || (other.expires <= now && died(other));
         if !proven || !same(other) {
             return Err(GuardError::AlreadyUsed);
         }
     }
     // Nothing follows a payment outside that is proven dead.
-    let first = books.attempts.iter().find(|other| {
-        !other.posting
-            && !other.dead
-            && backed.dead != other.permit.map(|permit| (other.instruction, permit))
-    });
+    let first = books
+        .attempts
+        .iter()
+        .find(|other| !other.posting && !other.dead && !died(other));
     if backed.second && first.is_none() {
         return Err(GuardError::AlreadyUsed);
     }
@@ -343,10 +356,17 @@ fn covered(
     let amount = backed.leaves.minor_units();
     let needed = amount.checked_add(charges).ok_or(not)?;
     if let Some(held) = backed.held {
-        return if needed <= held {
-            Ok((cover.batch, 0))
-        } else {
-            Err(not)
+        // One hold covers all parts of its movement together.
+        let (part, items) = (backed.part(order), format!("{}#", order.movement));
+        let others = books.held_before.iter().filter(|(other, _)| {
+            **other != part && (**other == order.movement || other.starts_with(&items))
+        });
+        let taken = others
+            .map(|(_, taken)| *taken)
+            .try_fold(needed, u64::checked_add);
+        return match taken {
+            Some(all) if all <= held => Ok((cover.batch, 0)),
+            _ => Err(not),
         };
     }
     let all = cover.outstanding.checked_add(needed).ok_or(not)?;

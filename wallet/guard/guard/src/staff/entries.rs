@@ -12,6 +12,7 @@ use super::{Assigned, Credential, GUARD_GROUP, PERSONS, RIGHTS, Right, StaffList
 use crate::canonical::{Sheet, base64url};
 use crate::request::StaffSignature;
 use crate::time::after;
+use crate::time::day_of;
 
 /// What an entry of the staff key list says.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -244,6 +245,7 @@ impl<'a> Taking<'a> {
             }
             EntryKind::AssignmentEnd if may(RIGHTS) => {
                 let ends: BTreeSet<Right> = entry.assigned().into_iter().collect();
+                self.end_unheld(list, &staff, &ends)?;
                 for held in &mut list.assigned {
                     held.ended |= held.staff == staff && ends.contains(&held.right);
                 }
@@ -252,6 +254,29 @@ impl<'a> Taking<'a> {
                 list.gone.insert(staff);
             }
             _ => return None,
+        }
+        Some(())
+    }
+
+    /// The end of a right that a holder of the ceremony has only by the ceremony is kept too.
+    fn end_unheld(&self, list: &mut StaffList, staff: &str, ends: &BTreeSet<Right>) -> Option<()> {
+        let ceremony = |key: &Credential| key.staff == staff && key.by_ceremony;
+        if !list.credentials.iter().any(ceremony) {
+            return Some(());
+        }
+        let today = day_of(self.when.now, self.when.day_begins)?;
+        for right in ends {
+            let held = |one: &Assigned| one.staff == staff && one.right == *right;
+            if !list.assigned.iter().any(held) {
+                list.assigned.push(Assigned {
+                    staff: staff.to_owned(),
+                    right: right.clone(),
+                    first_day: today,
+                    last_day: today,
+                    acts_from: after(self.when.now, self.loosen_wait),
+                    ended: true,
+                });
+            }
         }
         Some(())
     }

@@ -96,6 +96,9 @@ CREATE TABLE guard.permit (
     instruction_id   text NOT NULL UNIQUE,
     request_key      text NOT NULL UNIQUE,
     part             text NOT NULL,
+    movement         text NOT NULL,
+    relied           text[] NOT NULL DEFAULT '{}',
+    relied_keys      text[] NOT NULL DEFAULT '{}',
     posting          boolean NOT NULL,
     party            text,
     owner            text NOT NULL,
@@ -128,6 +131,7 @@ CREATE TABLE guard.permit (
 -- A movement leaves once; another permit only in the place of one that is proven dead.
 CREATE UNIQUE INDEX permit_first ON guard.permit (part, posting)
     WHERE result = 'granted' AND replaces IS NULL;
+CREATE INDEX permit_movement ON guard.permit (from_account, movement) WHERE result = 'granted';
 CREATE INDEX permit_part ON guard.permit (part) WHERE result = 'granted';
 CREATE INDEX permit_account ON guard.permit (from_account, n) WHERE result = 'granted';
 CREATE INDEX permit_paid ON guard.permit (party, to_hash) WHERE result = 'granted';
@@ -242,7 +246,15 @@ BEGIN
             RAISE EXCEPTION 'guard: no cover';
         END IF;
         IF NEW.held IS NOT NULL THEN
-            IF NEW.amount + NEW.charges > NEW.held OR NEW.allowance <> 0 THEN
+            -- One hold covers all parts of its movement together.
+            SELECT coalesce(sum(taken), 0) INTO outstanding FROM (
+                SELECT max(p.amount + p.charges) AS taken FROM guard.permit p
+                WHERE p.from_account = NEW.from_account AND p.movement = NEW.movement
+                    AND p.currency = NEW.currency AND p.result = 'granted' AND p.held IS NOT NULL
+                    AND p.part <> NEW.part
+                    AND NOT EXISTS (SELECT FROM guard.permit r WHERE r.replaces = p.n)
+                GROUP BY p.part) parts;
+            IF outstanding + NEW.amount + NEW.charges > NEW.held OR NEW.allowance <> 0 THEN
                 RAISE EXCEPTION 'guard: not covered by the hold';
             END IF;
         ELSE
@@ -257,10 +269,9 @@ BEGIN
     END IF;
     NEW.n := head.n + 1;
     NEW.prev := head.hash;
-    NEW.hash := sha256(head.hash || convert_to(concat_ws('|', NEW.n, NEW.id,
-        encode(NEW.instruction_hash, 'hex'), NEW.request_key, NEW.part, NEW.owner, NEW.from_account,
-        encode(NEW.to_hash, 'hex'), NEW.amount, NEW.charges, NEW.currency, NEW.result,
-        NEW.cover_batch, NEW.policy_version, NEW.at, NEW.expires), 'UTF8'));
+    -- Every column is covered but the signed statement, which is added later.
+    NEW.hash := sha256(head.hash || convert_to(
+        (to_jsonb(NEW) - 'hash' - 'statement' - 'permit_hash')::text, 'UTF8'));
     IF NEW.allowance > 0 THEN
         INSERT INTO guard.allowance (owner, day, n) VALUES (NEW.owner, NEW.day, NEW.n);
     END IF;

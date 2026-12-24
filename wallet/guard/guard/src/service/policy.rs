@@ -8,7 +8,7 @@ use deadpool_postgres::Transaction;
 use proofs::{Effect, Hash, Instant, StaffContent, StaffKind, Text};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer};
+use super::{Clock, Guard, Operation, Signer, within};
 use crate::policy::PolicyContent;
 use crate::policy::bounds::{hold, loosens};
 use crate::refusal::GuardError;
@@ -55,31 +55,34 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         content: &str,
         signature: &StaffSignature,
     ) -> Result<u32, GuardError> {
-        self.may(Operation::ProposePolicy, caller)?;
-        let proposed = PolicyContent::read(content).ok_or(REFUSED)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        let signer = self.administrator(&transaction, signature, now).await?;
-        let versions = versions(&transaction, now).await?;
-        judge(&versions, &proposed, content, &signer.content)?;
-        let query = "INSERT INTO guard.policy_proposal (signed, content, statement, nonce, \
+        within(async move {
+            self.may(Operation::ProposePolicy, caller)?;
+            let proposed = PolicyContent::read(content).ok_or(REFUSED)?;
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            let signer = self.administrator(&transaction, signature, now).await?;
+            let versions = versions(&transaction, now).await?;
+            judge(&versions, &proposed, content, &signer.content)?;
+            let query = "INSERT INTO guard.policy_proposal (signed, content, statement, nonce, \
                      credential, authenticator_data, client_data_json, signature, at) \
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (signed) DO NOTHING";
-        let named = Hash::of(signature.content.as_bytes());
-        let values: [&(dyn ToSql + Sync); 9] = [
-            &named.as_bytes().as_slice(),
-            &content,
-            &signature.content,
-            &signature.nonce.as_slice(),
-            &signature.credential,
-            &signature.authenticator_data,
-            &signature.client_data_json,
-            &signature.signature,
-            &millis(now)?,
-        ];
-        run(&*transaction, query, &values).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(versions.next)
+            let named = Hash::of(signature.content.as_bytes());
+            let values: [&(dyn ToSql + Sync); 9] = [
+                &named.as_bytes().as_slice(),
+                &content,
+                &signature.content,
+                &signature.nonce.as_slice(),
+                &signature.credential,
+                &signature.authenticator_data,
+                &signature.client_data_json,
+                &signature.signature,
+                &millis(now)?,
+            ];
+            run(&*transaction, query, &values).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(versions.next)
+        })
+        .await
     }
 
     /// The second signature, over the same content. The version acts at once if it only tightens,
@@ -92,28 +95,33 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         signature: &StaffSignature,
     ) -> Result<u32, GuardError> {
-        self.may(Operation::SignPolicy, caller)?;
-        let named = Hash::of(signature.content.as_bytes());
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        let (content, first) = proposal(&transaction, named).await?;
-        let first = self.administrator(&transaction, &first, now).await?;
-        let second = self.administrator(&transaction, signature, now).await?;
-        if first.staff == second.staff || first.content != second.content {
-            return Err(REFUSED);
-        }
-        if let Some(version) = entered(&transaction, &content, &first.staff, &second.staff).await? {
-            return Ok(version);
-        }
-        let proposed = PolicyContent::read(&content).ok_or(REFUSED)?;
-        let versions = versions(&transaction, now).await?;
-        let wait = judge(&versions, &proposed, &content, &second.content)?;
-        let effective = wait.map_or(now, |wait| after(now, wait));
-        let staff = [first.staff, second.staff];
-        let row = (versions.next, content.as_str(), effective, wait.is_some());
-        enter(&transaction, row, &staff).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(versions.next)
+        within(async move {
+            self.may(Operation::SignPolicy, caller)?;
+            let named = Hash::of(signature.content.as_bytes());
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            let (content, first) = proposal(&transaction, named).await?;
+            let first = self.administrator(&transaction, &first, now).await?;
+            let second = self.administrator(&transaction, signature, now).await?;
+            if first.staff == second.staff || first.content != second.content {
+                return Err(REFUSED);
+            }
+            if let Some(version) =
+                entered(&transaction, &content, &first.staff, &second.staff).await?
+            {
+                return Ok(version);
+            }
+            let proposed = PolicyContent::read(&content).ok_or(REFUSED)?;
+            let versions = versions(&transaction, now).await?;
+            let wait = judge(&versions, &proposed, &content, &second.content)?;
+            let effective = wait.map_or(now, |wait| after(now, wait));
+            let staff = [first.staff, second.staff];
+            let row = (versions.next, content.as_str(), effective, wait.is_some());
+            enter(&transaction, row, &staff).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(versions.next)
+        })
+        .await
     }
 
     /// The objection of one administrator to a version that does not act yet. It never acts.
@@ -127,6 +135,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         reason: &Text,
         signature: &StaffSignature,
     ) -> Result<(), GuardError> {
+        within(async move {
         self.may(Operation::ObjectPolicy, caller)?;
         let mut client = self.pool.get().await.map_err(Fault::from)?;
         let (transaction, now) = self.taking(&mut client).await?;
@@ -161,6 +170,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         run(&*transaction, query, &values).await?;
         transaction.commit().await.map_err(Fault::from)?;
         Ok(())
+        })
+        .await
     }
 
     /// A signature of a person who administers the guard and may sign policies.
@@ -290,21 +301,19 @@ async fn enter(
     staff: &[String; 2],
 ) -> Result<(), Fault> {
     let version = i32::try_from(version).map_err(|_| Fault)?;
-    let query = "INSERT INTO guard.policy (version, content, digest, effective_at, loosens) \
-                 VALUES ($1, $2, $3, $4, $5)";
+    let query = "SELECT guard.put_policy($1, $2, $3, $4, $5, $6, $7)";
     let digest = Hash::of(content.as_bytes());
-    let values: [&(dyn ToSql + Sync); 5] = [
+    let [first, second] = staff;
+    let values: [&(dyn ToSql + Sync); 7] = [
         &version,
         &content,
         &digest.as_bytes().as_slice(),
         &millis(effective)?,
         &loosens,
+        first,
+        second,
     ];
     run(&**transaction, query, &values).await?;
-    for one in staff {
-        let query = "INSERT INTO guard.policy_signature (version, staff) VALUES ($1, $2)";
-        run(&**transaction, query, &[&version, one]).await?;
-    }
     Ok(())
 }
 

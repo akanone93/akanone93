@@ -11,6 +11,7 @@ use tokio_postgres::GenericClient;
 use super::{Fault, hash, instant, maybe, millis, rows, unsigned};
 use crate::decision::caps::{self, Bucket, Window};
 use crate::decision::decide::Prepared;
+use crate::decision::order::Order;
 use crate::decision::settle::{Attempt, Books, Cover, Heard, UsedBefore};
 use crate::home::day_of_begins;
 use crate::policy::PolicyContent;
@@ -45,6 +46,7 @@ pub(crate) async fn load<C: GenericClient>(
         None => false,
     };
     let scopes = caps::scopes(order, backed, policy);
+    let (tried, held_before) = movement(client, order).await?;
     Ok(Books {
         last: Some(instant(last_at)?),
         heard: heard(client).await?,
@@ -56,7 +58,37 @@ pub(crate) async fn load<C: GenericClient>(
         allowance_used: maybe(client, allowance, &[&owner, &day]).await?.is_some(),
         buckets: buckets(client, &scopes, before(now, 3 * DAY)).await?,
         paid_before,
+        tried,
+        held_before,
     })
+}
+
+type Movement = (BTreeMap<[u8; 32], String>, BTreeMap<String, u64>);
+
+/// The connectors of the attempts of this movement, and what each of its parts has taken of a
+/// hold.
+async fn movement<C: GenericClient>(client: &C, order: &Order) -> Result<Movement, Fault> {
+    let query = "SELECT instruction_hash, connector, part, held IS NOT NULL AND NOT EXISTS (\
+                 SELECT 1 FROM guard.permit r WHERE r.replaces = p.n), amount + charges \
+                 FROM guard.permit p WHERE p.from_account = $1 AND p.movement = $2 \
+                 AND p.currency = $3 AND p.result = 'granted'";
+    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 3] = [
+        &order.from.write(),
+        &order.movement,
+        &order.amount.currency().write(),
+    ];
+    let (mut tried, mut held) = (BTreeMap::new(), BTreeMap::new());
+    for row in rows(client, query, &values).await? {
+        if let Some(by) = row.try_get::<_, Option<String>>(1)? {
+            tried.insert(*hash(row.try_get(0)?)?.as_bytes(), by);
+        }
+        if row.try_get(3)? {
+            let taken = unsigned(row.try_get(4)?)?;
+            let most: &mut u64 = held.entry(row.try_get(2)?).or_default();
+            *most = (*most).max(taken);
+        }
+    }
+    Ok((tried, held))
 }
 
 async fn heard<C: GenericClient>(client: &C) -> Result<Option<Heard>, Fault> {

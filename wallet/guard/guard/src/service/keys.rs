@@ -11,7 +11,7 @@ use proofs::{
 };
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer};
+use super::{Clock, Guard, Operation, Signer, within};
 use crate::home::{Desk, UsedStatement};
 use crate::people::{self, Register};
 use crate::policy::{CapKind, CapOf, Policy};
@@ -52,20 +52,23 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         enrolment: &Enrolment,
     ) -> Result<(), GuardError> {
-        self.may(Operation::RegisterKey, caller)?;
-        let keys = keys_of(&self.home.cell, enrolment)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        if entered(&transaction, enrolment, &keys).await? {
-            return Ok(());
-        }
-        let used = self.enrolled(&transaction, enrolment, &keys, now).await?;
-        let policy = store::registers::policy(&*transaction, now).await?;
-        let waiting = waiting(&transaction, &policy, now).await?;
-        insert(&transaction, enrolment, &keys, (now, waiting)).await?;
-        spend(&transaction, &used, &keys).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        within(async move {
+            self.may(Operation::RegisterKey, caller)?;
+            let keys = keys_of(&self.home.cell, enrolment)?;
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            if entered(&transaction, enrolment, &keys).await? {
+                return Ok(());
+            }
+            let used = self.enrolled(&transaction, enrolment, &keys, now).await?;
+            let policy = store::registers::policy(&*transaction, now).await?;
+            let waiting = waiting(&transaction, &policy, now).await?;
+            insert(&transaction, enrolment, &keys, (now, waiting)).await?;
+            spend(&transaction, &used, &keys).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 
     /// Checks the confirmation with the two keys that it names, and gives what it has used.
@@ -109,15 +112,18 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// # Errors
     /// `EVIDENCE_INVALID` for a wrong caller; `GUARD_UNAVAILABLE`.
     pub async fn end_key(&self, caller: &str, thumbprint: Hash) -> Result<(), GuardError> {
-        self.may(Operation::EndKey, caller)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.taking(&mut client).await?;
-        let query = "INSERT INTO guard.ended_key (thumbprint, at) VALUES ($1, $2) \
+        within(async move {
+            self.may(Operation::EndKey, caller)?;
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.taking(&mut client).await?;
+            let query = "INSERT INTO guard.ended_key (thumbprint, at) VALUES ($1, $2) \
                      ON CONFLICT (thumbprint) DO NOTHING";
-        let values: [&(dyn ToSql + Sync); 2] = [&thumbprint.write(), &millis(now)?];
-        run(&*transaction, query, &values).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+            let values: [&(dyn ToSql + Sync); 2] = [&thumbprint.write(), &millis(now)?];
+            run(&*transaction, query, &values).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 
     /// A PIN was set. After a recovery the person is quiet again.
@@ -131,11 +137,14 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         set_at: Instant,
         way: PinWay,
     ) -> Result<(), GuardError> {
-        self.may(Operation::ReportPinSet, caller)?;
-        if way != PinWay::Recovered {
-            return Ok(());
-        }
-        self.quiet(party, "pin", set_at).await
+        within(async move {
+            self.may(Operation::ReportPinSet, caller)?;
+            if way != PinWay::Recovered {
+                return Ok(());
+            }
+            self.quiet(party, "pin", set_at).await
+        })
+        .await
     }
 
     /// The phone number of a person was changed. A report only holds back, so it is taken from
@@ -149,21 +158,27 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         party: &PartyId,
         changed_at: Instant,
     ) -> Result<(), GuardError> {
-        self.may(Operation::ReportPhoneChange, caller)?;
-        self.quiet(party, "phone", changed_at).await
+        within(async move {
+            self.may(Operation::ReportPhoneChange, caller)?;
+            self.quiet(party, "phone", changed_at).await
+        })
+        .await
     }
 
     /// One event starts one period, from when the guard has learned of it.
     async fn quiet(&self, party: &PartyId, cause: &str, event: Instant) -> Result<(), GuardError> {
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.taking(&mut client).await?;
-        let query = "INSERT INTO guard.quiet (party_id, cause, event, since) \
+        within(async move {
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.taking(&mut client).await?;
+            let query = "INSERT INTO guard.quiet (party_id, cause, event, since) \
                      VALUES ($1, $2, $3, $4) ON CONFLICT (party_id, cause, event) DO NOTHING";
-        let values: [&(dyn ToSql + Sync); 4] =
-            [&party.write(), &cause, &millis(event)?, &millis(now)?];
-        run(&*transaction, query, &values).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+            let values: [&(dyn ToSql + Sync); 4] =
+                [&party.write(), &cause, &millis(event)?, &millis(now)?];
+            run(&*transaction, query, &values).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 }
 

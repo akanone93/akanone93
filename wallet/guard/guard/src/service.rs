@@ -14,7 +14,9 @@ mod staff;
 use core::future::Future;
 
 use deadpool_postgres::{Object, Pool, Transaction};
-use proofs::{Hash, Instant, Text};
+use std::time::Duration;
+
+use proofs::{Hash, Instant, Scope, Text, Word as _};
 
 pub use keys::Enrolment;
 pub use lifts::lift_content;
@@ -52,6 +54,16 @@ pub struct Signed {
     pub hash: Hash,
 }
 
+/// How long one step on the database, the pool or the key service may take.
+const DEADLINE: Duration = Duration::from_secs(4);
+
+/// What does not end in time is refused; an open transaction is rolled back.
+async fn within<T>(work: impl Future<Output = Result<T, GuardError>>) -> Result<T, GuardError> {
+    tokio::time::timeout(DEADLINE, work)
+        .await
+        .unwrap_or(Err(GuardError::GuardUnavailable))
+}
+
 /// One instance of the guard. All that instances share is the database.
 pub struct Guard<S, C> {
     pool: Pool,
@@ -77,11 +89,17 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// while the clock is behind the last decision.
     async fn adding<'a>(
         &self,
+        caller: &str,
         client: &'a mut Object,
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
         let transaction = client.transaction().await.map_err(Fault::from)?;
         let last = store::hold(&*transaction).await?;
         let now = self.clock.now();
+        let name = caller.rsplit('/').next().unwrap_or(caller);
+        let stops = store::registers::stops(&*transaction, now).await?;
+        if Text::read(name).is_ok_and(|name| stops.stopped(&Scope::Part(name), now)) {
+            return Err(GuardError::Stopped);
+        }
         if now < last {
             return Err(GuardError::GuardUnavailable);
         }

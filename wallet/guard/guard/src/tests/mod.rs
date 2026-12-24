@@ -19,6 +19,7 @@
 mod bench;
 mod cell;
 mod classes;
+mod closed;
 mod company;
 mod database;
 mod decision;

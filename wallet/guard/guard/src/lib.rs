@@ -56,4 +56,5 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0004_lifts_and_releases",
         include_str!("../migrations/0004_lifts_and_releases.sql"),
     ),
+    ("0005_doors", include_str!("../migrations/0005_doors.sql")),
 ];

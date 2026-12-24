@@ -8,7 +8,7 @@
 use proofs::{Effect, LiftProof, StaffKind, Stop, StopAction, Word as _};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer};
+use super::{Clock, Guard, Operation, Signer, within};
 use crate::canonical::Sheet;
 use crate::home::Desk;
 use crate::refusal::GuardError;
@@ -48,54 +48,58 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         statement: &str,
         signatures: &[StaffSignature],
     ) -> Result<(), GuardError> {
-        self.may(Operation::PutStop, caller)?;
-        let now = self.clock.now();
-        let mut desk = Desk::new(&self.home, now);
-        let stop = desk
-            .open::<Stop>(statement, &self.home.watch, false)
-            .ok_or(REFUSED)?;
-        let body = stop.body();
-        let StopAction::Lift(order) = &body.action else {
-            return Err(REFUSED);
-        };
-        if !matches!(order.needs, LiftProof::TwoStaff) {
-            return Err(REFUSED);
-        }
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        let n = store::signed(body.n)?;
-        let query = "SELECT statement = $2 FROM guard.stop WHERE n = $1";
-        let values: [&(dyn ToSql + Sync); 2] = [&n, &statement];
-        if let Some(row) = maybe(&*transaction, query, &values).await? {
-            let same: bool = row.try_get(0).map_err(Fault::from)?;
-            return if same { Ok(()) } else { Err(REFUSED) };
-        }
-        let list = store::staff::load(&*transaction).await?;
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
-        let two = list
-            .check_two(signatures, (&[PERMISSION], PERMISSION), when)
-            .ok_or(REFUSED)?;
-        let complete = lift_content(body.n, &order.scope, order.level).map_err(|_| REFUSED)?;
-        let fits = two.in_console
-            && two.are_for(StaffKind::StopLift, stop.common().jti.as_str(), &complete)
-            && two.content.op.as_str() == "watch.SignLift"
-            && two.content.effect == Effect::Loosens;
-        if !fits {
-            return Err(REFUSED);
-        }
-        let query = "INSERT INTO guard.stop (n, statement, scope, restriction, level, until) \
-                     VALUES ($1, $2, $3, 'lift', $4, NULL)";
-        let level = order.level.map(|level| level.write());
-        let values: [&(dyn ToSql + Sync); 4] = [&n, &statement, &order.scope.write(), &level];
-        run(&*transaction, query, &values).await?;
-        let query = "UPDATE guard.watch SET at = $1, received = $2 WHERE $1 > at";
-        let times = (millis(stop.common().iat)?, millis(now)?);
-        run(&*transaction, query, &[&times.0, &times.1]).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        within(async move {
+            self.may(Operation::PutStop, caller)?;
+            let now = self.clock.now();
+            let mut desk = Desk::new(&self.home, now);
+            let stop = desk
+                .open::<Stop>(statement, &self.home.watch, false)
+                .ok_or(REFUSED)?;
+            let body = stop.body();
+            let StopAction::Lift(order) = &body.action else {
+                return Err(REFUSED);
+            };
+            if !matches!(order.needs, LiftProof::TwoStaff) {
+                return Err(REFUSED);
+            }
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            let n = store::signed(body.n)?;
+            let query = "SELECT statement = $2 FROM guard.stop WHERE n = $1";
+            let values: [&(dyn ToSql + Sync); 2] = [&n, &statement];
+            if let Some(row) = maybe(&*transaction, query, &values).await? {
+                let same: bool = row.try_get(0).map_err(Fault::from)?;
+                return if same { Ok(()) } else { Err(REFUSED) };
+            }
+            let list = store::staff::load(&*transaction).await?;
+            let when = When {
+                now,
+                day_begins: self.home.day_begins(),
+                origins: &self.home.origins,
+            };
+            let two = list
+                .check_two(signatures, (&[PERMISSION], PERMISSION), when)
+                .ok_or(REFUSED)?;
+            let complete = lift_content(body.n, &order.scope, order.level).map_err(|_| REFUSED)?;
+            let fits = two.in_console
+                && two.are_for(StaffKind::StopLift, stop.common().jti.as_str(), &complete)
+                && two.content.op.as_str() == "watch.SignLift"
+                && two.content.effect == Effect::Loosens;
+            if !fits {
+                return Err(REFUSED);
+            }
+            let [first, second] = &two.staff;
+            let query = "SELECT guard.lift_stop($1, $2, $3, $4, $5, $6)";
+            let level = order.level.map(|level| level.write());
+            let scope = order.scope.write();
+            let values: [&(dyn ToSql + Sync); 6] = [&n, &statement, &scope, &level, first, second];
+            run(&*transaction, query, &values).await?;
+            let query = "SELECT guard.heard($1, $2)";
+            let times = (millis(stop.common().iat)?, millis(now)?);
+            run(&*transaction, query, &[&times.0, &times.1]).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 }

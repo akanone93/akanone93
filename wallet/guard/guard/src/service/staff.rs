@@ -8,7 +8,7 @@ use deadpool_postgres::Transaction;
 use proofs::{Hash, Instant, StaffContent, StaffKeys, Statement, Word as _};
 use tokio_postgres::types::ToSql;
 
-use super::{Clock, Guard, Operation, Signer};
+use super::{Clock, Guard, Operation, Signer, within};
 use crate::refusal::GuardError;
 use crate::staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 use crate::staff::{StaffList, When};
@@ -29,39 +29,42 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         first: &str,
         second: &str,
     ) -> Result<(), GuardError> {
-        self.may(Operation::ApplyStaffKeys, caller)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        let custodians = &self.home.custodians;
-        let desk = crate::home::Desk::new(&self.home, now);
-        let second = Statement::received(second.to_owned());
-        let unused = Statement::received(first.to_owned())
-            .verify_both::<StaffKeys>(
-                &second,
-                &desk.expected(&custodians.identity),
-                &custodians.keys,
-            )
-            .map_err(|_| REFUSED)?;
-        let entry = unused.entry();
-        let list = unused.use_once(entry.entered()).map_err(|_| REFUSED)?;
-        let payload = list.payload_hash();
-        if taken(&transaction, list.body().n, payload).await? {
-            return Ok(());
-        }
-        let before = store::staff::load(&*transaction).await?;
-        if !before.credentials.is_empty() {
-            return Err(REFUSED);
-        }
-        list.follows(None).map_err(|_| REFUSED)?;
-        let mut after = before.clone();
-        take_ceremony(&mut after, list.body(), now).ok_or(REFUSED)?;
-        store::staff::save(&*transaction, &before, &after).await?;
-        let query = "INSERT INTO guard.staff_ceremony (n, payload) VALUES ($1, $2)";
-        let n = store::signed(list.body().n)?;
-        let values: [&(dyn ToSql + Sync); 2] = [&n, &payload.as_bytes().as_slice()];
-        run(&*transaction, query, &values).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        within(async move {
+            self.may(Operation::ApplyStaffKeys, caller)?;
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            let custodians = &self.home.custodians;
+            let desk = crate::home::Desk::new(&self.home, now);
+            let second = Statement::received(second.to_owned());
+            let unused = Statement::received(first.to_owned())
+                .verify_both::<StaffKeys>(
+                    &second,
+                    &desk.expected(&custodians.identity),
+                    &custodians.keys,
+                )
+                .map_err(|_| REFUSED)?;
+            let entry = unused.entry();
+            let list = unused.use_once(entry.entered()).map_err(|_| REFUSED)?;
+            let payload = list.payload_hash();
+            if taken(&transaction, list.body().n, payload).await? {
+                return Ok(());
+            }
+            let before = store::staff::load(&*transaction).await?;
+            if !before.credentials.is_empty() {
+                return Err(REFUSED);
+            }
+            list.follows(None).map_err(|_| REFUSED)?;
+            let mut after = before.clone();
+            take_ceremony(&mut after, list.body(), now).ok_or(REFUSED)?;
+            store::staff::save(&*transaction, &before, &after).await?;
+            let query = "INSERT INTO guard.staff_ceremony (n, payload) VALUES ($1, $2)";
+            let n = store::signed(list.body().n)?;
+            let values: [&(dyn ToSql + Sync); 2] = [&n, &payload.as_bytes().as_slice()];
+            run(&*transaction, query, &values).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 
     /// Takes entries of the staff key list, all or none. An entry that was taken before changes
@@ -74,36 +77,39 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         entries: &[StaffEntry],
     ) -> Result<(), GuardError> {
-        self.may(Operation::ApplyStaffKeys, caller)?;
-        let ends = |entry: &StaffEntry| {
-            matches!(
-                entry.kind,
-                EntryKind::KeyEnd | EntryKind::AssignmentEnd | EntryKind::PersonEnd
-            )
-        };
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = if entries.iter().all(ends) {
-            self.taking(&mut client).await?
-        } else {
-            self.adding(&mut client).await?
-        };
-        let wait = store::registers::acting(&*transaction, now)
-            .await?
-            .map_or(DAY, |policy| policy.content.loosen_wait);
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
-        let before = store::staff::load(&*transaction).await?;
-        let mut after = before.clone();
-        let mut taking = Taking::new(when, wait);
-        for entry in entries {
-            take(&transaction, &mut taking, &mut after, entry, now).await?;
-        }
-        store::staff::save(&*transaction, &before, &after).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        within(async move {
+            self.may(Operation::ApplyStaffKeys, caller)?;
+            let ends = |entry: &StaffEntry| {
+                matches!(
+                    entry.kind,
+                    EntryKind::KeyEnd | EntryKind::AssignmentEnd | EntryKind::PersonEnd
+                )
+            };
+            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let (transaction, now) = if entries.iter().all(ends) {
+                self.taking(&mut client).await?
+            } else {
+                self.adding(caller, &mut client).await?
+            };
+            let wait = store::registers::acting(&*transaction, now)
+                .await?
+                .map_or(DAY, |policy| policy.content.loosen_wait);
+            let when = When {
+                now,
+                day_begins: self.home.day_begins(),
+                origins: &self.home.origins,
+            };
+            let before = store::staff::load(&*transaction).await?;
+            let mut after = before.clone();
+            let mut taking = Taking::new(when, wait);
+            for entry in entries {
+                take(&transaction, &mut taking, &mut after, entry, now).await?;
+            }
+            store::staff::save(&*transaction, &before, &after).await?;
+            transaction.commit().await.map_err(Fault::from)?;
+            Ok(())
+        })
+        .await
     }
 }
 

@@ -111,6 +111,24 @@ fn approved_file(phone: &Phone, item: &Item, file: &PaymentFile) -> Vec<Evidence
     }]
 }
 
+/// The file, approved by person 1 alone for the company that pays.
+fn approved_for(phone: &Phone, item: &Item, file: &PaymentFile) -> Vec<Evidence> {
+    let binding = Binding {
+        reference: Reference::Container(id("blk", 1)),
+        until: after(noon(), HOUR),
+    };
+    let named = ConfirmedFor {
+        facts: file.clone(),
+        party: party(COMPANY),
+    };
+    let written = content(&named, &binding, Channel::App).unwrap();
+    vec![Evidence::Company {
+        confirmations: vec![phone.sign(written.write().unwrap())],
+        software: None,
+        item: Some(item.clone()),
+    }]
+}
+
 /// The instruction for one item of the file, always of movement 1.
 fn pays(item: &Item, company: u64) -> impl FnOnce(&mut Instruction) {
     let (amount, to) = (item.amount, item.to.clone());
@@ -126,7 +144,6 @@ fn pays(item: &Item, company: u64) -> impl FnOnce(&mut Instruction) {
 
 // Verifies: GRD-001, GRD-002, GRD-020.
 #[test]
-#[ignore = "finding R9-1"]
 fn a_loan_is_never_paid_with_the_money_of_another_customer() {
     let mut cell = Cell::new();
     let (borrower, victim) = (Phone::new(1), party(9));
@@ -197,7 +214,6 @@ fn ordered(act: &'static str, payer: Owner) -> impl FnOnce(&mut Instruction) {
 
 // Verifies: GRD-001, GRD-002, GRD-020.
 #[test]
-#[ignore = "finding R9-2"]
 fn what_staff_have_signed_for_the_institution_is_never_paid_by_a_customer() {
     let cell = staffed();
     let withdraw = |payer| cell.instruction(ordered("income_withdrawal", payer));
@@ -214,7 +230,6 @@ fn what_staff_have_signed_for_the_institution_is_never_paid_by_a_customer() {
 
 // Verifies: GRD-002, GRD-003, GRD-020.
 #[test]
-#[ignore = "finding R9-3"]
 fn a_file_that_one_person_approved_for_one_company_is_not_paid_by_another() {
     let (items, file) = file();
     let paid = |number| {
@@ -229,7 +244,6 @@ fn a_file_that_one_person_approved_for_one_company_is_not_paid_by_another() {
 
 // Verifies: GRD-001, GRD-002.
 #[test]
-#[ignore = "finding R9-4"]
 fn the_word_of_a_part_that_the_watch_has_stopped_counts_no_more() {
     let (mut cell, phone, mut request) = ready();
     let mut confirmation = phone.confirm(&payment(), &quote(1));
@@ -259,7 +273,6 @@ fn stop_of(person: &Phone) -> Held {
 
 // Verifies: GRD-015.
 #[test]
-#[ignore = "finding R9-5"]
 fn the_word_of_a_stopped_person_counts_for_no_company() {
     let (mut cell, one, two) = company(COMPANY, 2);
     let mut facts = payment();
@@ -297,7 +310,6 @@ fn the_word_of_a_stopped_person_counts_for_no_company() {
 
 // Verifies: GRD-002, GRD-009.
 #[test]
-#[ignore = "finding R9-6"]
 fn a_list_that_staff_signed_for_one_work_pays_for_no_other() {
     let item = Item {
         n: 1,
@@ -324,7 +336,6 @@ fn a_list_that_staff_signed_for_one_work_pays_for_no_other() {
 
 // Verifies: GRD-006.
 #[test]
-#[ignore = "finding R9-7"]
 fn only_the_connector_of_the_first_attempt_says_that_it_is_dead() {
     let (mut cell, _, request) = ready();
     let (other, gate) = (Peer::new("other", 20), Peer::new("other-gate", 21));
@@ -379,14 +390,15 @@ fn only_the_connector_of_the_first_attempt_says_that_it_is_dead() {
 
 // Verifies: GRD-020, GRD-026.
 #[test]
-#[ignore = "finding R9-8"]
 fn one_hold_never_covers_more_than_the_bank_has_reserved() {
     let (mut cell, one, _) = company(COMPANY, 1);
     cell.home.mode = Mode::Connected;
     let (items, file) = file();
     let ask = |cell: &Cell, n: u64, item: &Item| {
         let instruction = cell.instruction_no(n, pays(item, COMPANY));
-        let mut request = asks(instruction, approved_file(&one, item, &file));
+        let mut request = asks(instruction, approved_for(&one, item, &file));
+        let to = item.to.as_str();
+        request.payee_statement = Some(cell.payee(n, to, "Abebe Bikila", Match::Exact));
         // The connector repeats the one hold of this movement under a new number.
         let hold = HoldSeen {
             account: text(&id::<proofs::LedgerAccountId>("lac", 1).write()),
@@ -410,11 +422,10 @@ fn one_hold_never_covers_more_than_the_bank_has_reserved() {
 
 // Verifies: GRD-007.
 #[test]
-#[ignore = "finding R9-9"]
 fn an_item_of_a_file_does_not_leave_with_a_name_that_nobody_has_confirmed() {
     let (cell, one, _) = company(COMPANY, 1);
     let (items, file) = file();
-    let evidence = approved_file(&one, &items[0], &file);
+    let evidence = approved_for(&one, &items[0], &file);
     let instruction = cell.instruction(pays(&items[0], COMPANY));
     let mut request = asks(instruction, evidence);
     let unchecked = cell.decide(&request).is_ok();
@@ -425,7 +436,6 @@ fn an_item_of_a_file_does_not_leave_with_a_name_that_nobody_has_confirmed() {
 
 // Verifies: GRD-022, GRD-027.
 #[test]
-#[ignore = "finding R9-10"]
 fn an_approval_in_another_currency_counts_no_total_that_nobody_has_proven() {
     let mut cell = Cell::new();
     let phone = Phone::new(1);
