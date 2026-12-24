@@ -144,3 +144,49 @@ created it, so it is not repeated in the message.
 - Store `sca.cid` and `sca.sh` with the payment as evidence of the user's confirmation.
 
 Plux Bank (`apps/`) is the worked example under `maximum`.
+
+## 9. Approving a USSD action in the app
+
+A PIN typed on USSD can be read on the screen and by the operator, and a stolen number can dial.
+For the actions where that is not enough, the same person approves in the registered app, with the
+key and the sheet of this guide (`USSD-028`).
+
+**Switch it on.** Nothing asks for it by default. Set `inAppApproval: true` on the risk limit of
+the operation (`ChannelRiskLimit`, [document schema](../reference/document-schema.md)), or the
+security setting `ussdInAppApproval` to `required` for every action of the channel. The
+environment also needs an identity provider for its users ([gateway guide](gateway.md)): the
+subject of the user's token must be the identifier that your
+[auth delegate](../reference/ussd-auth-delegate.md) returns for the same person.
+
+**What happens.**
+
+1. The person dials and confirms a transfer. It is refused, and they read "Approve this in the
+   app, then dial again" in English, German, Arabic or Amharic.
+2. The server keeps the request for `sca.challengeLifetime` (5 minutes by default): the summary
+   sealed, the person as a keyed hash, and a fresh challenge. A newer action replaces it.
+3. The phones the person is signed in on get a notification that says only "Confirm an action you
+   started by phone". Without push the app finds the request when it comes to the foreground or
+   the person signs in.
+4. The app shows the amount, the currency and the payee. The SCA key signs the challenge followed
+   by the summary, and the server verifies it as it does for a transaction. Declining, closing the
+   sheet or cancelling the system prompt ends the request.
+5. The person dials again and confirms the *same* transfer. It is done once; another amount or
+   payee is a new action and needs its own approval.
+
+**Who may approve.** Only a device at `AL2` that is not blocked, has an SCA key, and on which the
+same person is signed in. The server learns that from the exchange of the host's user token for the
+audience `plux:approval`, never from what the app says, and keeps it as a keyed hash beside the
+device until the person signs out ([personal data](../operations/personal-data.md)). A signature
+that does not verify ends the request. On every doubt the action is refused.
+
+**What you do in the app.** Set `PluxConfig.navigatorKey`, which gives the sheet its screen; call
+`Plux.notifyAuthChanged()` when your user signs in or out; and pass a notification's data to
+`Plux.handlePushPayload` when it is opened and to `Plux.handleSilentPush` when it arrives while the
+app is open ([host app guide](host-app.md) §3). The app looks for requests by itself only when its
+release names a code to dial.
+
+**Know the limits.** The approval is spent when the person confirms on USSD, before the
+institution checks the PIN: after a wrong PIN they approve again. A page that is guarded, but has
+no summary to show, cannot be approved in the app. The audit log names the operation, the device
+and the outcome (`ussd.inapp_requested`, `_approved`, `_declined`, `_used`), never the amount or
+the payee.
