@@ -450,7 +450,7 @@ Review queue `identity_review`, application detail with images, assisted registr
 | Without a sign-in a phone opens only a `new_customer` application | An upgrade belongs to a signed-in customer | — |
 | An identity number that another party holds sends an upgrade to review, and nothing is written to the customer's record while there is doubt | A number alone proves nobody | — |
 | The database ends a review only with a decision of a person and keeps the two-person mark | `ONB-034`, `ONB-035` | — |
-| USSD registration and capture by agent or staff are refused (`WLT-0016` as for any unbuilt operation) | The confirmed number and the captured applicant do not arrive with the call | Build with the request layer |
+| USSD registration and capture by agent or staff are refused (`WLT-0013` as for any unbuilt operation) | The confirmed number and the captured applicant do not arrive with the call | Build with the request layer |
 
 ## 15. Reference
 
