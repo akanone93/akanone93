@@ -13,7 +13,9 @@ use proofs::{Binding, Reference, Word};
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::op;
 use crate::queries::TrustedPhones;
-use crate::queries::{AddApproval, AddQuestion, AddState, ApprovalById, ApprovalRow, CloseAccess};
+use crate::queries::{
+    AddApproval, AddQuestion, AddState, ApprovalById, ApprovalRow, CloseAccess, FreshPhone,
+};
 use crate::queries::{FindQuestion, ListQuestions, LockAccessAlone, ProofsOf, QuestionRow};
 use crate::secrets::{base64, to_base64};
 use crate::session::{Asking, Need};
@@ -27,6 +29,8 @@ use crate::{ListOpenApprovalsRequest, ListOpenApprovalsResponse, PrepareApproval
 use crate::{PrepareApprovalResponse, RequestSecondProofRequest, RequestSecondProofResponse};
 
 const REFUSED: Fault = Fault::General(GeneralError::ApprovalRequired);
+/// Lowering a limit needs a session only, so an approval of this operation raises one.
+pub(crate) const RAISES_LIMIT: &str = "pricing.SetOwnLimit";
 const UNKNOWN: Fault = Fault::General(GeneralError::NotFound);
 
 /// Who asks, with the phone of the session.
@@ -158,6 +162,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<PrepareApprovalResponse, Fault> {
         let operation = "identity.PrepareApproval";
         let holder = self.holder(ctx, principal, operation).await?;
+        self.open_access(ctx, holder.asking.party).await?;
+        if change.operation.as_str() == RAISES_LIMIT {
+            self.not_cooling(ctx, holder.asking.party).await?;
+        }
         let id = ApprovalId::new(&*self.clock, &*self.random);
         let lifetime = self.settings.approval_seconds;
         let millis = self.clock.now().unix_millis();
@@ -353,7 +361,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 tx.lock::<LockAccessAlone>(&[person]).await?;
                 let found = waiting(tx, id, person).await?;
                 let phones = tx.all::<TrustedPhones>((person,)).await?;
-                if phone == own || !phones.contains(&(phone,)) || found.5.is_none() {
+                let fresh = tx.optional::<FreshPhone>((phone,)).await?;
+                let fresh = fresh.is_none_or(|(fresh,)| fresh);
+                if phone == own || fresh || !phones.contains(&(phone,)) || found.5.is_none() {
                     return Err(REFUSED);
                 }
                 tx.run::<AddQuestion>((id, Some(phone), "app")).await?;

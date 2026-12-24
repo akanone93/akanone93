@@ -41,9 +41,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn send_code(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::SendCode>,
+        admitted: &Admitted<op::SendCode>,
         request: SendCodeRequest,
     ) -> Result<SendCodeResponse, Halt<IdentityError>> {
+        if request.purpose == IdentityCodePurpose::PhoneChange {
+            let done = self.phone_code(ctx, admitted.principal(), request.new_phone);
+            return done.await.map_err(|fault| Halt::from(fault.refusal()));
+        }
         let session = request
             .session_id
             .ok_or(Fault::invalid("session_id"))
@@ -184,7 +188,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     }
 
     /// `sim_status`: no code after a change of SIM, and none without an answer.
-    async fn sim_allows(&self, phone: &PersonalText) -> Result<(), Fault> {
+    pub(crate) async fn sim_allows(&self, phone: &PersonalText) -> Result<(), Fault> {
         let refused = Fault::Refused(IdentityError::SmsCodeNotAccepted);
         let Some(sim) = self.outside.sim(phone).await else {
             return if self.settings.sim_answer_needed {

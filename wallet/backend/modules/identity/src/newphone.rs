@@ -284,6 +284,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             key: confirmed.key.clone(),
             with_device: false,
             at: self.clock.now(),
+            role: crate::IdentityRole::Customer,
+            acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
         let replaced = request.replaced_device_id;

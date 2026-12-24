@@ -251,8 +251,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 })
             })
             .await?;
-        if access.is_none_or(|(state, ..)| state != "open") {
-            return Err(Stop::Wrong("access"));
+        match access.map(|(state, ..)| state) {
+            Some(state) if state == "open" => {}
+            Some(_) => return Err(Stop::Fault(IdentityError::AccessBlocked.into())),
+            None => return Err(Stop::Wrong("access")),
         }
         let known = standing_of(found.as_ref(), claim, request.approval_id)?;
         let used = found.is_some_and(|found| found.10 == "used");

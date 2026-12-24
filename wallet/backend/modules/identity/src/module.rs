@@ -7,13 +7,13 @@ use core::future::Future;
 use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::{Base64, Halt, Halted, PersonalText, Refusal};
+use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
 use kit_db::{DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
 
 use crate::secrets::Secrets;
-use crate::{IdentityError, IdentityLevel, IdentityPinState};
+use crate::{IdentityError, IdentityLevel, IdentityPinState, IdentityRole};
 
 /// The settings of identity.md §9 that the built operations use, at their defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,6 +44,8 @@ pub struct Settings {
     pub number_attempts: i32,
     /// `identity.attemptLimits` for one phone in an hour.
     pub phone_attempts: i32,
+    /// `sim.phoneChangeMaxLifetime` of the country pack.
+    pub phone_changes: u8,
 }
 
 impl Default for Settings {
@@ -62,6 +64,7 @@ impl Default for Settings {
             sim_answer_needed: true,
             number_attempts: 10,
             phone_attempts: 20,
+            phone_changes: 1,
         }
     }
 }
@@ -106,6 +109,10 @@ pub struct TokenClaims {
     pub with_device: bool,
     /// When it was made; it ends 5 min later.
     pub at: Instant,
+    /// In which role the person acts.
+    pub role: IdentityRole,
+    /// The outlet, shop, company or child for whom; only after a check of `party`.
+    pub acting_for: Option<EntityRef>,
 }
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
@@ -164,6 +171,21 @@ pub trait Outside: Send + Sync {
     /// The identifier that the platform asserts for the physical phone with this key. `None`
     /// when it names none. It can only take away (`IDN-028`).
     fn platform_device(&self, phone_key: &[u8]) -> impl Future<Output = Option<String>> + Send;
+    /// `party.CheckRight`: whether the person may act in this role for this party now.
+    fn check_right(
+        &self,
+        party: PartyId,
+        role: IdentityRole,
+        acting_for: &EntityRef,
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// `party.ChangePhone` for the number that was just proven; when it takes effect. A repeat
+    /// with the same key has one effect.
+    fn change_phone(
+        &self,
+        party: PartyId,
+        number: &PersonalText,
+        key: &str,
+    ) -> impl Future<Output = Option<Instant>> + Send;
     /// The evidence that was stored with this approval of the person.
     fn approval_evidence(&self, id: ApprovalId) -> impl Future<Output = Option<Vec<u8>>> + Send;
 }

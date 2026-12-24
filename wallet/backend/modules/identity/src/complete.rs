@@ -106,6 +106,8 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             key: confirmed.key.clone(),
             with_device: confirmed.way == IdentityWay::Device,
             at: self.clock.now(),
+            role: crate::IdentityRole::Customer,
+            acting_for: None,
         };
         // The token is made before the session, so that nothing is left half done without it.
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
