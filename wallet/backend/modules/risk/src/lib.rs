@@ -13,16 +13,20 @@ mod decide_case;
 mod events;
 mod facts;
 mod fault;
+mod follow;
 mod interface;
 mod judge;
 mod lists;
 mod module;
+mod monitor;
 mod name;
 mod once;
 mod packs;
 mod protect;
 mod queries;
+mod rating;
 mod release;
+mod report;
 mod rules;
 mod screen;
 mod settings;
@@ -34,6 +38,7 @@ pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
 pub use packs::Packs;
+pub use rating::Profile;
 pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use screen::{Person, ScreenAnswer};
@@ -80,6 +85,11 @@ pub const MIGRATIONS: &[Migration] = &[
         144,
         "0144_risk_faults",
         include_str!("../../../migrations/0144_risk_faults.sql"),
+    ),
+    Migration::new(
+        145,
+        "0145_risk_rating",
+        include_str!("../../../migrations/0145_risk_rating.sql"),
     ),
 ];
 

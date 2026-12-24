@@ -128,6 +128,7 @@ impl RiskModule {
         save(tx, &mut case, decided_by.as_deref(), reason, &measures).await?;
         if let Some(by) = decided_by.as_deref() {
             self.effects(tx, &case, by).await?;
+            self.follow(tx, &case, by, &measures).await?;
             let result = case.result.as_deref().and_then(RiskCaseResult::of);
             closed(tx, case.id, &case.kind, case.shown_subject(), result).await?;
         }
@@ -165,7 +166,7 @@ impl RiskModule {
             let [_, _, days] = self.ports.settings().rating.review_days;
             let days = i32::try_from(days).unwrap_or(0);
             tx.run::<Prohibit>((&subject, days)).await?;
-            return Ok(());
+            return self.rating_changed(tx, &subject).await;
         }
         if !case.remember {
             return Ok(());

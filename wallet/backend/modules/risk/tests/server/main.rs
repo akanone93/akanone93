@@ -13,6 +13,8 @@
 mod decisions;
 mod faults;
 mod lists;
+mod monitoring;
+mod rating;
 mod releases;
 mod screening;
 mod signals;

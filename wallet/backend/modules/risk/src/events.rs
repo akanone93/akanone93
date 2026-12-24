@@ -10,6 +10,7 @@ use kit_ids::Instant;
 use serde_json::Value;
 
 use crate::fault::{Fault, refusal};
+use crate::queries::AddCompleted;
 use crate::signals::{Observation, observe};
 use crate::{RiskError, RiskModule};
 
@@ -120,6 +121,14 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
         // A name may have changed: screened again (`RSK-060`).
         "party.changed" => {
             RiskModule::queue_screening(tx, e.text("partyId")?, "name_change").await?;
+            RiskModule::queue_rating(tx, e.text("partyId")?).await?;
+        }
+        // A factor of the rating may have changed, or a registration reached a level.
+        "party.levelChanged"
+        | "party.relationAdded"
+        | "party.relationEnded"
+        | "onboarding.levelReached" => {
+            RiskModule::queue_rating(tx, e.text("partyId")?).await?;
         }
         "identity.pinChanged" => {
             observe(
@@ -184,6 +193,7 @@ async fn movement(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     if let Some(party) = cash {
         observe(tx, sum("cash", party, "")).await?;
     }
+    tx.run::<AddCompleted>((id, kind, from, to, amount)).await?;
     if let (Some(from), Some(to), "movement.completed") = (from, to, e.kind) {
         let name = format!("paid:{to}");
         observe(tx, e.mark(from, &name, "", true)).await?;

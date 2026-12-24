@@ -105,6 +105,27 @@ pub(crate) async fn closed(
     Ok(())
 }
 
+/// An ID that is the same for the same two texts, for a case opened by a change.
+pub(crate) trait Derived: Sized {
+    fn derived(first: &str, second: &str) -> Result<Self, Fault>;
+}
+
+impl Derived for CaseId {
+    fn derived(first: &str, second: &str) -> Result<Self, Fault> {
+        let text = format!("{first}|{second}");
+        let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, text.as_bytes());
+        let mut bytes = [0_u8; 16];
+        for (to, from) in bytes.iter_mut().zip(digest.as_ref()) {
+            *to = *from;
+        }
+        let mut id = u128::from_be_bytes(bytes);
+        // The form of a UUID of version 7, which an ID of a case has.
+        id = id & !(0xF_u128 << 76) | 0x7_u128 << 76;
+        id = id & !(0x3_u128 << 62) | 0x2_u128 << 62;
+        CaseId::from_bytes(id.to_be_bytes()).map_err(|_| Fault::Damaged)
+    }
+}
+
 pub(crate) fn case_id(row: RowId) -> Result<CaseId, Fault> {
     CaseId::from_bytes(*row.as_bytes()).map_err(|_| Fault::Damaged)
 }

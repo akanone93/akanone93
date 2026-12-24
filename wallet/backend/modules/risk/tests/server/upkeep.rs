@@ -15,7 +15,7 @@ fn now() -> Instant {
     kit_ids::Clock::now(&SystemClock)
 }
 
-async fn event(world: &World, kind: &str, id: &str, data: serde_json::Value) {
+pub(crate) async fn event(world: &World, kind: &str, id: &str, data: serde_json::Value) {
     let mut ctx = world.context();
     let (data, module) = (&data, &world.module);
     ctx.transaction_boxed(kit_db::Cause::operation("risk.Observe"), |tx| {

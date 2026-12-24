@@ -311,6 +311,47 @@ macro_rules! operations {
                 self.late_result(tx, admitted, request).await.map_err(refusal)
             }
 
+            async fn get_party_rating(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetPartyRating>,
+                request: GetPartyRatingRequest,
+            ) -> Result<GetPartyRatingResponse, Refusal<RiskError>> {
+                self.party_rating(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn set_rating(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SetRating>,
+                request: SetRatingRequest,
+            ) -> Result<SetRatingResponse, Refusal<RiskError>> {
+                self.set_party_rating(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn approve_suspicion_report(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ApproveSuspicionReport>,
+                request: ApproveSuspicionReportRequest,
+            ) -> Result<ApproveSuspicionReportResponse, Refusal<RiskError>> {
+                self.approve_report(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_suspicion_report(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::GetSuspicionReport>,
+                request: GetSuspicionReportRequest,
+            ) -> Result<GetSuspicionReportResponse, Refusal<RiskError>> {
+                self.suspicion_report(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_suspicion_reports(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListSuspicionReports>,
+                request: ListSuspicionReportsRequest,
+            ) -> Result<ListSuspicionReportsResponse, Refusal<RiskError>> {
+                self.suspicion_reports(ctx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -319,8 +360,6 @@ macro_rules! operations {
 operations! {
     acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
     acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    reads get_party_rating(op::GetPartyRating, GetPartyRatingRequest) -> GetPartyRatingResponse;
-    writes set_rating(op::SetRating, SetRatingRequest) -> SetRatingResponse;
     writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
     reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
     reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
@@ -332,9 +371,6 @@ operations! {
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
     writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
-    writes approve_suspicion_report(op::ApproveSuspicionReport, ApproveSuspicionReportRequest) -> ApproveSuspicionReportResponse;
-    writes get_suspicion_report(op::GetSuspicionReport, GetSuspicionReportRequest) -> GetSuspicionReportResponse;
     writes put_staff_link(op::PutStaffLink, PutStaffLinkRequest) -> PutStaffLinkResponse;
     reads list_staff_links(op::ListStaffLinks, ListStaffLinksRequest) -> ListStaffLinksResponse;
-    reads list_suspicion_reports(op::ListSuspicionReports, ListSuspicionReportsRequest) -> ListSuspicionReportsResponse;
 }

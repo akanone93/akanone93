@@ -253,7 +253,8 @@ async fn lists(
 fn applies(rule: &Rule, request: &DecideRequest, now: Instant) -> bool {
     let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
     let now = now.unix_millis();
-    rule.kinds.iter().any(|k| k == request.kind.code())
+    rule.alert.is_none()
+        && rule.kinds.iter().any(|k| k == request.kind.code())
         && (rule.types.is_empty() || rule.types.iter().any(|t| t == kind))
         && rule.from <= now
         && rule.until.is_none_or(|until| now < until)

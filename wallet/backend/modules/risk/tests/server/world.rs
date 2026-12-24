@@ -42,6 +42,8 @@ pub(crate) struct Around {
     pub(crate) parties: Mutex<Vec<String>>,
     pub(crate) restricted: Mutex<Vec<String>>,
     pub(crate) told: Mutex<Vec<String>>,
+    pub(crate) profile: Mutex<Option<risk::Profile>>,
+    pub(crate) alerted: Mutex<Vec<bool>>,
 }
 
 impl Ports for Around {
@@ -121,6 +123,16 @@ impl Ports for Around {
 
     fn tell_owner<'a>(&'a self, owner: &'a str, _: &'a str) -> Later<'a, bool> {
         self.told.lock().unwrap().push(owner.to_owned());
+        Box::pin(core::future::ready(true))
+    }
+
+    fn profile<'a>(&'a self, _: &'a str) -> Later<'a, Option<risk::Profile>> {
+        let profile = self.profile.lock().unwrap().clone();
+        Box::pin(core::future::ready(profile))
+    }
+
+    fn tell_authorised<'a>(&'a self, _: &'a str, most: bool) -> Later<'a, bool> {
+        self.alerted.lock().unwrap().push(most);
         Box::pin(core::future::ready(true))
     }
 
@@ -233,6 +245,8 @@ impl World {
             parties: Mutex::new(Vec::new()),
             restricted: Mutex::new(Vec::new()),
             told: Mutex::new(Vec::new()),
+            profile: Mutex::new(None),
+            alerted: Mutex::new(Vec::new()),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),

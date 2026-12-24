@@ -69,6 +69,8 @@ pub struct Settings {
     pub hint_skew_seconds: u32,
     /// Entries younger than this stay out of the buckets, in seconds.
     pub fold_delay_seconds: u32,
+    /// The page of a list where none is asked for, and the largest one.
+    pub pages: [u32; 2],
     /// The deadlines and times of cases.
     pub cases: CaseTimes,
     /// The factors of the rating and its thresholds.
@@ -164,6 +166,8 @@ pub struct RatingSettings {
     pub high_risk_countries: Option<Vec<String>>,
     /// Countries of the class `raised`.
     pub raised_countries: Vec<String>,
+    /// How long a result of a case counts for the behaviour, in days.
+    pub behaviour_days: u32,
 }
 
 impl Default for RatingSettings {
@@ -220,6 +224,7 @@ impl Default for RatingSettings {
             review_days: [1_825, 1_095, 365],
             high_risk_countries: None,
             raised_countries: Vec::new(),
+            behaviour_days: 365,
         }
     }
 }
@@ -296,11 +301,20 @@ impl Settings {
             clock_skew_seconds: 300,
             hint_skew_seconds: 60,
             fold_delay_seconds: 60,
+            pages: [50, 200],
             cases: CaseTimes::default(),
             rating: RatingSettings::default(),
             monitoring: Monitoring::default(),
             keeping: Keeping::default(),
         }
+    }
+}
+
+impl Settings {
+    /// The rows of a page of a list.
+    pub(crate) fn page(&self, asked: Option<u32>) -> i64 {
+        let [usual, most] = self.pages;
+        i64::from(asked.unwrap_or(usual).clamp(1, most.max(1)))
     }
 }
 
@@ -412,6 +426,17 @@ pub trait Ports: Send + Sync {
     /// The parties after this one, in one order; nothing where they cannot be listed.
     fn parties_after<'a>(&'a self, _after: &'a str, _most: i64) -> Later<'a, Option<Vec<String>>> {
         Box::pin(core::future::ready(None))
+    }
+
+    /// The classes of a party for its rating (§18); nothing where they cannot be read.
+    fn profile<'a>(&'a self, _party: &'a str) -> Later<'a, Option<crate::Profile>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// Tells the authorised group that a report of suspicion waits, at 50% and at 80% of
+    /// `risk.reportDeadline` (`RSK-083`). Whether it was done.
+    fn tell_authorised<'a>(&'a self, _report: &'a str, _most: bool) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
     }
 
     /// `party.SetStatus` to `restricted` (`RSK-066`). Whether it is done.

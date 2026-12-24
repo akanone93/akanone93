@@ -525,22 +525,22 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-070` | The rating **MUST** be calculated from the classes, points, weights and limits of §18, show its parts to staff, and always be the same for the same classes. | U, P | High | SPEC |
-| `RSK-071` | A public function or a country in `risk.highRiskCountries` **MUST** give at least `high`, and a confirmed match **MUST** give `prohibited`, whatever the points are. | U | High | SPEC |
-| `RSK-072` | The rating **MUST** be calculated at registration, when a factor changes, when a case is decided and on its review date. Every change **MUST** announce `risk.partyRatingChanged`. | I, U | High | SPEC |
-| `RSK-073` | When a rating becomes `high`, two persons **MUST** accept it. Until then `risk.GetPartyRating` **MUST** say `awaiting_acceptance`, so that a new relation, level or product waits, while existing services go on under the rules for `high`. | I, E | High | SPEC |
+| `RSK-070` | The rating **MUST** be calculated from the classes, points, weights and limits of §18, show its parts to staff, and always be the same for the same classes. | U, P | High | WIP |
+| `RSK-071` | A public function or a country in `risk.highRiskCountries` **MUST** give at least `high`, and a confirmed match **MUST** give `prohibited`, whatever the points are. | U | High | WIP |
+| `RSK-072` | The rating **MUST** be calculated at registration, when a factor changes, when a case is decided and on its review date. Every change **MUST** announce `risk.partyRatingChanged`. | I, U | High | WIP |
+| `RSK-073` | When a rating becomes `high`, two persons **MUST** accept it. Until then `risk.GetPartyRating` **MUST** say `awaiting_acceptance`, so that a new relation, level or product waits, while existing services go on under the rules for `high`. | I, E | High | WIP |
 
 ### 5.9 Monitoring for money laundering
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-080` | Every completed movement **MUST** be examined exactly once by each hourly and each daily rule. If a run is interrupted or missed, then it **MUST** be repeated for its own period and create the same alerts, none twice. | I, P, F | High | SPEC |
-| `RSK-081` | Alerts about one person **MUST** be added to the open case of the same kind; without one, a new case **MUST** be opened. | I | Medium | SPEC |
-| `RSK-082` | A decision on a case of the kind `aml` **MUST** contain the reasoning and the evidence; otherwise it **MUST** be refused with `WLT-1708`. The result `suspicion` **MUST** need a second person. | I, S | High | SPEC |
-| `RSK-083` | When a suspicion is decided, the module **MUST** prepare a report with persons, movements, grounds and reasoning for `reporting`, and **MUST** alert the authorised group at 50% and 80% of `risk.reportDeadline` until it is handed over. | I, F | High | SPEC |
-| `RSK-084` | A person without the right `wallet.risk.aml` **MUST NOT** be able to learn that a case of the kind `aml` or a report of suspicion exists, neither from lists, counts, errors, events, logs and answer times nor from the data of the customer. | S | High | SPEC |
-| `RSK-085` | A customer **MUST NOT** learn from any text, error, message or reference that monitoring, a screening, a case or a report exists. The texts **MUST** be the neutral ones of §4.5, equal to those of every other refusal. | S, E | High | SPEC |
-| `RSK-086` | A suspicion **MUST NOT** stop payments by itself. The authorised group **MUST** choose and record one of three ways: go on, hold each payment, restrict the party. | I, S | High | SPEC |
+| `RSK-080` | Every completed movement **MUST** be examined exactly once by each hourly and each daily rule. If a run is interrupted or missed, then it **MUST** be repeated for its own period and create the same alerts, none twice. | I, P, F | High | WIP |
+| `RSK-081` | Alerts about one person **MUST** be added to the open case of the same kind; without one, a new case **MUST** be opened. | I | Medium | WIP |
+| `RSK-082` | A decision on a case of the kind `aml` **MUST** contain the reasoning and the evidence; otherwise it **MUST** be refused with `WLT-1708`. The result `suspicion` **MUST** need a second person. | I, S | High | WIP |
+| `RSK-083` | When a suspicion is decided, the module **MUST** prepare a report with persons, movements, grounds and reasoning for `reporting`, and **MUST** alert the authorised group at 50% and 80% of `risk.reportDeadline` until it is handed over. | I, F | High | WIP |
+| `RSK-084` | A person without the right `wallet.risk.aml` **MUST NOT** be able to learn that a case of the kind `aml` or a report of suspicion exists, neither from lists, counts, errors, events, logs and answer times nor from the data of the customer. | S | High | WIP |
+| `RSK-085` | A customer **MUST NOT** learn from any text, error, message or reference that monitoring, a screening, a case or a report exists. The texts **MUST** be the neutral ones of §4.5, equal to those of every other refusal. | S, E | High | WIP |
+| `RSK-086` | A suspicion **MUST NOT** stop payments by itself. The authorised group **MUST** choose and record one of three ways: go on, hold each payment, restrict the party. | I, S | High | WIP |
 
 ### 5.10 Cases
 
@@ -793,7 +793,11 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
 | Without an adopted release there is no decision (`WLT-1700`); rules enter only as a release with two signatures that each instance checks | Settings can never carry rules | — |
 | A payment to an external account or another country needs a clear screening of this movement and payee; a script without a transliteration counts as alike; every known list must be fresh and searched in its current version | `RSK-062`: what cannot be compared is never clean | — |
-| `risk.GetSuspicionReport` and the rating are not built; `risk.AssignCase` only claims for oneself | Not built yet | — |
+| `risk.GetSuspicionReport` answers staff only; no module reads or takes over a report, so none is handed over | Which module may is not decided | Decision on the callers |
+| `risk.GetPartyRating` never shows the factor of behaviour, and its points leave it out | It tells of cases of money laundering, and the operation cannot read `wallet.risk.aml` | Permissions of the operation |
+| A public function `former` counts as one; a person raises a rating alone, and whoever raised it takes no part in accepting or lowering it | The stricter reading of `RSK-071` and `risk.SetRating` | — |
+| A rule that watches completed movements uses signals of the owner of money only; a movement belongs to the period in which it was taken in | Any other field would never be known; a late event is examined once | New fields |
+| A report that the second person does not approve leaves the decided case and opens a linked one for its preparer | A decided case stays (`RSK-097`) | — |
 | A trial with less than 30 days of history uses the reference data and is refused without them | `RSK-030` | — |
 | A key that was answered with "no decision" may be asked again: nothing of the missing decision is kept, and a decision that was stored after all is the first answer of the key | `RSK-005`; a fault is never read as a yes | — |
 | A rule "refuses every act of a kind" also if it names types, and if its condition holds when only the kind is known | A type is a kind of act of its own; unknown facts must not refuse everything | — |

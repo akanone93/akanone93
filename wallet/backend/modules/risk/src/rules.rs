@@ -84,7 +84,30 @@ pub(crate) struct Outcome {
     pub warning: Option<String>,
 }
 
-/// One rule that runs before the act.
+/// How often a rule that watches completed movements runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Grain {
+    Hourly,
+    Daily,
+}
+
+impl Grain {
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::Hourly => "hourly",
+            Self::Daily => "daily",
+        }
+    }
+
+    pub(crate) const fn seconds(self) -> i64 {
+        match self {
+            Self::Hourly => 3_600,
+            Self::Daily => 86_400,
+        }
+    }
+}
+
+/// One rule, before the act or over completed movements.
 #[derive(Debug, Clone)]
 pub(crate) struct Rule {
     pub(crate) id: String,
@@ -100,9 +123,19 @@ pub(crate) struct Rule {
     pub(crate) from: i64,
     pub(crate) until: Option<i64>,
     pub(crate) mandatory: bool,
+    /// For a rule that watches: how often, and the kind of case of its alerts.
+    pub(crate) alert: Option<(Grain, String)>,
 }
 
 impl Rule {
+    /// Whether the rule examines the period that ends at this moment.
+    pub(crate) fn watches(&self, grain: Grain, end: i64) -> bool {
+        let own = self.alert.as_ref().is_some_and(|a| a.0 == grain);
+        own && self.mode == RiskRuleMode::Active
+            && self.from < end
+            && self.until.is_none_or(|until| end <= until)
+    }
+
     /// Whether both say the same in every part.
     pub(crate) fn same(&self, other: &Self) -> bool {
         format!("{self:?}") == format!("{other:?}")
@@ -200,9 +233,12 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if object.keys().any(|key| !PARTS.contains(&key.as_str())) {
         return Err("unknown part");
     }
-    if text(object, "runs")? != "before" {
-        return Err("only rules that run before the act exist yet");
-    }
+    let grain = match text(object, "runs")? {
+        "before" => None,
+        "hourly" => Some(Grain::Hourly),
+        "daily" => Some(Grain::Daily),
+        _ => return Err("unknown time to run"),
+    };
     let most = catalog.limits.bounded().list;
     let kinds = texts(object, "kinds", most)?;
     if kinds.is_empty() || kinds.iter().any(|k| !is_kind(k)) {
@@ -215,7 +251,11 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if when.never() {
         return Err("can never match");
     }
-    let outcome = outcome(object.get("outcome").ok_or("no outcome")?, catalog)?;
+    let given = object.get("outcome").ok_or("no outcome")?;
+    let (outcome, alert) = match grain {
+        None => (outcome(given, catalog)?, None),
+        Some(grain) => (watching(&when)?, Some((grain, alert_kind(given)?))),
+    };
     // Naming types narrows a rule; it never allows it to refuse everything of them.
     if outcome.decision == RiskOutcome::Refuse && kinds.iter().any(|k| refuses_all(&when, k)) {
         return Err("refuses every act of a kind");
@@ -250,7 +290,34 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
         from: instant(object.get("valid_from"))?.ok_or("valid_from")?,
         until: instant(object.get("valid_until"))?,
         mandatory,
+        alert,
     })
+}
+
+/// A rule that watches knows only signals of the owner of money; another field would
+/// never be known, so it would never match.
+fn watching(when: &Cond) -> Result<Outcome, &'static str> {
+    let mut fields = Vec::new();
+    when.fields(&mut fields);
+    let owned =
+        |f: &&str| crate::signals::signal(f).is_some_and(|s| s.per == crate::signals::Per::Owner);
+    if !fields.iter().all(owned) {
+        return Err("a field that a rule over completed movements does not know");
+    }
+    Ok(Outcome {
+        decision: RiskOutcome::Allow,
+        approval: None,
+        warning: None,
+    })
+}
+
+/// The kind of case of the alerts of a rule that watches.
+fn alert_kind(outcome: &Value) -> Result<String, &'static str> {
+    let object = outcome.as_object().filter(|o| o.len() == 1);
+    let kind = object.and_then(|o| o.get("alert")).and_then(Value::as_str);
+    kind.filter(|k| ["aml", "fraud", "insider"].contains(k))
+        .map(str::to_owned)
+        .ok_or("outcome")
 }
 
 fn is_kind(code: &str) -> bool {
