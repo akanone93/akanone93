@@ -27,7 +27,7 @@ use crate::{
     SearchResponse,
 };
 
-const DAY: i64 = 86_400_000;
+pub(crate) const DAY: i64 = 86_400_000;
 
 /// The words of a text, lower case, of at least two characters.
 fn words(text: &str) -> impl Iterator<Item = String> + '_ {

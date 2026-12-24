@@ -160,6 +160,8 @@ pub struct Settings {
     pub verify_rate: u32,
     /// The time-out of one call to a source.
     pub source_wait: Duration,
+    /// `account.olderWait`: the time of one run that fetches older history.
+    pub older_wait: Duration,
     /// The main currency of the institution.
     pub main_currency: Currency,
 }
@@ -182,6 +184,7 @@ impl Settings {
             closed_keep: clamp(self.closed_keep, 0, DAY.saturating_mul(2557)),
             verify_rate: self.verify_rate.clamp(5, 300),
             source_wait: self.source_wait,
+            older_wait: clamp(self.older_wait, 60, 3600),
             main_currency: self.main_currency,
         }
     }
@@ -220,6 +223,34 @@ pub(crate) async fn within<T>(wait: Duration, asking: Asking<'_, T>) -> Result<T
     tokio::time::timeout(wait, asking)
         .await
         .unwrap_or(Err(SourceDown))
+}
+
+/// Those asked and not yet answered, each with what it was asked for.
+pub(crate) type Running<'a, T> = Vec<(usize, Asking<'a, T>)>;
+
+/// The next answer to come; nothing when none is waited for or the time is over. A source that
+/// is silent holds up no other.
+pub(crate) async fn next_answer<T>(
+    running: &mut Running<'_, T>,
+    over: &mut Pin<Box<tokio::time::Sleep>>,
+) -> Option<(usize, Result<T, SourceDown>)> {
+    poll_fn(|cx| {
+        for at in 0..running.len() {
+            if let Some((what, asking)) = running.get_mut(at)
+                && let Poll::Ready(answer) = asking.as_mut().poll(cx)
+            {
+                let what = *what;
+                drop(running.swap_remove(at));
+                return Poll::Ready(Some((what, answer)));
+            }
+        }
+        if running.is_empty() || over.as_mut().poll(cx).is_ready() {
+            Poll::Ready(None)
+        } else {
+            Poll::Pending
+        }
+    })
+    .await
 }
 
 /// All futures at once, their answers in the order given.

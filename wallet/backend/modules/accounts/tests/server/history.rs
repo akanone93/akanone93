@@ -417,3 +417,71 @@ async fn five_hundred_items_are_taken_into_two_links() {
     let done = "SELECT count(*) FROM accounts.entry WHERE state = 'completed'";
     assert_eq!(world.number(done), 1000);
 }
+
+// Verifies: ACC-035.
+#[tokio::test]
+async fn a_silent_source_holds_up_no_other_and_no_run_beyond_older_wait() {
+    let world = world().await;
+    let second = "wal_01m8qedc00e008000000000002";
+    let owner = kit_contract::testing::PERSON;
+    world
+        .linked(owner, second, AccountKind::Wallet, "XAF")
+        .await;
+    let older = |id: &str| ListEntriesRequest {
+        account_id: entity(id),
+        to_date: Some(kit_ids::BusinessDate::parse("2024-01-31").unwrap()),
+        ..entries()
+    };
+    for id in [WALLET, second] {
+        assert_eq!(list(&world, older(id)).await.unwrap_err(), "WLT-1759");
+    }
+    let mut old = booked("line_old", 1, 1);
+    old.booked_at = Some(at("2024-01-15T10:00:00.000Z"));
+    world.fakes.state().history = vec![old];
+    // The first in the queue is the one that never answers.
+    world.fakes.state().silent = Some(WALLET.to_owned());
+    let mut context = world.context();
+    let mut run = Box::pin(world.module.prepare_older(&mut context));
+    let other_is_ready = async {
+        let ready = "SELECT count(*) FROM accounts.older WHERE ready";
+        while world.number(ready) == 0 {
+            tokio::time::sleep(core::time::Duration::from_millis(50)).await;
+        }
+    };
+    tokio::select! {
+        biased;
+        () = other_is_ready => {}
+        _ = &mut run => panic!("the silent source was given up before its time"),
+    }
+    assert_eq!(list(&world, older(second)).await.unwrap().entries.len(), 1);
+    tokio::time::pause();
+    tokio::time::advance(core::time::Duration::from_secs(301)).await;
+    tokio::time::resume();
+    run.await.unwrap();
+    assert_eq!(list(&world, older(WALLET)).await.unwrap_err(), "WLT-1759");
+    let tried = "SELECT count(*) FROM accounts.older WHERE NOT ready AND tried_at IS NOT NULL";
+    assert_eq!(world.number(tried), 1);
+}
+
+// Verifies: ACC-035, ACC-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_that_is_not_whole_is_not_shown_as_the_history() {
+    let world = world().await;
+    let older = ListEntriesRequest {
+        to_date: Some(kit_ids::BusinessDate::parse("2024-01-31").unwrap()),
+        ..entries()
+    };
+    assert_eq!(list(&world, older.clone()).await.unwrap_err(), "WLT-1759");
+    let mut foreign = booked("line_usd", 1, 1);
+    foreign.amount = money("USD", 5000);
+    world.fakes.state().history = vec![foreign];
+    let mut context = world.context();
+    world.module.prepare_older(&mut context).await.unwrap();
+    assert_eq!(list(&world, older).await.unwrap_err(), "WLT-1759");
+    let shown = list(&world, entries()).await.unwrap();
+    assert_eq!(
+        shown.as_of.unix_millis(),
+        0,
+        "nothing is known to be complete"
+    );
+}

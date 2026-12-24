@@ -6,19 +6,19 @@
 use std::collections::BTreeSet;
 
 use kit_contract::{Code, Refusal};
-use kit_db::{Cause, Context, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_events::write;
 use kit_ids::{BankAccountId, Instant, MovementId};
 use kit_money::{Currency, Money};
 use serde_json::{Map, Value, json};
 
 use crate::fault::Fault;
-use crate::history::{direction_of, movement_of, state_of, uuid_of};
+use crate::history::{DAY, direction_of, movement_of, state_of, uuid_of};
 use crate::queries::{
     Categorise, CompleteTo, OlderReady, OlderTried, PartiesOfRef, SeeEntries, WaitingOlder,
 };
 use crate::seal::hex;
-use crate::sources::{History, Item, Target, within};
+use crate::sources::{History, Item, Running, Target, next_answer, within};
 use crate::store::{Row, uuid_text};
 use crate::view::code;
 use crate::{
@@ -160,62 +160,124 @@ impl AccountModule {
         link: &Row,
         since: Option<Instant>,
     ) -> Result<Instant, Fault> {
-        let kind = link.kind()?;
         let reference = self.reference(link)?;
         let target = Target {
-            kind,
+            kind: link.kind()?,
             reference: &reference,
         };
         let wait = self.sources.settings().source_wait;
         let history = within(wait, self.sources.history(target, since)).await;
-        let History { items, complete_to } = history.map_err(|_| Fault::down())?;
+        let history = history.map_err(|_| Fault::down())?;
+        self.write_history(ctx, link, history, None).await
+    }
+
+    /// Writes what a source answered for a link. An answer is whole if every item of it is one
+    /// that the index takes; only a whole one moves the time of completeness. For an older
+    /// period that was asked for, `older` is the time before which it lies: a whole answer that
+    /// reaches it makes the period ready, any other leaves it waiting.
+    async fn write_history(
+        &self,
+        ctx: &mut Context,
+        link: &Row,
+        history: History,
+        older: Option<Instant>,
+    ) -> Result<Instant, Fault> {
+        let History { items, complete_to } = history;
         let complete_to = complete_to.min(self.clock.now());
+        let currency = link.currency()?;
+        let before = link.instant("complete_to");
+        let before = before.ok_or(Fault::Damaged("complete_to"))?;
+        let whole = items
+            .iter()
+            .all(|item| sound(item) && item.amount.currency() == currency);
+        let kind = link.kind()?;
+        let row = link.id("row")?;
         let stored = link.text("ref")?.to_owned();
         ctx.transaction_boxed::<_, Fault, _>(Cause::job("account.Repair"), |tx| {
             let (stored, items) = (&stored, &items);
             Box::pin(async move {
                 self.take_in(tx, kind, stored, items, None).await?;
-                let to = complete_to.unix_millis();
-                tx.run::<CompleteTo>((kind.code(), stored, to)).await?;
+                if whole {
+                    let to = complete_to.unix_millis();
+                    tx.run::<CompleteTo>((kind.code(), stored, to)).await?;
+                }
+                if older.is_some_and(|end| whole && complete_to >= end) {
+                    tx.run::<OlderReady>((row,)).await?;
+                }
                 Ok(())
             })
         })
         .await?;
-        Ok(complete_to)
+        Ok(if whole { complete_to } else { before })
     }
 
-    /// Fetches the older history that was asked for. A source that is down leaves it waiting.
-    ///
-    /// # Errors
-    /// Those of the database.
-    pub async fn prepare_older(&self, ctx: &mut Context) -> Result<(), Refusal<AccountError>> {
+    /// The older periods waited for, moved to the end of the queue before anything is asked: a
+    /// run that is cut off leaves none of them at its head.
+    async fn take_waiting(&self, ctx: &mut Context) -> Result<Vec<Row>, Fault> {
         let rows = ctx
             .read_boxed::<_, Fault, _>(|rx| {
                 Box::pin(async move { Ok(rx.all::<WaitingOlder>(()).await?) })
             })
             .await?;
-        for link in Row::all(rows)? {
-            let row = link.id("row")?;
-            if self.repair(ctx, &link, None).await.is_err() {
-                // It goes to the end of the queue, so that it holds up no other.
-                ctx.transaction_boxed::<_, Fault, _>(Cause::job("account.PrepareOlder"), |tx| {
-                    Box::pin(async move {
-                        tx.run::<OlderTried>((row,)).await?;
-                        Ok(())
-                    })
-                })
-                .await?;
-                continue;
-            }
-            ctx.transaction_boxed::<_, Fault, _>(Cause::job("account.PrepareOlder"), |tx| {
-                Box::pin(async move {
-                    tx.run::<OlderReady>((row,)).await?;
-                    Ok(())
-                })
+        let links = Row::all(rows)?;
+        let ids: Vec<RowId> = links
+            .iter()
+            .map(|link| link.id("row"))
+            .collect::<Result<_, _>>()?;
+        ctx.transaction_boxed::<_, Fault, _>(Cause::job("account.PrepareOlder"), |tx| {
+            let ids = &ids;
+            Box::pin(async move {
+                tx.run::<OlderTried>((ids,)).await?;
+                Ok(())
             })
-            .await?;
+        })
+        .await?;
+        Ok(links)
+    }
+
+    /// Fetches the older history that was asked for: all sources at once, for at most
+    /// `account.olderWait` and the time of the context, which should last longer. What has not
+    /// come by then, or cannot be taken, stays waiting.
+    ///
+    /// # Errors
+    /// Those of the database; the others are still written.
+    pub async fn prepare_older(&self, ctx: &mut Context) -> Result<(), Refusal<AccountError>> {
+        let links = self.take_waiting(ctx).await?;
+        let settings = self.sources.settings().bounded();
+        let online = i64::from(settings.history_online).saturating_mul(31 * DAY);
+        let end = self.clock.now().unix_millis().saturating_sub(online);
+        let end = Instant::from_unix_millis(end).map_err(|_| Fault::Damaged("time"))?;
+        // A link that cannot be read is left waiting.
+        let waiting: Vec<_> = links
+            .into_iter()
+            .filter_map(|link| Some((link.kind().ok()?, self.reference(&link).ok()?, link)))
+            .collect();
+        let mut over = Box::pin(tokio::time::sleep(settings.older_wait));
+        let mut running: Running<'_, History> = waiting
+            .iter()
+            .enumerate()
+            .map(|(at, (kind, reference, _))| {
+                let target = Target {
+                    kind: *kind,
+                    reference,
+                };
+                (at, self.sources.history(target, None))
+            })
+            .collect();
+        let mut failed = None;
+        loop {
+            let next = ctx.deadline().limit(next_answer(&mut running, &mut over));
+            let Ok(Some((at, answer))) = next.await else {
+                break;
+            };
+            let (Ok(history), Some((.., link))) = (answer, waiting.get(at)) else {
+                continue;
+            };
+            if let Err(fault) = self.write_history(ctx, link, history, Some(end)).await {
+                failed = failed.or(Some(fault));
+            }
         }
-        Ok(())
+        failed.map_or(Ok(()), |fault| Err(fault.into()))
     }
 
     /// Takes over history of an earlier system: read only, without a movement.

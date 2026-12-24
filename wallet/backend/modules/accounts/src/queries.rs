@@ -38,7 +38,7 @@ kit_db::queries! {
     write AskOlder = "queries/ask_older.sql": (RowId) -> ();
     read WaitingOlder = "queries/waiting_older.sql": () -> (String);
     write OlderReady = "queries/older_ready.sql": (RowId) -> ();
-    write OlderTried = "queries/older_tried.sql": (RowId) -> ();
+    write OlderTried = "queries/older_tried.sql": (&'a [RowId]) -> ();
     read Preferences = "queries/preferences.sql": (&'a str) -> (String);
     write SetPreferences = "queries/set_preferences.sql":
         (&'a str, bool, &'a str, &'a str, bool) -> ();
