@@ -15,12 +15,14 @@ use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
 use crate::institution::{Reports, Unreported};
+use crate::pack::{self, PackChange};
 use crate::queries::{
     AddVersion, InForce, NewRelease, Newest, Origin, Release, Signatures, TouchRelease, Version,
 };
 use crate::reader::Reader;
 use crate::schema::SCHEMA_VERSION;
 use crate::sign::Changes;
+use crate::values::PersonValues;
 use crate::values::{Level, Setting};
 use crate::{ConfigCheckOutcome, ConfigCheckResult, ConfigLevel, ConfigState, op};
 use crate::{ConfigError, base64, json, secret};
@@ -53,6 +55,7 @@ pub struct Configuration {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) changes: Arc<dyn Changes>,
     pub(crate) reports: Arc<dyn Reports>,
+    pub(crate) persons: Option<Arc<dyn PersonValues>>,
 }
 
 impl Configuration {
@@ -70,6 +73,44 @@ impl Configuration {
             random,
             changes,
             reports: Arc::new(Unreported),
+            persons: None,
+        }
+    }
+
+    /// Where the values come from that a customer chose for himself. Without them a question
+    /// about one person is refused.
+    #[must_use]
+    pub fn with_persons(mut self, persons: Arc<dyn PersonValues>) -> Self {
+        self.persons = Some(persons);
+        self
+    }
+
+    /// What the newer country pack of this program changes against the one before it, with
+    /// the date of each change and the documents whose value it no longer allows (CFG-062).
+    #[must_use]
+    pub fn pack_changes(&self) -> Vec<PackChange> {
+        let Some((previous, newer)) = self.reader.packs() else {
+            return Vec::new();
+        };
+        let snapshot = self.reader.snapshot();
+        pack::changes(previous, newer, &snapshot.documents, &self.today())
+    }
+
+    /// Lists the differences of a newer pack among the findings, to be looked at.
+    pub(crate) fn pack_differences(&self, found: &mut Vec<Finding>) {
+        for change in self.pack_changes() {
+            found.push(Finding {
+                code: "pack_differs",
+                failed: false,
+                place: change.key.clone(),
+            });
+            for document in &change.not_allowed {
+                found.push(Finding {
+                    code: "pack_disallows",
+                    failed: false,
+                    place: format!("{document}.values.{}", change.key),
+                });
+            }
         }
     }
 
@@ -444,6 +485,7 @@ pub(crate) const fn level(level: Level) -> ConfigLevel {
         Level::Country => ConfigLevel::Country,
         Level::Institution => ConfigLevel::Institution,
         Level::Product => ConfigLevel::Product,
+        Level::Customer => ConfigLevel::Customer,
     }
 }
 

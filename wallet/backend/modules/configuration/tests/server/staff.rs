@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair};
 use configuration::sign::{
-    Cell, Changes, Content, KeyList, Outcome, Pending, Proposal, Signature, Trust, Unreachable,
+    Cell, Changes, KeyList, Outcome, Pending, Proposal, Signature, Subject, Trust, Unreachable,
 };
 use kit_ids::{CellId, Instant, StaffChangeId};
 
@@ -54,7 +54,7 @@ pub(crate) fn trust() -> Arc<dyn Trust> {
 }
 
 /// A signature of a person with the key of a seed.
-pub(crate) fn sign(content: &Content, environment: &str, signer: &str, seed: u8) -> Signature {
+pub(crate) fn sign(content: &Subject, environment: &str, signer: &str, seed: u8) -> Signature {
     let signed_at = Instant::parse(NOW).unwrap();
     let message = content.message(&cell(environment), signer, signed_at);
     Signature {
@@ -71,6 +71,8 @@ pub(crate) enum Mode {
     /// Signed by these persons, each with the key of this seed.
     Sign(Vec<(String, u8)>),
     Ended,
+    /// Nobody has signed yet.
+    Wait,
     Down,
 }
 
@@ -111,6 +113,7 @@ impl Changes for Staff {
         Box::pin(std::future::ready(match &*self.mode.lock().unwrap() {
             Mode::Down => Err(Unreachable),
             Mode::Ended => Ok(Outcome::Ended),
+            Mode::Wait => Ok(Outcome::Open),
             Mode::Sign(signers) => {
                 let changes = self.changes.lock().unwrap();
                 let content = &changes.get(&change).unwrap().content;

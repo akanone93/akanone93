@@ -305,7 +305,7 @@ impl Module {
             Self::Accounts => &[],
             Self::Transfers => &[],
             Self::Payments => &[],
-            Self::Cards => &[],
+            Self::Cards => &["card.Request", "card.Activate", "card.Freeze", "card.Unfreeze", "card.Replace", "card.Cancel", "card.SetControls", "card.SetLimits", "card.StartWalletProvisioning", "card.RemoveToken", "card.BlockMerchant", "card.AnswerOnlineApproval", "card.RaiseDispute", "card.AddDisputeEvidence", "card.WithdrawDispute", "card.PrepareTopUp", "card.Block", "card.ReleaseActivation", "card.Unblock", "card.HandleAuthorisation", "card.HandleReversal", "card.HandleClearing", "card.HandleOnlineApprovalRequest", "card.HandleStateChange", "card.HandleTokenChange", "card.HandleDisputeChange"],
             Self::Lending => &[],
             Self::Savings => &[],
             Self::Agents => &[],

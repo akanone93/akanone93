@@ -12,13 +12,13 @@ use crate::fault::Fault;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, Description, HealthAnswer, HealthWord};
 use crate::queries::{
-    AddHealth, DropOperations, FindRegistration, FindStatus, ListRoutesQuery, LockHealth,
-    MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse,
+    CredentialWait, FindRegistration, FindStatus, Hours, ListRoutesQuery, LockHealth, MainBlocked,
+    SetHealth, Slow,
 };
 use crate::tell::tell;
 use crate::{
     ConnectorError, ConnectorEvent, ConnectorHealthChanged, ConnectorHealthReason as Reason,
-    ConnectorHealthState as State, ConnectorRoute, ConnectorStatus, ConnectorUse,
+    ConnectorHealthState as State, ConnectorRoute, ConnectorStatus,
 };
 
 /// Whether an operation changes something outside, and whether money leaves with it.
@@ -72,7 +72,7 @@ pub struct OperationSpec {
 }
 
 impl OperationSpec {
-    fn json(&self) -> Value {
+    pub(crate) fn json(&self) -> Value {
         let amounts: serde_json::Map<String, Value> = self
             .amounts
             .iter()
@@ -110,6 +110,8 @@ pub struct Registration {
     pub build_id: [u8; 32],
     /// What is offered.
     pub operations: Vec<OperationSpec>,
+    /// What the document narrows beside the operations.
+    pub rules: crate::Rules,
 }
 
 /// What is known of the health after one check.
@@ -224,51 +226,16 @@ pub(crate) fn read_json<T: Wire>(text: &str) -> Result<T, Fault> {
 }
 
 impl ConnectorModule {
-    /// Takes over a registration that the release of the configuration has put in force, with
-    /// its use. A connector begins `prepared` and `closed`.
-    ///
-    /// # Errors
-    /// `WLT-1613` for a change of use that §3.1 does not draw, and an unavailable database.
-    pub async fn register(
-        &self,
-        ctx: &mut Context,
-        registration: &Registration,
-        r#use: ConnectorUse,
-    ) -> Result<(), kit_contract::Refusal<ConnectorError>> {
-        let operations: Vec<Value> = registration
-            .operations
+    /// The random part of a callback address (§2.1).
+    pub(crate) fn random_path(&self) -> String {
+        const SIGNS: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+        let mut bytes = [0_u8; 26];
+        self.0.random.fill(&mut bytes);
+        bytes
             .iter()
-            .map(OperationSpec::json)
-            .collect();
-        let operations = Value::from(operations).to_string();
-        let now = self.now();
-        let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
-            let operations = operations.clone();
-            Box::pin(async move {
-                let r = registration;
-                let id = r.connector_id.as_str();
-                tx.run::<PutRegistration>((
-                    id,
-                    &r.types,
-                    &r.document_id,
-                    &r.digest[..],
-                    &r.program,
-                    &r.gate,
-                    &r.version,
-                    &r.build_id[..],
-                ))
-                .await?;
-                tx.run::<DropOperations>((id,)).await?;
-                tx.run::<PutOperations>((id, &operations)).await?;
-                tx.run::<AddHealth>((id, now)).await?;
-                tx.run::<SetUse>((id, r#use.code())).await?;
-                Ok::<_, Fault>(())
-            })
-        });
-        done.await.map_err(|fault| match fault {
-            Fault::Database(_) => ConnectorError::IllegalState.into(),
-            other => crate::fault::refusal(other),
-        })
+            .filter_map(|b| SIGNS.get(usize::from(b & 31)))
+            .map(|b| char::from(*b))
+            .collect()
     }
 
     /// Compares what program and gate say with the registration and judges the health
@@ -294,6 +261,17 @@ impl ConnectorModule {
             )
         });
         let row = found.await?.ok_or(ConnectorError::ConnectorUnknown)?;
+        // After a refused credential a test only every 5 min, so that no account is locked
+        // (`CNX-073`).
+        let since = self.now().earlier(core::time::Duration::from_secs(300));
+        let waits = ctx.read_boxed(|rx| {
+            Box::pin(async move {
+                Ok::<_, Fault>(rx.optional::<CredentialWait>((connector, since)).await?)
+            })
+        });
+        if waits.await?.is_some() {
+            return Ok(());
+        }
         let program = self.ports().program(connector);
         let identity = program.as_ref().map(|p| p.identity());
         // No certificate, no conversation: nothing is asked of an unproven program.
@@ -322,6 +300,7 @@ impl ConnectorModule {
         word: Option<HealthWord>,
     ) -> Result<(), Fault> {
         let now = self.now();
+        let minute = self.0.clock.now().unix_millis().rem_euclid(86_400_000) / 60_000;
         let done = ctx.transaction_boxed(Cause::operation("connector.Check"), |tx| {
             Box::pin(async move {
                 let (found, good, bad) = locked_health(tx, connector).await?;
@@ -350,6 +329,7 @@ impl ConnectorModule {
                     },
                     None => judged(old, good, bad, word),
                 };
+                let verdict = narrowed(tx, connector, verdict, minute).await?;
                 let change = Change {
                     connector,
                     state: verdict.state,
@@ -390,6 +370,35 @@ impl ConnectorModule {
         });
         rows.await?.iter().map(|row| read_json(&row.0)).collect()
     }
+}
+
+/// What the hours of the document and a slow system take from a good check (§3.2).
+async fn narrowed(
+    tx: &mut Tx<'_>,
+    connector: &str,
+    verdict: Verdict,
+    minute: i64,
+) -> Result<Verdict, Fault> {
+    if !matches!(verdict.state, State::Healthy | State::Degraded) {
+        return Ok(verdict);
+    }
+    let hours = tx.optional::<Hours>((connector,)).await?.and_then(|r| r.0);
+    if !crate::rules::within(hours.as_deref().ok_or(Fault::Damaged)?, minute)? {
+        return Ok(Verdict {
+            state: State::Closed,
+            reason: Some(Reason::Hours),
+            ..verdict
+        });
+    }
+    if verdict.state == State::Healthy && tx.optional::<Slow>((connector,)).await?.is_some() {
+        // A closed connector opens as degraded at once; a healthy one steps down.
+        return Ok(Verdict {
+            state: State::Degraded,
+            reason: Some(Reason::Slow),
+            ..verdict
+        });
+    }
+    Ok(verdict)
 }
 
 type Row = (

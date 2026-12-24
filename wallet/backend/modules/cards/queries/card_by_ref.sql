@@ -1,3 +1,4 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-SELECT name FROM config.feature_state WHERE emergency_off ORDER BY name LIMIT 1000
+SELECT c.id FROM cards.card AS c WHERE c.connector = $1 AND c.processor_ref = $2
+LIMIT 1

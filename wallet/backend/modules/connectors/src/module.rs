@@ -46,6 +46,7 @@ pub(crate) struct Inner {
     pub(crate) random: Arc<dyn Random>,
     ports: Arc<dyn Ports>,
     hash: hmac::Key,
+    pub(crate) sealer: crate::seal::Sealer,
     /// Sends that are still under way; they end with the module.
     under_way: Mutex<JoinSet<()>>,
     pub(crate) load: Slots,
@@ -66,11 +67,13 @@ impl ConnectorModule {
         content_key: &[u8; 32],
     ) -> Self {
         let hash = hmac::Key::new(hmac::HMAC_SHA256, content_key);
+        let sealer = crate::seal::Sealer::derived(&hash);
         Self(Arc::new(Inner {
             clock,
             random,
             ports,
             hash,
+            sealer,
             under_way: Mutex::default(),
             load: Slots::default(),
         }))
@@ -218,6 +221,149 @@ operations! {
             Ok(CloseCallResponse { call })
         }
 
+        async fn repeat_hand_over(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<op::RepeatHandOver>,
+            request: RepeatHandOverRequest,
+        ) -> Result<RepeatHandOverResponse, Refusal<ConnectorError>> {
+            self.repeated(tx, &request).await.map_err(refusal)?;
+            Ok(RepeatHandOverResponse { queued: true })
+        }
+
+        async fn receive_callback(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ReceiveCallback>,
+            request: ReceiveCallbackRequest,
+        ) -> Result<ReceiveCallbackResponse, Halt<ConnectorError>> {
+            Ok(self.received(ctx, request).await)
+        }
+
+        async fn deliver(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::Deliver>,
+            request: DeliverRequest,
+        ) -> Result<DeliverResponse, Halt<ConnectorError>> {
+            self.delivered(ctx, request).await.map_err(halt)
+        }
+
+        async fn list_open_items(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListOpenItems>,
+            request: ListOpenItemsRequest,
+        ) -> Result<ListOpenItemsResponse, Refusal<ConnectorError>> {
+            self.items(ctx, request).await.map_err(refusal)
+        }
+
+        async fn decide_open_item(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::DecideOpenItem>,
+            request: DecideOpenItemRequest,
+        ) -> Result<DecideOpenItemResponse, Refusal<ConnectorError>> {
+            let item = self.decided(tx, admitted, &request).await;
+            Ok(DecideOpenItemResponse { item: item.map_err(refusal)? })
+        }
+
+        async fn add_file(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::AddFile>,
+            request: AddFileRequest,
+        ) -> Result<AddFileResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let file = self.added_file(tx, &by, &request).await.map_err(refusal)?;
+            Ok(AddFileResponse { file })
+        }
+
+        async fn get_file(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::GetFile>,
+            request: GetFileRequest,
+        ) -> Result<GetFileResponse, Refusal<ConnectorError>> {
+            let file = self.file(ctx, request.file_id.as_str()).await;
+            Ok(GetFileResponse { file: file.map_err(refusal)? })
+        }
+
+        async fn list_files(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListFiles>,
+            request: ListFilesRequest,
+        ) -> Result<ListFilesResponse, Refusal<ConnectorError>> {
+            self.files(ctx, &request).await.map_err(refusal)
+        }
+
+        async fn open_message(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<op::OpenMessage>,
+            request: OpenMessageRequest,
+        ) -> Result<OpenMessageResponse, Refusal<ConnectorError>> {
+            let messages = Self::messages(tx, &request).await.map_err(refusal)?;
+            Ok(OpenMessageResponse { messages })
+        }
+
+        async fn rotate_credential(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::RotateCredential>,
+            request: RotateCredentialRequest,
+        ) -> Result<RotateCredentialResponse, Halt<ConnectorError>> {
+            let credential = self.rotate(ctx, admitted, request).await?;
+            Ok(RotateCredentialResponse { credential })
+        }
+
+        async fn put_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::PutTarget>,
+            request: PutTargetRequest,
+        ) -> Result<PutTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let target = self.put_one(ctx, module, request).await?;
+            Ok(PutTargetResponse { target })
+        }
+
+        async fn test_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::TestTarget>,
+            request: TestTargetRequest,
+        ) -> Result<TestTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let reference = request.target_ref.as_str();
+            let target = self.change_target(ctx, module, reference, false).await?;
+            Ok(TestTargetResponse { target })
+        }
+
+        async fn remove_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::RemoveTarget>,
+            request: RemoveTargetRequest,
+        ) -> Result<RemoveTargetResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let reference = request.target_ref.as_str();
+            let target = self.change_target(ctx, module, reference, true).await?;
+            Ok(RemoveTargetResponse { target })
+        }
+
+        async fn get_target(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetTarget>,
+            request: GetTargetRequest,
+        ) -> Result<GetTargetResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let target = self.one_target(ctx, module, request.target_ref.as_str()).await;
+            Ok(GetTargetResponse { target: target.map_err(refusal)? })
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -261,21 +407,7 @@ operations! {
         }
     }
     reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
-    acts put_target(op::PutTarget, PutTargetRequest) -> PutTargetResponse;
-    acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;
-    acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
-    reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
-    acts receive_callback(op::ReceiveCallback, ReceiveCallbackRequest) -> ReceiveCallbackResponse;
-    acts deliver(op::Deliver, DeliverRequest) -> DeliverResponse;
     reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
-    reads list_files(op::ListFiles, ListFilesRequest) -> ListFilesResponse;
-    reads get_file(op::GetFile, GetFileRequest) -> GetFileResponse;
-    reads list_open_items(op::ListOpenItems, ListOpenItemsRequest) -> ListOpenItemsResponse;
-    writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
-    writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
-    writes decide_open_item(op::DecideOpenItem, DecideOpenItemRequest) -> DecideOpenItemResponse;
-    writes repeat_hand_over(op::RepeatHandOver, RepeatHandOverRequest) -> RepeatHandOverResponse;
-    acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     reads list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;

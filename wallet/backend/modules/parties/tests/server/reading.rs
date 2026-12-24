@@ -121,6 +121,20 @@ async fn a_person_reads_nobody_else_and_masks_hide() {
         let refused = read!(world, get_masked, who, body).unwrap_err();
         assert!(refused.contains("WLT-1300"), "{caller:?}: {refused}");
     }
+    // Trying IDs one after another tells a person nothing: every answer is the same.
+    let who = admitted::<op::GetMasked>(Caller::Customer, Module::Identity, None).unwrap();
+    let guessed = json(r#"{"partyId":"pty_01jv000000e00800000000000g"}"#);
+    let refused = read!(world, get_masked, who, guessed).unwrap_err();
+    assert!(refused.contains("WLT-1300"), "{refused}");
+    // `movement` gets the masked name and the level, and nothing that identifies.
+    let movement = admitted::<op::GetMasked>(Caller::System, Module::Movement, None).unwrap();
+    let body = json(&format!(r#"{{"partyId":"{other}"}}"#));
+    let view = read!(world, get_masked, movement, body).unwrap().party;
+    let shown = crate::world::text(view.display_name.as_ref().unwrap());
+    assert_eq!(
+        (shown.as_str(), view.party_id.to_string()),
+        ("Ab• Be•", other.clone())
+    );
     let staff = admitted::<op::GetMasked>(Caller::Staff, Module::Support, None).unwrap();
     let body = json(&format!(r#"{{"partyId":"{other}"}}"#));
     let view = read!(world, get_masked, staff, body).unwrap().party;

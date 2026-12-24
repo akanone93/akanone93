@@ -8,6 +8,7 @@ use kit_contract::Language;
 
 use crate::content::{self, Filled};
 use crate::ports::{Kind, Rule};
+use crate::words::{self, Guard};
 use crate::{MessageChannel, MessageError, MessageModule, MessageValue};
 
 /// What a text is written from.
@@ -39,13 +40,19 @@ impl MessageModule {
         self.book.text(release, key, channel, language)
     }
 
+    /// The words that guard a language in a release.
+    pub(crate) fn guard(&self, release: &str, language: &Language) -> Option<Guard> {
+        Guard::of(&self.book.words(release, language)?)
+    }
+
     /// A sentence that the module adds to every text of one kind.
     fn added(&self, order: &Order<'_>, key: &str) -> Result<String, MessageError> {
         let text = self
             .book
             .text(order.release, key, order.channel, order.language)
             .ok_or(MessageError::TemplateUnknown)?;
-        if content::safe_template(order.channel, &text) && !text.contains(['{', '}']) {
+        let guard = self.guard(order.release, order.language);
+        if guard.is_some_and(|g| g.allows(order.channel, &text)) && !text.contains(['{', '}']) {
             Ok(text)
         } else {
             Err(MessageError::UnsafeText)
@@ -56,7 +63,10 @@ impl MessageModule {
     /// it away, and an email says to open the app.
     pub(crate) async fn compose(&self, order: &Order<'_>) -> Result<String, MessageError> {
         let template = self.template(order).ok_or(MessageError::TemplateUnknown)?;
-        if !content::safe_template(order.channel, &template) {
+        let guard = self.guard(order.release, order.language);
+        let guard = guard.ok_or(MessageError::UnsafeText)?;
+        let bare = words::without_places(&template);
+        if !guard.allows(order.channel, &template) || !guard.allows(order.channel, &bare) {
             return Err(MessageError::UnsafeText);
         }
         let names = content::names(&template).ok_or(MessageError::PlaceholderInvalid)?;
@@ -89,6 +99,10 @@ impl MessageModule {
                 text = format!("{text}\n{}", self.added(order, "open_app")?);
             }
             _ => {}
+        }
+        // Values can spell what the template does not say.
+        if !guard.allows(order.channel, &text) {
+            return Err(MessageError::UnsafeText);
         }
         Ok(text)
     }

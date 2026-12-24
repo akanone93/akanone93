@@ -17,7 +17,10 @@ use crate::fault::{Fault, refusal};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Inquiry;
-use crate::queries::{AddAttempt, Aged, CallJson, Enquirable, Handed, OpenItem, Over, Settle};
+use crate::queries::{
+    AddAttempt, Aged, CallJson, Enquirable, Handed, NotHanded, Over, RepeatCall, RepeatCallback,
+    Settle,
+};
 use crate::records::{Call, Facts, facts, locked, row, uuid};
 use crate::registry::{OperationKind, read_json};
 use crate::send::{later_by, millis, parsed};
@@ -25,7 +28,7 @@ use crate::tell::tell;
 use crate::{
     CloseCallRequest, ConnectorCall, ConnectorCallState as State, ConnectorCloseResult as Result_,
     ConnectorError, ConnectorEvent, ConnectorEvidence as Evidence, ConnectorHandleResultRequest,
-    ConnectorOutcomeUnknown,
+    ConnectorOutcomeUnknown, RepeatHandOverRequest,
 };
 
 /// The longest pause between two hand-overs; the first is one second.
@@ -169,7 +172,7 @@ impl ConnectorModule {
         let done = ctx.transaction_boxed(Cause::operation("connector.ReportOpen"), |tx| {
             Box::pin(async move {
                 for (id, connector, operation, created) in tx.all::<Aged>((before, limit)).await? {
-                    self.open_item(tx, &connector, "outcome_unknown", id)
+                    self.open_item(tx, &connector, "outcome_unknown", &uuid(id))
                         .await?;
                     let seconds = millis(now).saturating_sub(created) / 1000;
                     let event = ConnectorEvent::OutcomeUnknown(ConnectorOutcomeUnknown {
@@ -186,15 +189,26 @@ impl ConnectorModule {
         done.await
     }
 
-    pub(crate) async fn open_item(
+    /// Hands the result of a final call to its owner again, after a fault of the owner.
+    pub(crate) async fn repeated(
         &self,
         tx: &mut Tx<'_>,
-        connector: &str,
-        kind: &str,
-        call: RowId,
+        request: &RepeatHandOverRequest,
     ) -> Result<(), Fault> {
-        let id = self.new_row();
-        tx.run::<OpenItem>((id, connector, kind, call)).await?;
+        let queued = match (&request.call_id, &request.callback_id) {
+            (Some(call), None) => {
+                let id = row(call.as_str())?;
+                tx.run::<RepeatCall>((id, self.now())).await?
+            }
+            (None, Some(callback)) => {
+                let id = row(callback.as_str())?;
+                tx.run::<RepeatCallback>((id, self.now())).await?
+            }
+            _ => return Err(Fault::invalid("call_id")),
+        };
+        if queued == 0 {
+            return Err(ConnectorError::IllegalState.into());
+        }
         Ok(())
     }
 
@@ -246,6 +260,24 @@ impl ConnectorModule {
         read_json(&text.ok_or(Fault::Damaged)?)
     }
 
+    /// The calls whose result no owner has stored a day after it was final: the list of failed
+    /// hand-overs (`CNX-019`). `RepeatHandOver` starts one again.
+    ///
+    /// # Errors
+    /// An unavailable database.
+    pub async fn not_handed_over(
+        &self,
+        ctx: &mut Context,
+        limit: i64,
+    ) -> Result<Vec<String>, Refusal<ConnectorError>> {
+        let day_ago = At(self.0.clock.now()).earlier(Duration::from_hours(24));
+        let found = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.all::<NotHanded>((day_ago, limit)).await?) })
+        });
+        let found = found.await.map_err(refusal)?;
+        Ok(found.into_iter().map(|(id,)| uuid(id)).collect())
+    }
+
     /// Hands every final result and every contradiction that is due to its owner, up to
     /// `limit`, with the same content each time until it is stored (`CNX-019`, `CNX-020`).
     ///
@@ -278,7 +310,8 @@ impl ConnectorModule {
                 // Without a movement nobody else would look at a contradiction.
                 if contradicted && call.json.optional("movement_id").is_none() {
                     let connector = call.json.text("connector_id")?;
-                    self.open_item(tx, &connector, "contradiction", id).await?;
+                    self.open_item(tx, &connector, "contradiction", &uuid(id))
+                        .await?;
                 }
                 let shown: ConnectorCall = read_json(&text.ok_or(Fault::Damaged)?)?;
                 Ok::<_, Fault>((shown, contradicted, call.json.number("hand_overs")?))

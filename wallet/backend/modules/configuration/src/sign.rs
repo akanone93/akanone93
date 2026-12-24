@@ -109,7 +109,7 @@ impl Content {
     #[must_use]
     pub fn message(&self, cell: &Cell, signer: &str, signed_at: Instant) -> Vec<u8> {
         let (not_before, signed_at) = (self.not_before.to_string(), signed_at.to_string());
-        let parts = [
+        framed(&[
             "config-release-v1",
             &cell.institution,
             &cell.environment,
@@ -119,13 +119,87 @@ impl Content {
             word(self.effect),
             signer,
             &signed_at,
-        ];
-        let mut message = Vec::new();
-        for part in parts {
-            message.extend(u64::try_from(part.len()).unwrap_or(u64::MAX).to_be_bytes());
-            message.extend(part.as_bytes());
+        ])
+    }
+}
+
+fn framed(parts: &[&str]) -> Vec<u8> {
+    let mut message = Vec::new();
+    for part in parts {
+        message.extend(u64::try_from(part.len()).unwrap_or(u64::MAX).to_be_bytes());
+        message.extend(part.as_bytes());
+    }
+    message
+}
+
+/// The content of the clearing of one stop of one feature (CFG-044). The scope is the whole
+/// cell: a switch has no narrower one.
+#[derive(Clone, Debug)]
+pub struct Clearing {
+    /// The feature.
+    pub feature: String,
+    /// The number of the stop that is cleared.
+    pub number: i64,
+    /// When the clearing was asked for.
+    pub asked_at: Instant,
+}
+
+/// The statement that a release is active, which only a cell named `test` makes (CFG-051).
+#[derive(Clone, Debug)]
+pub struct Activation {
+    /// The release, `cfg_…`.
+    pub release: String,
+    /// The digest over all its documents, as hex.
+    pub digest: String,
+    /// The number of its snapshot.
+    pub snapshot: i64,
+    /// Since when it acts.
+    pub active_at: Instant,
+}
+
+/// What the signers of a change of `staff` sign.
+#[derive(Clone, Debug)]
+pub enum Subject {
+    /// A release.
+    Release(Content),
+    /// The clearing of an emergency switch.
+    Clearing(Clearing),
+    /// The statement that a release is active in `test`.
+    Activation(Activation),
+}
+
+impl Subject {
+    /// The bytes that a person signs. The three kinds never give the same bytes.
+    #[must_use]
+    pub fn message(&self, cell: &Cell, signer: &str, signed_at: Instant) -> Vec<u8> {
+        let at = signed_at.to_string();
+        match self {
+            Self::Release(content) => content.message(cell, signer, signed_at),
+            Self::Clearing(c) => framed(&[
+                "config-switch-clear-v1",
+                &cell.id.to_string(),
+                &cell.institution,
+                &cell.environment,
+                &c.feature,
+                "cell",
+                &c.number.to_string(),
+                &c.asked_at.to_string(),
+                signer,
+                &at,
+            ]),
+            // No ID of the cell: the statement is read in the `live` cell of the institution.
+            Self::Activation(a) => framed(&[
+                "config-release-active-v1",
+                &cell.institution,
+                &cell.environment,
+                &a.release,
+                &a.digest,
+                &a.snapshot.to_string(),
+                &a.active_at.to_string(),
+                signer,
+                &at,
+            ]),
         }
-        message
     }
 }
 
@@ -211,13 +285,35 @@ pub(crate) fn signed_in(
     authors: &BTreeSet<&str>,
     signatures: &[Signature],
 ) -> bool {
+    two(trust, authors, signatures, |s| {
+        content.message(cell, &s.signer, s.signed_at)
+    })
+}
+
+/// [`signed`] for any subject, in the cell that signed it.
+#[must_use]
+pub(crate) fn signed_for(
+    trust: &dyn Trust,
+    cell: &Cell,
+    subject: &Subject,
+    excluded: &BTreeSet<&str>,
+    signatures: &[Signature],
+) -> bool {
+    two(trust, excluded, signatures, |s| {
+        subject.message(cell, &s.signer, s.signed_at)
+    })
+}
+
+fn two(
+    trust: &dyn Trust,
+    excluded: &BTreeSet<&str>,
+    signatures: &[Signature],
+    message: impl Fn(&Signature) -> Vec<u8>,
+) -> bool {
     let good: BTreeSet<&str> = signatures
         .iter()
-        .filter(|s| !authors.contains(s.signer.as_str()))
-        .filter(|s| {
-            let message = content.message(cell, &s.signer, s.signed_at);
-            trust.verifies(&s.signer, &s.key_id, &message, &s.bytes)
-        })
+        .filter(|s| !excluded.contains(s.signer.as_str()))
+        .filter(|s| trust.verifies(&s.signer, &s.key_id, &message(s), &s.bytes))
         .map(|s| s.signer.as_str())
         .collect();
     good.len() >= 2
@@ -300,7 +396,7 @@ pub fn effect_of(before: &Documents, changed: &Documents) -> ConfigEffect {
 #[derive(Clone, Debug)]
 pub struct Proposal {
     /// What the signers sign.
-    pub content: Content,
+    pub content: Subject,
     /// Who prepares it; this person cannot sign (STF-031).
     pub preparer: String,
 }

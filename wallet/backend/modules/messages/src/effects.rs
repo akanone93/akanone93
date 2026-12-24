@@ -19,6 +19,13 @@ use crate::{MessageError, MessageModule};
 /// Between two checks of the sender domains, in milliseconds.
 const DAY: i64 = 86_400_000;
 
+/// Where the campaign of a delivery stands.
+pub(crate) enum Campaign {
+    Running,
+    Paused,
+    Stopped,
+}
+
 impl MessageModule {
     /// The check of the sender domains, at the start and then once a day (`MSG-025`).
     pub(crate) async fn daily(
@@ -52,13 +59,18 @@ impl MessageModule {
         Ok(found == Some((true,)))
     }
 
-    pub(crate) async fn live(&self, ctx: &mut Context, id: RowId) -> Result<bool, Fault> {
+    /// Whether what is claimed may still leave. A message of no campaign may.
+    pub(crate) async fn live(&self, ctx: &mut Context, id: RowId) -> Result<Campaign, Fault> {
         let found = ctx
             .read_boxed(|tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.optional::<Live>((id,)).await?) })
             })
             .await?;
-        Ok(found != Some((false,)))
+        Ok(match found.as_ref().map(|(state,)| state.as_str()) {
+            None | Some("trial" | "running") => Campaign::Running,
+            Some("stopped") => Campaign::Stopped,
+            Some(_) => Campaign::Paused,
+        })
     }
 
     pub(crate) async fn remember(

@@ -13,11 +13,11 @@ use kit_testdb::TestDb;
 const MIGRATIONS: &[Migration] = &[Migration::new(
     10,
     "0010_things",
-    "SELECT kit.add_module('things');
-     SELECT kit.add_part('maker', '{things}', '{}');
-     CREATE TABLE things.items (holder int NOT NULL, id int NOT NULL, cause_id uuid NOT NULL,
+    "SELECT kit.add_module('tickets');
+     SELECT kit.add_part('maker', '{tickets}', '{}');
+     CREATE TABLE tickets.items (holder int NOT NULL, id int NOT NULL, cause_id uuid NOT NULL,
          PRIMARY KEY (holder, id));
-     SELECT kit.keep('things.items', 'history');",
+     SELECT kit.keep('tickets.items', 'history');",
 )];
 
 // Verifies: SCR-051. Example: SCR-051/a.
@@ -27,7 +27,7 @@ async fn a_foreign_object_costs_and_answers_what_a_missing_one_does() {
     let plan = |holder: u32, id: u32| {
         let question = format!(
             "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF) \
-             SELECT id FROM things.items WHERE holder = {holder} AND id = {id}"
+             SELECT id FROM tickets.items WHERE holder = {holder} AND id = {id}"
         );
         let statements = [
             "SET enable_seqscan = off",
@@ -40,10 +40,10 @@ async fn a_foreign_object_costs_and_answers_what_a_missing_one_does() {
     };
     let added = db.ask(
         "DO $$ BEGIN
-             PERFORM kit.open_cause('t-1', decode(repeat('00', 32), 'hex'), 'things.Add',
+             PERFORM kit.open_cause('t-1', decode(repeat('00', 32), 'hex'), 'tickets.Add',
                  decode(repeat('00', 16), 'hex'), decode(repeat('00', 32), 'hex'), 'test',
                  NULL, NULL);
-             INSERT INTO things.items (holder, id) VALUES (1, 1), (2, 2);
+             INSERT INTO tickets.items (holder, id) VALUES (1, 1), (2, 2);
          END $$",
     );
     assert_eq!(added, "");

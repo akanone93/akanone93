@@ -337,7 +337,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | SPEC |
+| `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | WIP |
 | `PTY-002` | Each person **MUST** have at most one party that is not an alias or `erased` per institution; further roles **MUST** be relations, never further parties. | I, P | High | WIP |
 | `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | WIP |
 | `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | WIP |
@@ -493,7 +493,7 @@ stateDiagram-v2
 | `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
 | `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
 | `party.levelChanged` | Level changed | Party ID, old and new level |
-| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID. The receiver asks for the day, because it gives away the date of birth |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID |
 | `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
 | `party.merged` | Two parties became one | Alias ID, surviving ID |
 | `party.erased` | Data key destroyed | Party ID |
@@ -638,6 +638,8 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | `party.CheckRight` answers only for parties that are both `active`; an organisation needs a relation with evidence, and `valid_to` is the day its evidence expires | §3.2 and `PTY-071`, stricter reading | ADR |
 | The day of majority, of the notices of a document and of the daily limit of staff is the day in the time zone of the institution; the days on which a document is noticed stand in clear | The daily job cannot open every key | ADR |
 | `party.SetOwnership` takes direct holdings with evidence and computes through ten organisations; nominee shares never exceed the whole, a smaller sum is incomplete | One nominee is put at a time | ADR |
+| `party.guardianshipEnding` carries no day: it gives away the date of birth, so the receiver asks for it | §11 | §11 |
+| The check of `PTY-001` takes a table to be in `vault` only where its module is wholly in `vault` or its heading says so | Stricter reading | State it in the heading |
 | Outside accounts and texts are stored and read only by the module that stored them; `movement` reads accounts with `instruction`; only accounts are stored once | §15 lists no other reader | §15 |
 | A contact match needs a consent noted from `consent`; numbers outside E.164 refuse the call | Nothing is matched by guess | ADR |
 

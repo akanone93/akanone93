@@ -9,13 +9,22 @@
 use std::fs;
 use std::path::Path;
 
-/// The fields marked `personal` that a module document declares, unless its schema is in
-/// `vault`.
+/// Whether a row marks its column; the word named as a marker is not a mark.
+fn marked(row: &str) -> bool {
+    row.split("`personal`")
+        .skip(1)
+        .any(|after| !after.starts_with(" marker"))
+}
+
+/// The columns of a module document that are marked and not said to stand in `vault`, as
+/// `table.column`. A module is in `vault` where its schema line names `vault` and no other
+/// database; a table is, too, where its heading says so. What is not said is not in `vault`.
 fn outside_vault(document: &str) -> Vec<String> {
-    let in_vault = document
+    let schema = document
         .lines()
-        .any(|line| line.starts_with("| Package and schema") && line.contains("`vault`"));
-    if in_vault {
+        .find(|line| line.starts_with("| Package and schema |"))
+        .unwrap_or_default();
+    if schema.contains("`vault`") && !schema.contains("`core`") {
         return Vec::new();
     }
     let data = document
@@ -23,18 +32,25 @@ fn outside_vault(document: &str) -> Vec<String> {
         .skip_while(|line| !line.starts_with("## 2. "))
         .skip(1)
         .take_while(|line| !line.starts_with("## "));
-    data.filter(|line| {
-        let cells: Vec<_> = line.split('|').map(str::trim).collect();
-        line.starts_with('|') && cells.iter().any(|cell| cell.starts_with("`personal`"))
-    })
-    .map(str::to_owned)
-    .collect()
+    let (mut table, mut vault) = ("", false);
+    let mut found = Vec::new();
+    for line in data {
+        if let Some(title) = line.strip_prefix("### ") {
+            table = title.split('`').nth(1).unwrap_or(title);
+            vault = title.ends_with("(vault)");
+        } else if line.starts_with('|') && marked(line) && !vault {
+            let cell = line.split('|').nth(1).unwrap_or_default();
+            let columns = cell.split(',').map(|c| c.trim().trim_matches('`'));
+            found.extend(columns.map(|column| format!("{table}.{column}")));
+        }
+    }
+    found
 }
 
-/// A conflict between two documents that the owner of the other module has to settle:
-/// `message.message.values` is marked `personal` in a schema of `core`. PTY-001 is not met
-/// while it stands here; the list only keeps a second one from arriving unseen.
-const OPEN: &[&str] = &["messages.md: `values`"];
+/// Conflicts between documents that the owners of the other modules have to settle: these
+/// columns are marked `personal` in a schema of `core`. PTY-001 is not met while one stands
+/// here; the list only keeps a further one from arriving unseen.
+const OPEN: &[&str] = &["accounts.md: link.nickname", "messages.md: message.values"];
 
 // Verifies: PTY-001.
 #[test]
@@ -48,13 +64,12 @@ fn no_module_outside_vault_marks_a_column_personal() {
             let text = fs::read_to_string(&path).unwrap();
             read = read.saturating_add(1);
             let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            found.extend(outside_vault(&text).into_iter().map(|row| {
-                let field = row.split('|').nth(1).unwrap_or_default().trim().to_owned();
-                format!("{name}: {field}")
-            }));
+            let columns = outside_vault(&text).into_iter();
+            found.extend(columns.map(|column| format!("{name}: {column}")));
         }
     }
     assert!(read > 20, "{read} documents");
+    found.sort();
     assert_eq!(found, OPEN);
 }
 
@@ -62,8 +77,15 @@ fn no_module_outside_vault_marks_a_column_personal() {
 #[test]
 fn a_personal_column_in_core_is_found() {
     let document = "| Package and schema | schema `x` in `core` |\n## 2. Data\n\
-        | `payee` | text | `personal` |\n## 3. States\n";
-    assert_eq!(outside_vault(document).len(), 1);
+        ### 2.1 `thing`\n| `payee`, `note` | text | encrypted; `personal` |\n\
+        | `fields` | list | class, `personal` marker |\n## 3. States\n| `x` | `personal` |\n";
+    let both = ["thing.payee", "thing.note"];
+    assert_eq!(outside_vault(document), both);
+    // A module that keeps only some things in `vault` is still looked at, table by table.
+    let partly = document.replace("`core` |", "`core` (notes in `vault`) |");
+    assert_eq!(outside_vault(&partly), both);
+    let table = partly.replace("`thing`", "`thing` (vault)");
+    assert_eq!(outside_vault(&table), Vec::<String>::new());
     let moved = document.replace("`core`", "`vault`");
     assert_eq!(outside_vault(&moved), Vec::<String>::new());
 }

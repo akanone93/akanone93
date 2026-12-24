@@ -46,6 +46,8 @@ kit_db::queries! {
     read Trial = "queries/trial.sql": (&'a str, &'a str, &'a str) -> (String);
     /// The members of a release without a trial of their content.
     read Untried = "queries/untried.sql": (RowId) -> (String, String);
+    /// The rule sets of a release without a silent run of their content.
+    read Unsilent = "queries/unsilent.sql": (RowId) -> (String);
     /// Gives up a release that is not active.
     write Withdrawal = "queries/withdraw.sql": (RowId, i64) -> (i64);
     /// One page of versions.
@@ -94,13 +96,56 @@ kit_db::queries! {
     /// Keeps one signature.
     write Approve = "queries/approve.sql":
         (RowId, RowId, &'a str, &'a str, &'a [u8], &'a str) -> (i64);
-    /// Sets the emergency switch of a feature.
-    write Switch = "queries/switch.sql":
-        (&'a str, bool, &'a str, Option<&'a str>, &'a str) -> (String);
-    /// Every emergency switch.
-    read Switches = "queries/switches.sql": () -> (String, bool, String, String, String);
-    /// The features that are switched off.
-    read SwitchedOff = "queries/off.sql": () -> (String);
+}
+kit_db::queries! {
+    module = "config", list = SWITCH;
+    /// Every switch with the content that its clearing signs.
+    read SwitchStates = "queries/switch_state.sql":
+        () -> (String, bool, i64, Option<String>, Option<String>);
+    /// The signatures of the present number of each switch.
+    read SwitchSignatures = "queries/switch_signatures.sql":
+        () -> (String, String, String, Vec<u8>, String);
+    /// Every emergency switch, with a change that waits.
+    read Switches = "queries/switches.sql":
+        () -> (String, bool, String, String, String, Option<RowId>);
+    /// One switch.
+    read SwitchOne = "queries/switch_one.sql": (&'a str) -> (bool, i64, String, String, String);
+    /// Stops a feature under the next number.
+    write Switch = "queries/switch.sql": (&'a str, &'a str, &'a str) -> (String);
+    /// Notes the change that would clear a stop.
+    write SwitchAsk = "queries/switch_ask.sql":
+        (&'a str, i64, RowId, &'a str, &'a str, &'a str, &'a str) -> (i64);
+    /// The clearings that wait for signatures.
+    read SwitchOpen = "queries/switch_open.sql": () -> (String, i64, RowId, String, String);
+    /// Keeps one signature of a clearing.
+    write SwitchSign = "queries/switch_sign.sql":
+        (&'a str, i64, RowId, &'a str, &'a str, &'a [u8], &'a str) -> (i64);
+    /// Clears a stop that has its signatures.
+    write SwitchClear = "queries/switch_clear.sql": (&'a str, i64, RowId) -> (i64);
+    /// Ends a change that gave no signatures.
+    write SwitchDrop = "queries/switch_drop.sql": (&'a str, i64, RowId) -> (i64);
+    /// Holds one key until the transaction ends.
+    read SwitchLock = "queries/switch_lock.sql": (&'a str) -> (i64);
+    /// The first answer of a key.
+    read SwitchAnswer = "queries/switch_answer.sql": (&'a str) -> (String, String);
+    /// Keeps the first answer of a key.
+    write SwitchKeep = "queries/switch_keep.sql": (&'a str, &'a str, &'a str) -> ();
+}
+kit_db::queries! {
+    module = "config", list = ATTEST;
+    /// Active releases that nothing states to be active.
+    read Unattested = "queries/unattested.sql": () -> (RowId);
+    /// Notes the change that states it.
+    write AttestAsk = "queries/attest_ask.sql": (RowId, RowId) -> ();
+    /// The statements that wait for signatures.
+    read AttestOpen = "queries/attest_open.sql": () -> (RowId, RowId);
+    /// Keeps one signature of a statement.
+    write AttestSign = "queries/attest_sign.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], &'a str) -> (i64);
+    /// Ends a change that gave no signatures.
+    write AttestDrop = "queries/attest_drop.sql": (RowId, RowId) -> ();
+    /// The signatures of a statement.
+    read Attestation = "queries/attestation.sql": (RowId) -> (String, String, Vec<u8>, String);
 }
 kit_db::queries! {
     module = "config", list = TRANSFER;

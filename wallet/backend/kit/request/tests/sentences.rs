@@ -24,6 +24,12 @@ const PROSE: [&str; 13] = [
     "remark",
 ];
 
+/// A code, words of a person, or an ID, which holds no words at all.
+fn is_no_sentence(kind: &str) -> bool {
+    matches!(kind, "code" | "personal" | "personal text")
+        || (kind.len() == 4 && kind.ends_with('_'))
+}
+
 /// The string fields with such a name that are not marked as a code or a person's value.
 fn unmarked(proto: &str) -> Vec<String> {
     let mut comment = String::new();
@@ -40,7 +46,10 @@ fn unmarked(proto: &str) -> Vec<String> {
         }
         let name = words.next().unwrap_or_default();
         let named = PROSE.contains(&name.strip_suffix('s').unwrap_or(name));
-        let marked = comment.contains("Type: personal.") || comment.contains("Type: code.");
+        let marked = comment
+            .split_once("Type: ")
+            .and_then(|(_, rest)| rest.split_once('.'))
+            .is_some_and(|(kind, _)| is_no_sentence(kind));
         if first == Some("string") && named && !marked {
             found.push(name.to_owned());
         }
@@ -55,6 +64,10 @@ fn no_interface_holds_a_sentence_for_a_person() {
     let bad = "// Shown to the customer.\n  string message = 1;\n  repeated string hints = 2;";
     assert_eq!(unmarked(bad), ["message", "hints"]);
     assert_eq!(unmarked("// Type: code.\n  string warning = 1;").len(), 0);
+    for (kind, found) in [("nte_", 0), ("personal text", 0), ("text", 1), ("_", 1)] {
+        let field = format!("// Note. Type: {kind}.\n  string note = 1;");
+        assert_eq!(unmarked(&field).len(), found, "{kind}");
+    }
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../proto/wallet/v1");
     let mut read = 0;
     for entry in std::fs::read_dir(folder).unwrap() {

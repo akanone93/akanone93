@@ -59,8 +59,8 @@ const MOVEMENT: &str = "INSERT INTO watch.movement (id, type, party, source, des
 const SAME_MOVEMENT: &str = "SELECT 1 FROM watch.movement WHERE id = $1::text::uuid AND type = $2 AND party = $3 \
     AND source = $4::text::uuid AND destination = $5::text::uuid AND destination_party = $6 AND currency = $7 \
     AND amount = $8::text::bigint AND total = $9::text::bigint AND created_ms = $10::text::bigint";
-const HOLD: &str = "INSERT INTO watch.hold VALUES ($1::text::uuid, $2::text::uuid, $3::text::bigint) \
-                    ON CONFLICT (id) DO UPDATE SET open = excluded.open";
+const HOLD: &str = "INSERT INTO watch.hold VALUES ($1::text::uuid, $2::text::uuid, $3::text::bigint, \
+                    nullif($4, '')::uuid) ON CONFLICT (id) DO UPDATE SET open = excluded.open";
 
 async fn same(tx: &Transaction<'_>, sql: &str, values: &[&str]) -> Result<bool, Fault> {
     write(tx, sql, values).await.map(|rows| rows == 1)
@@ -144,7 +144,14 @@ async fn movement(
         "total",
         "created_ms",
     ];
-    let values: Result<Vec<_>, _> = names.iter().map(|n| new.text(n)).collect();
+    // An outside payment has no receiving party: the column is empty then.
+    let values: Result<Vec<_>, _> = names
+        .iter()
+        .map(|n| match *n {
+            "destination_party" => Ok(new.text(n).unwrap_or("")),
+            _ => new.text(n),
+        })
+        .collect();
     let values = values?;
     if kind == "insert" {
         write(tx, MOVEMENT, &values).await?;
@@ -210,7 +217,9 @@ async fn row(
             let done = new.number("captured")?.checked_add(new.number("released")?);
             let open = done.and_then(|d| new.number("amount").ok()?.checked_sub(d));
             let open = open.ok_or(Fault::Form)?.to_string();
-            write(tx, HOLD, &[new.text("id")?, new.text("account_id")?, &open]).await?;
+            let movement = new.text("movement_id").unwrap_or("");
+            let values = [new.text("id")?, new.text("account_id")?, &open, movement];
+            write(tx, HOLD, &values).await?;
         }
         "movement.movement" => movement(tx, kind, &new, found).await?,
         // Kept sealed; it is opened only while the movement is judged (SAF-019).
@@ -244,7 +253,66 @@ async fn caused(
         _ => false,
     };
     if !allowed {
-        found.insert(("change_without_cause", module(&told.table)));
+        found.insert(("uncaused_change", module(&told.table)));
+    }
+    Ok(())
+}
+
+/// Rows added and changed, for each cause and table.
+type Counts<'a> = BTreeMap<(&'a str, &'a str), (u64, u64)>;
+
+/// Are exactly as many rows in the transaction as the database has counted for its cause
+/// (SAF-020)? A row that is left out, added or counted for another cause is found.
+fn counted(rows: &[Told], causes: &BTreeMap<&str, &str>, found: &mut Found) -> Result<(), Fault> {
+    let (mut seen, mut told) = (Counts::new(), Counts::new());
+    let more = |to: &mut u64, by: u64| {
+        *to = to.checked_add(by).ok_or(Fault::Form)?;
+        Ok::<_, Fault>(())
+    };
+    for row in rows {
+        let new = Columns::of(&row.new);
+        match (row.table.as_str(), row.kind.as_str()) {
+            ("kit.causes" | "kit.changes", kind) if kind != "insert" => {
+                found.insert(("row_removed", "module:kit".into()));
+            }
+            ("kit.causes", _) => {}
+            ("kit.changes", _) => {
+                let cause = new.text("cause_id")?;
+                if !causes.contains_key(cause) {
+                    found.insert(("uncaused_change", "module:kit".into()));
+                }
+                let of = told.entry((cause, new.text("relation")?)).or_default();
+                let number = |n| u64::try_from(new.number(n)?).map_err(|_| Fault::Form);
+                more(&mut of.0, number("added")?)?;
+                more(&mut of.1, number("changed")?)?;
+            }
+            (table, kind @ ("insert" | "update")) => {
+                let of = seen
+                    .entry((new.text("cause_id").unwrap_or(""), table))
+                    .or_default();
+                more(
+                    if kind == "insert" {
+                        &mut of.0
+                    } else {
+                        &mut of.1
+                    },
+                    1,
+                )?;
+            }
+            // A removal is a finding of its own.
+            _ => {}
+        }
+    }
+    told.retain(|_, numbers| *numbers != (0, 0));
+    if causes.len() > 1 {
+        found.insert(("uncaused_change", "module:kit".into()));
+    }
+    for (_, table) in seen
+        .keys()
+        .chain(told.keys())
+        .filter(|k| seen.get(k) != told.get(k))
+    {
+        found.insert(("uncaused_change", module(table)));
     }
     Ok(())
 }
@@ -268,7 +336,9 @@ impl<A: wallet_verify::Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             })
             .collect();
         let (mut found, mut moved) = (Found::new(), BTreeSet::new());
-        for told in rows.iter().filter(|r| r.table != "kit.causes") {
+        counted(rows, &causes, &mut found)?;
+        let own = |r: &&Told| r.table != "kit.causes" && r.table != "kit.changes";
+        for told in rows.iter().filter(own) {
             caused(tx, told, &causes, &mut found).await?;
             moved.extend(row(tx, told, &mut found).await?);
         }

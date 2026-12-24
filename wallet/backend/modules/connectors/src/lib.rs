@@ -9,32 +9,47 @@
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
 mod answer;
+mod callbacks;
 mod calls;
 mod classify;
+mod credentials;
 mod fault;
+mod files;
+mod foreign;
 mod gate;
+mod handed;
+mod handover;
 mod interface;
+mod items;
 mod module;
 mod outcomes;
+mod outgoing;
 mod outside;
 mod owners;
+mod processing;
 mod protect;
 mod queries;
 mod records;
 mod registry;
+mod release;
+mod rules;
+mod seal;
 mod send;
 mod slots;
 mod statements;
+mod targets;
 mod tell;
 
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
-    Alarm, Description, Exchange, HealthAnswer, HealthWord, Inquiry, Later, Owner, Ports, Program,
-    Reply, Settings,
+    Alarm, CredentialReport, Description, Exchange, FileRead, GateAnswer, HealthAnswer, HealthWord,
+    HttpAnswer, Inquiry, Later, Lines, ListedFile, Masking, Message, NewTarget, Owner, Ports,
+    Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
+pub use rules::{CallbackSpec, FileSpec, Rules, Translation};
 pub use statements::{Order, Trust, Wanted};
 
 use kit_contract::Code;
@@ -68,6 +83,36 @@ pub const MIGRATIONS: &[Migration] = &[
         183,
         "0183_connector_protection",
         include_str!("../../../migrations/0183_connector_protection.sql"),
+    ),
+    Migration::new(
+        184,
+        "0184_connector_rules",
+        include_str!("../../../migrations/0184_connector_rules.sql"),
+    ),
+    Migration::new(
+        185,
+        "0185_connector_callbacks",
+        include_str!("../../../migrations/0185_connector_callbacks.sql"),
+    ),
+    Migration::new(
+        186,
+        "0186_connector_files",
+        include_str!("../../../migrations/0186_connector_files.sql"),
+    ),
+    Migration::new(
+        187,
+        "0187_connector_records",
+        include_str!("../../../migrations/0187_connector_records.sql"),
+    ),
+    Migration::new(
+        188,
+        "0188_connector_credentials",
+        include_str!("../../../migrations/0188_connector_credentials.sql"),
+    ),
+    Migration::new(
+        189,
+        "0189_connector_release",
+        include_str!("../../../migrations/0189_connector_release.sql"),
     ),
 ];
 

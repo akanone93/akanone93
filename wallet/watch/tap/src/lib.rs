@@ -51,6 +51,10 @@ pub trait Collector {
     /// stopped or slow tap stays silent here, and then no cover is given (SAF-002).
     fn caught_up(&self, database: &str) -> impl Future<Output = Result<(), Fault>>;
 
+    /// The stream of this database stopped with a fault. The collector gives no cover from now
+    /// on and names what it found; the streams of other databases go on (SAF-002).
+    fn faulted(&self, database: &str, fault: Fault) -> impl Future<Output = Result<(), Fault>>;
+
     /// Takes the fingerprint of tables, functions, roles and rights (SAF-021).
     fn catalogue(
         &self,
@@ -184,6 +188,14 @@ impl Tap<'_> {
     /// [`Fault`] of the database, of the form or of the collector. The place does not move past
     /// anything that was not stored.
     pub async fn run(&self, collector: &impl Collector, most: i32) -> Result<usize, Fault> {
+        let result = self.send(collector, most).await;
+        if let Err(fault) = result {
+            collector.faulted(self.database, fault).await?;
+        }
+        result
+    }
+
+    async fn send(&self, collector: &impl Collector, most: i32) -> Result<usize, Fault> {
         let mut stored = collector.stored(self.database).await?;
         let mut sent = 0_usize;
         // A database that stands before what was stored of it has been put back from a copy:
@@ -248,4 +260,17 @@ impl Tap<'_> {
             .catalogue(self.database, Hash::of(all.as_bytes()))
             .await
     }
+}
+
+/// Runs the taps of all databases once. A fault of one stops only its own stream.
+pub async fn run_all<'a>(
+    taps: &[Tap<'a>],
+    collector: &impl Collector,
+    most: i32,
+) -> Vec<(&'a str, Result<usize, Fault>)> {
+    let mut all = Vec::with_capacity(taps.len());
+    for tap in taps {
+        all.push((tap.database, tap.run(collector, most).await));
+    }
+    all
 }

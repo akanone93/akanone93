@@ -66,6 +66,7 @@ WITH own_schemas AS (
     WHERE NOT (
         (r.module = 'kit' AND r.role = 'wallet_cause' AND r.privilege IN ('SELECT', 'INSERT')
             AND r.object IN ('kit.causes', 'kit.changes'))
+        OR (r.object = 'kit.sealed_proofs' AND r.role = 'wallet_cause' AND r.privilege = 'INSERT')
         OR (r.module <> 'kit' AND NOT r.relispartition AND r.privilege = 'SELECT'
             AND r.role IN (r.module || '_read', r.module || '_write'))
         OR (r.module <> 'kit' AND r.relkind IN ('r', 'p') AND NOT r.relispartition
@@ -91,7 +92,7 @@ WITH own_schemas AS (
     CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) AS a
     LEFT JOIN pg_roles AS g ON g.oid = a.grantee
     WHERE a.grantee <> p.proowner AND NOT coalesce(
-        (s.name = 'kit' AND p.proname = 'open_cause' AND g.rolname = 'wallet_part')
+        (s.name = 'kit' AND p.proname IN ('open_cause', 'seal_proof') AND g.rolname = 'wallet_part')
         OR (s.name <> 'kit' AND g.rolname IN (s.name || '_read', s.name || '_write')), false)
     UNION ALL
     SELECT format('function with foreign rights: %s', p.oid::regprocedure)
