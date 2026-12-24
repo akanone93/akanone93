@@ -54,7 +54,16 @@ impl World {
         self.db.ask("SELECT restriction FROM risk.kept")
     }
 
-    async fn change(&self, call: Admitted<op::ReleaseAmount>, change: &str, hours: i64) -> String {
+    async fn report_case(&self) {
+        let opened = by::<op::OpenCase>(ANNA, None, 2);
+        let body = request::<op::OpenCase>(serde_json::json!({
+            "kind":"RISK_CASE_KIND_CUSTOMER_REPORT","subjectId":REPORT,"partyIds":[PARTY],
+            "dueAt":"2099-01-01T00:00:00.000Z"}));
+        let done = code(crate::staff::run!(self, open_case, opened, body));
+        assert_eq!(done, "done");
+    }
+
+    fn body(&self, change: &str, hours: i64) -> serde_json::Value {
         let mut body = serde_json::json!({"restrictionId":self.restriction(),
             "change":format!("RISK_KEEP_CHANGE_{change}"),"reasonCode":"checked"});
         if hours > 0 {
@@ -63,6 +72,14 @@ impl World {
             let until = kit_ids::Instant::from_unix_millis(now + hours * 3_600_000).unwrap();
             body["endsAt"] = until.to_string().into();
         }
+        body
+    }
+
+    async fn change(&self, call: Admitted<op::ReleaseAmount>, change: &str, hours: i64) -> String {
+        self.send(call, self.body(change, hours)).await
+    }
+
+    async fn send(&self, call: Admitted<op::ReleaseAmount>, body: serde_json::Value) -> String {
         let body = request::<op::ReleaseAmount>(body);
         let mut ctx = self.context();
         let done: Result<_, Halt<RiskError>> =
@@ -114,14 +131,7 @@ async fn an_amount_is_prolonged_by_two_and_freed_once() {
     assert_eq!(world.keep(4_000).await, "done");
     assert_eq!(world.keep(4_000).await, "done");
     assert_eq!(world.calls(), vec!["restrict 4000"]);
-    let opened = by::<op::OpenCase>(ANNA, None, 2);
-    let body = request::<op::OpenCase>(serde_json::json!({
-        "kind":"RISK_CASE_KIND_CUSTOMER_REPORT","subjectId":REPORT,"partyIds":[PARTY],
-        "dueAt":"2099-01-01T00:00:00.000Z"}));
-    assert_eq!(
-        code(crate::staff::run!(world, open_case, opened, body)),
-        "done"
-    );
+    world.report_case().await;
     let longer = "UPDATE risk.kept SET ends_at = ends_at + interval '1 hour'";
     world.denied(longer, "WC003", "two persons prolong it with a case");
     let link =
@@ -151,6 +161,115 @@ async fn an_amount_is_prolonged_by_two_and_freed_once() {
     assert!(world.keep(4_000).await.contains("AMOUNT_NOT_KEPT"));
 }
 
+/// What the module's own role would write to prolong by hand.
+fn prolongation(case: &str, first: &str, second: &str) -> String {
+    format!(
+        "INSERT INTO risk.prolongation (movement, ends_at, case_id, reason, first_staff,
+             second_staff)
+         SELECT movement, ends_at + interval '1 hour', '{case}', 'r', '{first}', '{second}'
+         FROM risk.kept"
+    )
+}
+
+// Verifies: RSK-099.
+#[tokio::test]
+async fn every_prolongation_is_a_row_of_two_persons_not_concerned() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    assert_eq!(world.keep(5_000).await, "done");
+    world.report_case().await;
+    let case = world.db.ask("SELECT id FROM risk.case_file");
+    let two = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 3);
+    assert_eq!(world.change(two, "PROLONG", 24).await, "done");
+    // The names of the first one do not carry a second one.
+    let longer = "UPDATE risk.kept SET ends_at = ends_at + interval '1 hour'";
+    world.denied(longer, "WC003", "two persons prolong it with a case");
+    // Nor does the row of an earlier transaction bring the end back.
+    let end = world.db.ask("SELECT ends_at FROM risk.kept");
+    world.allowed("UPDATE risk.kept SET ends_at = ends_at - interval '1 hour'");
+    let back = format!("UPDATE risk.kept SET ends_at = '{end}'");
+    world.denied(&back, "WC003", "two persons prolong it with a case");
+    world.denied(
+        &prolongation(&case, ANNA, ANNA),
+        "23514",
+        "prolongation_two",
+    );
+    for (who, party) in [(ANNA, PARTY), (BORIS, PAYEE)] {
+        world.tamper(&format!(
+            "INSERT INTO risk.staff_link (staff, own_party) VALUES ('{who}', '{party}')"
+        ));
+        let concerned = prolongation(&case, ANNA, BORIS);
+        world.denied(&concerned, "WC003", "a person concerned does not prolong");
+        world.tamper("UPDATE risk.staff_link SET own_party = 'pty_none'");
+    }
+    let wrong = "only the case of this report prolongs";
+    for change in [
+        "subject = 'frp_other'",
+        "kind = 'fraud'",
+        "state = 'decided', result = 'not_confirmed', decided_by = 'stf_1'",
+    ] {
+        world.tamper(&format!("UPDATE risk.case_file SET {change}"));
+        world.denied(&prolongation(&case, ANNA, BORIS), "WC003", wrong);
+        world.tamper(&format!(
+            "UPDATE risk.case_file SET subject = '{REPORT}', kind = 'customer_report',
+             state = 'open', result = NULL, decided_by = NULL"
+        ));
+    }
+    let history = "UPDATE risk.prolongation SET reason = 'other'";
+    world.denied(history, "42501", "permission denied");
+    world.denied(
+        "DELETE FROM risk.prolongation",
+        "42501",
+        "permission denied",
+    );
+    let rows = "SELECT count(*) FROM risk.prolongation";
+    assert_eq!(world.db.ask(rows), "1");
+    let again = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 4);
+    assert_eq!(world.change(again, "PROLONG", 48).await, "done");
+    assert_eq!(world.db.ask(rows), "2");
+}
+
+// Verifies: RSK-099.
+#[tokio::test]
+async fn an_amount_is_never_kept_after_its_end() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    assert_eq!(world.keep(5_000).await, "done");
+    world.report_case().await;
+    let case = world.db.ask("SELECT id FROM risk.case_file");
+    world.tamper("UPDATE risk.kept SET state = 'placing'");
+    let kept = "UPDATE risk.kept SET state = 'kept'";
+    world.allowed(kept);
+    world.tamper("UPDATE risk.kept SET state = 'placing', ends_at = now() - interval '1 second'");
+    world.denied(kept, "WC003", "an amount is not kept after its end");
+    world.tamper("UPDATE risk.kept SET state = 'kept'");
+    let late = prolongation(&case, ANNA, BORIS);
+    world.denied(
+        &late,
+        "WC003",
+        "only a kept amount is prolonged, before its end",
+    );
+}
+
+// Verifies: RSK-099.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_calls_at_once_prolong_once_each() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    assert_eq!(world.keep(5_000).await, "done");
+    world.report_case().await;
+    let body = world.body("PROLONG", 24);
+    let first = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 3);
+    let second = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 4);
+    let (one, two) = tokio::join!(
+        world.send(first, body.clone()),
+        world.send(second, body.clone())
+    );
+    assert_eq!((one.as_str(), two.as_str()), ("done", "done"));
+    let rows = "SELECT count(*) FROM risk.prolongation";
+    assert_eq!(world.db.ask(rows), "1");
+}
+
 // Verifies: RSK-099.
 #[tokio::test]
 async fn an_amount_is_freed_at_its_end_and_when_the_report_is_not_confirmed() {
@@ -159,14 +278,7 @@ async fn an_amount_is_freed_at_its_end_and_when_the_report_is_not_confirmed() {
     assert_eq!(world.keep(5_000).await, "done");
     world.tamper("UPDATE risk.kept SET ends_at = now() - interval '1 second'");
     let late = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 2);
-    let opened = by::<op::OpenCase>(ANNA, None, 3);
-    let body = request::<op::OpenCase>(serde_json::json!({
-        "kind":"RISK_CASE_KIND_CUSTOMER_REPORT","subjectId":REPORT,"partyIds":[PARTY],
-        "dueAt":"2099-01-01T00:00:00.000Z"}));
-    assert_eq!(
-        code(crate::staff::run!(world, open_case, opened, body)),
-        "done"
-    );
+    world.report_case().await;
     assert!(
         world
             .change(late, "PROLONG", 1)

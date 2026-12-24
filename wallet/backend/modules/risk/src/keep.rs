@@ -15,8 +15,8 @@ use crate::cases::{self, Derived, conflict, staff};
 use crate::fault::Fault;
 use crate::once::{row, uuid};
 use crate::queries::{
-    AddKept, FreeDueNow, Keepable, KeptByMovement, KeptByRestriction, LockSubjects, Prolong,
-    SetFree, SetKept, ToFree,
+    AddKept, AddProlongation, FreeDueNow, Keepable, KeptByMovement, KeptByRestriction, LockKept,
+    LockSubjects, Prolong, SetFree, SetKept, ToFree,
 };
 use crate::{
     KeepAmountRequest, KeepAmountResponse, ReleaseAmountRequest, ReleaseAmountResponse, RiskError,
@@ -102,6 +102,82 @@ fn kept(
     })
 }
 
+/// What the module has of one kept amount.
+struct Held {
+    reporter: String,
+    wallet: String,
+    report: String,
+    amount: i64,
+    state: String,
+    /// Its end has passed, or it is due to be freed.
+    over: bool,
+    receiver: String,
+}
+
+/// The two persons of the staff, and the case they name.
+struct Signers {
+    persons: [String; 2],
+    case: RowId,
+}
+
+async fn held_amount(ctx: &mut Context, id: RowId) -> Result<Held, Fault> {
+    let found = ctx
+        .read_boxed(|rx| {
+            Box::pin(async move {
+                rx.optional::<KeptByRestriction>((id,))
+                    .await
+                    .map_err(Fault::from)
+            })
+        })
+        .await?;
+    let (reporter, wallet, report, amount, _, state, over, receiver) =
+        found.ok_or(Fault::General(GeneralError::NotFound))?;
+    Ok(Held {
+        reporter,
+        wallet,
+        report,
+        amount,
+        state,
+        over,
+        receiver,
+    })
+}
+
+fn signers(
+    admitted: &Admitted<op::ReleaseAmount>,
+    request: &ReleaseAmountRequest,
+) -> Result<Signers, Fault> {
+    let (first, second) = staff(admitted)?;
+    let second = second.filter(|s| *s != first);
+    let second = second.ok_or(Fault::Own(RiskError::ConflictOfInterest))?;
+    let case = request.case_id.ok_or(Fault::invalid("case_id"))?;
+    Ok(Signers {
+        persons: [first, second],
+        case: RowId::new(case.to_bytes()),
+    })
+}
+
+/// Only the case of this report, open or confirmed, and no person concerned.
+async fn check_signers(ctx: &mut Context, signers: &Signers, held: &Held) -> Result<(), Fault> {
+    let parties = [held.reporter.clone(), held.receiver.clone()];
+    let parties = &parties;
+    ctx.transaction_boxed(Cause::operation("risk.CheckSigners"), |tx| {
+        Box::pin(async move {
+            let found = cases::lock_row(tx, signers.case).await?;
+            found
+                .filter(|c| c.kind == "customer_report" && c.subject == held.report)
+                .filter(|c| c.state != "decided" || c.result.as_deref() == Some("confirmed"))
+                .ok_or(Fault::invalid("case_id"))?;
+            let (own, related) = conflict(tx, &signers.persons, parties).await?;
+            if own || related {
+                return Err(Fault::Own(RiskError::ConflictOfInterest));
+            }
+            Ok(())
+        })
+    })
+    .await
+}
+
 impl RiskModule {
     /// `risk.KeepAmount`, for `trust`: every condition must hold, and an unknown answer is
     /// not one.
@@ -185,7 +261,7 @@ impl RiskModule {
     async fn free(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
         ctx.transaction_boxed(Cause::operation("risk.FreeDue"), |tx| {
             Box::pin(async move {
-                tx.run::<FreeDueNow>((id, None)).await?;
+                tx.run::<FreeDueNow>((id,)).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -212,92 +288,85 @@ impl RiskModule {
         let module = admitted.principal().calling_module();
         let trust = module.map(kit_contract::Module::name) == Some("trust");
         let id = row(request.restriction_id.as_str()).ok_or(Fault::invalid("restriction_id"))?;
-        let found = ctx
-            .read_boxed(|rx| {
-                Box::pin(async move {
-                    rx.optional::<KeptByRestriction>((id,))
-                        .await
-                        .map_err(Fault::from)
-                })
-            })
-            .await?;
-        let (reporter, wallet, report, amount, ends, state, over, receiver) =
-            found.ok_or(Fault::General(GeneralError::NotFound))?;
-        let answer = |free, ends_at| ReleaseAmountResponse {
-            restriction_id: request.restriction_id.clone(),
-            free,
-            ends_at,
-        };
+        let held = held_amount(ctx, id).await?;
         let signers = if trust {
             if request.change != RiskKeepChange::Free {
                 return Err(Fault::General(GeneralError::NotAllowed));
             }
             None
         } else {
-            let (first, second) = staff(admitted)?;
-            let second = second.filter(|s| *s != first);
-            let second = second.ok_or(Fault::Own(RiskError::ConflictOfInterest))?;
-            let case = request.case_id.ok_or(Fault::invalid("case_id"))?;
-            Some((first, second, RowId::new(case.to_bytes())))
+            Some(signers(admitted, &request)?)
         };
-        if let Some((first, second, case)) = &signers {
-            let persons = [first.clone(), second.clone()];
-            let persons = &persons;
-            let parties = [reporter, receiver];
-            let parties = &parties;
-            let (case, report) = (*case, &*report);
-            ctx.transaction_boxed(Cause::operation("risk.CheckSigners"), |tx| {
-                Box::pin(async move {
-                    let found = cases::lock_row(tx, case).await?;
-                    // Only the case of this report.
-                    found
-                        .filter(|c| c.kind == "customer_report" && c.subject == report)
-                        .ok_or(Fault::invalid("case_id"))?;
-                    let (own, related) = conflict(tx, persons, parties).await?;
-                    if own || related {
-                        return Err(Fault::Own(RiskError::ConflictOfInterest));
-                    }
-                    Ok(())
-                })
-            })
-            .await?;
+        if let Some(signers) = &signers {
+            check_signers(ctx, signers, &held).await?;
         }
+        let answer = |free, ends_at| ReleaseAmountResponse {
+            restriction_id: request.restriction_id.clone(),
+            free,
+            ends_at,
+        };
         if request.change == RiskKeepChange::Free {
-            if state != "free" {
+            if held.state != "free" {
                 self.free(ctx, id).await?;
             }
             return Ok(answer(true, None));
         }
-        let (first, second, case) = signers.ok_or(Fault::General(GeneralError::NotAllowed))?;
+        let signers = signers.ok_or(Fault::General(GeneralError::NotAllowed))?;
         let until = request.ends_at.ok_or(Fault::invalid("ends_at"))?;
-        if state != "kept" || over {
-            return Err(REFUSED);
-        }
-        if until != ends.0 {
-            let now = self.clock.now().unix_millis();
-            let latest = now.saturating_add(i64::from(MOST_SECONDS).saturating_mul(1_000));
-            if until <= ends.0 || until.unix_millis() > latest {
-                return Err(Fault::invalid("ends_at"));
-            }
-            let (first, second) = (&first, &second);
-            let done = ctx
-                .transaction_boxed(Cause::operation("risk.ProlongAmount"), |tx| {
-                    Box::pin(async move {
-                        let params = (id, At(until), case, &**first, &**second);
-                        tx.run::<Prolong>(params).await.map_err(Fault::from)
-                    })
-                })
-                .await?;
-            if done == 0 {
-                return Err(REFUSED);
-            }
-        }
+        let reason = request.reason_code.as_str();
+        self.prolong(ctx, id, &held, &signers, (until, reason))
+            .await?;
+        Ok(answer(false, Some(until)))
+    }
+
+    /// Notes the new end with its two persons, then tells the part that restricts.
+    async fn prolong(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+        held: &Held,
+        signers: &Signers,
+        (until, reason): (Instant, &str),
+    ) -> Result<(), Fault> {
+        let now = self.clock.now().unix_millis();
+        let latest = now.saturating_add(i64::from(MOST_SECONDS).saturating_mul(1_000));
+        ctx.transaction_boxed(Cause::operation("risk.ProlongAmount"), |tx| {
+            Box::pin(async move {
+                tx.lock::<LockKept>(&[id]).await?;
+                // Read again under the lock: another call may have been first.
+                let found = tx.optional::<KeptByRestriction>((id,)).await?;
+                let (_, _, _, _, ends, state, over, _) = found.ok_or(Fault::Damaged)?;
+                if state != "kept" || over {
+                    return Err(REFUSED);
+                }
+                if until == ends.0 {
+                    return Ok(());
+                }
+                if until <= ends.0 || until.unix_millis() > latest {
+                    return Err(Fault::invalid("ends_at"));
+                }
+                let [first, second] = &signers.persons;
+                let params = (id, At(until), signers.case, reason, &**first, &**second);
+                let added = tx.run::<AddProlongation>(params).await?;
+                if added == 0 || tx.run::<Prolong>((id, At(until))).await? == 0 {
+                    return Err(REFUSED);
+                }
+                Ok(())
+            })
+        })
+        .await?;
         let found = self
             .ports
-            .restrict_amount(&uuid(id), &wallet, amount, until)
+            .restrict_amount(&uuid(id), &held.wallet, held.amount, until)
             .await;
         found.ok_or_else(away)?;
-        Ok(answer(false, Some(until)))
+        // Freed while the other part was asked: it must not stay restricted.
+        let after = held_amount(ctx, id).await?;
+        if after.state != "kept" || after.over {
+            self.free(ctx, id).await?;
+            return Err(REFUSED);
+        }
+        Ok(())
     }
 
     /// What reached its end, or whose report ended without "confirmed", is freed.

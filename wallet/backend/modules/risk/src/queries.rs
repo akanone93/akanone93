@@ -162,8 +162,10 @@ kit_db::queries! {
     read Keepable = "queries/keepable.sql": (&'a str, &'a str, &'a str, i32, &'a str, i64, &'a str) -> (i64);
     write AddKept = "queries/add_kept.sql": (&'a str, RowId, &'a str, &'a str, &'a str, i64, &'a str, i32) -> (At);
     write SetKept = "queries/set_kept.sql": (RowId, i64) -> ();
-    write FreeDueNow = "queries/free_due_now.sql": (RowId, Option<RowId>) -> ();
+    write FreeDueNow = "queries/free_due_now.sql": (RowId,) -> ();
     write SetFree = "queries/set_free.sql": (RowId) -> ();
-    write Prolong = "queries/prolong.sql": (RowId, At, RowId, &'a str, &'a str) -> ();
+    write Prolong = "queries/prolong.sql": (RowId, At) -> ();
+    write AddProlongation = "queries/add_prolongation.sql": (RowId, At, RowId, &'a str, &'a str, &'a str) -> ();
+    lock(60) LockKept = "queries/lock_kept.sql": (&'a [RowId]) -> (RowId);
     read ToFree = "queries/to_free.sql": (i64) -> (RowId);
 }
