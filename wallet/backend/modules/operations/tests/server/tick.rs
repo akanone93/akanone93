@@ -111,10 +111,10 @@ fn reaches(operation: &'static kit_contract::Operation) -> bool {
         .unwrap();
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
-    let call = Call::new(Principal::staff(cell, signed), deadline)
+    let asked = Call::new(Principal::staff(cell, signed), deadline)
         .with_key(kit_contract::UuidText::parse("00000000-0000-4000-8000-000000000005").unwrap())
         .with_features([operation.feature]);
-    admitted_by(operation, &call)
+    admitted_by(operation, &asked)
 }
 
 fn admitted_by(operation: &'static kit_contract::Operation, call: &Call) -> bool {

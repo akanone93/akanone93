@@ -87,4 +87,27 @@ kit_db::queries! {
     write ForeignAudit = "queries/foreign_audit.sql":
         (&'a str, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a str, Option<&'a str>,
             &'a str, &'a str) -> ();
+    read ReadAdjustment = "queries/read_adjustment.sql": (RowId, &'a str) ->
+        (RowId, String, String, String, String, i64, Vec<String>, Vec<bool>, Vec<i64>,
+            Vec<String>, String, Vec<u8>, String, Option<String>, Option<String>, bool);
+    read ListAdjustmentRows = "queries/list_adjustment_rows.sql":
+        (&'a str, Option<&'a str>, RowId) ->
+        (RowId, String, String, String, String, i64, Vec<String>, Vec<bool>, Vec<i64>,
+            Vec<String>, String, Vec<u8>, String, Option<String>, Option<String>, bool);
+    write NewAdjustment = "queries/new_adjustment.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a [String], &'a str, i64, &'a [i64], i16,
+            &'a [String], &'a [bool], &'a [i64], &'a [String], &'a str, &'a [u8], i64) -> ();
+    read WindowSum = "queries/window_sum.sql":
+        (RowId, &'a str, i64, &'a str, &'a str, &'a [String], &'a [String]) -> (i64,);
+    read ItemExists = "queries/item_exists.sql": (&'a str,) -> (String,);
+    write EndAdjustment = "queries/end_adjustment.sql": (RowId, &'a str, &'a str) -> ();
+    write AddAmount = "queries/add_amount.sql":
+        (RowId, RowId, &'a str, &'a str, i64, i32) -> (bool,);
+    read AmountTries = "queries/amount_tries.sql": (RowId, &'a str) -> (i64,);
+    read Related = "queries/related.sql": (&'a str, &'a str, &'a str, &'a [String]) -> (bool,);
+    write ApproveRow = "queries/approve_row.sql": (RowId, &'a str, &'a str) -> ();
+    write PostRow = "queries/post_row.sql": (RowId, &'a str, Option<&'a str>) -> ();
+    take ExpireAdjustments = "queries/expire_adjustments.sql": () -> (RowId,);
+    read AdjustmentReport = "queries/adjustment_report.sql":
+        (i64,) -> (RowId, String, String, String, i64, Vec<String>);
 }

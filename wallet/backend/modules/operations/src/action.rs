@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Actions of staff on a customer (`OPS-030` to `OPS-036`). This module writes no data of
-//! another one: it asks the owner, with the pass of the person.
+//! Actions of staff (`OPS-030` to `OPS-036`): the owner is asked, with the pass of the person.
 
 use kit_contract::{Admitted, Base64, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId};
@@ -10,6 +9,7 @@ use kit_errors::GeneralError;
 use kit_ids::{PartyId, StaffChangeId, StaffId};
 
 use crate::access::closed;
+use crate::approve::kept;
 use crate::entry::{Entry, restriction};
 use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
@@ -19,18 +19,14 @@ use crate::queries::{ActionById, ActionByKey, ClaimedItem, MoveAction, NewAction
 use crate::sensitive::{self, row_of};
 use crate::tick::Pending;
 use crate::view::{staff_of, uuid};
-use crate::{
-    ApproveActionRequest, ApproveActionResponse, OpsError, PrepareActionRequest,
-    PrepareActionResponse, RejectActionRequest, RejectActionResponse, op,
-};
+use crate::{OpsError, PrepareActionRequest, PrepareActionResponse, op};
 
 const PREPARE: &str = "ops.PrepareAction";
 const APPROVE: &str = "ops.ApproveAction";
-const REJECT: &str = "ops.RejectAction";
 /// How often a lost answer is asked for again within one request (`OPS-035`).
 const TRIES: u32 = 3;
 
-fn not_allowed() -> Fault {
+pub(crate) fn not_allowed() -> Fault {
     Fault::General(GeneralError::NotAllowed)
 }
 
@@ -40,47 +36,17 @@ fn invalid(field: &'static str) -> Fault {
 
 /// An action as it is kept.
 #[derive(Clone)]
-struct Kept {
-    id: RowId,
-    spec: &'static sensitive::Row,
-    subject: String,
-    party: Option<PartyId>,
-    preparer: String,
-    key: String,
-    reason: String,
-    change: Option<String>,
-    mark: Vec<u8>,
-    state: String,
-}
-
-type Stored = (
-    RowId,
-    String,
-    String,
-    String,
-    i16,
-    String,
-    RowId,
-    String,
-    Option<String>,
-    Vec<u8>,
-    String,
-);
-
-fn kept(stored: Stored) -> Result<Kept, Fault> {
-    let (id, action, subject, party, _, preparer, key, reason, change, mark, state) = stored;
-    Ok(Kept {
-        id,
-        spec: row_of(&action).ok_or(DAMAGED)?,
-        subject,
-        party: PartyId::parse(&party).ok(),
-        preparer,
-        key: uuid(*key.as_bytes())?.to_string(),
-        reason,
-        change,
-        mark,
-        state,
-    })
+pub(crate) struct Kept {
+    pub(crate) id: RowId,
+    pub(crate) spec: &'static sensitive::Row,
+    pub(crate) subject: String,
+    pub(crate) party: Option<PartyId>,
+    pub(crate) preparer: String,
+    pub(crate) key: String,
+    pub(crate) reason: String,
+    pub(crate) change: Option<String>,
+    pub(crate) mark: Vec<u8>,
+    pub(crate) state: String,
 }
 
 /// Where the action was offered from, and whom it concerns (`OPS-030`).
@@ -92,7 +58,7 @@ struct Source {
 }
 
 impl<P: Peers> OpsModule<P> {
-    async fn by_key(
+    pub(crate) async fn by_key(
         &self,
         context: &mut Context,
         preparer: &str,
@@ -111,7 +77,7 @@ impl<P: Peers> OpsModule<P> {
         found.map(kept).transpose()
     }
 
-    async fn by_id(&self, context: &mut Context, id: &UuidText) -> Result<Kept, Fault> {
+    pub(crate) async fn by_id(&self, context: &mut Context, id: &UuidText) -> Result<Kept, Fault> {
         let id = row(&id.to_string()).ok_or(DAMAGED)?;
         let found = context
             .read_boxed(|rx| {
@@ -177,7 +143,7 @@ impl<P: Peers> OpsModule<P> {
     /// The closed records, again at every step. An action that only stops asks nothing of
     /// risk, which was asked when its view or claim began, so that it works without it
     /// (`OPS-036`).
-    async fn still_open(
+    pub(crate) async fn still_open(
         &self,
         context: &mut Context,
         principal: &Principal,
@@ -265,7 +231,7 @@ impl<P: Peers> OpsModule<P> {
         })
     }
 
-    async fn mark(
+    pub(crate) async fn mark(
         &self,
         context: &mut Context,
         operation: &'static str,
@@ -358,7 +324,7 @@ impl<P: Peers> OpsModule<P> {
     }
 
     /// The preparer may still prepare it, and the subject is as it was (`OPS-032`).
-    async fn unchanged(
+    pub(crate) async fn unchanged(
         &self,
         context: &mut Context,
         principal: &Principal,
@@ -396,7 +362,7 @@ impl<P: Peers> OpsModule<P> {
     /// Moves the action from one state to the next, with its entry. `false` where it was
     /// not in the first state any more.
     #[expect(clippy::too_many_arguments, reason = "one change of one row")]
-    async fn shift(
+    pub(crate) async fn shift(
         &self,
         context: &mut Context,
         kept: &Kept,
@@ -424,7 +390,7 @@ impl<P: Peers> OpsModule<P> {
     }
 
     /// Asks the owner, under the one key of the action. `true` only for a certain success.
-    async fn execute(
+    pub(crate) async fn execute(
         &self,
         context: &mut Context,
         principal: &Principal,
@@ -530,87 +496,5 @@ impl<P: Peers> OpsModule<P> {
             }
             Err(ActFault::Lost) => Ok(false),
         }
-    }
-
-    pub(crate) async fn approve(
-        &self,
-        context: &mut Context,
-        admitted: &Admitted<op::ApproveAction>,
-        request: ApproveActionRequest,
-    ) -> Result<ApproveActionResponse, Fault> {
-        let principal = admitted.principal();
-        let person = staff_of(principal)?;
-        let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, APPROVE).await?;
-        let role = self.role(principal, person).await?;
-        let kept = self.by_id(context, &request.action_id).await?;
-        let entry = self
-            .entry(principal, APPROVE, Some(&role))
-            .reason(request.reason.as_str())
-            .party(kept.party)
-            .subject(&kept.subject);
-        let second = principal
-            .evidence()
-            .signed()
-            .and_then(kit_contract::Signed::second);
-        let maker = kept.preparer == person.to_string();
-        if maker || second == Some(person) {
-            self.log(context, entry.refused("WLT-2511")).await?;
-            return Err(Fault::Own(OpsError::OwnDecision));
-        }
-        if !kept.spec.2.contains(&role.as_str()) || kept.spec.3 < 2 {
-            self.log(context, entry.refused("WLT-0005")).await?;
-            return Err(not_allowed());
-        }
-        if kept.change != Some(request.change_id.to_string()) {
-            return Err(Fault::Own(OpsError::ProposalStale));
-        }
-        self.still_open(context, principal, person, kept.party, kept.spec.3, &entry)
-            .await?;
-        self.mark(context, APPROVE, once).await?;
-        self.unchanged(context, principal, &kept).await?;
-        let done = self
-            .execute(context, principal, &kept, Some(person), None, APPROVE)
-            .await?;
-        Ok(ApproveActionResponse {
-            action_id: request.action_id,
-            done,
-        })
-    }
-
-    pub(crate) async fn reject(
-        &self,
-        context: &mut Context,
-        admitted: &Admitted<op::RejectAction>,
-        request: RejectActionRequest,
-    ) -> Result<RejectActionResponse, Fault> {
-        let principal = admitted.principal();
-        let person = staff_of(principal)?;
-        let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, REJECT).await?;
-        let role = self.role(principal, person).await?;
-        let kept = self.by_id(context, &request.action_id).await?;
-        if !kept.spec.2.contains(&role.as_str()) {
-            return Err(not_allowed());
-        }
-        let entry = self
-            .entry(principal, REJECT, Some(&role))
-            .reason(request.reason.as_str())
-            .party(kept.party)
-            .subject(&kept.subject);
-        self.mark(context, REJECT, once).await?;
-        let moved = self
-            .shift(context, &kept, "prepared", "rejected", None, None, entry)
-            .await?;
-        // Another call may have rejected it between the read and the write.
-        if !moved && self.by_id(context, &request.action_id).await?.state != "rejected" {
-            return Err(Fault::Own(OpsError::ProposalStale));
-        }
-        if let Some(change) = &kept.change {
-            self.peers.end_change(principal, change).await?;
-        }
-        Ok(RejectActionResponse {
-            action_id: request.action_id,
-        })
     }
 }

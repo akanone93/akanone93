@@ -8,7 +8,11 @@
 
 mod access;
 mod action;
+mod adjust;
+mod adjust_view;
+mod approve;
 mod audit;
+mod books;
 mod decide;
 mod entry;
 mod fault;
@@ -20,12 +24,16 @@ mod peers;
 mod ports;
 mod queries;
 mod queue;
+mod reads;
 mod search;
 mod sensitive;
+mod sign;
 mod tick;
 mod view;
 mod work;
 
+pub use adjust_view::{AdjustmentLine, ReportRow};
+pub use books::{Account, Books, journal};
 pub use foreign::{ForeignEntry, Restriction};
 pub use interface::*;
 pub use module::OpsModule;
@@ -84,6 +92,11 @@ pub const MIGRATIONS: &[Migration] = &[
         287,
         "0287_operations_delivery",
         include_str!("../../../migrations/0287_operations_delivery.sql"),
+    ),
+    Migration::new(
+        288,
+        "0288_operations_adjustments",
+        include_str!("../../../migrations/0288_operations_adjustments.sql"),
     ),
 ];
 

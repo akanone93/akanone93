@@ -12,6 +12,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use kit_contract::EntityRef;
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{
     Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Refused, Signed,
@@ -19,11 +20,13 @@ use kit_contract::{
 };
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_ids::MovementId;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
+use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
-    ActFault, ActionCall, Alarms, Criterion, DecisionCall, Down, OpsEntry, OpsMatch, OpsModule,
-    OpsSection, PeerFault, Peers, Record, Root, Visibility, Watch,
+    Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, DecisionCall, Down,
+    OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Visibility, Watch,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -50,6 +53,116 @@ pub(crate) struct Others {
     pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
     pub(crate) watched: Mutex<Vec<Record>>,
+    pub(crate) balance: Mutex<Option<i64>>,
+    pub(crate) refundable: Mutex<bool>,
+    pub(crate) no_case: Mutex<bool>,
+    pub(crate) classes: Mutex<Vec<i16>>,
+}
+
+pub(crate) const HOUSE: &str = "00000000-0000-4000-8000-000000000001";
+pub(crate) const WALLET: &str = "00000000-0000-4000-8000-000000000002";
+
+impl Books for Others {
+    async fn accounts(
+        &self,
+        _: &Principal,
+        _: Currency,
+        lines: &[AdjustmentLine],
+    ) -> Result<Vec<Account>, PeerFault> {
+        Ok(lines
+            .iter()
+            .map(|line| {
+                let house = line.account == HOUSE;
+                let before = if house {
+                    10_000
+                } else {
+                    self.balance.lock().unwrap().unwrap_or(10_000)
+                };
+                Account {
+                    code: if house { "5400" } else { "2000" }.to_owned(),
+                    party: (!house).then(|| PartyId::parse(PARTY).unwrap()),
+                    before,
+                    after: if line.debit {
+                        before - line.amount
+                    } else {
+                        before + line.amount
+                    },
+                    may_overdraw: house,
+                }
+            })
+            .collect())
+    }
+
+    async fn better_correction(
+        &self,
+        _: &Principal,
+        _: &str,
+        _: &[EntityRef],
+    ) -> Result<Option<Code>, Down> {
+        let fits = *self.refundable.lock().unwrap();
+        Ok(fits.then(|| Code::parse("movement.Refund").unwrap()))
+    }
+
+    async fn proof_difference(&self, _: &Principal, _: &[EntityRef]) -> Result<bool, Down> {
+        Ok(true)
+    }
+
+    async fn case_exists(&self, _: &Principal, _: &str) -> Result<bool, Down> {
+        Ok(!*self.no_case.lock().unwrap())
+    }
+
+    async fn open_adjustment(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        class: i16,
+        _: &str,
+    ) -> Result<StaffChangeId, PeerFault> {
+        self.classes.lock().unwrap().push(class);
+        Ok(StaffChangeId::parse(CHANGE).unwrap())
+    }
+
+    async fn post(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        _: &str,
+        key: &str,
+    ) -> Result<MovementId, ActFault> {
+        self.asked.lock().unwrap().push(key.to_owned());
+        let mut lost = self.lost.lock().unwrap();
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        Ok(MovementId::parse("mov_01m8qedc00e008000000000001").unwrap())
+    }
+
+    fn digest(&self, bytes: &[u8]) -> [u8; 32] {
+        mark(bytes)
+    }
+
+    fn adjustment_limit(&self, _: Currency) -> Option<i64> {
+        Some(1_000)
+    }
+
+    fn money_step(&self, _: Currency) -> Option<i64> {
+        Some(100_000)
+    }
+
+    fn adjustment_pairs(&self) -> Vec<(String, String)> {
+        [("5400", "2000"), ("2000", "5400")]
+            .map(|(from, to)| (from.to_owned(), to.to_owned()))
+            .to_vec()
+    }
+
+    fn amount_tries(&self) -> u32 {
+        2
+    }
+
+    fn change_life_seconds(&self) -> u32 {
+        259_200
+    }
 }
 
 impl Watch for Others {

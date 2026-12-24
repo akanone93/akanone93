@@ -30,6 +30,7 @@ const WAITING: usize = 1_000;
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Pending {
     Action(RowId),
+    Adjustment(RowId),
 }
 
 impl<P: Peers> OpsModule<P> {
@@ -49,6 +50,7 @@ impl<P: Peers> OpsModule<P> {
         self.sweep(context).await?;
         self.ask_pending(context).await.map_err(refusal)?;
         self.tell_unanswered(context).await.map_err(refusal)?;
+        self.expire_adjustments(context).await.map_err(refusal)?;
         self.deliver(context).await.map_err(refusal)
     }
 
@@ -78,6 +80,7 @@ impl<P: Peers> OpsModule<P> {
         for (principal, what) in waiting {
             let done = match what {
                 Pending::Action(id) => self.ask_again(context, &principal, id).await,
+                Pending::Adjustment(id) => self.post_again(context, &principal, id).await,
             };
             if !matches!(done, Ok(true)) {
                 self.later(&principal, what);

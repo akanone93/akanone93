@@ -344,6 +344,69 @@ macro_rules! operations {
                 self.stats(context, admitted, request).await.map_err(refusal)
             }
 
+            async fn list_adjustments(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ListAdjustments>,
+                request: ListAdjustmentsRequest,
+            ) -> Result<ListAdjustmentsResponse, Refusal<OpsError>> {
+                self.adjustment_list(context, admitted, request).await.map_err(refusal)
+            }
+
+            async fn get_adjustment(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::GetAdjustment>,
+                request: GetAdjustmentRequest,
+            ) -> Result<GetAdjustmentResponse, Refusal<OpsError>> {
+                self.adjustment_get(context, admitted, request).await.map_err(refusal)
+            }
+
+            async fn prepare_adjustment(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::PrepareAdjustment>,
+                request: PrepareAdjustmentRequest,
+            ) -> Result<PrepareAdjustmentResponse, Halt<OpsError>> {
+                self.adjustment_prepare(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn withdraw_adjustment(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::WithdrawAdjustment>,
+                request: WithdrawAdjustmentRequest,
+            ) -> Result<WithdrawAdjustmentResponse, Refusal<OpsError>> {
+                self.adjustment_withdraw(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn enter_amount(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::EnterAmount>,
+                request: EnterAmountRequest,
+            ) -> Result<EnterAmountResponse, Refusal<OpsError>> {
+                self.adjustment_enter(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn approve_adjustment(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ApproveAdjustment>,
+                request: ApproveAdjustmentRequest,
+            ) -> Result<ApproveAdjustmentResponse, Halt<OpsError>> {
+                self.adjustment_approve(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn reject_adjustment(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::RejectAdjustment>,
+                request: RejectAdjustmentRequest,
+            ) -> Result<RejectAdjustmentResponse, Refusal<OpsError>> {
+                self.adjustment_reject(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -351,13 +414,6 @@ macro_rules! operations {
 
 operations! {
     writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads list_adjustments(op::ListAdjustments, ListAdjustmentsRequest) -> ListAdjustmentsResponse;
-    reads get_adjustment(op::GetAdjustment, GetAdjustmentRequest) -> GetAdjustmentResponse;
-    acts prepare_adjustment(op::PrepareAdjustment, PrepareAdjustmentRequest) -> PrepareAdjustmentResponse;
-    writes withdraw_adjustment(op::WithdrawAdjustment, WithdrawAdjustmentRequest) -> WithdrawAdjustmentResponse;
-    writes enter_amount(op::EnterAmount, EnterAmountRequest) -> EnterAmountResponse;
-    acts approve_adjustment(op::ApproveAdjustment, ApproveAdjustmentRequest) -> ApproveAdjustmentResponse;
-    writes reject_adjustment(op::RejectAdjustment, RejectAdjustmentRequest) -> RejectAdjustmentResponse;
     reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse;
     reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse;
     acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse;

@@ -16,7 +16,9 @@ use kit_ids::Instant;
 use operations::{OPERATIONS, OpsApi, Root, op};
 use tokio::sync::OnceCell;
 
-use crate::world::World;
+use crate::world::{HOUSE, WALLET, World};
+use kit_money::Currency;
+use operations::AdjustmentLine;
 
 const PARTY: &str = "pty_01m8qedc00e008000000000001";
 const FIRST: &str = "00000000-0000-4000-8000-000000000001";
@@ -125,6 +127,18 @@ fn situation(world: &World, operation: &str, given: &str) {
         )),
         _ => {}
     }
+    if operation.ends_with("Adjustment")
+        || operation.ends_with("Adjustments")
+        || operation == "EnterAmount"
+    {
+        adjustment(&mut rows, operation, given);
+    }
+    match given {
+        "adjustment_invalid" => *others.no_case.lock().unwrap() = true,
+        "adjustment_funds" => *others.balance.lock().unwrap() = Some(100),
+        "use_other_correction" => *others.refundable.lock().unwrap() = true,
+        _ => {}
+    }
     if matches!(operation, "ApproveAction" | "RejectAction") {
         let mark = hex(&crate::world::mark(b""));
         rows.push(format!(
@@ -145,6 +159,52 @@ fn hex(bytes: &[u8]) -> String {
         write!(all, "{byte:02x}").unwrap();
         all
     })
+}
+
+/// A prepared adjustment of 500 and, but for one situation, the own entries of those who
+/// sign.
+fn adjustment(rows: &mut Vec<String>, operation: &str, given: &str) {
+    let preparer = if operation == "WithdrawAdjustment" {
+        STAFF
+    } else {
+        "stf_01m8qedc00e008000000000009"
+    };
+    if operation == "PrepareAdjustment" {
+        return;
+    }
+    let lines = [(HOUSE, true), (WALLET, false)].map(|(account, debit)| AdjustmentLine {
+        account: account.to_owned(),
+        debit,
+        amount: 500,
+    });
+    // Above the limit, so that a second person still has something to sign.
+    let limit = if operation == "ApproveAdjustment" {
+        100
+    } else {
+        1000
+    };
+    let currency = Currency::parse("XAF").unwrap();
+    let written = operations::journal(FIRST, currency, "compensation", "sample", &lines);
+    let mark = hex(&crate::world::mark(&written));
+    rows.push(format!(
+        "INSERT INTO operations.adjustment (id, preparer, reason_code, case_id, evidence,
+            currency, amount, limit_amount, step_amount, class, accounts, debits, amounts,
+            before, after, parties, change_id, preview_hash, expires_at, high, created_at)
+         VALUES ('{FIRST}', '{preparer}', 'compensation', 'sample', '{{{SUBJECT}}}', 'XAF', 500,
+            {limit}, 100000, 2, '{{{HOUSE},{WALLET}}}', '{{t,f}}', '{{500,500}}',
+            '{{10000,10000}}', '{{9500,10500}}', '{{{PARTY}}}', '{CHANGE}', '\\x{mark}',
+            now() + interval '1 day', false, now())"
+    ));
+    if given == "amount_not_confirmed" || operation == "EnterAmount" {
+        return;
+    }
+    for person in [STAFF, OTHER_STAFF] {
+        rows.push(format!(
+            "INSERT INTO operations.amount_entry (id, adjustment_id, person_id, currency,
+                amount, tries_max, equal)
+             VALUES (gen_random_uuid(), '{FIRST}', '{person}', 'XAF', 500, 2, false)"
+        ));
+    }
 }
 
 /// One entry, and the root of its minute as the watch would hold it.
@@ -367,13 +427,6 @@ impl Bench for Database {
 /// Operations that are not built yet; the list only gets shorter.
 const UNBUILT: &[&str] = &[
     "ConfirmPresence",
-    "ListAdjustments",
-    "GetAdjustment",
-    "PrepareAdjustment",
-    "WithdrawAdjustment",
-    "EnterAmount",
-    "ApproveAdjustment",
-    "RejectAdjustment",
     "ListExports",
     "GetExport",
     "RequestExport",

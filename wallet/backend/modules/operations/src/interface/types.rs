@@ -251,6 +251,15 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
     }
+    /// Balance.
+    pub struct OpsBalance {
+        /// Account id.
+        account_id: kit_contract::UuidText,
+        /// Before.
+        before: kit_money::Money,
+        /// After.
+        after: kit_money::Money,
+    }
     /// Adjustment.
     pub struct OpsAdjustment {
         /// Adjustment id.
@@ -258,7 +267,7 @@ kit_contract::message! {
         /// Lines.
         lines: Vec<super::OpsLine>,
         /// Amount.
-        amount: kit_money::Money,
+        amount: Option<kit_money::Money>,
         /// Reason code.
         reason_code: kit_contract::Code,
         /// State.
@@ -270,7 +279,9 @@ kit_contract::message! {
         /// Movement id.
         movement_id: Option<kit_ids::MovementId>,
         /// Preview hash.
-        preview_hash: kit_contract::Hash,
+        preview_hash: Option<kit_contract::Hash>,
+        /// Balances.
+        balances: Vec<super::OpsBalance>,
     }
     /// `AuditEntry`.
     pub struct OpsAuditEntry {
