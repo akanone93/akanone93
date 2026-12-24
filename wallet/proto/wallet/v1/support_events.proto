@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of support. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/support.proto";
+import "wallet/v1/types.proto";
+
+// support.complaintReceived.
+message SupportComplaintReceived {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Its number. Type: token.
+  string number = 3;
+  // Category. Type: code.
+  string category = 4;
+  // Date of answer. Type: instant.
+  string due_at = 5;
+}
+
+// support.complaintDelayed.
+message SupportComplaintDelayed {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Its number. Type: token.
+  string number = 3;
+  // Date of answer. Type: instant.
+  string due_at = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+}
+
+// support.complaintAnswered.
+message SupportComplaintAnswered {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Its number. Type: token.
+  string number = 3;
+  // Outcome.
+  SupportOutcome outcome = 4;
+}
+
+// support.complaintEscalated.
+message SupportComplaintEscalated {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // Level.
+  uint32 level = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// support.disputeOpened.
+message SupportDisputeOpened {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // The movement. Type: mov_.
+  string movement_id = 3;
+  // Kind. Type: code.
+  string kind = 4;
+  // Amount.
+  Money amount = 5;
+}
+
+// support.disputeDecided.
+message SupportDisputeDecided {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Result.
+  SupportResult result = 3;
+  // Amount.
+  Money amount = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+}
+
+// support.conversationReplied.
+message SupportConversationReplied {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+}
+
+// support.callbackMissed.
+message SupportCallbackMissed {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // The request. Type: uuid.
+  string request_id = 2;
+}
+
+// support.noticePublished.
+message SupportNoticePublished {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+  // Services. Type: code.
+  repeated string services = 2;
+}
+
+// support.noticeOver.
+message SupportNoticeOver {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+  // Services. Type: code.
+  repeated string services = 2;
+}
