@@ -31,15 +31,3 @@ END;
 $$;
 CREATE TRIGGER retire BEFORE UPDATE ON connector.registration
     FOR EACH ROW EXECUTE FUNCTION connector.guard_retire();
-
-CREATE FUNCTION connector.guard_call_connector() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
-BEGIN
-    IF NEW.connector_id <> OLD.connector_id THEN
-        RAISE EXCEPTION 'a call stays with its connector' USING ERRCODE = 'WC003';
-    END IF;
-    RETURN NEW;
-END;
-$$;
-CREATE TRIGGER stays BEFORE UPDATE ON connector.call
-    FOR EACH ROW EXECUTE FUNCTION connector.guard_call_connector();

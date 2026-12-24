@@ -78,7 +78,7 @@ async fn a_release_switches_in_one_step_and_open_work_stays() {
     assert!(store(&world, Module::Movement, moved).await.is_err());
     assert_eq!(world.db.ask("SELECT count(*) FROM connector.call"), "1");
     let pushed = world.by_hand("UPDATE connector.call SET connector_id = 'sms-a'");
-    assert!(pushed.unwrap_err().contains("stays with"));
+    assert!(pushed.unwrap_err().contains("never changes"));
 
     world.advance(8 * DAY);
     let drained = [(registration("net-a"), Use::Retired)];
