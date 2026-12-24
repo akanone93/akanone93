@@ -791,6 +791,8 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A rule set has at most 256 KiB and 500 rules, a rule at most 64 conditions, a list 100 values | A limit of work; to move into the registry of limits (`LIM-001`) | Registry |
 | A record writes a signal `out_sum@24h` as `out_sum.24h` and groups digits with `_` | A code takes no `@` and no long run of digits | — |
 | A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
+| Without an adopted release there is no decision (`WLT-1700`); rules enter only as a release with two signatures that each instance checks | Settings can never carry rules | — |
+| A trial with less than 30 days of history uses the reference data and is refused without them | `RSK-030` | — |
 | A key that was answered with "no decision" is spent: every repeat gets `WLT-1700` | A late answer must never be read as a yes | — |
 | The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
 

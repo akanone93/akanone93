@@ -12,8 +12,8 @@ use kit_db::{Cause, Context};
 use kit_ids::{SeededRandom, SystemClock};
 use kit_testdb::TestDb;
 use risk::{
-    Catalog, DecideResponse, Later, Observation, Ports, RiskApi, RiskConfirmation, RiskModule,
-    RiskOutcome, RuleSet, Settings, op,
+    Basis, Catalog, DecideResponse, Later, Observation, Ports, Release, RiskApi, RiskConfirmation,
+    RiskModule, RiskOutcome, RuleVersion, Settings, Signature, op,
 };
 
 /// A cause, without which the database takes no change.
@@ -33,6 +33,9 @@ pub(crate) struct Around {
     pub(crate) accept: Mutex<bool>,
     pub(crate) differ: Mutex<i64>,
     pub(crate) account: Mutex<Option<String>>,
+    pub(crate) version: Mutex<Option<RuleVersion>>,
+    pub(crate) trials: Mutex<Vec<String>>,
+    pub(crate) surged: Mutex<Vec<String>>,
 }
 
 impl Ports for Around {
@@ -77,6 +80,34 @@ impl Ports for Around {
         *self.differ.lock().unwrap() += count;
     }
 
+    fn catalog(&self) -> Catalog {
+        catalog()
+    }
+
+    fn signed(&self, staff: &str, digest: &[u8], signature: &[u8]) -> bool {
+        signature == sign(staff, digest)
+    }
+
+    fn rule_version<'a>(&'a self, _: &'a str) -> Later<'a, Option<RuleVersion>> {
+        let version = self.version.lock().unwrap().clone();
+        Box::pin(core::future::ready(version))
+    }
+
+    fn put_trial<'a>(&'a self, _: &'a [u8], run: &'a str, result: &'a str) -> Later<'a, bool> {
+        let mut trials = self.trials.lock().unwrap();
+        trials.push(format!("{run}:{result}"));
+        Box::pin(core::future::ready(true))
+    }
+
+    fn reference_acts(&self) -> Vec<String> {
+        let act = r#"{"kind":"payment","type":"transfer","amount":5000}"#;
+        vec![act.to_owned()]
+    }
+
+    fn surge(&self, rules: &[String]) {
+        self.surged.lock().unwrap().extend_from_slice(rules);
+    }
+
     fn score<'a>(&'a self, _: &'a str) -> Option<Later<'a, Option<u32>>> {
         let after = *self.score_after.lock().unwrap();
         (after > 0).then(|| -> Later<'a, Option<u32>> {
@@ -97,15 +128,41 @@ pub(crate) fn rule(id: &str, when: &str, decision: &str, priority: u32) -> Strin
     )
 }
 
+/// A stand-in for a signature: it binds the person to the digest.
+pub(crate) fn sign(staff: &str, digest: &[u8]) -> Vec<u8> {
+    [staff.as_bytes(), digest].concat()
+}
+
+/// A release of these rules that two persons signed.
+pub(crate) fn signed(version: u32, rules: &[String], basis: Basis) -> Release {
+    let empty = |staff: &str| Signature {
+        staff: staff.to_owned(),
+        bytes: Vec::new(),
+    };
+    let mut release = Release {
+        version,
+        rules: format!("[{}]", rules.join(",")),
+        mandatory: "[]".to_owned(),
+        author: "stf_author".to_owned(),
+        signatures: [empty("stf_one"), empty("stf_two")],
+        basis,
+    };
+    resign(&mut release);
+    release
+}
+
+pub(crate) fn resign(release: &mut Release) {
+    let digest = release.digest();
+    for signature in &mut release.signatures {
+        signature.bytes = sign(&signature.staff, &digest);
+    }
+}
+
 pub(crate) fn catalog() -> Catalog {
     Catalog {
         warnings: vec!["remote_access".to_owned()],
         ..Catalog::default()
     }
-}
-
-pub(crate) fn set(rules: &[String]) -> RuleSet {
-    RuleSet::read(1, &format!("[{}]", rules.join(",")), "[]", &catalog()).unwrap()
 }
 
 pub(crate) struct World {
@@ -117,7 +174,7 @@ pub(crate) struct World {
 impl World {
     pub(crate) async fn new(rules: &[String]) -> Self {
         let db = TestDb::new(risk::MIGRATIONS).await;
-        let mut settings = Settings::new(set(rules), "XAF", "CM");
+        let mut settings = Settings::new("XAF", "CM");
         settings.decision_deadline_ms = 20_000;
         let around = Arc::new(Around {
             settings: Mutex::new(settings),
@@ -126,6 +183,9 @@ impl World {
             accept: Mutex::new(false),
             differ: Mutex::new(0),
             account: Mutex::new(None),
+            version: Mutex::new(None),
+            trials: Mutex::new(Vec::new()),
+            surged: Mutex::new(Vec::new()),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),
@@ -135,6 +195,7 @@ impl World {
         );
         let world = Self { db, module, around };
         world.fed().await;
+        world.release(1, rules).await;
         world
     }
 
@@ -149,6 +210,30 @@ impl World {
         self.db
             .psql("postgres", &["BEGIN", CAUSE, replica, statement, "COMMIT"])
             .unwrap();
+    }
+
+    /// Puts these rules in force as a release whose silent run has passed.
+    pub(crate) async fn release(&self, version: u32, rules: &[String]) {
+        let release = signed(version, rules, Basis::Tried);
+        self.silent_passed(&release.rules);
+        let mut ctx = self.context();
+        self.module.adopt(&mut ctx, release).await.unwrap();
+    }
+
+    /// Sets up a silent run of this content that has lasted its period.
+    pub(crate) fn silent_passed(&self, rules: &str) {
+        let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, rules.as_bytes());
+        let hash = u128::from_be_bytes(digest.as_ref()[..16].try_into().unwrap());
+        let low = u128::from_be_bytes(digest.as_ref()[16..].try_into().unwrap());
+        let hash = format!("{hash:032x}{low:032x}");
+        self.tamper(&format!(
+            "INSERT INTO risk.silent_run (version_id, content_hash, rules, mandatory, ready_at)
+             VALUES (gen_random_uuid(), '{hash}', '[]', '[]',
+             transaction_timestamp() + interval '1 day');
+             UPDATE risk.silent_run SET started_at = started_at - interval '8 days',
+             ready_at = transaction_timestamp() - interval '1 minute'
+             WHERE content_hash = '{hash}' AND state = 'running'"
+        ));
     }
 
     /// The events are up to date.

@@ -102,6 +102,13 @@ pub(crate) struct Rule {
     pub(crate) mandatory: bool,
 }
 
+impl Rule {
+    /// Whether both say the same in every part.
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        format!("{self:?}") == format!("{other:?}")
+    }
+}
+
 /// A checked set of rules.
 #[derive(Debug, Clone, Default)]
 pub struct RuleSet {

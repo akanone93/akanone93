@@ -12,6 +12,7 @@
 
 mod decisions;
 mod lists;
+mod releases;
 mod signals;
 mod upkeep;
 mod world;

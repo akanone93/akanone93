@@ -11,7 +11,7 @@
 
 use core::sync::atomic::{AtomicU64, Ordering};
 use core::time::Duration;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use aws_lc_rs::hmac;
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
@@ -22,6 +22,7 @@ use kit_ids::{Clock, Random};
 use crate::fault::{Fault, halt, refusal};
 use crate::once::Once;
 use crate::queries::Fold;
+use crate::release::InForce;
 use crate::settings::Ports;
 use crate::signals::{Observation, observe};
 use crate::{
@@ -55,6 +56,7 @@ pub struct RiskModule {
     pub(crate) ports: Arc<dyn Ports>,
     pub(crate) hash: hmac::Key,
     missed: AtomicU64,
+    pub(crate) current: RwLock<Option<Arc<InForce>>>,
 }
 
 impl RiskModule {
@@ -74,6 +76,7 @@ impl RiskModule {
             ports,
             hash,
             missed: AtomicU64::new(0),
+            current: RwLock::new(None),
         }
     }
 
@@ -261,6 +264,33 @@ macro_rules! operations {
                 self.find_entries(ctx, admitted, request).await.map_err(refusal)
             }
 
+            async fn trial_rules(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::TrialRules>,
+                request: TrialRulesRequest,
+            ) -> Result<TrialRulesResponse, Halt<RiskError>> {
+                let done = self.trial(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+            async fn start_silent_run(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::StartSilentRun>,
+                request: StartSilentRunRequest,
+            ) -> Result<StartSilentRunResponse, Refusal<RiskError>> {
+                self.start_run(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn stop_silent_run(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::StopSilentRun>,
+                request: StopSilentRunRequest,
+            ) -> Result<StopSilentRunResponse, Halt<RiskError>> {
+                let done = self.stop_run(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -284,9 +314,6 @@ operations! {
     writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
     writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
-    acts trial_rules(op::TrialRules, TrialRulesRequest) -> TrialRulesResponse;
-    writes start_silent_run(op::StartSilentRun, StartSilentRunRequest) -> StartSilentRunResponse;
-    acts stop_silent_run(op::StopSilentRun, StopSilentRunRequest) -> StopSilentRunResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
     writes approve_suspicion_report(op::ApproveSuspicionReport, ApproveSuspicionReportRequest) -> ApproveSuspicionReportResponse;
     writes get_suspicion_report(op::GetSuspicionReport, GetSuspicionReportRequest) -> GetSuspicionReportResponse;

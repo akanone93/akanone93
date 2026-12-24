@@ -8,7 +8,8 @@ use core::pin::Pin;
 use std::sync::Arc;
 
 use crate::RiskConfirmation;
-use crate::rules::RuleSet;
+use crate::release::RuleVersion;
+use crate::rules::Catalog;
 
 /// A call to another part that takes time.
 pub type Later<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -16,8 +17,6 @@ pub type Later<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// The settings of `risk.md` §9 and the rules in force, as the configuration hands them in.
 #[derive(Debug, Clone)]
 pub struct Settings {
-    /// The rules in force.
-    pub rules: RuleSet,
     /// The currency of the institution.
     pub currency: String,
     /// The country of the institution.
@@ -44,14 +43,19 @@ pub struct Settings {
     pub signal_sample: i32,
     /// `risk.upkeepBatch`: rows that one run of the background work takes.
     pub upkeep_batch: i32,
+    /// `risk.silentPeriod`, in seconds.
+    pub silent_period_seconds: u32,
+    /// `risk.urgentRuleLife`, in seconds.
+    pub urgent_life_seconds: u32,
+    /// `risk.surgeFactor`, in tenths.
+    pub surge_factor_tenths: u16,
 }
 
 impl Settings {
-    /// The defaults of the document with these rules.
+    /// The defaults of the document.
     #[must_use]
-    pub fn new(rules: RuleSet, currency: &str, home_country: &str) -> Self {
+    pub fn new(currency: &str, home_country: &str) -> Self {
         Self {
-            rules,
             currency: currency.to_owned(),
             home_country: home_country.to_owned(),
             zone_offset_seconds: 0,
@@ -65,6 +69,9 @@ impl Settings {
             hint_max_age_seconds: 60,
             signal_sample: 1_000,
             upkeep_batch: 1_000,
+            silent_period_seconds: 7 * 86_400,
+            urgent_life_seconds: 72 * 3_600,
+            surge_factor_tenths: 30,
         }
     }
 }
@@ -120,4 +127,38 @@ pub trait Ports: Send + Sync {
 
     /// Staff are to be told that signals differ from their recalculation (`RSK-014`).
     fn signals_differ(&self, _count: i64) {}
+
+    /// What a set of rules may name.
+    fn catalog(&self) -> Catalog {
+        Catalog::default()
+    }
+
+    /// Whether this is the signature of this person of the staff over this digest. It is
+    /// checked against keys that the instance trusts itself (`RSK-032`).
+    fn signed(&self, _staff: &str, _digest: &[u8], _signature: &[u8]) -> bool {
+        false
+    }
+
+    /// The content of a version of the kind `risk_rules` that `configuration` holds.
+    fn rule_version<'a>(&'a self, _version: &'a str) -> Later<'a, Option<RuleVersion>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// `config.PutTrial`: whether the result was taken. `run` is `trial` or `silent`.
+    fn put_trial<'a>(
+        &'a self,
+        _content_hash: &'a [u8],
+        _run: &'a str,
+        _result: &'a str,
+    ) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
+
+    /// The facts of the reference data, one JSON object for each act (`RSK-030`).
+    fn reference_acts(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Staff are to be told that far more acts are stopped than usual (`RSK-035`).
+    fn surge(&self, _rules: &[String]) {}
 }

@@ -19,15 +19,18 @@ mod once;
 mod packs;
 mod protect;
 mod queries;
+mod release;
 mod rules;
 mod settings;
 mod signals;
+mod trial;
 mod upkeep;
 
 pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
 pub use packs::Packs;
+pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use settings::{Later, Ports, Settings};
 pub use signals::Observation;
@@ -55,6 +58,11 @@ pub const MIGRATIONS: &[Migration] = &[
         141,
         "0141_risk_upkeep",
         include_str!("../../../migrations/0141_risk_upkeep.sql"),
+    ),
+    Migration::new(
+        142,
+        "0142_risk_rules",
+        include_str!("../../../migrations/0142_risk_rules.sql"),
     ),
 ];
 

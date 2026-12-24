@@ -6,7 +6,7 @@
 use kit_contract::{Caller, Declared, Halt, Value, Wire};
 use risk::{RiskApi, RiskCustomerClass, RiskError, RiskOutcome, RuleSet, op};
 
-use crate::world::{OTHER, PARTY, World, admitted, catalog, payment, rule, set};
+use crate::world::{OTHER, PARTY, World, admitted, catalog, payment, rule};
 
 const HOLD: &str = r#""decision":"hold""#;
 
@@ -206,7 +206,8 @@ fn a_rule_that_is_not_plain_data_is_refused() {
     );
     let one = format!("[{}]", rule("law", all, HOLD, 1));
     assert!(RuleSet::read(1, &one, &one, &catalog()).is_err());
-    set(&[big()]);
+    let set = format!("[{}]", big());
+    assert!(RuleSet::read(1, &set, "[]", &catalog()).is_ok());
 }
 
 fn protect(body: &str) -> <op::SetProtection as Declared>::Request {

@@ -11,6 +11,7 @@ use crate::facts::{Act, Gathered, moves_money};
 use crate::fault::Fault;
 use crate::once::uuid;
 use crate::queries::{EntriesInEffect, Protections, WarningAnswers};
+use crate::release::InForce;
 use crate::rules::{Rule, RuleSet};
 use crate::{
     DecideRequest, RiskChallenge, RiskCustomerClass, RiskDecisionKind, RiskMatch, RiskOutcome,
@@ -25,6 +26,8 @@ pub(crate) struct Verdict {
     pub(crate) not_before: Option<Instant>,
     pub(crate) class: RiskCustomerClass,
     pub(crate) matches: Vec<RiskMatch>,
+    /// What silent runs would have matched, as `content:rule`; without any effect.
+    pub(crate) silent: Vec<String>,
 }
 
 /// One reason against the act.
@@ -240,6 +243,20 @@ fn rules(
     Ok(matches)
 }
 
+/// The changed rules of each silent run that would match this act (`RSK-024`, `RSK-031`).
+fn silent(set: &InForce, request: &DecideRequest, found: &Gathered) -> Vec<String> {
+    let mut hits = Vec::new();
+    for (hash, run) in &set.silent {
+        for rule in run.rules.iter().filter(|r| applies(r, request, found.now)) {
+            let changed = !set.rules.rules.iter().any(|o| o.same(rule));
+            if changed && rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
+                hits.push(format!("{hash}:{}", rule.id));
+            }
+        }
+    }
+    hits
+}
+
 /// What a kind cannot offer is replaced by the next stricter answer (§4.1).
 fn offered(request: &DecideRequest, outcome: RiskOutcome) -> RiskOutcome {
     let person = match request.started_by {
@@ -328,6 +345,7 @@ pub(crate) async fn judge(
     settings: &Settings,
     request: &DecideRequest,
     act: &Act,
+    set: &InForce,
     found: &mut Gathered,
 ) -> Result<Verdict, Fault> {
     let mut against = Vec::new();
@@ -343,7 +361,8 @@ pub(crate) async fn judge(
     )
     .await?;
     let allows = lists(tx, settings, request, act, found, &mut against).await?;
-    let matches = rules(&settings.rules, request, found, &allows, &mut against)?;
+    let matches = rules(&set.rules, request, found, &allows, &mut against)?;
+    let silent = silent(set, request, found);
     // The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
     let worst = against
         .iter()
@@ -355,7 +374,7 @@ pub(crate) async fn judge(
     if onboarding && outcome == RiskOutcome::Refuse && found.facts.0.contains_key("score") {
         let mut without = Vec::new();
         let score = found.facts.0.remove("score");
-        rules(&settings.rules, request, found, &allows, &mut without)?;
+        rules(&set.rules, request, found, &allows, &mut without)?;
         found.facts.0.extend(score.map(|s| ("score".to_owned(), s)));
         let fixed = against
             .iter()
@@ -386,5 +405,6 @@ pub(crate) async fn judge(
         not_before,
         class,
         matches,
+        silent,
     })
 }

@@ -8,15 +8,17 @@ use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::CaseId;
 
+use crate::condition::Facts;
 use crate::facts::{Act, gather};
 use crate::fault::Fault;
 use crate::judge::{Verdict, judge};
 use crate::once::{Once, row, uuid};
 use crate::queries::{AddDecision, AddEntry, AddReport, FindDecision, LockSubjects, SetMark};
+use crate::trial::written;
 use crate::{
     DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
     RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule, RiskOutcome,
-    RiskScoreState, RiskVersion, Settings, op,
+    RiskRuleMode, RiskScoreState, RiskVersion, op,
 };
 
 /// The version of the evaluator (`RSK-023`).
@@ -31,18 +33,22 @@ impl RiskModule {
     ) -> Result<DecideResponse, Fault> {
         let settings = self.ports.settings();
         let started = self.clock.now();
+        // One version from start to end; without a release there is no decision.
+        let set = self
+            .in_force()
+            .ok_or(Fault::Own(crate::RiskError::DecisionNotAvailable))?;
         // Everything that leaves the database is asked before the transaction.
         let mut act = self.prepare(&settings, &request).await?;
         if !request.preview {
             self.ask_score(&settings, &request, &mut act).await;
         }
         let reports = self.ports.reports_to_connector();
-        let (act, settings, request) = (&act, &*settings, &request);
+        let (act, settings, request, set) = (&act, &*settings, &request, &*set);
         ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
             Box::pin(async move {
                 if request.preview {
-                    let mut facts = gather(tx, settings, request, act).await?;
-                    let verdict = judge(tx, settings, request, act, &mut facts).await?;
+                    let mut facts = gather(tx, settings, request, act, set).await?;
+                    let verdict = judge(tx, settings, request, act, set, &mut facts).await?;
                     return Ok(answer(None, &verdict));
                 }
                 let once = Once::of(admitted, request)?;
@@ -50,8 +56,8 @@ impl RiskModule {
                     return Ok(first);
                 }
                 tx.optional::<LockSubjects>((&act.subjects(),)).await?;
-                let mut facts = gather(tx, settings, request, act).await?;
-                let verdict = judge(tx, settings, request, act, &mut facts).await?;
+                let mut facts = gather(tx, settings, request, act, set).await?;
+                let verdict = judge(tx, settings, request, act, set, &mut facts).await?;
                 if matches!(verdict.outcome, RiskOutcome::Allow | RiskOutcome::Hold) {
                     write_entries(tx, request, act, &facts).await?;
                 }
@@ -62,12 +68,13 @@ impl RiskModule {
                     .now()
                     .unix_millis()
                     .saturating_sub(started.unix_millis());
-                let record = record(&id, settings, request, &facts, &verdict, spent)?;
+                let version = set.rules.version;
+                let record = record(&id, version, request, &facts, &verdict, spent)?;
                 let record = RiskDecisionRecord {
                     score_state: act.score_state,
                     ..record
                 };
-                store(tx, request, &verdict, &record).await?;
+                store(tx, request, &verdict, &record, &facts.facts).await?;
                 tell(tx, request, &verdict, &record).await?;
                 if reports {
                     report(tx, request, &record).await?;
@@ -147,10 +154,17 @@ async fn store(
     request: &DecideRequest,
     verdict: &Verdict,
     record: &RiskDecisionRecord,
+    facts: &Facts,
 ) -> Result<(), Fault> {
     let id = row(record.decision_id.as_str()).ok_or(Fault::Damaged)?;
     let party = record.party_id.map(|p| p.to_string());
     let text = record.write().to_string();
+    let matched: Vec<String> = verdict
+        .matches
+        .iter()
+        .filter(|m| m.mode == RiskRuleMode::Active && m.exempted_by.is_none())
+        .map(|m| m.rule_id.as_str().to_owned())
+        .collect();
     let params = (
         id,
         request.kind.code(),
@@ -159,6 +173,9 @@ async fn store(
         verdict.outcome.code(),
         &*verdict.reason,
         &*text,
+        &*written(facts),
+        &*matched,
+        &*verdict.silent,
     );
     tx.run::<AddDecision>(params).await?;
     Ok(())
@@ -207,7 +224,7 @@ fn code(text: &str) -> Result<Code, Fault> {
 /// What staff read later: every fact, every match and the versions (`RSK-004`).
 fn record(
     id: &str,
-    settings: &Settings,
+    rules: u32,
     request: &DecideRequest,
     facts: &crate::facts::Gathered,
     verdict: &Verdict,
@@ -232,7 +249,7 @@ fn record(
         party_id: request.party_id,
         facts: seen.collect::<Result<_, _>>()?,
         versions: vec![
-            version("rules", &format!("v{}", settings.rules.version))?,
+            version("rules", &format!("v{rules}"))?,
             version("evaluator", EVALUATOR)?,
         ],
         matches: verdict.matches.clone(),

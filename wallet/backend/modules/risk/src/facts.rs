@@ -11,6 +11,7 @@ use kit_money::Money;
 use crate::condition::{Facts, Lit, kind_of};
 use crate::fault::Fault;
 use crate::queries::{Counted, Feed, Marks, SignalValues};
+use crate::release::InForce;
 use crate::signals::{Per, Signal, signal};
 use crate::{
     DecideRequest, RiskDecisionKind, RiskHint, RiskModule, RiskNetworkClass, RiskPayeeCheck,
@@ -267,15 +268,17 @@ pub(crate) async fn gather(
     settings: &Settings,
     request: &DecideRequest,
     act: &Act,
+    asked: &InForce,
 ) -> Result<Gathered, Fault> {
     let (fed, now) = tx.optional::<Feed>(()).await?.ok_or(Fault::Damaged)?;
     let (fed, now) = (fed.0, now.0);
     let mut found = Gathered {
         facts: Facts::default(),
-        asked: settings
-            .rules
-            .fields()
-            .into_iter()
+        asked: asked
+            .silent
+            .iter()
+            .flat_map(|(_, set)| set.fields())
+            .chain(asked.rules.fields())
             .map(str::to_owned)
             .collect(),
         first_payment: None,

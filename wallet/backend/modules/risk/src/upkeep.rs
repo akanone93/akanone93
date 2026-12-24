@@ -34,6 +34,7 @@ impl RiskModule {
         self.send_reports(ctx).await.map_err(refusal)?;
         self.send_notices(ctx).await.map_err(refusal)?;
         self.check_daily(ctx).await.map_err(refusal)?;
+        self.watch_rules(ctx).await.map_err(refusal)?;
         Ok(())
     }
 
