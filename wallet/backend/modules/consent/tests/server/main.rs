@@ -3,16 +3,21 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    reason = "a test may stop at a broken answer"
+)]
 
+mod giving;
+mod privacy;
 mod world;
 
-use consent::{CASES, ConsentApi, ConsentModule, op};
-use kit_contract::testing::admitted;
-use kit_contract::{Declared, Refusal};
+use consent::{ConsentApi, op};
+use kit_contract::Caller;
 use kit_db::{check_queries, unused_files};
-use kit_errors::GeneralError;
-use world::World;
+use world::{World, code, request};
 
 #[tokio::test]
 async fn every_query_fits_the_database() {
@@ -36,14 +41,12 @@ async fn every_query_fits_the_database() {
 #[tokio::test]
 async fn an_unbuilt_operation_is_refused() {
     let world = World::new().await;
-    let caller = op::Check::OPERATION.access.first().unwrap().caller;
-    let admitted = admitted::<op::Check>(caller).unwrap();
-    let request = kit_contract::suite::request::<op::Check>(CASES, "a use is allowed").unwrap();
+    let admitted = world.as_::<op::ListHolds>(Caller::Staff);
+    let request = request::<op::ListHolds>(serde_json::json!({}));
     let mut context = world.context();
-    let refused = ConsentModule
-        .check(&mut context, &admitted, request)
-        .await
-        .unwrap_err();
-    let wanted = Refusal::<consent::ConsentError>::from(GeneralError::FeatureDisabled);
-    assert_eq!(format!("{refused:?}"), format!("{:?}", wanted));
+    let refused = world
+        .module
+        .list_holds(&mut context, &admitted, request)
+        .await;
+    assert!(code(&refused).contains("WLT-0013"), "{}", code(&refused));
 }

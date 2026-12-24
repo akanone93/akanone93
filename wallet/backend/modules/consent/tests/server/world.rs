@@ -1,23 +1,199 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! A database of its own for each test, made from the template.
+//! A database of its own for each test, made from the template, and the world around the module.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use consent::{
+    Answer, ConsentApi, ConsentError, ConsentModule, ConsentPurpose, Outside, Person, Ports,
+    Secrets, Settings, Text, op,
+};
+use kit_contract::testing::{Ask, COMPANY, PERSON};
+use kit_contract::{Admitted, Caller, Declared, Refusal, UuidText, Wire};
 use kit_db::Context;
+use kit_ids::{FixedClock, SeededRandom};
+use kit_ids::{Instant, PartyId};
 use kit_testdb::TestDb;
+use serde_json::{Value, json};
+
+/// The minor in these tests; `PERSON` is the guardian.
+pub(crate) const MINOR: &str = COMPANY;
+pub(crate) const PARTNER: &str = "ptn_01m8qedc00e008000000000001";
+
+struct World0;
+
+impl Ports for World0 {
+    fn settings(&self) -> Settings {
+        Settings::default()
+    }
+    fn current_text(&self, purpose: ConsentPurpose, _: &str) -> Option<Text> {
+        let written = purpose.write();
+        let id = written.as_str()?.strip_prefix("CONSENT_PURPOSE_")?;
+        Some(Text {
+            id: id.to_ascii_lowercase(),
+            version: "4".to_owned(),
+        })
+    }
+    fn person(&self, party: PartyId) -> Option<Person> {
+        if party.to_string() == MINOR {
+            return Some(Person::Minor(vec![PERSON.parse().ok()?]));
+        }
+        Some(Person::Adult)
+    }
+    fn agent_proof(&self, _: PartyId, _: &str, proof: &str) -> bool {
+        proof == "signed"
+    }
+    fn identity_checked(&self, party: PartyId) -> bool {
+        party.to_string() == PERSON
+    }
+    fn correction_evidenced(&self, _: PartyId, _: &str) -> bool {
+        false
+    }
+    fn holders(&self) -> Vec<String> {
+        vec!["lending".to_owned(), "onboarding".to_owned()]
+    }
+}
+
+pub(crate) struct Silent;
+
+impl Outside for Silent {
+    fn tell_receiver<'a>(&'a self, _: &'a str, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { false })
+    }
+    fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
+        Box::pin(async { Some("file-1".to_owned()) })
+    }
+    fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { true })
+    }
+}
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
+    pub(crate) module: ConsentModule,
+    keys: AtomicU64,
+}
+
+pub(crate) type Outcome<T> = Result<T, Refusal<ConsentError>>;
+
+/// The code with which a call ended; empty for an answer.
+pub(crate) fn code<T>(outcome: &Outcome<T>) -> String {
+    outcome
+        .as_ref()
+        .err()
+        .map_or_else(String::new, |e| format!("{e:?}"))
+}
+
+pub(crate) fn request<O: Declared>(value: Value) -> O::Request {
+    O::Request::accept(value).unwrap()
+}
+
+/// A write operation in a transaction of its own, committed only where it answers.
+macro_rules! call {
+    ($world:expr, $method:ident, $op:ty, $admitted:expr, $request:expr) => {{
+        let mut context = $world.context();
+        let admitted: kit_contract::Admitted<$op> = $admitted;
+        let request: serde_json::Value = $request;
+        let module = $world.module.clone();
+        let done: Result<_, crate::world::Failed> = context
+            .transaction_boxed(kit_db::Cause::operation("consent.Test"), |tx| {
+                let (module, admitted) = (module.clone(), &admitted);
+                let request = crate::world::request::<$op>(request.clone());
+                Box::pin(async move {
+                    let answer = consent::ConsentApi::$method(&module, tx, admitted, request).await;
+                    answer.map_err(crate::world::Failed::Refused)
+                })
+            })
+            .await;
+        done.map_err(crate::world::Failed::refusal)
+    }};
+}
+pub(crate) use call;
+
+#[derive(Debug)]
+pub(crate) enum Failed {
+    Refused(Refusal<ConsentError>),
+    Database(kit_db::DbError),
+}
+
+impl From<kit_db::DbError> for Failed {
+    fn from(error: kit_db::DbError) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl Failed {
+    pub(crate) fn refusal(self) -> Refusal<ConsentError> {
+        match self {
+            Self::Refused(refusal) => refusal,
+            Self::Database(error) => panic!("database: {error:?}"),
+        }
+    }
 }
 
 impl World {
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(consent::MIGRATIONS).await;
-        Self { db }
+        let now = db.ask("SELECT (extract(epoch FROM now()) * 1000)::bigint");
+        let now = Instant::from_unix_millis(now.parse().unwrap()).unwrap();
+        let module = ConsentModule::new(
+            Arc::new(FixedClock::new(now)),
+            Arc::new(SeededRandom::new(7)),
+            Arc::new(World0),
+            Secrets::new(&[1; 32], &[2; 32]).unwrap(),
+        );
+        Self {
+            db,
+            module,
+            keys: AtomicU64::new(1),
+        }
     }
 
     /// Connections that sign in as the module does.
     pub(crate) fn context(&self) -> Context {
         self.db.context("consent", "stf_1")
     }
+
+    /// A call of this caller under a key of its own.
+    pub(crate) fn by<O: Declared>(&self, ask: &Ask) -> Admitted<O> {
+        let key = self.keys.fetch_add(1, Ordering::Relaxed);
+        let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
+        Admitted::check(&ask.call().unwrap().with_key(key)).unwrap()
+    }
+
+    pub(crate) fn as_<O: Declared>(&self, caller: Caller) -> Admitted<O> {
+        self.by(&Ask::new(O::OPERATION, caller).unwrap())
+    }
+
+    pub(crate) async fn check(
+        &self,
+        party: &str,
+        purpose: &str,
+        receiver: Option<&str>,
+        scope: &str,
+    ) -> bool {
+        let admitted = self.as_::<op::Check>(Caller::System);
+        let mut value = json!({"partyId": party, "purpose": format!("CONSENT_PURPOSE_{purpose}"),
+            "scope": [scope]});
+        if let Some(receiver) = receiver {
+            value["receiver"] = receiver.into();
+        }
+        let request = request::<op::Check>(value);
+        let mut context = self.context();
+        self.module
+            .check(&mut context, &admitted, request)
+            .await
+            .unwrap()
+            .allowed
+    }
+}
+
+/// A request to give a partner access, by tick.
+pub(crate) fn partner(party: &str, scope: &[&str]) -> Value {
+    json!({"partyId": party, "purpose": "CONSENT_PURPOSE_PARTNER_SHARE",
+        "textId": "partner_share", "textVersion": "4", "language": "en",
+        "method": "CONSENT_METHOD_TICK", "proofRef": "screen-1", "receiver": PARTNER,
+        "scope": scope})
 }

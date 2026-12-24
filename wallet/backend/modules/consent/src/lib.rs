@@ -6,16 +6,34 @@
 //! Other modules see [`ConsentApi`], its types and [`ConsentError`]. The operations stand in
 //! `docs/modules/consent.md`.
 
+mod fault;
+mod give;
 mod interface;
+mod jobs;
 mod module;
+mod once;
+mod parts;
+mod ports;
+mod privacy;
 mod queries;
+mod reads;
+mod secrets;
 
 pub use interface::*;
 pub use module::ConsentModule;
+pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
+pub use secrets::Secrets;
 
 use kit_contract::{Code, UuidText};
 use kit_db::Migration;
 use kit_errors::codes::consent::Consent as Codes;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "consent"
+);
+
+kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage, subscribers = []);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[Migration::new(

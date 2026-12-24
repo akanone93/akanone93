@@ -240,13 +240,17 @@ dependencies = [
 name = "consent"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
  "consent",
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
+ "kit-jobs",
  "kit-money",
  "kit-testdb",
+ "serde_json",
  "tokio",
 ]
 
