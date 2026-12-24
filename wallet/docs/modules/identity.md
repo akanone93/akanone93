@@ -621,16 +621,16 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-030` | `identity.CompleteSignIn` on a trusted phone **MUST** answer within 500 ms at p95 and 1 s at p99 under RL-1 of [quality](../quality.md), the decision of `risk` included. | E, L | High | SPEC |
+| `IDN-030` | `identity.CompleteSignIn` on a trusted phone **MUST** answer within 500 ms at p95 and 1 s at p99 under RL-1 of [quality](../quality.md), the decision of `risk` included. | E, L | High | WIP |
 | `IDN-031` | If the phone is not trusted, then the module **MUST** issue no token and answer `WLT-1376` with the kinds of proof still missing. The PIN **MUST** be asked last, so that a stranger can neither try PINs nor lock the PIN of a person whose number is known. | S, E, M | High | WIP |
 | `IDN-032` | If a sign-in on a new phone is interrupted, then its proofs **MUST** stay good on this phone until `identity.signInLifetime` is over, and no longer. | F, E | High | WIP |
-| `IDN-033` | When a phone becomes trusted or a recovery starts, the person **MUST** be told at every known address and on every other trusted phone. For `identity.objectionLifetime` the answer "This was not me" **MUST** work without a PIN, from every registered phone, also a replaced one, on USSD, and through branch, agent and help line, and block access at once. | E, S, F | High | SPEC |
-| `IDN-034` | When a further phone becomes trusted, a recovery completes or a change of SIM is seen, the cooling-off of `identity.coolingOff` **MUST** start for the person on all channels. The first phone of a new customer **MUST NOT** start it. | I, E | High | SPEC |
+| `IDN-033` | When a phone becomes trusted or a recovery starts, the person **MUST** be told at every known address and on every other trusted phone. For `identity.objectionLifetime` the answer "This was not me" **MUST** work without a PIN, from every registered phone, also a replaced one, on USSD, and through branch, agent and help line, and block access at once. | E, S, F | High | WIP |
+| `IDN-034` | When a further phone becomes trusted, a recovery completes or a change of SIM is seen, the cooling-off of `identity.coolingOff` **MUST** start for the person on all channels. The first phone of a new customer **MUST NOT** start it. | I, E | High | WIP |
 | `IDN-035` | Where `identity.mode` is `external`, the app **MUST** use the authorisation code flow of OpenID Connect with PKCE in the browser of the system, and the module **MUST** check state, issuer, audience, nonce, signature and times. PIN, keys, approvals, sessions and recovery stay here in both modes. | C, S, E | High | SPEC |
 | `IDN-036` | If the bank's own sign-in fails or is not reachable, then the answer **MUST** be `WLT-1386`, and for a person without a link `WLT-1387`, without a fall back to another way. | F, S | High | SPEC |
 | `IDN-040` | If a session, one-time number or approval of one phone arrives with the pass of another, then the module **MUST** refuse with `WLT-1370` and end the session. | S | High | WIP |
-| `IDN-041` | Beyond `identity.maxDevices`, a phone **MUST** be refused with `WLT-1371` until the person names the one it replaces, which **MUST** be removed in the transaction that trusts the new one, also when two finish at the same moment. | I, P, E | High | SPEC |
-| `IDN-042` | `identity.ListDevices` **MUST** show every phone with name, model, city and country, first and last use. `identity.RemoveDevice` **MUST** end its sessions and keys, here and at the guard, also while it is offline. | E, I, S | High | SPEC |
+| `IDN-041` | Beyond `identity.maxDevices`, a phone **MUST** be refused with `WLT-1371` until the person names the one it replaces, which **MUST** be removed in the transaction that trusts the new one, also when two finish at the same moment. | I, P, E | High | WIP |
+| `IDN-042` | `identity.ListDevices` **MUST** show every phone with name, model, city and country, first and last use. `identity.RemoveDevice` **MUST** end its sessions and keys, here and at the guard, also while it is offline. | E, I, S | High | WIP |
 | `IDN-043` | If the level in the assertion is below the need of an action, then the phone **MUST** become `limited`, actions with money **MUST** be refused with `WLT-0015`, and the reason with the ways out **MUST** stay visible. | S, E | High | SPEC |
 | `IDN-044` | A phone **MUST NOT** serve more than `identity.maxPersonsPerDevice` persons (`WLT-1373`), each with own keys. While more than one uses it, finger and face **MUST** be off: the phone does not say whose finger it checked. | S, E | High | SPEC |
 
@@ -987,6 +987,13 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The pass of another person, key or phone on a session ends it with the reason `risk` | `IDN-040`; no closer reason is in the list | §3.4 |
 | `identity.SignOut` and `EndSession` commit their own transaction | `IDN-040` needs the end to stay although the request is refused; the generated trait hands a transaction to an operation that writes | Declare both as acting operations |
 | `ListSessions` and `EndSession` refuse `business` and everything with `acting_for` | Sessions for companies, outlets and shops are not built (`identity.SwitchRole`) | Build `SwitchRole` |
+| A new phone waits with its sign-in; its row is written `registered` and made `trusted` in one transaction, after all proofs, not at `identity.RegisterDevice` | Nobody is looked up before the proofs, so that every number gets the same answer and a stranger writes nothing about a person | Look the person up at `RegisterDevice` |
+| Only the set code by SMS, face check and PIN is accepted so far; `old_phone`, `branch`, `agent` and `wait` are refused | What cannot be checked does not count | Build `AnswerApproval`, `ConfirmPerson` and recovery |
+| A block while access is `read_only` ends the sessions and leaves the state | §3.1 draws no way from `read_only` to `blocked` | Draw it in §3.1 |
+| A block ends sessions and open sign-ins, not the phone keys; while it lasts no operation accepts them, and every part learns the person from `identity.WatchEnded` | `identity.UnblockAccess` has to be able to open again | End the keys and ask for a new enrolment |
+| The database holds at most 5 trusted phones for a person and shortens no cooling-off | The limits of §9 must hold also against a faulty program | Migration of the module |
+| Without an answer of the guard a new phone gets its session; its keys count for no confirmation until the guard has entered them | A session confirms nothing (`IDN-027`) | Refuse the sign-in instead |
+| City and country of a phone stay empty | No part gives them yet; unknown stays unknown | Take them from the gateway |
 
 ## 15. Signals to risk and the watch
 

@@ -6,6 +6,7 @@
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, Nonce, RandomizedNonceKey};
 use aws_lc_rs::hmac;
+use kit_contract::Base64;
 use kit_ids::Random;
 
 /// The two secret keys of the module, which its database never sees.
@@ -96,6 +97,27 @@ pub(crate) fn new_code(random: &dyn Random) -> String {
             return format!("{:06}", value % 1_000_000);
         }
     }
+}
+
+/// Base64 with padding.
+pub(crate) fn to_base64(bytes: &[u8]) -> Option<Base64> {
+    const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let pool = (0..3).fold(0_u32, |pool, at| {
+            (pool << 8) | u32::from(chunk.get(at).copied().unwrap_or(0))
+        });
+        for (at, shift) in [18_u32, 12, 6, 0].into_iter().enumerate() {
+            let sign = usize::try_from((pool >> shift) & 63).ok()?;
+            let sign = *SIGNS.get(sign)?;
+            out.push(if at <= chunk.len() {
+                char::from(sign)
+            } else {
+                '='
+            });
+        }
+    }
+    Base64::parse(&out).ok()
 }
 
 /// Reads Base64 with padding in its one right spelling; nothing for every other text.

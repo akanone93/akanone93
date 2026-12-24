@@ -126,7 +126,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
-    /// `identity.AddProof`. Built for the code by SMS.
+    /// `identity.AddProof`. Built for the code by SMS and the face check.
     ///
     /// # Errors
     /// `WLT-1361` for a wrong code, `WLT-1362` when the SIM forbids it, `WLT-1365` for a kind
@@ -138,11 +138,17 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: AddProofRequest,
     ) -> Result<AddProofResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        let IdentityProof::SmsCode(code) = &request.proof else {
-            return Err(IdentityError::ProofInvalid.into());
-        };
         let done = async {
-            self.enter_code(ctx, session, code.as_str()).await?;
+            match &request.proof {
+                IdentityProof::SmsCode(code) => {
+                    self.enter_code(ctx, session, code.as_str()).await?;
+                }
+                IdentityProof::Face(check) => {
+                    self.enter_face(ctx, session, check.check_ref.as_str())
+                        .await?;
+                }
+                _ => return Err(IdentityError::ProofInvalid.into()),
+            }
             self.progress(ctx, session).await
         };
         done.await.map_err(|fault| fault.halt(session))

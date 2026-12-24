@@ -140,7 +140,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     }
 
     /// The number of a sign-in that still runs. A sign-in on a known phone has none.
-    async fn number_of(
+    pub(crate) async fn number_of(
         &self,
         ctx: &mut Context,
         session: SessionId,

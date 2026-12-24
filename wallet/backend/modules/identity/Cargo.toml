@@ -24,6 +24,7 @@ kit-contract = { path = "../../kit/contract" }
 kit-db = { path = "../../kit/db" }
 kit-money = { path = "../../kit/money" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 
 [dev-dependencies]

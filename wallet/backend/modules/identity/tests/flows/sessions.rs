@@ -33,7 +33,7 @@ fn later(from: Instant, seconds: u64) -> Instant {
 }
 
 /// A request with a token of this session and a pass of this key.
-fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey) -> Admitted<O> {
+pub(crate) fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey) -> Admitted<O> {
     let cell = kit_ids::CellId::parse(CELL).unwrap();
     let party = PartyId::parse(party).unwrap();
     let token = Session::proven(session, party, thumb(key));
@@ -44,7 +44,7 @@ fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey) -> Admitt
     Admitted::check(&Call::new(principal, until).with_key(key)).unwrap()
 }
 
-async fn sign_in(world: &World, phone: &Phone) -> SessionId {
+pub(crate) async fn sign_in(world: &World, phone: &Phone) -> SessionId {
     let (session, until) = begin(world).await;
     let evidence = finger(&phone.approval_key, session, until);
     complete(world, session, evidence).await.unwrap();
@@ -58,7 +58,7 @@ async fn signed_in() -> (World, Phone, SessionId) {
     (world, phone, session)
 }
 
-async fn renew(
+pub(crate) async fn renew(
     world: &World,
     session: SessionId,
     key: &PhoneKey,
@@ -298,7 +298,10 @@ async fn a_sign_out_ends_at_once_and_the_watchers_learn_it() {
     let named: Vec<_> = after.ended.iter().map(|e| (e.kind, e.session_id)).collect();
     assert_eq!(named, [(IdentityEndedKind::Session, Some(session))]);
     assert_eq!(watch(&world, None).await.ended.len(), 1);
-    assert_eq!(watch(&world, Some(after.position)).await.ended.len(), 0);
+    // A transaction that is still open anywhere on the server keeps the position back. The end is
+    // then named again; it is never left out.
+    let again = watch(&world, Some(after.position)).await;
+    assert!(again.ended.iter().all(|e| e.session_id == Some(session)));
 }
 
 #[tokio::test]

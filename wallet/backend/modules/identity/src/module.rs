@@ -12,8 +12,8 @@ use kit_db::{DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
 
-use crate::IdentityError;
 use crate::secrets::Secrets;
+use crate::{IdentityError, IdentityPinState};
 
 /// The settings of identity.md §9 that the built operations use, at their defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +28,10 @@ pub struct Settings {
     pub code_seconds: u32,
     /// `identity.smsCodeTries`.
     pub code_tries: u8,
+    /// `identity.maxDevices`.
+    pub max_devices: u8,
+    /// `identity.coolingOff`.
+    pub cooling_off_seconds: u32,
     /// `identity.simChangeWindow`.
     pub sim_change_window: Duration,
     /// Whether `identity.simCheckMissing` is `stronger`.
@@ -46,6 +50,8 @@ impl Default for Settings {
             idle_seconds: 5 * 60,
             code_seconds: 5 * 60,
             code_tries: 3,
+            max_devices: 3,
+            cooling_off_seconds: 24 * 3600,
             sim_change_window: Duration::from_hours(7 * 24),
             sim_answer_needed: true,
             number_attempts: 10,
@@ -96,6 +102,19 @@ pub struct TokenClaims {
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
+    /// The person who uses this number, as `party` knows it.
+    fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
+    /// Whether the statement of the secure hardware holds for this key.
+    fn attested(&self, key: &[u8], proof: &[u8]) -> impl Future<Output = Option<bool>> + Send;
+    /// The signed statement of the connector for face checks: the person of this number, alive
+    /// and equal to the reference. No statement for every other case.
+    fn face(
+        &self,
+        phone: &PersonalText,
+        check: &str,
+    ) -> impl Future<Output = Option<Vec<u8>>> + Send;
+    /// The state of the PIN, as `pin.GetState` gives it.
+    fn pin_state(&self, party: PartyId) -> impl Future<Output = Option<IdentityPinState>> + Send;
     /// `sim_status`.
     fn sim(&self, phone: &PersonalText) -> impl Future<Output = Option<Sim>> + Send;
     /// Sends a code by SMS.

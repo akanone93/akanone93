@@ -11,7 +11,7 @@ use proofs::{Binding, Channel, Entry, Reference, SignedBytes, Word};
 
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, hex, public, shown};
 
-fn row_id(text: &str) -> String {
+pub(crate) fn row_id(text: &str) -> String {
     let id = text.split_once('_').unwrap().1;
     let party = format!("pty_{id}");
     let bytes = kit_ids::PartyId::parse(&party).unwrap().to_bytes();
@@ -33,6 +33,26 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
             } else {
                 '='
             });
+        }
+    }
+    out
+}
+
+pub(crate) fn unbase64(text: &str) -> Vec<u8> {
+    let (mut out, mut pool, mut bits) = (Vec::new(), 0_u32, 0_u32);
+    for sign in text.bytes().take_while(|b| *b != b'=') {
+        let value = match sign {
+            b'A'..=b'Z' => sign - b'A',
+            b'a'..=b'z' => sign - b'a' + 26,
+            b'0'..=b'9' => sign - b'0' + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        pool = ((pool << 6) | u32::from(value)) & 0xffff;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(u8::try_from((pool >> bits) & 0xff).unwrap());
         }
     }
     out

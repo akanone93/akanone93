@@ -14,9 +14,13 @@ use proofs::{Binding, Content, Word};
 use crate::complete::token_end;
 use crate::confirm::Sent;
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
-use crate::queries::{EndSessions, LockAccess, LockDevice, LockScreen, LockSession, NoteToken};
+use crate::queries::AddSignal;
+use crate::queries::{
+    EndSessions, LockAccess, LockDevice, LockDeviceAlone, LockScreen, LockSession, NoteToken,
+};
 use crate::queries::{OwnSession, SessionRow, UnlockScreen, UseConfirmation, ViewSession};
 use crate::secrets::{base64, hex};
+use crate::tell::tell;
 use crate::{IdentityChannel, IdentityConfirmation, IdentityError, IdentityPath, IdentityRole};
 use crate::{IdentitySession, IdentitySessionEnd, IdentitySessionState, IdentityToken};
 use crate::{IdentityWay, RenewTokenRequest, RenewTokenResponse, SignOutRequest, SignOutResponse};
@@ -33,7 +37,7 @@ pub(crate) struct Asking {
     pub(crate) party: PartyId,
     /// Thumbprint of the key that signed the pass, in hexadecimal.
     key: String,
-    device: Option<DeviceId>,
+    pub(crate) device: Option<DeviceId>,
 }
 
 impl Asking {
@@ -78,13 +82,26 @@ pub(crate) async fn own(
     asking: &Asking,
     (need, idle, also): (Need, i32, &[RowId]),
 ) -> Result<Verdict, Fault> {
+    own_beside(tx, asking, (need, idle, also), None).await
+}
+
+/// The same while another phone of the person is changed, which is locked with the own one.
+pub(crate) async fn own_beside(
+    tx: &mut Tx<'_>,
+    asking: &Asking,
+    (need, idle, also): (Need, i32, &[RowId]),
+    phone: Option<RowId>,
+) -> Result<Verdict, Fault> {
     let id = row(asking.session.to_bytes());
     let person = row(asking.party.to_bytes());
     let access = tx.lock::<LockAccess>(&[person]).await?;
     let Some((_, Some(device), ..)) = tx.optional::<OwnSession>((id, idle)).await? else {
         return Ok(Err(IdentityError::DeviceNotTrusted));
     };
-    tx.lock::<LockDevice>(&[device]).await?;
+    match phone {
+        Some(phone) => drop(tx.lock::<LockDeviceAlone>(&[device, phone]).await?),
+        None => drop(tx.lock::<LockDevice>(&[device]).await?),
+    }
     let mut sessions = also.to_vec();
     sessions.push(id);
     tx.lock::<LockSession>(&sessions).await?;
@@ -103,6 +120,10 @@ pub(crate) async fn own(
         .is_some_and(|shown| row(shown.to_bytes()) != device);
     if party != Some(person) || hex(shown.as_bytes()) != asking.key || other_phone {
         tx.run::<EndSessions>((&[id], "risk")).await?;
+        let of = (Some(id), Some(device));
+        tx.run::<AddSignal>(("foreign_device", person, of.0, of.1, None))
+            .await?;
+        tell(tx).await?;
         return Ok(Err(IdentityError::DeviceNotTrusted));
     }
     if !matches!(access, Some("open" | "read_only")) {
@@ -110,6 +131,7 @@ pub(crate) async fn own(
     }
     if !live {
         tx.run::<EndSessions>((&[id], "expired")).await?;
+        tell(tx).await?;
         return Ok(Err(ended(Some("expired"))?));
     }
     if need != Need::Unlocked && (state == "locked" || !fresh) {
@@ -261,6 +283,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     let verdict = own(tx, of, (Need::Unlocked, idle, &[])).await?;
                     if verdict.is_ok() {
                         tx.run::<EndSessions>((&[id], "signed_out")).await?;
+                        tell(tx).await?;
                     }
                     Ok::<_, Fault>(verdict.err())
                 })
