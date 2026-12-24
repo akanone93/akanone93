@@ -8,6 +8,8 @@
 
 mod fault;
 mod give;
+mod hold;
+mod holders;
 mod interface;
 mod jobs;
 mod module;
@@ -17,8 +19,10 @@ mod ports;
 mod privacy;
 mod queries;
 mod reads;
+mod retention;
 mod secrets;
 
+pub use holders::{Action, CATEGORIES, Holders, Item, RetentionRule};
 pub use interface::*;
 pub use module::ConsentModule;
 pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
@@ -36,11 +40,18 @@ kit_db::module!(
 kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage, subscribers = []);
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    130,
-    "0130_consent",
-    include_str!("../../../migrations/0130_consent.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        130,
+        "0130_consent",
+        include_str!("../../../migrations/0130_consent.sql"),
+    ),
+    Migration::new(
+        131,
+        "0131_consent_retention",
+        include_str!("../../../migrations/0131_consent_retention.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

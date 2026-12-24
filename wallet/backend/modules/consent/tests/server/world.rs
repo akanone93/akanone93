@@ -11,7 +11,7 @@ use consent::{
     Secrets, Settings, Text, op,
 };
 use kit_contract::testing::{Ask, COMPANY, PERSON};
-use kit_contract::{Admitted, Caller, Declared, Refusal, UuidText, Wire};
+use kit_contract::{Admitted, Approval, Caller, Declared, Refusal, UuidText, Wire};
 use kit_db::Context;
 use kit_ids::{FixedClock, SeededRandom};
 use kit_ids::{Instant, PartyId};
@@ -19,6 +19,8 @@ use kit_testdb::TestDb;
 use serde_json::{Value, json};
 
 /// The minor in these tests; `PERSON` is the guardian.
+/// A party that nobody knows.
+pub(crate) const UNKNOWN: &str = "pty_01m8qedc00e00800000000000f";
 pub(crate) const MINOR: &str = COMPANY;
 pub(crate) const OUTLET: &str = "agt_01m8qedc00e008000000000001";
 pub(crate) const PARTNER: &str = "ptn_01m8qedc00e008000000000001";
@@ -44,6 +46,9 @@ impl Ports for World0 {
         })
     }
     fn person(&self, party: PartyId) -> Option<Person> {
+        if party.to_string() == UNKNOWN {
+            return None;
+        }
         if party.to_string() == MINOR {
             return Some(Person::Minor(vec![PERSON.parse().ok()?]));
         }
@@ -208,6 +213,26 @@ impl World {
             .await
             .unwrap()
             .allowed
+    }
+}
+
+/// The cause without which the database takes no change.
+pub(crate) const CAUSE: &str = "SELECT kit.open_cause('by-hand', sha256('a'), 'consent.Give', \
+     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+
+impl World {
+    /// Whether the database refuses this statement of the role of the module.
+    pub(crate) fn refuses(&self, statement: &str) -> bool {
+        let role = "SET LOCAL ROLE consent_write";
+        self.db
+            .psql("postgres", &["BEGIN", CAUSE, role, statement, "COMMIT"])
+            .is_err()
+    }
+
+    /// A call of staff with these signatures.
+    pub(crate) fn staff<O: Declared>(&self, approval: &[Approval]) -> Admitted<O> {
+        let ask = Ask::new(O::OPERATION, Caller::Staff).unwrap();
+        self.by(&ask.showing(approval))
     }
 }
 

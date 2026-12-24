@@ -47,6 +47,8 @@ pub struct Settings {
     pub export_lifetime: Duration,
     /// `consent.receiverNoticeRetry`.
     pub receiver_notice_retry: Duration,
+    /// How long a retention run belongs to the program that works on it without a sign of life.
+    pub retention_lease: Duration,
     /// `consent.reminderPoints`, in percent of the deadline.
     pub reminder_points: [u8; 2],
 }
@@ -60,6 +62,7 @@ impl Default for Settings {
             part_timeout: Duration::from_secs(DAY),
             export_lifetime: Duration::from_secs(30 * DAY),
             receiver_notice_retry: Duration::from_secs(3 * DAY),
+            retention_lease: Duration::from_mins(5),
             reminder_points: [50, 80],
         }
     }

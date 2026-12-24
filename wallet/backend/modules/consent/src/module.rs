@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The operations. One that is not built answers `FeatureDisabled`: deletion of the account,
-//! holds, retention, the register and incidents.
+//! the register and incidents.
 
 #![allow(
     clippy::unused_async_trait_impl,
@@ -246,15 +246,49 @@ impl ConsentApi for ConsentModule {
         })
     }
 
+    async fn place_hold(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::PlaceHold>,
+        request: PlaceHoldRequest,
+    ) -> Result<PlaceHoldResponse, Refusal<ConsentError>> {
+        let done: Result<_, Fault> = self.place(tx, admitted, &request).await;
+        done.map_err(refusal)
+    }
+
+    async fn lift_hold(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::LiftHold>,
+        request: LiftHoldRequest,
+    ) -> Result<LiftHoldResponse, Refusal<ConsentError>> {
+        let done: Result<_, Fault> = self.lift(tx, admitted, &request).await;
+        done.map_err(refusal)
+    }
+
+    async fn list_holds(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListHolds>,
+        request: ListHoldsRequest,
+    ) -> Result<ListHoldsResponse, Refusal<ConsentError>> {
+        self.holds(ctx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn get_retention_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetRetentionReport>,
+        request: GetRetentionReportRequest,
+    ) -> Result<GetRetentionReportResponse, Refusal<ConsentError>> {
+        self.runs(ctx, admitted, &request).await.map_err(refusal)
+    }
+
     unbuilt!(reads preview_deletion(op::PreviewDeletion, PreviewDeletionRequest) -> PreviewDeletionResponse);
     unbuilt!(writes confirm_closed(op::ConfirmClosed, ConfirmClosedRequest) -> ConfirmClosedResponse);
-    unbuilt!(writes place_hold(op::PlaceHold, PlaceHoldRequest) -> PlaceHoldResponse);
-    unbuilt!(writes lift_hold(op::LiftHold, LiftHoldRequest) -> LiftHoldResponse);
-    unbuilt!(reads get_retention_report(op::GetRetentionReport, GetRetentionReportRequest) -> GetRetentionReportResponse);
     unbuilt!(reads get_register(op::GetRegister, GetRegisterRequest) -> GetRegisterResponse);
     unbuilt!(writes record_incident(op::RecordIncident, RecordIncidentRequest) -> RecordIncidentResponse);
     unbuilt!(writes update_incident(op::UpdateIncident, UpdateIncidentRequest) -> UpdateIncidentResponse);
     unbuilt!(reads list_affected(op::ListAffected, ListAffectedRequest) -> ListAffectedResponse);
-    unbuilt!(reads list_holds(op::ListHolds, ListHoldsRequest) -> ListHoldsResponse);
     unbuilt!(reads list_incidents(op::ListIncidents, ListIncidentsRequest) -> ListIncidentsResponse);
 }

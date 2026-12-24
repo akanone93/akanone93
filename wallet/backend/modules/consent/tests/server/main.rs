@@ -13,6 +13,7 @@
 mod giving;
 mod later;
 mod privacy;
+mod retention;
 mod world;
 
 use consent::{ConsentApi, op};
@@ -42,12 +43,12 @@ async fn every_query_fits_the_database() {
 #[tokio::test]
 async fn an_unbuilt_operation_is_refused() {
     let world = World::new().await;
-    let admitted = world.as_::<op::ListHolds>(Caller::Staff);
-    let request = request::<op::ListHolds>(serde_json::json!({}));
+    let admitted = world.as_::<op::GetRegister>(Caller::Staff);
+    let request = request::<op::GetRegister>(serde_json::json!({}));
     let mut context = world.context();
     let refused = world
         .module
-        .list_holds(&mut context, &admitted, request)
+        .get_register(&mut context, &admitted, request)
         .await;
     assert!(code(&refused).contains("WLT-0013"), "{}", code(&refused));
 }

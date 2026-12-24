@@ -286,12 +286,12 @@ The last three are final.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-060` | A nightly job **MUST** apply every rule of §16 to items whose period has ended, and report per category and module the counts of found, done, held and failed. | I | High | SPEC |
-| `CNS-061` | If a category has no rule or a rule lacks period, start event or action, then the job **MUST** delete nothing at all, end `failed` with `WLT-1506` and alert staff. | U, F | High | SPEC |
-| `CNS-062` | The job **MUST** be repeatable: a run stopped by a crash continues and no item is counted or acted on twice. | F | High | SPEC |
-| `CNS-063` | While a legal hold is `active`, the module **MUST NOT** delete, anonymise or erase anything covered by it, whatever asks, and **MUST** tell the customer only that data is kept by law. | I, S | High | SPEC |
-| `CNS-064` | A hold **MUST** be placed with a reason by authorised staff and lifted only with a second person. | S | High | SPEC |
-| `CNS-065` | A period **MUST NOT** be shorter than the legal minimum of the country pack; a configuration that tries it **MUST** be refused. | U | High | SPEC |
+| `CNS-060` | A nightly job **MUST** apply every rule of §16 to items whose period has ended, and report per category and module the counts of found, done, held and failed. | I | High | WIP |
+| `CNS-061` | If a category has no rule or a rule lacks period, start event or action, then the job **MUST** delete nothing at all, end `failed` with `WLT-1506` and alert staff. | U, F | High | WIP |
+| `CNS-062` | The job **MUST** be repeatable: a run stopped by a crash continues and no item is counted or acted on twice. | F | High | WIP |
+| `CNS-063` | While a legal hold is `active`, the module **MUST NOT** delete, anonymise or erase anything covered by it, whatever asks, and **MUST** tell the customer only that data is kept by law. | I, S | High | WIP |
+| `CNS-064` | A hold **MUST** be placed with a reason by authorised staff and lifted only with a second person. | S | High | WIP |
+| `CNS-065` | A period **MUST NOT** be shorter than the legal minimum of the country pack; a configuration that tries it **MUST** be refused. | U | High | WIP |
 
 ### 5.7 Register, location and minors
 
