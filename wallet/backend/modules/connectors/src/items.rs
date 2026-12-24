@@ -159,6 +159,9 @@ impl ConnectorModule {
                 tx.run::<ItemInform>((row(subject)?, self.now())).await?
             }
             ("outcome_unknown", _) => self.ended_by_staff(tx, connector, subject, request).await?,
+            ("file_missing" | "file_gap" | "file_changed", decision) => {
+                self.file_decided(tx, subject, decision).await?
+            }
             _ => 1,
         };
         if done == 0 {

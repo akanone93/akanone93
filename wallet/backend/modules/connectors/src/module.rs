@@ -268,6 +268,36 @@ operations! {
             Ok(DecideOpenItemResponse { item: item.map_err(refusal)? })
         }
 
+        async fn add_file(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::AddFile>,
+            request: AddFileRequest,
+        ) -> Result<AddFileResponse, Refusal<ConnectorError>> {
+            let by = admitted.principal().name();
+            let file = self.added_file(tx, &by, &request).await.map_err(refusal)?;
+            Ok(AddFileResponse { file })
+        }
+
+        async fn get_file(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::GetFile>,
+            request: GetFileRequest,
+        ) -> Result<GetFileResponse, Refusal<ConnectorError>> {
+            let file = self.file(ctx, request.file_id.as_str()).await;
+            Ok(GetFileResponse { file: file.map_err(refusal)? })
+        }
+
+        async fn list_files(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListFiles>,
+            request: ListFilesRequest,
+        ) -> Result<ListFilesResponse, Refusal<ConnectorError>> {
+            self.files(ctx, &request).await.map_err(refusal)
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -316,10 +346,7 @@ operations! {
     acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
     reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
     reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
-    reads list_files(op::ListFiles, ListFilesRequest) -> ListFilesResponse;
-    reads get_file(op::GetFile, GetFileRequest) -> GetFileResponse;
     writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
-    writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
     acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;

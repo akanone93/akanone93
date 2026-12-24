@@ -13,12 +13,12 @@ use kit_contract::PersonalText;
 use kit_db::Context;
 use kit_ids::Instant;
 
-use crate::owners::{CallOwner, CallbackHandler};
+use crate::owners::{CallOwner, CallbackHandler, FileHandler};
 use crate::statements::Trust;
 use crate::{
     ConnectorAnswerClass, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
     ConnectorDetail, ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse,
-    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorInboundCallback,
+    ConnectorHandleLinesRequest,    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorInboundCallback,
     ConnectorRefusalReason,
 };
 
@@ -194,6 +194,86 @@ where
     }
 }
 
+/// A file as the external system lists it. Nothing of it is trusted.
+#[derive(Clone)]
+pub struct ListedFile {
+    /// Name in the folder.
+    pub name: String,
+    /// Size in bytes.
+    pub size: u64,
+    /// Checksum, where the system gives one.
+    pub sha256: Option<String>,
+}
+
+/// One line of a file. It has no `Debug`: it can name a person.
+#[derive(Clone)]
+pub struct ReadLine {
+    /// Position, from 1.
+    pub line: i64,
+    /// Amount in the smallest unit that the line takes away, with its currency.
+    pub debit: Option<(u64, String)>,
+    /// Amount that it adds.
+    pub credit: Option<(u64, String)>,
+    /// Fields of the line.
+    pub content: Vec<PersonalText>,
+    /// Signed statement, where one is needed.
+    pub statement: Option<String>,
+}
+
+/// A file that the program could read.
+#[derive(Clone, Default)]
+pub struct ReadFile {
+    /// Size of the original in bytes.
+    pub size: u64,
+    /// Checksum of the original.
+    pub sha256: String,
+    /// Number of the file.
+    pub file_number: i64,
+    /// Number of the file before.
+    pub previous_number: i64,
+    /// Number of lines that the file states.
+    pub line_count: i64,
+    /// Total of the debits that it states, per currency.
+    pub total_debit: Vec<(u64, String)>,
+    /// Total of the credits.
+    pub total_credit: Vec<(u64, String)>,
+    /// Opening balance per currency, where the format has one.
+    pub opening: Vec<(i64, String)>,
+    /// Closing balance.
+    pub closing: Vec<(i64, String)>,
+    /// Values that the format lacks and the program has calculated.
+    pub calculated: Vec<String>,
+    /// The lines.
+    pub lines: Vec<ReadLine>,
+    /// Lines that cannot be read, with a code.
+    pub faults: Vec<(i64, String)>,
+}
+
+/// What the reading of a file brought.
+#[derive(Clone)]
+pub enum FileRead {
+    /// Read.
+    Read(ReadFile),
+    /// A limit of size, depth or time was exceeded and the process was ended (`CNX-058`).
+    TooMuch,
+}
+
+/// The part of a module that stores lines. Every [`FileHandler`] with the messages of the
+/// contract is one.
+pub trait Lines: Send + Sync {
+    /// Stores lines; true once they are stored.
+    fn store(&self, lines: ConnectorHandleLinesRequest) -> Later<'_, bool>;
+}
+
+impl<T> Lines for T
+where
+    T: FileHandler<Lines = ConnectorHandleLinesRequest>,
+{
+    fn store(&self, lines: ConnectorHandleLinesRequest) -> Later<'_, bool> {
+        Box::pin(async move { self.handle_lines(lines).await.is_ok() })
+    }
+}
+
 /// A connector program, reached over mutual TLS.
 pub trait Program: Send + Sync {
     /// The identity that the transport has proven with the certificate (`CNX-002`).
@@ -213,6 +293,19 @@ pub trait Program: Send + Sync {
         connector_id: String,
         answer: ConnectorInboundAnswer,
     ) -> Later<'_, Option<HttpAnswer>>;
+    /// The files of a kind that the external system offers; `None` if it cannot be asked.
+    fn list_files(&self, connector_id: String, kind: String)
+    -> Later<'_, Option<Vec<ListedFile>>>;
+    /// Fetches a file, sealed for the program; `None` if it did not arrive completely.
+    fn fetch_file(&self, connector_id: String, name: String) -> Later<'_, Option<Vec<String>>>;
+    /// Reads a sealed file in a process of its own that ends afterwards (`CNX-057`);
+    /// `None` if it could not be asked.
+    fn read_file(
+        &self,
+        connector_id: String,
+        kind: String,
+        sealed_parts: Vec<String>,
+    ) -> Later<'_, Option<FileRead>>;
     /// Takes a signed stop order for itself and its gate; true once both hold it.
     fn stop(&self, statement: String) -> Later<'_, bool>;
 }
@@ -264,6 +357,8 @@ pub enum Alarm {
     StatementVoid,
     /// A result contradicts a final state.
     Contradiction,
+    /// A file has a name that leaves its folder.
+    FileName,
     /// One message ID came with another content.
     MessageChanged,
     /// Program or gate did not take a stop order.
@@ -307,6 +402,12 @@ pub struct Settings {
     pub refusal_limit: i32,
     /// How long a callback waits for its call (`connector.matchWait`).
     pub match_wait: Duration,
+    /// Largest file, in bytes.
+    pub file_bytes: u64,
+    /// Most lines of a file.
+    pub file_lines: usize,
+    /// How long after its time an expected file is missing (`connector.fileLateAfter`).
+    pub file_late: Duration,
     /// Age at which an open call without a movement is reported.
     pub unknown_alert_age: Duration,
 }
@@ -333,6 +434,9 @@ impl Default for Settings {
             callback_bytes: 1 << 20,
             refusal_limit: 20,
             match_wait: seconds(120),
+            file_bytes: 64 << 20,
+            file_lines: 100_000,
+            file_late: seconds(3600),
         }
     }
 }
@@ -347,6 +451,8 @@ pub trait Ports: Send + Sync + 'static {
     fn owner(&self, module: &str) -> Option<Arc<dyn Owner>>;
     /// The part of a module that stores callbacks.
     fn receiver(&self, module: &str) -> Option<Arc<dyn Receiver>>;
+    /// The part of a module that stores the lines of files.
+    fn lines(&self, module: &str) -> Option<Arc<dyn Lines>>;
     /// The keys with which statements are proven.
     fn trust(&self) -> Arc<Trust>;
     /// Connections for work that goes on after the caller has its answer.

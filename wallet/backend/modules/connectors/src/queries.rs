@@ -79,5 +79,27 @@ kit_db::queries! {
     write ItemDismiss = "queries/item_dismiss.sql": (RowId) -> ();
     write ItemInform = "queries/item_inform.sql": (RowId, At) -> ();
     write RepeatCallback = "queries/repeat_callback.sql": (RowId, At) -> ();
+    write PlaceFile = "queries/place_file.sql": (RowId, &'a str) -> (String);
+    write StartFiles = "queries/start_files.sql": () -> (i32);
+    read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>);
+    write ExpectFile = "queries/expect_file.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, At) -> ();
+    read KnownFile = "queries/known_file.sql":
+        (&'a str, &'a str, Option<&'a str>, &'a str) -> (RowId);
+    write ReceiveExpected = "queries/receive_expected.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>, &'a [String], At, i64) -> (RowId);
+    write AddFile = "queries/add_file.sql": (RowId, &'a str, &'a str, &'a str, &'a str,
+        Option<&'a str>, &'a [String], At, i64, Option<&'a str>) -> ();
+    read FilesIn = "queries/files_in.sql": (&'a str, i64) -> (RowId);
+    read FindFile = "queries/find_file.sql": (RowId) -> (String, String, String, String,
+        Option<String>, Option<Vec<String>>, i64, String, i64, i64, i64);
+    write AdvanceFile = "queries/advance_file.sql": (RowId, i64, i64) -> ();
+    write FileProcessedRow = "queries/file_processed.sql": (RowId, At) -> ();
+    write LateFiles = "queries/late_files.sql": (At, i64) -> (RowId, String, String, i64, i64);
+    read FileJson = "queries/file_json.sql": (RowId) -> (Option<String>);
+    read ListFilesQuery = "queries/list_files.sql": (Option<&'a str>, Option<&'a str>,
+        Option<&'a str>, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<String>);
+    write SkipFiles = "queries/skip_files.sql": (RowId) -> ();
+    write FileState = "queries/file_state.sql": (RowId, &'a str, &'a str) -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

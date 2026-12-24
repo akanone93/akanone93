@@ -13,12 +13,14 @@ mod callbacks;
 mod calls;
 mod classify;
 mod fault;
+mod files;
 mod gate;
 mod handover;
 mod interface;
 mod items;
 mod module;
 mod outcomes;
+mod processing;
 mod outside;
 mod owners;
 mod protect;
@@ -35,7 +37,7 @@ mod tell;
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
-    Alarm, Description, Exchange, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, Owner,
+    Alarm, Description, Exchange, FileRead, Lines, ListedFile, ReadFile, ReadLine, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, Owner,
     Ports, Program, Raw, Reading, Receiver, Reply, Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
@@ -84,6 +86,11 @@ pub const MIGRATIONS: &[Migration] = &[
         185,
         "0185_connector_callbacks",
         include_str!("../../../migrations/0185_connector_callbacks.sql"),
+    ),
+    Migration::new(
+        186,
+        "0186_connector_files",
+        include_str!("../../../migrations/0186_connector_files.sql"),
     ),
 ];
 
