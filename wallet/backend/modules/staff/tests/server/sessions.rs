@@ -11,6 +11,7 @@ use staff::{
 
 use kit_ids::Clock as _;
 
+use crate::flow::{held, row};
 use crate::world::{Key, PORTAL, Person, World, base64, bytes, change, why};
 
 pub(crate) async fn begin(world: &World, browser: &Key) -> Result<BeginSignInResponse, String> {
@@ -84,7 +85,7 @@ pub(crate) async fn renew(
 async fn open_world() -> (World, Person, Person) {
     let world = World::new().await;
     let (a, b) = (world.person("a"), world.person("b"));
-    world.without_computers(1, &[], [&a, &b]);
+    world.without_computers(1, &[]);
     (world, a, b)
 }
 
@@ -104,8 +105,8 @@ async fn by_default_an_unknown_computer_signs_nobody_in_and_it_is_recorded() {
 // Example: STF-001/a.
 #[tokio::test]
 async fn only_the_key_of_the_person_at_the_right_origin_signs_in_and_each_answer_counts_once() {
-    let (world, a, b) = open_world().await;
-    world.without_computers(2, &[("staff.refusalsMax", "20")], [&a, &b]);
+    let (world, a, _) = open_world().await;
+    world.without_computers(2, &[("staff.refusalsMax", "20")]);
     let browser = Key::new("browser");
     let cases = [
         (&a.keys[0], "https://evil.example", 0x05),
@@ -231,11 +232,19 @@ async fn a_setting_without_two_signatures_counts_for_nothing_and_none_is_wider_t
     let (a, b) = (world.person("a"), world.person("b"));
     let optional = [("staff.managedComputers", "optional")];
     let stranger = Key::new("stranger");
-    let signers: [&[&Key]; 4] = [
+    let (editor, approver) = world.releasers();
+    let second_editor = world.member("editor2");
+    world.grant(second_editor.id, "config_editor", &["wallet.config.edit"]);
+    let signers: [&[&Key]; 7] = [
         &[],
-        &[&a.keys[0]],
-        &[&a.keys[0], &a.keys[1]],
-        &[&a.keys[0], &stranger],
+        &[&approver.keys[0]],
+        &[&approver.keys[0], &approver.keys[1]],
+        &[&approver.keys[0], &stranger],
+        // Two keys of active persons without the right to release.
+        &[&a.keys[0], &b.keys[0]],
+        &[&a.keys[0], &approver.keys[0]],
+        // Two who may prepare and nobody who may approve.
+        &[&editor.keys[0], &second_editor.keys[0]],
     ];
     for signers in signers {
         world.publish(World::version(1, &optional, signers), world.clock.now());
@@ -256,20 +265,68 @@ async fn a_setting_without_two_signatures_counts_for_nothing_and_none_is_wider_t
     ];
     for (number, entry) in (2..).zip(wider) {
         let both = [("staff.managedComputers", "optional"), entry];
-        let version = World::version(number, &both, &[&a.keys[0], &b.keys[0]]);
+        let version = World::version(number, &both, &world.releasing_keys());
         world.publish(version, world.clock.now());
         let refused = begin(&world, &stranger).await.unwrap_err();
         assert!(refused.contains("COMPUTER_NOT_KNOWN"), "{entry:?}");
     }
     assert_eq!(world.db.ask("SELECT count(*) FROM staff.setting"), "0");
+    // The same values with the signatures of those who hold the right are taken.
+    let version = World::version(20, &optional, &world.releasing_keys());
+    world.publish(version, world.clock.now());
+    let _ = begin(&world, &stranger).await;
+    assert_eq!(world.db.ask("SELECT max(number) FROM staff.setting"), "20");
+    // A signer whose right has ended counts no more.
+    world.arrange(&format!(
+        "UPDATE staff.assignment_right SET ended_at = now() \
+         WHERE right_name = 'wallet.config.approve' AND person_id = '{}'",
+        row(approver.id)
+    ));
+    let version = World::version(21, &optional, &world.releasing_keys());
+    world.publish(version, world.clock.now());
+    let _ = begin(&world, &stranger).await;
+    assert_eq!(world.db.ask("SELECT max(number) FROM staff.setting"), "20");
+}
+
+// Verifies: STF-003.
+#[tokio::test]
+async fn a_person_without_a_sign_in_for_45_days_is_suspended_without_trying_again() {
+    let (world, a, b) = open_world().await;
+    let unused = |person: &Person, days: u32| {
+        world.arrange(&format!(
+            "ALTER TABLE staff.person DISABLE TRIGGER guard_person; \
+             UPDATE staff.person SET changed_at = now() - interval '{days} days', \
+                 last_signed_in_at = NULL WHERE id = '{}'; \
+             ALTER TABLE staff.person ENABLE ALWAYS TRIGGER guard_person",
+            row(person.id)
+        ));
+    };
+    unused(&a, 46);
+    unused(&b, 44);
+    let mut context = world.context();
+    world.module.follow_time(&mut context).await.unwrap();
+    let state = |person: &Person| {
+        let id = row(person.id);
+        world
+            .db
+            .ask(&format!("SELECT state FROM staff.person WHERE id = '{id}'"))
+    };
+    assert_eq!(
+        (state(&a), state(&b)),
+        ("suspended".into(), "active".into())
+    );
+    // With the person go the rights.
+    assert!(!held(&world, a.id, "wallet.staff.view"));
+    let told = "SELECT count(*) FROM staff.kit_outbox WHERE kind = 'staff.personChanged.v1'";
+    assert_eq!(world.db.ask(told), "1");
 }
 
 // Verifies: STF-003.
 #[tokio::test]
 async fn signatures_that_are_over_or_of_a_stopped_key_and_a_reading_from_ahead_open_nothing() {
-    let (world, a, b) = open_world().await;
+    let (world, a, _) = open_world().await;
     let session = sign_in(&world, &a.keys[0]).await.unwrap();
-    let signers = [&a.keys[0], &b.keys[0]];
+    let signers = world.releasing_keys();
     let narrow = [
         ("staff.managedComputers", "optional"),
         ("staff.sessionsMax", "1"),
@@ -282,7 +339,7 @@ async fn signatures_that_are_over_or_of_a_stopped_key_and_a_reading_from_ahead_o
         .stopped
         .lock()
         .unwrap()
-        .push(b.keys[0].thumbprint());
+        .push(signers[1].thumbprint());
     world.publish(World::version(3, &narrow, &signers), world.clock.now());
     renew(&world, &a, &session).await.unwrap();
     assert_eq!(world.db.ask("SELECT max(number) FROM staff.setting"), "1");
@@ -296,21 +353,21 @@ async fn signatures_that_are_over_or_of_a_stopped_key_and_a_reading_from_ahead_o
 // Verifies: STF-003, STF-005.
 #[tokio::test]
 async fn narrowing_acts_at_once_on_open_sessions() {
-    let (world, a, b) = open_world().await;
+    let (world, a, _) = open_world().await;
     let first = sign_in(&world, &a.keys[0]).await.unwrap();
     let second = sign_in(&world, &a.keys[1]).await.unwrap();
-    world.without_computers(2, &[("staff.sessionsMax", "1")], [&a, &b]);
+    world.without_computers(2, &[("staff.sessionsMax", "1")]);
     assert!(renew(&world, &a, &second).await.is_err());
     renew(&world, &a, &first).await.unwrap();
     assert_eq!(world.db.ask(OPEN), "1");
-    world.without_computers(3, &[("staff.keyModels", "model-two")], [&a, &b]);
+    world.without_computers(3, &[("staff.keyModels", "model-two")]);
     let refused = renew(&world, &a, &first).await.unwrap_err();
     assert!(refused.contains("KEY_NOT_ACCEPTED"), "{refused}");
     assert_eq!(world.db.ask(OPEN), "0");
     // An older version never returns, and a narrowed network is one that no request shows.
-    world.without_computers(2, &[], [&a, &b]);
+    world.without_computers(2, &[]);
     assert!(sign_in(&world, &a.keys[0]).await.is_err());
-    world.without_computers(4, &[("staff.networks", "10.0.0.0/8")], [&a, &b]);
+    world.without_computers(4, &[("staff.networks", "10.0.0.0/8")]);
     let refused = sign_in(&world, &a.keys[0]).await.unwrap_err();
     assert!(refused.contains("STAFF_NOT_SIGNED_IN"), "{refused}");
 }

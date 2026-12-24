@@ -161,7 +161,7 @@ macro_rules! unbuilt {
 
 /// A change in the transaction of the request, with one answer for each key.
 macro_rules! writes {
-    ($method:ident($op:ty, $request:ty) -> $answer:ty) => {
+    ($method:ident($op:ty, $request:ty) -> $answer:ty $(, first $check:path)?) => {
         async fn $method(
             &self,
             tx: &mut <kit_contract::DbStore as kit_contract::Store>::Transaction<'_>,
@@ -173,6 +173,8 @@ macro_rules! writes {
                 if let Some(first) = self.0.first_answer(tx, &key).await? {
                     return Ok(first);
                 }
+                $($check(admitted, &request)?;)?
+                self.0.permitted(tx, admitted).await?;
                 let answer = self.0.$method(tx, admitted, &request).await?;
                 self.0.keep_answer(tx, &key, &answer).await?;
                 Ok::<_, Fault>(answer)
@@ -220,12 +222,53 @@ macro_rules! operations {
             writes!(invite_person(op::InvitePerson, InvitePersonRequest) -> InvitePersonResponse);
             writes!(activate_person(op::ActivatePerson, ActivatePersonRequest)
                 -> ActivatePersonResponse);
-            writes!(resume_person(op::ResumePerson, ResumePersonRequest) -> ResumePersonResponse);
+            writes!(resume_person(op::ResumePerson, ResumePersonRequest) -> ResumePersonResponse,
+                first crate::persons::not_self);
             writes!(suspend_person(op::SuspendPerson, SuspendPersonRequest)
                 -> SuspendPersonResponse);
             writes!(end_person(op::EndPerson, EndPersonRequest) -> EndPersonResponse);
             writes!(add_key(op::AddKey, AddKeyRequest) -> AddKeyResponse);
             writes!(end_key(op::EndKey, EndKeyRequest) -> EndKeyResponse);
+            writes!(put_role(op::PutRole, PutRoleRequest)
+                -> PutRoleResponse);
+            writes!(assign_role(op::AssignRole, AssignRoleRequest)
+                -> AssignRoleResponse);
+            writes!(end_assignment(op::EndAssignment, EndAssignmentRequest)
+                -> EndAssignmentResponse);
+            writes!(prepare_change(op::PrepareChange, PrepareChangeRequest)
+                -> PrepareChangeResponse);
+            writes!(sign_change(op::SignChange, SignChangeRequest)
+                -> SignChangeResponse);
+            writes!(object_change(op::ObjectChange, ObjectChangeRequest)
+                -> ObjectChangeResponse);
+            writes!(withdraw_change(op::WithdrawChange, WithdrawChangeRequest)
+                -> WithdrawChangeResponse);
+            own!(reads list_changes(op::ListChanges, ListChangesRequest) -> ListChangesResponse,
+                Refusal<StaffError>, refusal);
+            own!(reads get_change(op::GetChange, GetChangeRequest) -> GetChangeResponse,
+                Refusal<StaffError>, refusal);
+            own!(reads get_lists(op::GetLists, GetListsRequest) -> GetListsResponse,
+                Refusal<StaffError>, refusal);
+            own!(reads watch_lists(op::WatchLists, WatchListsRequest) -> WatchListsResponse,
+                Refusal<StaffError>, refusal);
+            writes!(request_emergency(op::RequestEmergency, RequestEmergencyRequest)
+                -> RequestEmergencyResponse);
+            writes!(approve_emergency(op::ApproveEmergency, ApproveEmergencyRequest)
+                -> ApproveEmergencyResponse);
+            writes!(check_emergency(op::CheckEmergency, CheckEmergencyRequest)
+                -> CheckEmergencyResponse);
+            own!(reads list_reviews(op::ListReviews, ListReviewsRequest) -> ListReviewsResponse,
+                Refusal<StaffError>, refusal);
+            writes!(decide_review(op::DecideReview, DecideReviewRequest)
+                -> DecideReviewResponse);
+            writes!(put_client(op::PutClient, PutClientRequest)
+                -> PutClientResponse);
+            own!(reads list_roles(op::ListRoles, ListRolesRequest) -> ListRolesResponse,
+                Refusal<StaffError>, refusal);
+            own!(reads list_clients(op::ListClients, ListClientsRequest) -> ListClientsResponse,
+                Refusal<StaffError>, refusal);
+            own!(reads list_emergencies(op::ListEmergencies, ListEmergenciesRequest) -> ListEmergenciesResponse,
+                Refusal<StaffError>, refusal);
 
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
@@ -234,24 +277,4 @@ macro_rules! operations {
 
 operations! {
     writes start_display(op::StartDisplay, StartDisplayRequest) -> StartDisplayResponse;
-    writes put_role(op::PutRole, PutRoleRequest) -> PutRoleResponse;
-    writes assign_role(op::AssignRole, AssignRoleRequest) -> AssignRoleResponse;
-    writes end_assignment(op::EndAssignment, EndAssignmentRequest) -> EndAssignmentResponse;
-    writes prepare_change(op::PrepareChange, PrepareChangeRequest) -> PrepareChangeResponse;
-    writes sign_change(op::SignChange, SignChangeRequest) -> SignChangeResponse;
-    writes object_change(op::ObjectChange, ObjectChangeRequest) -> ObjectChangeResponse;
-    writes withdraw_change(op::WithdrawChange, WithdrawChangeRequest) -> WithdrawChangeResponse;
-    reads list_changes(op::ListChanges, ListChangesRequest) -> ListChangesResponse;
-    reads get_change(op::GetChange, GetChangeRequest) -> GetChangeResponse;
-    reads get_lists(op::GetLists, GetListsRequest) -> GetListsResponse;
-    reads watch_lists(op::WatchLists, WatchListsRequest) -> WatchListsResponse;
-    writes request_emergency(op::RequestEmergency, RequestEmergencyRequest) -> RequestEmergencyResponse;
-    writes approve_emergency(op::ApproveEmergency, ApproveEmergencyRequest) -> ApproveEmergencyResponse;
-    writes check_emergency(op::CheckEmergency, CheckEmergencyRequest) -> CheckEmergencyResponse;
-    reads list_reviews(op::ListReviews, ListReviewsRequest) -> ListReviewsResponse;
-    writes decide_review(op::DecideReview, DecideReviewRequest) -> DecideReviewResponse;
-    writes put_client(op::PutClient, PutClientRequest) -> PutClientResponse;
-    reads list_roles(op::ListRoles, ListRolesRequest) -> ListRolesResponse;
-    reads list_clients(op::ListClients, ListClientsRequest) -> ListClientsResponse;
-    reads list_emergencies(op::ListEmergencies, ListEmergenciesRequest) -> ListEmergenciesResponse;
 }
