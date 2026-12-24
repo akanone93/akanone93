@@ -5,7 +5,12 @@
 
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use configuration::pack::{Pack, placed};
+use std::time::Duration;
+
+use aws_lc_rs::signature::{ED25519, Ed25519KeyPair, KeyPair, UnparsedPublicKey};
+use configuration::checks::{Documents, places_and_levels, served};
+use configuration::pack::{Pack, changes, placed};
+use configuration::sign::{Cell, Trust};
 use configuration::values::Setting;
 
 const XT: &[u8] = include_bytes!("../../../../countries/xt/pack.json");
@@ -73,4 +78,77 @@ fn a_place_gets_the_stricter_value_and_borrows_none() {
     assert_eq!(cooling.value, Setting::Number(10));
     assert!(xv.on("taxes.documents", day).is_none());
     assert!(placed(&xu, &xv, "taxes.documents", day).is_none());
+}
+
+struct Line(Vec<u8>);
+
+fn line() -> (Line, Ed25519KeyPair) {
+    let pair = Ed25519KeyPair::from_seed_unchecked(&[5; 32]).unwrap();
+    (Line(pair.public_key().as_ref().to_vec()), pair)
+}
+
+impl Trust for Line {
+    fn cell(&self) -> &Cell {
+        unreachable!("a pack names no cell")
+    }
+    fn verifies(&self, _: &str, _: &str, _: &[u8], _: &[u8]) -> bool {
+        false
+    }
+    fn loosen_wait(&self) -> Duration {
+        Duration::ZERO
+    }
+    fn pack_signed(&self, pack: &[u8], signature: &[u8]) -> bool {
+        UnparsedPublicKey::new(&ED25519, &self.0)
+            .verify(pack, signature)
+            .is_ok()
+    }
+}
+
+// Verifies: CFG-060, CFG-066.
+#[test]
+fn a_pack_or_base_without_the_signature_of_the_release_line_is_refused() {
+    let (line, pair) = line();
+    let (first_signature, base_file_signature) = (pair.sign(XU), pair.sign(XB));
+    let base = Some((XB, base_file_signature.as_ref()));
+    Pack::load_signed((XU, first_signature.as_ref()), base, &line).unwrap();
+    let wrong = Pack::load_signed((XU, base_file_signature.as_ref()), base, &line);
+    assert_eq!(wrong.unwrap_err(), ["pack: signature"]);
+    let unsigned = Some((XB, first_signature.as_ref()));
+    let wrong = Pack::load_signed((XU, first_signature.as_ref()), unsigned, &line);
+    assert_eq!(wrong.unwrap_err(), ["base: signature"]);
+}
+
+const OLD: &str = r#"{"packVersion":"1","groups":{"limits":[
+ {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
+
+// Verifies: CFG-062, CFG-064, CFG-065.
+#[test]
+fn a_newer_pack_shows_what_is_not_allowed_and_removes_no_bound_by_itself() {
+    let old = Pack::read(OLD.as_bytes()).unwrap();
+    let smaller = Pack::read(
+        OLD.replace("50000", "30000")
+            .replace("\"1\"", "\"2\"")
+            .as_bytes(),
+    )
+    .unwrap();
+    let larger = Pack::read(OLD.replace("50000", "90000").as_bytes()).unwrap();
+    let mut documents = Documents::new();
+    let institution =
+        serde_json::json!({"values":{"limits.level1.dayMax":40000},"places":["north"]});
+    documents.insert(
+        ("institution".to_owned(), "default".to_owned()),
+        institution,
+    );
+    let found = changes(&old, &smaller, &documents, "2026-12-01");
+    assert_eq!(found[0].not_allowed, ["institution.default"]);
+    let day = "2026-12-01";
+    let value = |p: &Pack| p.on("limits.level1.dayMax", day).map(|v| v.value.clone());
+    assert_eq!(value(&larger.held_to(&old)), Some(Setting::Number(50_000)));
+    assert_eq!(value(&smaller.held_to(&old)), Some(Setting::Number(30_000)));
+    assert!(served(&documents, "north"));
+    assert!(!served(&documents, "south"));
+    assert!(!served(&Documents::new(), "north"));
+    let mut findings = Vec::new();
+    places_and_levels(day, &old, &documents, &mut findings);
+    assert_eq!(findings[0].code, "place_unconfirmed");
 }

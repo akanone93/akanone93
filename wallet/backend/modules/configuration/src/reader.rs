@@ -87,6 +87,7 @@ pub struct Snapshot {
 /// Holds the snapshot of a program.
 pub struct Reader {
     pack: Pack,
+    held: Option<Pack>,
     compile: Arc<dyn Compile>,
     clock: Arc<dyn Clock>,
     trust: Arc<dyn Trust>,
@@ -221,6 +222,7 @@ impl Reader {
         };
         Self {
             pack,
+            held: None,
             compile,
             clock,
             trust,
@@ -315,17 +317,33 @@ impl Reader {
         Arc::clone(&current)
     }
 
-    /// The country pack.
+    /// Until the institution names the version of the new pack in its document, the bounds of
+    /// the earlier one hold as well (CFG-062).
     #[must_use]
-    pub const fn pack(&self) -> &Pack {
-        &self.pack
+    pub fn with_previous(mut self, previous: &Pack) -> Self {
+        self.held = Some(self.pack.held_to(previous));
+        self
+    }
+
+    /// The country pack that counts.
+    #[must_use]
+    pub fn pack(&self) -> &Pack {
+        let Some(held) = &self.held else {
+            return &self.pack;
+        };
+        let snapshot = self.snapshot();
+        let moved = snapshot.documents.iter().any(|((kind, _), d)| {
+            let version = d.get("packVersion").and_then(serde_json::Value::as_str);
+            kind == "institution" && version == Some(&self.pack.version)
+        });
+        if moved { &self.pack } else { held }
     }
 
     /// The value of a key on a day, `YYYY-MM-DD`; nothing for an unknown key or one that no
     /// level sets.
     #[must_use]
     pub fn effective(&self, key: &str, product: Option<&str>, day: &str) -> Option<Effective> {
-        checks::effective(key, product, day, &self.pack, &self.snapshot().documents)
+        checks::effective(key, product, day, self.pack(), &self.snapshot().documents)
     }
 }
 

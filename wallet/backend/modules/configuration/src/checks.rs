@@ -174,6 +174,51 @@ pub fn contradictions(day: &str, pack: &Pack, all: &Documents, found: &mut Vec<F
     }
 }
 
+/// Whether the institution serves the place of a person, outlet or company (CFG-064). A place
+/// that it does not list is not served, and without a list none is.
+#[must_use]
+pub fn served(documents: &Documents, place: &str) -> bool {
+    let listed = institution(documents).and_then(|d| d.get("places")?.as_array());
+    listed.is_some_and(|all| all.iter().any(|p| p.as_str() == Some(place)))
+}
+
+/// Listed places without a confirmed pack, and channels and levels that the pack does not
+/// allow (CFG-064, 065). This program holds the pack of the home country only.
+pub fn places_and_levels(day: &str, pack: &Pack, all: &Documents, found: &mut Vec<Finding>) {
+    let regions: BTreeSet<&str> = pack.regions().collect();
+    let listed = institution(all).and_then(|d| d.get("places")?.as_array());
+    for place in listed.into_iter().flatten().filter_map(Value::as_str) {
+        if place != pack.country && !regions.contains(place) {
+            fail(found, "place_unconfirmed", "institution", "default", place);
+        }
+    }
+    let ussd_forbidden = pack
+        .on("ussd.channelAllowed", day)
+        .is_some_and(|v| v.value == Setting::Flag(false));
+    let used = match pack.on("levels.used", day).map(|v| &v.value) {
+        Some(Setting::List(list)) => Some(list),
+        _ => None,
+    };
+    for ((kind, name), document) in all {
+        let on = |f: &str| {
+            let feature = document.get("features").and_then(|d| d.get(f));
+            feature.and_then(|v| v.get("on")?.as_bool()) == Some(true)
+        };
+        if kind == "features" && ussd_forbidden && on("ussd") {
+            fail(found, "forbidden_channel", kind, name, "ussd");
+        }
+        let levels = document.get("levels").and_then(Value::as_array);
+        for level in levels.into_iter().flatten().filter(|_| kind == "products") {
+            let level = level
+                .as_str()
+                .map_or_else(|| level.to_string(), str::to_owned);
+            if used.is_some_and(|used| !used.contains(&level)) {
+                fail(found, "level_not_used", kind, name, "levels");
+            }
+        }
+    }
+}
+
 /// Every text map of a document, with its path.
 fn texts<'a>(kind: &str, document: &'a Value) -> Vec<(String, &'a Value)> {
     let mut found: Vec<(String, &Value)> = Vec::new();
@@ -245,6 +290,7 @@ pub fn all_of(day: &str, pack: &Pack, all: &Documents) -> (Vec<Finding>, Vec<Bro
     let broken = bounds(day, pack, all, &mut found);
     references(all, &mut found);
     contradictions(day, pack, all, &mut found);
+    places_and_levels(day, pack, all, &mut found);
     translations(all, &mut found);
     contrast(all, &mut found);
     found.sort();

@@ -92,9 +92,12 @@ pub(crate) fn bound(level: ConfigLevel, value: &Setting, rule: Rule) -> Result<C
 }
 
 /// The source of a country value; nothing where a part of it cannot be read.
-pub(crate) fn source((title, section, read): &(String, String, String)) -> Option<ConfigSource> {
+pub(crate) fn source(
+    holder: &str,
+    (title, section, read): &(String, String, String),
+) -> Option<ConfigSource> {
     Some(ConfigSource {
-        source_document: PersonalText::new(title.clone()),
+        source_document: PersonalText::new(format!("[{holder}] {title}")),
         section: Code::parse(section).ok()?,
         address: None,
         date_read: CalendarDate::parse(read).ok()?,

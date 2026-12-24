@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
+use crate::checks::Documents;
 use crate::keys::{KEYS, Mark, known};
+use crate::sign::Trust;
 use crate::values::{PackValue, Rule, Setting};
 
 type Values = BTreeMap<String, Vec<PackValue>>;
@@ -356,4 +358,98 @@ pub fn placed<'a>(
         // home country, which also holds there.
         (h, p) => p.or_else(|| h.filter(|_| matches!(held.rule, Rule::Max | Rule::Min))),
     }
+}
+
+/// A pack file with the signature of the release line.
+pub type SignedFile<'a> = (&'a [u8], &'a [u8]);
+
+impl Pack {
+    /// [`Pack::load`] for files of a release: each must carry the signature of the release
+    /// line, the base too (CFG-060, 066).
+    ///
+    /// # Errors
+    /// The file whose signature does not hold, or every fault of the packs.
+    pub fn load_signed(
+        file: SignedFile<'_>,
+        base: Option<SignedFile<'_>>,
+        trust: &dyn Trust,
+    ) -> Result<Self, Vec<String>> {
+        for (name, (bytes, signature)) in
+            core::iter::once(("pack", file)).chain(base.map(|b| ("base", b)))
+        {
+            if !trust.pack_signed(bytes, signature) {
+                return Err(vec![format!("{name}: signature")]);
+            }
+        }
+        Self::load(file.0, base.map(|b| b.0))
+    }
+
+    /// This pack while the institution has not moved to it: a bound of the earlier pack that
+    /// this one drops or loosens still holds (CFG-062).
+    #[must_use]
+    pub fn held_to(&self, previous: &Self) -> Self {
+        let mut held = self.clone();
+        for key in every_key() {
+            let Some(known) = known(&key) else { continue };
+            // An earlier value counts from its own date, so later dates are kept too.
+            let earlier = previous.values.get(&key).into_iter().flatten().cloned();
+            let earlier: Vec<PackValue> = earlier.collect();
+            let base = previous.base.as_ref().and_then(|b| b.values.get(&key));
+            let earlier = if earlier.is_empty() {
+                base.cloned().unwrap_or_default()
+            } else {
+                earlier
+            };
+            for old in earlier {
+                let new = self.on(&key, &old.from);
+                let kept = new.is_some_and(|new| new.value.keeps(known.rule, &old.value));
+                if !kept && known.rule != Rule::Free {
+                    let of_key = held.values.entry(key.clone()).or_default();
+                    of_key.retain(|v| v.from != old.from);
+                    of_key.push(old);
+                    held.none.remove(&key);
+                }
+            }
+        }
+        held
+    }
+}
+
+/// A value of the institution or a product that a newer pack no longer allows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PackChange {
+    /// The key.
+    pub key: String,
+    /// The day from which the new value applies; empty where it applies at once.
+    pub from: String,
+    /// The documents, `kind.name`, whose value is not allowed then.
+    pub not_allowed: Vec<String>,
+}
+
+/// What a newer pack changes for this institution (CFG-062).
+#[must_use]
+pub fn changes(old: &Pack, newer: &Pack, documents: &Documents, day: &str) -> Vec<PackChange> {
+    old.differences(newer, "9999-12-31")
+        .into_iter()
+        .map(|(key, from)| {
+            let applies = if from.is_empty() { day } else { &from };
+            let bound = newer.on(&key, applies).zip(known(&key));
+            let not_allowed = documents
+                .iter()
+                .filter(|(_, document)| {
+                    let own = document.get("values").and_then(|v| v.get(&key));
+                    bound.is_some_and(|(bound, known)| {
+                        own.and_then(|own| Setting::read(known.rule, own))
+                            .is_some_and(|own| !own.keeps(known.rule, &bound.value))
+                    })
+                })
+                .map(|((kind, name), _)| format!("{kind}.{name}"))
+                .collect();
+            PackChange {
+                key,
+                from,
+                not_allowed,
+            }
+        })
+        .collect()
 }

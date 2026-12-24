@@ -115,11 +115,12 @@ impl Configuration {
             Level::Institution => version("institution", None),
             Level::Product => version("products", product),
         };
-        let source = self
-            .reader
-            .pack()
+        // The pack that decided is named, which may be the base (CFG-066).
+        let pack = self.reader.pack();
+        let source = pack
             .on(key, &day)
-            .and_then(|v| crate::preview::source(&v.source));
+            .zip(pack.holder(key, &day))
+            .and_then(|(v, holder)| crate::preview::source(holder, &v.source));
         Ok(crate::GetEffectiveResponse {
             key: request.key.clone(),
             value: base64::encode(found.value.json().to_string().as_bytes())?,
