@@ -1,0 +1,145 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
+//! the list when its function is written.
+
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_db::Context;
+use kit_errors::GeneralError;
+
+use crate::{
+    AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
+    ApproveActionResponse, ApproveAdjustmentRequest, ApproveAdjustmentResponse, ApproveBulkRequest,
+    ApproveBulkResponse, ApproveDecisionRequest, ApproveDecisionResponse, ClaimItemRequest,
+    ClaimItemResponse, CloseCustomerRequest, CloseCustomerResponse, CommentItemRequest,
+    CommentItemResponse, ConfirmPresenceRequest, ConfirmPresenceResponse, DecideItemRequest,
+    DecideItemResponse, DeclareStaffLinkRequest, DeclareStaffLinkResponse, DownloadExportRequest,
+    DownloadExportResponse, EndFilterRequest, EndFilterResponse, EnterAmountRequest,
+    EnterAmountResponse, EscalateItemRequest, EscalateItemResponse, GetAdjustmentRequest,
+    GetAdjustmentResponse, GetBulkRequest, GetBulkResponse, GetCustomerSectionRequest,
+    GetCustomerSectionResponse, GetDayRequest, GetDayResponse, GetExportRequest, GetExportResponse,
+    GetItemRequest, GetItemResponse, GetQueueStatsRequest, GetQueueStatsResponse,
+    GetSystemStateRequest, GetSystemStateResponse, HandOverItemRequest, HandOverItemResponse,
+    LinkItemsRequest, LinkItemsResponse, ListAdjustmentsRequest, ListAdjustmentsResponse,
+    ListAuditRequest, ListAuditResponse, ListBulkRequest, ListBulkResponse, ListExportsRequest,
+    ListExportsResponse, ListFiltersRequest, ListFiltersResponse, ListQueueRequest,
+    ListQueueResponse, ListViewsRequest, ListViewsResponse, OpenCustomerRequest,
+    OpenCustomerResponse, OpsApi, OpsError, PrepareActionRequest, PrepareActionResponse,
+    PrepareAdjustmentRequest, PrepareAdjustmentResponse, PrepareBulkRequest, PrepareBulkResponse,
+    PublishAnnouncementRequest, PublishAnnouncementResponse, PutFilterRequest, PutFilterResponse,
+    RejectActionRequest, RejectActionResponse, RejectAdjustmentRequest, RejectAdjustmentResponse,
+    ReleaseItemRequest, ReleaseItemResponse, RepeatJobRequest, RepeatJobResponse,
+    RequestExportRequest, RequestExportResponse, ReturnItemRequest, ReturnItemResponse,
+    RevealValueRequest, RevealValueResponse, SearchCustomersRequest, SearchCustomersResponse,
+    SignChecklistRequest, SignChecklistResponse, StopJobRequest, StopJobResponse, TakeNextRequest,
+    TakeNextResponse, VerifyAuditRequest, VerifyAuditResponse, WithdrawAdjustmentRequest,
+    WithdrawAdjustmentResponse, WriteShiftNoteRequest, WriteShiftNoteResponse, op,
+};
+
+/// The module over its database.
+#[derive(Debug, Default)]
+pub struct OpsModule;
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<OpsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<OpsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Halt<OpsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+}
+
+macro_rules! operations {
+    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
+        impl OpsApi for OpsModule {
+            type Store = DbStore;
+
+            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+        }
+    };
+}
+
+operations! {
+    writes search_customers(op::SearchCustomers, SearchCustomersRequest) -> SearchCustomersResponse;
+    writes open_customer(op::OpenCustomer, OpenCustomerRequest) -> OpenCustomerResponse;
+    writes close_customer(op::CloseCustomer, CloseCustomerRequest) -> CloseCustomerResponse;
+    acts get_customer_section(op::GetCustomerSection, GetCustomerSectionRequest) -> GetCustomerSectionResponse;
+    acts reveal_value(op::RevealValue, RevealValueRequest) -> RevealValueResponse;
+    writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
+    reads list_views(op::ListViews, ListViewsRequest) -> ListViewsResponse;
+    acts prepare_action(op::PrepareAction, PrepareActionRequest) -> PrepareActionResponse;
+    acts reject_action(op::RejectAction, RejectActionRequest) -> RejectActionResponse;
+    acts approve_action(op::ApproveAction, ApproveActionRequest) -> ApproveActionResponse;
+    reads list_queue(op::ListQueue, ListQueueRequest) -> ListQueueResponse;
+    reads get_item(op::GetItem, GetItemRequest) -> GetItemResponse;
+    reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse;
+    writes claim_item(op::ClaimItem, ClaimItemRequest) -> ClaimItemResponse;
+    writes take_next(op::TakeNext, TakeNextRequest) -> TakeNextResponse;
+    writes release_item(op::ReleaseItem, ReleaseItemRequest) -> ReleaseItemResponse;
+    writes hand_over_item(op::HandOverItem, HandOverItemRequest) -> HandOverItemResponse;
+    writes escalate_item(op::EscalateItem, EscalateItemRequest) -> EscalateItemResponse;
+    writes comment_item(op::CommentItem, CommentItemRequest) -> CommentItemResponse;
+    writes link_items(op::LinkItems, LinkItemsRequest) -> LinkItemsResponse;
+    acts decide_item(op::DecideItem, DecideItemRequest) -> DecideItemResponse;
+    acts approve_decision(op::ApproveDecision, ApproveDecisionRequest) -> ApproveDecisionResponse;
+    writes return_item(op::ReturnItem, ReturnItemRequest) -> ReturnItemResponse;
+    reads list_adjustments(op::ListAdjustments, ListAdjustmentsRequest) -> ListAdjustmentsResponse;
+    reads get_adjustment(op::GetAdjustment, GetAdjustmentRequest) -> GetAdjustmentResponse;
+    acts prepare_adjustment(op::PrepareAdjustment, PrepareAdjustmentRequest) -> PrepareAdjustmentResponse;
+    writes withdraw_adjustment(op::WithdrawAdjustment, WithdrawAdjustmentRequest) -> WithdrawAdjustmentResponse;
+    writes enter_amount(op::EnterAmount, EnterAmountRequest) -> EnterAmountResponse;
+    acts approve_adjustment(op::ApproveAdjustment, ApproveAdjustmentRequest) -> ApproveAdjustmentResponse;
+    writes reject_adjustment(op::RejectAdjustment, RejectAdjustmentRequest) -> RejectAdjustmentResponse;
+    reads list_audit(op::ListAudit, ListAuditRequest) -> ListAuditResponse;
+    reads verify_audit(op::VerifyAudit, VerifyAuditRequest) -> VerifyAuditResponse;
+    reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse;
+    reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse;
+    acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse;
+    writes download_export(op::DownloadExport, DownloadExportRequest) -> DownloadExportResponse;
+    reads list_bulk(op::ListBulk, ListBulkRequest) -> ListBulkResponse;
+    reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse;
+    acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse;
+    acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse;
+    reads get_system_state(op::GetSystemState, GetSystemStateRequest) -> GetSystemStateResponse;
+    acts repeat_job(op::RepeatJob, RepeatJobRequest) -> RepeatJobResponse;
+    acts stop_job(op::StopJob, StopJobRequest) -> StopJobResponse;
+    writes sign_checklist(op::SignChecklist, SignChecklistRequest) -> SignChecklistResponse;
+    writes write_shift_note(op::WriteShiftNote, WriteShiftNoteRequest) -> WriteShiftNoteResponse;
+    writes acknowledge_shift_note(op::AcknowledgeShiftNote, AcknowledgeShiftNoteRequest) -> AcknowledgeShiftNoteResponse;
+    writes publish_announcement(op::PublishAnnouncement, PublishAnnouncementRequest) -> PublishAnnouncementResponse;
+    writes declare_staff_link(op::DeclareStaffLink, DeclareStaffLinkRequest) -> DeclareStaffLinkResponse;
+    reads get_day(op::GetDay, GetDayRequest) -> GetDayResponse;
+    reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse;
+    writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse;
+    writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse;
+}

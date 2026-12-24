@@ -193,12 +193,12 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-001` | The module **MUST** serve a staff request only with a valid pass of a staff session and a right that its own copy of the signed lists gives (`STF-020`). It **MUST** hand the same pass to every module it calls and **MUST NOT** call one without it, except to receive queue items and audit entries. | S, F | High | SPEC |
+| `OPS-001` | The module **MUST** serve a staff request only with a valid pass of a staff session and a right that its own copy of the signed lists gives (`STF-020`). It **MUST** hand the same pass to every module it calls and **MUST NOT** call one without it, except to receive queue items and audit entries. | S, F | High | WIP |
 | `OPS-002` | The roles of §14 **MUST** be delivered as content that two access administrators sign at the first start, and an institution **MUST** be able to define further roles from the same rights with a change of class `S4`. | I, C | Medium | SPEC |
 | `OPS-003` | Conflicts of rights are refused. Replaced by `STF-022` with the list of §15. | S, U | High | WITHDRAWN |
 | `OPS-004` | A fresh confirmation with a security key. Replaced by a signature over the content (`STF-030`). | S, E | High | WITHDRAWN |
 | `OPS-005` | The preparer does not approve. Replaced by `STF-031`. | S, I | High | WITHDRAWN |
-| `OPS-006` | The role `auditor` **MUST** be unable to call any operation that changes state, apart from recording its own customer views and exports. | S | High | SPEC |
+| `OPS-006` | The role `auditor` **MUST** be unable to call any operation that changes state, apart from recording its own customer views and exports. | S | High | WIP |
 | `OPS-007` | Administration of access never meets money or customer data. Replaced by `STF-026`. | S | High | WITHDRAWN |
 
 ### 5.2 Search and customer view
