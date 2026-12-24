@@ -457,12 +457,15 @@ void main() {
     },
   );
 
-  test('the engine runs every action Appendix D tags up to P4, the P5 ones, the P6 ones delivered so far and invokeFunction of P7, the accessibility ones of P8, and refuses the rest (ADR-0039)', () {
+  test('the engine runs every action Appendix D tags up to P4, the P5 ones, the P6 ones delivered so far and invokeFunction of P7, the accessibility ones of P8, sendSms of P17, and refuses the rest (ADR-0039)', () {
     for (final d in actionDescriptors) {
       final handler = handlerFor(d);
       if (runsInThisRuntime(d) || stateHandlers.containsKey(d.name)) {
         expect(handler, isNot(isA<RefusingHandler>()), reason: d.name);
-        expect(int.parse(d.phase.substring(1)), lessThanOrEqualTo(8));
+        // Of the later phases only the SMS of P17 runs here (CHN-027).
+        if (d.name != 'sendSms') {
+          expect(int.parse(d.phase.substring(1)), lessThanOrEqualTo(8));
+        }
       } else {
         expect(handler, isA<RefusingHandler>(), reason: d.name);
         expect(d.phase, isNot('P4'), reason: d.name);
@@ -514,6 +517,7 @@ void main() {
         'resetForm',
         'resetState',
         'scanCode',
+        'sendSms',
         'setLocale',
         'setState',
         'setThemeMode',

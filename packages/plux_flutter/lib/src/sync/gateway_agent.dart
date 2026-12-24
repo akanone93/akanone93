@@ -37,6 +37,9 @@ import 'package:plux_flutter/src/sync/live_config.dart';
 /// The audience of the user token a server function receives (SEC-026).
 String functionAudience(String function) => 'function:$function';
 
+/// The audience of the user token an SMS is sent with (CHN-027).
+const String messagingAudience = 'plux:messaging';
+
 /// Sends the gateway calls of one device.
 ///
 /// Failures are [DataFailure]s, which cross the isolate boundary as they
@@ -339,6 +342,41 @@ final class GatewayAgent {
       );
     } on ApiError catch (e) {
       throw _refused(e, 'the call of function $function');
+    }
+  }
+
+  /// Sends a declared SMS template (CHN-027) with the Plux user token
+  /// exchanged for [messagingAudience] from the host's [userToken].
+  Future<void> sendSms({
+    required String plugin,
+    required int pluginVersion,
+    required String template,
+    required Uint8List params,
+    required String to,
+    required String locale,
+    required String idempotencyKey,
+    String? userToken,
+  }) async {
+    final token = await _token();
+    final exchanged = userToken == null
+        ? ''
+        : await _userToken(token, messagingAudience, userToken);
+    try {
+      await api.sendSms(
+        token: token,
+        plugin: plugin,
+        pluginVersion: pluginVersion,
+        template: template,
+        params: params,
+        to: to,
+        locale: locale,
+        idempotencyKey: idempotencyKey,
+        userToken: exchanged,
+      );
+    } on ApiError catch (e) {
+      // The template's key is not secret; the number and parameters are
+      // never part of a failure.
+      throw _refused(e, 'the SMS of template $template');
     }
   }
 

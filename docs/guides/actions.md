@@ -104,7 +104,16 @@ inside the current run, sharing its bounds and its cancellation. A graph marked
 `"exported": true` can be called from other plugins, and a flow always runs with its own
 plugin's state and capabilities (`ACT-061`).
 
-## 8. See what ran
+## 8. Send an SMS
+
+`sendSms` names a template the plugin declares under `smsTemplates` and its `params`; a
+device never sends free text (`CHN-027`). The plugin needs the capability `sms`, and
+`sms.anyRecipient` to set `to`, a number in E.164 form. A value tagged `sensitive` is not
+sent. The server needs the signed-in user's token for the audience `plux:messaging`, which
+the runtime asks for from your auth delegate's token. Offline and refusals fail the step:
+handle them with `onError` and read `steps.<id>.error`.
+
+## 9. See what ran
 
 Every run is traced: its trigger, its steps with their timing, its status and its errors
 (`ACT-030`). Debug builds also record values, except sensitive ones (`ACT-031`).
