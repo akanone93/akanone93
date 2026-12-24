@@ -1,0 +1,244 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The call table against the module map, and callers by their certificates.
+#![allow(
+    clippy::unwrap_used,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use kit_contract::Module;
+use kit_errors::GeneralError;
+use kit_ids::{CellId, FixedClock, Instant, SeededRandom};
+use kit_request::{Certificate, EdgePart, Home, Part, admit, may_call, permits};
+use proofs::Env;
+
+const MAP: &str = include_str!("../../../../docs/module-map.md");
+
+fn cells(line: &str) -> Vec<&str> {
+    line.trim_matches('|').split('|').map(str::trim).collect()
+}
+
+/// The module rows of §1 by name: the "May call" cell and the part cell.
+fn rows() -> BTreeMap<&'static str, Vec<&'static str>> {
+    let section = MAP.split("## 2. ").next().unwrap();
+    let rows = section.lines().filter(|line| line.starts_with("| ["));
+    rows.map(|line| {
+        let all = cells(line);
+        let name = all[0].split_once('[').unwrap().1.split(']').next().unwrap();
+        (name, all)
+    })
+    .collect()
+}
+
+/// The names of a list, without the words in brackets and after the first sentence.
+fn names(cell: &str) -> BTreeSet<String> {
+    let mut depth = 0;
+    let plain: String = cell
+        .chars()
+        .filter(|c| {
+            depth += i32::from(*c == '(') - i32::from(*c == ')');
+            depth == 0 && *c != ')'
+        })
+        .collect();
+    let listed = plain.split(". ").next().unwrap().replace(';', ",");
+    listed
+        .split(',')
+        .map(|part| {
+            part.trim()
+                .trim_start_matches("for upcoming items also ")
+                .trim()
+        })
+        .filter(|part| !part.is_empty() && *part != "—")
+        .map(str::to_owned)
+        .collect()
+}
+
+// Verifies: ARC-004.
+#[test]
+fn the_table_has_the_calls_of_the_module_map() {
+    let rows = rows();
+    assert_eq!(rows.len(), Module::ALL.len());
+    for module in Module::ALL {
+        let row = &rows[module.name()];
+        // The columns "May call" differ in their place between the tables.
+        let may = row[row.len() - 2];
+        let wanted: BTreeSet<String> = if may.contains("every module of the cell") {
+            let others = Module::ALL.iter().filter(|m| *m != module);
+            others.map(|m| m.name().to_owned()).collect()
+        } else {
+            names(may)
+        };
+        let have = module.may_call().iter().map(|m| m.name().to_owned());
+        assert_eq!(have.collect::<BTreeSet<_>>(), wanted, "{}", module.name());
+    }
+}
+
+// Verifies: ARC-004.
+#[test]
+fn the_calls_have_no_cycle() {
+    fn walk(module: Module, path: &mut Vec<Module>, done: &mut BTreeSet<Module>) {
+        assert!(!path.contains(&module), "cycle: {path:?} {module:?}");
+        if done.contains(&module) {
+            return;
+        }
+        path.push(module);
+        for callee in Module::ALL.iter().filter(|c| may_call(module, **c)) {
+            walk(*callee, path, done);
+        }
+        path.pop();
+        done.insert(module);
+    }
+    let mut done = BTreeSet::new();
+    for module in Module::ALL {
+        walk(*module, &mut Vec::new(), &mut done);
+    }
+    // The one direction of the map that is left out to have no cycle.
+    assert!(Module::Reporting.may_call().contains(&Module::Operations));
+    assert!(!may_call(Module::Operations, Module::Reporting));
+}
+
+// Verifies: ARC-004, SCR-041.
+#[test]
+fn the_edge_reaches_what_the_map_lists_and_no_inner_money_part() {
+    let section = MAP
+        .split("## 4. Who may be reached from outside")
+        .nth(1)
+        .unwrap();
+    let row = |part: &str| {
+        let start = format!("| `{part}` |");
+        let found = section.lines().find(|line| line.contains(&start));
+        names(cells(found.unwrap())[2])
+    };
+    for (name, edge) in [
+        ("business", EdgePart::Business),
+        ("portal", EdgePart::Portal),
+    ] {
+        let listed = row(name);
+        for module in Module::ALL {
+            let to = Part::home(*module).unwrap();
+            let shares = listed.iter().any(|n| to.hosts(Module::named(n).unwrap()));
+            assert_eq!(
+                permits(Part::Edge(edge), to),
+                shares,
+                "{name} {}",
+                module.name()
+            );
+        }
+    }
+    let part = |name| Part::named(name).unwrap();
+    for inner in ["engine", "risk", "staff/staff", "guard", "pin"] {
+        assert!(!permits(part("api"), part(inner)), "{inner}");
+    }
+    assert!(permits(part("api"), part("identity")));
+    assert!(permits(part("api"), part("service/cards")));
+    assert!(!permits(part("api"), part("staff/operations")));
+    assert!(!permits(part("ussd"), part("identity")));
+    assert!(permits(part("callback"), part("connector")));
+    assert!(!permits(part("callback"), part("engine")));
+}
+
+// Verifies: ARC-004, SCR-041.
+#[test]
+fn a_part_reaches_only_its_neighbours() {
+    let part = |name| Part::named(name).unwrap();
+    for (from, to) in [
+        ("service/transfers", "engine"),
+        ("service/cards", "people"),
+        ("service/cards", "staff/configuration"),
+        ("engine", "guard"),
+        ("identity", "pin"),
+        ("pin", "guard"),
+        ("service/accounts", "engine"),
+        ("service/trust", "staff/operations"),
+    ] {
+        assert!(permits(part(from), part(to)), "{from} {to}");
+    }
+    for (from, to) in [
+        ("service/cards", "guard"),
+        ("service/cards", "identity"),
+        ("guard", "engine"),
+        ("people", "engine"),
+        ("pin", "people"),
+        ("engine", "service/transfers"),
+        ("connector", "guard"),
+        ("engine", "engine"),
+    ] {
+        assert!(!permits(part(from), part(to)), "{from} {to}");
+    }
+    for known in Part::all() {
+        assert_eq!(Part::named(&known.name()), Some(known));
+    }
+}
+
+struct Cert(Vec<String>, i64, i64);
+
+impl Certificate for Cert {
+    fn names(&self) -> &[String] {
+        &self.0
+    }
+    fn not_before(&self) -> Instant {
+        Instant::from_unix_millis(self.1).unwrap()
+    }
+    fn not_after(&self) -> Instant {
+        Instant::from_unix_millis(self.2).unwrap()
+    }
+}
+
+const NOW: i64 = 1_900_000_000_000;
+const HOUR: i64 = 3_600_000;
+
+fn cell(seed: u64) -> CellId {
+    let clock = FixedClock::new(Instant::from_unix_millis(NOW).unwrap());
+    CellId::new(&clock, &SeededRandom::new(seed))
+}
+
+// Verifies: ARC-084, SCR-041.
+#[test]
+fn a_caller_is_what_its_certificate_names_for_at_most_an_hour() {
+    let home = Home {
+        cell: cell(1),
+        env: Env::Test,
+        part: Part::named("engine").unwrap(),
+    };
+    let now = Instant::from_unix_millis(NOW).unwrap();
+    let transfers = Part::named("service/transfers").unwrap();
+    let name = home.identity(transfers);
+    let good = |names: Vec<String>, from, until| admit(&Cert(names, from, until), home, now);
+    let peer = good(vec![name.clone()], NOW, NOW + HOUR).unwrap();
+    assert_eq!(peer.part(), transfers);
+    let elsewhere = Home {
+        cell: cell(2),
+        ..home
+    }
+    .identity(transfers);
+    let live = Home {
+        env: Env::Live,
+        ..home
+    }
+    .identity(transfers);
+    let guard = home.identity(Part::named("guard").unwrap());
+    for (names, from, until) in [
+        (vec![name.clone()], NOW, NOW + HOUR + 1),
+        (vec![name.clone()], NOW + 1, NOW + HOUR),
+        (vec![name.clone()], NOW - HOUR, NOW),
+        (vec![name.clone(), name.clone()], NOW, NOW + HOUR),
+        (vec![], NOW, NOW + HOUR),
+        (vec![elsewhere], NOW, NOW + HOUR),
+        (vec![live], NOW, NOW + HOUR),
+        (vec![guard], NOW, NOW + HOUR),
+        (vec![format!("{name}x")], NOW, NOW + HOUR),
+    ] {
+        assert_eq!(good(names, from, until), Err(GeneralError::NotAllowed));
+    }
+    // The message cannot name another module than the certificate.
+    let own = peer.module(Module::Transfers, "transfer.ListPayees");
+    assert_eq!(own.unwrap().calling_module(), Some(Module::Transfers));
+    let claimed = peer.module(Module::Cards, "card.List");
+    assert_eq!(claimed.err(), Some(GeneralError::NotAllowed));
+    let purpose = peer.module(Module::Transfers, "card.List");
+    assert_eq!(purpose.err(), Some(GeneralError::NotAllowed));
+}

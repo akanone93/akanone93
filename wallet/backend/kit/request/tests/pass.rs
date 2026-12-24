@@ -1,0 +1,287 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The pass of a request: what is accepted and every way in which it is refused.
+#![allow(clippy::unwrap_used, clippy::arithmetic_side_effects)]
+
+mod support;
+
+use kit_contract::{Admitted, Call, Caller, Channel, Declared, Module, Operation};
+use kit_errors::GeneralError;
+use kit_request::{Checker, PassFault, Received, SessionState};
+use proofs::{Channel as Line, SignInWay};
+use support::{CONTENT, Make, NOW, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World, at, b64};
+
+fn refused(found: Result<kit_request::Passed, PassFault>) -> PassFault {
+    found.err().unwrap()
+}
+
+// Verifies: PRF-016, ARC-087.
+#[test]
+fn a_pass_is_accepted_for_its_operation_and_content_and_carries_the_person() {
+    let world = World::new();
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let passed = world.check("engine", &pass, &SUBMIT, NOW).unwrap();
+    assert_eq!(passed.party(), Some(world.party));
+    assert_eq!(passed.session(), world.session);
+    assert_eq!(passed.role(), Caller::Customer);
+    assert_eq!(passed.way(), Some(SignInWay::Pin));
+    assert!(passed.acting_for().is_none());
+    let person = passed.person([], at(NOW)).unwrap();
+    assert_eq!(person.party(), Some(world.party));
+    assert_eq!(person.channel(), Channel::App);
+    let shown = format!("{passed:?}");
+    assert!(!shown.contains(&world.party.to_string()), "{shown}");
+}
+
+// Verifies: PRF-016. Example: ARC-087/b.
+#[test]
+fn a_pass_for_another_operation_or_content_is_refused() {
+    let world = World::new();
+    let balance = world.pass(&Make::of("wallet.GetBalance", &world.phone));
+    let found = world.check("service/transfers", &balance, &PAYEES, NOW + 10_000);
+    assert_eq!(refused(found), PassFault::Operation);
+    // A pass that only reads never leads to a change.
+    let found = world.check("engine", &balance, &POST, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let found = world.check("engine", &balance, &QUOTE, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let mut other = Make::of("movement.Submit", &world.phone);
+    other.content = b"{}";
+    let found = world.check("engine", &world.pass(&other), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Content);
+    let unknown = world.pass(&Make::of("movement.Everything", &world.phone));
+    let found = world.check("engine", &unknown, &POST, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+}
+
+// Verifies: ARC-087.
+#[test]
+fn the_parts_below_and_the_service_on_the_way_take_the_same_pass() {
+    let world = World::new();
+    let submit = world.pass(&Make::of("movement.Submit", &world.phone));
+    for (part, operation) in [
+        ("engine", &SUBMIT),
+        ("engine", &POST),
+        ("service/accounts", &SUBMIT),
+        ("people", &PARTY),
+    ] {
+        let found = world.check(part, &submit, operation, NOW);
+        assert!(found.is_ok(), "{part} {}", operation.full_name);
+    }
+    for (part, operation) in [("service/cards", &SUBMIT), ("people", &SUBMIT)] {
+        let found = world.check(part, &submit, operation, NOW);
+        assert_eq!(refused(found), PassFault::Operation, "{part}");
+    }
+}
+
+// Verifies: ARC-087, PRF-016.
+#[test]
+fn the_edge_takes_only_the_operation_of_the_pass() {
+    let world = World::new();
+    let submit = world.pass(&Make::of("movement.Submit", &world.phone));
+    assert!(world.check("api", &submit, &SUBMIT, NOW).is_ok());
+    let found = world.check("api", &submit, &POST, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let found = world.check("callback", &submit, &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+}
+
+// Verifies: PRF-016.
+#[test]
+fn a_pass_lives_60_seconds_and_does_not_come_from_the_future() {
+    let world = World::new();
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let at_edge = |now| world.check("engine", &pass, &SUBMIT, now).map(|_| ());
+    assert_eq!(at_edge(NOW + 60_000), Ok(()));
+    assert_eq!(at_edge(NOW + 60_001), Err(PassFault::Time));
+    assert_eq!(at_edge(NOW + 61_000), Err(PassFault::Time));
+    assert_eq!(at_edge(NOW - 1_000), Ok(()));
+    assert_eq!(at_edge(NOW - 1_001), Err(PassFault::Time));
+}
+
+// Verifies: ARC-087, PRF-016.
+#[test]
+fn another_phone_person_cell_or_session_is_refused() {
+    let mut world = World::new();
+    let thief = Signer::new();
+    // The token of the person, signed with a phone that is not theirs.
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let stolen = String::from_utf8(pass.clone()).unwrap();
+    let signed = stolen.split(r#""sig":""#).nth(1).unwrap();
+    let signed = signed.split('"').next().unwrap();
+    let forged = stolen.replace(signed, &b64(&thief.sign(b"anything")));
+    let found = world.check("engine", forged.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // A phone whose key the part does not know.
+    let found = world.check(
+        "engine",
+        &world.pass(&Make::of("movement.Submit", &thief)),
+        &SUBMIT,
+        NOW,
+    );
+    assert_eq!(refused(found), PassFault::Signature);
+    // A token of another cell.
+    let mut elsewhere = Make::of("movement.Submit", &world.phone);
+    elsewhere.cell = Some(World::new_cell());
+    let found = world.check("engine", &world.pass(&elsewhere), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Token);
+    for state in [SessionState::Ended, SessionState::Unknown] {
+        world.state = state;
+        let found = world.check("engine", &pass, &SUBMIT, NOW);
+        assert_eq!(refused(found), PassFault::Session, "{state:?}");
+    }
+}
+
+// Verifies: PRF-016, SCR-050.
+#[test]
+fn a_pass_has_one_form() {
+    let world = World::new();
+    let pass = String::from_utf8(world.pass(&Make::of("movement.Submit", &world.phone))).unwrap();
+    let unsigned = {
+        let (before, after) = pass.split_once(r#","sig":""#).unwrap();
+        let (_, rest) = after.split_once('"').unwrap();
+        format!("{before}{rest}")
+    };
+    let found = world.check("engine", unsigned.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    for wrong in [
+        pass.replacen('{', r#"{"a":"b","#, 1),
+        pass.replacen('{', "{ ", 1),
+        pass.replacen("\"op\"", "\"oq\"", 1),
+        "[]".to_owned(),
+        "x".repeat(20_000),
+    ] {
+        let found = world.check("engine", wrong.as_bytes(), &SUBMIT, NOW);
+        assert_eq!(refused(found), PassFault::Form);
+    }
+}
+
+// Verifies: ARC-087.
+#[test]
+fn the_channel_of_the_edge_must_be_that_of_the_token() {
+    let world = World::new();
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let setup = world.setup("engine");
+    let checker = Checker {
+        setup: &setup,
+        keys: &world.keys,
+        registers: &world,
+    };
+    let mut received = Received {
+        pass: &pass,
+        operation: &SUBMIT,
+        content: CONTENT,
+        edge: Some(Channel::Business),
+        assertion: None,
+    };
+    let found = checker.check(&received, at(NOW));
+    assert_eq!(refused(found), PassFault::Channel);
+    received.edge = Some(Channel::App);
+    assert!(checker.check(&received, at(NOW)).is_ok());
+}
+
+// Verifies: ARC-087, PRF-016.
+#[test]
+fn on_ussd_the_assertion_of_the_platform_covers_the_pass() {
+    let world = World::new();
+    let mut make = Make::of("movement.Submit", &world.phone);
+    make.channel = Line::Ussd;
+    let pass = world.pass(&make);
+    let text = String::from_utf8(pass.clone()).unwrap();
+    let member = |name: &str| {
+        let after = text.split(&format!("\"{name}\":\"")).nth(1).unwrap();
+        after.split('"').next().unwrap().to_owned()
+    };
+    let signed = kit_request::signed_bytes(
+        &member("token"),
+        &member("op"),
+        &member("bh"),
+        &member("iat"),
+        &member("nonce"),
+    )
+    .unwrap();
+    let good = b64(proofs::Hash::of(&signed).as_bytes());
+    let setup = world.setup("engine");
+    let checker = Checker {
+        setup: &setup,
+        keys: &world.keys,
+        registers: &world,
+    };
+    for (assertion, fits) in [(None, false), (Some("other"), false), (Some(&*good), true)] {
+        let received = Received {
+            pass: &pass,
+            operation: &SUBMIT,
+            content: CONTENT,
+            edge: None,
+            assertion,
+        };
+        assert_eq!(
+            checker.check(&received, at(NOW)).is_ok(),
+            fits,
+            "{assertion:?}"
+        );
+    }
+    // A menu without PIN signs nobody in.
+    make.way = SignInWay::None;
+    let pass = world.pass(&make);
+    let received = Received {
+        pass: &pass,
+        operation: &SUBMIT,
+        content: CONTENT,
+        edge: None,
+        assertion: Some("none"),
+    };
+    assert_eq!(
+        refused(checker.check(&received, at(NOW))),
+        PassFault::Assertion
+    );
+}
+
+struct Submit;
+
+impl Declared for Submit {
+    const OPERATION: &'static Operation = &SUBMIT;
+    type Request = kit_contract::shared::queue::PutResponse;
+    type Answer = kit_contract::shared::queue::PutResponse;
+}
+
+fn call(principal: kit_contract::Principal) -> Call {
+    let key = kit_contract::UuidText::parse("018f2c6e-0000-7000-8000-000000000001").unwrap();
+    Call::new(principal, at(NOW + 5_000)).with_key(key)
+}
+
+// Verifies: ARC-087. Example: ARC-087/a.
+#[test]
+fn a_module_acts_for_a_person_only_with_the_pass() {
+    let world = World::new();
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let passed = world.check("engine", &pass, &SUBMIT, NOW).unwrap();
+    let module = || {
+        let purpose = "transfer.ListPayees";
+        kit_contract::Principal::module(world.cell, Module::Transfers, purpose).unwrap()
+    };
+    let without = Admitted::<Submit>::check(&call(module()));
+    assert_eq!(without.err(), Some(GeneralError::NotAuthenticated));
+    let behalf = passed.on_behalf(module(), [], at(NOW)).unwrap();
+    assert_eq!(behalf.party(), Some(world.party));
+    assert_eq!(behalf.person_role(), Some(Caller::Customer));
+    let admitted = Admitted::<Submit>::check(&call(behalf)).unwrap();
+    assert!(
+        admitted
+            .scope()
+            .unwrap()
+            .principal
+            .contains(&world.party.to_string())
+    );
+    // The pass is not kept for a later call.
+    let later = passed.on_behalf(module(), [], at(NOW + 60_001));
+    assert_eq!(later.err(), Some(PassFault::Time));
+}
+
+impl World {
+    fn new_cell() -> kit_ids::CellId {
+        let clock = kit_ids::FixedClock::new(at(NOW));
+        kit_ids::CellId::new(&clock, &kit_ids::SeededRandom::new(99))
+    }
+}

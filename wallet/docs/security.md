@@ -653,7 +653,7 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SCR-040` | A connection that is neither generated from the module map nor listed in §4.3 **MUST** be refused, inwards and outwards. A daily scan from the internet and from each zone **MUST** compare what can be reached with the register of §4.4 and report each difference as `unknown_service`. | S, F | High | SPEC |
-| `SCR-041` | Every connection between parts, databases, key service, watch and platform **MUST** use TLS 1.3 with a certificate on both sides. The receiver **MUST** accept only the parts that the generated table names for it. | S, I | High | SPEC |
+| `SCR-041` | Every connection between parts, databases, key service, watch and platform **MUST** use TLS 1.3 with a certificate on both sides. The receiver **MUST** accept only the parts that the generated table names for it. | S, I | High | WIP |
 | `SCR-042` | Only a gate **MUST** be able to open a connection to a system outside the installation, and only to the registered names of its system. For outgoing notices and files the receiver's address **MUST** be public, resolved by the gate at every call, and a redirect **MUST NOT** be followed. | S, P | High | SPEC |
 | `SCR-043` | A machine image **MUST** hold only what its programs need, without shell, remote sign-in, package manager or debugger, start only with a verified chain, and pass the CIS checks of §1. | S | High | SPEC |
 | `SCR-044` | A machine **MUST** start only programs whose digest is in a list signed by two signers of the set of its zone (K-47). Any other program **MUST** be refused. | S | High | SPEC |
@@ -668,13 +668,13 @@ Error answers follow `ARC-031` and `ARC-062`: no internal detail, and the same t
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-050` | Every input from people, partners, connectors, files, events and other parts **MUST** be checked against its schema before use: type, length, range and number of entries. An unknown field **MUST** be refused with `WLT-0002`; only in the answer of an external system is it ignored. | U, P, C | High | SPEC |
-| `SCR-051` | An operation **MUST** read and change an object only through a query that contains the right of the principal to this object. A test generated from the declarations **MUST** try every operation as every kind of principal on a foreign object and find each attempt refused as if the object did not exist. | S, P | High | SPEC |
-| `SCR-052` | An operation **MUST** accept and return only the fields declared for the kind of principal. A field that it may not set **MUST** be refused with `WLT-0002`, and one that it may not see **MUST** be absent from the answer. | S, C | High | SPEC |
-| `SCR-053` | Every value **MUST** be encoded for the place where it is written: page, PDF, message, CSV, XML, log, web address. A cell of a spreadsheet file **MUST NOT** begin a formula. | U, P, S | High | SPEC |
+| `SCR-050` | Every input from people, partners, connectors, files, events and other parts **MUST** be checked against its schema before use: type, length, range and number of entries. An unknown field **MUST** be refused with `WLT-0002`; only in the answer of an external system is it ignored. | U, P, C | High | WIP |
+| `SCR-051` | An operation **MUST** read and change an object only through a query that contains the right of the principal to this object. A test generated from the declarations **MUST** try every operation as every kind of principal on a foreign object and find each attempt refused as if the object did not exist. | S, P | High | WIP |
+| `SCR-052` | An operation **MUST** accept and return only the fields declared for the kind of principal. A field that it may not set **MUST** be refused with `WLT-0002`, and one that it may not see **MUST** be absent from the answer. | S, C | High | WIP |
+| `SCR-053` | Every value **MUST** be encoded for the place where it is written: page, PDF, message, CSV, XML, log, web address. A cell of a spreadsheet file **MUST NOT** begin a formula. | U, P, S | High | WIP |
 | `SCR-054` | SQL **MUST** run only from queries that are checked at build time, with bound parameters. A statement put together at run time **MUST** fail the build. | U, S | High | WIP |
-| `SCR-055` | Every reader of outside data **MUST** have limits for size, depth, number of parts and time, and **MUST NOT** load external entities, follow references or execute content. When a limit is reached, it **MUST** stop and refuse. | P, S, F | High | SPEC |
-| `SCR-056` | Requests **MUST** be counted per person, phone, address and cell, and **MUST** be refused above the settings of §11 with `WLT-0009` and a retry time. If the shared count is unavailable, then each instance **MUST** count its share by itself and go on refusing. | S, F, L | High | SPEC |
+| `SCR-055` | Every reader of outside data **MUST** have limits for size, depth, number of parts and time, and **MUST NOT** load external entities, follow references or execute content. When a limit is reached, it **MUST** stop and refuse. | P, S, F | High | WIP |
+| `SCR-056` | Requests **MUST** be counted per person, phone, address and cell, and **MUST** be refused above the settings of §11 with `WLT-0009` and a retry time. If the shared count is unavailable, then each instance **MUST** count its share by itself and go on refusing. | S, F, L | High | WIP |
 
 ### 10.6 Files and codes
 
@@ -763,9 +763,9 @@ Customers lose more money through deception than through a break-in, and program
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-140` | Each part of the edge **MUST** limit connections, header and body size and requests per address, and **MUST** close a request that is not complete after 10 s, before any other part is called. | L, S | High | SPEC |
-| `SCR-141` | Each part **MUST** keep at least 20% of its capacity and database connections for sign-in, the emergency stop and confirmed movements. Shedding **MUST** follow `QLT-024`. | L, F | High | SPEC |
-| `SCR-142` | PIN checks, searches and the production of documents **MUST** each have a pool of their own and the limits of `api.expensiveLimits`. If a pool is full, then the answer **MUST** be `WLT-0009`, and other work **MUST** stay within its targets. | L, F | High | SPEC |
+| `SCR-140` | Each part of the edge **MUST** limit connections, header and body size and requests per address, and **MUST** close a request that is not complete after 10 s, before any other part is called. | L, S | High | WIP |
+| `SCR-141` | Each part **MUST** keep at least 20% of its capacity and database connections for sign-in, the emergency stop and confirmed movements. Shedding **MUST** follow `QLT-024`. | L, F | High | WIP |
+| `SCR-142` | PIN checks, searches and the production of documents **MUST** each have a pool of their own and the limits of `api.expensiveLimits`. If a pool is full, then the answer **MUST** be `WLT-0009`, and other work **MUST** stay within its targets. | L, F | High | WIP |
 
 ### 10.15 Tests by outsiders
 

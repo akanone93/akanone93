@@ -92,6 +92,13 @@ fn calls_of(cell: &str) -> Result<Vec<Call>, String> {
     parts(listed).into_iter().map(one).collect()
 }
 
+impl Module {
+    /// The parts in which it runs, the first being its home.
+    pub(crate) fn parts(&self) -> &[String] {
+        &self.parts
+    }
+}
+
 impl Map {
     /// Reads the map and refuses a call to a module that it does not hold.
     pub(crate) fn read(text: &str) -> Result<Self, String> {

@@ -44,6 +44,8 @@ enum Who {
         module: Module,
         purpose: &'static str,
         evidence: Evidence,
+        /// The role and, if not for oneself, the party of the person whose pass came along.
+        person: Option<(Caller, Option<ActingFor>)>,
     },
     Connector(String),
     Public,
@@ -109,6 +111,7 @@ impl Principal {
                 module,
                 purpose,
                 evidence: Evidence::Nothing,
+                person: None,
             },
         })
     }
@@ -121,6 +124,51 @@ impl Principal {
             *evidence = Evidence::HandedOn(person, approved);
         }
         self
+    }
+
+    /// The same module on behalf of the person whose pass its request carries and the receiving
+    /// part has checked itself: `session` comes from that check and from nothing else. `whom`
+    /// is the party for which the person acts, with the rights that the receiving part has asked
+    /// for. Nothing for another caller, for a role that is no person, and for a confirmation of
+    /// somebody else.
+    #[must_use]
+    pub fn for_person(
+        mut self,
+        session: Session,
+        role: Caller,
+        whom: Option<ActingFor>,
+    ) -> Option<Self> {
+        let Who::Module {
+            evidence, person, ..
+        } = &mut self.who
+        else {
+            return None;
+        };
+        *evidence = match core::mem::replace(evidence, Evidence::Nothing) {
+            Evidence::HandedOn(signer, approved) if signer == session.party() => {
+                Evidence::Approval(session, approved)
+            }
+            Evidence::Nothing => Evidence::Session(session),
+            _ => return None,
+        };
+        *person = Some((role, whom));
+        role.is_person().then_some(self)
+    }
+
+    /// The role of the person on whose behalf a module asks.
+    #[must_use]
+    pub const fn person_role(&self) -> Option<Caller> {
+        match &self.who {
+            Who::Module {
+                person: Some((role, _)),
+                ..
+            } => Some(*role),
+            Who::Person { .. }
+            | Who::Module { .. }
+            | Who::Staff(_)
+            | Who::Connector(_)
+            | Who::Public => None,
+        }
     }
 
     /// Anybody, without a sign-in.
@@ -202,6 +250,10 @@ impl Principal {
     pub const fn acting_for(&self) -> Option<&ActingFor> {
         match &self.who {
             Who::Person { acting_for, .. } => acting_for.as_ref(),
+            Who::Module {
+                person: Some((_, whom)),
+                ..
+            } => whom.as_ref(),
             Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => None,
         }
     }
