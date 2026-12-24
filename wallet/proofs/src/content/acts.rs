@@ -7,7 +7,7 @@ use super::declared::Subject;
 use super::reference::ReferenceKind;
 use super::row::{Row, RowKey, RowType, RowValue};
 use crate::kinds::person::PinPurpose;
-use crate::words::{Hash, Word as _};
+use crate::words::{Hash, PartyId, Word as _};
 use crate::{Channel, Refusal};
 use alloc::vec::Vec;
 
@@ -276,6 +276,16 @@ impl ActCode {
         )
     }
 
+    /// Whether the act can, or must, name another person for whom it is confirmed. A hand-over of
+    /// cash is always for somebody; a sign-in never is.
+    pub(super) const fn may_be_for(self, named: bool) -> bool {
+        match self {
+            Self::CashHandOver => named,
+            Self::SignIn | Self::View => !named,
+            _ => true,
+        }
+    }
+
     const fn references(self) -> &'static [ReferenceKind] {
         match self {
             Self::PaymentFile => &[ReferenceKind::Container],
@@ -342,6 +352,11 @@ pub trait Rows {
     /// The document, tree of items or envelope.
     #[doc(hidden)]
     fn hash(&self) -> Option<Hash> {
+        None
+    }
+    /// The person for whom somebody else confirms.
+    #[doc(hidden)]
+    fn for_party(&self) -> Option<&PartyId> {
         None
     }
     /// The phone key that alone may sign this content.

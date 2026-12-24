@@ -15,8 +15,42 @@ use crate::value::codes::{CodePurpose, Country};
 use crate::value::money::Money;
 use crate::value::place::{Account, Destination, Payee};
 use crate::value::text::{Line, Name};
-use crate::words::Hash;
+use crate::words::{Hash, PartyId};
 use crate::{Channel, Refusal};
+
+/// What somebody confirms for another person: an agent who hands over cash for a customer, and
+/// every content that a second person signs (guardian, trusted person, second user of a company).
+/// The content names this person in the member `for`, so that the confirmation cannot serve
+/// another one.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ConfirmedFor<A> {
+    /// The facts of the act.
+    pub facts: A,
+    /// The person or company for whom it is confirmed.
+    pub party: PartyId,
+}
+
+impl<A: Rows> Rows for ConfirmedFor<A> {
+    fn code(&self) -> Result<ActCode, Refusal> {
+        self.facts.code()
+    }
+
+    fn rows(&self, channel: Channel) -> Result<Vec<Row>, Refusal> {
+        self.facts.rows(channel)
+    }
+
+    fn hash(&self) -> Option<Hash> {
+        self.facts.hash()
+    }
+
+    fn signer(&self) -> Option<Hash> {
+        self.facts.signer()
+    }
+
+    fn for_party(&self) -> Option<&PartyId> {
+        Some(&self.party)
+    }
+}
 
 /// `payment_file`: a container of payments.
 #[derive(Clone, PartialEq, Eq)]

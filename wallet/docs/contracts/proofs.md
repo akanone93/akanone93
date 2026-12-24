@@ -105,6 +105,7 @@ The content is the member `content` in every interface. It is a canonical object
 | `act` | Code of what happens, from the table below |
 | `rows` | List of `key`, `type`, `value`; at most 10. All are shown, in this order |
 | `ref` | Quote, container, mandate, approval, session, registration or recovery ID |
+| `for` | Party ID of the person or company for whom somebody else confirms: the customer in `cash_hand_over`, and in every content that a second person signs (guardian, trusted person, second user of a company) the one for whom it is. Both signers sign these same bytes. Absent otherwise; never in `sign_in` and `view` |
 | `hash` | SHA-256 of a document, file, tree of items or envelope, where there is one |
 | `until` | Instant after which the confirmation is void |
 
@@ -122,7 +123,7 @@ The act of a payment follows from its movement type, never from a field of the r
 | `payment_claim` | `claim_transfer`, when the receiver claims it |
 | `payment_refund` | `refund` |
 | `cash_in`, `cash_out` | `cash_in`; `cash_out`, confirmed by the customer |
-| `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent |
+| `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent; `for` names the customer |
 | `float_send`, `float_withdraw` | `float_transfer`; `float_withdrawal` |
 | `loan_repay`, `loan_cancel` | `loan_repayment`, `loan_recovery`; `loan_cancellation` |
 | `savings_put_in` | `savings_contribution`, `group_contribution`, `deposit_open` |

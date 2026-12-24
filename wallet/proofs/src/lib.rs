@@ -137,7 +137,7 @@
 //!
 //! ```compile_fail,E0451
 //! fn forge(act: proofs::ActCode, binding: proofs::Binding) -> proofs::Content {
-//!     proofs::Content { act, rows: Vec::new(), binding, hash: None }
+//!     proofs::Content { act, rows: Vec::new(), binding, hash: None, party: None }
 //! }
 //! ```
 //!
@@ -253,8 +253,8 @@ pub use canonical::{Object, Value};
 pub use content::acts::{Act, ActCode};
 pub use content::declared::{Document, Subject};
 pub use content::facts::{
-    Accept, CardOnline, Change, Entry, LoanAccept, Mandate, PayerCode, PaymentFile, PayoutNow,
-    PhoneAdd,
+    Accept, CardOnline, Change, ConfirmedFor, Entry, LoanAccept, Mandate, PayerCode, PaymentFile,
+    PayoutNow, PhoneAdd,
 };
 pub use content::movement::{MovementType, Step};
 pub use content::payment::{Exchange, PayeeName, Payment};
