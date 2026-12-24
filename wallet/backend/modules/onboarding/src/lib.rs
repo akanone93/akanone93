@@ -92,7 +92,7 @@ kit_contract::module_errors! {
         /// Too young or guardian missing.
         AgeNotAllowed = AGE_NOT_ALLOWED, FailedPrecondition, No;
         /// Obligations are open.
-        ClosureBlocked = CLOSURE_BLOCKED, FailedPrecondition, No;
+        ClosureBlocked { obligations: Vec<crate::OnboardingObligation> } = CLOSURE_BLOCKED, FailedPrecondition, No;
         /// Final refusal after checks.
         ApplicationRefused = APPLICATION_REFUSED, FailedPrecondition, No;
         /// A service is down; the step waits.
