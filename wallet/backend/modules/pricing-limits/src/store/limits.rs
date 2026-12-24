@@ -140,7 +140,10 @@ impl Claim {
 }
 
 /// The keys of the counters by their place among the claims.
-async fn find_ids(tx: &mut Tx<'_>, claims: &[Claim]) -> Result<Vec<Option<RowId>>, PricingError> {
+pub(super) async fn find_ids(
+    tx: &mut Tx<'_>,
+    claims: &[Claim],
+) -> Result<Vec<Option<RowId>>, PricingError> {
     let (places, keys): (Vec<usize>, Vec<&CounterKey>) = claims
         .iter()
         .enumerate()
@@ -164,7 +167,7 @@ async fn find_ids(tx: &mut Tx<'_>, claims: &[Claim]) -> Result<Vec<Option<RowId>
 }
 
 /// What each claim's counter holds. A counter that does not exist holds nothing.
-async fn read_states(
+pub(super) async fn read_states(
     tx: &mut Tx<'_>,
     claims: &[Claim],
     ids: &[Option<RowId>],
@@ -215,7 +218,7 @@ async fn read_states(
 }
 
 /// The balance in the currency of the limits on it. All such limits of one wallet have one.
-fn balance_for(
+pub(super) fn balance_for(
     claims: &[Claim],
     rates: &ReferenceRates,
     balance: Option<Money>,

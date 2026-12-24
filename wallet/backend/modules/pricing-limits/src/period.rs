@@ -144,6 +144,29 @@ impl Calendar {
         })
     }
 
+    /// A calendar with the value of `pricing.weekStart`: the English name of a day in small
+    /// letters. Nothing stands for the default, monday.
+    ///
+    /// # Errors
+    /// `Request` for another word.
+    pub fn from_setting(zone: LocalZone, week_start: Option<&str>) -> Result<Self, PricingError> {
+        const DAYS: [&str; 7] = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ];
+        let name = week_start.unwrap_or("monday");
+        let day = (1_i8..).zip(DAYS).find(|(_, day)| *day == name);
+        let (number, _) = day.ok_or(PricingError::Request {
+            field: "pricing.weekStart",
+        })?;
+        Self::new(zone, number)
+    }
+
     /// The end of the calendar period in which the moment lies, or nothing for a period that
     /// does not end at a fixed moment. The end belongs to the next period.
     ///

@@ -12,9 +12,11 @@ use crate::PricingError;
 
 mod limits;
 mod personal;
+mod remaining;
 
 pub use limits::{LimitReached, LockedLimits, Reserved};
 pub use personal::{OwnChange, OwnLimitChange, TemporaryGrant};
+pub use remaining::Remaining;
 
 /// The migrations of the module in their order.
 pub const MIGRATIONS: &[Migration] = &[

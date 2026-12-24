@@ -51,6 +51,12 @@ pub enum PricingRefusal {
     /// A limit refuses.
     #[error("the limit {} refuses", .0.limit)]
     Limit(Box<LimitRefusal>),
+    /// The amount is below the smallest one of one payment.
+    #[error("below the smallest amount")]
+    BelowMinimum {
+        /// The smallest amount that is possible.
+        smallest: Money,
+    },
     /// There is no usable rate.
     #[error("no usable rate")]
     RateNotAvailable,
@@ -143,6 +149,7 @@ impl ModuleError for PricingRefusal {
                     refused(Codes::RAISE_WAITING, Some("security/limits"))
                 }
             },
+            Self::BelowMinimum { smallest } => refused(Codes::below_minimum(*smallest), None),
             Self::RateNotAvailable => refused(Codes::RATE_NOT_AVAILABLE, None),
             Self::NoFeeRule => refused(Codes::NO_FEE_RULE, None),
             Self::RuleSetInvalid(_) => Statement {

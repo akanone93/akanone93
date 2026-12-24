@@ -206,6 +206,7 @@ export const walletErrorCodes = {
     OWN_LIMIT: 'WLT-1208',
     RAISE_WAITING: 'WLT-1209',
     RULE_SET_INVALID: 'WLT-1210',
+    BELOW_MINIMUM: 'WLT-1211',
   },
   settlement: {
     BATCH_STATE: 'WLT-1250',
@@ -860,6 +861,7 @@ export const walletErrors: ReadonlyMap<WalletErrorCode, WalletErrorEntry> = new 
   ['WLT-1208', { module: 'pricing-limits', reason: 'OWN_LIMIT', fallback: null }],
   ['WLT-1209', { module: 'pricing-limits', reason: 'RAISE_WAITING', fallback: null }],
   ['WLT-1210', { module: 'pricing-limits', reason: 'RULE_SET_INVALID', fallback: null }],
+  ['WLT-1211', { module: 'pricing-limits', reason: 'BELOW_MINIMUM', fallback: null }],
   ['WLT-1250', { module: 'settlement', reason: 'BATCH_STATE', fallback: null }],
   ['WLT-1251', { module: 'settlement', reason: 'NOTHING_TO_PAY', fallback: null }],
   ['WLT-1252', { module: 'settlement', reason: 'PAYOUT_ACCOUNT_MISSING', fallback: 'Add a payout account, or take the money into the merchant wallet' }],

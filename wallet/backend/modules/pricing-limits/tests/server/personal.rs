@@ -5,13 +5,14 @@
 
 use kit_db::{Cause, Context, Tx};
 use pricing_limits::{
-    Group, LimitRules, OwnChange, OwnLimitChange, Period, PricingError, Reached, TemporaryGrant,
+    Group, Limit, LimitRules, OwnChange, OwnLimitChange, Period, PricingError, PricingRefusal,
+    Reached, ReferenceRates, Remaining, TemporaryGrant, Verdict,
 };
 
 use crate::harness::{TestDb, migrated};
 use crate::limits_database::write;
 use crate::support::{at, code, empty_place, facts, limit, movement, rules, rules_with_own, units};
-use crate::work::{NOON, check, module};
+use crate::work::{NOON, check, module, movement_id, reserve};
 
 async fn set(
     context: &mut Context,
@@ -175,5 +176,54 @@ async fn staff_grant_a_higher_limit_to_one_customer_for_a_time_with_two_people()
             .await
             .refusal
             .is_some()
+    );
+}
+
+// Verifies: PRL-039.
+#[tokio::test]
+async fn what_is_left_and_when_it_is_free_come_from_the_counters() {
+    let db = migrated().await;
+    let mut context = db.context("part_core");
+    let rules = rules(vec![limit("day", Period::Day, 5_000)], empty_place());
+    let first = movement("p2p_transfer", units("XOF", 4_800), NOON);
+    reserve(&mut context, &rules, &first, movement_id(1), None)
+        .await
+        .unwrap();
+    let request = movement("p2p_transfer", units("XOF", 1), NOON);
+    let (module, rates) = (&module(NOON), &ReferenceRates::default());
+    let (rules, request) = (&rules, &request);
+    let left: Result<Vec<Remaining>, PricingError> = context
+        .transaction_boxed(
+            Cause::operation("pricing.GetRemainingLimits"),
+            |tx: &mut Tx<'_>| Box::pin(module.remaining_limits(tx, rules, rates, request, None)),
+        )
+        .await;
+    let left = left.unwrap();
+    assert_eq!((left.len(), left[0].maximum, left[0].left), (1, 5_000, 200));
+    assert!(left[0].free_at.is_some());
+}
+
+// Verifies: PRL-030.
+#[tokio::test]
+async fn an_amount_below_the_minimum_names_the_smallest_amount() {
+    let db = migrated().await;
+    let mut context = db.context("part_core");
+    let least = Limit {
+        minimum: Some(100),
+        ..limit("payment", Period::Movement, 5_000)
+    };
+    let rules = &rules(vec![least], empty_place());
+    let request = &movement("p2p_transfer", units("XOF", 99), NOON);
+    let (module, rates) = (&module(NOON), &ReferenceRates::default());
+    let answer: Result<Verdict, PricingError> = context
+        .transaction_boxed(
+            Cause::operation("pricing.CheckLimits"),
+            |tx: &mut Tx<'_>| Box::pin(module.check_limits(tx, rules, rates, request, None)),
+        )
+        .await;
+    let smallest = units("XOF", 100);
+    assert_eq!(
+        answer,
+        Err(PricingRefusal::BelowMinimum { smallest }.into())
     );
 }

@@ -135,7 +135,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `PRL-036` | A returned or reversed movement **MUST** free the counter of its period if that period is still running, unless the limit says otherwise. | U | Medium | WIP |
 | `PRL-037` | If a limit refuses, then the answer **MUST** name the limit, the amount still possible, and the time from which more is possible. | C, E | Medium | WIP |
 | `PRL-038` | The reduced limits for a new device, after recovery, for USSD, for the assurance level `AL1` and for a young account **MUST** be ordinary limits with conditions, not special code. | U | High | WIP |
-| `PRL-039` | A principal **MUST** be able to ask what is still possible, for each group of movements and period. | C | Low | SPEC |
+| `PRL-039` | A principal **MUST** be able to ask what is still possible, for each group of movements and period. | C | Low | WIP |
 | `PRL-054` | A limit **MUST** be able to hold for hours of the day at the place of the customer (`limits.windows`), and where the pack allows it the customer **MUST** be able to choose the hours. A wider choice **MUST** act only after `devices.limitRaiseDelayMinimum`. | U, P | High | WIP |
 
 ### 5.5 Own limits of customers
@@ -192,6 +192,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `WLT-1208` | `OWN_LIMIT` | The customer's own limit is reached | The own limit, with a link to change it |
 | `WLT-1209` | `RAISE_WAITING` | A higher own limit has not started yet | The time from which it applies |
 | `WLT-1210` | `RULE_SET_INVALID` | Gap, overlap, or less strict than the country pack | — (staff) |
+| `WLT-1211` | `BELOW_MINIMUM` | Below the smallest amount of one payment | The smallest amount per payment |
 
 ## 9. Settings
 
@@ -201,6 +202,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `pricing.rateMaxAge` | 15 min | 1 min–24 h | Institution, by pair | Live |
 | `pricing.rateMaxJump` | 5% | 0.5–50% | Institution, by pair | Four-eyes |
 | `pricing.positionLimit` | none | any | Institution, by currency | Four-eyes |
+| `pricing.weekStart` | monday | monday–sunday | Institution | Four-eyes |
 | `pricing.feeNotice` | country value | country minimum – 90 d | Country | Four-eyes |
 
 ## 10. Permissions

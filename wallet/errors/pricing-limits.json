@@ -127,6 +127,21 @@
       "described": false,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-1211",
+      "reason": "BELOW_MINIMUM",
+      "when": "Below the smallest amount of one payment",
+      "customer": "The smallest amount per payment",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "smallest",
+          "kind": "amount"
+        }
+      ],
+      "alarm": false
     }
   ]
 }

@@ -62,7 +62,7 @@ pub use queries::QUERIES;
 pub use region::Allowed;
 pub use request::{LimitRequest, LimitSide, OwnValue, Personal};
 pub use store::{
-    LimitReached, LockedLimits, MIGRATIONS, OwnChange, OwnLimitChange, PricingLimits, Reserved,
-    TemporaryGrant,
+    LimitReached, LockedLimits, MIGRATIONS, OwnChange, OwnLimitChange, PricingLimits, Remaining,
+    Reserved, TemporaryGrant,
 };
 pub use tariff::{Band, BandValue, Tariff, TariffKind};
