@@ -11,6 +11,7 @@ mod policy;
 mod proven;
 mod releases;
 mod staff;
+mod standing;
 
 use core::future::Future;
 
@@ -24,6 +25,7 @@ pub use lifts::lift_content;
 pub use operations::{Operation, Record};
 pub use policy::policy_reference;
 pub use releases::ReleaseChange;
+pub use standing::{DestinationGrant, MandateGrant};
 
 use crate::home::Home;
 use crate::refusal::GuardError;

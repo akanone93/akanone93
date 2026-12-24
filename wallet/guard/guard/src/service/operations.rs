@@ -42,13 +42,31 @@ pub enum Operation {
     ObjectPolicy,
     /// `guard.ApplyReleases`.
     ApplyReleases,
+    /// `guard.RegisterMandate`.
+    RegisterMandate,
+    /// `guard.EndMandate`.
+    EndMandate,
+    /// `guard.RegisterDestination`.
+    RegisterDestination,
+    /// `guard.EndDestination`.
+    EndDestination,
 }
 
 impl Operation {
     /// Whether the table of callers names this identity for the operation.
     fn allows(self, home: &Home, caller: &str) -> bool {
         let named: &str = match self {
-            Self::RequestPermit | Self::GetPermit => &home.engine.identity,
+            Self::RequestPermit | Self::GetPermit | Self::RegisterMandate | Self::EndMandate => {
+                &home.engine.identity
+            }
+            // The engine for an owner, or the part that serves the staff.
+            Self::RegisterDestination | Self::EndDestination => {
+                if caller == home.engine.identity {
+                    &home.engine.identity
+                } else {
+                    &home.staff_part
+                }
+            }
             Self::PutCover | Self::PutStop | Self::ReadRecords => &home.watch.identity,
             Self::ReportPinSet => &home.pin.identity,
             Self::RegisterKey | Self::EndKey | Self::ReportPhoneChange => &home.identity_part,

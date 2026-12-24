@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use tokio_postgres::GenericClient;
 
-use super::{Order, Proven, unproven};
+use super::{Proven, StopRow, unproven};
 use crate::refusal::GuardError;
 use crate::store::{self, Fault, rows};
 
@@ -113,7 +113,7 @@ async fn stops<C: GenericClient>(client: &C, proven: &Proven) -> Result<(), Guar
         let restriction: String = row.try_get(3).map_err(Fault::from)?;
         let level: Option<String> = row.try_get(4).map_err(Fault::from)?;
         let until: Option<i64> = row.try_get(5).map_err(Fault::from)?;
-        let row: Order = (statement, scope, restriction, level, until);
+        let row: StopRow = (statement, scope, restriction, level, until);
         held.insert(n.to_string(), row);
     }
     let known = proven

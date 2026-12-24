@@ -37,8 +37,8 @@ pub use request::{
     StaffSignature,
 };
 pub use service::{
-    Clock, Enrolment, Guard, Operation, Record, ReleaseChange, Signed, Signer, lift_content,
-    policy_reference,
+    Clock, DestinationGrant, Enrolment, Guard, MandateGrant, Operation, Record, ReleaseChange,
+    Signed, Signer, lift_content, policy_reference,
 };
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};

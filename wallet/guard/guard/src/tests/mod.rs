@@ -35,5 +35,6 @@ mod proven;
 mod registers;
 mod staff;
 mod staff_register;
+mod standing;
 mod stored;
 mod two_proofs;

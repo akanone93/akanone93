@@ -12,11 +12,13 @@ use proofs::{Hash, Instant, Language, PersonKey, Release, Releases, Text, Word a
 use tokio_postgres::GenericClient;
 
 use super::keys::Verified;
+use super::standing::Held;
 use super::{Clock, Guard, Signer};
 use crate::decision::facts::Registers;
+use crate::decision::order::Order;
 use crate::people::KeyKind;
 use crate::refusal::{GuardError, RowName};
-use crate::request::PermitRequest;
+use crate::request::{Evidence, PermitRequest};
 use crate::staff::StaffList;
 use crate::store::{self, Fault, maybe, rows, run};
 use crate::time::after;
@@ -41,7 +43,7 @@ pub(super) struct Version {
 }
 
 /// The row of an order: statement, scope, restriction, level and end.
-type Order = (String, String, String, Option<String>, Option<i64>);
+type StopRow = (String, String, String, Option<String>, Option<i64>);
 
 /// The registers as the chain proves them, up to its entry `n`.
 #[derive(Default)]
@@ -57,7 +59,7 @@ pub(super) struct Proven {
     pub(super) withdrawn: BTreeMap<(String, String, String), Instant>,
     pub(super) releases: BTreeMap<String, (Vec<String>, bool)>,
     pub(super) policies: BTreeMap<u32, Version>,
-    pub(super) stops: BTreeMap<u64, Order>,
+    pub(super) stops: BTreeMap<u64, StopRow>,
     pub(super) keys: BTreeMap<String, Entered>,
     pub(super) ended: BTreeSet<String>,
     /// The latest report about each person.
@@ -66,18 +68,24 @@ pub(super) struct Proven {
     pub(super) added_keys: BTreeMap<String, Instant>,
     /// Keys that were added after this moment and before the number of the entry wait.
     pub(super) held: Vec<(Instant, u64)>,
+    pub(super) mandates: BTreeMap<String, Entered>,
+    pub(super) ended_mandates: BTreeSet<String>,
+    pub(super) destinations: BTreeMap<String, Held>,
+    pub(super) ended_destinations: BTreeSet<String>,
     /// Keys that a test has put down without their enrolment: sort and public key.
     #[cfg(test)]
     pub(super) fixtures: BTreeMap<String, (&'static str, Vec<u8>)>,
 }
 
 /// The registers that add power: their entries count only under the seal.
-const ADDING: [&str; 5] = [
+const ADDING: [&str; 7] = [
     "approval_key",
     "staff_ceremony",
     "staff_entry",
     "policy",
     "lift",
+    "mandate",
+    "destination",
 ];
 
 /// The alarm for a row that does not prove itself.
@@ -172,7 +180,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         }
         // The proofs of keys are read when a key is used; here only their hashes.
         let query = "SELECT n, register, name, sha256(proof), \
-                     CASE WHEN register = 'approval_key' THEN NULL ELSE proof END, hash \
+                     CASE WHEN register IN ('approval_key', 'mandate') THEN NULL ELSE proof END, hash \
                      FROM guard.journal WHERE n > $1 ORDER BY n";
         let mut under_seal = (proven.n == sealed).then_some(proven.hash);
         for row in rows(client, query, &[&store::signed(proven.n)?]).await? {
@@ -250,9 +258,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         &self,
         client: &mut deadpool_postgres::Object,
         request: &PermitRequest,
-        payer: Option<String>,
+        order: &Order,
         now: Instant,
     ) -> Result<Registers, GuardError> {
+        let payer = order.party().map(proofs::Word::write);
         let builder = client.build_transaction();
         let builder = builder.isolation_level(tokio_postgres::IsolationLevel::RepeatableRead);
         let mut proven = self.proven.lock().await;
@@ -263,9 +272,18 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             .filter_map(|one| one.key)
             .map(|key| key.write())
             .collect();
-        let registers = store::registers::load(&*transaction, request, payer.clone(), now).await?;
+        let mut registers =
+            store::registers::load(&*transaction, request, payer.clone(), now).await?;
         self.keys_proven(&*transaction, &proven, &registers, (&named, payer))
             .await?;
+        for evidence in &request.evidence {
+            if let Evidence::Mandate { id, .. } = evidence {
+                registers.mandate = self.mandate_of(&*transaction, &proven, id).await?;
+            }
+        }
+        registers.destination = proven
+            .destination(order.to_hash, order.exit)
+            .map(|held| held.entry.clone());
         transaction.commit().await.map_err(Fault::from)?;
         Ok(registers)
     }
@@ -322,7 +340,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     /// Reads the enrolment of one key and checks all of it again.
-    async fn key_proof<D: GenericClient>(
+    pub(super) async fn key_proof<D: GenericClient>(
         &self,
         client: &D,
         proven: &Proven,
@@ -340,15 +358,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if Hash::of(&proof) != entered.proof {
             return Err(alarm());
         }
-        let releases = proven.releases.iter().map(|(digest, (languages, _))| {
-            let languages = languages.iter().map(|one| Language::read(one));
-            Ok(Release {
-                digest: Text::read(digest).map_err(|_| Fault)?,
-                languages: languages.collect::<Result<_, _>>().map_err(|_| Fault)?,
-            })
-        });
-        let releases = releases.collect::<Result<Vec<_>, Fault>>()?;
-        let releases = Releases::new(releases).map_err(|_| Fault)?;
+        let releases = proven.all_releases()?;
         self.verified(&proof, thumb, &releases).ok_or_else(alarm)
     }
 }
@@ -360,4 +370,41 @@ fn waited(proven: &Proven, entered: &Entered) -> bool {
         .held
         .iter()
         .any(|(since, n)| entered.at > *since && entered.n > *n)
+}
+
+impl Proven {
+    /// Every release that was ever approved, to check what was confirmed earlier.
+    pub(super) fn all_releases(&self) -> Result<Releases, Fault> {
+        let releases = self.releases.iter().map(|(digest, (languages, _))| {
+            let languages = languages.iter().map(|one| Language::read(one));
+            Ok(Release {
+                digest: Text::read(digest).map_err(|_| Fault)?,
+                languages: languages.collect::<Result<_, _>>().map_err(|_| Fault)?,
+            })
+        });
+        let releases = releases.collect::<Result<Vec<_>, Fault>>()?;
+        Releases::new(releases).map_err(|_| Fault)
+    }
+
+    /// The destination that has not ended for this account and exit.
+    pub(super) fn destination(&self, to: proofs::Hash, exit: proofs::Exit) -> Option<&Held> {
+        self.destinations.iter().rev().find_map(|(id, held)| {
+            let acts = !self.ended_destinations.contains(id);
+            let fits = held.entry.to_hash == to && held.exit == exit;
+            (acts && fits).then_some(held)
+        })
+    }
+
+    /// Whether what a stored decision may have relied on has ended since.
+    pub(super) fn withdrawn(&self, request: &PermitRequest, order: &Order) -> bool {
+        let mandate = request.evidence.iter().any(|evidence| match evidence {
+            Evidence::Mandate { id, .. } => self.ended_mandates.contains(&id.write()),
+            _ => false,
+        });
+        let registered = self
+            .destinations
+            .values()
+            .any(|held| held.entry.to_hash == order.to_hash);
+        mandate || registered && self.destination(order.to_hash, order.exit).is_none()
+    }
 }

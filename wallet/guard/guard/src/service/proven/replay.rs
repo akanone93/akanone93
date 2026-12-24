@@ -70,6 +70,16 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             "release" => return self.release(proven, entry).ok_or_else(|| alarm(entry)),
             "policy" => return self.policy(proven, entry).ok_or_else(|| alarm(entry)),
             "policy_objection" => return self.objection(proven, entry).ok_or_else(|| alarm(entry)),
+            "mandate" => mandate(proven, entry).map(|()| "mandate"),
+            "mandate_end" => {
+                proven.ended_mandates.insert(entry.name.clone());
+                Ok("mandate")
+            }
+            "destination" => return self.destined(proven, entry).ok_or_else(|| alarm(entry)),
+            "destination_end" => {
+                proven.ended_destinations.insert(entry.name.clone());
+                Ok("destination")
+            }
             "stop" | "lift" => return self.order(proven, entry).ok_or_else(|| alarm(entry)),
             #[cfg(test)]
             "fixture_key" | "fixture_release" | "fixture_policy" => {
@@ -183,6 +193,15 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         Some(())
     }
 
+    fn destined(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
+        let mut proof = entry.proof().ok()?;
+        let held = self.destination_entry(&proven.staff, &mut proof).ok()?;
+        let fits = held.entry.id == entry.name;
+        fits.then_some(())?;
+        let entered = proven.destinations.insert(entry.name.clone(), held);
+        entered.is_none().then_some(())
+    }
+
     fn order(&self, proven: &mut Proven, entry: &Entry) -> Option<()> {
         let mut proof = entry.proof().ok()?;
         let (now, statement) = (proof.at().ok()?, proof.text().ok()?);
@@ -220,6 +239,8 @@ fn alarm(entry: &Entry) -> GuardError {
         "policy_objection" => "policy_objection",
         "stop" | "lift" => "stop",
         "approval_key" => "approval_key",
+        "destination" => "destination",
+        "mandate" => "mandate",
         _ => "journal",
     };
     unproven(register, &entry.name)
@@ -241,6 +262,21 @@ fn key(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
         proof: Hash::from(entry.digest),
     };
     match proven.keys.insert(thumb.to_owned(), one) {
+        None => Ok(()),
+        Some(_) => Err(Fault),
+    }
+}
+
+/// `mandate party`: its evidence is read and checked when it is used.
+fn mandate(proven: &mut Proven, entry: &Entry) -> Result<(), Fault> {
+    let (id, party) = entry.name.split_once(' ').ok_or(Fault)?;
+    let one = Entered {
+        n: entry.n,
+        party: party.to_owned(),
+        at: Instant::from_millis(0).map_err(|_| Fault)?,
+        proof: Hash::from(entry.digest),
+    };
+    match proven.mandates.insert(id.to_owned(), one) {
         None => Ok(()),
         Some(_) => Err(Fault),
     }

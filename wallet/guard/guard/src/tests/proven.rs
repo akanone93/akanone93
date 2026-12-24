@@ -274,7 +274,6 @@ async fn a_hundred_thousand_keys_are_proven_within_seconds() {
         .await
         .unwrap();
     let guard = world.guard();
-    let started = std::time::Instant::now();
     guard.check_registers().await.unwrap();
     let started = std::time::Instant::now();
     guard.check_registers().await.unwrap();
