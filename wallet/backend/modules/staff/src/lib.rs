@@ -6,7 +6,25 @@
 //! Other modules see the trait and types of the interface and [`StaffError`]. The operations
 //! stand in `docs/modules/staff.md` and `proto/wallet/v1/staff.proto`.
 
+mod interface;
+mod module;
+mod queries;
+
+pub use interface::*;
+pub use module::StaffModule;
+
+use kit_db::Migration;
 use kit_errors::codes::staff::Staff;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    110,
+    "0110_staff",
+    include_str!("../../../migrations/0110_staff.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
@@ -48,5 +66,18 @@ kit_contract::module_errors! {
         EmergencyNotPossible = EMERGENCY_NOT_POSSIBLE, FailedPrecondition, No;
         /// A managed computer is required.
         ComputerNotKnown = COMPUTER_NOT_KNOWN, PermissionDenied, No;
+    }
+}
+
+/// The checks that every implementation of [`StaffApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, OPERATIONS, StaffError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, StaffError>(bench, OPERATIONS, CASES, &[]).await
     }
 }
