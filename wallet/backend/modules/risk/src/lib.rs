@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Risk, Fraud and Money-Laundering Checks.
+//!
+//! Other modules see [`RiskApi`], its types and [`RiskError`]. The operations stand in
+//! `docs/modules/risk.md`.
+
+mod condition;
+mod decide;
+mod facts;
+mod fault;
+mod interface;
+mod judge;
+mod lists;
+mod module;
+mod once;
+mod protect;
+mod queries;
+mod rules;
+mod settings;
+mod signals;
+
+pub use interface::*;
+pub use module::RiskModule;
+pub use rules::{Catalog, Fault as RuleFault, RuleSet};
+pub use settings::{Later, Ports, Settings};
+pub use signals::Observation;
+
+use kit_db::Migration;
+use kit_errors::codes::risk::Risk as Codes;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    140,
+    "0140_risk",
+    include_str!("../../../migrations/0140_risk.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+kit_contract::module_errors! {
+    /// Why the module refuses. A refused request changes nothing.
+    pub enum RiskError(Codes) {
+        /// No decision within `risk.decisionDeadline`.
+        DecisionNotAvailable = DECISION_NOT_AVAILABLE, Unavailable, NewIntention;
+        /// A check of `RSK-020` failed; rule and condition are named.
+        RuleSetInvalid = RULE_SET_INVALID, InvalidArgument, No;
+        /// Trial result or silent run is missing; the earliest time is named.
+        RulesNotReady = RULES_NOT_READY, FailedPrecondition, No;
+        /// `refuse` for an act that is not a movement.
+        ActNotPossible = ACT_NOT_POSSIBLE, FailedPrecondition, No;
+        /// Subject, reason, owner or end is missing, or the end is too far ahead.
+        ListEntryInvalid = LIST_ENTRY_INVALID, InvalidArgument, No;
+        /// Own case, case of a relation, or an act prepared by the same person.
+        ConflictOfInterest = CONFLICT_OF_INTEREST, PermissionDenied, No;
+        /// `hold` for an act that is not a movement.
+        ActInReview = ACT_IN_REVIEW, FailedPrecondition, No;
+        /// The person decides a case that they have not claimed.
+        CaseNotAssigned = CASE_NOT_ASSIGNED, FailedPrecondition, No;
+        /// Reasoning or evidence that the kind needs is missing.
+        ReasoningMissing = REASONING_MISSING, FailedPrecondition, No;
+        /// Release of a payment whose screening is not decided.
+        ScreeningNotClear = SCREENING_NOT_CLEAR, FailedPrecondition, No;
+        /// Wrong type, too large, or harmful content found.
+        FileNotAccepted = FILE_NOT_ACCEPTED, InvalidArgument, No;
+        /// An answer to a request that has ended.
+        RequestClosed = REQUEST_CLOSED, FailedPrecondition, No;
+        /// A condition of `RSK-098` is missing.
+        AmountNotKept = AMOUNT_NOT_KEPT, FailedPrecondition, No;
+        /// Less protection without valid evidence.
+        EvidenceMissing = EVIDENCE_MISSING, PermissionDenied, No;
+    }
+}
+
+/// The checks that every implementation of [`RiskApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, Codes, OPERATIONS, RiskError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        // The asking modules give these two: no operation of this module decides for them.
+        let elsewhere = [Codes::ACT_NOT_POSSIBLE.code(), Codes::ACT_IN_REVIEW.code()];
+        run_all::<_, RiskError>(bench, OPERATIONS, CASES, &elsewhere).await
+    }
+}

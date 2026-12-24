@@ -448,37 +448,37 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-001` | When a module asks with `risk.Decide`, the module **MUST** answer within `risk.decisionDeadline` with exactly one of `allow`, `challenge`, `hold` and `refuse`, found in the order of §4.2. | U, L | High | SPEC |
-| `RSK-002` | If no answer is ready at `risk.decisionDeadline`, then the module **MUST** return `WLT-1700` at that moment and count the missing decision. It **MUST NOT** answer `allow` because of a fault; the asking module acts as §4.1 says. | F, L | High | SPEC |
-| `RSK-003` | The answer **MUST** contain only the decision ID, the decision, what a challenge asks for, `not_before` and the neutral class, which depends only on the decision and the customer's own stop. Reasons, values and scores **MUST** be readable only with `risk.GetDecision`. | P, S, C | High | SPEC |
-| `RSK-004` | Every decision **MUST** be stored before the answer is given, with all facts, every rule that matched, the versions and the time taken. If it cannot be stored, then `RSK-002` applies. | I, F | High | SPEC |
-| `RSK-005` | When a request key arrives again, the module **MUST** return the stored answer and count nothing twice. The same key with other content **MUST** be refused with `WLT-0007`. | P, I, F | High | SPEC |
-| `RSK-006` | A preview for a quote **MUST** follow the same rules as the decision. It **MUST NOT** store a decision, change a signal, open a case or call an external system. | I, P | High | SPEC |
-| `RSK-007` | When the approval level was reached and the named warning was answered with `goes_on` for this quote, the module **MUST** answer `allow` instead of `challenge`; if a part is missing, then the answer **MUST** name it. The answer to a warning **MUST** count only with the pass of the person's phone or the person's USSD session, which this module checks itself. | U, S, E | High | SPEC |
-| `RSK-008` | When a customer has an active stop, a trusted person, a waiting time or a ban for first payments, the module **MUST** apply it to every outgoing movement of this customer, in every channel and role, as §4.2 says. | I, E | High | SPEC |
-| `RSK-009` | A stricter protection **MUST** act within 1 s of `risk.SetProtection` without evidence. A looser one, and the end of a stop, **MUST** be refused with `WLT-1713` unless it comes with evidence of `approve+` of this person or two staff signatures over the same content, which this module checks itself. | S, U | High | SPEC |
+| `RSK-001` | When a module asks with `risk.Decide`, the module **MUST** answer within `risk.decisionDeadline` with exactly one of `allow`, `challenge`, `hold` and `refuse`, found in the order of §4.2. | U, L | High | WIP |
+| `RSK-002` | If no answer is ready at `risk.decisionDeadline`, then the module **MUST** return `WLT-1700` at that moment and count the missing decision. It **MUST NOT** answer `allow` because of a fault; the asking module acts as §4.1 says. | F, L | High | WIP |
+| `RSK-003` | The answer **MUST** contain only the decision ID, the decision, what a challenge asks for, `not_before` and the neutral class, which depends only on the decision and the customer's own stop. Reasons, values and scores **MUST** be readable only with `risk.GetDecision`. | P, S, C | High | WIP |
+| `RSK-004` | Every decision **MUST** be stored before the answer is given, with all facts, every rule that matched, the versions and the time taken. If it cannot be stored, then `RSK-002` applies. | I, F | High | WIP |
+| `RSK-005` | When a request key arrives again, the module **MUST** return the stored answer and count nothing twice. The same key with other content **MUST** be refused with `WLT-0007`. | P, I, F | High | WIP |
+| `RSK-006` | A preview for a quote **MUST** follow the same rules as the decision. It **MUST NOT** store a decision, change a signal, open a case or call an external system. | I, P | High | WIP |
+| `RSK-007` | When the approval level was reached and the named warning was answered with `goes_on` for this quote, the module **MUST** answer `allow` instead of `challenge`; if a part is missing, then the answer **MUST** name it. The answer to a warning **MUST** count only with the pass of the person's phone or the person's USSD session, which this module checks itself. | U, S, E | High | WIP |
+| `RSK-008` | When a customer has an active stop, a trusted person, a waiting time or a ban for first payments, the module **MUST** apply it to every outgoing movement of this customer, in every channel and role, as §4.2 says. | I, E | High | WIP |
+| `RSK-009` | A stricter protection **MUST** act within 1 s of `risk.SetProtection` without evidence. A looser one, and the end of a stop, **MUST** be refused with `WLT-1713` unless it comes with evidence of `approve+` of this person or two staff signatures over the same content, which this module checks itself. | S, U | High | WIP |
 
 ### 5.2 Facts and signals
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-010` | A decision **MUST** use only the fields of §15; a request with another field **MUST** be refused with `WLT-0002`. The module **MUST NOT** store or log a name, phone number, account number, identity number or free text, also not one that it reads for a screening. | U, S | High | SPEC |
-| `RSK-011` | A signal **MUST** give the count, the sum or the number of different values over windows from 1 min to 90 d, for a party, device, payee, outlet, till, member of staff or network class, exactly as §4.3 and §16 define it. | P, U | High | SPEC |
-| `RSK-012` | When the module answers `allow` or `hold`, the entries of the act **MUST** be written in the transaction of the decision. The state events of the movement **MUST** confirm them or take them out, and every other act **MUST** be counted from its event, each event once. | I, F | High | SPEC |
-| `RSK-013` | When two acts of one party or one device are decided at the same time, the second decision **MUST** include the first act, on every instance. Acts at one payee, outlet or till **MUST** be visible to decisions about other parties within 1 s. | P, I, L | High | SPEC |
+| `RSK-010` | A decision **MUST** use only the fields of §15; a request with another field **MUST** be refused with `WLT-0002`. The module **MUST NOT** store or log a name, phone number, account number, identity number or free text, also not one that it reads for a screening. | U, S | High | WIP |
+| `RSK-011` | A signal **MUST** give the count, the sum or the number of different values over windows from 1 min to 90 d, for a party, device, payee, outlet, till, member of staff or network class, exactly as §4.3 and §16 define it. | P, U | High | WIP |
+| `RSK-012` | When the module answers `allow` or `hold`, the entries of the act **MUST** be written in the transaction of the decision. The state events of the movement **MUST** confirm them or take them out, and every other act **MUST** be counted from its event, each event once. | I, F | High | WIP |
+| `RSK-013` | When two acts of one party or one device are decided at the same time, the second decision **MUST** include the first act, on every instance. Acts at one payee, outlet or till **MUST** be visible to decisions about other parties within 1 s. | P, I, L | High | WIP |
 | `RSK-014` | After a restart, a restore, a late event or a recalculation from the events, a signal **MUST** have the value that §4.3 defines. A daily check **MUST** recalculate `risk.signalSample` signals and report every difference to staff. | P, I, F | High | SPEC |
-| `RSK-015` | If a fact or signal cannot be read, or the processing of events is more than `risk.signalMaxLag` behind, then its value **MUST** be `unknown` and never zero, and staff **MUST** be alerted. | F, U | High | SPEC |
-| `RSK-016` | What the phone reports **MUST** only be able to make a decision stricter. If a hint is missing or older than `trust.hintMaxAge`, then it **MUST** count as `unknown`. | P, S | High | SPEC |
+| `RSK-015` | If a fact or signal cannot be read, or the processing of events is more than `risk.signalMaxLag` behind, then its value **MUST** be `unknown` and never zero, and staff **MUST** be alerted. | F, U | High | WIP |
+| `RSK-016` | What the phone reports **MUST** only be able to make a decision stricter. If a hint is missing or older than `trust.hintMaxAge`, then it **MUST** count as `unknown`. | P, S | High | WIP |
 
 ### 5.3 Rules
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-020` | A version **MUST** be refused with `WLT-1701`, naming the rule, if a rule contains an expression or script or more than three levels, uses an unknown field, operator, warning or threshold, has a value outside its bounds, can never match, refuses every act of a kind, or loosens a mandatory rule of the country pack. | U, P, S | High | SPEC |
-| `RSK-021` | Every rule of the kind **MUST** be evaluated, also after a match. The strictest outcome **MUST** win; among equal outcomes the highest priority gives the reason, the warning and the queue. | P, U | High | SPEC |
-| `RSK-022` | If a value is `unknown`, then a condition on it **MUST** be neither true nor false. The rule **MUST** match only if its other conditions decide the result or its `when_unknown` is `match`. | P, U | High | SPEC |
-| `RSK-023` | The same facts and versions **MUST** give the same answer in a decision, a preview, a trial and a later check, on every instance and build with the same evaluator version. | P | High | SPEC |
-| `RSK-024` | A silent rule **MUST** be evaluated and recorded like an active one. It **MUST NOT** change an answer, a text, a case or a signal. | P, I | High | SPEC |
+| `RSK-020` | A version **MUST** be refused with `WLT-1701`, naming the rule, if a rule contains an expression or script or more than three levels, uses an unknown field, operator, warning or threshold, has a value outside its bounds, can never match, refuses every act of a kind, or loosens a mandatory rule of the country pack. | U, P, S | High | WIP |
+| `RSK-021` | Every rule of the kind **MUST** be evaluated, also after a match. The strictest outcome **MUST** win; among equal outcomes the highest priority gives the reason, the warning and the queue. | P, U | High | WIP |
+| `RSK-022` | If a value is `unknown`, then a condition on it **MUST** be neither true nor false. The rule **MUST** match only if its other conditions decide the result or its `when_unknown` is `match`. | P, U | High | WIP |
+| `RSK-023` | The same facts and versions **MUST** give the same answer in a decision, a preview, a trial and a later check, on every instance and build with the same evaluator version. | P | High | WIP |
+| `RSK-024` | A silent rule **MUST** be evaluated and recorded like an active one. It **MUST NOT** change an answer, a text, a case or a signal. | P, I | High | WIP |
 | `RSK-025` | The packs of §17 **MUST** be delivered as rules, each with one example that matches and one that does not, run as tests. | U | High | SPEC |
 
 ### 5.4 Changing rules
@@ -496,18 +496,18 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-040` | A list entry **MUST** have one subject, a reason, an owner and an end within `risk.listEntryLife`; otherwise it **MUST** be refused with `WLT-1704`. After its end it **MUST NOT** have any effect. The owner is told 7 d before. | U, I | Medium | SPEC |
-| `RSK-041` | While a block entry is in effect, every act of its subject and every payment to it **MUST** be refused, whatever the rules and allow entries say. | I, S | High | SPEC |
-| `RSK-042` | A block or watch entry of one person **MUST** act at once and **MUST** end after `risk.blockConfirmTime` unless a second person confirms it. An allow entry **MUST** act only after a second person has approved it. | I, S | High | SPEC |
-| `RSK-043` | An allow entry **MUST** exempt its subject only from the rules it names and up to its amount. It **MUST NOT** act against a screening, a block entry, the rating `prohibited`, a mandatory rule or a customer's own stop. | U, S | High | SPEC |
+| `RSK-040` | A list entry **MUST** have one subject, a reason, an owner and an end within `risk.listEntryLife`; otherwise it **MUST** be refused with `WLT-1704`. After its end it **MUST NOT** have any effect. The owner is told 7 d before. | U, I | Medium | WIP |
+| `RSK-041` | While a block entry is in effect, every act of its subject and every payment to it **MUST** be refused, whatever the rules and allow entries say. | I, S | High | WIP |
+| `RSK-042` | A block or watch entry of one person **MUST** act at once and **MUST** end after `risk.blockConfirmTime` unless a second person confirms it. An allow entry **MUST** act only after a second person has approved it. | I, S | High | WIP |
+| `RSK-043` | An allow entry **MUST** exempt its subject only from the rules it names and up to its amount. It **MUST NOT** act against a screening, a block entry, the rating `prohibited`, a mandatory rule or a customer's own stop. | U, S | High | WIP |
 
 ### 5.6 Outside score
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-050` | Where the connector `fraud_monitoring` is active, the module **MUST** ask it for a score at submission, beside its own evaluation, for at most `risk.scoreTimeout`. If no score arrives in time, then the field `score` **MUST** be `unknown` and the decision **MUST** go on; a late score **MUST NOT** change it. | C, F, L | High | SPEC |
+| `RSK-050` | Where the connector `fraud_monitoring` is active, the module **MUST** ask it for a score at submission, beside its own evaluation, for at most `risk.scoreTimeout`. If no score arrives in time, then the field `score` **MUST** be `unknown` and the decision **MUST** go on; a late score **MUST NOT** change it. | C, F, L | High | WIP |
 | `RSK-051` | Every decision and every confirmed result **MUST** be reported to this connector until it accepts them, with IDs, codes and amounts only. | C, F, S | Medium | SPEC |
-| `RSK-052` | If an application would be refused or a customer relation ended only because of the score, then the answer **MUST** be `hold`, and a person **MUST** decide. | U, P | High | SPEC |
+| `RSK-052` | If an application would be refused or a customer relation ended only because of the score, then the answer **MUST** be `hold`, and a person **MUST** decide. | U, P | High | WIP |
 
 ### 5.7 Screening
 
@@ -777,6 +777,15 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A suspicion does not stop payments automatically | A sudden stop can warn the person; the authorised group decides | `RSK-086` |
 | Closing a relation is not stopped by an open restricted case | A refusal would reveal the case; data stay as long as the category `cases` asks | — |
 | No machine-learning model in the module | An outside score is one field among others and never decides alone about a customer relation | Decision record |
+| A movement that is asked again with another amount or payee for a signal is refused with `WLT-0002` | A small first ask must not hide a large one | — |
+| Acts of one party, device and owner of money are decided one after the other by a lock in the database | `RSK-013` on every instance | — |
+| Evidence for less protection covers the key and the request, and counts once | An old stop-lift must not be played again | — |
+| Only a fresh `yes` of a phone hint is a fact; `no` is `unknown` | `RSK-016`: a changed app can only make a decision stricter | — |
+| While events are behind, every signal and every fact from events is `unknown` | `RSK-015` | — |
+| An account on a list is matched through the account number behind the payee, which the module is given | `risk.Decide` carries no account number (`RSK-010`) | Interface change |
+| A rule set has at most 256 KiB and 500 rules, a rule at most 64 conditions, a list 100 values | A limit of work; to move into the registry of limits (`LIM-001`) | Registry |
+| A record writes a signal `out_sum@24h` as `out_sum.24h` and groups digits with `_` | A code takes no `@` and no long run of digits | — |
+| A rule "refuses every act of a kind" if it matches when only the kind is known | A check that can be computed | — |
 
 ## 15. Fields
 

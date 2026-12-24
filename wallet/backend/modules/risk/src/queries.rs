@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every query of the module.
+
+use kit_db::{At, RowId};
+
+/// ID, list, subject kind, subject, exempts, amount, currency, state, reason, note, owner,
+/// confirmed by, start, end, and whether the time to confirm runs.
+pub(crate) type EntryRow = (
+    RowId,
+    String,
+    String,
+    String,
+    Vec<String>,
+    Option<i64>,
+    Option<String>,
+    String,
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    At,
+    At,
+    bool,
+);
+
+kit_db::queries! {
+    module = "risk", list = ALL;
+    write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
+    write LockSubjects = "queries/lock_subjects.sql": (&'a [String]) -> (i32);
+    write AddDecision = "queries/add_decision.sql": (RowId, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str) -> ();
+    read FindDecision = "queries/find_decision.sql": (RowId) -> (String);
+    read Protections = "queries/protections.sql": (&'a [String]) -> (String, bool, Option<String>, Option<i64>, Vec<String>, String, i64);
+    write SetProtectionRow = "queries/set_protection.sql": (&'a str, bool, Option<&'a str>, Option<i64>, &'a [String], &'a str, i64) -> ();
+    write UseEvidence = "queries/use_evidence.sql": (&'a str) -> ();
+    write AddWarningAnswer = "queries/add_warning_answer.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read WarningAnswers = "queries/warning_answers.sql": (&'a str, &'a str) -> (String, String);
+    write AddEntry = "queries/add_entry.sql": (&'a str, &'a str, &'a str, Option<At>, i64, &'a str) -> (String);
+    read Counted = "queries/counted.sql": (&'a str, &'a str, &'a str) -> (bool);
+    write TakeOut = "queries/take_out.sql": (&'a str) -> (i64);
+    write Fold = "queries/fold.sql": (At, i32, i32) -> (i64);
+    read SignalValues = "queries/signal_values.sql": (&'a [String], &'a [String], &'a [i64], &'a [String], Option<At>, i32, i32) -> (i32, i64);
+    read Marks = "queries/marks.sql": (&'a str, &'a [String]) -> (String, At, String);
+    write SetMark = "queries/set_mark.sql": (&'a str, &'a str, At, &'a str, bool) -> (i32);
+    write SetFeed = "queries/set_feed.sql": (At) -> ();
+    read Feed = "queries/feed.sql": () -> (At, At);
+    read EntriesInEffect = "queries/entries_in_effect.sql": (&'a [String], &'a [String]) -> (RowId, String, String, Vec<String>, Option<i64>, Option<String>);
+    write AddListEntry = "queries/add_list_entry.sql": (RowId, &'a str, &'a str, &'a str, &'a [String], Option<i64>, Option<&'a str>, &'a str, &'a str, Option<&'a str>, &'a str, i64, Option<At>, At) -> ();
+    read FindListEntry = "queries/find_list_entry.sql": (RowId) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
+    lock(20) LockListEntry = "queries/lock_list_entry.sql": (&'a [RowId]) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
+    write SetListState = "queries/set_list_state.sql": (RowId, &'a str, Option<&'a str>) -> ();
+    read EntriesBySubject = "queries/entries_by_subject.sql": (&'a str, Option<RowId>, Option<&'a str>, i64) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
+    read EntriesByOwner = "queries/entries_by_owner.sql": (&'a str, Option<RowId>, Option<&'a str>, i64) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
+    read EntriesByList = "queries/entries_by_list.sql": (&'a str, Option<RowId>, Option<&'a str>, i64) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
+}

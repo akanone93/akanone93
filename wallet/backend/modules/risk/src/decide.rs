@@ -1,0 +1,209 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! `risk.Decide` and `risk.GetDecision` (`RSK-001` to `RSK-008`, `RSK-012`, `RSK-013`).
+
+use kit_contract::{Admitted, Code, EntityRef, UuidText, Wire};
+use kit_db::{Cause, Context, RowId, Tx};
+use kit_errors::GeneralError;
+use kit_ids::CaseId;
+
+use crate::facts::{Act, gather};
+use crate::fault::Fault;
+use crate::judge::{Verdict, judge};
+use crate::once::{Once, row, uuid};
+use crate::queries::{AddDecision, AddEntry, FindDecision, LockSubjects, SetMark};
+use crate::{
+    DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
+    RiskDecisionRecord, RiskFact, RiskModule, RiskOutcome, RiskScoreState, RiskVersion, Settings,
+    op,
+};
+
+/// The version of the evaluator (`RSK-023`).
+const EVALUATOR: &str = "1";
+
+impl RiskModule {
+    pub(crate) async fn decide_act(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Decide>,
+        request: DecideRequest,
+    ) -> Result<DecideResponse, Fault> {
+        let settings = self.ports.settings();
+        let started = self.clock.now();
+        // Everything that leaves the database is asked before the transaction.
+        let mut act = self.prepare(&settings, &request).await?;
+        if !request.preview {
+            self.ask_score(&settings, &request, &mut act).await;
+        }
+        let (act, settings, request) = (&act, &*settings, &request);
+        ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
+            Box::pin(async move {
+                if request.preview {
+                    let mut facts = gather(tx, settings, request, act).await?;
+                    let verdict = judge(tx, settings, request, act, &mut facts).await?;
+                    return Ok(answer(None, &verdict));
+                }
+                let once = Once::of(admitted, request)?;
+                if let Some(first) = once.first::<DecideResponse>(tx).await? {
+                    return Ok(first);
+                }
+                tx.optional::<LockSubjects>((&act.subjects(),)).await?;
+                let mut facts = gather(tx, settings, request, act).await?;
+                let verdict = judge(tx, settings, request, act, &mut facts).await?;
+                if matches!(verdict.outcome, RiskOutcome::Allow | RiskOutcome::Hold) {
+                    write_entries(tx, request, act, &facts).await?;
+                }
+                let id = CaseId::new(&*self.clock, &*self.random).to_bytes();
+                let id = uuid(RowId::new(id));
+                let spent = self
+                    .clock
+                    .now()
+                    .unix_millis()
+                    .saturating_sub(started.unix_millis());
+                let record = record(&id, settings, request, &facts, &verdict, spent)?;
+                let record = RiskDecisionRecord {
+                    score_state: act.score_state,
+                    ..record
+                };
+                store(tx, request, &verdict, &record).await?;
+                let response = answer(Some(record.decision_id), &verdict);
+                once.keep(tx, &response).await?;
+                Ok::<_, Fault>(response)
+            })
+        })
+        .await
+    }
+
+    pub(crate) async fn decision(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetDecision>,
+        request: GetDecisionRequest,
+    ) -> Result<GetDecisionResponse, Fault> {
+        let id = row(request.decision_id.as_str()).ok_or(Fault::invalid("decision_id"))?;
+        let found = ctx
+            .read_boxed(|rx| Box::pin(async move { rx.optional::<FindDecision>((id,)).await }))
+            .await?;
+        let (text,) = found.ok_or(Fault::General(GeneralError::NotFound))?;
+        let value = serde_json::from_str(&text).map_err(|_| Fault::Damaged)?;
+        let record = RiskDecisionRecord::accept(value).map_err(|_| Fault::Damaged)?;
+        Ok(GetDecisionResponse { record })
+    }
+}
+
+/// The answer to the asking module: no reason, value or score (`RSK-003`).
+fn answer(decision_id: Option<UuidText>, verdict: &Verdict) -> DecideResponse {
+    DecideResponse {
+        decision_id,
+        decision: verdict.outcome,
+        challenge: verdict.challenge.clone(),
+        not_before: verdict.not_before,
+        customer_class: verdict.class,
+    }
+}
+
+/// Counts the act as if it had happened, in the transaction of the decision (`RSK-012`). A
+/// second ask for the same subject counts once; one with another amount is refused.
+async fn write_entries(
+    tx: &mut Tx<'_>,
+    request: &DecideRequest,
+    act: &Act,
+    facts: &crate::facts::Gathered,
+) -> Result<(), Fault> {
+    let source = request.subject_id.as_str();
+    for entry in act.entries(request, facts.first_payment) {
+        let params = (
+            source,
+            entry.code,
+            &*entry.key,
+            None,
+            entry.amount,
+            &*entry.value,
+        );
+        let word = tx
+            .optional::<AddEntry>(params)
+            .await?
+            .ok_or(Fault::Damaged)?;
+        if word.0 == "CHANGED" {
+            return Err(Fault::invalid("subject_id"));
+        }
+    }
+    if let Some(party) = act.party.as_deref() {
+        let now = kit_db::At(facts.now);
+        tx.optional::<SetMark>((party, "last_act", now, "", false))
+            .await?;
+    }
+    Ok(())
+}
+
+async fn store(
+    tx: &mut Tx<'_>,
+    request: &DecideRequest,
+    verdict: &Verdict,
+    record: &RiskDecisionRecord,
+) -> Result<(), Fault> {
+    let id = row(record.decision_id.as_str()).ok_or(Fault::Damaged)?;
+    let party = record.party_id.map(|p| p.to_string());
+    let text = record.write().to_string();
+    let params = (
+        id,
+        request.kind.code(),
+        request.subject_id.as_str(),
+        party.as_deref(),
+        verdict.outcome.code(),
+        &*verdict.reason,
+        &*text,
+    );
+    tx.run::<AddDecision>(params).await?;
+    Ok(())
+}
+
+fn code(text: &str) -> Result<Code, Fault> {
+    Code::parse(text).map_err(|_| Fault::Damaged)
+}
+
+/// What staff read later: every fact, every match and the versions (`RSK-004`).
+fn record(
+    id: &str,
+    settings: &Settings,
+    request: &DecideRequest,
+    facts: &crate::facts::Gathered,
+    verdict: &Verdict,
+    spent: i64,
+) -> Result<RiskDecisionRecord, Fault> {
+    let seen = facts.shown().map(|(field, value)| {
+        Ok::<_, Fault>(RiskFact {
+            field: code(&field)?,
+            value: value.map(|v| code(&v)).transpose()?,
+        })
+    });
+    let version = |part: &str, version: &str| {
+        Ok::<_, Fault>(RiskVersion {
+            part: code(part)?,
+            version: code(version)?,
+        })
+    };
+    Ok(RiskDecisionRecord {
+        decision_id: UuidText::parse(id).map_err(|_| Fault::Damaged)?,
+        kind: request.kind,
+        subject_id: EntityRef::parse(request.subject_id.as_str()).map_err(|_| Fault::Damaged)?,
+        party_id: request.party_id,
+        facts: seen.collect::<Result<_, _>>()?,
+        versions: vec![
+            version("rules", &format!("v{}", settings.rules.version))?,
+            version("evaluator", EVALUATOR)?,
+        ],
+        matches: verdict.matches.clone(),
+        score: facts.score,
+        score_state: RiskScoreState::Off,
+        decision: verdict.outcome,
+        challenge: verdict.challenge.clone(),
+        not_before: verdict.not_before,
+        reason_code: code(&verdict.reason)?,
+        customer_class: verdict.class,
+        duration_ms: u32::try_from(spent).unwrap_or(0),
+        case_id: None::<CaseId>,
+        result: RiskActResult::Open,
+    })
+}
