@@ -134,7 +134,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{- /*
-Environment of the roles that hold data credentials (api, worker, migrate).
+Environment of the roles that hold data credentials (api, worker, migrate, ai).
+The ai role works on documents, which the database holds: it gets no
+object-store key.
 Kubernetes expands $(NAME) in a value from variables defined before it, so the
 URLs are assembled from Secret keys and no credential appears in the manifest.
 Context: root, role.
@@ -171,7 +173,7 @@ Context: root, role.
       key: {{ $root.Values.valkey.external.key }}
 {{- end }}
 {{- $s3 := include "plux.s3SecretName" $root }}
-{{- if $s3 }}
+{{- if and $s3 (ne .role "ai") }}
 - name: PLUX_OBJECT_STORAGE_ACCESS_KEY_ID
   valueFrom:
     secretKeyRef: {name: {{ $s3 }}, key: {{ if eq $root.Values.objectStorage.mode "external" }}{{ $root.Values.objectStorage.external.accessKeyIDKey }}{{ else }}accessKeyID{{ end }}}
@@ -180,11 +182,13 @@ Context: root, role.
     secretKeyRef: {name: {{ $s3 }}, key: {{ if eq $root.Values.objectStorage.mode "external" }}{{ $root.Values.objectStorage.external.secretAccessKeyKey }}{{ else }}secretAccessKey{{ end }}}
 {{- end }}
 {{- if eq $root.Values.signing.backend "vault" }}
+{{- $token := $root.Values.signing.vault.tokenSecret }}
+{{- if and (eq .role "ai") $root.Values.ai.vaultTokenSecret.name }}{{ $token = $root.Values.ai.vaultTokenSecret }}{{ end }}
 - name: PLUX_SIGNING_VAULT_TOKEN
   valueFrom:
     secretKeyRef:
-      name: {{ required "signing.vault.tokenSecret.name is required when signing.backend is vault" $root.Values.signing.vault.tokenSecret.name }}
-      key: {{ $root.Values.signing.vault.tokenSecret.key }}
+      name: {{ required "signing.vault.tokenSecret.name is required when signing.backend is vault" $token.name }}
+      key: {{ $token.key }}
 {{- end }}
 {{- if or (include "plux.valkeyTLS" $root) $root.Values.valkey.external.caSecret }}
 - name: SSL_CERT_DIR

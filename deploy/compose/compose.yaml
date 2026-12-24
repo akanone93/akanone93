@@ -12,8 +12,10 @@
 # carries the Rust toolchain. None holds a database, storage or signing
 # credential (L-4); they talk over mutual TLS (SEC-043). The render worker
 # (visual diffs of release requests, O-9) runs under the `visual-diff` profile
-# because its image carries the Flutter SDK. Optional profiles add Keycloak
-# (an OpenID Connect provider) and Ollama. Studio
+# because its image carries the Flutter SDK. The ai role, which asks models for
+# people who are authoring (AI-001), runs under the `ai` profile and reaches
+# them through egress alone. Optional profiles add Keycloak
+# (an OpenID Connect provider) and Ollama, a local model for the ai role. Studio
 # (the BFF and the web app, DEP-002) runs beside the server. Images are pinned by digest. The API serves
 # TLS 1.3 with HSTS on https://localhost:8080 under a development
 # certificate that init-secrets.sh issues (README.md, "Development TLS").
@@ -41,7 +43,8 @@ x-server-build: &server-build
 # The function roles reach each other and the api role on `functions`, which
 # is internal: Docker gives it no route out of the host. Only plux-egress is
 # also on `outbound`, so the internet is reachable from the function runner
-# through the egress proxy alone (ADR-0064). `default` carries everything else.
+# through the egress proxy alone (ADR-0064). Ollama is on `outbound` too, so a
+# local model is reached the same way. `default` carries everything else.
 networks:
   # A fixed subnet, so the server can trust exactly Studio's BFF to tell it the
   # browser's address (server.trustedProxies, build log row 194): the BFF has
@@ -137,9 +140,9 @@ services:
     networks: [functions]
     restart: unless-stopped
 
-  # The only route from plux-fnrunner to the internet (FN-013, FN-017): a
-  # CONNECT-only proxy that applies each function's domain allowlist and the
-  # SSRF rules. No credential; its own certificate only.
+  # The only route from plux-fnrunner and plux-ai to the internet (FN-013,
+  # FN-017, ADR-0134): a CONNECT-only proxy that applies each function's domain
+  # allowlist and the SSRF rules. No credential; its own certificate only.
   plux-egress:
     <<: *hardened
     build: *server-build
@@ -150,6 +153,30 @@ services:
       - ./.secrets/internal/plux-egress:/etc/plux/internal:ro
     tmpfs: [/tmp]
     networks: [functions, outbound]
+    restart: unless-stopped
+
+  # Asks models on behalf of people who are authoring (AI-001, ADR-0134), under
+  # the `ai` profile: `docker compose --profile ai up -d`, with `--profile
+  # ollama` for a local model. It takes its work from the database, has no
+  # listener and no signer, and reaches a model through plux-egress only. Its
+  # environment holds the database URL and nothing else.
+  plux-ai:
+    <<: *hardened
+    profiles: [ai]
+    build: *server-build
+    image: plux-server:local
+    user: "65532:65532"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      plux-egress: { condition: service_started }
+    env_file: [.secrets/plux-ai.env]
+    volumes:
+      - ./plux-ai.yaml:/etc/plux/plux.yaml:ro
+      - plux-keys:/var/lib/plux/keys:ro
+      - ./.secrets/internal/plux-ai:/etc/plux/internal:ro
+    tmpfs: [/tmp]
+    networks: [default, functions]
     restart: unless-stopped
 
   # Compiles uploaded function sources (FN-016, ADR-0063), under the
@@ -315,6 +342,9 @@ services:
     profiles: [ollama]
     image: ollama/ollama:0.12.3@sha256:c622a7adec67cf5bd7fe1802b7e26aa583a955a54e91d132889301f50c3e0bd0
     volumes: [ollama:/root/.ollama]
+    # Beside plux-egress, which leads the ai role here, and with a route out to
+    # download models. Nothing else reaches it: its API has no sign-in.
+    networks: [outbound]
     restart: unless-stopped
 
 volumes:

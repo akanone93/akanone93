@@ -6,7 +6,8 @@ Collector, Prometheus and Grafana beside it. The roles that run tenant code are 
 containers that hold no database, storage or signing credential (`FN-013`, `FN-016`):
 `plux-fnrunner` and `plux-egress` always, `plux-builder` under the `functions` profile (see
 [Function roles](#function-roles)), and `plux-render-worker` under the `visual-diff` profile (see
-[Render worker](#render-worker)). Every image is pinned by digest. Studio joins the stack
+[Render worker](#render-worker)). The `ai` role is a container of its own under the `ai` profile (see
+[AI role](#ai-role)). Every image is pinned by digest. Studio joins the stack
 in P11.
 
 ## Use
@@ -21,8 +22,9 @@ in P11.
 
 Addresses, all bound to `127.0.0.1`: server <https://localhost:8080> (TLS 1.3, see [Development TLS](#development-tls)), Studio <http://localhost:8081> (the BFF, which proxies the server; `DEP-002`), Grafana
 <http://localhost:3000>, Prometheus <http://localhost:9090>. The optional profiles
-`keycloak` (an OpenID Connect provider on port 8180), `ollama`, `functions` (the function
-builder) and `visual-diff` (the render worker) start with `docker compose --profile <name> …`.
+`keycloak` (an OpenID Connect provider on port 8180), `ai` (AI generation), `ollama` (a local
+model for it), `functions` (the function builder) and `visual-diff` (the render worker) start
+with `docker compose --profile <name> …`.
 
 The `default` network has a fixed subnet, `10.218.81.0/24`, and Studio's BFF the fixed
 address `10.218.81.81`, outside the range the other containers are given: the server trusts
@@ -81,7 +83,7 @@ like the development TLS certificate (renewed within 30 days of expiry, keys kep
 
 | File | What |
 |---|---|
-| `.secrets/ca/internal-ca.crt`, `internal-ca.key` | The internal CA, ECDSA P-256, valid 1 year. It is not the development CA above, which people install in their operating system: trusting that one must never vouch for a role. Its name constraints allow only `plux-server`, `plux-fnrunner`, `plux-egress`, `plux-builder` and `plux-render-worker`; a CA made before the render worker existed is replaced on the next run (the roles' keys are kept, their certificates are issued again), so restart the roles afterwards. The key is mounted nowhere. |
+| `.secrets/ca/internal-ca.crt`, `internal-ca.key` | The internal CA, ECDSA P-256, valid 1 year. It is not the development CA above, which people install in their operating system: trusting that one must never vouch for a role. Its name constraints allow only `plux-server`, `plux-fnrunner`, `plux-egress`, `plux-builder`, `plux-render-worker` and `plux-ai`; a CA made before the ai role existed is replaced on the next run (the roles' keys are kept, their certificates are issued again), so restart the roles afterwards. The key is mounted nowhere. |
 | `.secrets/internal/<service>/tls.crt`, `tls.key`, `ca.crt` | One identity per service, valid 90 days, with the service name as its only name and both `serverAuth` and `clientAuth` (every role is a server and a client). A service mounts its own directory at `/etc/plux/internal`, so it cannot read another's key. |
 
 After a renewal restart the service (`docker compose -f deploy/compose/compose.yaml restart
@@ -181,6 +183,24 @@ attempts, so a release request cannot pass its visual-diffs step.
 The image has not been built or run by CI yet (it needs Docker): the first run of the
 `visual-diff` profile is its check.
 
+## AI role
+
+`plux-ai` asks models on behalf of people who are authoring (`AI-001`,
+[ADR-0134](../../docs/adr/0134-the-ai-role-and-the-way-to-providers.md)). It runs under the `ai`
+profile; `COMPOSE_PROFILES=ai,ollama make compose-up` starts it with a local model server. AI stays
+off for every organisation until an administrator adds a provider and chooses a policy: the
+[setup guide](../../docs/guides/ai-setup.md) has the steps. Without the profile, requests wait.
+
+| | |
+|---|---|
+| Listens on | nothing; it takes its work from the database |
+| Networks | `default` (PostgreSQL, Valkey) and `functions` (`plux-egress:8444`). It calls a model through `plux-egress` only, which knows it by its certificate, `plux-ai` |
+| Credentials | the database URL (`.secrets/plux-ai.env`) and, read-only, the keys volume, to open the credentials of providers. The file backend keeps every key in that one directory; the role has no code that signs, and with Vault its token would allow only `decrypt` |
+| Ollama | on the `outbound` network beside `plux-egress`, so that nothing else in the stack reaches its API, which has no sign-in. Download a model with `docker compose -f deploy/compose/compose.yaml exec ollama ollama pull <model>` |
+
+A `.secrets/` made before this role existed gets a new internal CA and new certificates from the
+next `make compose-up`; restart the other services once to load them.
+
 ## Development TLS
 
 The API terminates TLS itself, as a production installation with `server.tls` does
@@ -246,6 +266,7 @@ The runtime wants at least two distinct pins; make the second from a spare key w
 |---|---|
 | `compose.yaml` | The stack |
 | `plux-server.yaml` | The server's configuration inside the stack, including `server.tls`, the internal listener and the routes to the function roles |
+| `plux-ai.yaml` | The configuration of the ai role |
 | `plux-fnrunner.yaml`, `plux-egress.yaml`, `plux-builder.yaml` | The configuration of the function roles; the first is completed in `.secrets/`. The render worker takes its settings as flags (`deploy/render-worker/Dockerfile`) and has no file |
 | `seccomp-builder.json` | The builder's seccomp profile: Docker's default plus the rules of the build sandbox (`clone` with namespaces, and the mounts of each build's view) |
 | `apparmor-plux-builder` | The builder's AppArmor profile, for hosts with AppArmor: Docker's default with the mounts of each build's view allowed |

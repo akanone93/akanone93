@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # plux-server configuration of the egress role (FN-013, FN-017): the only
-# route from the function runner to the internet, a CONNECT-only proxy that
-# applies each function's domain allowlist and refuses private, loopback and
-# link-local destinations. It listens on mutual TLS and holds no credential.
+# route from the function runner and the ai role to the internet, a
+# CONNECT-only proxy that applies each function's domain allowlist and refuses
+# private, loopback and link-local destinations. It listens on mutual TLS and holds no credential.
 # Limits, timeouts and ports are the defaults (443 and 80).
 server:
   roles: [egress]
@@ -17,3 +17,9 @@ egress:
     caFile: "/etc/plux/internal/ca.crt"
     certFile: "/etc/plux/internal/tls.crt"
     keyFile: "/etc/plux/internal/tls.key"
+  # The ai role alone, known by its certificate, may reach the model of the
+  # `ollama` profile at its private address (ADR-0134). A function never can.
+  # The role warns about the exemption when it starts.
+  ai:
+    clientName: "plux-ai"
+    privateHosts: ["ollama:11434"]

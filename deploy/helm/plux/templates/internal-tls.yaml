@@ -8,7 +8,7 @@
 # delete the Secrets, upgrade and restart the roles. The CA's key is stored in
 # its own Secret, which no pod mounts. Each identity serves and authenticates
 # (serverAuth and clientAuth), with its Service name as its name.
-{{- if and (or .Values.functions.enabled .Values.renderWorker.enabled) (eq .Values.internalTLS.mode "generate") }}
+{{- if and (or .Values.functions.enabled .Values.renderWorker.enabled .Values.ai.enabled) (eq .Values.internalTLS.mode "generate") }}
 {{- $fullname := include "plux.fullname" . }}
 {{- $caName := printf "%s-internal-ca" $fullname }}
 {{- $ca := include "plux.ca" (dict "root" . "name" $caName "cn" "plux-internal-ca") | fromJson }}
@@ -19,6 +19,8 @@
 {{- end }}
 {{- /* The worker role calls the render worker over mutual TLS. */ -}}
 {{- if .Values.renderWorker.enabled }}{{ $roles = concat $roles (list "worker" "render-worker") | uniq }}{{ end }}
+{{- /* The ai role reaches providers through the egress role. */ -}}
+{{- if .Values.ai.enabled }}{{ $roles = concat $roles (list "ai" "egress") | uniq }}{{ end }}
 ---
 apiVersion: v1
 kind: Secret

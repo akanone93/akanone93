@@ -15,7 +15,7 @@ fullnameOverride: ""
 # The cluster's DNS domain, used in the names the generated certificates carry.
 clusterDomain: cluster.local
 
-# The server image runs the api, worker, fnrunner and egress roles.
+# The server image runs the api, worker, fnrunner, egress and ai roles.
 image:
   repository: ghcr.io/nightcode42/plux-server
   # Defaults to the chart's appVersion.
@@ -141,6 +141,7 @@ internalTLS:
     egress: ""
     builder: ""
     renderWorker: ""
+    ai: ""
 
 # ── Server functions (FN-020) ──────────────────────────────────────────────
 functions:
@@ -418,6 +419,40 @@ egress:
   extraEnv: []
   config: {}
 
+ai:
+  # Asks models on behalf of people who are authoring (AI-001, ADR-0134). It
+  # takes its work from the database, opens no listener, signs nothing, and
+  # reaches a provider through the egress role only, which it also starts.
+  # An administrator adds providers and models and sets each organisation's
+  # policy; until then nothing is sent anywhere (docs/guides/ai-setup.md).
+  enabled: false
+  # Model servers of your own, as "host:port". A provider at one of them counts
+  # as local, and the egress role lets this role alone reach it at a private
+  # address. A NetworkPolicy cannot name a host: also allow the address in
+  # networkPolicy.extraEgress.egress.
+  privateHosts: []
+  #  - ollama.models.svc:11434
+  # A Vault token of the role's own, whose policy allows only `decrypt` on the
+  # wrapping key: the role opens the credentials of providers and signs nothing
+  # (L-3). Empty uses signing.vault.tokenSecret, which can also sign; the notes
+  # of the release warn about it.
+  vaultTokenSecret:
+    name: ""
+    key: token
+  replicas: 2
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
+  autoscaling: {enabled: false, minReplicas: 2, maxReplicas: 4, targetCPUUtilizationPercentage: 70}
+  podDisruptionBudget: {maxUnavailable: 1}
+  topologySpreadConstraints: []
+  affinity: {}
+  nodeSelector: {}
+  tolerations: []
+  podAnnotations: {}
+  extraEnv: []
+  config: {}
+
 builder:
   # Compiles uploaded function sources (FN-016). Needs functions.enabled and a
   # node that carries the seccomp profile below.
@@ -509,6 +544,11 @@ networkPolicy:
     api: []
     worker: []
     migrate: []
+    # A model server of your own (ai.privateHosts), reached by the egress role.
+    egress: []
+    # A Vault, PostgreSQL or Valkey of the ai role inside the private network.
+    # Its way to a provider is the egress role, never a rule here.
+    ai: []
     # The PostgreSQL pods' backups to a store outside the cluster, and the
     # consistency marker Job (port 443 of a private S3 endpoint, for example).
     postgresql: []

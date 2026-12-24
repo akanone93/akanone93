@@ -306,6 +306,9 @@
             },
             "renderWorker": {
               "type": "string"
+            },
+            "ai": {
+              "type": "string"
             }
           }
         }
@@ -1103,6 +1106,103 @@
         }
       }
     },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "privateHosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?:[0-9]{1,5}$"
+          }
+        },
+        "vaultTokenSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resources": {
+          "type": "object"
+        },
+        "autoscaling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "minReplicas": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "targetCPUUtilizationPercentage": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "minAvailable": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "maxUnavailable": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        },
+        "topologySpreadConstraints": {
+          "type": "array"
+        },
+        "affinity": {
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "podAnnotations": {
+          "type": "object"
+        },
+        "extraEnv": {
+          "type": "array"
+        },
+        "config": {
+          "type": "object"
+        }
+      }
+    },
     "builder": {
       "type": "object",
       "additionalProperties": false,
@@ -1342,6 +1442,12 @@
               "type": "array"
             },
             "backup": {
+              "type": "array"
+            },
+            "egress": {
+              "type": "array"
+            },
+            "ai": {
               "type": "array"
             }
           }

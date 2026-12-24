@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Plux contributors
 # SPDX-License-Identifier: Apache-2.0
 
-# The roles that run tenant code (FN-009 to FN-013, FN-016, ADR-0063, ADR-0064).
+# The roles that run tenant code (FN-009 to FN-013, FN-016, ADR-0063, ADR-0064)
+# and egress, their way out, which the ai role uses too (ADR-0134).
 # None of them holds a database, object-store or signing credential (L-4): they
 # have no data environment variables, no keys volume and a ServiceAccount token
 # is not mounted. Each mounts its own configuration and its own certificate and
@@ -149,10 +150,13 @@ spec:
 
 {{- if .Values.functions.enabled }}
 {{ include "plux.mtlsRole" (dict "root" . "role" "fnrunner" "v" .Values.fnrunner "port" 8445 "image" (include "plux.serverImage" .) "pullPolicy" .Values.image.pullPolicy) }}
+{{- end }}
+{{- /* The way out of the runner and of the ai role. */ -}}
+{{- if or .Values.functions.enabled .Values.ai.enabled }}
 ---
 {{ include "plux.mtlsRole" (dict "root" . "role" "egress" "v" .Values.egress "port" 8444 "image" (include "plux.serverImage" .) "pullPolicy" .Values.image.pullPolicy) }}
-{{- if .Values.builder.enabled }}
+{{- end }}
+{{- if and .Values.functions.enabled .Values.builder.enabled }}
 ---
 {{ include "plux.mtlsRole" (dict "root" . "role" "builder" "v" .Values.builder "port" 8446 "image" (include "plux.builderImage" .) "pullPolicy" .Values.builderImage.pullPolicy "seccomp" .Values.builder.seccompProfile) }}
-{{- end }}
 {{- end }}

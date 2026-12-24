@@ -8,6 +8,8 @@
 #                 │  ▲
 #                 ▼  │ modules, key-value store
 #             fnrunner ──► egress ──► the internet (443 and 80; no private ranges)
+#                            ▲
+#                            ai ──► postgresql, valkey
 #   worker ──► postgresql, valkey, object storage, builder, render worker, https
 #
 # fnrunner, builder and the render worker reach no database, cache, store or
@@ -55,6 +57,7 @@ metadata:
 {{- $functions := .Values.functions.enabled }}
 {{- $builder := and $functions .Values.builder.enabled }}
 {{- $render := .Values.renderWorker.enabled }}
+{{- $ai := .Values.ai.enabled }}
 ---
 {{ include "plux.np.head" (dict "root" . "name" "default-deny") }}
 spec:
@@ -212,8 +215,39 @@ spec:
     - to:
         {{- include "plux.peer" (dict "root" . "component" "egress") | nindent 8 }}
       ports: [{protocol: TCP, port: 8444}]
+{{- end }}
+{{- if $ai }}
 ---
-# The egress role is the only route out for tenant code.
+# The ai role is called by nobody and reaches a provider through the egress
+# role alone, so it gets no way to the internet of its own (ADR-0134). A Vault
+# or a database the chart does not run is a rule in extraEgress.ai.
+{{ include "plux.np.head" (dict "root" . "name" "ai-egress") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "plux.sel" (dict "root" . "component" "ai") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "egress") | nindent 8 }}
+      ports: [{protocol: TCP, port: 8444}]
+    {{- if $pgInside }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "postgresql") | nindent 8 }}
+      ports: [{protocol: TCP, port: 5432}]
+    {{- end }}
+    {{- if $valkeyInside }}
+    - to:
+        {{- include "plux.peer" (dict "root" . "component" "valkey") | nindent 8 }}
+      ports: [{protocol: TCP, port: 6379}, {protocol: TCP, port: 26379}]
+    {{- end }}
+    {{- with $np.extraEgress.ai }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- if or $functions $ai }}
+---
+# The egress role is the only route out for tenant code and for the ai role.
 {{ include "plux.np.head" (dict "root" . "name" "egress") }}
 spec:
   podSelector:
@@ -222,7 +256,12 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
+        {{- if $functions }}
         {{- include "plux.peer" (dict "root" . "component" "fnrunner") | nindent 8 }}
+        {{- end }}
+        {{- if $ai }}
+        {{- include "plux.peer" (dict "root" . "component" "ai") | nindent 8 }}
+        {{- end }}
       ports: [{protocol: TCP, port: 8444}]
   egress:
     - to:
@@ -231,6 +270,9 @@ spec:
             except:
               {{- toYaml $np.externalHTTPS.except | nindent 14 }}
       ports: [{protocol: TCP, port: 443}, {protocol: TCP, port: 80}]
+    {{- with $np.extraEgress.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 {{- end }}
 {{- if $builder }}
 ---
@@ -275,6 +317,9 @@ spec:
     - from:
         {{- include "plux.peer" (dict "root" . "component" "api") | nindent 8 }}
         {{- include "plux.peer" (dict "root" . "component" "worker") | nindent 8 }}
+        {{- if $ai }}
+        {{- include "plux.peer" (dict "root" . "component" "ai") | nindent 8 }}
+        {{- end }}
         {{- include "plux.peer" (dict "root" . "component" "migrate") | nindent 8 }}
         {{- include "plux.peer" (dict "root" . "component" "postgresql") | nindent 8 }}
         {{- if and .Values.postgresql.cnpg.backup.enabled .Values.postgresql.cnpg.backup.marker.enabled }}
@@ -346,6 +391,9 @@ spec:
     - from:
         {{- include "plux.peer" (dict "root" . "component" "api") | nindent 8 }}
         {{- include "plux.peer" (dict "root" . "component" "worker") | nindent 8 }}
+        {{- if $ai }}
+        {{- include "plux.peer" (dict "root" . "component" "ai") | nindent 8 }}
+        {{- end }}
         {{- include "plux.peer" (dict "root" . "component" "valkey") | nindent 8 }}
       ports: [{protocol: TCP, port: 6379}, {protocol: TCP, port: 26379}]
   egress:

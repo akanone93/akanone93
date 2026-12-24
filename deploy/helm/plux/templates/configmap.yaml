@@ -8,6 +8,7 @@
 {{- $roles = concat $roles (list "fnrunner" "egress") }}
 {{- if .Values.builder.enabled }}{{ $roles = append $roles "builder" }}{{ end }}
 {{- end }}
+{{- if .Values.ai.enabled }}{{ $roles = concat $roles (list "ai" "egress") | uniq }}{{ end }}
 {{- range $role := $roles }}
 ---
 apiVersion: v1

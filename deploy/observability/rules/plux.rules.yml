@@ -232,7 +232,7 @@ groups:
           runbook_url: https://github.com/nightCode42/plux3/blob/main/docs/runbooks/alerts/PluxServerDown.md
       - alert: PluxRoleUnavailable
         expr: |
-          kube_deployment_status_replicas_available{deployment=~".*plux-(api|worker|fnrunner|egress|builder)"} == 0
+          kube_deployment_status_replicas_available{deployment=~".*plux-(api|worker|fnrunner|egress|builder|ai)"} == 0
         for: 3m
         labels:
           severity: page
