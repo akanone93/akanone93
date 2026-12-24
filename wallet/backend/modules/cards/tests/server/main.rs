@@ -13,6 +13,7 @@
 
 mod authorise;
 mod controls;
+mod fakes;
 mod life;
 mod request;
 mod states;

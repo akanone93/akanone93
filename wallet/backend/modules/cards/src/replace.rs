@@ -202,18 +202,7 @@ impl CardModule {
             None => None,
         };
         if lost {
-            old.replaced_by_id = made.as_ref().map(|new| new.id.clone());
-            let state = if made.is_some() && working {
-                "replaced"
-            } else {
-                "cancelled"
-            };
-            end(tx, &mut old, state, reason, self.now_ms()).await?;
-            if state == "replaced" {
-                let new = old.replaced_by_id.clone();
-                let data = json!({ "cardId": old.id, "newCardId": new, "reason": reason });
-                tell(tx, &old.id, CardEvent::Replaced, data).await?;
-            }
+            retire(tx, &mut old, made.as_ref(), reason, working, self.now_ms()).await?;
         }
         if let Some(new) = made {
             once.pending(tx, &new.id).await?;
@@ -270,6 +259,30 @@ impl CardModule {
             ..Row::default()
         }
     }
+}
+
+/// A lost card ends: replaced where a new one follows a card that worked, else cancelled.
+async fn retire(
+    tx: &mut Tx<'_>,
+    old: &mut Row,
+    made: Option<&Row>,
+    reason: &str,
+    working: bool,
+    now: i64,
+) -> Result<(), Fault> {
+    old.replaced_by_id = made.map(|new| new.id.clone());
+    let state = if made.is_some() && working {
+        "replaced"
+    } else {
+        "cancelled"
+    };
+    end(tx, old, state, reason, now).await?;
+    if state == "replaced" {
+        let new = old.replaced_by_id.clone();
+        let data = json!({ "cardId": old.id, "newCardId": new, "reason": reason });
+        tell(tx, &old.id, CardEvent::Replaced, data).await?;
+    }
+    Ok(())
 }
 
 /// Blocks a card that is lost or stolen; the first such reason stays.

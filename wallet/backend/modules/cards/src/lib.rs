@@ -6,12 +6,15 @@
 //! Other modules see [`CardApi`], its types and [`CardError`]. The operations stand in
 //! `docs/modules/cards.md`.
 
+mod activation;
 mod authorise;
+mod checks;
 mod controls;
 mod due;
 mod interface;
 mod life;
 mod module;
+mod policy;
 pub mod ports;
 mod queries;
 mod reads;
