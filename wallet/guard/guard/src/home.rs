@@ -35,6 +35,9 @@ pub struct Home {
     pub institution: Owner,
     /// The identity of the guard.
     pub identity: String,
+    /// The public key of the key service of the guard, an uncompressed point of P-256: the seal
+    /// of the registers is checked with it.
+    pub own_key: Vec<u8>,
     /// The part that signs instructions.
     pub engine: Part,
     /// The watch, which signs covers and stop orders.

@@ -7,6 +7,7 @@ use proofs::{Cover, Instant, Restrict, Word as _};
 use tokio_postgres::GenericClient;
 use tokio_postgres::types::ToSql;
 
+use super::journal::{self, Pack};
 use super::{Fault, hash, maybe, millis, rows, run, signed};
 use crate::service::Record;
 
@@ -54,7 +55,10 @@ pub(crate) async fn put_stop<C: GenericClient>(
         &until.map(millis).transpose()?,
     ];
     let row = maybe(client, query, &values).await?.ok_or(Fault)?;
-    if !row.try_get::<_, bool>(0)? {
+    if row.try_get::<_, bool>(0)? {
+        let proof = Pack::default().at(now).text(statement);
+        journal::note(client, "stop", &n.to_string(), &proof).await?;
+    } else {
         let same = "SELECT 1 FROM guard.stop WHERE n = $1 AND statement = $2";
         // One number with two orders: the sender is not to be believed.
         maybe(client, same, &[&signed(n)?, &statement])

@@ -31,6 +31,7 @@ mod lifts_releases;
 mod limits;
 mod people;
 mod policy_register;
+mod proven;
 mod registers;
 mod staff;
 mod staff_register;

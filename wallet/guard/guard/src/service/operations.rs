@@ -166,6 +166,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             crate::store::hold(&*transaction).await?;
             let order = (body.n, body.until, statement);
             watch::put_stop(&*transaction, order, restrict, (stop.common().iat, now)).await?;
+            self.seal(&*transaction, false).await?;
             transaction.commit().await.map_err(Fault::from)?;
             Ok(())
         })

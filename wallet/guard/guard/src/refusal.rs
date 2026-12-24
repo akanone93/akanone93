@@ -50,6 +50,40 @@ pub enum GuardError {
     PolicyRefused,
     /// The guard cannot decide now, and has given no permit.
     GuardUnavailable,
+    /// A row of a register does not prove itself. An alarm; no permit is given while it is so.
+    Unproven {
+        /// The register.
+        register: &'static str,
+        /// The row.
+        row: RowName,
+    },
+}
+
+/// The name of a row of a register, as far as the alarm carries it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct RowName([u8; 64]);
+
+impl RowName {
+    pub(crate) fn new(name: &str) -> Self {
+        let mut kept = [0; 64];
+        for (to, from) in kept.iter_mut().zip(name.bytes()) {
+            *to = from;
+        }
+        Self(kept)
+    }
+
+    /// The name.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        let bytes = self.0.split(|byte| *byte == 0).next().unwrap_or(&[]);
+        core::str::from_utf8(bytes).unwrap_or("")
+    }
+}
+
+impl fmt::Debug for RowName {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(self.as_str(), out)
+    }
 }
 
 impl GuardError {
@@ -81,7 +115,7 @@ impl GuardError {
             Self::DestinationWaiting { .. } => ("WLT-2661", "DESTINATION_WAITING"),
             Self::EnrolmentInvalid => ("WLT-2662", "ENROLMENT_INVALID"),
             Self::PolicyRefused => ("WLT-2663", "POLICY_REFUSED"),
-            Self::GuardUnavailable => ("WLT-2664", "GUARD_UNAVAILABLE"),
+            Self::GuardUnavailable | Self::Unproven { .. } => ("WLT-2664", "GUARD_UNAVAILABLE"),
         }
     }
 
@@ -107,6 +141,7 @@ impl GuardError {
                 | Self::NotOwner
                 | Self::InstructionInvalid
                 | Self::ClassNotAllowed
+                | Self::Unproven { .. }
         )
     }
 
@@ -136,7 +171,11 @@ impl GuardError {
 impl fmt::Display for GuardError {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (code, reason) = self.names();
-        write!(out, "{code} {reason}")
+        write!(out, "{code} {reason}")?;
+        match self {
+            Self::Unproven { register, row } => write!(out, " {register} {}", row.as_str()),
+            _ => Ok(()),
+        }
     }
 }
 

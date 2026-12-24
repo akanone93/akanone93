@@ -72,7 +72,7 @@ pub(crate) async fn save<C: GenericClient>(
         match before.credentials.get(place) {
             None => insert_key(client, key).await?,
             Some(old) if key.ended && !old.ended => {
-                let query = "UPDATE guard.staff_credential SET ended = true WHERE credential = $1";
+                let query = "SELECT guard.end_staff_key($1)";
                 run(client, query, &[&key.id]).await?;
             }
             Some(_) => {}
@@ -82,8 +82,7 @@ pub(crate) async fn save<C: GenericClient>(
         let (kind, name) = words(&entry.right);
         match before.assigned.get(place) {
             None => {
-                let query = "INSERT INTO guard.staff_assigned (staff, kind, name, first_day, \
-                             last_day, acts_from, ended) VALUES ($1, $2, $3, $4, $5, $6, $7)";
+                let query = "SELECT guard.put_assigned($1, $2, $3, $4, $5, $6, $7)";
                 let values: [&(dyn ToSql + Sync); 7] = [
                     &entry.staff,
                     &kind,
@@ -96,23 +95,21 @@ pub(crate) async fn save<C: GenericClient>(
                 run(client, query, &values).await?;
             }
             Some(old) if entry.ended && !old.ended => {
-                let query = "UPDATE guard.staff_assigned SET ended = true \
-                             WHERE staff = $1 AND kind = $2 AND name = $3 AND NOT ended";
+                let query = "SELECT guard.end_assigned($1, $2, $3)";
                 run(client, query, &[&entry.staff, &kind, &name]).await?;
             }
             Some(_) => {}
         }
     }
     for staff in after.gone.difference(&before.gone) {
-        let query = "INSERT INTO guard.staff_gone (staff) VALUES ($1)";
+        let query = "SELECT guard.put_gone($1)";
         run(client, query, &[staff]).await?;
     }
     Ok(())
 }
 
 async fn insert_key<C: GenericClient>(client: &C, key: &Credential) -> Result<(), Fault> {
-    let query = "INSERT INTO guard.staff_credential (credential, staff, public_key, first_day, \
-                 last_day, acts_from, by_ceremony, ended) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+    let query = "SELECT guard.put_staff_key($1, $2, $3, $4, $5, $6, $7, $8)";
     let values: [&(dyn ToSql + Sync); 8] = [
         &key.id,
         &key.staff,

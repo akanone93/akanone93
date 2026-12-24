@@ -220,6 +220,8 @@ async fn a_quiet_period_that_ends_before_the_instruction_is_counted_too() {
         .db
         .run(&format!(
             "INSERT INTO guard.quiet VALUES ('{person}', 'pin', {since}, {since}); \
+             SELECT guard.note('quiet', '{person}', \
+             decode('00000008', 'hex') || int8send({since})); \
              INSERT INTO guard.counter VALUES \
              ('quiet:{person}', 'hour', 'ETB', {hour}, 990000, 1, NULL, NULL, 0)"
         ))

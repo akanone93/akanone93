@@ -8,6 +8,7 @@ use deadpool_postgres::Transaction;
 use proofs::{Effect, Hash, Instant, StaffContent, StaffKind, Text};
 use tokio_postgres::types::ToSql;
 
+use super::proven::{Proven, Version};
 use super::{Clock, Guard, Operation, Signer, within};
 use crate::policy::PolicyContent;
 use crate::policy::bounds::{hold, loosens};
@@ -15,6 +16,7 @@ use crate::refusal::GuardError;
 use crate::request::StaffSignature;
 use crate::staff::ceremony::Place;
 use crate::staff::{GUARD_GROUP, Right, StaffList, When};
+use crate::store::journal::{self, Pack};
 use crate::store::{self, Fault, maybe, millis, run};
 use crate::time::after;
 
@@ -28,9 +30,20 @@ pub fn policy_reference(version: u32) -> String {
 }
 
 /// One signature of an administrator of the guard that was found genuine.
-struct Administrator {
+pub(super) struct Administrator {
     staff: String,
     content: StaffContent,
+}
+
+impl Administrator {
+    /// Whether this signature is the objection to this version with this content.
+    pub(super) fn objects_to(&self, version: u32, content: &str) -> bool {
+        let stated = &self.content;
+        stated.op.as_str() == "guard.ObjectPolicy"
+            && stated.reference.as_str() == policy_reference(version)
+            && stated.effect == Effect::Tightens
+            && stated.compare(content.as_bytes()).is_ok()
+    }
 }
 
 /// The versions of the register, as a new one is judged against them.
@@ -60,12 +73,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let proposed = PolicyContent::read(content).ok_or(REFUSED)?;
             let mut client = self.pool.get().await.map_err(Fault::from)?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
-            let signer = self.administrator(&transaction, signature, now).await?;
+            let signer = self.signing(&transaction, signature, now).await?;
             let versions = versions(&transaction, now).await?;
             judge(&versions, &proposed, content, &signer.content)?;
-            let query = "INSERT INTO guard.policy_proposal (signed, content, statement, nonce, \
-                     credential, authenticator_data, client_data_json, signature, at) \
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (signed) DO NOTHING";
+            let query = "SELECT guard.put_proposal($1, $2, $3, $4, $5, $6, $7, $8, $9)";
             let named = Hash::of(signature.content.as_bytes());
             let values: [&(dyn ToSql + Sync); 9] = [
                 &named.as_bytes().as_slice(),
@@ -100,9 +111,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let named = Hash::of(signature.content.as_bytes());
             let mut client = self.pool.get().await.map_err(Fault::from)?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
-            let (content, first) = proposal(&transaction, named).await?;
-            let first = self.administrator(&transaction, &first, now).await?;
-            let second = self.administrator(&transaction, signature, now).await?;
+            let (content, first_signature) = proposal(&transaction, named).await?;
+            let first = self.signing(&transaction, &first_signature, now).await?;
+            let second = self.signing(&transaction, signature, now).await?;
             if first.staff == second.staff || first.content != second.content {
                 return Err(REFUSED);
             }
@@ -118,6 +129,13 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let staff = [first.staff, second.staff];
             let row = (versions.next, content.as_str(), effective, wait.is_some());
             enter(&transaction, row, &staff).await?;
+            let proof = Pack::default()
+                .at(now)
+                .text(&content)
+                .signatures(&[first_signature, signature.clone()]);
+            let name = versions.next.to_string();
+            journal::note(&*transaction, "policy", &name, &proof).await?;
+            self.seal(&*transaction, true).await?;
             transaction.commit().await.map_err(Fault::from)?;
             Ok(versions.next)
         })
@@ -139,7 +157,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         self.may(Operation::ObjectPolicy, caller)?;
         let mut client = self.pool.get().await.map_err(Fault::from)?;
         let (transaction, now) = self.taking(&mut client).await?;
-        let signer = self.administrator(&transaction, signature, now).await?;
+        let signer = self.signing(&transaction, signature, now).await?;
         let number = i32::try_from(version).map_err(|_| REFUSED)?;
         let query = "SELECT p.content, p.loosens AND p.effective_at > $2, o.version IS NOT NULL \
                      FROM guard.policy p LEFT JOIN guard.policy_objection o USING (version) \
@@ -149,12 +167,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let content: String = row.try_get(0).map_err(Fault::from)?;
         let pending: bool = row.try_get(1).map_err(Fault::from)?;
         let objected: bool = row.try_get(2).map_err(Fault::from)?;
-        let stated = &signer.content;
-        let fits = stated.op.as_str() == "guard.ObjectPolicy"
-            && stated.reference.as_str() == policy_reference(version)
-            && stated.effect == Effect::Tightens
-            && stated.compare(content.as_bytes()).is_ok();
-        if !fits {
+        if !signer.objects_to(version, &content) {
             return Err(REFUSED);
         }
         if objected {
@@ -163,32 +176,46 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if !pending {
             return Err(REFUSED);
         }
-        let query = "INSERT INTO guard.policy_objection (version, staff, reason, at) \
-                     VALUES ($1, $2, $3, $4)";
+        let query = "SELECT guard.put_objection($1, $2, $3, $4)";
         let values: [&(dyn ToSql + Sync); 4] =
             [&number, &signer.staff, &reason.as_str(), &millis(now)?];
         run(&*transaction, query, &values).await?;
+        let proof = Pack::default().at(now).signature(signature);
+        journal::note(&*transaction, "policy_objection", &version.to_string(), &proof).await?;
+        self.seal(&*transaction, false).await?;
         transaction.commit().await.map_err(Fault::from)?;
         Ok(())
         })
         .await
     }
 
-    /// A signature of a person who administers the guard and may sign policies.
-    async fn administrator(
+    /// The signature of an administrator, against the list that the chain proves.
+    async fn signing(
         &self,
         transaction: &Transaction<'_>,
         signature: &StaffSignature,
         now: Instant,
     ) -> Result<Administrator, GuardError> {
+        self.advance(&**transaction, &mut *self.proven.lock().await)
+            .await?;
         let list = store::staff::load(&**transaction).await?;
+        self.administrator(&list, signature, now)
+    }
+
+    /// A signature of a person who administers the guard and may sign policies.
+    pub(super) fn administrator(
+        &self,
+        list: &StaffList,
+        signature: &StaffSignature,
+        now: Instant,
+    ) -> Result<Administrator, GuardError> {
         let when = When {
             now,
             day_begins: self.home.day_begins(),
             origins: &self.home.origins,
         };
         let signed = list.check(signature, when).ok_or(REFUSED)?;
-        let right = administers(&list, &signed.staff, PERMISSION, when);
+        let right = administers(list, &signed.staff, PERMISSION, when);
         if !right || signed.content.kind != StaffKind::Policy {
             return Err(REFUSED);
         }
@@ -200,6 +227,37 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             staff: signed.staff,
             content: signed.content,
         })
+    }
+
+    /// A version again, as it was judged when it came: from when it acts and whether it loosens.
+    pub(super) fn judged(
+        &self,
+        proven: &Proven,
+        content: &str,
+        (first, second): (&StaffSignature, &StaffSignature),
+        now: Instant,
+    ) -> Option<(Instant, bool)> {
+        let first = self.administrator(&proven.staff, first, now).ok()?;
+        let second = self.administrator(&proven.staff, second, now).ok()?;
+        if first.staff == second.staff || first.content != second.content {
+            return None;
+        }
+        let standing = |one: &&Version| !one.objected;
+        let read = |one: &Version| PolicyContent::read(&one.content);
+        let versions = Versions {
+            next: u32::try_from(proven.policies.len()).ok()?.checked_add(1)?,
+            first: proven.policies.values().find(standing).and_then(read),
+            acting: proven
+                .policies
+                .values()
+                .rev()
+                .filter(standing)
+                .find(|one| !one.loosens || one.effective <= now)
+                .and_then(read),
+        };
+        let proposed = PolicyContent::read(content)?;
+        let wait = judge(&versions, &proposed, content, &second.content).ok()?;
+        Some((wait.map_or(now, |wait| after(now, wait)), wait.is_some()))
     }
 }
 
