@@ -40,6 +40,11 @@ pub(crate) struct Answers {
     pub(crate) lookups: AtomicUsize,
     /// Whether the face check finds a match.
     pub(crate) face: Mutex<bool>,
+    /// What the guard says to the end of a key, and the keys it has ended.
+    pub(crate) guard_ends: Mutex<Option<bool>>,
+    pub(crate) ended_keys: Mutex<Vec<String>>,
+    /// The physical phone that the platform names.
+    pub(crate) platform: Mutex<Option<String>>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -102,6 +107,22 @@ impl Outside for Double {
         Some(true)
     }
 
+    async fn end_key(&self, _: PartyId, _: DeviceId, thumbprint: &str) -> Option<bool> {
+        let answer = *self.0.guard_ends.lock().unwrap();
+        if answer == Some(true) {
+            self.0
+                .ended_keys
+                .lock()
+                .unwrap()
+                .push(thumbprint.to_owned());
+        }
+        answer
+    }
+
+    async fn platform_device(&self, _: &[u8]) -> Option<String> {
+        self.0.platform.lock().unwrap().clone()
+    }
+
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
         None
     }
@@ -131,7 +152,7 @@ impl PhoneKey {
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
-    database: Database,
+    pub(crate) database: Database,
     pub(crate) sign_in: SignIn<PinFake, Double>,
     pub(crate) answers: Arc<Answers>,
     pub(crate) clock: Arc<FixedClock>,

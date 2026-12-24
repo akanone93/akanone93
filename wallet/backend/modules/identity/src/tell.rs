@@ -25,6 +25,11 @@ kit_events::published!(IdentityEvent: source = "identity", module = crate::Stora
 pub(crate) async fn tell(tx: &mut Tx<'_>) -> Result<(), Fault> {
     // Every row is another event with its own number: there is no one statement for them.
     for row in tx.all::<TakeSignals>(()).await? {
+        if row.0 == "device_removed" {
+            let party = id(Some(row.1), |b| PartyId::from_bytes(b).ok())?;
+            let device = id(row.3, |b| DeviceId::from_bytes(b).ok())?;
+            crate::jobs::end_phone_later(tx, party, device).await?;
+        }
         if let Some((subject, event)) = event(row)? {
             kit_events::write(tx, subject, &event).await?;
         }

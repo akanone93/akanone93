@@ -20,5 +20,6 @@ mod measure;
 mod newphone;
 mod phone;
 mod pin;
+mod removal;
 mod sessions;
 mod world;

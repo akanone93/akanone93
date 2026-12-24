@@ -26,6 +26,7 @@ kit-money = { path = "../../kit/money" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
+kit-jobs = { path = "../../kit/jobs" }
 
 [dev-dependencies]
 kit-ids = { path = "../../kit/ids", features = ["testing"] }

@@ -43,6 +43,10 @@ kit_db::queries! {
         RowId, RowId, Option<String>, Option<String>, Option<String>, String, Option<String>,
         Option<i16>, Vec<String>, Option<String>, At, Option<At>, Option<At>, Option<At>, bool, bool
     );
+    /// Every key that a phone ever had.
+    read PhoneKeys = "queries/phone_keys.sql": (RowId) -> (String, String);
+    /// Names the physical phone, within the limit of persons.
+    write BindPhone = "queries/bind_phone.sql": (RowId, &'a str, i32) -> (bool,);
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
     /// Voids the open code of a sign-in.

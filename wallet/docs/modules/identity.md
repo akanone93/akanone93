@@ -994,6 +994,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The database holds at most 5 trusted phones for a person and shortens no cooling-off | The limits of §9 must hold also against a faulty program | Migration of the module |
 | Without an answer of the guard a new phone gets its session; its keys count for no confirmation until the guard has entered them | A session confirms nothing (`IDN-027`) | Refuse the sign-in instead |
 | City and country of a phone stay empty | No part gives them yet; unknown stays unknown | Take them from the gateway |
+| The end of the keys of a removed phone is a job `identity.EndPhone` without a limit of attempts; `RemoveDevice` itself calls no other part | `IDN-042`: a phone that is offline or a part that does not answer must not lose the end | — |
+| The platform names the physical phone of a key; a phone that it does not name is not counted, and one that has a name keeps it. The database never lets a phone serve more than 5 persons | `IDN-044` with `IDN-028`: the name can only take away | Require a name at registration |
 
 ## 15. Signals to risk and the watch
 

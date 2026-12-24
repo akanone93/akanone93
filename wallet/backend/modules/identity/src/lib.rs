@@ -15,6 +15,7 @@ mod contract;
 mod devices;
 mod errors;
 mod interface;
+mod jobs;
 mod keys;
 mod manage;
 mod module;
@@ -55,6 +56,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(82, "0082_identity_renewal"),
     migration!(83, "0083_identity_phones"),
     migration!(84, "0084_identity_signals"),
+    migration!(85, "0085_identity_persons"),
 ];
 
 /// Every query of the module, for the check against the migrated database.
