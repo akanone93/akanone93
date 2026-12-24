@@ -14,6 +14,7 @@ mod fault;
 mod gate;
 mod interface;
 mod module;
+mod outcomes;
 mod outside;
 mod owners;
 mod queries;
@@ -54,6 +55,11 @@ pub const MIGRATIONS: &[Migration] = &[
         181,
         "0181_connector_calls",
         include_str!("../../../migrations/0181_connector_calls.sql"),
+    ),
+    Migration::new(
+        182,
+        "0182_connector_items",
+        include_str!("../../../migrations/0182_connector_items.sql"),
     ),
 ];
 

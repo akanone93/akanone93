@@ -151,5 +151,12 @@ pub(crate) fn outcome(
         "evt_{}",
         Hash::of(format!("{instruction}{external_ref}").as_bytes()).as_bytes()[0]
     );
-    signed(PROGRAM, "program", "engine", &jti, START + 3_600_000, &body)
+    signed(
+        PROGRAM,
+        "program",
+        "engine",
+        &jti,
+        START + 80_000_000,
+        &body,
+    )
 }

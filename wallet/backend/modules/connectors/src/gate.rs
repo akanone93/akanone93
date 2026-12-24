@@ -11,7 +11,6 @@ pub(crate) enum Work {
     NewEffect,
     StoredWaiting,
     Reading,
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the enquiry"))]
     Enquiry,
 }
 

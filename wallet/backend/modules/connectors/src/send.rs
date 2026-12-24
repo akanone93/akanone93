@@ -508,6 +508,14 @@ impl ConnectorModule {
             Outcome::Silence => (Class::Unknown, Some(Detail::Timeout)),
             Outcome::Answer(_) => judged(reply, found.kind, sent.enquiry, limit),
         };
+        let absent = (Class::NotSent, Some(Detail::NotKnown));
+        if verdict == absent && !self.absence(&call, &found)? {
+            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
+        }
+        // An enquiry that did not leave says nothing about the request.
+        if sent.enquiry && verdict.0 == Class::NotSent && verdict != absent {
+            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
+        }
         let mut statement = None;
         if found.kind == OperationKind::Value {
             (verdict, statement) = self.stated(&call, verdict, reply, &mut alerts)?;
@@ -615,7 +623,7 @@ impl ConnectorModule {
         statement: Option<&str>,
     ) -> Result<String, Fault> {
         let now = self.0.clock.now();
-        let enquired = i32::from(sent.enquiry);
+        let enquired = 0;
         let state = match next {
             After::Stays => {
                 let next_enquiry = self.next_enquiry(call, found, call.state, enquired)?;

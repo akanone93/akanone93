@@ -113,7 +113,7 @@ fn open_for(work: Work, found: &Facts) -> Result<(), Fault> {
 
 impl ConnectorModule {
     /// A new ID of a call.
-    fn new_row(&self) -> RowId {
+    pub(crate) fn new_row(&self) -> RowId {
         RowId::new(ConsentId::new(&*self.0.clock, &*self.0.random).to_bytes())
     }
 

@@ -34,5 +34,10 @@ kit_db::queries! {
     write AnswerAttempt = "queries/answer_attempt.sql":
         (RowId, &'a str, i32, i64, &'a str, Option<&'a str>, bool) -> ();
     read Stale = "queries/stale.sql": (At, i64) -> (RowId, i32);
+    write OpenItem = "queries/open_item.sql": (RowId, &'a str, &'a str, RowId) -> ();
+    read Over = "queries/over.sql": (At, i64) -> (RowId);
+    write Handed = "queries/handed.sql": (RowId, bool, At, At, bool) -> ();
+    read Enquirable = "queries/enquirable.sql": (At, i64) -> (RowId);
+    write Aged = "queries/aged.sql": (At, i64) -> (RowId, String, String, i64);
     read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

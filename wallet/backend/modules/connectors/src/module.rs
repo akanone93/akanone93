@@ -20,7 +20,7 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 use tokio::task::JoinSet;
 
-use crate::fault::refusal;
+use crate::fault::{halt, refusal};
 use crate::outside::Ports;
 use crate::{
     AddFileRequest, AddFileResponse, CallDirectRequest, CallDirectResponse, CloseCallRequest,
@@ -193,6 +193,28 @@ operations! {
             Ok(GetCallResponse { call: call.map_err(refusal)? })
         }
 
+        async fn enquire(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::Enquire>,
+            request: EnquireRequest,
+        ) -> Result<EnquireResponse, Halt<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.ask(ctx, module, request.call_id.as_str()).await;
+            Ok(EnquireResponse { call: call.map_err(halt)? })
+        }
+
+        async fn close_call(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::CloseCall>,
+            request: CloseCallRequest,
+        ) -> Result<CloseCallResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.close(tx, module, request).await.map_err(refusal)?;
+            Ok(CloseCallResponse { call })
+        }
+
         async fn get_health(
             &self,
             ctx: &mut Context,
@@ -213,8 +235,6 @@ operations! {
             Ok(ListRoutesResponse { routes: routes.map_err(refusal)? })
         }
     }
-    acts enquire(op::Enquire, EnquireRequest) -> EnquireResponse;
-    writes close_call(op::CloseCall, CloseCallRequest) -> CloseCallResponse;
     reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
     acts put_target(op::PutTarget, PutTargetRequest) -> PutTargetResponse;
     acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;

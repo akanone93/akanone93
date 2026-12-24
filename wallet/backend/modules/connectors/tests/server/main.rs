@@ -14,6 +14,7 @@
 
 mod calls;
 mod money;
+mod outcomes;
 mod registry;
 mod signer;
 mod sim;
