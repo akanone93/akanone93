@@ -817,8 +817,12 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if svc.Reconstruction, err = buildReconstruction(k.cfg, k.db, k.gen, k.log, svc.Tenancy, svc.Releases, k.work); err != nil {
 		return err
 	}
+	institutions, err := k.buildInstitutions(svc)
+	if err != nil {
+		return err
+	}
 	svc.DataSubjects, err = dsr.NewService(dsr.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen,
+		DB: k.db, Audit: k.log, IDs: k.gen, Institutions: institutions,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},

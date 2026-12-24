@@ -7,20 +7,16 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/rand"
-	"crypto/tls"
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
-	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -188,40 +184,4 @@ func (s *Service) testClient(ctx context.Context, p auth.Principal, app AppTarge
 		return nil, "", fmt.Errorf("registry: %w", err)
 	}
 	return client, id, nil
-}
-
-// Dial builds the transport to an https delegate from its fields: mutual TLS
-// with the client certificate where there is one, the institution's roots,
-// and only addresses the policy lets a connection reach. The test call and
-// the sessions share it, so a test shows what a session will meet.
-func Dial(endpoint, serverRoots, clientCertificate, clientKey string, policy httpx.Policy, set limits.Set) (*delegate.HTTPS, error) {
-	u, err := url.Parse(endpoint)
-	if err != nil {
-		return nil, errors.New("registry: the endpoint of the delegate is not an address")
-	}
-	o := httpx.ClientTLSOptions{ServerName: strings.TrimSuffix(u.Hostname(), "."), RootsPEM: []byte(serverRoots)}
-	if clientCertificate != "" {
-		pair, err := tls.X509KeyPair([]byte(clientCertificate), []byte(clientKey))
-		if err != nil {
-			// The parser's message can quote its input.
-			return nil, errors.New("registry: the client certificate of the delegate and its key are not a pair")
-		}
-		o.Certificate = &pair
-	}
-	config, err := httpx.ClientTLS(o)
-	if err != nil {
-		return nil, fmt.Errorf("registry: %w", err)
-	}
-	client, err := httpx.NewClient(httpx.Options{
-		Destination: httpx.KindAuthDelegate, Policy: policy, TLS: config,
-		Timeout: time.Duration(set.Get(limits.UssdAPIBudget)) * time.Millisecond,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("registry: %w", err)
-	}
-	out, err := delegate.NewHTTPS(endpoint, client, set.Get(limits.UssdDelegateResponseBytes))
-	if err != nil {
-		return nil, fmt.Errorf("registry: %w", err)
-	}
-	return out, nil
 }

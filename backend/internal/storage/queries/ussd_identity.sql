@@ -4,6 +4,14 @@
 -- name: GetUssdDelegate :one
 SELECT * FROM ussd_delegates WHERE app_id = $1 AND environment_id = $2 AND purpose = $3;
 
+-- name: ListUssdStorageDelegates :many
+-- The storage delegates in service for an app, one per environment, with the
+-- names the institution knows the environments by.
+SELECT sqlc.embed(ussd_delegates), environments.key AS environment
+FROM ussd_delegates JOIN environments ON environments.id = ussd_delegates.environment_id
+WHERE ussd_delegates.app_id = $1 AND ussd_delegates.purpose = 'storage' AND ussd_delegates.enabled
+ORDER BY environments.key;
+
 -- name: LockUssdDelegate :one
 SELECT * FROM ussd_delegates WHERE id = $1 FOR UPDATE;
 
