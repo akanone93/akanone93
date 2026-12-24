@@ -83,6 +83,11 @@ kit_db::queries! {
     write StartFiles = "queries/start_files.sql": () -> (i32);
     read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>, Option<bool>);
     read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (Option<Vec<String>>);
+    write Translated = "queries/translated.sql":
+        (&'a str, &'a str, &'a str) -> (Option<String>, Option<bool>);
+    write RecordAttempt = "queries/record_attempt.sql": (RowId, &'a str, i32, &'a str) -> ();
+    read Masked = "queries/masked.sql": (RowId, &'a str, i32) -> (Option<String>);
+    read IsAssistant = "queries/is_assistant.sql": (&'a str) -> (String);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
     read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
     write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();

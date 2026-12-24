@@ -132,6 +132,8 @@ pub struct Reply {
     pub statement: Option<String>,
     /// Content of the answer; never stored.
     pub content: Vec<PersonalText>,
+    /// What is recorded about the messages.
+    pub record: Option<Box<Masking>>,
 }
 
 /// A message as it arrived, sealed for the program. It has no `Debug`.
@@ -192,6 +194,30 @@ where
     ) -> Later<'_, Option<ConnectorHandleCallbackResponse>> {
         Box::pin(async move { self.handle_callback(callback).await.ok() })
     }
+}
+
+/// One message as the program has masked it: names, numbers and addresses replaced by dots.
+#[derive(Clone)]
+pub struct Message {
+    /// Whether it was sent; otherwise it was received.
+    pub sent: bool,
+    /// When.
+    pub at: String,
+    /// Checksum of the original, which lies in the safety zone.
+    pub sha256: String,
+    /// Masked body.
+    pub body_parts: Vec<String>,
+}
+
+/// What the program records about the messages of an attempt (`CNX-080`).
+#[derive(Clone, Default)]
+pub struct Masking {
+    /// Checksum of the request.
+    pub request_hash: String,
+    /// Checksum of the answer.
+    pub answer_hash: String,
+    /// The messages, masked.
+    pub masked: Vec<Message>,
 }
 
 /// A file as the external system lists it. Nothing of it is trusted.

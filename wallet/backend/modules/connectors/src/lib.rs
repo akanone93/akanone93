@@ -14,6 +14,7 @@ mod calls;
 mod classify;
 mod fault;
 mod files;
+mod foreign;
 mod gate;
 mod handover;
 mod interface;
@@ -39,8 +40,8 @@ pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
     Alarm, Description, Exchange, FileRead, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later,
-    Lines, ListedFile, Owner, Ports, Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply,
-    Settings,
+    Lines, ListedFile, Masking, Message, Owner, Ports, Program, Raw, ReadFile, ReadLine, Reading,
+    Receiver, Reply, Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
@@ -93,6 +94,11 @@ pub const MIGRATIONS: &[Migration] = &[
         186,
         "0186_connector_files",
         include_str!("../../../migrations/0186_connector_files.sql"),
+    ),
+    Migration::new(
+        187,
+        "0187_connector_records",
+        include_str!("../../../migrations/0187_connector_records.sql"),
     ),
 ];
 

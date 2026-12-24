@@ -179,6 +179,15 @@ impl ConnectorModule {
             self.end(ctx, id, None, Some(Alarm::ContentChanged)).await?;
             return Ok(None);
         }
+        let personal = built
+            .content_parts
+            .iter()
+            .any(|p| crate::foreign::personal(p.reveal_for(&crate::classify::Passing).as_str()));
+        if personal && self.is_assistant(ctx, &connector).await? {
+            let fault = Some(ConnectorError::ContentNotRedacted);
+            self.end(ctx, id, fault, None).await?;
+            return Ok(None);
+        }
         self.ready(ctx, id, &call, &found, program, built).await
     }
 
@@ -311,6 +320,7 @@ impl ConnectorModule {
         let refused = matches!(fault, Some(ConnectorError::PermitInvalid));
         let reason = fault.map(|f| match f {
             ConnectorError::PermitInvalid => "WLT-1607",
+            ConnectorError::ContentNotRedacted => "WLT-1618",
             _ => "WLT-1603",
         });
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {

@@ -223,6 +223,14 @@ impl ConnectorModule {
         let found = ctx
             .read_boxed(|rx| Box::pin(async move { read_facts(rx, connector, operation).await }));
         let found = found.await.map_err(halt)?;
+        if request
+            .content_parts
+            .iter()
+            .any(|p| crate::foreign::personal(p.reveal_for(&Passing).as_str()))
+            && self.is_assistant(ctx, connector).await.map_err(halt)?
+        {
+            return Err(ConnectorError::ContentNotRedacted.into());
+        }
         let timeout = Duration::from_millis(found.timeout_ms().map_err(halt)?).min(left);
         let mut exchange = Exchange {
             connector_id: asked.connector.clone(),
@@ -380,6 +388,7 @@ impl ConnectorModule {
         mut exchange: Exchange,
         timeout: Duration,
     ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
+        let of = (exchange.connector_id.clone(), exchange.operation.clone());
         let program = self.ports().program(&exchange.connector_id);
         let program = program.ok_or(ConnectorError::ConnectorClosed { next_opening: None })?;
         for number in 1..=2 {
@@ -394,7 +403,9 @@ impl ConnectorModule {
             added.await.map_err(halt)?;
             let sent = program.send(exchange.clone());
             let reply = tokio::time::timeout(timeout, sent).await.ok().flatten();
-            let verdict = self.read_answered(ctx, id, number, reply.as_ref()).await;
+            let verdict = self
+                .read_answered(ctx, (&of.0, &of.1), id, number, reply.as_ref())
+                .await;
             let (class, detail) = verdict.map_err(halt)?;
             match class {
                 Class::Done => {

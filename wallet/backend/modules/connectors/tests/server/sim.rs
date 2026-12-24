@@ -51,6 +51,7 @@ pub(crate) fn reply(class: Class, detail: Option<Detail>) -> Reply {
         external_code: None,
         statement: None,
         content: Vec::new(),
+        record: None,
     }
 }
 
@@ -73,6 +74,8 @@ pub(crate) struct Sim {
     pub(crate) files: Mutex<Vec<(ListedFile, Option<FileRead>)>>,
     /// Payment files that arrived, with their lines.
     pub(crate) sent_files: Mutex<Vec<(String, Vec<Exchange>)>>,
+    /// An answer that every request gets instead of the one of the mode.
+    pub(crate) answer: Mutex<Option<Reply>>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -89,6 +92,7 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            answer: Mutex::new(None),
             files: Mutex::default(),
             sent_files: Mutex::default(),
             messages: Mutex::default(),
@@ -193,7 +197,8 @@ impl Program for Sim {
                 Mode::Slow(millis) => tokio::time::sleep(Duration::from_millis(millis)).await,
                 _ => {}
             }
-            let answer = self.answer(&request, mode);
+            let given = self.answer.lock().unwrap().clone();
+            let answer = given.unwrap_or_else(|| self.answer(&request, mode));
             (mode != Mode::Lost).then_some(answer)
         })
     }

@@ -23,6 +23,18 @@ use crate::{
     ConnectorAnswerClass as Class, ConnectorCallState as State, ConnectorDetail as Detail,
 };
 
+/// Adds the reason of an external code to the change of a call.
+fn with_reason(update: String, reason: Option<String>) -> Result<String, Fault> {
+    let Some(reason) = reason else {
+        return Ok(update);
+    };
+    let mut update: serde_json::Value =
+        serde_json::from_str(&update).map_err(|_| Fault::Damaged)?;
+    let map = update.as_object_mut().ok_or(Fault::Damaged)?;
+    map.insert("reason".to_owned(), reason.into());
+    Ok(update.to_string())
+}
+
 /// The time that the part waits for a late answer before it assigns the class itself.
 const GRACE: Duration = Duration::from_millis(500);
 /// How long a late answer is still awaited and used.
@@ -98,6 +110,7 @@ impl ConnectorModule {
     pub(crate) async fn read_answered(
         &self,
         ctx: &mut Context,
+        (connector, operation): (&str, &str),
         id: RowId,
         number: i32,
         reply: Option<&Reply>,
@@ -107,10 +120,20 @@ impl ConnectorModule {
         let at = millis(self.0.clock.now());
         let detail = verdict.1.map(Detail::code);
         let failed = verdict.1.is_some_and(counts_as_failure);
+        let connector = connector.to_owned();
+        let code = reply
+            .and_then(|r| r.external_code.clone())
+            .filter(|_| verdict.0 == Class::Refused);
         let done = ctx.transaction_boxed(Cause::operation("connector.Settle"), |tx| {
+            let (connector, code) = (&connector, code.as_deref());
             Box::pin(async move {
                 let row = (id, "read", number, at, verdict.0.code(), detail, failed);
-                Ok::<_, Fault>(tx.run::<AnswerAttempt>(row).await?)
+                tx.run::<AnswerAttempt>(row).await?;
+                Self::record_answer(tx, (id, "read", number), reply).await?;
+                if let Some(code) = code {
+                    self.reason_of(tx, (connector, operation), code).await?;
+                }
+                Ok::<_, Fault>(())
             })
         });
         done.await?;
@@ -168,6 +191,17 @@ impl ConnectorModule {
         if matches!(next, After::Contradicts(_)) {
             alerts.push(Alarm::Contradiction);
         }
+        let proven = matches!(verdict.0, Class::Done | Class::Refused);
+        let code = reply
+            .and_then(|r| r.external_code.as_deref())
+            .filter(|_| proven);
+        let reason = match code {
+            Some(code) => {
+                let operation = call.json.text("operation")?;
+                Some(self.reason_of(tx, (&connector, &operation), code).await?)
+            }
+            None => None,
+        };
         let update = self.update(
             &call,
             &found,
@@ -177,6 +211,7 @@ impl ConnectorModule {
             reply,
             statement.as_deref(),
         )?;
+        let update = with_reason(update, reason)?;
         tx.run::<Settle>((sent.call, &update)).await?;
         let kind = if sent.enquiry { "enquiry" } else { "request" };
         let detail = verdict.1.map(Detail::code);
@@ -192,6 +227,7 @@ impl ConnectorModule {
             failed,
         );
         tx.run::<AnswerAttempt>(row).await?;
+        Self::record_answer(tx, (sent.call, kind, sent.number), reply).await?;
         if !sent.enquiry {
             let operation = call.json.text("operation")?;
             self.tally(tx, &connector, &operation, failed, &found)

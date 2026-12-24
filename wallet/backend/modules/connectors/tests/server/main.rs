@@ -32,6 +32,7 @@ macro_rules! change {
 mod callbacks;
 mod calls;
 mod files;
+mod foreign;
 mod leftovers;
 mod money;
 mod outcomes;

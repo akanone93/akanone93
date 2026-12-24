@@ -298,6 +298,16 @@ operations! {
             self.files(ctx, &request).await.map_err(refusal)
         }
 
+        async fn open_message(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<op::OpenMessage>,
+            request: OpenMessageRequest,
+        ) -> Result<OpenMessageResponse, Refusal<ConnectorError>> {
+            let messages = Self::messages(tx, &request).await.map_err(refusal)?;
+            Ok(OpenMessageResponse { messages })
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -346,7 +356,6 @@ operations! {
     acts remove_target(op::RemoveTarget, RemoveTargetRequest) -> RemoveTargetResponse;
     reads get_target(op::GetTarget, GetTargetRequest) -> GetTargetResponse;
     reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
-    writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
     acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
