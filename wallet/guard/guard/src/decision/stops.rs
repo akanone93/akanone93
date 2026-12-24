@@ -11,20 +11,24 @@ use crate::request::PermitRequest;
 
 /// An order that acts.
 #[derive(Clone)]
-pub(crate) struct Held {
-    pub(crate) scope: Scope,
-    pub(crate) restriction: Restriction,
+pub struct Held {
+    /// What it holds back.
+    pub scope: Scope,
+    /// How.
+    pub restriction: Restriction,
     /// When it ends by itself, if the order says so.
-    pub(crate) until: Option<Instant>,
+    pub until: Option<Instant>,
 }
 
 /// All orders that act, with the service level of the cell.
 #[derive(Clone)]
-pub(crate) struct Stops {
-    pub(crate) level: ServiceLevel,
+pub struct Stops {
+    /// Service level of the cell.
+    pub level: ServiceLevel,
     /// A number is missing: an order that the guard does not know may hold anything back.
-    pub(crate) gap: bool,
-    pub(crate) held: Vec<Held>,
+    pub gap: bool,
+    /// The orders that act.
+    pub held: Vec<Held>,
 }
 
 impl Stops {

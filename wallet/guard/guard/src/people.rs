@@ -25,18 +25,23 @@ pub enum KeyKind {
 
 /// A key of the register, as it stands at this moment.
 #[derive(Clone)]
-pub(crate) struct RegisteredKey {
-    pub(crate) party: PartyId,
-    pub(crate) kind: KeyKind,
-    pub(crate) key: PersonKey,
-    pub(crate) added_at: Instant,
-    pub(crate) ended: bool,
+pub struct RegisteredKey {
+    /// Whose key it is.
+    pub party: PartyId,
+    /// Approval or phone key.
+    pub kind: KeyKind,
+    /// The public key.
+    pub key: PersonKey,
+    /// When it was added.
+    pub added_at: Instant,
+    /// It may no longer be used.
+    pub ended: bool,
     /// It stands in the waiting list of too many new keys.
-    pub(crate) waiting: bool,
+    pub waiting: bool,
 }
 
 /// The keys that the evidence names and the register knows, by their thumbprints.
-pub(crate) type KnownKeys = BTreeMap<String, RegisteredKey>;
+pub type KnownKeys = BTreeMap<String, RegisteredKey>;
 
 /// What one confirmation has proven.
 pub(crate) struct Proven {
@@ -181,7 +186,7 @@ pub(crate) fn check<A: Act>(
     let approved = unspent.use_once(entry.entered()).map_err(refused)?;
     let recovered_at = proof
         .as_ref()
-        .map(|proof| proof.body())
+        .map(proofs::Statement::body)
         .filter(|proof| proof.set_by == PinWay::Recovered)
         .map(|proof| proof.set_at);
     let proven = Proven {

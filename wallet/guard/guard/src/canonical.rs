@@ -159,9 +159,9 @@ mod tests {
                     Some(top),
                     "{place} of {size}"
                 );
-                for other in 0..size {
+                for (other, leaf) in leaves.iter().enumerate() {
                     if other != place {
-                        assert_ne!(root(leaves[other], n, &path), Some(top));
+                        assert_ne!(root(*leaf, n, &path), Some(top));
                     }
                 }
             }

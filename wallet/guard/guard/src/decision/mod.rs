@@ -9,6 +9,7 @@
 
 pub(crate) mod caps;
 mod classes;
+pub(crate) mod decide;
 pub(crate) mod facts;
 pub(crate) mod order;
 pub(crate) mod payee;
@@ -23,26 +24,28 @@ use proofs::{Text, Word as _};
 use crate::home::Desk;
 use crate::people::Proven;
 use crate::refusal::GuardError;
-use crate::request::{EndedAttempt, PermitRequest};
+use crate::request::{EndedAttempt, Evidence, PermitRequest};
 use crate::table::needed;
 use facts::{Registered, Registers};
 use order::Order;
 
 /// A confirmation, mandate or list that is used up by a permit.
 #[derive(Clone)]
-pub(crate) struct Use {
+pub struct Use {
     /// Its reference, in the words of its register.
-    pub(crate) reference: String,
-    pub(crate) kind: &'static str,
+    pub reference: String,
+    /// What kind of consent it is.
+    pub kind: &'static str,
     /// Hash of what was confirmed. The same reference with another content is refused.
-    pub(crate) hash: Hash,
+    pub hash: Hash,
     /// Whose confirmation it is.
-    pub(crate) party: String,
+    pub party: String,
     /// What of it is used: `-` for all of it, else items, numbers and periods. Each only once.
-    pub(crate) items: Vec<String>,
+    pub items: Vec<String>,
     /// The most that all uses together may reach, where they have a limit.
-    pub(crate) most_amount: Option<u64>,
-    pub(crate) most_count: Option<u32>,
+    pub most_amount: Option<u64>,
+    /// The most uses, where they have a limit.
+    pub most_count: Option<u32>,
 }
 
 /// What steps 3 to 5 have proven.
@@ -121,7 +124,7 @@ pub(crate) fn examine(
     registers: &Registers,
 ) -> Result<Backed, GuardError> {
     registers.stops.check(order, request, desk.now)?;
-    let given: Vec<ProofClass> = request.evidence.iter().map(|one| one.class()).collect();
+    let given: Vec<ProofClass> = request.evidence.iter().map(Evidence::class).collect();
     let once = ProofClass::ALL
         .iter()
         .all(|class| given.iter().filter(|other| *other == class).count() <= 1);

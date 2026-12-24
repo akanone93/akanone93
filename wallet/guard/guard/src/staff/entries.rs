@@ -96,17 +96,21 @@ impl StaffEntry {
 }
 
 /// How long new entries wait, and which persons are new within this request.
-pub(crate) struct Taking<'a> {
-    pub(crate) when: When<'a>,
-    pub(crate) loosen_wait: u64,
+pub struct Taking<'a> {
+    /// The moment.
+    pub when: When<'a>,
+    /// How long a loosening waits.
+    pub loosen_wait: u64,
     /// Persons whom the list has not held before this request, once for each first key.
-    pub(crate) new: Vec<String>,
+    pub new: Vec<String>,
     /// Until when entries for the group of the guard wait.
-    pub(crate) guard_waits: Option<Instant>,
+    pub guard_waits: Option<Instant>,
 }
 
 impl<'a> Taking<'a> {
-    pub(crate) const fn new(when: When<'a>, loosen_wait: u64) -> Self {
+    /// Entries of one request at this moment.
+    #[must_use]
+    pub const fn new(when: When<'a>, loosen_wait: u64) -> Self {
         Self {
             when,
             loosen_wait,
@@ -116,7 +120,7 @@ impl<'a> Taking<'a> {
     }
 
     /// Adds one entry to the list, or nothing if one signature is missing or wrong.
-    pub(crate) fn take(&mut self, list: &mut StaffList, entry: &StaffEntry) -> Option<()> {
+    pub fn take(&mut self, list: &mut StaffList, entry: &StaffEntry) -> Option<()> {
         match entry.kind {
             EntryKind::FirstKey | EntryKind::FurtherKey => self.key(list, entry),
             EntryKind::Assignment => self.assignment(list, entry),
@@ -264,7 +268,7 @@ impl<'a> Taking<'a> {
 
 /// Adds the keys of a key ceremony, which two custodians have signed. A key that the list has held
 /// before is refused with the whole list.
-pub(crate) fn take_ceremony(list: &mut StaffList, keys: &StaffKeys, now: Instant) -> Option<()> {
+pub fn take_ceremony(list: &mut StaffList, keys: &StaffKeys, now: Instant) -> Option<()> {
     for key in &keys.keys {
         let staff = key.staff().write();
         let known = list

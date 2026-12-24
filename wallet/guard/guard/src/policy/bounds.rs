@@ -14,7 +14,8 @@ const MOST_TIMES: u64 = 5;
 
 /// Whether a policy lies within the bounds. `first` is the first policy of the cell, whose caps
 /// are the measure; for the first policy itself there is none.
-pub(crate) fn hold(content: &PolicyContent, first: Option<&PolicyContent>) -> bool {
+#[must_use]
+pub fn hold(content: &PolicyContent, first: Option<&PolicyContent>) -> bool {
     let measure = first.unwrap_or(content);
     times_hold(content)
         && caps_hold(content, measure)
@@ -119,7 +120,8 @@ fn sign_rate_holds(content: &PolicyContent) -> bool {
 
 /// Whether the new policy lets anything through that the old one holds back: a cap that is higher,
 /// new or left out, a waiting time that is shorter, a silence that is longer.
-pub(crate) fn loosens(new: &PolicyContent, old: &PolicyContent) -> bool {
+#[must_use]
+pub fn loosens(new: &PolicyContent, old: &PolicyContent) -> bool {
     let higher = new.caps.iter().any(|cap| {
         let before = old.caps.iter().find(|other| other.same_place(cap));
         before.is_none_or(|before| {

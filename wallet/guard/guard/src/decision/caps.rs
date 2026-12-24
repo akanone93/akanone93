@@ -13,8 +13,10 @@ use crate::time::{DAY, HOUR, MINUTE, after, before, start_of};
 
 /// A piece of time for which permits are counted.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Window {
+pub enum Window {
+    /// One minute.
     Minute,
+    /// One hour.
     Hour,
     /// A business day.
     Day,
@@ -24,21 +26,28 @@ pub(crate) enum Window {
 
 /// What was counted for a subject in one piece of time. Rolling windows are sums of hours.
 #[derive(Clone)]
-pub(crate) struct Bucket {
-    pub(crate) scope: String,
-    pub(crate) window: Window,
-    pub(crate) start: Instant,
-    pub(crate) currency: Currency,
-    pub(crate) amount: u64,
-    pub(crate) count: u64,
+pub struct Bucket {
+    /// What is counted, such as `party:<id>`.
+    pub scope: String,
+    /// The kind of the piece of time.
+    pub window: Window,
+    /// Its beginning.
+    pub start: Instant,
+    /// Currency of the amount.
+    pub currency: Currency,
+    /// Sum of the amounts.
+    pub amount: u64,
+    /// Number of permits.
+    pub count: u64,
 }
 
 /// A cap that the new permit would exceed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Reached {
-    pub(crate) kind: CapKind,
+pub struct Reached {
+    /// The cap.
+    pub kind: CapKind,
     /// From when on it is possible again; nothing if it never is.
-    pub(crate) again: Option<Instant>,
+    pub again: Option<Instant>,
 }
 
 /// The state in which the caps are read.
@@ -63,26 +72,6 @@ struct Line {
     in_number: bool,
 }
 
-/// The names under which this permit is counted, or could be.
-pub(crate) fn scopes(order: &Order, backed: &Backed) -> Vec<String> {
-    let mut scopes = vec![
-        "sign".to_owned(),
-        format!("exit:{}", order.exit.write()),
-        format!("rule:{}", order.act.write()),
-        "staff".to_owned(),
-        destination(order, backed),
-    ];
-    if let Some(party) = order.party() {
-        for name in ["party", "quiet", "ussd", "debit"] {
-            scopes.push(format!("{name}:{}", party.write()));
-        }
-    }
-    if let Some((software, _)) = &backed.software {
-        scopes.push(format!("software:{software}"));
-    }
-    scopes
-}
-
 fn destination(order: &Order, backed: &Backed) -> String {
     match &backed.registered {
         Some(registered) => format!("registered:{}", registered.id),
@@ -102,7 +91,7 @@ pub(crate) fn check(
     policy: &PolicyContent,
     buckets: &[Bucket],
     mood: Mood,
-) -> Result<(), Reached> {
+) -> Result<Vec<(String, Window)>, Reached> {
     let currency = backed.leaves.currency();
     let caps = Caps {
         policy,
@@ -119,7 +108,16 @@ pub(crate) fn check(
         .filter_map(|line| line.check(&backed.leaves, buckets, mood, backed.quiet_until))
         .collect();
     let Some(first) = reached.first() else {
-        return Ok(());
+        let mut counted: Vec<(String, Window)> = Vec::new();
+        for line in &lines {
+            let under = line
+                .window
+                .map(|window| (line.scope.clone(), window.stored()));
+            if let Some(under) = under.filter(|under| !counted.contains(under)) {
+                counted.push(under);
+            }
+        }
+        return Ok(counted);
     };
     let named = reached.iter().find(|one| !one.kind.is_personal());
     let again = reached

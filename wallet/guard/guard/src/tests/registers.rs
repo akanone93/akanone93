@@ -9,7 +9,8 @@ use proofs::{
     StaffKind, Word as _,
 };
 
-use super::bench::{Cell, money, noon, policy_content, text};
+use super::bench::{money, noon, policy_content, text};
+use super::cell::Cell;
 use super::staff::{CONSOLE, PORTAL, assigned, credential, signed};
 use crate::policy::{Cap, CapKind, CapOf, CapValue, PolicyContent, bounds};
 use crate::request::StaffSignature;

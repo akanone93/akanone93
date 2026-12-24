@@ -17,9 +17,12 @@
 )]
 
 mod bench;
+mod cell;
 mod classes;
 mod company;
 mod decision;
+mod exits;
+mod limits;
 mod people;
 mod registers;
 mod staff;

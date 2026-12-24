@@ -12,7 +12,8 @@ use proofs::{
 use proptest::prelude::*;
 
 use super::bench::instruct;
-use super::bench::{Cell, Phone, TO, asks, books, id, money, name, noon, party, shown, text};
+use super::bench::{Phone, TO, asks, books, id, money, name, noon, party, shown, text};
+use super::cell::Cell;
 use super::decision::{payment, quote, ready};
 use super::staff::ACCOUNT;
 use crate::decision::facts::Registered;
@@ -39,8 +40,8 @@ fn by_pin(cell: &Cell, phone: &Phone, change: impl FnOnce(&mut PinProof)) -> Con
         confirmation.shown.as_bytes(),
     );
     confirmation.method = ConfirmationMethod::Pin;
-    confirmation.signature = Some(phone.phone.sign(signed.as_bytes()));
-    confirmation.key = Some(phone.phone.thumbprint());
+    confirmation.signature = Some(phone.device.sign(signed.as_bytes()));
+    confirmation.key = Some(phone.device.thumbprint());
     confirmation.pin_proof = Some(cell.pin(1, &phone.person, signed.hash(), change));
     confirmation
 }

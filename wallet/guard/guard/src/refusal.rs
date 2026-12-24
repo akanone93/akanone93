@@ -111,7 +111,8 @@ impl GuardError {
     }
 
     /// The refusal that was stored under this reason.
-    pub(crate) fn stored(reason: &str, again: Option<Instant>) -> Option<Self> {
+    #[must_use]
+    pub fn stored(reason: &str, again: Option<Instant>) -> Option<Self> {
         let all = [
             Self::InstructionInvalid,
             Self::Stopped,

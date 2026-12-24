@@ -285,7 +285,8 @@ impl PolicyContent {
     }
 
     /// Reads what [`PolicyContent::complete`] has written. Refuses every other form.
-    pub(crate) fn read(text: &str) -> Option<Self> {
+    #[must_use]
+    pub fn read(text: &str) -> Option<Self> {
         use proofs::{Object, Value};
         let mut object = Object::read(text.as_bytes(), 1 << 20).ok()?;
         let mut list = |name: &str| match object.take(name) {

@@ -220,7 +220,7 @@ impl Bench<'_, '_> {
                 Some(file) => self.confirm(confirmation, Who::Known, file.clone())?,
                 None => self.pays(confirmation, Who::Known, Some(&rule.name))?,
             };
-            signed.insert(self.approver(rule, &proven, &approved)?);
+            signed.insert(approver(rule, &proven, &approved)?);
             if self.backed.uses.is_empty() {
                 match (&file, item) {
                     (Some(file), Some(item)) => self.container(&proven, file, item)?,
@@ -233,26 +233,6 @@ impl Bench<'_, '_> {
             return Err(GuardError::EvidenceInvalid);
         }
         Ok(())
-    }
-
-    /// The person must stand in the group of this step, and the key among those of the rule.
-    fn approver(
-        &self,
-        rule: &CompanyRule,
-        proven: &Proven,
-        approved: &proofs::Money,
-    ) -> Result<String, GuardError> {
-        let key = proven.key.ok_or(GuardError::EvidenceInvalid)?.write();
-        let (group, _) = step(rule, approved).ok_or(GuardError::EvidenceInvalid)?;
-        let listed = rule
-            .approvers
-            .iter()
-            .any(|one| one.party == proven.person && one.group == group && one.keys.contains(&key));
-        if listed {
-            Ok(proven.person.write())
-        } else {
-            Err(GuardError::EvidenceInvalid)
-        }
     }
 
     /// The container that was approved, if this item belongs to it and says what the instruction
@@ -364,6 +344,25 @@ impl Bench<'_, '_> {
             }
         }
         Ok(())
+    }
+}
+
+/// The person must stand in the group of this step, and the key among those of the rule.
+fn approver(
+    rule: &CompanyRule,
+    proven: &Proven,
+    approved: &proofs::Money,
+) -> Result<String, GuardError> {
+    let key = proven.key.ok_or(GuardError::EvidenceInvalid)?.write();
+    let (group, _) = step(rule, approved).ok_or(GuardError::EvidenceInvalid)?;
+    let listed = rule
+        .approvers
+        .iter()
+        .any(|one| one.party == proven.person && one.group == group && one.keys.contains(&key));
+    if listed {
+        Ok(proven.person.write())
+    } else {
+        Err(GuardError::EvidenceInvalid)
     }
 }
 

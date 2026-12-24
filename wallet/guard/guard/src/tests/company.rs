@@ -11,7 +11,8 @@ use proofs::{
     Word as _, content,
 };
 
-use super::bench::{Cell, Pair, Phone, TO, asks, books, etb, id, money, name, noon, party, text};
+use super::bench::{Pair, Phone, TO, asks, books, etb, id, money, name, noon, party, text};
+use super::cell::Cell;
 use super::decision::{payment, quote};
 use crate::canonical::{leaf, root};
 use crate::decision::facts::{Approver, CompanyRule, CompanyStep, TechnicalUser};

@@ -85,7 +85,7 @@ impl Bench<'_, '_> {
         });
         let (user, unused) = found.ok_or(EvidenceInvalid)?;
         let entry = unused.entry();
-        let used = put_down(&entry, false);
+        let spent = put_down(&entry, false);
         let statement = unused
             .use_once(entry.entered())
             .map_err(|_| EvidenceInvalid)?;
@@ -99,7 +99,7 @@ impl Bench<'_, '_> {
         if !user.destinations.contains(&self.order.to_hash.write()) {
             return Err(EvidenceInvalid);
         }
-        self.desk.used.push(used);
+        self.desk.used.push(spent);
         self.backed.evidence = Some(statement.hash());
         self.backed.software = Some((format!("{}/{}", payer.write(), user.id), user.daily.clone()));
         Ok(())
@@ -332,18 +332,15 @@ impl Bench<'_, '_> {
     pub(super) fn second(&mut self) -> Result<(), GuardError> {
         self.registered()?;
         let evidence = self.request.evidence.first().ok_or(EvidenceInvalid)?;
-        let hash = match evidence {
-            Evidence::Mandate { id, .. } => {
-                let known = self.registers.mandate.as_ref();
-                let mandate = known.filter(|one| one.id == *id).ok_or(EvidenceInvalid)?;
-                mandate.evidence
-            }
-            _ => {
-                let confirmations = evidence.confirmations();
-                let first = confirmations.first().ok_or(EvidenceInvalid)?;
-                let (content, shown) = (first.content.as_bytes(), first.shown.as_bytes());
-                SignedBytes::new(&self.desk.home.cell, content, shown).hash()
-            }
+        let hash = if let Evidence::Mandate { id, .. } = evidence {
+            let known = self.registers.mandate.as_ref();
+            let mandate = known.filter(|one| one.id == *id).ok_or(EvidenceInvalid)?;
+            mandate.evidence
+        } else {
+            let confirmations = evidence.confirmations();
+            let first = confirmations.first().ok_or(EvidenceInvalid)?;
+            let (content, shown) = (first.content.as_bytes(), first.shown.as_bytes());
+            SignedBytes::new(&self.desk.home.cell, content, shown).hash()
         };
         self.backed.evidence = Some(hash);
         self.backed.second = true;

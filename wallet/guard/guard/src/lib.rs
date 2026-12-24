@@ -16,14 +16,24 @@ mod table;
 mod tests;
 mod time;
 
-pub use decision::facts::{Approver, CompanyStep, TechnicalUser};
-pub use home::{Home, Origins, Part};
-pub use people::KeyKind;
+pub use decision::Use;
+pub use decision::caps::{Bucket, Reached, Window};
+pub use decision::decide::{Decision, Facts, Permit, decide};
+pub use decision::facts::{
+    Approver, CompanyRule, CompanyStep, DebitWill, Mandate, Registered, Registers, TechnicalUser,
+};
+pub use decision::payee::{Labelled, Labels};
+pub use decision::settle::{Attempt, Books, Cover, Grant, Heard, Refused, UsedBefore};
+pub use decision::stops::{Held, Stops};
+pub use home::{Home, Origins, Part, UsedStatement};
+pub use people::{KeyKind, KnownKeys, RegisteredKey};
+pub use policy::bounds::{hold, loosens};
 pub use policy::{Cap, CapKind, CapOf, CapValue, Policy, PolicyContent};
 pub use refusal::GuardError;
 pub use request::{
     Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
     StaffSignature,
 };
-pub use staff::entries::{EntryKind, StaffEntry};
+pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
+pub use staff::{Assigned, Credential, Right, StaffList, When};
 pub use table::Mode;

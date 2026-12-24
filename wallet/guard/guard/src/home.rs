@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use proofs::{
     CellId, Checked, Connector, Env, Expected, Gate, Instant, Keys, Owner, RegisterEntry, Single,
-    Statement, StatementName, Tolerance, Word as _,
+    Statement, StatementName, Tolerance,
 };
 
 use crate::table::Mode;
@@ -72,13 +72,17 @@ pub struct Origins {
 /// A statement that was used by a request, to be entered into the register in the transaction that
 /// stores the answer. The register then says whether it was there before; until then nothing acts.
 #[derive(Clone)]
-pub(crate) struct UsedStatement {
-    pub(crate) issuer: String,
-    pub(crate) id: String,
-    pub(crate) hash: [u8; 32],
-    pub(crate) until: Instant,
+pub struct UsedStatement {
+    /// Who has signed it.
+    pub issuer: String,
+    /// Its ID.
+    pub id: String,
+    /// Its hash.
+    pub hash: [u8; 32],
+    /// How long it must be remembered.
+    pub until: Instant,
     /// Whether another request may use the same bytes again, as an answer to a name check.
-    pub(crate) shared: bool,
+    pub shared: bool,
 }
 
 /// One request at one moment. It collects every statement that was opened for it.
@@ -171,10 +175,5 @@ impl Home {
     /// The beginning of the business day in milliseconds after midnight, below 24 h.
     pub(crate) fn day_begins(&self) -> u64 {
         self.day_begins.checked_rem(DAY).unwrap_or(0)
-    }
-
-    /// The institution as one text.
-    pub(crate) fn institution(&self) -> String {
-        self.institution.write()
     }
 }

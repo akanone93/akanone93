@@ -16,17 +16,25 @@ use crate::staff::StaffList;
 
 /// A mandate of the register (`modules/guard.md` §2.3).
 #[derive(Clone)]
-pub(crate) struct Mandate {
-    pub(crate) id: MandateId,
-    pub(crate) party: PartyId,
-    pub(crate) to_hash: Hash,
-    pub(crate) most: Money,
-    pub(crate) rhythm: Rhythm,
-    pub(crate) times: Option<u32>,
-    pub(crate) ends_on: Option<Date>,
+pub struct Mandate {
+    /// ID.
+    pub id: MandateId,
+    /// Who has given it.
+    pub party: PartyId,
+    /// Hash of the destination that it allows.
+    pub to_hash: Hash,
+    /// The highest amount of one execution.
+    pub most: Money,
+    /// How often it may be used.
+    pub rhythm: Rhythm,
+    /// The highest number of executions.
+    pub times: Option<u32>,
+    /// The last day.
+    pub ends_on: Option<Date>,
     /// Hash of the confirmation with which it was entered.
-    pub(crate) evidence: Hash,
-    pub(crate) ended: bool,
+    pub evidence: Hash,
+    /// It was ended.
+    pub ended: bool,
 }
 
 /// One step of a company rule.
@@ -67,53 +75,71 @@ pub struct TechnicalUser {
 /// The rule of a company in the version that acts. Whoever has ended is no longer in it, but the
 /// number of approvers that a step asks for stays.
 #[derive(Clone, PartialEq, Eq)]
-pub(crate) struct CompanyRule {
-    pub(crate) party: PartyId,
+pub struct CompanyRule {
+    /// The company.
+    pub party: PartyId,
     /// The name under which a confirmation says that it acts for this company.
-    pub(crate) name: Line,
-    pub(crate) version: u32,
-    pub(crate) steps: Vec<CompanyStep>,
-    pub(crate) approvers: Vec<Approver>,
-    pub(crate) technical_users: Vec<TechnicalUser>,
+    pub name: Line,
+    /// The version that acts.
+    pub version: u32,
+    /// The steps by amount.
+    pub steps: Vec<CompanyStep>,
+    /// Who may approve.
+    pub approvers: Vec<Approver>,
+    /// Software that may pay.
+    pub technical_users: Vec<TechnicalUser>,
 }
 
 /// A registered payout account that has not ended.
 #[derive(Clone)]
-pub(crate) struct Registered {
-    pub(crate) id: String,
+pub struct Registered {
+    /// ID.
+    pub id: String,
     /// Hash of the destination in its machine form.
-    pub(crate) to_hash: Hash,
-    pub(crate) owner: Owner,
-    pub(crate) usable_from: Instant,
-    pub(crate) cap_day: Money,
+    pub to_hash: Hash,
+    /// Whose account it is.
+    pub owner: Owner,
+    /// From when on it may be used.
+    pub usable_from: Instant,
+    /// The highest amount of 24 h.
+    pub cap_day: Money,
 }
 
 /// What a person has decided about debits without a mandate.
 #[derive(Clone)]
-pub(crate) struct DebitWill {
+pub struct DebitWill {
     /// The person has switched them off.
-    pub(crate) off: bool,
+    pub off: bool,
     /// Hashes of the blocked payees.
-    pub(crate) blocked: BTreeSet<String>,
+    pub blocked: BTreeSet<String>,
     /// Hashes of the numbers under which networks know the accounts of this person.
-    pub(crate) accounts: BTreeSet<String>,
+    pub accounts: BTreeSet<String>,
 }
 
 /// Everything that the registers say about one instruction and its evidence at one moment.
-pub(crate) struct Registers {
+pub struct Registers {
     /// Rises with every change of a register. The decision counts only while it is still the same.
-    pub(crate) version: i64,
-    pub(crate) keys: KnownKeys,
-    pub(crate) releases: Releases,
-    pub(crate) staff: StaffList,
+    pub version: i64,
+    /// Keys of persons.
+    pub keys: KnownKeys,
+    /// The approved releases.
+    pub releases: Releases,
+    /// Keys and rights of the staff.
+    pub staff: StaffList,
     /// Until when a quiet period lasts, by person.
-    pub(crate) quiet: BTreeMap<String, Instant>,
-    pub(crate) stops: Stops,
-    pub(crate) mandate: Option<Mandate>,
-    pub(crate) rule: Option<CompanyRule>,
-    pub(crate) destination: Option<Registered>,
-    pub(crate) labels: Labels,
+    pub quiet: BTreeMap<String, Instant>,
+    /// Orders of the watch.
+    pub stops: Stops,
+    /// The mandate that the request names.
+    pub mandate: Option<Mandate>,
+    /// The rule of the company that pays.
+    pub rule: Option<CompanyRule>,
+    /// The registered account of this destination.
+    pub destination: Option<Registered>,
+    /// What people see of destinations.
+    pub labels: Labels,
     /// Nothing if the guard was never told: then a debit without a mandate is refused.
-    pub(crate) debits: Option<DebitWill>,
-    pub(crate) policy: Policy,
+    pub debits: Option<DebitWill>,
+    /// The policy that acts.
+    pub policy: Policy,
 }

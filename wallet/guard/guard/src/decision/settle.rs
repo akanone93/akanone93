@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use proofs::{Currency, Exit, Hash, Instant, LedgerAccountId, Owner, ServiceLevel, Word as _};
 
 use super::Backed;
-use super::caps::{self, Bucket, Mood, Reached};
+use super::caps::{self, Bucket, Mood, Reached, Window};
 use super::order::Order;
 use super::stops::Stops;
 use crate::home::{Home, UsedStatement};
@@ -22,91 +22,115 @@ const CLOCKS_APART: u64 = 2 * SECOND;
 
 /// A permit that was given before for the same movement or item.
 #[derive(Clone)]
-pub(crate) struct Attempt {
-    pub(crate) instruction: Hash,
+pub struct Attempt {
+    /// Hash of its instruction.
+    pub instruction: Hash,
     /// Hash of the signed permit; nothing if it was never signed.
-    pub(crate) permit: Option<Hash>,
+    pub permit: Option<Hash>,
     /// It was a posting in the bank's own system.
-    pub(crate) posting: bool,
-    pub(crate) expires: Instant,
-    pub(crate) amount: u64,
-    pub(crate) currency: String,
-    pub(crate) charges: u64,
-    pub(crate) evidence: Option<Hash>,
+    pub posting: bool,
+    /// When the permit ends.
+    pub expires: Instant,
+    /// What leaves, in the smallest unit.
+    pub amount: u64,
+    /// Its currency.
+    pub currency: String,
+    /// The charges.
+    pub charges: u64,
+    /// Hash of what was confirmed.
+    pub evidence: Option<Hash>,
     /// A later attempt has already proven that this one was not executed.
-    pub(crate) dead: bool,
+    pub dead: bool,
 }
 
 /// The last word of the watch about an account.
 #[derive(Clone)]
-pub(crate) struct Cover {
+pub struct Cover {
     /// The ledger account that it speaks of.
-    pub(crate) account: LedgerAccountId,
-    pub(crate) owner: Owner,
+    pub account: LedgerAccountId,
+    /// Whose money it is.
+    pub owner: Owner,
     /// Nothing where the statement names none: then nothing is covered.
-    pub(crate) currency: Option<Currency>,
-    pub(crate) available: u64,
+    pub currency: Option<Currency>,
+    /// Proven available amount.
+    pub available: u64,
     /// The sum of the permits, with charges, that the amount does not contain yet.
-    pub(crate) outstanding: u64,
-    pub(crate) batch: u64,
+    pub outstanding: u64,
+    /// Number of the statement.
+    pub batch: u64,
 }
 
 /// The last cover statement of the watch.
 #[derive(Clone, Copy)]
-pub(crate) struct Heard {
+pub struct Heard {
     /// When the watch has signed it.
-    pub(crate) at: Instant,
+    pub at: Instant,
     /// When it came, by the clock of the instance that received it.
-    pub(crate) received: Instant,
+    pub received: Instant,
 }
 
 /// What of a confirmation was used before.
 #[derive(Clone)]
-pub(crate) struct UsedBefore {
-    pub(crate) hash: Hash,
-    pub(crate) amount: u64,
-    pub(crate) count: u32,
+pub struct UsedBefore {
+    /// Hash of what was confirmed.
+    pub hash: Hash,
+    /// Sum of the uses.
+    pub amount: u64,
+    /// Number of the uses.
+    pub count: u32,
     /// The movement or item for which each part was used.
-    pub(crate) items: BTreeMap<String, String>,
+    pub items: BTreeMap<String, String>,
 }
 
 /// What the guard has counted and stored, read while no other instance can change it.
 #[derive(Clone, Default)]
-pub(crate) struct Books {
+pub struct Books {
     /// Time of the last answer. Time never goes back.
-    pub(crate) last: Option<Instant>,
-    pub(crate) heard: Option<Heard>,
+    pub last: Option<Instant>,
+    /// The last statement of the watch.
+    pub heard: Option<Heard>,
     /// Request key or ID was used with another instruction.
-    pub(crate) taken: bool,
+    pub taken: bool,
     /// Statements that were used before: hash, and the movement or item it was for.
-    pub(crate) statements: BTreeMap<(String, String), ([u8; 32], String)>,
-    pub(crate) attempts: Vec<Attempt>,
-    pub(crate) uses: BTreeMap<String, UsedBefore>,
-    pub(crate) cover: Option<Cover>,
+    pub statements: BTreeMap<(String, String), ([u8; 32], String)>,
+    /// Permits given before for this movement or item.
+    pub attempts: Vec<Attempt>,
+    /// What is used of each consent, by its reference.
+    pub uses: BTreeMap<String, UsedBefore>,
+    /// Cover of the account of the instruction.
+    pub cover: Option<Cover>,
     /// The allowance of the owner for this day was used.
-    pub(crate) allowance_used: bool,
-    pub(crate) buckets: Vec<Bucket>,
+    pub allowance_used: bool,
+    /// Counters of the caps.
+    pub buckets: Vec<Bucket>,
     /// This payer has paid to this destination before.
-    pub(crate) paid_before: bool,
+    pub paid_before: bool,
 }
 
 /// What is written with the permit.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct Grant {
-    pub(crate) charges: u64,
+pub struct Grant {
+    /// Charges that are written with the permit.
+    pub charges: u64,
     /// How much of the allowance is used.
-    pub(crate) allowance: u64,
-    pub(crate) cover_batch: u64,
+    pub allowance: u64,
+    /// The cover statement that counted.
+    pub cover_batch: u64,
     /// The amount counts for the person now, and not with an earlier instruction.
-    pub(crate) counts: bool,
-    pub(crate) quiet: bool,
+    pub counts: bool,
+    /// The payer is in a quiet period.
+    pub quiet: bool,
+    /// The counters to which the permit is added: its amount and one in number.
+    pub counted_under: Vec<(String, Window)>,
 }
 
 /// A refusal, with the cap where one was reached.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Refused {
-    pub(crate) error: GuardError,
-    pub(crate) cap: Option<Reached>,
+pub struct Refused {
+    /// The code.
+    pub error: GuardError,
+    /// The cap that is reached.
+    pub cap: Option<Reached>,
 }
 
 impl From<GuardError> for Refused {
@@ -161,16 +185,18 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
         safe,
         counted: backed.second,
     };
-    caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
-        error: GuardError::CapReached { again: cap.again },
-        cap: Some(cap),
-    })?;
+    let counted_under =
+        caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
+            error: GuardError::CapReached { again: cap.again },
+            cap: Some(cap),
+        })?;
     Ok(Grant {
         charges,
         allowance,
         cover_batch: batch,
         counts: !mood.counted,
         quiet: backed.quiet_until.is_some_and(|until| now < until),
+        counted_under,
     })
 }
 
@@ -198,14 +224,15 @@ fn statements_are_new(
 ) -> Result<(), GuardError> {
     for one in statements {
         let name = (one.issuer.clone(), one.id.clone());
-        match books.statements.get(&name) {
-            None => {}
-            // One ID with two contents: the part that signs is not to be believed.
-            Some((hash, _)) if *hash != one.hash => return Err(GuardError::EvidenceInvalid),
-            Some((_, other)) if !one.shared && other != part => {
-                return Err(GuardError::AlreadyUsed);
-            }
-            Some(_) => {}
+        let Some((hash, other)) = books.statements.get(&name) else {
+            continue;
+        };
+        // One ID with two contents: the part that signs is not to be believed.
+        if *hash != one.hash {
+            return Err(GuardError::EvidenceInvalid);
+        }
+        if !one.shared && other != part {
+            return Err(GuardError::AlreadyUsed);
         }
     }
     Ok(())

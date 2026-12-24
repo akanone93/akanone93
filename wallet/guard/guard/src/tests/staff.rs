@@ -8,7 +8,8 @@ use proofs::{
     StaffContent, StaffKind, Word as _,
 };
 
-use super::bench::{Cell, Pair, asks, books, etb, id, money, noon, party, text};
+use super::bench::{Pair, asks, books, etb, id, money, noon, party, text};
+use super::cell::Cell;
 use crate::decision::facts::Registered;
 use crate::decision::order;
 use crate::decision::settle::Books;

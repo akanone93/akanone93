@@ -18,15 +18,6 @@ use ceremony::{Place, signed_at};
 /// The group of the administrators of guard and PIN service.
 pub(crate) const GUARD_GROUP: &str = "guard";
 
-/// Sign a policy of the guard, or object to one.
-pub(crate) const POLICY: &str = "wallet.guard.policy";
-/// Prepare, approve or end a payout destination of the institution.
-pub(crate) const DESTINATION: &str = "wallet.guard.destination";
-/// Sign a lift or a wider level.
-pub(crate) const LIFT: &str = "wallet.watch.lift";
-/// Prepare and approve entries of the approved list of releases.
-pub(crate) const RELEASE_EDIT: &str = "wallet.config.edit";
-pub(crate) const RELEASE_APPROVE: &str = "wallet.config.approve";
 /// Administer persons and their keys.
 pub(crate) const PERSONS: &str = "wallet.staff.administer";
 /// Prepare and sign roles and assignments.
@@ -34,32 +25,45 @@ pub(crate) const RIGHTS: &str = "wallet.staff.rights";
 
 /// A security key of a person of the staff.
 #[derive(Clone)]
-pub(crate) struct Credential {
-    pub(crate) staff: String,
-    pub(crate) id: Vec<u8>,
-    pub(crate) public: Vec<u8>,
-    pub(crate) first_day: Date,
-    pub(crate) last_day: Date,
-    pub(crate) acts_from: Instant,
-    pub(crate) ended: bool,
+pub struct Credential {
+    /// The person.
+    pub staff: String,
+    /// ID of the credential.
+    pub id: Vec<u8>,
+    /// The public key.
+    pub public: Vec<u8>,
+    /// First day.
+    pub first_day: Date,
+    /// Last day.
+    pub last_day: Date,
+    /// From when on it acts.
+    pub acts_from: Instant,
+    /// It may no longer be used.
+    pub ended: bool,
     /// It came with the list of a key ceremony.
-    pub(crate) by_ceremony: bool,
+    pub by_ceremony: bool,
 }
 
 /// A right, or the membership in a group, that was assigned to a person.
 #[derive(Clone)]
-pub(crate) struct Assigned {
-    pub(crate) staff: String,
-    pub(crate) right: Right,
-    pub(crate) first_day: Date,
-    pub(crate) last_day: Date,
-    pub(crate) acts_from: Instant,
-    pub(crate) ended: bool,
+pub struct Assigned {
+    /// The person.
+    pub staff: String,
+    /// What was assigned.
+    pub right: Right,
+    /// First day.
+    pub first_day: Date,
+    /// Last day.
+    pub last_day: Date,
+    /// From when on it acts.
+    pub acts_from: Instant,
+    /// It has ended.
+    pub ended: bool,
 }
 
 /// What can be assigned.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub(crate) enum Right {
+pub enum Right {
     /// A permission of the documents.
     Permission(String),
     /// A group of administrators.
@@ -68,11 +72,13 @@ pub(crate) enum Right {
 
 /// The whole list, with what has ended: an entry that has ended never returns.
 #[derive(Clone, Default)]
-pub(crate) struct StaffList {
-    pub(crate) credentials: Vec<Credential>,
-    pub(crate) assigned: Vec<Assigned>,
+pub struct StaffList {
+    /// Security keys.
+    pub credentials: Vec<Credential>,
+    /// Rights and groups.
+    pub assigned: Vec<Assigned>,
     /// Persons who have ended for good.
-    pub(crate) gone: BTreeSet<String>,
+    pub gone: BTreeSet<String>,
 }
 
 /// One signature that was found genuine.
@@ -85,10 +91,13 @@ pub(crate) struct Signed {
 
 /// A moment, with the beginning of the business day and the places at which staff sign.
 #[derive(Clone, Copy)]
-pub(crate) struct When<'a> {
-    pub(crate) now: Instant,
-    pub(crate) day_begins: u64,
-    pub(crate) origins: &'a Origins,
+pub struct When<'a> {
+    /// The moment.
+    pub now: Instant,
+    /// Milliseconds after midnight at which the business day begins.
+    pub day_begins: u64,
+    /// Where staff sign.
+    pub origins: &'a Origins,
 }
 
 impl StaffList {
@@ -189,8 +198,6 @@ impl StaffList {
             && self.has(&second.staff, approves, when);
         fits.then(|| Two {
             in_console: second.place == Place::Console,
-            both_in_console: first.place == Place::Console && second.place == Place::Console,
-            signers: [first.staff, second.staff],
             content: first.content,
         })
     }
@@ -199,10 +206,8 @@ impl StaffList {
 /// Two genuine signatures of two persons over one content.
 pub(crate) struct Two {
     pub(crate) content: StaffContent,
-    pub(crate) signers: [String; 2],
     /// The approving one was given in the safety console.
     pub(crate) in_console: bool,
-    pub(crate) both_in_console: bool,
 }
 
 impl Two {

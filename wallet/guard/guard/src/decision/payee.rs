@@ -20,14 +20,15 @@ use crate::time::day_of;
 /// What the register holds beside a destination: the short code or number that people see, and for
 /// a card its holder.
 #[derive(Clone)]
-pub(crate) struct Labelled {
+pub struct Labelled {
     /// Who may act for it: the holder of a card, the people of an outlet.
-    pub(crate) persons: BTreeSet<String>,
-    pub(crate) label: Label,
+    pub persons: BTreeSet<String>,
+    /// The short code or number that people see.
+    pub label: Label,
 }
 
 /// Labels by the ID they belong to.
-pub(crate) type Labels = BTreeMap<String, Labelled>;
+pub type Labels = BTreeMap<String, Labelled>;
 
 /// The name under which the register of labels knows a destination; none if its machine form says
 /// everything.
