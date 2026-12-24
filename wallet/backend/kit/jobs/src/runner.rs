@@ -53,7 +53,7 @@ pub enum Ran {
         /// Why.
         reason: Reason,
     },
-    /// Somebody else holds or has settled it; nothing was noted.
+    /// Somebody else holds it, or it was settled, also by its own work; nothing was noted.
     Lost,
 }
 

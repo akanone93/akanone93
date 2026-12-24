@@ -647,6 +647,13 @@ dependencies = [
 [[package]]
 name = "kit-flow"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-jobs",
+ "tokio",
+]
 
 [[package]]
 name = "kit-ids"

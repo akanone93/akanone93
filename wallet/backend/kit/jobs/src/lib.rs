@@ -23,7 +23,7 @@ mod runner;
 mod task;
 mod tasks;
 
-pub use add::{add, report, settle};
+pub use add::{add, find, report, report_all, settle, touch};
 pub use failed::{FailedJob, failed, repeat, repeat_all};
 pub use plan::Plan;
 pub use queries::shared_checks;

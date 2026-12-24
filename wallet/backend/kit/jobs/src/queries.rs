@@ -12,6 +12,13 @@ kit_db::shared_queries! {
     /// Adds an entry to the list of failed jobs.
     write AddFailure = "queries/add_failure.sql":
         (&'a str, &'a str, &'a [u8], Trace, &'a str) -> (RowId);
+    /// Adds several entries to the list of failed jobs.
+    write AddFailures = "queries/add_failures.sql":
+        (&'a str, Trace, &'a [&'a str], &'a [&'a str]) -> (RowId);
+    /// What a job was given, and its state.
+    read FindJob = "queries/find_job.sql": (&'a str, &'a str) -> (Vec<u8>, String);
+    /// Holds the row of a job that is not done.
+    write TouchJob = "queries/touch_job.sql": (&'a str, &'a str) -> ();
     /// Ends a job whose reason is gone.
     write SettleJob = "queries/settle_job.sql": (&'a str, &'a str) -> ();
     /// Takes a job that is due.
