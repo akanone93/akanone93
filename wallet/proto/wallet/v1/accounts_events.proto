@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of accounts. The envelope is the same for every event
+// and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/accounts.proto";
+import "wallet/v1/types.proto";
+
+// account.linked: a link was made.
+message AccountLinked {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The link. Type: entity.
+  string link_id = 2;
+  // Kind.
+  AccountKind kind = 3;
+  // Right.
+  AccountRight right = 4;
+}
+
+// account.unlinked: a link was removed.
+message AccountUnlinked {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The link. Type: entity.
+  string link_id = 2;
+  // Kind.
+  AccountKind kind = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// account.entryAdded: an entry was added or reached a final state.
+message AccountEntryAdded {
+  // The link. Type: entity.
+  string link_id = 1;
+  // The entry. Type: uuid.
+  string entry_id = 2;
+  // Movement. Type: mov_.
+  optional string movement_id = 3;
+  // Direction.
+  AccountDirection direction = 4;
+  // Amount.
+  Money amount = 5;
+  // Movement type. Type: code.
+  string type = 6;
+  // State.
+  AccountEntryState state = 7;
+}
+
+// account.statementReady: a document is ready.
+message AccountStatementReady {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The document. Type: rpt_.
+  string document_id = 2;
+  // Kind.
+  AccountDocumentKind kind = 3;
+}
+
+// account.miniStatementRequested: a mini statement by SMS was asked for.
+message AccountMiniStatementRequested {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The link. Type: entity.
+  string link_id = 2;
+  // The document. Type: rpt_.
+  string document_id = 3;
+}
+
+// account.balanceStale: a source failed for longer than allowed.
+message AccountBalanceStale {
+  // Kind of the links.
+  AccountKind link_kind = 1;
+  // The source. Type: code.
+  string source_code = 2;
+}
