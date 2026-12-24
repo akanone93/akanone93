@@ -24,6 +24,7 @@ closes it. No real money moves before the list is empty and the reviews are done
 | configuration | `risk` may not call `config.PutTrial`, so releases with `risk_rules` stay refused; no operation shows pack differences; no program wires `PersonValues`; fee schedules and `minor:XXX` pack units are missing | maintainer (access), pricing-limits |
 | configuration | Ed25519 stands in for the security keys of staff | with staff |
 | connectors | Every country's weekend is taken as Saturday and Sunday, holidays are unknown: the business days must come from the calendar of the country pack | connectors part 3 |
+| cards | Day and month of a card limit are those of UTC, not of the institution's calendar; a hold that ends (`CRD-017`), the 5 s of `CRD-030` and the race of a late answer (`CRD-042`) are not proven; no adapters for its ports | cards part 2 |
 | connectors | A delivery names no target, so any active target of the caller counts (field in `connector.StoreCall`); a changed line of a file comes without its earlier value; no queue and breaker for each target (`CNX-076`); reports, lists and conformance runs not built; the real module does not run the suite | connectors part 3 |
 | messages | The words of each language are not yet delivered with the text packs | configuration and reach |
 | consent | Few tests (`suite::run`, repeats, deadlines, approval) | consent part 2 (ordered) |

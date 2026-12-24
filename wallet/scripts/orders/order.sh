@@ -6,7 +6,11 @@
 R=$(git rev-parse --show-toplevel); O=$R/wallet/scripts/orders; mkdir -p /tmp/wallet-orders; out=/tmp/wallet-orders/$1.md; area=$(git branch --show-current)
 in=$R/wallet/areas/orders/o-$1.md; W=$(sed -n 's/^@w //p' $in | head -1); name=$(basename $W)
 [ -d $W ] || git worktree add -q -b work/$name $W $area || git worktree add -q $W work/$name
-[ -n "$(git -C $W status --short)" ] || git -C $W merge -q --no-edit $area
+g=wallet/backend/kit/contract/src/modules.rs # generated: a conflict in it alone is solved by writing it again
+if [ -z "$(git -C $W status --short)" ] && ! git -C $W merge -q --no-edit $area; then
+ [ "$(git -C $W diff --name-only --diff-filter=U)" = $g ] || { echo "conflict in $W: solve it first"; exit 1; }
+ git -C $W checkout -q --ours $g && make -s -C $W wallet-registers | tail -1 && git -C $W add wallet && git -C $W commit -q --no-edit || exit 1
+fi
 cp $O/RULES.md $out
 while IFS= read -r l; do case "$l" in
  "@pack "*) echo; eval python3 $O/pack.py ${l#@pack };;
