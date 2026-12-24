@@ -10,6 +10,7 @@
     reason = "tests may stop"
 )]
 
+mod changes;
 mod merge;
 mod phones;
 mod reading;

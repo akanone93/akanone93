@@ -10,6 +10,7 @@
 
 mod api;
 mod contacts;
+mod history;
 mod interface;
 pub mod keys;
 mod lookup;
@@ -22,6 +23,7 @@ mod reading;
 mod register;
 mod registry;
 mod seal;
+mod update;
 mod upkeep;
 
 pub use interface::*;
@@ -61,6 +63,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(92, "0092_party_phones"),
     migration!(93, "0093_party_merge"),
     migration!(94, "0094_party_reading"),
+    migration!(95, "0095_party_changes"),
 ];
 
 /// Every query, for the check against the migrated database.

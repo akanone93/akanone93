@@ -35,11 +35,17 @@ pub(crate) struct Head {
     segment: Option<String>,
     findable: bool,
     precision: Option<String>,
-    residence: Option<Vec<u8>>,
+    pub(crate) residence: Option<Vec<u8>>,
     pub(crate) dob: Option<Vec<u8>>,
     gender: Option<Vec<u8>>,
     contact: Vec<u8>,
     protected: Vec<u8>,
+}
+
+impl Head {
+    pub(crate) fn language(&self) -> Option<&str> {
+        self.language.as_deref()
+    }
 }
 
 /// The head of a party and its two opened keys.

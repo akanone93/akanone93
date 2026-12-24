@@ -188,7 +188,17 @@ async fn a_verified_phone_is_held_once_and_later_operations_are_off() {
     write!(world, add_contact, system::<op::AddContact>(), phone(&one)).unwrap();
     let again = write!(world, add_contact, system::<op::AddContact>(), phone(&two));
     assert!(again.unwrap_err().starts_with("WLT-1307"));
-    let body = json!({"partyId": one, "language": "am"});
-    let later = write!(world, update, system::<op::Update>(), body);
+    let body = json!({"partyId": one, "reasonCode": "error"});
+    let later = write!(
+        world,
+        cancel_death,
+        crate::world::admitted::<op::CancelDeath>(
+            kit_contract::Caller::Staff,
+            kit_contract::Module::Support,
+            None
+        )
+        .unwrap(),
+        body
+    );
     assert!(later.unwrap_err().contains("FEATURE_DISABLED"));
 }

@@ -99,6 +99,29 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    async fn update(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Update>,
+        request: UpdateRequest,
+    ) -> Result<UpdateResponse, Refusal<PartyError>> {
+        self.update_in(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn get_history(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetHistory>,
+        request: GetHistoryRequest,
+    ) -> Result<GetHistoryResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.history_in(ctx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
     async fn create(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -323,7 +346,6 @@ impl PartyApi for Parties {
     }
 
     later_reads! {
-        get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory;
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
@@ -333,7 +355,6 @@ impl PartyApi for Parties {
     }
 
     later_writes! {
-        update(UpdateRequest) -> UpdateResponse = Update;
         add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
         add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation;
         accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation;

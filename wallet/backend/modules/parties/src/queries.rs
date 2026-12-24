@@ -135,6 +135,33 @@ kit_db::queries! {
     /// Keeps an alert of a refused reading.
     write RaiseAlert = "queries/raise_alert.sql":
         (&'a str, &'a str, &'a str) -> (Option<String>);
+    /// Changes columns of a party.
+    write UpdateParty = "queries/update_party.sql": (
+        RowId, Option<i64>, Option<&'a str>, Option<&'a str>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a [u8]>, Option<bool>
+    ) -> (Option<String>);
+    /// Stores the name of one script.
+    write PutName = "queries/put_name.sql": (
+        RowId, &'a str, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>, bool, Option<&'a str>
+    ) -> (Option<String>);
+    /// Replaces the hashes of the name parts.
+    write SetNameParts = "queries/set_name_parts.sql":
+        (RowId, &'a [Vec<u8>]) -> (Option<String>);
+    /// Replaces the data of an organisation.
+    write PutOrganisation = "queries/put_organisation.sql": (
+        RowId, &'a [u8], Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a str>, Option<&'a [u8]>, Option<&'a str>, bool, Option<&'a str>
+    ) -> (Option<String>);
+    /// Keeps the old values of changed fields.
+    write AddHistory = "queries/add_history.sql":
+        (RowId, &'a [String], &'a [Option<Vec<u8>>], &'a str, &'a str, Option<&'a [u8]>)
+        -> (Option<String>);
+    /// A page of the history, the newest first.
+    read ReadHistory = "queries/read_history.sql": (RowId, Option<&'a str>, i64, i64) -> (
+        i64, String, Option<Vec<u8>>, Option<String>, String, String, Option<Vec<u8>>
+    );
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.
