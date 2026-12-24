@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the parts tell, the catalogue of a database, and the day (SAF-016, SAF-021, SAF-022).
+
+use proofs::{Hash, Word as _};
+use wallet_verify::roots::Signer;
+use wallet_verify::{Archive, Fault};
+
+use crate::books::Found;
+use crate::verdict::Unseal;
+use crate::{Watch, db};
+
+/// Each comparison of the records: the finding and the part that it concerns.
+const COMPARISONS: [(&str, &str); 4] = [
+    (
+        "decoy_touched",
+        "SELECT part FROM watch.record WHERE kind = 'decoy'",
+    ),
+    (
+        "foreign_program",
+        "SELECT part FROM watch.record r WHERE NOT EXISTS \
+        (SELECT 1 FROM watch.release a WHERE a.build = r.build)",
+    ),
+    (
+        "foreign_call",
+        "SELECT part FROM watch.record r WHERE r.kind = 'call' AND NOT EXISTS \
+        (SELECT 1 FROM watch.may_call m WHERE m.op = r.op AND \
+         ((m.caller = r.part AND m.peer = r.peer) OR (m.caller = r.peer AND m.peer = r.part)))",
+    ),
+    // The other side has had the time of a mark to say the same.
+    (
+        "sides_differ",
+        "SELECT part FROM watch.record r WHERE r.kind = 'call' \
+        AND r.at_ms < (extract(epoch FROM clock_timestamp()) * 1000)::bigint - 5000 AND NOT EXISTS \
+        (SELECT 1 FROM watch.record o WHERE o.kind = 'call' AND o.op = r.op AND o.part = r.peer AND o.peer = r.part)",
+    ),
+];
+
+impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
+    /// Runs the comparisons over all instances and stops the parts that do not fit.
+    ///
+    /// # Errors
+    /// [`Fault::Store`].
+    pub async fn compare(&self) -> Result<(), Fault> {
+        let mut found = Found::new();
+        for (kind, sql) in COMPARISONS {
+            let rows = self.db.lock().await.query(sql, &[]).await.map_err(db)?;
+            found.extend(
+                rows.iter()
+                    .map(|r| (kind, format!("part:{}", r.get::<_, String>(0)))),
+            );
+        }
+        let silent = "SELECT split_part(stream, '.', 2) FROM watch.head WHERE stream LIKE 'records.%' \
+                      AND heard_at < clock_timestamp() - $1::bigint * interval '1 ms'";
+        let rows = self
+            .db
+            .lock()
+            .await
+            .query(silent, &[&self.settings.silent_part])
+            .await
+            .map_err(db)?;
+        found.extend(
+            rows.iter()
+                .map(|r| ("silent_part", format!("part:{}", r.get::<_, String>(0)))),
+        );
+        self.react(found).await
+    }
+
+    /// The mark of an instance: the number and hash of its last record. A mark that does not
+    /// fit what is stored means that records are missing or were replaced.
+    ///
+    /// # Errors
+    /// [`Fault::Broken`].
+    pub async fn mark(
+        &self,
+        part: &str,
+        instance: &str,
+        seq: u64,
+        hash: Hash,
+    ) -> Result<(), Fault> {
+        let stream = format!("records.{part}.{instance}");
+        let seq = i64::try_from(seq).map_err(|_| Fault::Form)?;
+        let sql = "UPDATE watch.head SET heard_at = clock_timestamp() WHERE stream = $1 AND seq = $2 AND hash = $3";
+        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 3] =
+            [&stream, &seq, &hash.as_bytes().as_slice()];
+        if self
+            .db
+            .lock()
+            .await
+            .execute(sql, &values)
+            .await
+            .map_err(db)?
+            == 1
+        {
+            return Ok(());
+        }
+        self.finding("chain_broken", &stream).await?;
+        Err(Fault::Broken)
+    }
+
+    /// Compares the fingerprint of a catalogue with those of the approved migrations.
+    pub(crate) async fn approved(&self, database: &str, fingerprint: Hash) -> Result<(), Fault> {
+        let sql = "SELECT 1 FROM watch.catalogue WHERE database = $1 AND fingerprint = $2";
+        let found = self
+            .db
+            .lock()
+            .await
+            .query_opt(sql, &[&database, &fingerprint.as_bytes().as_slice()])
+            .await;
+        if found.map_err(db)?.is_some() {
+            return Ok(());
+        }
+        self.react(Found::from([(
+            "schema_changed",
+            format!("module:{database}"),
+        )]))
+        .await
+    }
+
+    /// The day: the settlement accounts as their statements give them, against the books of the
+    /// watch. A difference is a finding.
+    ///
+    /// # Errors
+    /// [`Fault::Store`].
+    pub async fn day(&self, statements: &[(&str, i64)]) -> Result<bool, Fault> {
+        let mut same = true;
+        for (account, balance) in statements {
+            let sql = "SELECT booked FROM watch.account_view WHERE account = $1::text::uuid";
+            let row = self
+                .db
+                .lock()
+                .await
+                .query_opt(sql, &[account])
+                .await
+                .map_err(db)?;
+            if row.map(|r| r.get::<_, i64>(0)) != Some(*balance) {
+                same = false;
+                self.finding(
+                    "day_differs",
+                    &format!("{}/{}", account, balance.unsigned_abs().write()),
+                )
+                .await?;
+            }
+        }
+        Ok(same)
+    }
+}

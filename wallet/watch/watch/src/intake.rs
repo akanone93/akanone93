@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The collector: takes chains from the tap and the parts, only as they continue, into the
+//! archive first and then into the books (SAF-001, SAF-002, RCV-014).
+
+use proofs::{Hash, Object};
+use tokio_postgres::Transaction;
+use wallet_tap::{Collector, Stored};
+use wallet_verify::roots::Signer;
+use wallet_verify::{Archive, Entry, Fault, number, start, text};
+
+use crate::verdict::Unseal;
+use crate::{Watch, db};
+
+/// The head of a stream, locked until the transaction ends.
+async fn head(tx: &Transaction<'_>, stream: &str) -> Result<Stored, Fault> {
+    let insert =
+        "INSERT INTO watch.head (stream, seq, hash) VALUES ($1, 0, $2) ON CONFLICT DO NOTHING";
+    let zero = start();
+    tx.execute(insert, &[&stream, &zero.as_bytes().as_slice()])
+        .await
+        .map_err(db)?;
+    let query = "SELECT seq, hash, end_lsn FROM watch.head WHERE stream = $1 FOR UPDATE";
+    let row = tx.query_one(query, &[&stream]).await.map_err(db)?;
+    let hash: Vec<u8> = row.get(1);
+    Ok(Stored {
+        seq: u64::try_from(row.get::<_, i64>(0)).map_err(|_| Fault::Form)?,
+        hash: Hash::from(<[u8; 32]>::try_from(hash).map_err(|_| Fault::Form)?),
+        end: u64::try_from(row.get::<_, i64>(2)).map_err(|_| Fault::Form)?,
+    })
+}
+
+impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
+    /// Checks that the entries continue the stream, archives them and moves the head.
+    async fn append(
+        &self,
+        tx: &Transaction<'_>,
+        stream: &str,
+        end: u64,
+        entries: &[Entry],
+    ) -> Result<(), Fault> {
+        let mut at = head(tx, stream).await?;
+        for entry in entries {
+            entry.follows((at.seq, at.hash))?;
+            self.outside
+                .archive
+                .put(stream, entry.seq, entry.write()?.as_bytes())?;
+            (at.seq, at.hash) = (entry.seq, entry.hash()?);
+        }
+        let update = "UPDATE watch.head SET seq = $2, hash = $3, end_lsn = greatest(end_lsn, $4), \
+                      heard_at = clock_timestamp() WHERE stream = $1";
+        let seq = i64::try_from(at.seq).map_err(|_| Fault::Form)?;
+        let end = i64::try_from(end).map_err(|_| Fault::Form)?;
+        let hash = at.hash.as_bytes().as_slice();
+        tx.execute(update, &[&stream, &seq, &hash, &end])
+            .await
+            .map_err(db)?;
+        Ok(())
+    }
+
+    /// Takes records of one instance of a part (SAF-001, SAF-004).
+    ///
+    /// # Errors
+    /// The fault of the chain; then a finding `chain_broken` stands and nothing is stored.
+    pub async fn records(
+        &self,
+        part: &str,
+        instance: &str,
+        entries: &[Entry],
+    ) -> Result<(), Fault> {
+        let stream = format!("records.{part}.{instance}");
+        let result = self.store_records(part, &stream, entries).await;
+        if matches!(
+            result,
+            Err(Fault::Missing | Fault::Twice | Fault::Broken | Fault::Form)
+        ) {
+            self.finding("chain_broken", &stream).await?;
+        }
+        result
+    }
+
+    async fn store_records(
+        &self,
+        part: &str,
+        stream: &str,
+        entries: &[Entry],
+    ) -> Result<(), Fault> {
+        let mut client = self.db.lock().await;
+        let tx = client.transaction().await.map_err(db)?;
+        self.append(&tx, stream, 0, entries).await?;
+        let insert = "INSERT INTO watch.record VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+        for entry in entries {
+            let mut told = Object::read(entry.body.as_bytes(), wallet_verify::ENTRY_LIMIT)
+                .map_err(|_| Fault::Form)?;
+            // A part tells only for itself.
+            if text(&mut told, "part")? != part {
+                return Err(Fault::Form);
+            }
+            let (kind, op) = (text(&mut told, "kind")?, text(&mut told, "op")?);
+            let (peer, build) = (text(&mut told, "peer")?, text(&mut told, "build")?);
+            let at = i64::try_from(number(&mut told, "at")?).map_err(|_| Fault::Form)?;
+            told.finish().map_err(|_| Fault::Form)?;
+            let seq = i64::try_from(entry.seq).map_err(|_| Fault::Form)?;
+            let values: [&(dyn tokio_postgres::types::ToSql + Sync); 8] =
+                [&stream, &seq, &part, &kind, &op, &peer, &build, &at];
+            tx.execute(insert, &values).await.map_err(db)?;
+        }
+        tx.commit().await.map_err(db)
+    }
+
+    async fn store_changes(
+        &self,
+        database: &str,
+        end: u64,
+        entries: &[Entry],
+    ) -> Result<(), Fault> {
+        let mut client = self.db.lock().await;
+        let tx = client.transaction().await.map_err(db)?;
+        self.append(&tx, &format!("changes.{database}"), end, entries)
+            .await?;
+        let told: Result<Vec<_>, _> = entries
+            .iter()
+            .map(|e| wallet_tap::told(database, &e.body))
+            .collect();
+        let found = self.apply(&tx, &told?).await?;
+        Self::note(&tx, &found).await?;
+        tx.commit().await.map_err(db)?;
+        drop(client);
+        self.react(found).await
+    }
+}
+
+impl<A: Archive, S: Signer, U: Unseal> Collector for Watch<A, S, U> {
+    async fn stored(&self, database: &str) -> Result<Stored, Fault> {
+        let mut client = self.db.lock().await;
+        let tx = client.transaction().await.map_err(db)?;
+        let stored = head(&tx, &format!("changes.{database}")).await?;
+        tx.commit().await.map_err(db)?;
+        Ok(stored)
+    }
+
+    async fn take(&self, database: &str, end: u64, entries: &[Entry]) -> Result<(), Fault> {
+        let result = self.store_changes(database, end, entries).await;
+        if matches!(
+            result,
+            Err(Fault::Missing | Fault::Twice | Fault::Broken | Fault::Form)
+        ) {
+            self.finding("chain_broken", &format!("changes.{database}"))
+                .await?;
+        }
+        result
+    }
+
+    async fn caught_up(&self, database: &str) -> Result<(), Fault> {
+        let update = "UPDATE watch.head SET caught_up_at = clock_timestamp() WHERE stream = $1";
+        let stream = format!("changes.{database}");
+        self.db
+            .lock()
+            .await
+            .execute(update, &[&stream])
+            .await
+            .map(drop)
+            .map_err(db)
+    }
+
+    async fn catalogue(&self, database: &str, fingerprint: Hash) -> Result<(), Fault> {
+        self.approved(database, fingerprint).await
+    }
+}
