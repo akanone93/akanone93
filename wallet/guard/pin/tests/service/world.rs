@@ -145,6 +145,11 @@ impl World {
         w(&format!("ses_01jv{:022}", self.clock.draw()))
     }
 
+    /// The reference of a registration: only there an enrolment names the first entry of a PIN.
+    pub fn registration(&self) -> Reference {
+        w(&format!("app_01jv{:022}", self.clock.draw()))
+    }
+
     pub fn content(&self, act: &Act, reference: &Reference) -> Content {
         let binding = Binding {
             reference: reference.clone(),
@@ -266,15 +271,14 @@ impl World {
                 model: w("Model 1"),
                 phone_key: phone.thumbprint(),
                 approval_key: None,
+                first_envelope: Some(envelope),
             };
             let binding = Binding {
                 reference: reference.clone(),
                 until: self.clock.at(60_000),
             };
             let content = proofs::content(&facts, &binding, Channel::App).unwrap();
-            let act = r#"{"act":"phone_add","#;
-            let named = format!(r#"{act}"hash":"{}","#, envelope.write());
-            let bytes = content.write().unwrap().replace(act, &named).into_bytes();
+            let bytes = content.write().unwrap().into_bytes();
             self.typed_bytes(party, (content, bytes), second, &device)
                 .await
         } else {
@@ -303,7 +307,7 @@ impl World {
 
     /// Sets the first PIN of a person and notes the phone.
     pub async fn register(&self, party: &PartyId, phone: &Phone, pin: &str) {
-        let reference = self.session();
+        let reference = self.registration();
         let call = self
             .new_pin(party, phone, (pin, pin), (None, true), &reference)
             .await;

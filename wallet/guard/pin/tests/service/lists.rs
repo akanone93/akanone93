@@ -210,7 +210,7 @@ async fn a_stop_holds_until_two_staff_persons_lift_it() {
     assert_eq!(apply(&world, entry).await, Ok(1));
     world.guess(&person, &phone, PIN).await.unwrap();
     let new = Phone::new(2);
-    let reference = world.session();
+    let reference = world.registration();
     let call = world
         .new_pin(&party(2), &new, (PIN, PIN), (None, true), &reference)
         .await;
@@ -227,6 +227,7 @@ async fn enrolment(world: &World, phone: &Phone) -> CheckPin {
         model: w("Model 2"),
         phone_key: phone.thumbprint(),
         approval_key: None,
+        first_envelope: None,
     };
     let binding = proofs::Binding {
         reference: world.session(),

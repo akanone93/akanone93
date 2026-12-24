@@ -86,6 +86,7 @@ mod tests {
             model: proofs::Line::read("Model 1").unwrap(),
             phone_key: Hash::of(b"phone"),
             approval_key: Some(Hash::of(b"approval")),
+            first_envelope: None,
         };
         let plain = content(&facts, &binding(), Channel::App).unwrap();
         let plain = plain.write().unwrap();

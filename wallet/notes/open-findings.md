@@ -26,3 +26,7 @@ closes it. No real money moves before the list is empty and the reviews are done
 
 Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the purpose `permit` of
 `identity.GetEvidence` (`IDN-078`), who may call `consent.SubmitPart`.
+
+## PIN service: an old reading of the enrolment (found 2026-12-24)
+
+- `guard/pin/src/content.rs`, `with_entry`: since `proofs` knows the member `hash` of `phone_add`, this second reading is not needed. It still accepts an enrolment with `hash` whose reference is no registration, which [proofs](../docs/contracts/proofs.md) (row `phone_add`) refuses. Remove it; a test must show the refusal. Waits for the maintainer (`wallet/AGENTS.md`: changes to PIN).
