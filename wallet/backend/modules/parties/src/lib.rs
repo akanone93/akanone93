@@ -24,47 +24,47 @@ kit_contract::module_errors! {
     /// `NumberInUse` opens.
     pub enum PartyError(Parties) {
         /// The party is unknown or erased.
-        PartyNotFound = PARTY_NOT_FOUND;
+        PartyNotFound = PARTY_NOT_FOUND, NotFound, No;
         /// A value has a wrong format or range.
-        FieldInvalid { field: Code } = FIELD_INVALID;
+        FieldInvalid { field: Code } = FIELD_INVALID, InvalidArgument, No;
         /// The change is not one of the states, or the state does not allow the action.
-        StateNotAllowed = STATE_NOT_ALLOWED;
+        StateNotAllowed = STATE_NOT_ALLOWED, FailedPrecondition, NewIntention;
         /// The level is set by a caller that may not set it.
-        CallerNotAllowed = CALLER_NOT_ALLOWED;
+        CallerNotAllowed = CALLER_NOT_ALLOWED, PermissionDenied, No;
         /// A partial name, or no date of birth.
-        SearchTooBroad = SEARCH_TOO_BROAD;
+        SearchTooBroad = SEARCH_TOO_BROAD, InvalidArgument, No;
         /// The data key cannot be unwrapped.
-        KeyServiceUnavailable = KEY_SERVICE_UNAVAILABLE;
+        KeyServiceUnavailable = KEY_SERVICE_UNAVAILABLE, Unavailable, After(core::time::Duration::from_secs(5));
         /// The state or a legal hold keeps the party from being erased.
-        ErasureNotAllowed = ERASURE_NOT_ALLOWED;
+        ErasureNotAllowed = ERASURE_NOT_ALLOWED, FailedPrecondition, No;
         /// The number belongs to another party.
-        NumberInUse = NUMBER_IN_USE;
+        NumberInUse = NUMBER_IN_USE, AlreadyExists, No;
         /// A change of number is open already.
-        ChangeAlreadyOpen { effective_at: Option<Instant> } = CHANGE_ALREADY_OPEN;
+        ChangeAlreadyOpen { effective_at: Option<Instant> } = CHANGE_ALREADY_OPEN, FailedPrecondition, No;
         /// The identity number is held by another party, whose ID is not told.
-        IdentityAlreadyRegistered = IDENTITY_ALREADY_REGISTERED;
+        IdentityAlreadyRegistered = IDENTITY_ALREADY_REGISTERED, AlreadyExists, No;
         /// An open duplicate case blocks the level.
-        DuplicateUnderReview = DUPLICATE_UNDER_REVIEW;
+        DuplicateUnderReview = DUPLICATE_UNDER_REVIEW, FailedPrecondition, NewIntention;
         /// The same person proposes and approves.
-        SecondPersonRequired = SECOND_PERSON_REQUIRED;
+        SecondPersonRequired = SECOND_PERSON_REQUIRED, PermissionDenied, No;
         /// The field or the purpose is not registered for the caller.
-        FieldNotPermitted = FIELD_NOT_PERMITTED;
+        FieldNotPermitted = FIELD_NOT_PERMITTED, PermissionDenied, No;
         /// The daily limit of full views is reached.
-        RevealLimitReached = REVEAL_LIMIT_REACHED;
+        RevealLimitReached = REVEAL_LIMIT_REACHED, ResourceExhausted, No;
         /// A customer changes a verified field.
-        VerifiedFieldLocked = VERIFIED_FIELD_LOCKED;
+        VerifiedFieldLocked = VERIFIED_FIELD_LOCKED, FailedPrecondition, No;
         /// The relation would be to itself, double or a cycle.
-        RelationNotValid = RELATION_NOT_VALID;
+        RelationNotValid = RELATION_NOT_VALID, FailedPrecondition, No;
         /// There is no consent to match contacts.
-        ContactMatchingNotAllowed = CONTACT_MATCHING_NOT_ALLOWED;
+        ContactMatchingNotAllowed = CONTACT_MATCHING_NOT_ALLOWED, PermissionDenied, No;
         /// The limit of numbers for a call or a day is reached.
-        ContactMatchingLimit = CONTACT_MATCHING_LIMIT;
+        ContactMatchingLimit = CONTACT_MATCHING_LIMIT, ResourceExhausted, No;
         /// No active relation gives the right.
-        NoRightToAct = NO_RIGHT_TO_ACT;
+        NoRightToAct = NO_RIGHT_TO_ACT, PermissionDenied, No;
         /// The number or the evidence is not proven.
-        ProofMissing = PROOF_MISSING;
+        ProofMissing = PROOF_MISSING, FailedPrecondition, NewIntention;
         /// The outside account or text is deleted, erased or unknown.
-        PrivateValueNotFound = PRIVATE_VALUE_NOT_FOUND;
+        PrivateValueNotFound = PRIVATE_VALUE_NOT_FOUND, NotFound, No;
     }
 }
 

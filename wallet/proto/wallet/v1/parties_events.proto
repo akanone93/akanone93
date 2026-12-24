@@ -57,9 +57,9 @@ message PartyRelationAdded {
   string relation_id = 1;
   // Kind.
   PartyRelationKind kind = 2;
-  // Holder of the role. Type: entity.
+  // Holder of the role, the first of the two. Type: entity.
   string from_ref = 3;
-  // Towards whom. Type: entity.
+  // Towards whom, the second of the two. Type: entity.
   string to_ref = 4;
   // Reason. Type: code.
   optional string reason_code = 5;
@@ -71,9 +71,9 @@ message PartyRelationEnded {
   string relation_id = 1;
   // Kind.
   PartyRelationKind kind = 2;
-  // Holder of the role. Type: entity.
+  // Holder of the role, the first of the two. Type: entity.
   string from_ref = 3;
-  // Towards whom. Type: entity.
+  // Towards whom, the second of the two. Type: entity.
   string to_ref = 4;
   // Reason. Type: code.
   optional string reason_code = 5;
@@ -81,7 +81,7 @@ message PartyRelationEnded {
 
 // party.statusChanged: the state of a party or a relation changed.
 message PartyStatusChanged {
-  // Party or relation. Type: entity.
+  // Party or relation whose state changed. Type: entity.
   string entity_id = 1;
   // State before. Type: code.
   string old_state = 2;

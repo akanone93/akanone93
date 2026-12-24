@@ -5,581 +5,89 @@
 
 //! The operations of `parties`.
 
-use kit_contract::{Access, Approval, Assurance, Caller, Operation};
-
 mod events;
+mod operations;
 mod types;
 
 pub use events::*;
 pub use types::*;
 
-/// The declaration of every operation.
-#[rustfmt::skip]
-pub const OPERATIONS: &[Operation] = &[
-    Operation {
-        name: "Create",
-        full_name: "party.Create",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["create_party"],
-    },
-    Operation {
-        name: "Get",
-        full_name: "party.Get",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.reveal",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetMasked",
-        full_name: "party.GetMasked",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Agent, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Merchant, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Business, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "GetHistory",
-        full_name: "party.GetHistory",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.history",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "FindByValue",
-        full_name: "party.FindByValue",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.search",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "SearchByName",
-        full_name: "party.SearchByName",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.search",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "Update",
-        full_name: "party.Update",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["update_party"],
-    },
-    Operation {
-        name: "AddDocument",
-        full_name: "party.AddDocument",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["add_document"],
-    },
-    Operation {
-        name: "SetIdentityNumber",
-        full_name: "party.SetIdentityNumber",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["set_identity_number"],
-    },
-    Operation {
-        name: "AddContact",
-        full_name: "party.AddContact",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["add_contact"],
-    },
-    Operation {
-        name: "ChangePhone",
-        full_name: "party.ChangePhone",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["change_phone"],
-    },
-    Operation {
-        name: "CancelPhoneChange",
-        full_name: "party.CancelPhoneChange",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["cancel_phone_change"],
-    },
-    Operation {
-        name: "ClaimNumber",
-        full_name: "party.ClaimNumber",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["claim_number"],
-    },
-    Operation {
-        name: "ConfirmNumber",
-        full_name: "party.ConfirmNumber",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["confirm_number"],
-    },
-    Operation {
-        name: "DecideNumberClaim",
-        full_name: "party.DecideNumberClaim",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.party.claim",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["decide_number_claim"],
-    },
-    Operation {
-        name: "ListCases",
-        full_name: "party.ListCases",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "AddRelation",
-        full_name: "party.AddRelation",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Business, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Agent, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["add_relation"],
-    },
-    Operation {
-        name: "AcceptRelation",
-        full_name: "party.AcceptRelation",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Business, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Agent, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["accept_relation"],
-    },
-    Operation {
-        name: "EndRelation",
-        full_name: "party.EndRelation",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Business, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Agent, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["end_relation"],
-    },
-    Operation {
-        name: "ListRelations",
-        full_name: "party.ListRelations",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Business, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Agent, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "CheckRight",
-        full_name: "party.CheckRight",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "SetOwnership",
-        full_name: "party.SetOwnership",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["set_ownership"],
-    },
-    Operation {
-        name: "PutNominee",
-        full_name: "party.PutNominee",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.party.edit",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["put_nominee"],
-    },
-    Operation {
-        name: "SetLevel",
-        full_name: "party.SetLevel",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["set_level"],
-    },
-    Operation {
-        name: "SetStatus",
-        full_name: "party.SetStatus",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.party.status",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["set_status"],
-    },
-    Operation {
-        name: "Merge",
-        full_name: "party.Merge",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.party.merge",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["merge_parties"],
-    },
-    Operation {
-        name: "DecideDuplicate",
-        full_name: "party.DecideDuplicate",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.party.merge",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["decide_duplicate"],
-    },
-    Operation {
-        name: "MatchContacts",
-        full_name: "party.MatchContacts",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "ReportDeath",
-        full_name: "party.ReportDeath",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.party.status",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["report_death"],
-    },
-    Operation {
-        name: "CancelDeath",
-        full_name: "party.CancelDeath",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.party.status",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["cancel_death"],
-    },
-    Operation {
-        name: "Export",
-        full_name: "party.Export",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "Erase",
-        full_name: "party.Erase",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["erase_party"],
-    },
-    Operation {
-        name: "PutExternalAccount",
-        full_name: "party.PutExternalAccount",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["put_external_account"],
-    },
-    Operation {
-        name: "GetExternalAccount",
-        full_name: "party.GetExternalAccount",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "PutNote",
-        full_name: "party.PutNote",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["put_note"],
-    },
-    Operation {
-        name: "GetNote",
-        full_name: "party.GetNote",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "DeletePrivate",
-        full_name: "party.DeletePrivate",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["delete_private"],
-    },
-];
-
 kit_contract::interface! {
     /// Creates and changes parties, gives their data to those registered for it and answers whether a party may act for another.
-    pub trait PartyApi, PartyDoor, crate::PartyError, OPERATIONS {
+    pub trait PartyApi, PartyDoor, crate::PartyError {
         /// Creates a person or an organisation in the state prospect.
-        "Create" fn create(CreateRequest) -> CreateResponse;
+        writes Create(operations::CREATE) fn create(CreateRequest) -> CreateResponse;
         /// Full values of the fields that are registered for the caller and the purpose.
-        "Get" fn get(GetRequest) -> GetResponse;
+        reads Get(operations::GET) fn get(GetRequest) -> GetResponse;
         /// A party with values masked by the server.
-        "GetMasked" fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
+        reads GetMasked(operations::GET_MASKED) fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
         /// Changes of fields, old values masked.
-        "GetHistory" fn get_history(GetHistoryRequest) -> GetHistoryResponse;
+        reads GetHistory(operations::GET_HISTORY) fn get_history(GetHistoryRequest) -> GetHistoryResponse;
         /// Parties that have a value, found by its keyed hash.
-        "FindByValue" fn find_by_value(FindByValueRequest) -> FindByValueResponse;
+        reads FindByValue(operations::FIND_BY_VALUE) fn find_by_value(FindByValueRequest) -> FindByValueResponse;
         /// Parties with exact name parts and a date of birth.
-        "SearchByName" fn search_by_name(SearchByNameRequest) -> SearchByNameResponse;
+        reads SearchByName(operations::SEARCH_BY_NAME) fn search_by_name(SearchByNameRequest) -> SearchByNameResponse;
         /// Changes fields of a party.
-        "Update" fn update(UpdateRequest) -> UpdateResponse;
+        writes Update(operations::UPDATE) fn update(UpdateRequest) -> UpdateResponse;
         /// Records an identity document.
-        "AddDocument" fn add_document(AddDocumentRequest) -> AddDocumentResponse;
+        writes AddDocument(operations::ADD_DOCUMENT) fn add_document(AddDocumentRequest) -> AddDocumentResponse;
         /// Records the number of a register.
-        "SetIdentityNumber" fn set_identity_number(SetIdentityNumberRequest) -> SetIdentityNumberResponse;
+        writes SetIdentityNumber(operations::SET_IDENTITY_NUMBER) fn set_identity_number(SetIdentityNumberRequest) -> SetIdentityNumberResponse;
         /// Records a contact.
-        "AddContact" fn add_contact(AddContactRequest) -> AddContactResponse;
+        writes AddContact(operations::ADD_CONTACT) fn add_contact(AddContactRequest) -> AddContactResponse;
         /// Starts the change of the phone number.
-        "ChangePhone" fn change_phone(ChangePhoneRequest) -> ChangePhoneResponse;
+        writes ChangePhone(operations::CHANGE_PHONE) fn change_phone(ChangePhoneRequest) -> ChangePhoneResponse;
         /// Cancels an open change of number.
-        "CancelPhoneChange" fn cancel_phone_change(CancelPhoneChangeRequest) -> CancelPhoneChangeResponse;
+        writes CancelPhoneChange(operations::CANCEL_PHONE_CHANGE) fn cancel_phone_change(CancelPhoneChangeRequest) -> CancelPhoneChangeResponse;
         /// Claims a number that another party holds.
-        "ClaimNumber" fn claim_number(ClaimNumberRequest) -> ClaimNumberResponse;
+        writes ClaimNumber(operations::CLAIM_NUMBER) fn claim_number(ClaimNumberRequest) -> ClaimNumberResponse;
         /// The holder keeps the number or gives it up.
-        "ConfirmNumber" fn confirm_number(ConfirmNumberRequest) -> ConfirmNumberResponse;
+        writes ConfirmNumber(operations::CONFIRM_NUMBER) fn confirm_number(ConfirmNumberRequest) -> ConfirmNumberResponse;
         /// Gives the number to the claimant or keeps it.
-        "DecideNumberClaim" fn decide_number_claim(DecideNumberClaimRequest) -> DecideNumberClaimResponse;
+        writes DecideNumberClaim(operations::DECIDE_NUMBER_CLAIM) fn decide_number_claim(DecideNumberClaimRequest) -> DecideNumberClaimResponse;
         /// Open duplicates, number claims and reports of death.
-        "ListCases" fn list_cases(ListCasesRequest) -> ListCasesResponse;
+        reads ListCases(operations::LIST_CASES) fn list_cases(ListCasesRequest) -> ListCasesResponse;
         /// Adds a relation.
-        "AddRelation" fn add_relation(AddRelationRequest) -> AddRelationResponse;
+        writes AddRelation(operations::ADD_RELATION) fn add_relation(AddRelationRequest) -> AddRelationResponse;
         /// Accepts a proposed relation.
-        "AcceptRelation" fn accept_relation(AcceptRelationRequest) -> AcceptRelationResponse;
+        writes AcceptRelation(operations::ACCEPT_RELATION) fn accept_relation(AcceptRelationRequest) -> AcceptRelationResponse;
         /// Ends, declines or withdraws a relation.
-        "EndRelation" fn end_relation(EndRelationRequest) -> EndRelationResponse;
+        writes EndRelation(operations::END_RELATION) fn end_relation(EndRelationRequest) -> EndRelationResponse;
         /// Relations of a party or an outlet.
-        "ListRelations" fn list_relations(ListRelationsRequest) -> ListRelationsResponse;
+        reads ListRelations(operations::LIST_RELATIONS) fn list_relations(ListRelationsRequest) -> ListRelationsResponse;
         /// Whether a party may act for another with a right.
-        "CheckRight" fn check_right(CheckRightRequest) -> CheckRightResponse;
+        reads CheckRight(operations::CHECK_RIGHT) fn check_right(CheckRightRequest) -> CheckRightResponse;
         /// Records the owners of an organisation.
-        "SetOwnership" fn set_ownership(SetOwnershipRequest) -> SetOwnershipResponse;
+        writes SetOwnership(operations::SET_OWNERSHIP) fn set_ownership(SetOwnershipRequest) -> SetOwnershipResponse;
         /// Records order and share of a nominee.
-        "PutNominee" fn put_nominee(PutNomineeRequest) -> PutNomineeResponse;
+        writes PutNominee(operations::PUT_NOMINEE) fn put_nominee(PutNomineeRequest) -> PutNomineeResponse;
         /// Sets the level of a party.
-        "SetLevel" fn set_level(SetLevelRequest) -> SetLevelResponse;
+        writes SetLevel(operations::SET_LEVEL) fn set_level(SetLevelRequest) -> SetLevelResponse;
         /// Changes the state of a party or lifts one restriction reason.
-        "SetStatus" fn set_status(SetStatusRequest) -> SetStatusResponse;
+        writes SetStatus(operations::SET_STATUS) fn set_status(SetStatusRequest) -> SetStatusResponse;
         /// Proposes or approves the merge of two parties.
-        "Merge" fn merge(MergeRequest) -> MergeResponse;
+        writes Merge(operations::MERGE) fn merge(MergeRequest) -> MergeResponse;
         /// Decides a duplicate case without a merge.
-        "DecideDuplicate" fn decide_duplicate(DecideDuplicateRequest) -> DecideDuplicateResponse;
+        writes DecideDuplicate(operations::DECIDE_DUPLICATE) fn decide_duplicate(DecideDuplicateRequest) -> DecideDuplicateResponse;
         /// Which of the sent numbers belong to findable customers.
-        "MatchContacts" fn match_contacts(MatchContactsRequest) -> MatchContactsResponse;
+        reads MatchContacts(operations::MATCH_CONTACTS) fn match_contacts(MatchContactsRequest) -> MatchContactsResponse;
         /// A nominee reports a death, or staff confirm it.
-        "ReportDeath" fn report_death(ReportDeathRequest) -> ReportDeathResponse;
+        writes ReportDeath(operations::REPORT_DEATH) fn report_death(ReportDeathRequest) -> ReportDeathResponse;
         /// Corrects a death that was recorded in error.
-        "CancelDeath" fn cancel_death(CancelDeathRequest) -> CancelDeathResponse;
+        writes CancelDeath(operations::CANCEL_DEATH) fn cancel_death(CancelDeathRequest) -> CancelDeathResponse;
         /// Copy of the data of a party for consent.
-        "Export" fn export(ExportRequest) -> ExportResponse;
+        reads Export(operations::EXPORT) fn export(ExportRequest) -> ExportResponse;
         /// Destroys the data key and erases a party.
-        "Erase" fn erase(EraseRequest) -> EraseResponse;
+        writes Erase(operations::ERASE) fn erase(EraseRequest) -> EraseResponse;
         /// Stores details of outside accounts for an owner.
-        "PutExternalAccount" fn put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse;
+        writes PutExternalAccount(operations::PUT_EXTERNAL_ACCOUNT) fn put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse;
         /// Full details of an outside account.
-        "GetExternalAccount" fn get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse;
+        reads GetExternalAccount(operations::GET_EXTERNAL_ACCOUNT) fn get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse;
         /// Stores private texts for an owner.
-        "PutNote" fn put_note(PutNoteRequest) -> PutNoteResponse;
+        writes PutNote(operations::PUT_NOTE) fn put_note(PutNoteRequest) -> PutNoteResponse;
         /// A private text.
-        "GetNote" fn get_note(GetNoteRequest) -> GetNoteResponse;
+        reads GetNote(operations::GET_NOTE) fn get_note(GetNoteRequest) -> GetNoteResponse;
         /// Deletes outside accounts and private texts.
-        "DeletePrivate" fn delete_private(DeletePrivateRequest) -> DeletePrivateResponse;
+        writes DeletePrivate(operations::DELETE_PRIVATE) fn delete_private(DeletePrivateRequest) -> DeletePrivateResponse;
     }
 }

@@ -49,9 +49,9 @@ kit_contract::message! {
         relation_id: kit_ids::RelationId,
         /// Kind.
         kind: super::PartyRelationKind,
-        /// Holder of the role.
+        /// Holder of the role, the first of the two.
         from_ref: kit_contract::EntityRef,
-        /// Towards whom.
+        /// Towards whom, the second of the two.
         to_ref: kit_contract::EntityRef,
         /// Reason.
         reason_code: Option<kit_contract::Code>,
@@ -62,16 +62,16 @@ kit_contract::message! {
         relation_id: kit_ids::RelationId,
         /// Kind.
         kind: super::PartyRelationKind,
-        /// Holder of the role.
+        /// Holder of the role, the first of the two.
         from_ref: kit_contract::EntityRef,
-        /// Towards whom.
+        /// Towards whom, the second of the two.
         to_ref: kit_contract::EntityRef,
         /// Reason.
         reason_code: Option<kit_contract::Code>,
     }
     /// `party.statusChanged`: the state of a party or a relation changed.
     pub struct PartyStatusChanged {
-        /// Party or relation.
+        /// Party or relation whose state changed.
         entity_id: kit_contract::EntityRef,
         /// State before.
         old_state: kit_contract::Code,

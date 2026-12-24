@@ -17,395 +17,389 @@ service PartyService {
   // Creates a person or an organisation in the state prospect.
   rpc Create(PartyServiceCreateRequest) returns (PartyServiceCreateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["create_party"]
     };
   }
   // Full values of the fields that are registered for the caller and the purpose.
   rpc Get(PartyServiceGetRequest) returns (PartyServiceGetResponse) {
     option (declaration) = {
-      permission: "wallet.party.reveal"
-      right: ""
+      permission: ["wallet.party.reveal"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // A party with values masked by the server.
   rpc GetMasked(PartyServiceGetMaskedRequest) returns (PartyServiceGetMaskedResponse) {
     option (declaration) = {
-      permission: "wallet.party.view"
-      right: ""
+      permission: ["wallet.party.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Changes of fields, old values masked.
   rpc GetHistory(PartyServiceGetHistoryRequest) returns (PartyServiceGetHistoryResponse) {
     option (declaration) = {
-      permission: "wallet.party.history"
-      right: ""
+      permission: ["wallet.party.history"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Parties that have a value, found by its keyed hash.
   rpc FindByValue(PartyServiceFindByValueRequest) returns (PartyServiceFindByValueResponse) {
     option (declaration) = {
-      permission: "wallet.party.search"
-      right: ""
+      permission: ["wallet.party.search"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Parties with exact name parts and a date of birth.
   rpc SearchByName(PartyServiceSearchByNameRequest) returns (PartyServiceSearchByNameResponse) {
     option (declaration) = {
-      permission: "wallet.party.search"
-      right: ""
+      permission: ["wallet.party.search"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Changes fields of a party.
   rpc Update(PartyServiceUpdateRequest) returns (PartyServiceUpdateResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
-      approval: APPROVAL_REQUIREMENT_REQUIRED
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
       steps: ["update_party"]
     };
   }
   // Records an identity document.
   rpc AddDocument(PartyServiceAddDocumentRequest) returns (PartyServiceAddDocumentResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["add_document"]
     };
   }
   // Records the number of a register.
   rpc SetIdentityNumber(PartyServiceSetIdentityNumberRequest) returns (PartyServiceSetIdentityNumberResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["set_identity_number"]
     };
   }
   // Records a contact.
   rpc AddContact(PartyServiceAddContactRequest) returns (PartyServiceAddContactResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["add_contact"]
     };
   }
   // Starts the change of the phone number.
   rpc ChangePhone(PartyServiceChangePhoneRequest) returns (PartyServiceChangePhoneResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_phone:phone"]
       steps: ["change_phone"]
     };
   }
   // Cancels an open change of number.
   rpc CancelPhoneChange(PartyServiceCancelPhoneChangeRequest) returns (PartyServiceCancelPhoneChangeResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_phone_cancel:phone"]
       steps: ["cancel_phone_change"]
     };
   }
   // Claims a number that another party holds.
   rpc ClaimNumber(PartyServiceClaimNumberRequest) returns (PartyServiceClaimNumberResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["claim_number"]
     };
   }
   // The holder keeps the number or gives it up.
   rpc ConfirmNumber(PartyServiceConfirmNumberRequest) returns (PartyServiceConfirmNumberResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["confirm_number"]
     };
   }
   // Gives the number to the claimant or keeps it.
   rpc DecideNumberClaim(PartyServiceDecideNumberClaimRequest) returns (PartyServiceDecideNumberClaimResponse) {
     option (declaration) = {
-      permission: "wallet.party.claim"
-      right: ""
+      permission: ["wallet.party.claim"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["decide_number_claim"]
     };
   }
   // Open duplicates, number claims and reports of death.
   rpc ListCases(PartyServiceListCasesRequest) returns (PartyServiceListCasesResponse) {
     option (declaration) = {
-      permission: "wallet.party.view"
-      right: ""
+      permission: ["wallet.party.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Adds a relation.
   rpc AddRelation(PartyServiceAddRelationRequest) returns (PartyServiceAddRelationResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_relation:text"]
       steps: ["add_relation"]
     };
   }
   // Accepts a proposed relation.
   rpc AcceptRelation(PartyServiceAcceptRelationRequest) returns (PartyServiceAcceptRelationResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_relation_accept:code"]
       steps: ["accept_relation"]
     };
   }
   // Ends, declines or withdraws a relation.
   rpc EndRelation(PartyServiceEndRelationRequest) returns (PartyServiceEndRelationResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_relation_end:code"]
       steps: ["end_relation"]
     };
   }
   // Relations of a party or an outlet.
   rpc ListRelations(PartyServiceListRelationsRequest) returns (PartyServiceListRelationsResponse) {
     option (declaration) = {
-      permission: "wallet.party.view"
-      right: ""
+      permission: ["wallet.party.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Whether a party may act for another with a right.
   rpc CheckRight(PartyServiceCheckRightRequest) returns (PartyServiceCheckRightResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Records the owners of an organisation.
   rpc SetOwnership(PartyServiceSetOwnershipRequest) returns (PartyServiceSetOwnershipResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_ownership:text"]
       steps: ["set_ownership"]
     };
   }
   // Records order and share of a nominee.
   rpc PutNominee(PartyServicePutNomineeRequest) returns (PartyServicePutNomineeResponse) {
     option (declaration) = {
-      permission: "wallet.party.edit"
-      right: ""
+      permission: ["wallet.party.edit"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:party_nominee:text"]
       steps: ["put_nominee"]
     };
   }
   // Sets the level of a party.
   rpc SetLevel(PartyServiceSetLevelRequest) returns (PartyServiceSetLevelResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["set_level"]
     };
   }
   // Changes the state of a party or lifts one restriction reason.
   rpc SetStatus(PartyServiceSetStatusRequest) returns (PartyServiceSetStatusResponse) {
     option (declaration) = {
-      permission: "wallet.party.status"
-      right: ""
+      permission: ["wallet.party.status"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
-      approval: APPROVAL_REQUIREMENT_REQUIRED
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
       steps: ["set_status"]
     };
   }
   // Proposes or approves the merge of two parties.
   rpc Merge(PartyServiceMergeRequest) returns (PartyServiceMergeResponse) {
     option (declaration) = {
-      permission: "wallet.party.merge"
-      right: ""
+      permission: ["wallet.party.merge"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["merge_parties"]
     };
   }
   // Decides a duplicate case without a merge.
   rpc DecideDuplicate(PartyServiceDecideDuplicateRequest) returns (PartyServiceDecideDuplicateResponse) {
     option (declaration) = {
-      permission: "wallet.party.merge"
-      right: ""
+      permission: ["wallet.party.merge"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["decide_duplicate"]
     };
   }
   // Which of the sent numbers belong to findable customers.
   rpc MatchContacts(PartyServiceMatchContactsRequest) returns (PartyServiceMatchContactsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // A nominee reports a death, or staff confirm it.
   rpc ReportDeath(PartyServiceReportDeathRequest) returns (PartyServiceReportDeathResponse) {
     option (declaration) = {
-      permission: "wallet.party.status"
-      right: ""
+      permission: ["wallet.party.status"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["report_death"]
     };
   }
   // Corrects a death that was recorded in error.
   rpc CancelDeath(PartyServiceCancelDeathRequest) returns (PartyServiceCancelDeathResponse) {
     option (declaration) = {
-      permission: "wallet.party.status"
-      right: ""
+      permission: ["wallet.party.status"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["cancel_death"]
     };
   }
   // Copy of the data of a party for consent.
   rpc Export(PartyServiceExportRequest) returns (PartyServiceExportResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Destroys the data key and erases a party.
   rpc Erase(PartyServiceEraseRequest) returns (PartyServiceEraseResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["erase_party"]
     };
   }
   // Stores details of outside accounts for an owner.
   rpc PutExternalAccount(PartyServicePutExternalAccountRequest) returns (PartyServicePutExternalAccountResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["put_external_account"]
     };
   }
   // Full details of an outside account.
   rpc GetExternalAccount(PartyServiceGetExternalAccountRequest) returns (PartyServiceGetExternalAccountResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Stores private texts for an owner.
   rpc PutNote(PartyServicePutNoteRequest) returns (PartyServicePutNoteResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["put_note"]
     };
   }
   // A private text.
   rpc GetNote(PartyServiceGetNoteRequest) returns (PartyServiceGetNoteResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Deletes outside accounts and private texts.
   rpc DeletePrivate(PartyServiceDeletePrivateRequest) returns (PartyServiceDeletePrivateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["delete_private"]
     };
   }
@@ -1183,7 +1177,7 @@ message PartyServiceSearchByNameRequest {
 
 // Answer of SearchByName.
 message PartyServiceSearchByNameResponse {
-  // At most the configured number of parties.
+  // The parties, as many as party.searchMaxResults allows. At most 100.
   repeated PartyMatch matches = 1;
 }
 

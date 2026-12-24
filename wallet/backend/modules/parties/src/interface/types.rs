@@ -679,8 +679,8 @@ kit_contract::message! {
     }
     /// Answer of `SearchByName`.
     pub struct SearchByNameResponse {
-        /// At most the configured number of parties.
-        matches: Vec<super::PartyMatch>,
+        /// The parties, as many as `party.searchMaxResults` allows. At most 100.
+        matches: Vec<super::PartyMatch> [100],
     }
     /// Request of Update.
     pub struct UpdateRequest {

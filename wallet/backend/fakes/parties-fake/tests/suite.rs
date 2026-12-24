@@ -19,6 +19,10 @@ impl Bench for Fake {
     fn stage(&self, given: &str) -> impl Future<Output = Self::Door> + Send {
         ready(PartyDoor(PartyFake::samples(given).unwrap()))
     }
+
+    fn effects(&self, door: &Self::Door) -> impl Future<Output = usize> + Send {
+        ready(door.0.effects())
+    }
 }
 
 // Verifies: DLV-006.
