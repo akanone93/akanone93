@@ -10,6 +10,7 @@
 mod contract;
 mod errors;
 mod interface;
+mod queries;
 
 pub use errors::IdentityError;
 pub use interface::*;
@@ -31,6 +32,9 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(80, "0080_identity_access"),
     migration!(81, "0081_identity_sessions"),
 ];
+
+/// Every query of the module, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
