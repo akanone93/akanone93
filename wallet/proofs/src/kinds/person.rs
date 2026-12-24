@@ -3,7 +3,7 @@
 
 //! Statements about a person: session, PIN, line of the operator, software of a company.
 
-use super::{Common, Kind};
+use super::{Common, DAY, Kind, Single, Token};
 use crate::words::{AgentId, Amount, Currency, Hash, PartyId, SessionId, StaffId, Text, Word};
 use crate::{Destination, Instant, Label, Line, Name, Phone, Refusal};
 use alloc::string::String;
@@ -307,7 +307,9 @@ impl Word for CompanyReference {
 
 members! {
     /// `wallet-software`: the software of a company orders one payment. The issuer is the ID of
-    /// the technical user, and the only audience is the cell.
+    /// the technical user, and the only audience is the cell. It is signed with the payment key of
+    /// the technical user, a second key beside the one that signs the requests: a receiver
+    /// registers only the payment key for this type.
     pub struct Software {
         /// Number of the wallet or account that pays.
         "from" from: Label,
@@ -326,10 +328,7 @@ members! {
 
 impl Kind for Software {
     const TYP: &'static str = "wallet-software";
-
-    fn longest(&self) -> Option<u64> {
-        Some(24 * 60 * MINUTE)
-    }
+    const LONGEST: u64 = DAY;
 
     fn fits(&self, common: &Common) -> bool {
         let cell = common.cell.write();
@@ -337,6 +336,12 @@ impl Kind for Software {
             && is_uuid(common.jti.as_str())
     }
 }
+
+impl Token for Session {}
+impl Token for StaffSession {}
+impl Single for PinProof {}
+impl Single for UssdInput {}
+impl Single for Software {}
 
 /// A UUID in its form of RFC 9562: small hexadecimal digits in groups of 8, 4, 4, 4 and 12.
 fn is_uuid(text: &str) -> bool {

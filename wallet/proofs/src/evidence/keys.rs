@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 
 use crate::words::{Hash, PartyId};
-use crate::{Object, Refusal, Value, base64url};
+use crate::{Object, Refusal, Value, base64url, curve};
 
 /// A public key on P-256 in the secure hardware of a phone.
 #[derive(Clone, PartialEq, Eq)]
@@ -21,12 +21,13 @@ impl PersonKey {
     /// Takes the uncompressed point of 65 bytes and computes the thumbprint (RFC 7638) itself.
     ///
     /// # Errors
-    /// [`Refusal::Key`] if the bytes do not have this form.
+    /// [`Refusal::Key`] if the bytes do not have this form or are no point on the curve.
     pub fn new(public: &[u8]) -> Result<Self, Refusal> {
-        let point = public.strip_prefix(&[4]).filter(|point| point.len() == 64);
-        let (x, y) = point
-            .and_then(|point| point.split_at_checked(32))
-            .ok_or(Refusal::Key)?;
+        if !curve::is_p256_point(public) {
+            return Err(Refusal::Key);
+        }
+        let (_, point) = public.split_at_checked(1).ok_or(Refusal::Key)?;
+        let (x, y) = point.split_at_checked(32).ok_or(Refusal::Key)?;
         let mut key = Object::new();
         key.put("crv", Value::Text("P-256".into()))?;
         key.put("kty", Value::Text("EC".into()))?;

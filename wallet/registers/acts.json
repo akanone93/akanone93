@@ -1,0 +1,40 @@
+{
+  "operations": [
+    {
+      "acts": [
+        "change:wallet_invitation:code"
+      ],
+      "operation": "wallet.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:wallet_claim:amount"
+      ],
+      "operation": "wallet.Claim"
+    },
+    {
+      "acts": [
+        "change:wallet_close:account"
+      ],
+      "operation": "wallet.Close"
+    },
+    {
+      "acts": [
+        "change:wallet_open:code"
+      ],
+      "operation": "wallet.Open"
+    },
+    {
+      "acts": [
+        "change:wallet_reactivate:account"
+      ],
+      "operation": "wallet.Reactivate"
+    },
+    {
+      "acts": [
+        "change:wallet_holders:text"
+      ],
+      "operation": "wallet.SetHolders"
+    }
+  ]
+}

@@ -5,361 +5,57 @@
 
 //! The operations of `wallets`.
 
-use kit_contract::{Access, Approval, Assurance, Caller, Operation};
-
 mod events;
+mod operations;
 mod types;
 
 pub use events::*;
 pub use types::*;
 
-/// The declaration of every operation.
-#[rustfmt::skip]
-pub const OPERATIONS: &[Operation] = &[
-    Operation {
-        name: "Open",
-        full_name: "wallet.Open",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["open_wallet"],
-    },
-    Operation {
-        name: "AnswerInvitation",
-        full_name: "wallet.AnswerInvitation",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["answer_invitation"],
-    },
-    Operation {
-        name: "SetHolders",
-        full_name: "wallet.SetHolders",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["set_holders"],
-    },
-    Operation {
-        name: "Get",
-        full_name: "wallet.Get",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "List",
-        full_name: "wallet.List",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "GetBalance",
-        full_name: "wallet.GetBalance",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "ListEntries",
-        full_name: "wallet.ListEntries",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Session] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &[],
-    },
-    Operation {
-        name: "SetRestriction",
-        full_name: "wallet.SetRestriction",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.restrict",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["set_restriction"],
-    },
-    Operation {
-        name: "LiftRestriction",
-        full_name: "wallet.LiftRestriction",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.release",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["lift_restriction"],
-    },
-    Operation {
-        name: "Reactivate",
-        full_name: "wallet.Reactivate",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["reactivate"],
-    },
-    Operation {
-        name: "Claim",
-        full_name: "wallet.Claim",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["claim"],
-    },
-    Operation {
-        name: "DecideClaim",
-        full_name: "wallet.DecideClaim",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["decide_claim"],
-    },
-    Operation {
-        name: "ReleaseEstate",
-        full_name: "wallet.ReleaseEstate",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["release_estate"],
-    },
-    Operation {
-        name: "ReleaseHandOver",
-        full_name: "wallet.ReleaseHandOver",
-        access: &[
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["release_hand_over"],
-    },
-    Operation {
-        name: "ListUnclaimed",
-        full_name: "wallet.ListUnclaimed",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetUnclaimed",
-        full_name: "wallet.GetUnclaimed",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetEstate",
-        full_name: "wallet.GetEstate",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.estate",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "Close",
-        full_name: "wallet.Close",
-        access: &[
-            Access { caller: Caller::Customer, only: &[], needs: &[Approval::Approve] },
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::FourEyes, Approval::Reason] },
-        ],
-        permission: "wallet.wallet.close",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al2,
-        steps: &["close_wallet"],
-    },
-    Operation {
-        name: "ListObligations",
-        full_name: "wallet.ListObligations",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "CloseAll",
-        full_name: "wallet.CloseAll",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["close_wallets"],
-    },
-    Operation {
-        name: "PutStatement",
-        full_name: "wallet.PutStatement",
-        access: &[
-            Access { caller: Caller::System, only: &["settlement"], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["put_statement"],
-    },
-    Operation {
-        name: "GetSafeguarding",
-        full_name: "wallet.GetSafeguarding",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "RunSafeguarding",
-        full_name: "wallet.RunSafeguarding",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.wallet.safeguard",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["run_safeguarding"],
-    },
-];
-
 kit_contract::interface! {
     /// Opens, restricts and closes wallets, and shows their balances. No answer tells where a balance is kept.
-    pub trait WalletApi, WalletDoor, crate::WalletError, OPERATIONS {
+    pub trait WalletApi, WalletDoor, crate::WalletError {
         /// Opens a wallet with its evidence, or returns the one that exists already.
-        "Open" fn open(OpenRequest) -> OpenResponse;
+        acts Open(operations::OPEN) fn open(OpenRequest) -> OpenResponse;
         /// Accepts or declines a place as holder of a wallet.
-        "AnswerInvitation" fn answer_invitation(AnswerInvitationRequest) -> AnswerInvitationResponse;
+        writes AnswerInvitation(operations::ANSWER_INVITATION) fn answer_invitation(AnswerInvitationRequest) -> AnswerInvitationResponse;
         /// Changes the holders of a wallet, or who approves a debit.
-        "SetHolders" fn set_holders(SetHoldersRequest) -> SetHoldersResponse;
+        writes SetHolders(operations::SET_HOLDERS) fn set_holders(SetHoldersRequest) -> SetHoldersResponse;
         /// One wallet with its holders and restrictions.
-        "Get" fn get(GetRequest) -> GetResponse;
+        reads Get(operations::GET) fn get(GetRequest) -> GetResponse;
         /// Wallets by party, owner, kind, currency and state, in pages.
-        "List" fn list(ListRequest) -> ListResponse;
+        reads List(operations::LIST) fn list(ListRequest) -> ListResponse;
         /// The balance of a wallet with its active holds.
-        "GetBalance" fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
+        reads GetBalance(operations::GET_BALANCE) fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
         /// The entries of a wallet, newest first, in pages.
-        "ListEntries" fn list_entries(ListEntriesRequest) -> ListEntriesResponse;
+        reads ListEntries(operations::LIST_ENTRIES) fn list_entries(ListEntriesRequest) -> ListEntriesResponse;
         /// Blocks a side or an amount of a wallet.
-        "SetRestriction" fn set_restriction(SetRestrictionRequest) -> SetRestrictionResponse;
+        acts SetRestriction(operations::SET_RESTRICTION) fn set_restriction(SetRestrictionRequest) -> SetRestrictionResponse;
         /// Lifts a restriction of the own source.
-        "LiftRestriction" fn lift_restriction(LiftRestrictionRequest) -> LiftRestrictionResponse;
+        acts LiftRestriction(operations::LIFT_RESTRICTION) fn lift_restriction(LiftRestrictionRequest) -> LiftRestrictionResponse;
         /// Makes a dormant wallet usable again.
-        "Reactivate" fn reactivate(ReactivateRequest) -> ReactivateResponse;
+        writes Reactivate(operations::REACTIVATE) fn reactivate(ReactivateRequest) -> ReactivateResponse;
         /// Claims kept money for its owner.
-        "Claim" fn claim(ClaimRequest) -> ClaimResponse;
+        writes Claim(operations::CLAIM) fn claim(ClaimRequest) -> ClaimResponse;
         /// Decides on a claim by somebody other than the owner.
-        "DecideClaim" fn decide_claim(DecideClaimRequest) -> DecideClaimResponse;
+        writes DecideClaim(operations::DECIDE_CLAIM) fn decide_claim(DecideClaimRequest) -> DecideClaimResponse;
         /// Releases the shares of an estate for payment.
-        "ReleaseEstate" fn release_estate(ReleaseEstateRequest) -> ReleaseEstateResponse;
+        writes ReleaseEstate(operations::RELEASE_ESTATE) fn release_estate(ReleaseEstateRequest) -> ReleaseEstateResponse;
         /// Releases a list of items for payment to the authority.
-        "ReleaseHandOver" fn release_hand_over(ReleaseHandOverRequest) -> ReleaseHandOverResponse;
+        writes ReleaseHandOver(operations::RELEASE_HAND_OVER) fn release_hand_over(ReleaseHandOverRequest) -> ReleaseHandOverResponse;
         /// Kept money by party, wallet and state, in pages.
-        "ListUnclaimed" fn list_unclaimed(ListUnclaimedRequest) -> ListUnclaimedResponse;
+        reads ListUnclaimed(operations::LIST_UNCLAIMED) fn list_unclaimed(ListUnclaimedRequest) -> ListUnclaimedResponse;
         /// One item of kept money.
-        "GetUnclaimed" fn get_unclaimed(GetUnclaimedRequest) -> GetUnclaimedResponse;
+        reads GetUnclaimed(operations::GET_UNCLAIMED) fn get_unclaimed(GetUnclaimedRequest) -> GetUnclaimedResponse;
         /// One estate with its shares.
-        "GetEstate" fn get_estate(GetEstateRequest) -> GetEstateResponse;
+        reads GetEstate(operations::GET_ESTATE) fn get_estate(GetEstateRequest) -> GetEstateResponse;
         /// Closes an empty wallet that nothing uses.
-        "Close" fn close(CloseRequest) -> CloseResponse;
-        /// What keeps the wallets of a party from being closed.
-        "ListObligations" fn list_obligations(ListObligationsRequest) -> ListObligationsResponse;
-        /// Closes all wallets of a party.
-        "CloseAll" fn close_all(CloseAllRequest) -> CloseAllResponse;
+        acts Close(operations::CLOSE) fn close(CloseRequest) -> CloseResponse;
         /// Hands over balance and items of one version of a bank statement.
-        "PutStatement" fn put_statement(PutStatementRequest) -> PutStatementResponse;
+        writes PutStatement(operations::PUT_STATEMENT) fn put_statement(PutStatementRequest) -> PutStatementResponse;
         /// A proof that the money of customers is covered.
-        "GetSafeguarding" fn get_safeguarding(GetSafeguardingRequest) -> GetSafeguardingResponse;
+        reads GetSafeguarding(operations::GET_SAFEGUARDING) fn get_safeguarding(GetSafeguardingRequest) -> GetSafeguardingResponse;
         /// Makes a proof with the present balances.
-        "RunSafeguarding" fn run_safeguarding(RunSafeguardingRequest) -> RunSafeguardingResponse;
+        acts RunSafeguarding(operations::RUN_SAFEGUARDING) fn run_safeguarding(RunSafeguardingRequest) -> RunSafeguardingResponse;
     }
 }

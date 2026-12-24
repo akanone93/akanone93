@@ -34,6 +34,11 @@ disallowed-methods = [
     { path = "std::process::abort", reason = "a program ends by returning from main, after its tasks have ended" },
     { path = "std::sync::mpsc::channel", reason = "unbounded: use a bounded channel of kit" },
     { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded: use a bounded channel of kit", allow-invalid = true },
+    { path = "kit_contract::Session::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
+    { path = "kit_contract::Approved::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
+    { path = "kit_contract::Signed::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
+    { path = "kit_contract::Signed::proven_twice", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
+    { path = "kit_contract::ActingFor::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
 ]
 
 disallowed-types = [
