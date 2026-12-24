@@ -82,6 +82,21 @@ pub(crate) struct Pending {
 }
 
 impl Pending {
+    /// The keys of the waiting phone as they are checked, and the content `phone_add` of a
+    /// recovery, which names them and its end.
+    pub(crate) fn enrolment(
+        &self,
+        party: PartyId,
+        (reference, until): (&dyn core::fmt::Display, Instant),
+    ) -> Result<(Phone, Binding, PhoneAdd), Fault> {
+        let (phone, facts) = enrolling(party, self)?;
+        let binding = Binding {
+            reference: Reference::read(&reference.to_string()).map_err(|_| Fault::damaged())?,
+            until: proof_instant(until)?,
+        };
+        Ok((phone, binding, facts))
+    }
+
     /// The content `phone_add` of these keys for a recovery, without a person.
     pub(crate) fn content_for(
         &self,
@@ -292,6 +307,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             content,
             purpose: PinPurpose::Approve,
             proofs: handed_on(&given, &pending)?,
+            recovery: None,
         };
         let step = (session.to_bytes(), "identity.CompleteSignIn");
         let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;

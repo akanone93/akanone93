@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use identity::Settings;
 use kit_contract::{Admitted, Halt, NoStore, Refusal};
 use kit_errors::GeneralError;
-use kit_ids::{ApprovalId, Instant};
+use kit_ids::{ApprovalId, Instant, PartyId};
 use pin::{PinApi, PinError, SetPinRequest, SetPinResponse};
 
 use crate::pin::pin_service;
@@ -19,6 +19,8 @@ use crate::world::{PhoneKey, World};
 pub(crate) enum SetAnswer {
     #[default]
     Done,
+    Refused,
+    Unknown,
 }
 
 /// What the service was told.
@@ -27,7 +29,10 @@ pub(crate) struct Told {
     pub(crate) opened: Mutex<Vec<ApprovalId>>,
     pub(crate) stopped: Mutex<Vec<ApprovalId>>,
     pub(crate) set: Mutex<Vec<SetPinRequest>>,
+    pub(crate) expected: Mutex<Vec<(PartyId, Option<PartyId>)>>,
     pub(crate) set_answer: Mutex<SetAnswer>,
+    pub(crate) checked: Mutex<Vec<pin::CheckPinRequest>>,
+    pub(crate) check_answer: Mutex<SetAnswer>,
     /// While set, the service says nothing.
     pub(crate) silent: Mutex<bool>,
 }
@@ -84,9 +89,9 @@ impl PinApi for PinDouble {
         &self,
         (): &mut <NoStore as kit_contract::Store>::Context,
         _: &Admitted<pin::op::CheckPin>,
-        _: pin::CheckPinRequest,
+        request: pin::CheckPinRequest,
     ) -> Result<pin::CheckPinResponse, Halt<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
+        crate::recovery_set::checked(&self.told, &self.key, request)
     }
 
     async fn set_pin(
@@ -95,7 +100,7 @@ impl PinApi for PinDouble {
         _: &Admitted<pin::op::SetPin>,
         request: SetPinRequest,
     ) -> Result<SetPinResponse, Halt<PinError>> {
-        crate::recovery_set::answered(&self.told, &self.key, request)
+        crate::recovery_set::set(&self.told, request)
     }
 
     async fn open_recovery(
@@ -129,9 +134,14 @@ impl PinApi for PinDouble {
         &self,
         (): &mut <NoStore as kit_contract::Store>::Transaction<'_>,
         _: &Admitted<pin::op::ExpectPerson>,
-        _: pin::ExpectPersonRequest,
+        request: pin::ExpectPersonRequest,
     ) -> Result<pin::ExpectPersonResponse, Refusal<PinError>> {
-        Err(silence())
+        self.heard()?;
+        let noted = (request.party_id, request.guardian_id);
+        self.told.expected.lock().unwrap().push(noted);
+        Ok(pin::ExpectPersonResponse {
+            party_id: request.party_id,
+        })
     }
 
     async fn apply_entries(

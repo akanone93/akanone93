@@ -13,7 +13,7 @@ use pin::{EndPhoneRequest, PinApi};
 use crate::complete::uuid;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::PhoneKeys;
-use crate::recovery_jobs::{Due, Half};
+use crate::recovery_jobs::{Due, Finish, Half};
 
 const END_PHONE: Plan = Plan::new("identity.EndPhone").with_attempts(u32::MAX);
 const UNCONFIRMED: Reason = Reason::new("unconfirmed");
@@ -124,7 +124,8 @@ where
     pub async fn run_job(&self, database: &Database) -> Result<Option<Ran>, DbError> {
         let job = EndPhone(self);
         let due = Due(self);
-        let jobs: [&dyn Job; 3] = [&job, &Half, &due];
+        let finish = Finish(self);
+        let jobs: [&dyn Job; 4] = [&job, &Half, &due, &finish];
         Runner::new(crate::Storage, database, &*self.clock, &jobs)
             .run_next()
             .await

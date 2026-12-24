@@ -303,8 +303,10 @@ BEGIN
     UPDATE identity.session SET state = 'ended', end_reason = 'recovery',
         ended_at = transaction_timestamp(), phone = NULL
     WHERE id = NEW.session_id AND state = 'starting';
-    -- An objection against a recovery that has begun to wait blocks the access at once.
-    IF NEW.state = 'stopped' AND NEW.waiting_since IS NOT NULL
+    -- An objection against a recovery that has begun to wait, or whose new PIN may be set
+    -- already, blocks the access at once.
+    IF NEW.state = 'stopped'
+        AND (NEW.waiting_since IS NOT NULL OR OLD.completing_at IS NOT NULL)
         AND NEW.end_reason IN ('person', 'staff') THEN
         UPDATE identity.access SET state = 'blocked', reason = 'objection',
             blocked_by = CASE NEW.end_reason WHEN 'staff' THEN 'staff' ELSE 'customer' END
@@ -402,11 +404,11 @@ CREATE FUNCTION identity.guard_person_code() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     -- A code is good once and in time; only a new code takes its place.
-    IF (NEW.scan_hash, NEW.digits_hash) IS NOT DISTINCT FROM (OLD.scan_hash, OLD.digits_hash)
-        AND (NEW.made_at, NEW.expires_at, OLD.used_at IS NOT NULL)
-                IS DISTINCT FROM (OLD.made_at, OLD.expires_at, false)
-        OR (NEW.used_at IS NOT NULL AND (OLD.used_at IS NOT NULL
-            OR transaction_timestamp() >= OLD.expires_at)) THEN
+    IF ((NEW.scan_hash, NEW.digits_hash) IS NOT DISTINCT FROM (OLD.scan_hash, OLD.digits_hash)
+            AND (OLD.used_at IS NOT NULL OR (NEW.made_at, NEW.expires_at)
+                IS DISTINCT FROM (OLD.made_at, OLD.expires_at)))
+        OR (NEW.used_at IS NOT NULL
+            AND (OLD.used_at IS NOT NULL OR transaction_timestamp() >= OLD.expires_at)) THEN
         RAISE EXCEPTION 'the code is used up' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;

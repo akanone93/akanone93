@@ -7,6 +7,7 @@ use kit_contract::{Admitted, Halt, PersonalText, Refusal};
 use kit_db::{At, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, SessionId};
 
+use crate::IdentityProofSource;
 use crate::codes::{digits, within};
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddSession, CountAttempt, FindDevice, FindSession, PassedProofs};
@@ -151,6 +152,12 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     self.enter_face(ctx, session, check.check_ref.as_str())
                         .await?;
                     face = true;
+                }
+                IdentityProof::Request(asked) if asked.source == IdentityProofSource::InPerson => {
+                    let code = self.person_code(ctx, session).await?;
+                    let mut progress = self.progress(ctx, session).await?;
+                    progress.progress.person_code = Some(code);
+                    return Ok(progress);
                 }
                 _ => return Err(IdentityError::ProofInvalid.into()),
             }

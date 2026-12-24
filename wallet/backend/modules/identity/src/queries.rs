@@ -295,6 +295,8 @@ kit_db::queries! {
     write CancelOpenApprovals = "queries/cancel_open_approvals.sql": (RowId) -> ();
     /// Removes every phone of a person but this one.
     write RemoveOtherPhones = "queries/remove_other_phones.sql": (RowId, RowId) -> ();
+    /// The keys of the phone of a completed recovery that the guard has not yet taken.
+    read EnrolmentWaiting = "queries/enrolment_waiting.sql": (RowId) -> (RowId, Vec<u8>);
     /// Starts the cooling-off of a completed recovery.
     write StartRecoveryCooling = "queries/start_recovery_cooling.sql": (RowId, i32) -> ();
 }

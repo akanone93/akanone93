@@ -86,6 +86,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             content: claim.content.clone(),
             purpose: pin_purpose(claim.content.act())?,
             proofs: Vec::new(),
+            recovery: None,
         };
         let mut id = [0_u8; 16];
         for (to, from) in id.iter_mut().zip(claim.hash) {
@@ -97,7 +98,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await?)
     }
 
-    async fn signing_phone(
+    pub(crate) async fn signing_phone(
         &self,
         ctx: &mut Context,
         party: PartyId,

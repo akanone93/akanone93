@@ -14,6 +14,7 @@ use crate::recovery::read;
 use crate::{IdentityEvent, IdentityRecoveryState as State, IdentityRecoveryWaiting};
 
 const HALF: Plan = Plan::new("identity.RecoveryHalf").with_attempts(u32::MAX);
+const FINISH: Plan = Plan::new("identity.RecoveryFinish").with_attempts(u32::MAX);
 const DUE: Plan = Plan::new("identity.RecoveryDue").with_attempts(u32::MAX);
 const NOT_YET: kit_db::Reason = kit_db::Reason::new("not_yet");
 
@@ -31,8 +32,21 @@ pub(crate) async fn wait_later(
     Ok(())
 }
 
+/// Stores the job that finishes a completion, in the transaction that marks it. Every mark has
+/// its own job: one that is done is not run again.
+pub(crate) async fn finish_later(
+    tx: &mut Tx<'_>,
+    (id, mark): (ApprovalId, &str),
+    due: Instant,
+) -> Result<(), Fault> {
+    let key = format!("{id}.{mark}");
+    kit_jobs::add(tx, crate::Storage, &FINISH, key, &[], At(due)).await?;
+    Ok(())
+}
+
 fn id_of(task: &Task) -> Result<ApprovalId, Fault> {
-    ApprovalId::parse(task.key()).map_err(|_| Fault::damaged())
+    let id = task.key().split('.').next().unwrap_or_default();
+    ApprovalId::parse(id).map_err(|_| Fault::damaged())
 }
 
 /// Tells again that the recovery waits, unless it has ended meanwhile.
@@ -117,6 +131,44 @@ where
                 Ok(true) => Ok(()),
                 _ => Err(Trouble::Again(NOT_YET)),
             }
+        })
+    }
+}
+
+/// Finishes a completion that was marked, also after a stop of the program.
+pub(crate) struct Finish<'a, P, O>(pub(crate) &'a SignIn<P, O>);
+
+impl<P, O> Finish<'_, P, O>
+where
+    P: PinApi<Store = kit_contract::NoStore> + Send + Sync,
+    O: Outside,
+{
+    async fn finish(&self, ctx: &mut Context, task: &Task) -> Result<(), Fault> {
+        let id = id_of(task)?;
+        let deadline = At(self.0.clock.now())
+            .later(core::time::Duration::from_secs(30))
+            .0;
+        self.0.finish_recovery(ctx, id, deadline).await?;
+        ctx.transaction_boxed(Cause::job(FINISH.name()), |tx| {
+            Box::pin(async move { Ok::<_, Fault>(task.finish(tx, crate::Storage).await?) })
+        })
+        .await
+    }
+}
+
+impl<P, O> Job for Finish<'_, P, O>
+where
+    P: PinApi<Store = kit_contract::NoStore> + Send + Sync,
+    O: Outside,
+{
+    fn plan(&self) -> &Plan {
+        &FINISH
+    }
+
+    fn run<'a>(&'a self, ctx: &'a mut Context, task: &'a Task) -> Running<'a> {
+        Box::pin(async move {
+            let done = self.finish(ctx, task).await;
+            done.map_err(|_| Trouble::Again(NOT_YET))
         })
     }
 }

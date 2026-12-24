@@ -253,7 +253,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         person: PartyId,
         deadline: Instant,
     ) -> Result<Instant, Fault> {
-        let call = self.to_pin("identity.StartRecovery", "pin-open", id, deadline)?;
+        let of = Keyed(id.to_bytes());
+        let call = self.to_pin("identity.StartRecovery", "pin-open", of, deadline)?;
         let admitted = Admitted::<pin::op::OpenRecovery>::check(&call)?;
         let request = OpenRecoveryRequest {
             approval_id: id,
@@ -266,7 +267,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     /// Tells the PIN service that the proofs of a stopped recovery set nothing. The recovery is
     /// stopped here already and nothing asks the service for it again, so no answer is needed.
     pub(crate) async fn pin_stops(&self, id: ApprovalId, deadline: Instant) {
-        let call = self.to_pin("identity.StopRecovery", "pin-stop", id, deadline);
+        let of = Keyed(id.to_bytes());
+        let call = self.to_pin("identity.StopRecovery", "pin-stop", of, deadline);
         let Ok(call) = call else { return };
         let Ok(admitted) = Admitted::<pin::op::StopRecovery>::check(&call) else {
             return;
@@ -279,18 +281,22 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     }
 }
 
+/// What the key of a call repeats with: the recovery or the person.
+#[derive(Clone, Copy)]
+pub(crate) struct Keyed(pub(crate) [u8; 16]);
+
 impl<P, O> SignIn<P, O> {
     /// A call of this module to the PIN service, with a key that repeats with the recovery.
     pub(crate) fn to_pin(
         &self,
         purpose: &'static str,
         label: &str,
-        id: ApprovalId,
+        Keyed(of): Keyed,
         deadline: Instant,
     ) -> Result<Call, Fault> {
         let caller = Principal::module(self.trust.cell, Module::Identity, purpose)
             .ok_or_else(Fault::damaged)?;
-        let key = uuid(&self.secrets.hash(label, &[&id.to_bytes()])).ok_or_else(Fault::damaged)?;
+        let key = uuid(&self.secrets.hash(label, &[&of])).ok_or_else(Fault::damaged)?;
         let now = At(self.clock.now());
         let deadline = deadline.max(now.later(Duration::from_secs(1)).0);
         Ok(Call::new(caller, deadline).with_key(key))
