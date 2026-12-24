@@ -195,6 +195,10 @@ SPDX-License-Identifier: Apache-2.0
     the recursive structures, the index of everything and the detail block of every widget,
     action and type from `schema/` and the descriptors. The output is committed like all
     generated code (`CI-003`), so every schema change shows up in the prompt diff.
+    *Changed while building A1 (2026-12-24):* the server renders the same text at start from
+    the embedded schemas and the generated registry, and golden files are what is committed.
+    The purpose is kept (generated, every change visible in review); no second generator and
+    no way for the text to be older than the compiler.
   - **The instructions are hand-written, versioned files**, one per task (page, plugin, edit,
     action graph, translation, mock data, function), as standard-library Go templates under
     `backend/internal/ai/prompts/`, each with a version number. Every evaluation result and

@@ -47,7 +47,7 @@ Plux Canvas draws the page before and after, side by side, with the changed node
 | Change | Rule |
 |---|---|
 | Security profile and settings, approved capabilities, environments, telemetry, push, native catalogue | Refused. The model is told so; if it insists, the job fails |
-| A plugin capability; a network host the app does not use yet; a function's domain, secret or call to another function; a guard or `requiresAssurance` changed; a `sensitive` mark removed | Marked with the reason, left out of "Accept all", accepted one by one |
+| A plugin capability; a network host the app does not use yet; a function's domain, secret or call to another function; a guard or `requiresAssurance` changed; a `sensitive` mark or a page's protection from screenshots removed | Marked with the reason, left out of "Accept all", accepted one by one |
 
 **Prompt injection.** The model has no tools, no network and no memory between jobs. The worst it can do is propose a bad change. The rules above, the validators and the review are what stands against that; the instructions also mark foreign text as data, but nothing relies on it.
 

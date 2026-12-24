@@ -65,11 +65,11 @@ A subtree is ordinary document JSON; there is no second authoring format. No ope
 
 **Identifiers.** Existing entities get short aliases (`n12`), new ones are named by the model (`@header`). The server translates and mints the UUIDv7 (`SCH-002`). An alias it does not know is a diagnostic.
 
-**Application.** The server translates the operations into a change set of JSON Patches with `test` operations and applies it with `ApplyChangeSet`, in one transaction and one undo step.
+**Application.** The server applies the operations to a copy of the project and compares it with the original. The differences are the changes a person reviews ([ADR-0135](0135-ai-output-is-a-reviewed-proposal.md)), so a repair leaves no trace in them, and no operation can hide a security-relevant change. Accepted changes are checked against the current draft and written with `ApplyChangeSet`, in one transaction and one undo step.
 
 ### What the model is told
 
-`make gen` writes the response format, the structure rules, the index and the detail blocks from `schema/` and the descriptors. The instructions are hand-written Go templates per task under `backend/internal/ai/prompts/`, each with a version that every result and audit record stores. Administrators cannot edit them.
+The server renders the structure rules, the index and the detail blocks at start, from the JSON Schemas and the generated widget and action registry it is built with; golden files show every change of the text in review. Nothing is generated in between, so the model can never be told something the compiler does not know. The instructions are hand-written Go templates per task under `backend/internal/ai/prompts/`, each with a version that every result and audit record stores. Administrators cannot edit them.
 
 ### Tasks
 
@@ -77,7 +77,7 @@ Page, plugin, app skeleton, edit of a selection, action graph, mock data, transl
 
 ## Consequences
 
-- **Positive:** a 32k model can use the whole catalogue: the index of 207 widgets is about 4.7k tokens, against about 76k for everything in full (measured 2026-10-28). An answer touches only what it names. A new widget is known to the AI as soon as `make gen` has run.
+- **Positive:** a 32k model can use the whole catalogue: the index of 207 widgets is about 4.7k tokens, against about 76k for everything in full (measured 2026-10-28). An answer touches only what it names. A new widget is known to the AI as soon as the server is built with it.
 - **Negative:** two to three calls per answer instead of one, so the first result comes later. The operation set is one more contract to keep in step with the document schema; a test generates every operation for every document kind.
 - **Follow-up:** `AI-004` describes this conversation since specification 1.39.0.
 
