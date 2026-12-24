@@ -168,9 +168,6 @@ impl<P: Ports> OnboardingModule<P> {
     /// the proof by approving.
     async fn held_elsewhere(&self, tx: &mut Tx<'_>, app: &App) -> Result<bool, Fault> {
         let party = app.party.ok_or(Fault::Damaged("party"))?;
-        if app.kind != OnboardingKind::NewCustomer {
-            return Ok(false);
-        }
         let given = steps(tx, app.id).await?;
         let Some(identity) = self.proven(app, &given)? else {
             return Ok(false);

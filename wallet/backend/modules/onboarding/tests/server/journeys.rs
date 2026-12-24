@@ -337,3 +337,100 @@ async fn a_level_is_repeated_until_set_and_a_refused_upgrade_keeps_the_old_one()
     assert_eq!(world.state_of(id), "completed");
     assert!(STEPS.contains(&"phone"));
 }
+
+// Verifies: ONB-018, ONB-021, ONB-031.
+#[tokio::test]
+async fn an_upgrade_takes_no_number_of_another_and_needs_the_sign_in() {
+    use kit_contract::{DbStore, Store, Wire};
+    use kit_db::Cause;
+    use onboarding::{OnboardingApi, StartUpgradeRequest, op};
+
+    let world = World::new().await;
+    let id = world.applied(MINE, PHONE, "1000000001").await;
+    world.pin_and_device(id).await;
+    let party = world.party(id);
+    let held = kit_ids::PartyId::parse("pty_01jv000000e00800000000000m").unwrap();
+    let theirs = "2000000002";
+    world.fake.state().holders.insert(theirs.to_owned(), held);
+    let kind = "ONBOARDING_KIND_UPGRADE";
+    let steps = ["phone", "address", "register", "screening"];
+    world
+        .journey("up", "level2", &steps, kind, None)
+        .await
+        .unwrap();
+    // The register check of the first level is no longer valid, so it is asked again.
+    world.tamper(
+        "UPDATE onboarding.step SET valid_until = transaction_timestamp() - interval '1 second' \
+         WHERE code = 'register'",
+    );
+    let signed_in = Phone {
+        party: Some(party),
+        ..MINE
+    };
+    let request = StartUpgradeRequest::accept(serde_json::json!({"targetLevel": "level2"}));
+    let request = request.unwrap();
+    let admitted = world.customer::<op::StartUpgrade>(signed_in);
+    let mut context = world.context();
+    let started = context
+        .transaction_boxed(Cause::operation("onboarding.StartUpgrade"), |tx| {
+            let (module, admitted, request) = (&world.module, &admitted, request.clone());
+            Box::pin(async move {
+                let tx: &mut <DbStore as Store>::Transaction<'_> = tx;
+                Ok::<_, kit_db::DbError>(module.start_upgrade(tx, admitted, request).await)
+            })
+        })
+        .await
+        .unwrap()
+        .unwrap();
+    let upgrade = started.application.id;
+    let address = World::data("address", "");
+    // The same phone without the sign-in of the customer.
+    let refused = world
+        .submit(MINE, upgrade, "address", address.clone())
+        .await;
+    assert!(refused.unwrap_err().contains("NotFound"));
+    world
+        .submit(signed_in, upgrade, "address", address)
+        .await
+        .unwrap();
+    let records = world.fake.state().registered.len();
+    let register = World::data("register", theirs);
+    world
+        .submit(signed_in, upgrade, "register", register)
+        .await
+        .unwrap();
+    assert_eq!(world.state_of(upgrade), "review");
+    assert_eq!(world.fake.state().registered.len(), records);
+    assert_eq!(world.fake.state().levels[&party], "level1");
+}
+
+// Verifies: ONB-004, ONB-016.
+#[tokio::test]
+async fn requirements_name_only_what_a_customer_still_lacks() {
+    use kit_contract::Wire;
+    use onboarding::{GetRequirementsRequest, OnboardingApi, op};
+
+    let world = World::new().await;
+    let id = world.applied(MINE, PHONE, "1000000001").await;
+    world.pin_and_device(id).await;
+    let signed_in = Phone {
+        party: Some(world.party(id)),
+        ..MINE
+    };
+    let request = GetRequirementsRequest::accept(serde_json::json!({
+        "kind": "ONBOARDING_KIND_NEW_CUSTOMER",
+    }))
+    .unwrap();
+    let admitted = world.customer::<op::GetRequirements>(signed_in);
+    let mut context = world.context();
+    let wanted = world
+        .module
+        .get_requirements(&mut context, &admitted, request)
+        .await
+        .unwrap();
+    let asked: Vec<&str> = wanted.steps.iter().map(|s| s.code.as_str()).collect();
+    assert!(
+        !asked.contains(&"terms") && !asked.contains(&"register"),
+        "{asked:?}"
+    );
+}

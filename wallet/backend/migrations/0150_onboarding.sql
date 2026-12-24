@@ -44,6 +44,7 @@ CREATE TABLE onboarding.application (
     device_registered boolean NOT NULL DEFAULT false,
     decided_by text,
     wallet_ref text,
+    level_before text,
     level_set boolean NOT NULL DEFAULT false,
     review_due_at timestamptz,
     queued boolean NOT NULL DEFAULT false,
@@ -90,10 +91,15 @@ BEGIN
         ('review', 'refused'), ('approved', 'completed'), ('approved', 'expired')) THEN
         RAISE EXCEPTION 'this change of state is not drawn' USING ERRCODE = 'WC003';
     END IF;
+    IF OLD.state = 'review' AND ((NEW.state IN ('approved', 'refused') AND NEW.decided_by IS NULL)
+        OR (NEW.state = 'review' AND NEW.two_person <> OLD.two_person)) THEN
+        RAISE EXCEPTION 'a review is ended by a person' USING ERRCODE = 'WC003';
+    END IF;
     IF NEW.kind <> OLD.kind OR NEW.target_level <> OLD.target_level
         OR NEW.journey_code <> OLD.journey_code OR NEW.journey_version <> OLD.journey_version
         OR (OLD.party_id IS NOT NULL AND NEW.party_id IS DISTINCT FROM OLD.party_id
             AND NOT NEW.purged)
+        OR (OLD.level_before IS NOT NULL AND NEW.level_before IS DISTINCT FROM OLD.level_before)
         OR (OLD.wallet_ref IS NOT NULL AND NEW.wallet_ref IS DISTINCT FROM OLD.wallet_ref) THEN
         RAISE EXCEPTION 'this column does not change' USING ERRCODE = 'WC003';
     END IF;
