@@ -474,6 +474,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | Decision | Reason | How to change it |
 |---|---|---|
 | `movement.Replay` is open to `system` (`movement`): the recovery procedures call it inside the module that holds the movements | Recovery is no module; no other module may replay | Teach the generator the callers of the release line, then name them |
+| `movement.Replay` stays refused until a module can show the two signatures and the reason of the recovery procedure: the request layer of a `system` caller carries no `four-eyes+reason`, and no lighter approval is accepted in its place | Failing closed; a replay without two persons could forge history | Let the request layer hand on the signatures of staff with a call of a module |
 |
 | A quote is always required, also when there is no fee | One path; the customer always sees what will happen; the approval has something exact to bind to | — |
 | The final states are never reopened | Reports, receipts and other systems can rely on them | Decision record |
