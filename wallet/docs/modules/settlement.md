@@ -274,7 +274,7 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `STL-025` | If the bank returns a payout that was completed, then the amount **MUST** be a line of the next batch, and the account **MUST NOT** be used again before its owner has confirmed it. | I, E | High | WIP |
 | `STL-026` | When `merchant.statusChanged` says `suspended`, the module **MUST** hold every batch that is not yet `paying`. Only two staff **MUST** be able to release it (`MER-085`). | F, S | High | WIP |
 | `STL-027` | `settlement.PreparePayOutNow` **MUST** show amount, charge, destination and arrival. `settlement.PayOutNow` **MUST** need the confirmation of exactly this content by the owner, and **MUST** close the open batch as `instant`. | E, S | High | WIP |
-| `STL-028` | If payout at once is not agreed, the timing is `delayed`, `settlement.instantPerDay` is reached or the merchant is held, then the module **MUST** refuse with `WLT-1254` or `WLT-1255` and name the date of the next payout. | U, E | Medium | SPEC |
+| `STL-028` | If payout at once is not agreed, the timing is `delayed`, `settlement.instantPerDay` is reached or the merchant is held, then the module **MUST** refuse with `WLT-1254` or `WLT-1255` and name the date of the next payout. | U, E | Medium | WIP |
 | `STL-029` | If a cut-off and a payout at once, or two payouts at once, arrive at the same moment, then each line **MUST** be in one of both batches. The same key **MUST** return the same batch. | P, F | High | WIP |
 | `STL-030` | At the end of a contract the module **MUST** pay the unsettled money in a batch of the kind `closing`, and the reserve as soon as its last day has passed. | I, E | High | WIP |
 | `STL-031` | Where an agent has agreed a ceiling for the float, the module **MUST** pay the part above it to the registered account at the end of each period, and **MUST NOT** take the float below the ceiling. | P, I | High | WIP |
@@ -500,6 +500,7 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | A bound that is fewer than `delay_days` − 1 days of 23 hours back is no answer, for the module and for the database | A business day is never nearer than a calendar day | Settings |
 | A payout to a wallet that failed is carried by the next run of the job; one to an account only when that account is ended, returned or no longer in the register, else it waits for its owner | Nobody can name another wallet; an account that can be used is not replaced by the module | Decision record |
 | Before a carry `movement` is asked again and must still say `failed` or nothing under the key; while the counterparty is suspended nothing is carried and the hold stays | Nothing unknown ends a hold (`STL-023`, `STL-026`) | Decision record |
+| `WLT-1255` carries the next date of the schedule as the date of the answer; where no date can be read, the refusal is that of no answer | No deadline for the decision of people is set anywhere, and `STL-028` names the next payout | Setting of a deadline |
 
 
 ## 15. Reference tables

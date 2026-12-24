@@ -9,10 +9,11 @@
     reason = "the lines of a case are written in the test"
 )]
 
+use kit_contract::{Caller, Refusal};
 use kit_ids::{Clock, SystemClock};
 use settlement::*;
 
-use crate::world::{MERCHANT, World, agreement, days_ago, line};
+use crate::world::{MERCHANT, World, admitted, agreement, days_ago, line};
 
 /// An agreement that pays what is three business days old.
 pub(crate) async fn delayed() -> World {
@@ -144,5 +145,70 @@ async fn the_database_refuses_a_line_that_is_younger_than_the_bound() {
     for bound in ["now() - interval '3 days'", "now()", "NULL"] {
         let found = world.refused(&close_with(bound));
         assert!(found.contains("younger than the bound"), "{bound}\n{found}");
+    }
+}
+
+fn own(refusal: Refusal<SettlementError>) -> Option<SettlementError> {
+    match refusal {
+        Refusal::Module(why) => Some(why),
+        Refusal::Passed(_) => None,
+    }
+}
+
+/// Why the owner gets no payout at once now.
+async fn at_once(world: &World) -> SettlementError {
+    let call = admitted::<op::PreparePayOutNow>(Caller::Merchant, 9);
+    let request = PreparePayOutNowRequest {
+        counterparty: kit_contract::Code::parse(MERCHANT).unwrap(),
+        currency: kit_money::Currency::parse("ETB").unwrap(),
+        pay_to: SettlementPayTo::Wallet,
+    };
+    let mut context = world.context();
+    let done = world
+        .module
+        .prepare_pay_out_now(&mut context, &call, request)
+        .await;
+    own(done.unwrap_err()).unwrap()
+}
+
+// Verifies: STL-028.
+// Example: STL-028/a.
+#[tokio::test]
+async fn a_refusal_of_a_payout_at_once_names_the_date_of_the_next_payout() {
+    let world = delayed().await;
+    let next = days_ago(-2);
+    world.parts.state().next_payout = Some(next.unix_millis());
+    let why = at_once(&world).await;
+    assert_eq!(
+        why,
+        SettlementError::InstantNotOffered { next_payout: next }
+    );
+
+    let held = World::agreed(100, 0).await;
+    held.parts.state().next_payout = Some(next.unix_millis());
+    held.parts.state().suspended = true;
+    let why = at_once(&held).await;
+    assert_eq!(why, SettlementError::BatchHeld { next_payout: next });
+}
+
+// Verifies: STL-028.
+#[tokio::test]
+async fn a_date_that_cannot_be_the_next_one_is_not_named() {
+    let world = delayed().await;
+    for claimed in [None, Some(days_ago(1).unix_millis())] {
+        world.parts.state().next_payout = claimed;
+        world.parts.state().no_next_date = claimed.is_none();
+        let call = admitted::<op::PreparePayOutNow>(Caller::Merchant, 9);
+        let request = PreparePayOutNowRequest {
+            counterparty: kit_contract::Code::parse(MERCHANT).unwrap(),
+            currency: kit_money::Currency::parse("ETB").unwrap(),
+            pay_to: SettlementPayTo::Wallet,
+        };
+        let mut context = world.context();
+        let done = world
+            .module
+            .prepare_pay_out_now(&mut context, &call, request)
+            .await;
+        assert!(own(done.unwrap_err()).is_none(), "{claimed:?}");
     }
 }

@@ -49,6 +49,8 @@ pub(crate) struct Instant {
     pub(crate) pay_to: &'static str,
     pub(crate) destination_id: Option<String>,
     pub(crate) prepared_by: Option<String>,
+    /// What a refusal under the lock names (`STL-028`).
+    pub(crate) next_payout: At,
 }
 
 /// What a cut-off would give now.
@@ -309,10 +311,12 @@ impl<O: Outside> SettlementModule<O> {
             .await?
             .ok_or(Fault::Damaged("history"))?;
         if used >= i64::from(closing.seen.terms.instant_per_day) {
-            return Err(SettlementError::InstantNotOffered.into());
+            let next_payout = confirmed.next_payout;
+            return Err(SettlementError::InstantNotOffered { next_payout }.into());
         }
         if !agrees {
-            return Err(SettlementError::BatchHeld.into());
+            let next_payout = confirmed.next_payout;
+            return Err(SettlementError::BatchHeld { next_payout }.into());
         }
         if payout == 0 {
             return Err(SettlementError::NothingToPay.into());

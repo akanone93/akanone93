@@ -236,7 +236,7 @@ impl<O: Outside> SettlementModule<O> {
         let counterparty = r.counterparty.as_str();
         self.own(admitted, counterparty).await?;
         let currency = r.currency.code();
-        let (party, version) = self.gate(ctx, counterparty, currency).await?;
+        let (party, version, _) = self.gate(ctx, counterparty, currency).await?;
         let to = (r.pay_to, &version);
         let destination = self
             .destination(ctx, counterparty, &party, currency, to)

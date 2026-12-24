@@ -154,6 +154,8 @@ async fn situation(given: &str) -> World {
     done.unwrap().unwrap();
     stored(&world, given);
     around(&world, given);
+    let next = Instant::parse("2099-12-01T23:00:00.000Z").unwrap();
+    world.parts.state().next_payout = Some(next.unix_millis());
     world
 }
 

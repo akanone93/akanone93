@@ -264,6 +264,8 @@ pub trait Outside: Send + Sync + 'static {
         currency: &str,
         days_back: u32,
     ) -> impl Future<Output = Option<Instant>> + Send;
+    /// The next time of this schedule; `None` if it cannot be read.
+    fn next_payout(&self, schedule: &str) -> impl Future<Output = Option<Instant>> + Send;
     /// The settings; `None` if they cannot be read.
     fn terms(&self, currency: &str) -> impl Future<Output = Option<Terms>> + Send;
 }

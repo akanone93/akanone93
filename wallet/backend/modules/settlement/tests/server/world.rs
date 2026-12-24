@@ -32,6 +32,10 @@ pub(crate) struct State {
     pub(crate) today: String,
     /// The business days cannot be read.
     pub(crate) no_business_days: bool,
+    /// The next date of the schedule cannot be read.
+    pub(crate) no_next_date: bool,
+    /// What the port claims as the next date of the schedule.
+    pub(crate) next_payout: Option<i64>,
     /// What the port claims as the end of the business day.
     pub(crate) day_end: Option<i64>,
     /// A hostile ledger that returns lines after `until`.
@@ -255,6 +259,16 @@ impl Outside for Parts {
         match state.day_end {
             Some(at) => Instant::from_unix_millis(at).ok(),
             None => Some(days_ago(i64::from(days_back))),
+        }
+    }
+    async fn next_payout(&self, _: &str) -> Option<Instant> {
+        let state = self.state();
+        if state.no_next_date {
+            return None;
+        }
+        match state.next_payout {
+            Some(at) => Instant::from_unix_millis(at).ok(),
+            None => Some(days_ago(-1)),
         }
     }
     async fn terms(&self, _: &str) -> Option<Terms> {

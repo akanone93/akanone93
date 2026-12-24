@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The timing `delayed` (settlement.md 2.1): a batch holds only what was posted before the end
-//! of the business day that lies `delay_days` business days back.
+//! The dates of settlement. With the timing `delayed` (settlement.md 2.1) a batch holds only
+//! what was posted before the end of the business day that lies `delay_days` business days
+//! back. A refused payout at once names the next date of the schedule (`STL-028`).
 
 use kit_ids::Instant;
 
@@ -33,5 +34,12 @@ impl<O: Outside> SettlementModule<O> {
             return Err(down());
         }
         Ok(Some(at))
+    }
+
+    /// The next date of a schedule; one that has passed is no answer.
+    pub(crate) async fn date_of(&self, schedule: &str) -> Result<Instant, Fault> {
+        let at = self.outside.next_payout(schedule).await;
+        let at = at.filter(|at| *at > self.clock.now());
+        at.ok_or_else(down)
     }
 }
