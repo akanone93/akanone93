@@ -342,7 +342,7 @@ stateDiagram-v2
 | `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | WIP |
 | `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | WIP |
 | `PTY-006` | The level **MUST** be changed only through `party.SetLevel` called by `onboarding`; a call from any other caller **MUST** be refused with `WLT-1303`. | S | High | WIP |
-| `PTY-007` | While a party is `restricted`, `deceased`, `closed` or `erased`, `party.CheckRight` **MUST** refuse every right of the party to act for others, and **MUST** publish the state so that other modules refuse new actions. | I, E | High | SPEC |
+| `PTY-007` | While a party is `restricted`, `deceased`, `closed` or `erased`, `party.CheckRight` **MUST** refuse every right of the party to act for others, and **MUST** publish the state so that other modules refuse new actions. | I, E | High | WIP |
 | `PTY-008` | `party.SetStatus` with `restricted` **MUST** record a reason code and the source; the party returns to `active` only when no restriction reason remains. | I | High | WIP |
 
 ### 5.2 Encryption and look-up

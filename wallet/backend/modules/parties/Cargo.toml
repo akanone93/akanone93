@@ -25,6 +25,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
+kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["time"] }

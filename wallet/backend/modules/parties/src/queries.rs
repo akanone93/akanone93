@@ -45,6 +45,10 @@ kit_db::queries! {
         (RowId, &'a [u8], &'a [u8], &'a [u8], &'a [u8], i32) -> (Option<String>);
     /// Notes or lifts a legal hold.
     write LegalHold = "queries/legal_hold.sql": (RowId, bool) -> (Option<String>);
+    /// Which of these parties are erased.
+    read ErasedAmong = "queries/erased_among.sql": (&'a [RowId]) -> (RowId);
+    /// The state of a party.
+    read StateOf = "queries/state_of.sql": (RowId) -> (String);
     /// Records a reading of personal data.
     write LogReading = "queries/log_reading.sql":
         (&'a [RowId], &'a str, &'a str, Option<&'a str>, &'a str, &'a [String]) -> (Option<String>);

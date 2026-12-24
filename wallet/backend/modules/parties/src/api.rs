@@ -176,13 +176,21 @@ impl PartyApi for Parties {
         })
     }
 
+    async fn check_right(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::CheckRight>,
+        request: CheckRightRequest,
+    ) -> Result<CheckRightResponse, Refusal<PartyError>> {
+        self.check_right_in(ctx, &request).await.map_err(refusal)
+    }
+
     later_reads! {
         get(GetRequest) -> GetResponse = Get;
         get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked;
         get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory;
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;
-        check_right(CheckRightRequest) -> CheckRightResponse = CheckRight;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
         export(ExportRequest) -> ExportResponse = Export;
         get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount;

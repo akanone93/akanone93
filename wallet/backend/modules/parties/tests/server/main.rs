@@ -12,4 +12,5 @@
 
 mod register;
 mod secrets;
+mod upkeep;
 mod world;

@@ -18,6 +18,7 @@ mod normal;
 mod queries;
 mod register;
 mod seal;
+mod upkeep;
 
 pub use interface::*;
 pub use module::{Fault, Outbox, Parties, Settings};
