@@ -18,8 +18,8 @@ use crate::module::{ConsentModule, cause};
 use crate::once::row_of;
 use crate::privacy::Stored;
 use crate::queries::{
-    AccountClosed, AddDeletion, Certify, CloseAccountRow, Covered, EndParty, KeepList, LockRequest,
-    NoteUnneeded, OpenDeletion, Preview, PutStep, StepsDone, TakeDeletions,
+    AccountClosed, AddDeletion, Certify, CloseAccountRow, Covered, EndParty, HeldCases, KeepList,
+    LockRequest, NoteUnneeded, OpenDeletion, Preview, PutStep, StepsDone, TakeDeletions,
 };
 use crate::{
     CATEGORIES, ConsentDataErased, ConsentErasureStarted, ConsentError, ConsentEvent,
@@ -28,6 +28,8 @@ use crate::{
 
 /// How many deletions one call works on.
 const PAGE: i32 = 100;
+/// More held cases than one question can name; then nothing is deleted.
+const CASES: usize = 1000;
 const WAITING: &str = "waiting until the account is closed";
 const KEPT_BY_LAW: &str = "data is kept by law";
 
@@ -192,6 +194,15 @@ impl ConsentModule {
                 if tx.optional::<Covered>((&party,)).await? != Some((false,)) {
                     return Ok(None);
                 }
+                // CNS-063: a hold on a case covers those whom the case concerns, known or not.
+                let cases = tx.all::<HeldCases>(()).await?;
+                let cases: Vec<String> = cases.into_iter().map(|(case,)| case).collect();
+                let free = cases.is_empty()
+                    || (cases.len() <= CASES
+                        && self.ports.cases_concern(work.party, &cases) == Some(false));
+                if !free {
+                    return Ok(None);
+                }
                 let rules = tx.all::<KeepList>(()).await?;
                 if rules.len() != CATEGORIES.len() {
                     return Ok(None);
@@ -233,6 +244,10 @@ impl ConsentModule {
         for (step, module) in steps {
             if done.contains(&(step.to_owned(), module.clone())) {
                 continue;
+            }
+            // A hold or a dispute may have come while another module was deleting.
+            if self.ready(ctx, work).await?.is_none() {
+                return Ok(());
             }
             let ok = match step {
                 "party" => holders.erase_party(work.party).await,

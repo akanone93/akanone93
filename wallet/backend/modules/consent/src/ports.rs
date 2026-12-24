@@ -99,6 +99,8 @@ pub trait Ports: Send + Sync {
     fn processors(&self) -> Vec<Processing>;
     /// Whether money, a loan or a dispute of this party is open; nothing if it is not known.
     fn open_matters(&self, party: PartyId) -> Option<bool>;
+    /// Whether one of these cases concerns this party; nothing if it is not known.
+    fn cases_concern(&self, party: PartyId, cases: &[String]) -> Option<bool>;
     /// Whether `onboarding` has closed the relationship; nothing if it is not known.
     fn relationship_closed(&self, party: PartyId) -> Option<bool>;
     /// Whether staff have checked the identity of this requester.

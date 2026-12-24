@@ -68,6 +68,7 @@ kit_db::queries! {
     read AccountClosed = "queries/account_closed.sql": (&'a str) -> (bool);
     write CloseAccountRow = "queries/close_account.sql": (&'a str) -> ();
     write EndParty = "queries/end_party.sql": (&'a str) -> (String);
+    read HeldCases = "queries/held_cases.sql": () -> (String);
     read Covered = "queries/covered.sql": (&'a str) -> (bool);
     read Preview = "queries/preview.sql": (&'a str) -> (Option<String>);
     read KeepList = "queries/keep_list.sql": () -> (String, bool);

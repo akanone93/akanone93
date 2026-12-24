@@ -31,6 +31,7 @@ pub(crate) struct Facts {
     pub(crate) evidenced: AtomicBool,
     pub(crate) money_open: AtomicBool,
     pub(crate) still_open: AtomicBool,
+    pub(crate) case_free: AtomicBool,
     pub(crate) grown: AtomicBool,
 }
 
@@ -101,6 +102,10 @@ impl Ports for World0 {
     }
     fn open_matters(&self, _: PartyId) -> Option<bool> {
         Some(self.0.money_open.load(Ordering::SeqCst))
+    }
+    fn cases_concern(&self, _: PartyId, _: &[String]) -> Option<bool> {
+        // Not known, or known to be of somebody else.
+        self.0.case_free.load(Ordering::SeqCst).then_some(false)
     }
     fn relationship_closed(&self, _: PartyId) -> Option<bool> {
         Some(!self.0.still_open.load(Ordering::SeqCst))
@@ -283,10 +288,23 @@ pub(crate) const CAUSE: &str = "SELECT kit.open_cause('by-hand', sha256('a'), 'c
 impl World {
     /// Whether the database refuses this statement of the role of the module.
     pub(crate) fn refuses(&self, statement: &str) -> bool {
+        let said = self.answer(statement);
+        // A rule, a check, a second row or a missing right; no fault of the statement itself.
+        let rule = ["WC003", "23514", "23505", "42501"];
+        assert!(
+            said.starts_with("Ok") || rule.iter().any(|code| said.contains(code)),
+            "{statement}: {said}"
+        );
+        said.starts_with("Err")
+    }
+
+    /// What the database says when the role of the module writes this.
+    pub(crate) fn answer(&self, statement: &str) -> String {
         let role = "SET LOCAL ROLE consent_write";
-        self.db
-            .psql("postgres", &["BEGIN", CAUSE, role, statement, "COMMIT"])
-            .is_err()
+        let done = self
+            .db
+            .psql("postgres", &["BEGIN", CAUSE, role, statement, "COMMIT"]);
+        format!("{done:?}")
     }
 
     /// A call of staff with these signatures.

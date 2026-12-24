@@ -182,6 +182,24 @@ async fn a_closed_account_is_deleted_in_two_stages_and_certified() {
     let value = json!({"holdId": hold, "reason": "ended"});
     call!(world, lift_hold, op::LiftHold, two, value).unwrap();
 
+    // Verifies: CNS-063. A hold on a case whose persons are not known stops it as well.
+    place(&world, crate::retention::CASE, &["logs"]).await;
+    erase(&world, &store).await;
+    assert_eq!(store.asked(), Vec::<String>::new());
+    world.facts.case_free.store(true, Ordering::SeqCst);
+
+    // Nothing is given any more for a closed account, whoever writes.
+    let again = partner(PERSON, &["balance"]);
+    let refused = call!(world, give, op::Give, world.as_(Caller::Customer), again);
+    assert!(code(&refused).contains("ILLEGAL_STATE_CHANGE"));
+    let said = world.answer(
+        "INSERT INTO consent.record (id, party_id, given_by, purpose, text_id, text_version, \
+         language, method, channel, receiver, scope, given_at) \
+         SELECT gen_random_uuid(), party_id, given_by, purpose, text_id, text_version, \
+         language, method, channel, receiver, scope, given_at FROM consent.record",
+    );
+    assert!(said.contains("the account is closed"), "{said}");
+
     // A module that fails is asked again, and the others are not.
     *store.failing.lock().unwrap() = "messages".to_owned();
     erase(&world, &store).await;

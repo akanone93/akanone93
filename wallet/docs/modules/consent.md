@@ -452,6 +452,8 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | The request deadline counts calendar time (`consent.requestDeadline` is a duration) | It is the earlier date of the two readings | `CNS-040` |
 | A customer's request with a session only stays `received` until staff run it after an identity check | A session alone is no approval | §3.2 |
 | A hold on the party, of any category, stops the whole deletion of the account; the retention job holds only the covered category | Deletion cannot be undone | `CNS-051`, `CNS-063` |
+| A hold on a case stops the deletion of the accounts that the case concerns; while that is not known, of all | Unknown is never a yes | `CNS-063`, `Ports::cases_concern` |
+| Once the account is closed no consent is given for it any more (`WLT-1512`) | `CNS-052` ends them all | — |
 | The report `consent.ConfirmClosed` is taken only if `onboarding` itself says the relationship is closed (`Ports`), whatever module calls | A report of another module must not start a deletion | `deletion.rs` |
 | A deletion that staff record waits for two persons (`consent.DecidePrivacyRequest`); a person's own needs the approval | A deletion needs `approve` | `CNS-051`, §6 |
 | What a law asks for is kept until the closing of the account plus the period of its category, which is never earlier than the end of any item | The longest possible end; nothing is cut short | `CNS-054` |

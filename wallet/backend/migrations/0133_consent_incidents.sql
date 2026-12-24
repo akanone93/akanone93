@@ -48,6 +48,11 @@ DECLARE
     made consent.record;
     gone consent.record;
 BEGIN
+    -- Before every other lock: the closing of the account takes this one first as well.
+    IF consent.account_closed(p_party) THEN
+        outcome := 'CLOSED';
+        RETURN;
+    END IF;
     PERFORM pg_advisory_xact_lock(7380,
         hashtext(p_party || ' ' || p_purpose || ' ' || p_receiver));
     SELECT * INTO gone FROM consent.expire(p_party, p_purpose, p_receiver);

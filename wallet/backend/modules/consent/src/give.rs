@@ -206,6 +206,9 @@ impl ConsentModule {
         if let Some(expired) = expired {
             told_expired(tx, &read(&expired)?).await?;
         }
+        if outcome == "CLOSED" {
+            return Err(ConsentError::IllegalStateChange.into());
+        }
         if outcome == "USED" {
             return Err(invalid_proof());
         }

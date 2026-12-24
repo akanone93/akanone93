@@ -31,6 +31,9 @@ CREATE TABLE consent.hold (
     CHECK (lift_second <> lifted_by)
 );
 CREATE INDEX hold_subject ON consent.hold (subject_ref) WHERE state = 'active';
+-- The holds on cases; whom they concern only the module of the cases knows.
+CREATE INDEX hold_cases ON consent.hold (id)
+    WHERE state = 'active' AND left(subject_ref, 4) = 'cas_';
 CREATE INDEX hold_list ON consent.hold (state, id);
 CREATE INDEX hold_list_subject ON consent.hold (subject_ref, id);
 SELECT kit.keep('consent.hold', 'state');

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::world::{UNKNOWN, World, call, code, request};
 
-const CASE: &str = "cas_01m8qedc00e008000000000001";
+pub(crate) const CASE: &str = "cas_01m8qedc00e008000000000001";
 
 pub(crate) type Items = BTreeMap<(String, String), (Vec<String>, u64)>;
 

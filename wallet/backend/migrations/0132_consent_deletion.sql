@@ -28,6 +28,7 @@ CREATE TABLE consent.deletion (
 );
 CREATE INDEX deletion_open ON consent.deletion (tried_at NULLS FIRST, request_id)
     WHERE closed_at IS NOT NULL AND certificate_id IS NULL;
+CREATE INDEX deletion_party ON consent.deletion (party_id) WHERE closed_at IS NOT NULL;
 SELECT kit.keep('consent.deletion', 'state');
 
 -- What each module has done: `unneeded` first, then `party`, `media` and `rest` at the end.
@@ -79,6 +80,10 @@ BEGIN
             IS DISTINCT FROM (OLD.unneeded_at, OLD.due_at, OLD.kept)) THEN
         RAISE EXCEPTION 'a deletion keeps what it says' USING ERRCODE = 'WC003';
     END IF;
+    -- CNS-052: a consent that is being given ends before the closing or is refused after it.
+    IF OLD.closed_at IS NULL AND NEW.closed_at IS NOT NULL THEN
+        PERFORM pg_advisory_xact_lock(7381, hashtext(NEW.party_id));
+    END IF;
     -- CNS-054: no period that a law asks for is cut short.
     IF OLD.unneeded_at IS NULL AND NEW.unneeded_at IS NOT NULL AND EXISTS (
         SELECT FROM consent.retention_rule AS r WHERE r.minimum_days > 0
@@ -102,6 +107,29 @@ CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON consent.deletion
     FOR EACH ROW EXECUTE FUNCTION consent.guard_deletion();
 
 -- A deletion cannot be given up once the account is closed.
+-- CNS-052: once the account is closed nothing is given for it any more, whoever writes.
+CREATE FUNCTION consent.account_closed(p_party text) RETURNS boolean
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock_shared(7381, hashtext(p_party));
+    RETURN EXISTS (SELECT FROM consent.deletion AS d
+        WHERE d.party_id = p_party AND d.closed_at IS NOT NULL);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION consent.account_closed(text) TO consent_write;
+
+CREATE FUNCTION consent.guard_closed() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF consent.account_closed(NEW.party_id) THEN
+        RAISE EXCEPTION 'the account is closed' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_closed BEFORE INSERT ON consent.record
+    FOR EACH ROW EXECUTE FUNCTION consent.guard_closed();
+
 CREATE FUNCTION consent.guard_given_up() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
