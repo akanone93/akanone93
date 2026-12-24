@@ -312,22 +312,22 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-001` | When `wallet.Open` names key, owner, kind, purpose and currency, the module **MUST** store wallet, ledger account, number, evidence, cause and event in one database transaction, or nothing. | I, F | High | SPEC |
-| `WAL-002` | The same key, or a further opening where §15.1 allows one wallet, **MUST** return the existing wallet, also when both arrive at the same moment. The same key with other content **MUST** give `WLT-0007`. | P, I, F | High | SPEC |
-| `WAL-003` | If the evidence of §15.1 is missing or belongs to somebody else, the owner is not active, or kind or currency is not offered, then the module **MUST** refuse with `WLT-1055`; above `wallet.maxPerParty` with `WLT-1050`. | S, U, I | High | SPEC |
-| `WAL-004` | A `pending` wallet **MUST NOT** send or receive money (`WLT-1053`). If an acceptance or the confirmation of the provider is missing after `wallet.pendingMax`, then the module **MUST** close it. | F, I | High | SPEC |
-| `WAL-005` | A wallet number **MUST** be unique in the cell, carry valid check digits and never be given again, also after closing. | P, I | Medium | SPEC |
-| `WAL-010` | The owner **MUST** be written at the opening with class and hash of the evidence and **MUST NOT** change afterwards, also not by staff, a merge or a migration (`WLT-1057`). The watch checks the owner of every account ([watch](watch.md) §4.2); the guard lets money leave only for this owner (`GRD-020`). | S, P, I | High | SPEC |
-| `WAL-011` | For a person the module **MUST** answer only when the pass fits and the person is owner or active holder, or `party.CheckRight` confirms the right. Otherwise the answer **MUST** be `WLT-0004`, as for a wallet that does not exist. | S, I | High | SPEC |
+| `WAL-001` | When `wallet.Open` names key, owner, kind, purpose and currency, the module **MUST** store wallet, ledger account, number, evidence, cause and event in one database transaction, or nothing. | I, F | High | WIP |
+| `WAL-002` | The same key, or a further opening where §15.1 allows one wallet, **MUST** return the existing wallet, also when both arrive at the same moment. The same key with other content **MUST** give `WLT-0007`. | P, I, F | High | WIP |
+| `WAL-003` | If the evidence of §15.1 is missing or belongs to somebody else, the owner is not active, or kind or currency is not offered, then the module **MUST** refuse with `WLT-1055`; above `wallet.maxPerParty` with `WLT-1050`. | S, U, I | High | WIP |
+| `WAL-004` | A `pending` wallet **MUST NOT** send or receive money (`WLT-1053`). If an acceptance or the confirmation of the provider is missing after `wallet.pendingMax`, then the module **MUST** close it. | F, I | High | WIP |
+| `WAL-005` | A wallet number **MUST** be unique in the cell, carry valid check digits and never be given again, also after closing. | P, I | Medium | WIP |
+| `WAL-010` | The owner **MUST** be written at the opening with class and hash of the evidence and **MUST NOT** change afterwards, also not by staff, a merge or a migration (`WLT-1057`). The watch checks the owner of every account ([watch](watch.md) §4.2); the guard lets money leave only for this owner (`GRD-020`). | S, P, I | High | WIP |
+| `WAL-011` | For a person the module **MUST** answer only when the pass fits and the person is owner or active holder, or `party.CheckRight` confirms the right. Otherwise the answer **MUST** be `WLT-0004`, as for a wallet that does not exist. | S, I | High | WIP |
 
 ### 5.2 One interface for both modes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-020` | Every other module **MUST** read and change balances only through `WalletProvider` and the operations of §6. No answer, event or error **MUST** tell the mode; both modes pass one suite (`VER-111`). | C, R | High | SPEC |
-| `WAL-021` | `wallet.GetBalance` **MUST** return booked, held and available amount, blocked sides, time, and each active hold with amount, reason code and end, all from one consistent state. | I, E | High | SPEC |
+| `WAL-020` | Every other module **MUST** read and change balances only through `WalletProvider` and the operations of §6. No answer, event or error **MUST** tell the mode; both modes pass one suite (`VER-111`). | C, R | High | WIP |
+| `WAL-021` | `wallet.GetBalance` **MUST** return booked, held and available amount, blocked sides, time, and each active hold with amount, reason code and end, all from one consistent state. | I, E | High | WIP |
 | `WAL-022` | If the provider does not answer in time, then the module **MUST** return the last known values with their time, marked `stale`. It **MUST NOT** decide on a hold or posting with stale values. | F, C | High | SPEC |
-| `WAL-023` | Before every hold and posting the module **MUST** check state, blocked side and minimum balance itself, in both modes with the same code. Of debits at the same moment, only those that the available amount covers **MUST** succeed. | P, I, F | High | SPEC |
+| `WAL-023` | Before every hold and posting the module **MUST** check state, blocked side and minimum balance itself, in both modes with the same code. Of debits at the same moment, only those that the available amount covers **MUST** succeed. | P, I, F | High | WIP |
 | `WAL-024` | In connected mode each change, also an opening, **MUST** be recorded with its key before the call. If the answer is lost, then the module **MUST** return `unknown`, keep the amount reserved and ask with `GetPosting`; it **MUST NOT** repeat the change with a new key. | F, C | High | SPEC |
 | `WAL-025` | In connected mode a hold **MUST** count only with the signed statement `hold` of the connector for this account, movement, amount, currency and end. If it is missing or differs, then the module **MUST** release the hold, refuse with `WLT-1060` and raise an alert. | S, C | High | SPEC |
 | `WAL-026` | A hold **MUST** be prolonged before it ends at the provider. If this fails, then the module **MUST** tell the module that placed it before the end, so that no money leaves without a hold. | F, C | High | SPEC |
@@ -339,22 +339,22 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-030` | One person with the right, or a module named in §15.2, **MUST** be able to restrict a wallet with reason, side and end. The restriction **MUST** act on every hold and posting that starts after its transaction. | S, I, F | High | SPEC |
-| `WAL-031` | A hold placed before the restriction **MUST** still be captured or released. If a new hold or posting uses a blocked side, then it **MUST** be refused with `WLT-1051`. | P, I | High | SPEC |
-| `WAL-032` | Only the source that set a restriction **MUST** be able to lift it; where §15.2 asks for two people, the module **MUST** check both signatures itself (`STF-030`); otherwise `WLT-1056`. A side that another restriction blocks **MUST** stay blocked. | S, P, I | High | SPEC |
+| `WAL-030` | One person with the right, or a module named in §15.2, **MUST** be able to restrict a wallet with reason, side and end. The restriction **MUST** act on every hold and posting that starts after its transaction. | S, I, F | High | WIP |
+| `WAL-031` | A hold placed before the restriction **MUST** still be captured or released. If a new hold or posting uses a blocked side, then it **MUST** be refused with `WLT-1051`. | P, I | High | WIP |
+| `WAL-032` | Only the source that set a restriction **MUST** be able to lift it; where §15.2 asks for two people, the module **MUST** check both signatures itself (`STF-030`); otherwise `WLT-1056`. A side that another restriction blocks **MUST** stay blocked. | S, P, I | High | WIP |
 | `WAL-033` | When an order names an amount, the module **MUST** hold the available money above `wallet.protectedAmount` up to this amount, add later credits until it is reached, and leave the rest usable. | P, I | High | SPEC |
-| `WAL-034` | A restriction of the sources `staff`, `risk` and `order` **MUST** have a review date at most `wallet.restrictionReview` ahead. On this date an item **MUST** go to staff, and the restriction **MUST** stay. | I, F | Medium | SPEC |
-| `WAL-035` | The event about a restriction **MUST** carry only the reason class. If the reason is a suspicion, then the class **MUST** be `under_review`, and no answer **MUST** name a case. | S | High | SPEC |
+| `WAL-034` | A restriction of the sources `staff`, `risk` and `order` **MUST** have a review date at most `wallet.restrictionReview` ahead. On this date an item **MUST** go to staff, and the restriction **MUST** stay. | I, F | Medium | WIP |
+| `WAL-035` | The event about a restriction **MUST** carry only the reason class. If the reason is a suspicion, then the class **MUST** be `under_review`, and no answer **MUST** name a case. | S | High | WIP |
 | `WAL-036` | While a stop order covers the wallet, its party or this module, every change **MUST** be refused with `WLT-0018`. Nothing in this module **MUST** be able to end it. | S, F | High | SPEC |
 
 ### 5.4 Joint wallets and wallets of minors
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-040` | A joint wallet **MUST** become `active` only when every holder has confirmed it personally. If one declines, then it **MUST** be closed. | I, E | High | SPEC |
-| `WAL-041` | A debit of a joint wallet **MUST** carry the confirmations that `signing` asks for: the owner, any holder or all holders; otherwise `WLT-1058`. | S, P | High | SPEC |
-| `WAL-042` | Any one holder **MUST** be able to raise `signing` to `all` at once. Lowering it, or ending the right of a holder who does not agree, **MUST** need the confirmation of all holders. | S, E | High | SPEC |
-| `WAL-043` | A wallet of a minor **MUST** have the minor as owner and at least one guardian with an active relation. If the last relation ends before majority, then outgoing money **MUST** be blocked until a new guardian is active. | I, S | High | SPEC |
+| `WAL-040` | A joint wallet **MUST** become `active` only when every holder has confirmed it personally. If one declines, then it **MUST** be closed. | I, E | High | WIP |
+| `WAL-041` | A debit of a joint wallet **MUST** carry the confirmations that `signing` asks for: the owner, any holder or all holders; otherwise `WLT-1058`. | S, P | High | WIP |
+| `WAL-042` | Any one holder **MUST** be able to raise `signing` to `all` at once. Lowering it, or ending the right of a holder who does not agree, **MUST** need the confirmation of all holders. | S, E | High | WIP |
+| `WAL-043` | A wallet of a minor **MUST** have the minor as owner and at least one guardian with an active relation. If the last relation ends before majority, then outgoing money **MUST** be blocked until a new guardian is active. | I, S | High | WIP |
 
 ### 5.5 Safeguarded money
 
@@ -518,6 +518,11 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The ledger account of a wallet has the wallet as its owner | The ledger gives one account for each owner, code and currency; a person can have several wallets | [ledger](ledger.md) account rule |
+| State `restricted` and the blocked sides are worked out from the restrictions, not stored | A stored copy would be wrong once a restriction ends by itself | Decision record |
+| A payment locks its wallets shared, a restriction locks its wallet alone | One of the two comes first as a whole (`WAL-030`) | Decision record |
+| A debit of a joint wallet with no confirmation is refused, also for rules, schedules and staff | `WAL-041` names no exception; the stricter reading | An exception list in §5 |
+| A wallet of a child stays blocked for outgoing money when the last guardian is gone, also after majority | Majority is known by `parties` only | An event of `parties` |
 | A wallet never changes its owner | Watch and guard can check a fixed value without trust in this module | Decision record |
 | One person blocks, two people release | A wrong block costs an apology, a wrong release costs money | [staff](staff.md) §4.4 |
 | Holds placed before a block are still captured | The shop or agent has already delivered | Decision record |
