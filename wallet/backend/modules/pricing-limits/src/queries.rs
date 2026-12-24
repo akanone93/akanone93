@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every statement of the module.
+//!
+//! The numbers of the locks are the order of the tables: counters before everything else.
+
+use kit_db::{Checked, RowId};
+
+/// Names of counters as columns: limit, scope, its value, measure, currency, period and end.
+pub(crate) type KeyColumns<'a> = (
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [i64],
+);
+
+kit_db::queries! {
+    module = "pricing", list = ALL;
+    /// Adds the counters that do not exist yet.
+    write OpenCounters = "queries/open_counters.sql":
+        (&'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str],
+        &'a [i64]) -> ();
+    /// Finds counters by their names: the place in the list from 1, and the key.
+    read FindCounters = "queries/find_counters.sql":
+        (&'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str], &'a [&'a str],
+        &'a [i64]) -> (i64, RowId);
+    /// Locks counters, so that movements that need the same one follow each other.
+    lock(300) LockCounters = "queries/lock_counters.sql": (&'a [RowId]) -> (RowId);
+    /// What counters hold at a moment: used, reserved, oldest movement, receiver known.
+    read ReadCounters = "queries/read_counters.sql":
+        (&'a [RowId], &'a [Option<&'a str>], i64) -> (RowId, i64, i64, Option<i64>, bool);
+    /// Opens the reservation of a movement, once.
+    write AddReservation = "queries/add_reservation.sql":
+        (RowId, &'a str, i64, &'a str, i64, &'a str, i64) -> ();
+    /// Finds the reservation of a movement.
+    read FindReservation = "queries/find_reservation.sql":
+        (RowId) -> (String, i64, String, i64, String, i64, String);
+    /// Takes a movement from its counters.
+    write AddEntries = "queries/add_entries.sql":
+        (RowId, &'a [RowId], &'a [i64], &'a [Option<i64>], &'a [Option<i64>],
+        &'a [Option<&'a str>], &'a [bool], i64) -> ();
+    /// The counters that a movement has taken from.
+    read CountersOfMovement = "queries/counters_of_movement.sql": (RowId) -> (RowId);
+    /// Ends a reservation or returns a confirmed one.
+    write SettleReservation = "queries/settle_reservation.sql": (RowId, &'a str, &'a str) -> ();
+}
+
+/// Every statement of the module, for the check against a migrated database.
+pub const QUERIES: &[Checked] = ALL;
