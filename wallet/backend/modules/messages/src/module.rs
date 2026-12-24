@@ -140,6 +140,24 @@ macro_rules! operations {
                 Ok(self.receipt(tx, admitted, &request).await?)
             }
 
+            async fn preview_template(
+                &self,
+                _: &mut Context,
+                _: &Admitted<op::PreviewTemplate>,
+                request: PreviewTemplateRequest,
+            ) -> Result<PreviewTemplateResponse, Refusal<MessageError>> {
+                Ok(self.preview(&request).await?)
+            }
+
+            async fn test_template(
+                &self,
+                _: &mut Context,
+                admitted: &Admitted<op::TestTemplate>,
+                request: TestTemplateRequest,
+            ) -> Result<TestTemplateResponse, Halt<MessageError>> {
+                Ok(self.test(admitted, &request).await?)
+            }
+
             async fn send_again(
                 &self,
                 tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -164,8 +182,6 @@ operations! {
     writes confirm_email(op::ConfirmEmail, ConfirmEmailRequest) -> ConfirmEmailResponse;
     reads get_status(op::GetStatus, GetStatusRequest) -> GetStatusResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
-    reads preview_template(op::PreviewTemplate, PreviewTemplateRequest) -> PreviewTemplateResponse;
-    acts test_template(op::TestTemplate, TestTemplateRequest) -> TestTemplateResponse;
     writes prepare_campaign(op::PrepareCampaign, PrepareCampaignRequest) -> PrepareCampaignResponse;
     writes start_trial(op::StartTrial, StartTrialRequest) -> StartTrialResponse;
     writes approve_campaign(op::ApproveCampaign, ApproveCampaignRequest) -> ApproveCampaignResponse;

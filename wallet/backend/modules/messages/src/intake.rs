@@ -11,15 +11,36 @@ use kit_db::{Cause, Context, Reason, RowId, Tx};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
 
-use crate::content::{self, Filled};
+use crate::content;
 use crate::fault::Fault;
-use crate::ports::{Happening, Kind, Reach, Rule, Standing, Step};
+use crate::ports::{Happening, Reach, Rule, Standing, Step};
 use crate::queries::{
     FailMessage, FindMessage, InsertDelivery, InsertMessage, InsertWithheld, QueueMessage, Settle,
 };
+use crate::texts::Order;
 use crate::{MessageChannel, MessageError, MessageModule, MessageTopic, MessageValue, Storage};
 
 const WITHHELD: Plan = Plan::new("messages.Withheld");
+
+/// Tells staff of a fault once for each thing it is about.
+pub(crate) async fn alert(
+    tx: &mut Tx<'_>,
+    about: &str,
+    what: &str,
+    reason: &'static str,
+) -> Result<(), Fault> {
+    let entry = format!("{about}:{what}");
+    kit_jobs::report(
+        tx,
+        Storage,
+        &WITHHELD,
+        entry,
+        what.as_bytes(),
+        Reason::new(reason),
+    )
+    .await?;
+    Ok(())
+}
 
 /// One message that is asked for.
 pub(crate) struct Wish<'a> {
@@ -38,6 +59,8 @@ struct Draft {
     release: String,
     values: Vec<MessageValue>,
     steps: Vec<(Step, Duration)>,
+    /// The language of the person, if a text in it is missing.
+    untranslated: Option<Language>,
 }
 
 /// What a wish came to.
@@ -198,28 +221,40 @@ impl MessageModule {
             channels.push(MessageChannel::Inbox);
         }
         let key = rule.template_key.as_str();
-        let mut language = reach.language;
+        let mut language = reach.language.clone();
         let complete = |language: &Language| {
             let mut all = channels.iter();
             all.all(|channel| self.book.text(&release, key, *channel, language).is_some())
         };
+        let mut untranslated = None;
         if !complete(&language) {
+            untranslated = Some(language);
             language = self.book.default_language();
         }
         let mut values = Vec::new();
         for channel in channels {
-            let text = self
-                .book
-                .text(&release, key, channel, &language)
-                .ok_or(("template_unknown", MessageError::TemplateUnknown))?;
-            let invalid = ("placeholder_invalid", MessageError::PlaceholderInvalid);
-            let filled = self
-                .fill(rule, &text, wish.values, &language)
-                .await
-                .ok_or(invalid.clone())?;
-            content::render(&text, channel, &filled).ok_or(invalid)?;
+            let order = Order {
+                rule,
+                release: &release,
+                language: &language,
+                channel,
+                values: wish.values,
+                own: Some(wish.party),
+                detail: false,
+                code: None,
+            };
+            self.compose(&order).await.map_err(|error| {
+                let reason = match error {
+                    MessageError::TemplateUnknown => "template_unknown",
+                    MessageError::UnsafeText => "unsafe_text",
+                    _ => "placeholder_invalid",
+                };
+                (reason, error)
+            })?;
+            let text = self.book.text(&release, key, channel, &language);
+            let names = text.as_deref().and_then(content::names).unwrap_or_default();
             for value in wish.values {
-                if filled.iter().any(|f| f.name == value.name.as_str()) && !values.contains(value) {
+                if names.contains(&value.name.as_str()) && !values.contains(value) {
                     values.push(value.clone());
                 }
             }
@@ -229,28 +264,8 @@ impl MessageModule {
             release,
             values,
             steps,
+            untranslated,
         })
-    }
-
-    /// The values of the places of a template.
-    pub(crate) async fn fill(
-        &self,
-        rule: &Rule,
-        template: &str,
-        values: &[MessageValue],
-        language: &Language,
-    ) -> Option<Vec<Filled>> {
-        let mut filled = Vec::new();
-        for name in content::names(template)? {
-            let kind = content::kind_of(rule, name)?;
-            let mut party = None;
-            if kind == Kind::PartyName {
-                let value = values.iter().find(|v| v.name.as_str() == name)?;
-                party = self.people.name(value.party_id?, language).await;
-            }
-            filled.push(content::filled(name, kind, values, party.as_deref())?);
-        }
-        Some(filled)
     }
 
     async fn store(
@@ -292,6 +307,10 @@ impl MessageModule {
                 seconds(expiry),
             );
             tx.run::<InsertDelivery>(params).await?;
+        }
+        if let Some(missing) = &draft.untranslated {
+            let what = format!("{key}:{}", missing.as_str());
+            alert(tx, "translation", &what, "translation_missing").await?;
         }
         tx.run::<QueueMessage>((id,)).await?;
         if draft.steps.is_empty() {
@@ -346,12 +365,13 @@ impl MessageModule {
         tx.run::<InsertWithheld>(params).await?;
         if matches!(
             reason,
-            "template_unknown" | "placeholder_invalid" | "party_unknown"
+            "template_unknown" | "placeholder_invalid" | "party_unknown" | "unsafe_text"
         ) {
             let entry = format!("{}:{}:{}", wish.origin, wish.party, key.as_str());
             let reason = match reason {
                 "template_unknown" => Reason::new("template_unknown"),
                 "placeholder_invalid" => Reason::new("placeholder_invalid"),
+                "unsafe_text" => Reason::new("unsafe_text"),
                 _ => Reason::new("party_unknown"),
             };
             let what = key.write().to_string();

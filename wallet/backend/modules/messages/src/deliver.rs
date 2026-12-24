@@ -13,10 +13,10 @@ use kit_db::{Cause, Context, RowId};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
 
-use crate::content;
 use crate::fault::Fault;
 use crate::ports::{Answer, Parcel, Provider, Standing};
-use crate::queries::{Claim, Claimed, Expire, Outcome};
+use crate::queries::{Claim, Claimed, DomainOk, Expire, Outcome};
+use crate::texts::Order;
 use crate::{MessageChannel, MessageModule, MessageTopic, tell};
 
 /// Between two looks for work.
@@ -151,14 +151,29 @@ impl MessageModule {
             .await?;
         let Some(row) = row else { return Ok(false) };
         let held = read(row).ok_or(Fault::Damaged("delivery"))?;
-        if let Some(tried) = self.attempt(&held).await? {
+        if let Some(tried) = self.attempt(ctx, &held).await? {
             self.note(ctx, &held, &tried).await?;
         }
         Ok(true)
     }
 
     /// Nothing while the person is unknown: the delivery then waits for its lease to end.
-    async fn attempt(&self, held: &Held) -> Result<Option<Tried>, Fault> {
+    async fn domain_ok(
+        &self,
+        ctx: &mut Context,
+        provider: &Arc<dyn Provider>,
+    ) -> Result<bool, Fault> {
+        let name = provider.name().to_owned();
+        let found = ctx
+            .read_boxed(|tx| {
+                let name = &name;
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<DomainOk>((name,)).await?) })
+            })
+            .await?;
+        Ok(found == Some((true,)))
+    }
+
+    async fn attempt(&self, ctx: &mut Context, held: &Held) -> Result<Option<Tried>, Fault> {
         let providers = self.of(held.channel);
         let mut tried = Tried {
             outcome: "refused",
@@ -194,6 +209,10 @@ impl MessageModule {
             let Some(text) = self.text_of(held).await? else {
                 return Ok(Some(tried));
             };
+            if held.channel == MessageChannel::Email && !self.domain_ok(ctx, provider).await? {
+                tried.outcome = "domain_not_authenticated";
+                return Ok(Some(tried));
+            }
             tried.hash = self.keys.hash("rendered", &[&text]);
             let parcel = Parcel {
                 key,
@@ -201,6 +220,9 @@ impl MessageModule {
                 number: None,
                 text: PersonalText::new(text),
                 again: held.resend,
+                push_token: None,
+                previous: false,
+                cash: self.book.rule_of(held.key.as_str()).is_some_and(|r| r.cash),
             };
             self.bounded(provider.send(&parcel)).await
         };
@@ -213,18 +235,20 @@ impl MessageModule {
 
     async fn text_of(&self, held: &Held) -> Result<Option<String>, Fault> {
         let values = self.keys.open(held.id, &held.sealed)?;
-        let rule = self.book.rule_of(held.key.as_str());
-        let template = self.book.text(
-            &held.release,
-            held.key.as_str(),
-            held.channel,
-            &held.language,
-        );
-        let (Some(rule), Some(template)) = (rule, template) else {
+        let Some(rule) = self.book.rule_of(held.key.as_str()) else {
             return Ok(None);
         };
-        let filled = self.fill(&rule, &template, &values, &held.language).await;
-        Ok(filled.and_then(|filled| content::render(&template, held.channel, &filled)))
+        let order = Order {
+            rule: &rule,
+            release: &held.release,
+            language: &held.language,
+            channel: held.channel,
+            values: &values,
+            own: Some(held.party),
+            detail: false,
+            code: None,
+        };
+        Ok(self.compose(&order).await.ok())
     }
 
     async fn note(&self, ctx: &mut Context, held: &Held, tried: &Tried) -> Result<(), Fault> {

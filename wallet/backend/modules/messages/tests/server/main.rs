@@ -12,6 +12,7 @@
 mod codes;
 mod delivery;
 mod intake;
+mod texts;
 mod world;
 
 use kit_db::{check_queries, unused_files};

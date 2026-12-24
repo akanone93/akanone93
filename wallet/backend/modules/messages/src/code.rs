@@ -4,15 +4,15 @@
 //! A one-time code to a number without a party: handed over within the request. Neither the
 //! code nor the number is stored.
 
-use kit_contract::{Admitted, Declared, Halt, Language, PersonalText};
+use kit_contract::{Admitted, Declared, Halt, PersonalText};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
 use kit_ids::{Instant, MessageId};
 
-use crate::content::{self, Filled};
 use crate::fault::Fault;
-use crate::ports::{Answer, Kind, Parcel, Rule};
+use crate::ports::{Answer, Parcel};
 use crate::queries::{EndCode, TakeCode};
+use crate::texts::Order;
 use crate::{
     MessageChannel, MessageError, MessageModule, MessageTopic, SendRequest, SendResponse, op,
 };
@@ -35,7 +35,7 @@ struct Asked {
 }
 
 impl MessageModule {
-    fn checked(
+    async fn checked(
         &self,
         admitted: &Admitted<op::Send>,
         request: &SendRequest,
@@ -65,7 +65,18 @@ impl MessageModule {
         }
         let fallback = self.book.default_language();
         let language = request.language.clone().unwrap_or(fallback);
-        let text = self.code_text(&rule, request, &language, code)?;
+        let release = self.book.release();
+        let order = Order {
+            rule: &rule,
+            release: &release,
+            language: &language,
+            channel: MessageChannel::Sms,
+            values: &request.values,
+            own: None,
+            detail: false,
+            code: Some(&code),
+        };
+        let text = self.compose(&order).await?;
         let template = rule.template_key.as_str();
         Ok(Asked {
             key: format!("{}:{}:{key}", op::Send::OPERATION.name, module.name()),
@@ -78,44 +89,13 @@ impl MessageModule {
         })
     }
 
-    fn code_text(
-        &self,
-        rule: &Rule,
-        request: &SendRequest,
-        language: &Language,
-        code: String,
-    ) -> Result<String, Fault> {
-        let release = self.book.release();
-        let key = rule.template_key.as_str();
-        let template = self
-            .book
-            .text(&release, key, MessageChannel::Sms, language)
-            .ok_or(MessageError::TemplateUnknown)?;
-        let names = content::names(&template).ok_or(MessageError::PlaceholderInvalid)?;
-        if !names.contains(&"code") {
-            return Err(MessageError::PlaceholderInvalid.into());
-        }
-        let mut filled = vec![Filled {
-            name: "code".into(),
-            kind: Kind::Text,
-            text: code,
-        }];
-        for name in names.into_iter().filter(|name| *name != "code") {
-            let value = content::kind_of(rule, name)
-                .and_then(|kind| content::filled(name, kind, &request.values, None));
-            filled.push(value.ok_or(MessageError::PlaceholderInvalid)?);
-        }
-        content::render(&template, MessageChannel::Sms, &filled)
-            .ok_or(MessageError::PlaceholderInvalid.into())
-    }
-
     pub(crate) async fn code(
         &self,
         ctx: &mut Context,
         admitted: &Admitted<op::Send>,
         request: &SendRequest,
     ) -> Result<SendResponse, Halt<MessageError>> {
-        let asked = self.checked(admitted, request)?;
+        let asked = self.checked(admitted, request).await?;
         let new = MessageId::new(&*self.clock, &*self.random);
         let record = RowId::new(new.to_bytes());
         let timing = self.book.timing();
@@ -192,6 +172,9 @@ impl MessageModule {
                     number: Some(PersonalText::new(asked.number.clone())),
                     text: PersonalText::new(asked.text.clone()),
                     again: false,
+                    push_token: None,
+                    previous: false,
+                    cash: false,
                 };
                 answer = self.bounded(provider.send(&parcel)).await;
                 if answer == Answer::Unclear {

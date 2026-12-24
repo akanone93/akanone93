@@ -64,7 +64,10 @@ async fn an_sms_follows_a_push_that_is_not_shown() {
     world.pass_time();
     tokio::join!(world.deliver(), world.deliver());
     assert_eq!((push.sent(), sms.sent()), (1, 1));
-    assert_eq!(sms.taken.lock().unwrap()[0].1, "Note paid. Ref 1234567890");
+    assert_eq!(
+        sms.taken.lock().unwrap()[0].1,
+        "The Institution: Note paid. Ref 1234567890"
+    );
     report(&world, "sms-1", "rsms-1-1", MessageDeliveryState::Delivered).await;
     assert_eq!(state(&world), "delivered");
 }

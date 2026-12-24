@@ -14,9 +14,11 @@ const NUMBER: &str = "+99900011122";
 async fn world() -> World {
     let world = World::new().await;
     let mut code = rule("code_recovery", MessageTopic::Security, &[Sms]);
-    code.placeholders = vec![("code".into(), Kind::Text), ("note".into(), Kind::Text)];
+    code.placeholders = ["code", "purpose", "note"]
+        .map(|name| (name.into(), Kind::Text))
+        .into();
     world.book.add("none", code);
-    let text = "Code {code} for {note}. Nobody may ask you for it.";
+    let text = "Code {code} for {purpose}: {note}.";
     world.book.text_of("code_recovery", Sms, "en", text);
     world
 }
@@ -29,7 +31,10 @@ fn request(number: &str, code: &str) -> SendRequest {
         code: Some(PersonalText::new(code.into())),
         subject_ref: None,
         language: None,
-        values: vec![crate::intake::text("note", "access")],
+        values: vec![
+            crate::intake::text("note", "access"),
+            crate::intake::text("purpose", "sign-in"),
+        ],
         document_refs: vec![],
     }
 }

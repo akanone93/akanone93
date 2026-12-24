@@ -99,7 +99,7 @@ BEGIN
             provider = p_provider
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
         -- A provider that refuses, or that stays unclear, is left for the next one.
-        v_next := CASE WHEN p_outcome IN ('refused', 'unclear')
+        v_next := CASE WHEN p_outcome IN ('refused', 'unclear', 'domain_not_authenticated')
             THEN (d.try / p_tries + 1) * p_tries ELSE d.try + 1 END;
         PERFORM message.next_attempt(d, v_next, p_tries * p_providers, p_pause);
     END IF;

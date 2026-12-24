@@ -43,6 +43,8 @@ kit_db::queries! {
     write Expire = "queries/expire.sql": () -> (i32);
     write TakeCode = "queries/take_code.sql":
         (&'a str, &'a [u8], RowId, &'a [u8], i32, i32) -> (String, RowId, i64);
+    write NoteDomain = "queries/note_domain.sql": (&'a str, bool) -> ();
+    read DomainOk = "queries/domain_ok.sql": (&'a str) -> (bool);
     write EndCode = "queries/end_code.sql": (&'a str, &'a str) -> ();
     write InsertWithheld = "queries/insert_withheld.sql": (&'a str, RowId, &'a str, &'a str) -> ();
     lock(1) LockMessage = "queries/lock_message.sql": (&'a [RowId]) -> (RowId, String, bool);

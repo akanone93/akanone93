@@ -20,14 +20,17 @@ mod report;
 mod seal;
 mod send;
 mod tell;
+mod templates;
+mod texts;
 
 pub use interface::*;
 pub use module::MessageModule;
 pub use ports::{
-    Answer, Book, Happening, Kind, Parcel, People, Provider, Reach, Rule, Standing, Step, Timing,
-    Waiting,
+    Answer, Audience, Book, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
+    Provider, Reach, Rule, Standing, Step, Timing, Waiting,
 };
 pub use seal::Keys;
+pub use templates::Finding;
 
 pub(crate) use fault::Fault;
 
@@ -50,6 +53,11 @@ pub const MIGRATIONS: &[Migration] = &[
         121,
         "0121_messages_delivery",
         include_str!("../../../migrations/0121_messages_delivery.sql"),
+    ),
+    Migration::new(
+        122,
+        "0122_messages_templates",
+        include_str!("../../../migrations/0122_messages_templates.sql"),
     ),
 ];
 
