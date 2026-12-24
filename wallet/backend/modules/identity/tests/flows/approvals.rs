@@ -264,8 +264,18 @@ async fn one_proof_twice_is_not_two_and_a_block_ends_what_waits() {
         count(&world, "approval_state WHERE state = 'cancelled'"),
         "1"
     );
+    // With good proofs the blocked person is told so (`IDN-056`); with a bad one the answer is
+    // that of every failed check (`IDN-072`), so that no one learns of the block without one.
+    let stranger = PhoneKey::new();
+    let bad = request(
+        "movement.Reverse",
+        &content,
+        vec![signed(&stranger, &content)],
+        1,
+    );
+    assert_eq!(code(verify(&world, bad).await), "WLT-0012");
     let after = request("movement.Reverse", &content, vec![good()], 1);
-    assert_eq!(code(verify(&world, after).await), "WLT-0012");
+    assert_eq!(code(verify(&world, after).await), "WLT-1430");
     world.write("UPDATE identity.access SET state = 'open'");
     let again = request("movement.Reverse", &content, vec![good()], 1);
     assert_eq!(code(verify(&world, again).await), "WLT-0012");

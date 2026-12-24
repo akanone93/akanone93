@@ -23,6 +23,7 @@ use crate::{
 };
 
 const PART_BYTES: usize = 1_048_576;
+const SEAL_BYTES: usize = 28;
 
 /// A file that arrived completely.
 pub(crate) struct File {
@@ -123,6 +124,14 @@ impl<P: Ports> OnboardingModule<P> {
         let head: Value = serde_json::from_str(&head).map_err(|_| Fault::Damaged("head"))?;
         let size = head.get("size").and_then(Value::as_u64);
         let size = size.ok_or(Fault::Damaged("head"))?;
+        // Sealed, a part is longer than it is: a nonce before it and a tag after it.
+        let stored_bytes: usize = parts
+            .iter()
+            .map(|p| p.2.len().saturating_sub(SEAL_BYTES))
+            .sum();
+        if u64::try_from(stored_bytes).unwrap_or(u64::MAX) > size {
+            return Ok(BROKEN);
+        }
         let mut content = Vec::new();
         for (place, (position, _, sealed)) in parts.iter().enumerate() {
             // A part is missing: more will come.

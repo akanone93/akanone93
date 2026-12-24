@@ -91,9 +91,11 @@ impl ConsentModule {
         request: &StartPrivacyRequestRequest,
     ) -> Result<ConsentPrivacyRequest, Fault> {
         let confirmed = self.requester(admitted, request.party_id)?;
-        // Deletion of the account (§5.5) is not built.
-        if request.r#type == ConsentRequestType::Deletion {
-            return Err(GeneralError::FeatureDisabled.into());
+        // CNS-051: a person confirms a deletion by approval, not by a session alone.
+        let deletes = request.r#type == ConsentRequestType::Deletion;
+        let approved = deletes && admitted.principal().caller() == Caller::Customer;
+        if approved {
+            admitted.demand(&[Approval::Approve])?;
         }
         let closes = matches!(
             request.r#type,
@@ -152,6 +154,10 @@ impl ConsentModule {
         });
         kit_events::write(tx, request.party_id, &event).await?;
         self.watch_deadline(tx, &found, stored.deadline).await?;
+        if approved {
+            self.begin_erasure(tx, &found, request.party_id).await?;
+            return Ok(self.stored(tx, &found).await?.request);
+        }
         Ok(stored.request)
     }
 
@@ -214,6 +220,7 @@ impl ConsentModule {
             "refused" => return Ok(stored.request),
             "finished" => return Err(ConsentError::IllegalStateChange.into()),
             _ => {
+                self.still_open(tx, id).await?;
                 self.move_to(tx, id, "refused", Some("withdrawn"), None)
                     .await?;
             }
@@ -245,8 +252,14 @@ impl ConsentModule {
                 if matches!(stored.state.as_str(), "finished" | "refused") {
                     return Err(ConsentError::IllegalStateChange.into());
                 }
+                self.still_open(tx, id).await?;
                 self.move_to(tx, id, "refused", Some(code.as_str()), Some(reason))
                     .await?;
+            }
+            ConsentRequestDecision::Run if stored.kind == "deletion" => {
+                // §6: erasure needs two persons of the staff.
+                admitted.demand(&[Approval::FourEyes, Approval::Reason])?;
+                self.run_erasure(tx, id, &stored).await?;
             }
             ConsentRequestDecision::Run => self.run(tx, id, &stored).await?,
             ConsentRequestDecision::Correct => {
@@ -265,9 +278,6 @@ impl ConsentModule {
 
     /// Starts the work, only for a proven requester.
     async fn run(&self, tx: &mut Tx<'_>, id: &str, stored: &Stored) -> Result<(), Fault> {
-        if stored.kind == "deletion" {
-            return Err(GeneralError::FeatureDisabled.into());
-        }
         let party = stored.request.party_id;
         match stored.request.state {
             ConsentRequestState::Received => {

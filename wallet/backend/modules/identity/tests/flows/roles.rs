@@ -3,12 +3,14 @@
 
 //! Blocking, acting for others, the change of the number and of the PIN.
 
+use aws_lc_rs::hmac;
 use identity::{ChangePhoneRequest, ChangePinRequest, IdentityError as E, IdentityPinEntries};
 use identity::{IdentityAsked, IdentityPlanned, IdentityPlannedChange, IdentityRole};
 use identity::{IdentityCodePurpose, IdentitySealedPin, PrepareApprovalRequest};
 use identity::{PrepareApprovalResponse, RequestSecondProofRequest, SendCodeRequest};
 use identity::{SwitchRoleRequest, SwitchRoleResponse, op};
-use kit_contract::{Admitted, Approved, Base64, Call, Caller, Code, Declared, EntityRef, Halt};
+use kit_contract::{Admitted, Approved, Assurance, Base64, Call, Caller, Code, Declared, Device};
+use kit_contract::{EntityRef, Halt};
 use kit_contract::{Hash, PersonalText, Principal, Session, Strength, Token, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant, PartyId, SessionId};
@@ -30,12 +32,12 @@ fn b64(bytes: &[u8]) -> Base64 {
 fn refused<T: core::fmt::Debug>(answer: Result<T, Halt<E>>) -> GeneralError {
     let halt = answer.unwrap_err();
     let shown = format!("{halt:?}");
-    for error in [
-        GeneralError::NotAllowed,
-        GeneralError::ApprovalRequired,
-        GeneralError::KeyReused,
+    for (error, code) in [
+        (GeneralError::NotAllowed, "WLT-0005"),
+        (GeneralError::ApprovalRequired, "WLT-0012"),
+        (GeneralError::KeyReused, "WLT-0007"),
     ] {
-        if shown.contains(&format!("{error:?}")) {
+        if shown.contains(code) {
             return error;
         }
     }
@@ -105,18 +107,18 @@ async fn a_block_ends_open_questions_and_reading_only_does_nothing_else() {
         "UPDATE identity.access SET state = 'read_only', read_until = now() + interval '1 day'",
     );
     let session = sign_in(&world, &phone).await;
-    renew(&world, session, &phone.phone_key).await.unwrap();
+    // Decisions taken here: no renewal while reading only; the person signs in again.
+    let renewed = renew(&world, session, &phone.phone_key).await;
+    assert_eq!(module_error(renewed), E::AccessBlocked);
     let asked = prepare(&world, &phone, session, "movement.Submit").await;
     assert_eq!(module_error(asked), E::AccessBlocked);
     let switched = switch(&world, &phone, session, IdentityRole::Merchant).await;
     assert_eq!(module_error(switched), E::AccessBlocked);
     // The database itself refuses a question while access is not open.
-    let insert = format!(
-        "INSERT INTO identity.approval (id, reference, kind, subject, party_id, level,
+    let insert = "INSERT INTO identity.approval (id, reference, kind, subject, party_id, level,
          content_hash, expires_at) SELECT gen_random_uuid(), 'r', 'change', 's', party_id,
-         'approve', sha256('c'), now() + interval '1 minute' FROM identity.access"
-    );
-    assert!(try_write(&world, &insert).contains("access is closed"));
+         'approve', sha256('c'), now() + interval '1 minute' FROM identity.access";
+    assert!(try_write(&world, insert).contains("access is closed"));
 }
 
 /// The error of a statement that the role of the module may not do.
@@ -183,7 +185,8 @@ async fn a_person_acts_for_a_shop_only_while_the_right_holds() {
     assert_eq!(ended.unwrap(), 1);
     let ended = world.sign_in.right_ended(&mut context, None, &whom).await;
     assert_eq!(ended.unwrap(), 0);
-    assert_eq!(count(&world, "ended WHERE reason = 'relation_ended'"), "1");
+    // Both ends for the lost right are noted: the late one above and this one.
+    assert_eq!(count(&world, "ended WHERE reason = 'relation_ended'"), "2");
 
     // A role without a sign-in to switch from, and one sign-in counted twice.
     let forged = "INSERT INTO identity.session (id, party_id, device_id, key, channel, path,
@@ -195,7 +198,12 @@ async fn a_person_acts_for_a_shop_only_while_the_right_holds() {
     assert!(try_write(&world, forged).contains("no sign-in to switch from"));
 }
 
-fn approved<O: Declared>(session: SessionId, key: &PhoneKey, plus: bool, n: u8) -> Admitted<O> {
+fn approved<O: Declared>(
+    session: SessionId,
+    key: &PhoneKey,
+    plus: bool,
+    n: u8,
+) -> Result<Admitted<O>, GeneralError> {
     let cell = kit_ids::CellId::parse(CELL).unwrap();
     let party = PartyId::parse(PARTY).unwrap();
     let thumb = PersonKey::new(&key.public()).unwrap().thumbprint();
@@ -208,35 +216,60 @@ fn approved<O: Declared>(session: SessionId, key: &PhoneKey, plus: bool, n: u8) 
     };
     let id = ApprovalId::parse("apr_01jv000000e00800000000000a").unwrap();
     let content = Hash::parse(&"a".repeat(64)).unwrap();
-    let act = Code::parse("phone_change").unwrap();
+    let act = Code::parse("change:identity_phone:phone").unwrap();
     let approval = Approved::proven(id, strength, act, content);
     let channel = kit_contract::Channel::App;
     let principal = Principal::person(cell, channel, Caller::Customer, token, Some(approval));
     let now = kit_ids::Clock::now(&kit_ids::SystemClock).unix_millis();
     let until = Instant::from_unix_millis(now + 30_000).unwrap();
     let key = UuidText::parse(&format!("01890000-0000-7000-8000-0000000000{n:02}")).unwrap();
-    Admitted::check(&Call::new(principal.unwrap(), until).with_key(key)).unwrap()
+    let device = Device {
+        id: kit_ids::DeviceId::parse(DEVICE).unwrap(),
+        assurance: Assurance::Al2,
+    };
+    let principal = principal.unwrap().on_device(device);
+    Admitted::check(&Call::new(principal, until).with_key(key))
 }
 
 const NUMBER: &str = "+251911000001";
 
-async fn code_to_new_number(
-    world: &World,
-    phone: &Phone,
-    session: SessionId,
-) -> Result<String, Halt<E>> {
+/// `SendCode` is public and so carries no session: nobody can be sent a code to a new number.
+async fn send_to_new_number(world: &World, phone: &Phone, session: SessionId) -> GeneralError {
     let admitted = asked::<op::SendCode>(session, PARTY, &phone.phone_key);
     let request = SendCodeRequest {
         purpose: IdentityCodePurpose::PhoneChange,
-        session_id: None,
+        session_id: Some(session),
         new_phone: Some(PersonalText::new(NUMBER.to_owned())),
     };
     let mut context = world.context();
-    world
-        .sign_in
-        .send_code(&mut context, &admitted, request)
-        .await?;
-    Ok(world.answers.codes.lock().unwrap().last().unwrap().clone())
+    let sign_in = &world.sign_in;
+    refused(sign_in.send_code(&mut context, &admitted, request).await)
+}
+
+/// The keyed hash of the module, with the key that the test gave it.
+fn keyed(label: &str, parts: &[&[u8]]) -> String {
+    let key = hmac::Key::new(hmac::HMAC_SHA256, &[1; 32]);
+    let mut context = hmac::Context::with_key(&key);
+    for part in core::iter::once(&label.as_bytes()).chain(parts) {
+        context.update(&u64::try_from(part.len()).unwrap().to_be_bytes());
+        context.update(part);
+    }
+    hex(context.sign().as_ref())
+}
+
+/// The code that the SMS to the new number would have carried, written as the module keeps it.
+fn code_for_new_number(world: &World, session: SessionId, code: &str) {
+    let number = keyed("number", &[NUMBER.as_bytes()]);
+    let hash = keyed("code", &[&session.to_bytes(), code.as_bytes()]);
+    let id = hex(&session.to_bytes());
+    world.write(&format!(
+        "UPDATE identity.sms_code SET voided_at = now() WHERE session_id = '{id}'
+             AND purpose = 'phone_change' AND voided_at IS NULL AND used_at IS NULL;
+         INSERT INTO identity.sms_code (session_id, purpose, number_hash, code_hash,
+             max_tries, made_at, expires_at)
+         VALUES ('{id}', 'phone_change', '\\x{number}', '\\x{hash}', 3, now(),
+             now() + interval '5 minutes')"
+    ));
 }
 
 async fn renumber(
@@ -245,7 +278,7 @@ async fn renumber(
     session: SessionId,
     (code, plus, key): (&str, bool, u8),
 ) -> Result<(), Halt<E>> {
-    let admitted = approved::<op::ChangePhone>(session, &phone.phone_key, plus, key);
+    let admitted = approved::<op::ChangePhone>(session, &phone.phone_key, plus, key).unwrap();
     let request = ChangePhoneRequest {
         new_phone: PersonalText::new(NUMBER.to_owned()),
         sms_code: Token::parse(code).unwrap(),
@@ -262,32 +295,38 @@ async fn a_number_changes_with_a_code_and_not_more_often_than_allowed() {
     let world = World::new().await;
     let phone = trusted(&world);
     let session = sign_in(&world, &phone).await;
-    let code = code_to_new_number(&world, &phone, session).await.unwrap();
-    let low = renumber(&world, &phone, session, (&code, false, 1)).await;
-    assert_eq!(refused(low), GeneralError::ApprovalRequired);
-    let wrong = if code == "000000" { "000001" } else { "000000" };
-    let guessed = renumber(&world, &phone, session, (wrong, true, 1)).await;
+    let sent = send_to_new_number(&world, &phone, session).await;
+    assert_eq!(sent, GeneralError::ApprovalRequired);
+    assert!(world.answers.codes.lock().unwrap().is_empty());
+
+    let code = "314159";
+    code_for_new_number(&world, session, code);
+    // One proof is not enough: the request is not even admitted.
+    let low = approved::<op::ChangePhone>(session, &phone.phone_key, false, 1);
+    assert_eq!(low.err(), Some(GeneralError::ApprovalRequired));
+    let guessed = renumber(&world, &phone, session, ("271828", true, 1)).await;
     assert_eq!(module_error(guessed), E::SmsCodeWrong);
     assert_eq!(count(&world, "phone_change"), "0");
 
-    renumber(&world, &phone, session, (&code, true, 1))
+    renumber(&world, &phone, session, (code, true, 1))
         .await
         .unwrap();
     // The same request again reaches `party` again and counts once.
-    renumber(&world, &phone, session, (&code, true, 1))
+    renumber(&world, &phone, session, (code, true, 1))
         .await
         .unwrap();
     assert_eq!(count(&world, "phone_change"), "1");
     assert_eq!(world.answers.numbers.lock().unwrap().len(), 2);
-    let code = code_to_new_number(&world, &phone, session).await.unwrap();
-    let more = renumber(&world, &phone, session, (&code, true, 2)).await;
+    code_for_new_number(&world, session, code);
+    let more = renumber(&world, &phone, session, (code, true, 2)).await;
     assert_eq!(module_error(more), E::PhoneChangeLimit);
+    assert_eq!(world.answers.numbers.lock().unwrap().len(), 2);
 
-    // A SIM that changed lately takes no code.
+    // A SIM that changed lately is not accepted.
     *world.answers.sim.lock().unwrap() = Some(identity::Sim {
         changed_at: Some(world.now()),
     });
-    let swapped = code_to_new_number(&world, &phone, session).await;
+    let swapped = renumber(&world, &phone, session, (code, true, 3)).await;
     assert_eq!(module_error(swapped), E::SmsCodeNotAccepted);
 }
 
@@ -311,8 +350,7 @@ async fn during_the_cooling_off_nothing_is_raised_and_the_new_phone_is_no_other_
         panic!("not the cooling-off");
     };
     assert!(after.as_secs() > 20 * 3600);
-    let code = code_to_new_number(&world, &phone, session).await;
-    assert!(matches!(module_error(code), E::CoolingOff { .. }));
+    code_for_new_number(&world, session, "123456");
     let change = renumber(&world, &phone, session, ("123456", true, 3)).await;
     assert!(matches!(module_error(change), E::CoolingOff { .. }));
     let by_hand = "INSERT INTO identity.phone_change (action_key, party_id, number_hash)

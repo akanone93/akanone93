@@ -30,6 +30,13 @@ impl Outside for Receiver {
     fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
         Box::pin(async { None })
     }
+    fn find_affected<'a>(
+        &'a self,
+        _: &'a [String],
+        _: &'a str,
+    ) -> Answer<'a, Option<Vec<kit_ids::PartyId>>> {
+        Box::pin(async { None })
+    }
     fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
         Box::pin(async { false })
     }
@@ -112,7 +119,8 @@ async fn staff_are_reminded_at_each_point_of_a_deadline() {
     assert_eq!(alerts(&world, "new_request"), "1");
     let day = 86_400;
     for (days, due) in [(14, "0"), (16, "1"), (25, "2"), (31, "3")] {
-        jobs_at(&world, Duration::from_secs(days * day), Arc::new(Silent)).await;
+        let later = Duration::from_secs(u64::saturating_mul(days, day));
+        jobs_at(&world, later, Arc::new(Silent)).await;
         assert_eq!(alerts(&world, "request_due"), due, "day {days}");
     }
 }
