@@ -21,6 +21,7 @@
 mod database;
 mod fixtures;
 mod history;
+mod linking;
 mod links;
 mod receipts;
 mod rights;

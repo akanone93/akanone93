@@ -20,7 +20,7 @@ use crate::store::Row;
 use crate::totals::{oldest, totals};
 use crate::{
     Account, AccountBalanceStale, AccountError, AccountEvent, AccountHold, AccountKind,
-    AccountReading, AccountRight, AccountStatus, Keys, ListRequest, ListResponse,
+    AccountReading, AccountRight, AccountStatus, Approvals, Keys, ListRequest, ListResponse,
 };
 
 /// The module over its database.
@@ -29,6 +29,7 @@ pub struct AccountModule {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) sources: Arc<dyn Sources>,
     pub(crate) keys: Keys,
+    pub(crate) approvals: Option<Arc<dyn Approvals>>,
 }
 
 impl core::fmt::Debug for AccountModule {
@@ -176,6 +177,7 @@ impl AccountModule {
             random,
             sources,
             keys,
+            approvals: None,
         }
     }
 

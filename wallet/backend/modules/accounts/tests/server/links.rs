@@ -13,7 +13,7 @@ const RELATION: &str = "rel_01m8qedc00e008000000000001";
 const SECOND_WALLET: &str = "wal_01m8qedc00e008000000000002";
 const LIVE: &str = "SELECT count(*) FROM accounts.link WHERE status <> 'removed'";
 
-// The event path of a link; `ACC-013` stays open for bank accounts, which no operation links.
+// The event path of a link; `linking.rs` has the bank accounts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_link_however_often_and_however_at_once_it_is_asked_for() {
     let world = World::new().await;
@@ -23,7 +23,7 @@ async fn one_link_however_often_and_however_at_once_it_is_asked_for() {
     assert_eq!(world.events("linked"), 1);
 }
 
-// `ACC-011` and `ACC-012` stay refused: the approval cannot be compared with the request.
+// Without a check of approvals wired, nothing is linked by number.
 #[tokio::test(flavor = "multi_thread")]
 async fn linking_by_number_stays_refused_and_stores_nothing() {
     let world = World::new().await;

@@ -11,6 +11,7 @@ mod fault;
 mod history;
 mod index;
 mod interface;
+mod linking;
 mod links;
 mod module;
 mod queries;
@@ -22,6 +23,7 @@ mod totals;
 mod view;
 
 pub use interface::*;
+pub use linking::{Approvals, LinkApproval, LinkQuestion};
 pub use links::NewLink;
 pub use seal::Keys;
 pub use sources::*;
@@ -46,6 +48,11 @@ pub const MIGRATIONS: &[Migration] = &[
         161,
         "0161_accounts_entries",
         include_str!("../../../migrations/0161_accounts_entries.sql"),
+    ),
+    Migration::new(
+        162,
+        "0162_accounts_linking",
+        include_str!("../../../migrations/0162_accounts_linking.sql"),
     ),
 ];
 

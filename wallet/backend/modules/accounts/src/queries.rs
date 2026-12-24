@@ -10,6 +10,7 @@ kit_db::queries! {
     read LinksOfParty = "queries/links_of_party.sql": (&'a str) -> (String);
     read LinksOfId = "queries/links_of_id.sql": (&'a str, Option<&'a str>) -> (String);
     read PartiesOfRef = "queries/parties_of_ref.sql": (&'a str, &'a str) -> (String);
+    read BankClosed = "queries/bank_closed.sql": (&'a str, &'a str) -> (bool);
     write MakeLink = "queries/make_link.sql": (&'a str) -> (Option<String>, bool);
     write KeepReading = "queries/keep_reading.sql": (&'a str) -> ();
     write TellStale = "queries/tell_stale.sql": (RowId) -> ();

@@ -14,10 +14,8 @@ use kit_ids::Instant;
 
 use crate::world::*;
 
-/// Operations of a later step, and the one that is refused until an approval can be compared
-/// with its request.
-const LATER: [&str; 7] = [
-    "LinkBankAccount",
+/// Operations of a later step.
+const LATER: [&str; 6] = [
     "RequestStatement",
     "GetStatement",
     "PrepareDocument",
@@ -95,6 +93,9 @@ impl Door for Real {
             "Search" => reads!(self, call, request, Search, search),
             "GetReceipt" => reads!(self, call, request, GetReceipt, get_receipt),
             "VerifyDocument" => reads!(self, call, request, VerifyDocument, verify_document),
+            "LinkBankAccount" => {
+                acts!(self, call, request, LinkBankAccount, link_bank_account)
+            }
             "UnlinkBankAccount" => {
                 writes!(self, call, request, UnlinkBankAccount, unlink_bank_account)
             }
@@ -110,6 +111,19 @@ impl Door for Real {
             "RebuildIndex" => acts!(self, call, request, RebuildIndex, rebuild_index),
             _ => Err(kit_contract::unknown_operation()),
         }
+    }
+}
+
+/// Says that every approval is of its request; `linking.rs` tests the approvals.
+struct Yes;
+
+impl Approvals for Yes {
+    fn linking<'a>(&'a self, question: LinkQuestion<'a>) -> Asking<'a, LinkApproval> {
+        let yes = LinkApproval::Yes {
+            approval: question.approval,
+            party: question.party,
+        };
+        Box::pin(core::future::ready(Ok(yes)))
     }
 }
 
@@ -152,7 +166,7 @@ async fn prefer(world: &World) {
 }
 
 async fn stage(given: &str) -> World {
-    let world = World::new().await;
+    let world = World::new().await.approving(Yes);
     world.fakes.state().history = Vec::new();
     for party in [PERSON, COMPANY] {
         world
@@ -266,9 +280,7 @@ async fn the_module_passes_the_suite_for_what_is_built() {
         .collect();
     let cases = serde_json::to_string(&cases).unwrap();
     // Errors that only an operation of a later step gives.
-    let later = [
-        "1750", "1751", "1752", "1753", "1754", "1756", "1757", "1758",
-    ];
+    let later = ["1750", "1751", "1753", "1754", "1756", "1757", "1758"];
     let elsewhere: Vec<_> = <AccountError as kit_contract::ContractError>::codes()
         .into_iter()
         .filter(|code| later.iter().any(|end| code.to_string().ends_with(end)))
