@@ -1401,6 +1401,8 @@ dependencies = [
 name = "risk"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
@@ -1408,6 +1410,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "risk",
+ "serde_json",
  "tokio",
 ]
 

@@ -6,12 +6,26 @@
 //! Other modules see [`RiskApi`], its types and [`RiskError`]. The operations stand in
 //! `docs/modules/risk.md`.
 
+mod condition;
+mod decide;
+mod facts;
+mod fault;
 mod interface;
+mod judge;
+mod lists;
 mod module;
+mod once;
+mod protect;
 mod queries;
+mod rules;
+mod settings;
+mod signals;
 
 pub use interface::*;
 pub use module::RiskModule;
+pub use rules::{Catalog, Fault as RuleFault, RuleSet};
+pub use settings::{Later, Ports, Settings};
+pub use signals::Observation;
 
 use kit_db::Migration;
 use kit_errors::codes::risk::Risk as Codes;

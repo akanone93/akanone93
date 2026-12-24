@@ -1,18 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
+//! line leaves the list when its function is written.
 
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
 )]
 
-use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use kit_db::Context;
-use kit_errors::GeneralError;
+use core::sync::atomic::{AtomicU64, Ordering};
+use core::time::Duration;
+use std::sync::Arc;
 
+use aws_lc_rs::hmac;
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_db::{At, Cause, Context, Tx};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+
+use crate::fault::{Fault, halt, refusal};
+use crate::queries::Fold;
+use crate::settings::Ports;
+use crate::signals::{Observation, observe};
 use crate::{
     AddEvidenceRequest, AddEvidenceResponse, AnswerInformationRequestRequest,
     AnswerInformationRequestResponse, ApproveSuspicionReportRequest,
@@ -37,9 +47,92 @@ use crate::{
     TrialRulesRequest, TrialRulesResponse, op,
 };
 
-/// The module over its database.
-#[derive(Debug, Default)]
-pub struct RiskModule;
+/// The module on its database.
+pub struct RiskModule {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) ports: Arc<dyn Ports>,
+    pub(crate) hash: hmac::Key,
+    missed: AtomicU64,
+}
+
+impl RiskModule {
+    /// A module with its clock, its source of random bytes, the parts around it and the key
+    /// with which account numbers on lists are hashed.
+    #[must_use]
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        ports: Arc<dyn Ports>,
+        hash_key: &[u8; 32],
+    ) -> Self {
+        let hash = hmac::Key::new(hmac::HMAC_SHA256, hash_key);
+        Self {
+            clock,
+            random,
+            ports,
+            hash,
+            missed: AtomicU64::new(0),
+        }
+    }
+
+    /// How many decisions were not ready in time or failed, since the start (`RSK-002`).
+    #[must_use]
+    pub fn missed_decisions(&self) -> u64 {
+        self.missed.load(Ordering::Relaxed)
+    }
+
+    /// Takes in what another module told, in the transaction of the caller.
+    ///
+    /// # Errors
+    /// `WLT-0002` for an unknown signal, and an unavailable database.
+    pub async fn observe(
+        &self,
+        tx: &mut Tx<'_>,
+        seen: Observation<'_>,
+    ) -> Result<(), Refusal<RiskError>> {
+        observe(tx, seen).await.map_err(refusal)
+    }
+
+    /// Moves up to `limit` entries before this moment into the buckets; returns how many.
+    ///
+    /// # Errors
+    /// An unavailable database.
+    pub async fn fold(
+        &self,
+        ctx: &mut Context,
+        before: kit_ids::Instant,
+        limit: i32,
+    ) -> Result<i64, Refusal<RiskError>> {
+        let zone = self.ports.settings().zone_offset_seconds;
+        let done = ctx.transaction_boxed(Cause::operation("risk.FoldSignals"), |tx| {
+            Box::pin(async move {
+                let row = tx.optional::<Fold>((At(before), zone, limit)).await?;
+                Ok::<_, Fault>(row.map_or(0, |r| r.0))
+            })
+        });
+        done.await.map_err(refusal)
+    }
+
+    /// Answers within the deadline or not at all (`RSK-001`, `RSK-002`).
+    async fn in_time(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Decide>,
+        request: DecideRequest,
+    ) -> Result<DecideResponse, Halt<RiskError>> {
+        let limit = Duration::from_millis(self.ports.settings().decision_deadline_ms);
+        let answer = tokio::time::timeout(limit, self.decide_act(ctx, admitted, request)).await;
+        let late = Fault::Own(RiskError::DecisionNotAvailable);
+        let answer = answer.unwrap_or(Err(late));
+        answer.map_err(|fault| {
+            if !matches!(fault, Fault::General(_)) {
+                self.missed.fetch_add(1, Ordering::Relaxed);
+            }
+            halt(fault)
+        })
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -49,7 +142,7 @@ macro_rules! unbuilt {
             _: &Admitted<$op>,
             _: $request,
         ) -> Result<$answer, Refusal<RiskError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -59,7 +152,7 @@ macro_rules! unbuilt {
             _: &Admitted<$op>,
             _: $request,
         ) -> Result<$answer, Refusal<RiskError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
     (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -79,21 +172,82 @@ macro_rules! operations {
         impl RiskApi for RiskModule {
             type Store = DbStore;
 
+            async fn decide(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::Decide>,
+                request: DecideRequest,
+            ) -> Result<DecideResponse, Halt<RiskError>> {
+                self.in_time(ctx, admitted, request).await
+            }
+            async fn set_protection(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SetProtection>,
+                request: SetProtectionRequest,
+            ) -> Result<SetProtectionResponse, Refusal<RiskError>> {
+                self.protect(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn record_warning_answer(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::RecordWarningAnswer>,
+                request: RecordWarningAnswerRequest,
+            ) -> Result<RecordWarningAnswerResponse, Refusal<RiskError>> {
+                self.warned(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_decision(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetDecision>,
+                request: GetDecisionRequest,
+            ) -> Result<GetDecisionResponse, Refusal<RiskError>> {
+                self.decision(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn put_list_entry(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PutListEntry>,
+                request: PutListEntryRequest,
+            ) -> Result<PutListEntryResponse, Refusal<RiskError>> {
+                self.put_entry(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn confirm_list_entry(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ConfirmListEntry>,
+                request: ConfirmListEntryRequest,
+            ) -> Result<ConfirmListEntryResponse, Refusal<RiskError>> {
+                self.confirm_entry(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn end_list_entry(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::EndListEntry>,
+                request: EndListEntryRequest,
+            ) -> Result<EndListEntryResponse, Refusal<RiskError>> {
+                self.end_entry(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn find_list_entries(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::FindListEntries>,
+                request: FindListEntriesRequest,
+            ) -> Result<FindListEntriesResponse, Refusal<RiskError>> {
+                self.find_entries(ctx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    acts decide(op::Decide, DecideRequest) -> DecideResponse;
-    writes set_protection(op::SetProtection, SetProtectionRequest) -> SetProtectionResponse;
-    writes record_warning_answer(op::RecordWarningAnswer, RecordWarningAnswerRequest) -> RecordWarningAnswerResponse;
     acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
     acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
     acts screen(op::Screen, ScreenRequest) -> ScreenResponse;
     reads get_party_rating(op::GetPartyRating, GetPartyRatingRequest) -> GetPartyRatingResponse;
     writes set_rating(op::SetRating, SetRatingRequest) -> SetRatingResponse;
-    reads get_decision(op::GetDecision, GetDecisionRequest) -> GetDecisionResponse;
     writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
     reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
     reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
@@ -106,10 +260,6 @@ operations! {
     writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
     writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
-    writes put_list_entry(op::PutListEntry, PutListEntryRequest) -> PutListEntryResponse;
-    writes confirm_list_entry(op::ConfirmListEntry, ConfirmListEntryRequest) -> ConfirmListEntryResponse;
-    writes end_list_entry(op::EndListEntry, EndListEntryRequest) -> EndListEntryResponse;
-    reads find_list_entries(op::FindListEntries, FindListEntriesRequest) -> FindListEntriesResponse;
     acts trial_rules(op::TrialRules, TrialRulesRequest) -> TrialRulesResponse;
     writes start_silent_run(op::StartSilentRun, StartSilentRunRequest) -> StartSilentRunResponse;
     acts stop_silent_run(op::StopSilentRun, StopSilentRunRequest) -> StopSilentRunResponse;
