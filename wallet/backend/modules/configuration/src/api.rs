@@ -104,6 +104,15 @@ impl ConfigApi for Configuration {
         self.trial(tx, admitted, request).await
     }
 
+    async fn activate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Activate>,
+        request: ActivateRequest,
+    ) -> Result<ActivateResponse, Halt<ConfigError>> {
+        self.schedule(ctx, admitted, request).await
+    }
+
     fn get_effective(
         &self,
         _: &mut Context,
@@ -129,7 +138,6 @@ impl ConfigApi for Configuration {
     }
     later! { Context, Halt<ConfigError>, Halt::from(Refusal::from(LATER));
         submit(Submit, SubmitRequest) -> SubmitResponse;
-        activate(Activate, ActivateRequest) -> ActivateResponse;
         promote(Promote, PromoteRequest) -> PromoteResponse;
         rollback(Rollback, RollbackRequest) -> RollbackResponse;
         set_feature(SetFeature, SetFeatureRequest) -> SetFeatureResponse;

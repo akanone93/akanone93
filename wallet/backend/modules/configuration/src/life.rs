@@ -29,7 +29,7 @@ fn gone() -> Stop {
     GeneralError::NotFound.into()
 }
 
-enum Fault {
+pub(crate) enum Fault {
     Stopped(Stop),
     Database(DbError),
 }
@@ -92,9 +92,12 @@ impl Configuration {
             .collect::<Result<_, _>>()?;
         let releases = releases
             .into_iter()
-            .map(|(release, title, reason, word, tag, snapshot, members)| {
-                crate::module::release(release, (title, reason, word, tag, snapshot, members))
-            })
+            .map(
+                |(release, title, reason, word, tag, snapshot, at, members)| {
+                    let found = (title, reason, word, tag, snapshot, at, members);
+                    crate::module::release(release, found)
+                },
+            )
             .collect::<Result<_, _>>()?;
         Ok(crate::ListVersionsResponse {
             versions,

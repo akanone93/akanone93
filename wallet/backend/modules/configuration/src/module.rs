@@ -196,7 +196,7 @@ type ReleaseRow = <Release as kit_db::Query>::Row;
 
 /// A release as the interface shows it.
 pub(crate) fn release(release: RowId, found: ReleaseRow) -> Result<crate::ConfigRelease, Stop> {
-    let (title, reason, word, tag, snapshot, members) = found;
+    let (title, reason, word, tag, snapshot, at, members) = found;
     let version_ids = members
         .iter()
         .map(|uuid| id(uuid_row(uuid).ok_or_else(|| damaged(()))?))
@@ -211,7 +211,9 @@ pub(crate) fn release(release: RowId, found: ReleaseRow) -> Result<crate::Config
         effect: crate::ConfigEffect::Loosens,
         change_id: None,
         signatures: Vec::new(),
-        effective_at: None,
+        effective_at: at
+            .map(|at| kit_ids::Instant::parse(&at).map_err(damaged))
+            .transpose()?,
         snapshot_number: snapshot.map(u64::try_from).transpose().map_err(damaged)?,
         package_hash: None,
         source_environment: None,

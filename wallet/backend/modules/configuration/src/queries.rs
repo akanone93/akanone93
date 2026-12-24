@@ -19,7 +19,7 @@ kit_db::queries! {
     ) -> ();
     /// One release.
     read Release = "queries/release.sql":
-        (RowId) -> (String, String, String, i64, Option<i64>, Vec<String>);
+        (RowId) -> (String, String, String, i64, Option<i64>, Option<String>, Vec<String>);
     /// One version.
     read Version = "queries/version.sql": (RowId) -> (
         RowId, String, String, i64, i32, Vec<u8>, String, Option<RowId>, String, String, String, i64
@@ -54,6 +54,17 @@ kit_db::queries! {
     /// The releases of that page.
     read ReleasePage = "queries/list_releases.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64) -> (
-            RowId, String, String, String, i64, Option<i64>, Vec<String>
+            RowId, String, String, String, i64, Option<i64>, Option<String>, Vec<String>
         );
+}
+kit_db::queries! {
+    module = "config", list = ACTIVATION;
+    /// Holds the schedule until the transaction ends.
+    read Hold = "queries/hold.sql": () -> (i64);
+    /// Schedules, activates or returns a release.
+    write Advance = "queries/advance.sql": (RowId, Option<i64>, &'a str, Option<&'a str>) -> (Option<i64>);
+    /// The releases whose time is reached.
+    read Due = "queries/due.sql": () -> (RowId);
+    /// Of each member: whether another version is scheduled, and whether its base is outdated.
+    read Stale = "queries/stale.sql": (RowId) -> (String, String, bool, bool);
 }

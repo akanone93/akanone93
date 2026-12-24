@@ -9,6 +9,7 @@
 use std::sync::Arc;
 
 mod life;
+mod release;
 
 use configuration::checks::Documents;
 use configuration::values::Pack;
@@ -163,9 +164,14 @@ impl From<kit_db::DbError> for Failed {
     }
 }
 
+const NOW: &str = "2027-01-01T00:00:00.000Z";
+
+fn clock() -> Arc<FixedClock> {
+    Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()))
+}
+
 fn module(reader: Arc<Reader>) -> Configuration {
-    let clock = FixedClock::new(Instant::parse("2027-01-01T00:00:00.000Z").unwrap());
-    Configuration::new(reader, Arc::new(clock), Arc::new(SeededRandom::new(1)))
+    Configuration::new(reader, clock(), Arc::new(SeededRandom::new(1)))
 }
 
 fn pack() -> Pack {
@@ -186,12 +192,12 @@ async fn serving_in(environment: &str) -> (World, Arc<Reader>, Configuration) {
         .run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000001', 'first', 'r', 'stf_00000000000000000000000009')")
         .unwrap();
     world
-        .run(false, &format!("INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (gen_random_uuid(), '00000000-0000-7000-8000-000000000001', 'institution', 'default', 1, convert_to('{INSTITUTION}', 'UTF8'), 'stf_00000000000000000000000009', 'r')"))
+        .run(false, &format!("INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (uuidv7(), '00000000-0000-7000-8000-000000000001', 'institution', 'default', 1, convert_to('{INSTITUTION}', 'UTF8'), 'stf_00000000000000000000000009', 'r')"))
         .unwrap();
     world.activate("first");
     let mut ctx = world.db.context("staff", "stf_00000000000000000000000009");
     let reader = Arc::new(
-        Reader::start(&mut ctx, pack(), Arc::new(Rules("broken")))
+        Reader::start(&mut ctx, pack(), Arc::new(Rules("broken")), clock())
             .await
             .unwrap(),
     );
@@ -203,7 +209,7 @@ async fn serving_in(environment: &str) -> (World, Arc<Reader>, Configuration) {
 #[tokio::test(flavor = "multi_thread")]
 async fn without_a_snapshot_nothing_serves() {
     let mut world = World::new().await;
-    let started = Reader::start(&mut world.ctx, pack(), Arc::new(Rules(""))).await;
+    let started = Reader::start(&mut world.ctx, pack(), Arc::new(Rules("")), clock()).await;
     assert!(matches!(started, Err(LoadError::Missing)));
 }
 
@@ -394,7 +400,7 @@ async fn validation_marks_checked_and_the_reader_takes_only_usable_snapshots() {
     );
     assert_eq!(reader.snapshot().number, 1);
     assert_eq!(held.number, 1);
-    let other = Reader::start(&mut world.ctx, pack(), Arc::new(Rules("")))
+    let other = Reader::start(&mut world.ctx, pack(), Arc::new(Rules("")), clock())
         .await
         .unwrap();
     assert_eq!(other.snapshot().number, 2);

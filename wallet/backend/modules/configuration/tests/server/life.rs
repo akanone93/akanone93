@@ -94,7 +94,13 @@ async fn a_release_belongs_to_its_cell_and_no_other() {
             ],
         )
         .unwrap();
-    let started = Reader::start(&mut world.ctx, pack(), std::sync::Arc::new(Rules(""))).await;
+    let started = Reader::start(
+        &mut world.ctx,
+        pack(),
+        std::sync::Arc::new(Rules("")),
+        crate::clock(),
+    )
+    .await;
     assert!(matches!(
         started,
         Err(LoadError::Invalid {

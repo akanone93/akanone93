@@ -9,6 +9,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use kit_db::{Context, DbError, RowId};
+use kit_ids::{Clock, Instant};
 use kit_money::Currency;
 
 use crate::checks::{self, Documents};
@@ -18,6 +19,9 @@ use crate::values::{Effective, Pack};
 
 /// `config.pollInterval`: how often a program calls [`Reader::refresh`] when no event arrives.
 pub const POLL_INTERVAL: Duration = Duration::from_secs(5);
+
+/// A program that could not load the newest snapshot for this long is not ready (CFG-012).
+pub const STALE_AFTER: Duration = Duration::from_secs(10);
 
 /// The rules of movements by movement type.
 pub type Rulebook = BTreeMap<String, Vec<(Currency, movement::Rules)>>;
@@ -74,7 +78,10 @@ pub struct Snapshot {
 pub struct Reader {
     pack: Pack,
     compile: Arc<dyn Compile>,
+    clock: Arc<dyn Clock>,
     current: RwLock<Arc<Snapshot>>,
+    /// When the newest snapshot was last found to be the one in memory.
+    loaded: RwLock<Option<Instant>>,
 }
 
 fn invalid(check: &'static str, place: String) -> LoadError {
@@ -137,18 +144,58 @@ impl Reader {
         ctx: &mut Context,
         pack: Pack,
         compile: Arc<dyn Compile>,
+        clock: Arc<dyn Clock>,
     ) -> Result<Self, LoadError> {
         let number = newest(ctx).await?;
         if number == 0 {
             return Err(LoadError::Missing);
         }
         let snapshot = load(ctx, number, compile.as_ref()).await?;
-        let current = RwLock::new(Arc::new(snapshot));
-        Ok(Self {
+        let reader = Self::empty(pack, compile, clock);
+        *reader
+            .current
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(snapshot);
+        reader.fresh();
+        Ok(reader)
+    }
+
+    /// A reader without a snapshot, for the program that makes the first release. It is not
+    /// ready, and every value that a level of the institution would set is nothing.
+    #[must_use]
+    pub fn empty(pack: Pack, compile: Arc<dyn Compile>, clock: Arc<dyn Clock>) -> Self {
+        let snapshot = Snapshot {
+            number: 0,
+            documents: Documents::new(),
+            versions: BTreeMap::new(),
+            movements: Rulebook::new(),
+        };
+        Self {
             pack,
             compile,
-            current,
-        })
+            clock,
+            current: RwLock::new(Arc::new(snapshot)),
+            loaded: RwLock::new(None),
+        }
+    }
+
+    fn fresh(&self) {
+        let mut loaded = self.loaded.write().unwrap_or_else(PoisonError::into_inner);
+        *loaded = Some(self.clock.now());
+    }
+
+    /// Whether the program may serve requests that change state: it holds a snapshot and has
+    /// found it to be the newest within [`STALE_AFTER`]. A clock that went back says no.
+    #[must_use]
+    pub fn ready(&self) -> bool {
+        let loaded: Option<Instant> = *self.loaded.read().unwrap_or_else(PoisonError::into_inner);
+        let limit = i64::try_from(STALE_AFTER.as_millis()).unwrap_or(0);
+        let now = self.clock.now().unix_millis();
+        let fresh = loaded.is_some_and(|at| {
+            let age = now.checked_sub(at.unix_millis());
+            age.is_some_and(|age| (0..=limit).contains(&age))
+        });
+        fresh && self.snapshot().number > 0
     }
 
     /// Takes a newer snapshot if there is one and says whether it did. After an error the
@@ -159,6 +206,10 @@ impl Reader {
     pub async fn refresh(&self, ctx: &mut Context) -> Result<bool, LoadError> {
         let number = newest(ctx).await?;
         if number <= self.snapshot().number {
+            // A database with an older number never makes this program ready again.
+            if number == self.snapshot().number {
+                self.fresh();
+            }
             return Ok(false);
         }
         let next = Arc::new(load(ctx, number, self.compile.as_ref()).await?);
@@ -168,6 +219,8 @@ impl Reader {
         if newer {
             *current = next;
         }
+        drop(current);
+        self.fresh();
         Ok(newer)
     }
 

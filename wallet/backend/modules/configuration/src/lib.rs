@@ -8,6 +8,7 @@
 //! of operations are generated from `docs/modules/configuration.md` and
 //! `proto/wallet/v1/configuration.proto`.
 
+mod activate;
 mod api;
 mod base64;
 pub mod calendar;
@@ -30,7 +31,15 @@ pub mod values;
 
 pub use interface::*;
 pub use module::Configuration;
-pub use reader::{Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, Snapshot, Stored};
+pub use reader::{
+    Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,
+};
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "config"
+);
+kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = []);
 
 use kit_db::Migration;
 
@@ -46,10 +55,15 @@ pub const MIGRATIONS: &[Migration] = &[
         "0101_configuration_record",
         include_str!("../../../migrations/0101_configuration_record.sql"),
     ),
+    Migration::new(
+        102,
+        "0102_configuration_release",
+        include_str!("../../../migrations/0102_configuration_release.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::LIFE];
+pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::LIFE, queries::ACTIVATION];
 
 use kit_contract::Code;
 use kit_errors::codes::configuration::Configuration as Codes;
