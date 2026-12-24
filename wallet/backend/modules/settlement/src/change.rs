@@ -265,6 +265,7 @@ impl<O: Outside> SettlementModule<O> {
             confirmation: &request.confirmation,
         };
         let entry = self.outside.register(&order).await.map_err(|_| down())?;
+        let entry = entry.ok_or_else(not_found)?;
         if entry.counterparty != counterparty || entry.party_id != party {
             return Err(down());
         }

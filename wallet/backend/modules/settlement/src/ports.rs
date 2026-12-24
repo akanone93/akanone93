@@ -213,11 +213,11 @@ pub trait Outside: Send + Sync + 'static {
     fn pay(&self, order: &PayOrder) -> impl Future<Output = Payment> + Send;
     /// What became of the payout under this key.
     fn payment(&self, key: &str) -> impl Future<Output = Payment> + Send;
-    /// Hands an account to the register.
+    /// Hands an account to the register; `None` if it does not know the account.
     fn register(
         &self,
         order: &Registration<'_>,
-    ) -> impl Future<Output = Result<Destination, NoAnswer>> + Send;
+    ) -> impl Future<Output = Result<Option<Destination>, NoAnswer>> + Send;
     /// One entry of the register; `None` if there is none.
     fn destination(
         &self,

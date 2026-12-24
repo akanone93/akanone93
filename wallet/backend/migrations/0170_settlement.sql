@@ -120,6 +120,9 @@ CREATE TABLE settlement.batch (
     CONSTRAINT sums_add_up CHECK (state = 'open' OR differs OR payout + carried_out =
         gross - fees - taxes - refunds - chargebacks + corrections + carried_in
         + reserve_released - debt_recovered - reserve_kept - charge),
+    -- Only a payout at once carries its own destination.
+    CONSTRAINT own_destination CHECK ((pay_to IS NULL) = (destination_id IS NULL)
+        AND (pay_to IS NULL OR kind = 'instant')),
     CONSTRAINT paid_or_carried CHECK (payout = 0 OR carried_out = 0),
     CONSTRAINT differing_waits CHECK (NOT differs OR state IN ('open', 'closed', 'held')),
     CONSTRAINT decided CHECK (state NOT IN ('approved', 'paying', 'paid', 'failed')
@@ -201,18 +204,41 @@ CREATE TABLE settlement.payout (
 CREATE UNIQUE INDEX payout_one_live ON settlement.payout (batch_id)
     WHERE outcome IN ('pending', 'completed');
 CREATE INDEX payout_pending ON settlement.payout (batch_id) WHERE outcome = 'pending';
-CREATE INDEX payout_by_movement ON settlement.payout (movement_id);
+-- One movement answers one payout: a movement that another payout names is not believed.
+CREATE UNIQUE INDEX payout_movement ON settlement.payout (movement_id)
+    WHERE movement_id IS NOT NULL;
 SELECT kit.keep('settlement.payout', 'state');
 
 CREATE FUNCTION settlement.guard_payout() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    b settlement.batch;
+    v settlement.agreement;
+    wanted text;
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        PERFORM 1 FROM settlement.batch b WHERE b.id = NEW.batch_id AND b.state = 'approved'
-            AND NEW.attempt = b.attempt + 1 AND NEW.amount = b.payout
-            AND NEW.currency = b.currency FOR UPDATE;
-        IF NOT FOUND OR NEW.outcome <> 'pending' OR NEW.returned_at IS NOT NULL THEN
+        SELECT x.* INTO b FROM settlement.batch x WHERE x.id = NEW.batch_id
+            AND x.state = 'approved' AND NEW.attempt = x.attempt + 1 AND NEW.amount = x.payout
+            AND NEW.currency = x.currency FOR UPDATE;
+        IF NOT FOUND OR NEW.outcome <> 'pending' OR NEW.returned_at IS NOT NULL
+            OR EXISTS (SELECT 1 FROM settlement.payout p WHERE p.batch_id = NEW.batch_id
+                AND p.attempt < NEW.attempt AND p.outcome NOT IN ('failed', 'refused')) THEN
             RAISE EXCEPTION 'a payout is the next attempt of an approved batch, of its amount'
+                USING ERRCODE = 'WC003';
+        END IF;
+        SELECT a.* INTO v FROM settlement.agreement a
+            WHERE a.agreement_id = b.agreement_id AND a.version = b.agreement_version;
+        -- A payout at once goes where it was confirmed, every other one where the version of
+        -- the batch says; an account only if it is registered, not ended and not returned.
+        wanted := coalesce(b.pay_to, v.pay_to);
+        IF NEW.pay_to IS DISTINCT FROM wanted
+            OR (b.destination_id IS NOT NULL AND NEW.destination_id <> b.destination_id)
+            OR (wanted = 'wallet' AND b.destination_id IS NULL
+                AND NEW.destination_id IS DISTINCT FROM v.destination_id)
+            OR (wanted = 'account' AND NOT EXISTS (SELECT 1 FROM settlement.payout_account a
+                WHERE a.counterparty = b.counterparty AND a.destination_id = NEW.destination_id
+                    AND a.party_id = b.party_id AND NOT a.ended AND NOT a.returned)) THEN
+            RAISE EXCEPTION 'a payout goes to the destination of its batch'
                 USING ERRCODE = 'WC003';
         END IF;
     ELSIF TG_OP = 'DELETE'
@@ -222,6 +248,7 @@ BEGIN
         OR (OLD.outcome <> 'pending' AND (NEW.outcome, NEW.movement_id, NEW.reason)
             IS DISTINCT FROM (OLD.outcome, OLD.movement_id, OLD.reason))
         OR (OLD.returned_at IS NOT NULL AND NEW.returned_at IS DISTINCT FROM OLD.returned_at)
+        OR (OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id)
     THEN
         RAISE EXCEPTION 'a payout and its outcome do not change' USING ERRCODE = 'WC003';
     END IF;
@@ -308,6 +335,8 @@ BEGIN
             ('paying', 'paid'), ('paying', 'failed'), ('failed', 'approved'),
             ('failed', 'carried'))
         OR (OLD.state = 'held' AND NEW.decided_by IS DISTINCT FROM 'staff')
+        OR (OLD.state = 'closed' AND NEW.state = 'approved'
+            AND NEW.decided_by IS DISTINCT FROM 'rule')
         OR (NEW.state = 'held' AND NEW.decided_by IS NOT NULL)
         OR (OLD.state <> 'held' AND OLD.state <> 'closed' AND NEW.state <> 'held'
             AND (NEW.decided_by, NEW.first_signer, NEW.second_signer)
@@ -330,6 +359,17 @@ BEGIN
                 + NEW.corrections)) OR NEW.seq_to < coalesce(high, NEW.seq_from - 1) THEN
             RAISE EXCEPTION 'the sums are not those of the lines' USING ERRCODE = 'WC003';
         END IF;
+    END IF;
+    -- A new attempt and a carry need the proof that the one before was not executed.
+    IF OLD.state = 'failed' AND NOT EXISTS (SELECT 1 FROM settlement.payout p
+            WHERE p.batch_id = NEW.id AND p.attempt = OLD.attempt
+            AND p.outcome IN ('failed', 'refused')) THEN
+        RAISE EXCEPTION 'the last attempt has not failed' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'paid' AND NOT EXISTS (SELECT 1 FROM settlement.payout p
+            WHERE p.batch_id = NEW.id AND p.attempt = NEW.attempt
+            AND p.movement_id = NEW.movement_id) THEN
+        RAISE EXCEPTION 'a paid batch names the movement of its payout' USING ERRCODE = 'WC003';
     END IF;
     IF NEW.state IN ('paying', 'paid', 'failed') AND NOT EXISTS (SELECT 1
             FROM settlement.payout p WHERE p.batch_id = NEW.id AND p.attempt = NEW.attempt
@@ -388,6 +428,19 @@ CREATE TABLE settlement.payout_account (
 CREATE INDEX payout_account_newest ON settlement.payout_account
     (counterparty, registered_at DESC);
 SELECT kit.keep('settlement.payout_account', 'state');
+
+CREATE FUNCTION settlement.guard_account() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'DELETE' OR (NEW.counterparty, NEW.destination_id, NEW.party_id)
+            IS DISTINCT FROM (OLD.counterparty, OLD.destination_id, OLD.party_id) THEN
+        RAISE EXCEPTION 'an account stays with its owner' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE UPDATE OR DELETE ON settlement.payout_account
+    FOR EACH ROW EXECUTE FUNCTION settlement.guard_account();
 
 CREATE TABLE settlement.exception (
     cause_id uuid NOT NULL,

@@ -3,7 +3,8 @@
 
 //! A database of its own for each test, and the parts around the module.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use kit_contract::{Admitted, Declared, Principal, UuidText, testing::Ask};
@@ -29,10 +30,33 @@ pub(crate) struct State {
     pub(crate) payments: HashMap<String, Payment>,
     pub(crate) submitted: Vec<(String, i64, String)>,
     pub(crate) today: String,
+    /// When a line was posted, in milliseconds; a line without a time is old.
+    pub(crate) posted: HashMap<i64, i64>,
+    /// What a hostile ledger claims instead of what was asked for.
+    pub(crate) wrong_account: Option<String>,
+    pub(crate) wrong_currency: Option<String>,
+    pub(crate) currency: Option<String>,
+    pub(crate) money_step: Option<i64>,
+    /// Answers that replace those of `movement`, one for each question, in order.
+    pub(crate) script: VecDeque<Payment>,
+    /// The next submission waits here before it answers.
+    pub(crate) stall: Option<Arc<tokio::sync::Semaphore>>,
+    /// The account is new in the register until the test says otherwise.
+    pub(crate) accounts: HashMap<String, Destination>,
+    pub(crate) register_fails: bool,
+    pub(crate) confirmed: Vec<kit_contract::Confirmation>,
+    pub(crate) holds: Vec<i64>,
 }
 
 #[derive(Default)]
 pub(crate) struct Parts(pub(crate) Mutex<State>);
+
+static MOVEMENTS: AtomicUsize = AtomicUsize::new(1);
+
+/// An ID that no other movement of the tests has.
+pub(crate) fn fresh_movement() -> String {
+    movement(MOVEMENTS.fetch_add(1, Ordering::SeqCst))
+}
 
 impl Parts {
     pub(crate) fn state(&self) -> MutexGuard<'_, State> {
@@ -62,25 +86,33 @@ pub(crate) fn line(seq: i64, gross: i64, fee: i64, tax: i64) -> Line {
 }
 
 impl Outside for Parts {
-    async fn lines(&self, account: &str, from: i64, _: Option<i64>) -> Result<Statement, NoAnswer> {
+    async fn lines(
+        &self,
+        account: &str,
+        from: i64,
+        until: Option<i64>,
+    ) -> Result<Statement, NoAnswer> {
         let state = self.state();
-        let opening: i64 = state
-            .lines
-            .iter()
-            .filter(|l| l.seq < from)
-            .map(|l| l.net)
-            .sum();
+        let before = |l: &&Line| {
+            until.is_none_or(|until| state.posted.get(&l.seq).is_none_or(|at| *at < until))
+        };
+        let add = |sum: i64, l: &Line| sum.wrapping_add(l.net);
+        let opening = state.lines.iter().filter(|l| l.seq < from).fold(0, add);
         let lines: Vec<Line> = state
             .lines
             .iter()
             .filter(|l| l.seq >= from)
+            .filter(before)
             .cloned()
             .collect();
-        let closing = opening + lines.iter().map(|l| l.net).sum::<i64>();
-        let (account_id, currency) = (account.to_owned(), "ETB".to_owned());
+        let closing = lines.iter().fold(opening, add);
+        let currency = state.currency.clone().unwrap_or_else(|| "ETB".to_owned());
         Ok(Statement {
-            account_id,
-            currency,
+            account_id: state
+                .wrong_account
+                .clone()
+                .unwrap_or_else(|| account.to_owned()),
+            currency: state.wrong_currency.clone().unwrap_or(currency),
             opening,
             closing,
             lines,
@@ -100,18 +132,26 @@ impl Outside for Parts {
         }
         state.reserve += booking.reserve_keep - booking.reserve_release;
         state.debt -= booking.debt_recovery;
+        state.holds.push(booking.hold);
         Ok(Vec::new())
     }
     async fn pay(&self, order: &PayOrder) -> Payment {
+        let stall = self.state().stall.take();
+        if let Some(stall) = stall {
+            stall.acquire().await.unwrap().forget();
+        }
         let mut state = self.state();
         state.submitted.push((
             order.key.clone(),
             order.amount,
             order.destination_id.clone(),
         ));
-        let n = state.submitted.len();
+        if let Some(answer) = state.script.pop_front() {
+            state.payments.insert(order.key.clone(), answer.clone());
+            return answer;
+        }
         let done = Payment::Completed {
-            movement_id: movement(n),
+            movement_id: fresh_movement(),
             amount: order.amount,
         };
         // The same key is the same payment.
@@ -127,17 +167,29 @@ impl Outside for Parts {
         }
     }
     async fn payment(&self, key: &str) -> Payment {
-        let state = self.state();
+        let mut state = self.state();
+        if let Some(answer) = state.script.pop_front() {
+            return answer;
+        }
         if state.lose_answer {
             return Payment::Unknown;
         }
         state.payments.get(key).cloned().unwrap_or(Payment::NotSent)
     }
-    async fn register(&self, order: &Registration<'_>) -> Result<Destination, NoAnswer> {
-        Ok(entry(order.account_id, order.counterparty, order.party_id))
+    async fn register(&self, order: &Registration<'_>) -> Result<Option<Destination>, NoAnswer> {
+        let mut state = self.state();
+        state.confirmed.push(order.confirmation.clone());
+        if state.register_fails {
+            return Err(NoAnswer);
+        }
+        let known = state.accounts.get(order.account_id).cloned();
+        Ok(Some(known.unwrap_or_else(|| {
+            entry(order.account_id, order.counterparty, order.party_id)
+        })))
     }
     async fn destination(&self, id: &str) -> Result<Option<Destination>, NoAnswer> {
-        Ok(Some(entry(id, MERCHANT, PARTY)))
+        let known = self.state().accounts.get(id).cloned();
+        Ok(Some(known.unwrap_or_else(|| entry(id, MERCHANT, PARTY))))
     }
     async fn end_destination(&self, _: &str) -> Result<Destination, NoAnswer> {
         Err(NoAnswer)
@@ -165,9 +217,13 @@ impl Outside for Parts {
         schedule == "daily"
     }
     async fn terms(&self, _: &str) -> Option<Terms> {
+        let (business_date, money_step) = {
+            let state = self.state();
+            (state.today.clone(), state.money_step.unwrap_or(100_000_000))
+        };
         Some(Terms {
-            business_date: self.state().today.clone(),
-            money_step: 100_000_000,
+            business_date,
+            money_step,
             instant_per_day: 1,
             schedule_days: 35,
             new_account_days: 30,
@@ -179,7 +235,7 @@ impl Outside for Parts {
     }
 }
 
-fn entry(id: &str, counterparty: &str, party: &str) -> Destination {
+pub(crate) fn entry(id: &str, counterparty: &str, party: &str) -> Destination {
     Destination {
         destination_id: id.to_owned(),
         counterparty: counterparty.to_owned(),
@@ -270,8 +326,8 @@ impl World {
 }
 
 /// An admitted call with a key of its own.
-pub(crate) fn admitted<O: Declared>(caller: kit_contract::Caller, key: u8) -> Admitted<O> {
+pub(crate) fn admitted<O: Declared>(caller: kit_contract::Caller, key: u32) -> Admitted<O> {
     let call = Ask::new(O::OPERATION, caller).unwrap().call().unwrap();
-    let key = UuidText::parse(&format!("00000000-0000-4000-8000-0000000000{key:02x}")).unwrap();
+    let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012x}")).unwrap();
     Admitted::check(&call.with_key(key)).unwrap()
 }

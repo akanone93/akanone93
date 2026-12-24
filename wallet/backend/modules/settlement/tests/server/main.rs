@@ -13,6 +13,7 @@
     reason = "a test may stop at a broken answer; its parts are plain"
 )]
 
+mod database;
 mod world;
 
 use kit_contract::Caller;
@@ -33,7 +34,12 @@ async fn every_query_fits_the_database() {
     assert_eq!(left, Vec::<String>::new());
 }
 
-async fn approve(world: &World, id: &str, key: u8, decision: SettlementBatchDecision) -> bool {
+pub(crate) async fn approve(
+    world: &World,
+    id: &str,
+    key: u32,
+    decision: SettlementBatchDecision,
+) -> bool {
     let request = ApproveBatchRequest {
         batch_ids: vec![kit_ids::SettlementBatchId::parse(id).unwrap()],
         decision,
@@ -66,14 +72,14 @@ impl From<kit_db::DbError> for Refused {
     }
 }
 
-fn state(world: &World, id: &str) -> String {
+pub(crate) fn state(world: &World, id: &str) -> String {
     world.ask(&format!(
         "SELECT state FROM settlement.batch WHERE id = '{id}'"
     ))
 }
 
 /// A first payout waits for two people; after their release it is paid once.
-async fn paid_once(world: &World) -> String {
+pub(crate) async fn paid_once(world: &World) -> String {
     world.parts.state().lines = vec![line(1, 1_000_000, 15_000, 2_250)];
     let id = world.cut().await.unwrap();
     assert_eq!(state(world, &id), "held");
