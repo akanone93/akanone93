@@ -60,6 +60,13 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         Ok(Stored { salt, mac, key })
     }
 
+    /// The work of a comparison where none takes place, so that the time of the answer does not
+    /// say whether the person is known or the PIN is locked. Nothing hangs on its result.
+    pub(super) async fn work_anyway(&self, party: &PartyId, pin: &Arc<Pin>) {
+        let key = self.setup.verifier_key.clone();
+        self.mac(party, pin, [0; 16], &key).await.ok();
+    }
+
     async fn mac(
         &self,
         party: &PartyId,

@@ -90,6 +90,9 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         let next = match self.open_entry(&call.party, &call.entry, now).await {
             Ok(typed) => {
                 let next = self.count_entry(slot, request, call, &typed, now).await;
+                if is_barred(&next) {
+                    self.work_anyway(&call.party, &typed.pin).await;
+                }
                 next.map(|next| (typed, next))
             }
             Err(error) => Err(error),
@@ -306,6 +309,17 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
 }
 
 /// The step of the call under this key. Refused if the key belongs to another call.
+/// Whether the PIN is not compared because the person is unknown or may not try now.
+fn is_barred(next: &Result<Next, PinError>) -> bool {
+    matches!(
+        next,
+        Err(PinError::NotSet)
+            | Ok(Next::Stands(Step::Refused(
+                Refused::Wait(_) | Refused::Locked
+            )))
+    )
+}
+
 pub(super) async fn same_call(
     tx: &Tx<'_>,
     slot: Slot<'_>,

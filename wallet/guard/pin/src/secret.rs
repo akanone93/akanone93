@@ -90,4 +90,14 @@ mod tests {
         assert!(!pin("738291").is(&pin("738219")));
         assert!(!pin("0000").is(&pin("00000")));
     }
+
+    proptest::proptest! {
+        // Verifies: IDN-115.
+        #[test]
+        fn two_entries_are_the_same_only_digit_for_digit(one in "[0-9]{4,8}", other in "[0-9]{4,8}") {
+            let read = |text: &str| Pin::read(text.as_bytes()).unwrap();
+            proptest::prop_assert!(read(&one).is(&read(&one)));
+            proptest::prop_assert_eq!(read(&one).is(&read(&other)), one == other);
+        }
+    }
 }

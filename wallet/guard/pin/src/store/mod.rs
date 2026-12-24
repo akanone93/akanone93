@@ -140,7 +140,12 @@ pub(crate) async fn clean(tx: &Tx<'_>, now: Instant, answers: Instant) -> Result
         .prepare_cached("DELETE FROM pin.one_time_number WHERE ends_at <= $1")
         .await?;
     let answered = tx
-        .prepare_cached("DELETE FROM pin.answer WHERE begun_at <= $1")
+        .prepare_cached(
+            // An attempt of the present count stays until the count begins again.
+            "DELETE FROM pin.answer AS old WHERE begun_at <= $1 \
+             AND NOT ((state = 'counted' OR matched IS FALSE) AND EXISTS (SELECT FROM pin.verifier \
+             WHERE party_id = old.party_id AND round = old.round))",
+        )
         .await?;
     let numbers = tx.execute(&numbers, &[&At(now)]).await?;
     let answered = tx.execute(&answered, &[&At(answers)]).await?;

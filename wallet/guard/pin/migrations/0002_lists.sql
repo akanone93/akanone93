@@ -13,7 +13,7 @@ AS $$ SELECT pg_advisory_xact_lock(1, 1) $$;
 
 -- Every entry that was taken, by the hash of its content.
 CREATE TABLE pin.entry (
-    hash       pin.hash PRIMARY KEY,
+    hash       bytea CHECK (octet_length(hash) = 32) PRIMARY KEY,
     list       text NOT NULL
                CHECK (list IN ('staff_key', 'confirmer', 'connector_key', 'stop', 'setting',
                               'staff_key_list')),
@@ -23,7 +23,7 @@ CREATE TABLE pin.entry (
 -- The lists of the key ceremonies that were taken, so that each follows the one before.
 CREATE TABLE pin.staff_list (
     n            bigint PRIMARY KEY CHECK (n > 0),
-    payload_hash pin.hash NOT NULL
+    payload_hash bytea CHECK (octet_length(payload_hash) = 32) NOT NULL
 );
 
 CREATE FUNCTION pin.keep_list_order() RETURNS trigger
@@ -42,7 +42,7 @@ CREATE TRIGGER keep_list_order BEFORE INSERT ON pin.staff_list
 
 CREATE TABLE pin.staff_key (
     credential  text PRIMARY KEY CHECK (credential <> ''),
-    staff_id    pin.staff NOT NULL,
+    staff_id    text CHECK (staff_id ~ '^stf_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     public      bytea NOT NULL CHECK (octet_length(public) = 65),
     rights      text[] NOT NULL,
     valid_from  timestamptz NOT NULL,
@@ -52,8 +52,8 @@ CREATE TABLE pin.staff_key (
 CREATE INDEX staff_key_of_person ON pin.staff_key (staff_id);
 
 CREATE TABLE pin.confirmer (
-    approval_key pin.hash PRIMARY KEY,
-    party_id     pin.party NOT NULL,
+    approval_key bytea CHECK (octet_length(approval_key) = 32) PRIMARY KEY,
+    party_id     text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     ended_at     timestamptz
 );
 

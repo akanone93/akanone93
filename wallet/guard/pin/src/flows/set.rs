@@ -71,6 +71,17 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         let next = match self.open_entries(call, now).await {
             Ok(typing) => {
                 let next = self.plan(slot, request, call, &typing, now).await;
+                if let Some(present) = &typing.present
+                    && matches!(
+                        next,
+                        Err(PinError::NotSet)
+                            | Ok(Next::Stands(Step::Refused(
+                                Refused::Wait(_) | Refused::Locked
+                            )))
+                    )
+                {
+                    self.work_anyway(&call.party, &present.pin).await;
+                }
                 next.map(|next| (typing, next))
             }
             Err(error) => Err(error),

@@ -17,14 +17,8 @@ CREATE SCHEMA pin;
 REVOKE ALL ON SCHEMA pin FROM PUBLIC;
 GRANT USAGE ON SCHEMA pin TO wallet_pin;
 
-CREATE DOMAIN pin.party AS text CHECK (VALUE ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$');
-CREATE DOMAIN pin.approval AS text CHECK (VALUE ~ '^apr_[0-7][0-9a-hjkmnp-tv-z]{25}$');
-CREATE DOMAIN pin.staff AS text CHECK (VALUE ~ '^stf_[0-7][0-9a-hjkmnp-tv-z]{25}$');
-CREATE DOMAIN pin.hash AS bytea CHECK (octet_length(VALUE) = 32);
-CREATE DOMAIN pin.way AS text CHECK (VALUE IN ('first', 'changed', 'recovered'));
-
 -- One transaction at a time for one person, over all instances.
-CREATE FUNCTION pin.lock_person(person pin.party) RETURNS void
+CREATE FUNCTION pin.lock_person(person text) RETURNS void
     LANGUAGE sql VOLATILE STRICT
     SET search_path = pg_catalog
 AS $$ SELECT pg_advisory_xact_lock(hashtextextended(person, 0)) $$;
@@ -32,9 +26,9 @@ AS $$ SELECT pg_advisory_xact_lock(hashtextextended(person, 0)) $$;
 -- The present PIN of a person. `waiting` is the state `active` with a `wait_until` that has not
 -- passed. `round` rises when the counter begins again.
 CREATE TABLE pin.verifier (
-    party_id    pin.party PRIMARY KEY,
+    party_id    text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') PRIMARY KEY,
     salt        bytea NOT NULL CHECK (octet_length(salt) = 16),
-    mac         pin.hash NOT NULL,
+    mac         bytea CHECK (octet_length(mac) = 32) NOT NULL,
     mac_key     text NOT NULL CHECK (mac_key <> ''),
     state       text NOT NULL CHECK (state IN ('active', 'locked', 'ended')),
     tries       smallint NOT NULL CHECK (tries BETWEEN 0 AND 5),
@@ -42,17 +36,17 @@ CREATE TABLE pin.verifier (
     wait_until  timestamptz,
     round       bigint NOT NULL CHECK (round > 0),
     pin_set     timestamptz NOT NULL,
-    pin_way     pin.way NOT NULL,
+    pin_way     text CHECK (pin_way IN ('first', 'changed', 'recovered')) NOT NULL,
     CHECK (wait_until IS NULL OR (state = 'active' AND tries > 0 AND wait_until > last_try_at)),
     CHECK (state <> 'locked' OR tries >= 3),
     CHECK (tries = 0 OR last_try_at IS NOT NULL)
 );
 
 CREATE TABLE pin.history (
-    party_id pin.party NOT NULL REFERENCES pin.verifier,
+    party_id text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL REFERENCES pin.verifier,
     pin_set  timestamptz NOT NULL,
     salt     bytea NOT NULL CHECK (octet_length(salt) = 16),
-    mac      pin.hash NOT NULL,
+    mac      bytea CHECK (octet_length(mac) = 32) NOT NULL,
     mac_key  text NOT NULL CHECK (mac_key <> ''),
     PRIMARY KEY (party_id, pin_set)
 );
@@ -62,8 +56,8 @@ CREATE TABLE pin.answer (
     call          text NOT NULL CHECK (call IN ('check_pin', 'set_pin')),
     key           text NOT NULL
                   CHECK (key ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
-    request       pin.hash NOT NULL,
-    party_id      pin.party NOT NULL,
+    request       bytea CHECK (octet_length(request) = 32) NOT NULL,
+    party_id      text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     channel       text NOT NULL CHECK (channel IN ('app', 'ussd')),
     device        text NOT NULL CHECK (device <> ''),
     state         text NOT NULL
@@ -78,7 +72,7 @@ CREATE TABLE pin.answer (
     refusal_left  smallint CHECK (refusal_left BETWEEN 0 AND 5),
     refusal_until timestamptz,
     pin_set       timestamptz,
-    pin_way       pin.way,
+    pin_way       text CHECK (pin_way IN ('first', 'changed', 'recovered')),
     proof_id      text CHECK (proof_id <> ''),
     proof_at      timestamptz,
     proof         text CHECK (proof <> ''),
@@ -100,19 +94,19 @@ CREATE INDEX answer_of_person ON pin.answer (party_id, round);
 CREATE INDEX answer_by_age ON pin.answer (begun_at);
 
 CREATE TABLE pin.one_time_number (
-    hash        pin.hash PRIMARY KEY,
-    party_id    pin.party,
+    hash        bytea CHECK (octet_length(hash) = 32) PRIMARY KEY,
+    party_id    text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$'),
     purpose     text NOT NULL CHECK (purpose IN ('approve', 'change', 'sign_in', 'view')),
-    signed_hash pin.hash NOT NULL,
+    signed_hash bytea CHECK (octet_length(signed_hash) = 32) NOT NULL,
     ends_at     timestamptz NOT NULL,
     used_by     text CHECK (used_by <> '')
 );
 CREATE INDEX one_time_number_by_age ON pin.one_time_number (ends_at);
 
 CREATE TABLE pin.known_phone (
-    party_id     pin.party NOT NULL,
-    phone_key    pin.hash NOT NULL,
-    approval_key pin.hash,
+    party_id     text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
+    phone_key    bytea CHECK (octet_length(phone_key) = 32) NOT NULL,
+    approval_key bytea CHECK (octet_length(approval_key) = 32),
     device_id    text NOT NULL CHECK (device_id <> ''),
     since        timestamptz NOT NULL,
     first        boolean NOT NULL,
@@ -122,15 +116,15 @@ CREATE TABLE pin.known_phone (
 );
 
 CREATE TABLE pin.expected (
-    party_id    pin.party PRIMARY KEY,
-    guardian_id pin.party CHECK (guardian_id <> party_id),
+    party_id    text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') PRIMARY KEY,
+    guardian_id text CHECK (guardian_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') CHECK (guardian_id <> party_id),
     since       timestamptz NOT NULL
 );
 
 -- Without a person only as the trace of a stop that arrived before the start.
 CREATE TABLE pin.recovery (
-    approval_id pin.approval PRIMARY KEY,
-    party_id    pin.party,
+    approval_id text CHECK (approval_id ~ '^apr_[0-7][0-9a-hjkmnp-tv-z]{25}$') PRIMARY KEY,
+    party_id    text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$'),
     started_at  timestamptz,
     wait_until  timestamptz,
     expires_at  timestamptz,
@@ -145,16 +139,16 @@ CREATE UNIQUE INDEX recovery_open ON pin.recovery (party_id) WHERE result IS NUL
 
 -- Proofs and statements that have counted once, by their hash.
 CREATE TABLE pin.used_proof (
-    hash     pin.hash PRIMARY KEY,
-    party_id pin.party NOT NULL,
+    hash     bytea CHECK (octet_length(hash) = 32) PRIMARY KEY,
+    party_id text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     used_at  timestamptz NOT NULL
 );
 
 -- Reports to the guard, kept until it has confirmed them.
 CREATE TABLE pin.report (
-    party_id     pin.party NOT NULL,
+    party_id     text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     pin_set      timestamptz NOT NULL,
-    pin_way      pin.way NOT NULL,
+    pin_way      text CHECK (pin_way IN ('first', 'changed', 'recovered')) NOT NULL,
     sent         integer NOT NULL CHECK (sent >= 0),
     next_at      timestamptz NOT NULL,
     confirmed_at timestamptz,
@@ -167,7 +161,7 @@ CREATE TABLE pin.signal (
     number   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kind     text NOT NULL CHECK (kind IN ('pin_changed', 'pin_locked', 'envelope_refused',
                                            'enrolment_refused', 'recovery_proof_refused')),
-    party_id pin.party NOT NULL,
+    party_id text CHECK (party_id ~ '^pty_[0-7][0-9a-hjkmnp-tv-z]{25}$') NOT NULL,
     at       timestamptz NOT NULL
 );
 
@@ -209,6 +203,22 @@ CREATE TRIGGER keep_answer BEFORE UPDATE ON pin.answer
 
 -- The counter rises by one for an attempt, falls by one for an attempt that was taken back, and
 -- begins again only with a PIN that was right or is new.
+-- An attempt of the present count stays: with it gone, the count could be taken back.
+CREATE FUNCTION pin.keep_attempt() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog
+AS $$
+BEGIN
+    IF (OLD.state = 'counted' OR OLD.matched IS FALSE) AND EXISTS (
+        SELECT FROM pin.verifier WHERE party_id = OLD.party_id AND round = OLD.round) THEN
+        RAISE EXCEPTION 'an attempt of the count stays' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN OLD;
+END
+$$;
+
+CREATE TRIGGER keep_attempt BEFORE DELETE ON pin.answer
+    FOR EACH ROW EXECUTE FUNCTION pin.keep_attempt();
+
 CREATE FUNCTION pin.keep_count() RETURNS trigger
     LANGUAGE plpgsql SET search_path = pg_catalog
 AS $$
@@ -237,6 +247,14 @@ BEGIN
     ELSIF NEW.tries = OLD.tries - 1 THEN
         IF OLD.state = 'ended' OR NEW.state = 'ended' THEN
             RAISE EXCEPTION 'an ended PIN stays ended' USING ERRCODE = 'check_violation';
+        END IF;
+        -- Only an attempt in flight is taken back, and never below what was found wrong.
+        IF NOT (SELECT count(*) FILTER (WHERE state = 'counted') > 0
+                    AND NEW.tries >= count(*) FILTER (WHERE state = 'counted' OR NOT matched) - 1
+                FROM pin.answer
+                WHERE party_id = OLD.party_id AND round = OLD.round) THEN
+            RAISE EXCEPTION 'only an attempt in flight is taken back'
+                USING ERRCODE = 'check_violation';
         END IF;
     ELSIF NEW.tries <> OLD.tries
         OR (NEW.state <> OLD.state AND NEW.state <> 'ended')
@@ -280,7 +298,7 @@ CREATE TRIGGER keep_recovery BEFORE UPDATE ON pin.recovery
 
 REVOKE ALL ON ALL TABLES IN SCHEMA pin FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA pin FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION pin.lock_person(pin.party) TO wallet_pin;
+GRANT EXECUTE ON FUNCTION pin.lock_person(text) TO wallet_pin;
 GRANT SELECT, INSERT ON pin.verifier, pin.history, pin.answer, pin.one_time_number,
     pin.known_phone, pin.expected, pin.recovery, pin.used_proof, pin.report TO wallet_pin;
 GRANT INSERT ON pin.signal TO wallet_pin;
