@@ -171,6 +171,7 @@ func (s *Service) applyChangeSetDraft(ctx context.Context, tx pgx.Tx, q *dbgen.Q
 			"revision", fmt.Sprint(row.Revision))
 	}
 	d.row, d.tx = row, tx
+	d.proposal, _ = storage.NullUUID(tag.Proposal) // checked by Tag.check
 	lim, err := s.limitsFor(ctx, tx, d)
 	if err != nil {
 		return Written{}, err

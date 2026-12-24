@@ -168,8 +168,8 @@ type walker struct {
 	schemas *Schemas
 	// id is called for every identifier.
 	id func(place)
-	// object is called for every object with the definition it is.
-	object func(def string, obj map[string]any)
+	// object is called for every object with its shape, before its fields.
+	object func(n *shape, obj map[string]any)
 }
 
 // walk visits value, which has shape n. Keys are visited in order, so that
@@ -202,7 +202,7 @@ func (w walker) walk(n *shape, value any) {
 // walkObject visits the fields of an object.
 func (w walker) walkObject(n *shape, obj map[string]any) {
 	if w.object != nil {
-		w.object(n.def, obj)
+		w.object(n, obj)
 	}
 	keys := slices.Sorted(maps.Keys(obj))
 	if n.owns() && slices.Contains(n.Required, "id") && !slices.Contains(keys, "id") {

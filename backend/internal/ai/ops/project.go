@@ -21,6 +21,8 @@ type Document struct {
 	Place schema.Place
 	// Tree is the document. Its owner may change it.
 	Tree map[string]any
+	// entities are the identifiers that stand in it, as indexed last.
+	entities []string
 }
 
 // ID returns the document's identifier.
@@ -36,13 +38,19 @@ type Project struct {
 	docs    map[string]*Document
 	// depth bounds the nesting of a document.
 	depth int
+	// index holds the path of the document each entity stands in.
+	index map[string]string
+	// touched is the document an operation reached last.
+	touched *Document
+	// guarded are the names of the types that hold sensitive fields.
+	guarded map[string]bool
 }
 
 // NewProject parses the documents a proposal can touch or refer to: the app,
 // the plugins with their pages, components and action graphs, and the
 // components of the app. Other files are ignored.
 func NewProject(schemas *Schemas, files map[string][]byte, lim limits.Set) (*Project, error) {
-	p := &Project{schemas: schemas, docs: map[string]*Document{}, depth: int(lim.Get(limits.DocumentJSONDepth))}
+	p := &Project{schemas: schemas, docs: map[string]*Document{}, depth: int(lim.Get(limits.DocumentJSONDepth)), index: map[string]string{}}
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		place, ok := schema.PlaceOf(file)
 		if !ok || schemas.kinds[place.Kind] == nil {
@@ -61,16 +69,44 @@ func NewProject(schemas *Schemas, files map[string][]byte, lim limits.Set) (*Pro
 			return nil, fmt.Errorf("ops.NewProject: %s is not an object", file)
 		}
 		p.docs[file] = &Document{Path: file, Place: place, Tree: doc}
+		p.touched = p.docs[file]
+		p.reindex()
 	}
+	p.guarded = p.guardedTypes()
 	return p, nil
+}
+
+// reindex records where the entities of the document touched last stand.
+func (p *Project) reindex() {
+	d := p.touched
+	if d == nil {
+		return
+	}
+	p.touched = nil
+	for _, id := range d.entities {
+		delete(p.index, id)
+	}
+	d.entities = p.schemas.entities(p.schemas.kinds[d.Place.Kind], d.Tree)
+	for _, id := range d.entities {
+		p.index[id] = d.Path
+	}
+}
+
+// indexAnew records where every entity stands.
+func (p *Project) indexAnew() {
+	clear(p.index)
+	for _, d := range p.docs {
+		d.entities, p.touched = nil, d
+		p.reindex()
+	}
 }
 
 // Clone returns a copy that shares nothing with p.
 func (p *Project) Clone() *Project {
-	out := &Project{schemas: p.schemas, docs: make(map[string]*Document, len(p.docs)), depth: p.depth}
+	out := &Project{schemas: p.schemas, docs: make(map[string]*Document, len(p.docs)), depth: p.depth, index: maps.Clone(p.index), guarded: p.guarded}
 	for file, d := range p.docs {
 		tree, _ := clone(d.Tree).(map[string]any)
-		out.docs[file] = &Document{Path: d.Path, Place: d.Place, Tree: tree}
+		out.docs[file] = &Document{Path: d.Path, Place: d.Place, Tree: tree, entities: d.entities}
 	}
 	return out
 }
@@ -83,13 +119,15 @@ func (p *Project) Document(file string) *Document { return p.docs[file] }
 
 // ByID returns the document with an identifier, or nil.
 func (p *Project) ByID(id string) *Document {
-	for _, file := range p.Paths() {
-		if p.docs[file].ID() == id {
-			return p.docs[file]
-		}
+	if d := p.docs[p.index[id]]; d != nil && d.ID() == id {
+		return d
 	}
 	return nil
 }
+
+// FileOf returns the path of the document an entity stands in; empty when
+// there is none.
+func (p *Project) FileOf(id string) string { return p.index[id] }
 
 // Changed returns the canonical bytes of the documents that differ from
 // base's, and the paths base has and p does not.
@@ -122,13 +160,11 @@ func (p *Project) Changed(base *Project) (written map[string][]byte, removed []s
 // entity finds the object an identifier belongs to: a document, a node, or
 // an entry of a list.
 func (p *Project) entity(id string) *found {
-	for _, file := range p.Paths() {
-		d := p.docs[file]
-		if f := p.schemas.find(p.schemas.kinds[d.Place.Kind], d.Tree, id); f != nil {
-			return f
-		}
+	d := p.docs[p.index[id]]
+	if d == nil {
+		return nil
 	}
-	return nil
+	return p.schemas.find(p.schemas.kinds[d.Place.Kind], d.Tree, id)
 }
 
 // found is an entity inside a document with its shape.

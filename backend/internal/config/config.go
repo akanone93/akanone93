@@ -38,6 +38,10 @@ const (
 	// holds no signing key and no upstream credential, and a database role
 	// of its own (L-8, USSD-001, DEP-063).
 	RoleUSSD Role = "ussd"
+	// RoleAI asks models on behalf of people who are authoring. It takes
+	// its work from the database, has no listener and no signer, and
+	// reaches providers through the egress role only (AI-001, ADR-0134).
+	RoleAI Role = "ai"
 )
 
 // Config is the whole configuration (Appendix H.1).
@@ -63,6 +67,9 @@ type Config struct {
 	Gateway Gateway `json:"gateway"`
 	// Egress configures the egress role (FN-017, ADR-0064).
 	Egress Egress `json:"egress"`
+	// AI permits AI generation and configures the ai role (AI-001,
+	// ADR-0134).
+	AI AI `json:"ai"`
 	// Functions configures how the api role reaches the function runner
 	// (FN-020, ADR-0064).
 	Functions Functions `json:"functions"`
@@ -198,6 +205,9 @@ type Egress struct {
 	MaxTunnels int `json:"maxTunnels"`
 	// Ports are the destination ports a function may reach.
 	Ports []int `json:"ports"`
+	// AI configures what the ai role may reach beyond a function
+	// (ADR-0134).
+	AI EgressAI `json:"ai"`
 	// AllowLoopback lets functions reach loopback addresses. It is for
 	// tests and development only; a production installation refuses it
 	// and every other start with it set logs a warning.
@@ -653,6 +663,9 @@ type MaintenanceWindow struct {
 
 // Retention is how long history is kept.
 type Retention struct {
+	// AIProposalDays is how long the prompt and the proposal of an AI
+	// request are kept (AI-043).
+	AIProposalDays         int `json:"aiProposalDays"`
 	AuditYears             int `json:"auditYears"`
 	DevelopmentReleaseDays int `json:"developmentReleaseDays"`
 	SnapshotDays           int `json:"snapshotDays"`

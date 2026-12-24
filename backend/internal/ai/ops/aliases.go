@@ -6,9 +6,11 @@ package ops
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/schema"
+	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 )
 
@@ -18,6 +20,8 @@ import (
 // not safe for concurrent use.
 type Aliases struct {
 	schemas *Schemas
+	// project says which values are sensitive.
+	project *Project
 	mint    func() (string, error)
 	byID    map[string]string
 	byAlias map[string]string
@@ -25,10 +29,10 @@ type Aliases struct {
 	counts map[string]int
 }
 
-// NewAliases returns an empty table. mint creates identifiers.
-func NewAliases(schemas *Schemas, mint func() (string, error)) *Aliases {
+// NewAliases returns an empty table for a project. mint creates identifiers.
+func NewAliases(p *Project, mint func() (string, error)) *Aliases {
 	return &Aliases{
-		schemas: schemas, mint: mint,
+		schemas: p.schemas, project: p, mint: mint,
 		byID: map[string]string{}, byAlias: map[string]string{}, counts: map[string]int{},
 	}
 }
@@ -55,8 +59,9 @@ func (a *Aliases) Known(alias string) (string, bool) {
 	return id, ok
 }
 
-// Show returns a copy of a document in which every identifier is an alias
-// and the fields the server fills are left out.
+// Show returns a copy of a document in which every identifier is an alias.
+// Left out are the fields the server fills and the ones withheld from a
+// model; an edit that says the entity again gets those back.
 func (a *Aliases) Show(kind schema.DocumentKind, doc map[string]any) map[string]any {
 	out, _ := clone(doc).(map[string]any)
 	a.show(a.schemas.kinds[kind], out)
@@ -64,6 +69,27 @@ func (a *Aliases) Show(kind schema.DocumentKind, doc map[string]any) map[string]
 		delete(out, field)
 	}
 	return out
+}
+
+// ShowEntity returns the document or the part of one that an alias stands
+// for in a project, the way Show does, and the document it stands in; nil
+// when the project has none.
+func (a *Aliases) ShowEntity(p *Project, alias string) (map[string]any, *Document) {
+	id, ok := a.byAlias[alias]
+	if !ok {
+		return nil, nil
+	}
+	f := p.entity(id)
+	if f == nil {
+		return nil, nil
+	}
+	d := p.docs[p.index[id]]
+	if d.ID() == id {
+		return a.Show(d.Place.Kind, d.Tree), d
+	}
+	out, _ := clone(f.obj).(map[string]any)
+	a.show(f.shape, out)
+	return out, d
 }
 
 // ShowNode returns a copy of a subtree in which every identifier is an alias.
@@ -75,7 +101,14 @@ func (a *Aliases) ShowNode(node map[string]any) map[string]any {
 
 // show replaces the identifiers of a value in place.
 func (a *Aliases) show(n *shape, value any) {
-	w := walker{schemas: a.schemas, id: func(p place) {
+	w := walker{schemas: a.schemas, object: func(n *shape, obj map[string]any) {
+		for _, field := range a.project.withheld(n, obj) {
+			delete(obj, field)
+		}
+		if n.def == defComponentRef {
+			delete(obj, "version") // the editor fills the current one
+		}
+	}, id: func(p place) {
 		id, ok := p.value.(string)
 		if !ok {
 			return
@@ -161,6 +194,65 @@ var uuids = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a
 // aliases, so that the model can act on it.
 func (a *Aliases) Describe(text string) string {
 	return uuids.ReplaceAllStringFunc(text, func(id string) string { return a.Alias("n", id) })
+}
+
+// Spot is where a diagnostic points, in the model's words.
+type Spot struct {
+	// Alias is the nearest entity around the place; empty when the file is
+	// no document of the project.
+	Alias string
+	// Path is the rest of the way, as a JSON Pointer inside the entity.
+	Path string
+	// Type is the widget type of the entity, when it is one, and Action the
+	// action of the step the place is in.
+	Type, Action string
+}
+
+// Locate finds the entity a place of a document belongs to: a diagnostic
+// says /root/children/3/props/title, a model knows n12.
+func (a *Aliases) Locate(p *Project, file, pointer string) Spot {
+	d := p.docs[file]
+	if d == nil {
+		return Spot{Path: pointer}
+	}
+	spot := Spot{Alias: a.Alias("n", d.ID()), Path: pointer}
+	var at any = d.Tree
+	rest := pointer
+	for rest != "" {
+		var step string
+		step, rest, _ = strings.Cut(strings.TrimPrefix(rest, "/"), "/")
+		if rest != "" {
+			rest = "/" + rest
+		}
+		at = member(at, step)
+		obj, _ := at.(map[string]any)
+		id, _ := obj["id"].(string)
+		if action, _ := obj["action"].(string); action != "" {
+			spot.Action = action
+		}
+		if p.index[id] == file {
+			spot = Spot{Alias: a.Alias("n", id), Path: rest}
+			if typ, _ := obj["type"].(string); typ != "" {
+				if _, known := registry.LookupWidget(typ); known {
+					spot.Type = typ
+				}
+			}
+		}
+	}
+	return spot
+}
+
+// member returns what a step of a JSON Pointer leads to; nil for nothing.
+func member(at any, step string) any {
+	switch v := at.(type) {
+	case map[string]any:
+		return v[unescape(step)]
+	case []any:
+		if i, err := strconv.Atoi(step); err == nil && i >= 0 && i < len(v) {
+			return v[i]
+		}
+	}
+	return nil
 }
 
 // fieldName words a place for a message.

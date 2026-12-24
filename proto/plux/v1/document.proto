@@ -92,6 +92,9 @@ message Snapshot {
   // editor_session_id is the editor session of the write that made this
   // snapshot; empty for writes outside Studio (ADR-0095).
   string editor_session_id = 9;
+  // proposal_id is the AI proposal the write came from; empty for a change
+  // made without AI (AI-005).
+  string proposal_id = 10;
 }
 
 message GetDocumentRequest {

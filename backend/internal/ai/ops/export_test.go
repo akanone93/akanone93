@@ -16,5 +16,5 @@ func Signatures() map[string][2][]string {
 
 // Adopt prepares a whole document as the model writes it.
 func (e *Editor) Adopt(kind schema.DocumentKind, tree map[string]any) (any, error) {
-	return e.adopt(e.project.schemas.kinds[kind], tree)
+	return e.adopt(e.project.schemas.kinds[kind], tree, nil)
 }

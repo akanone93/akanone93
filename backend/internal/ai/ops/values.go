@@ -23,15 +23,25 @@ var structural = map[string]string{
 	"a11yWaivers": "a person waives a finding", "experiment": "a person sets up experiments", "control": "a person sets up experiments", "variants": "a person sets up experiments",
 }
 
-// target finds the entity an alias names and splits the path inside it.
-func (e *Editor) target(op Operation) (*found, []string, error) {
-	id, err := e.id("target", op.Target)
+// reach finds the entity an alias names, to change it.
+func (e *Editor) reach(alias string) (*found, error) {
+	id, err := e.id("target", alias)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	f := e.project.entity(id)
 	if f == nil {
-		return nil, nil, refusef("target: %q is not part of a document you can change", op.Target)
+		return nil, refusef("target: %q is not part of a document you can change", alias)
+	}
+	e.project.touched = e.project.docs[e.project.index[id]]
+	return f, nil
+}
+
+// target finds the entity an alias names and splits the path inside it.
+func (e *Editor) target(op Operation) (*found, []string, error) {
+	f, err := e.reach(op.Target)
+	if err != nil {
+		return nil, nil, err
 	}
 	steps, err := splitPointer(op.Path)
 	if err != nil {
@@ -62,7 +72,7 @@ func splitPointer(pointer string) ([]string, error) {
 	}
 	steps := strings.Split(rest, "/")
 	for i, s := range steps {
-		steps[i] = strings.NewReplacer("~1", "/", "~0", "~").Replace(s)
+		steps[i] = unescape(s)
 	}
 	return steps, nil
 }
@@ -85,7 +95,8 @@ func (e *Editor) setValue(op Operation) error {
 	if n == nil {
 		return refusef("path: %s has no %q", defName(f.shape), op.Path)
 	}
-	value, err := e.adopt(n, op.Value)
+	now, _ := lookup(f.obj, steps)
+	value, err := e.adopt(n, op.Value, now)
 	if err != nil {
 		return err
 	}
@@ -201,13 +212,8 @@ func remove(obj map[string]any, steps []string) bool {
 // entries finds a named list of an entity and the field its entries are
 // named by: `name`, or `id` for the steps of an action graph.
 func (e *Editor) entries(op Operation) (f *found, items *shape, nameField string, err error) {
-	id, err := e.id("target", op.Target)
-	if err != nil {
+	if f, err = e.reach(op.Target); err != nil {
 		return nil, nil, "", err
-	}
-	f = e.project.entity(id)
-	if f == nil {
-		return nil, nil, "", refusef("target: %q is not part of a document you can change", op.Target)
 	}
 	if err := unprotected(f, op.List); err != nil {
 		return nil, nil, "", err
@@ -252,12 +258,15 @@ func (e *Editor) upsertEntry(op Operation) error {
 	list, _ := f.obj[op.List].([]any)
 	at := entryIndex(list, nameField, name)
 	draft, _ := clone(op.Entry).(map[string]any)
-	if at >= 0 && items.owns() {
-		old, _ := list[at].(map[string]any)
-		id, _ := old["id"].(string)
-		draft["id"] = e.aliases.Alias("n", id)
+	var old any
+	if at >= 0 {
+		old = list[at]
+		before, _ := list[at].(map[string]any)
+		if id, ok := before["id"].(string); ok && items.owns() {
+			draft["id"] = e.aliases.Alias("n", id)
+		}
 	}
-	entry, err := e.adopt(items, draft)
+	entry, err := e.adopt(items, draft, old)
 	if err != nil {
 		return err
 	}
@@ -302,3 +311,6 @@ func defName(n *shape) string {
 
 // number returns a JSON number.
 func number(n int) json.Number { return json.Number(strconv.Itoa(n)) }
+
+// unescape reads one step of a JSON Pointer.
+func unescape(step string) string { return strings.NewReplacer("~1", "/", "~0", "~").Replace(step) }

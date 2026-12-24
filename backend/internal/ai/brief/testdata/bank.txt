@@ -1,0 +1,117 @@
+# The project
+App n1 "Plux Bank", written in en, translated into de-DE, ar, am-ET, starts at login
+## plugins
+n2 banking "Banking"; deviceApis: camera; functions: bank.transferFee; networkDomains: refapi.invalid — Sign in, accounts, transfers and identity checks.
+## pages — opened by their route
+p1 banking/dashboard: route dashboard(), screen "Dashboard"
+p2 banking/kyc: route kyc(), screen "Identity check"
+p3 banking/login: route login(), screen "Sign in"
+p4 banking/result: route result(ok: bool, amountCents: int, balanceCents: int, message: string), screen "Result"
+p5 banking/transfer: route transfer(balanceCents: int), screen "Transfer"
+p6 banking/unavailable: route transfer-unavailable(), screen "Transfers are paused"
+## types
+LoginInput = { username: string; pin: string [sensitive]; otp: string [sensitive] }
+LoginResult = { token: string [sensitive]; expiresIn: int }
+Account = { id: string; name: string; iban: string; balanceCents: int; currency: string }
+Transaction = { id: string; description: string; amountCents: int; postedAt: string }
+TransferInput = { fromAccountId: string; toIban: string; amount: string; currency: string; reference: string }
+TransferResult = { id: string; status: string; balanceCents: int }
+Notification = { transferId: string; accountId: string; toIban: string; amountCents: int; balanceCents: int }
+## data — read as data.<name>
+data.api: list<Account>, rest; operation api.login(LoginInput) → LoginResult
+data.accounts: list<Account>, graphql
+data.transactions: list<Transaction>, graphql
+data.notifications: Notification, sse
+data.payments: TransferResult, rest; operation payments.transfer(TransferInput) → TransferResult
+## functions — called with invokeFunction
+bank.transferFee, runs on the server — The fee of a transfer, computed on the server from the verified tier claim (sdk/fn/examples/fee).
+## variables
+env.apiBaseUrl: string
+env.graphUrl: string
+env.streamUrl: string
+## native — what the host app brings
+action bankSignIn(token: string) → bool — Hands the session token to the host, which keeps it in memory for the auth delegate.
+## tokens — used as {"$token":"color.primary"}
+color.primary color "#0B3D91", dark "#7FA8FF"
+## texts — used as {"$t":"t1"}
+t5 login.title "Welcome back"
+t6 login.username "Username"
+t9 login.submit "Sign in"
+t4 login.appbar "Plux Bank"
+t11 dash.no-tx "No transactions yet."
+t12 dash.tx-error "Transactions are not available."
+t13 dash.accounts "Accounts"
+t14 dash.transfer "New transfer"
+t15 dash.recent "Recent transactions"
+t16 dash.kyc "Verify identity"
+t17 dash.title "Your accounts"
+t18 tr.iban "Recipient IBAN"
+t19 tr.amount "Amount (EUR)"
+t20 tr.reference "Reference"
+t21 tr.submit "Send money"
+t22 tr.title "New transfer"
+t23 res.ok "Transfer completed"
+t24 res.failed "Transfer failed"
+t25 res.back "Back to dashboard"
+t26 res.title "Result"
+t27 kyc.intro "Take a photo of your ID to verify your identity."
+t28 kyc.capture "Take photo"
+t29 kyc.title "Identity check"
+t7 login.pin "Enter your PIN"
+t8 login.otp "Code sent by SMS"
+t30 banking.transfer.show-fee "Show fee"
+t31 banking.dashboard.dashboard "Dashboard"
+t32 banking.kyc.identity-check "Identity check"
+t10 banking.login.sign-in "Sign in"
+t33 banking.result.result "Result"
+t34 banking.transfer.transfer "Transfer"
+t35 tr.date "Execution date"
+t36 tr.invalid "Check the fields marked in red."
+t37 res.amount "Amount"
+t38 res.newbalance "New balance"
+t39 tr.available "Available: {amount} EUR" with args (amount: string)
+t40 tr.fee "Fee: {fee} EUR" with args (fee: string)
+t1 login.error.username "Enter your username"
+t2 login.error.pin "Enter your PIN"
+t3 login.error.code "Enter the code"
+t41 transfer.error.recipient "Enter the recipient's IBAN"
+t42 transfer.error.iban "Enter a valid IBAN"
+t43 transfer.error.amount "Enter an amount"
+t44 transfer.error.decimals "Use at most two decimals"
+t45 transfer.error.range "The amount must be above zero and within your balance"
+t46 transfer.error.reference "Use at most 40 characters"
+t47 transfer.unavailable.title "Transfers are paused"
+t48 transfer.unavailable.message "Transfers are unavailable for now. Your money is safe; please try again later."
+# The document to edit: page p3 banking/login
+{"kind":"page","id":"p3","key":"login","forms":[
+ {"id":"n3","name":"login","fields":[
+  {"name":"username","type":"string","initial":"","validators":[
+   {"kind":"required","message":{"$t":"t1"}}]},
+  {"name":"pin","type":"string","initial":"","validators":[
+   {"kind":"required","message":{"$t":"t2"}}]},
+  {"name":"otp","type":"string","initial":"","validators":[
+   {"kind":"required","message":{"$t":"t3"}}]}]}],"pageKind":"screen","route":"login","security":{"secure":true},"state":[
+ {"id":"n24","name":"error","type":"string","default":""}],"title":{"$t":"t10"},"root":{"id":"n4","type":"Scaffold","slots":{"appBar":{"id":"n5","type":"AppBar","slots":{"title":{"id":"n6","type":"Text","props":{"data":{"$t":"t4"}}}}},"body":{"id":"n7","type":"SingleChildScrollView","slots":{"child":{"id":"n8","type":"Padding","props":{"padding":{"all":24}},"slots":{"child":{"id":"n23","type":"Column","props":{"crossAxisAlignment":"stretch"},"children":[
+ {"id":"n9","type":"Text","testId":"login-title","props":{"data":{"$t":"t5"}}},
+ {"id":"n10","type":"SizedBox","props":{"height":12}},
+ {"id":"n11","type":"TextFormField","testId":"username","props":{"decoration":{"labelText":{"$t":"t6"}},"value":{"$expr":"page.login.values.username"}},"events":{"onChanged":{"steps":[
+  {"id":"write","action":"setState","input":{"path":"page.login.values.username","value":{"$expr":"event"}}}]},"onEditingComplete":{"steps":[
+  {"id":"touch","action":"setState","input":{"path":"page.login.touched.username","value":true}}]}}},
+ {"id":"n12","type":"SizedBox","props":{"height":8}},
+ {"id":"n13","type":"Text","testId":"pin-caption","props":{"data":{"$t":"t7"}}},
+ {"id":"n14","type":"SecurePinPad","semantics":{"label":{"$t":"t7"}},"testId":"pin","props":{"length":6},"events":{"onCompleted":{"steps":[
+  {"id":"write","action":"setState","input":{"path":"page.login.values.pin","value":{"$expr":"event"}}}]}}},
+ {"id":"n15","type":"SizedBox","props":{"height":8}},
+ {"id":"n16","type":"Text","testId":"otp-caption","props":{"data":{"$t":"t8"}}},
+ {"id":"n17","type":"OtpInput","semantics":{"label":{"$t":"t8"}},"testId":"otp","props":{"length":6},"events":{"onCompleted":{"steps":[
+  {"id":"write","action":"setState","input":{"path":"page.login.values.otp","value":{"$expr":"event"}}}]}}},
+ {"id":"n18","type":"SizedBox","props":{"height":12}},
+ {"id":"n19","type":"Text","testId":"login-error","visible":{"$expr":"page.error != \"\""},"props":{"data":{"$expr":"page.error"}}},
+ {"id":"n20","type":"SizedBox","props":{"height":12}},
+ {"id":"n21","type":"FilledButton","testId":"sign-in","events":{"onPressed":{"steps":[
+  {"id":"submit","action":"submitForm","input":{"form":"login"},"onError":"invalid","onSuccess":"call"},
+  {"id":"call","action":"apiCall","input":{"input":{"otp":{"$expr":"steps.submit.output.otp"},"pin":{"$expr":"steps.submit.output.pin"},"username":{"$expr":"steps.submit.output.username"}},"operation":"api.login"},"onError":"failed","onSuccess":"hand"},
+  {"id":"hand","action":"bankSignIn","input":{"token":{"$expr":"steps.call.output.token"}},"next":"go"},
+  {"id":"go","action":"navigate","input":{"mode":"replace","route":"dashboard"}},
+  {"id":"failed","action":"setState","input":{"path":"page.error","value":{"$expr":"steps.call.error.status == 401 ? \"Wrong username, PIN or code.\" : \"Sign-in failed. Try again.\""}}},
+  {"id":"invalid","action":"setState","input":{"path":"page.error","value":"Enter your username, PIN and code."}}]}},"slots":{"child":{"id":"n22","type":"Text","props":{"data":{"$t":"t9"}}}}}]}}}}}}}}

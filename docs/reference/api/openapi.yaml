@@ -39347,6 +39347,12 @@ components:
           description: |-
             editor_session_id is the editor session of the write that made this
              snapshot; empty for writes outside Studio (ADR-0095).
+        proposalId:
+          type: string
+          title: proposal_id
+          description: |-
+            proposal_id is the AI proposal the write came from; empty for a change
+             made without AI (AI-005).
       title: Snapshot
       additionalProperties: false
       description: Snapshot is one entry of the append-only history (SRV-031).

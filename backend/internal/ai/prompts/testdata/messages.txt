@@ -1,0 +1,120 @@
+# The project
+App n1 "Shop"
+# The task
+Create one new page in the plugin "shop" with createDocument. Give it a key and a route that no other page has, a title, the state it needs, and content that is complete: real labels, sensible example data where no data source fits, and the empty and error states.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+Change the page p1 so that it does what the person asks. Keep everything the request does not concern.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+The person attached an image: take the layout and the texts from there, not the colours, unless they say so.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+The person selected n3, n4 in the page p1. Change the selection as they ask, and other parts only where the change needs it, such as the state the selection reads. Nodes that stay keep their alias.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+The person attached 2 images: take the layout and the texts from there, not the colours, unless they say so.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+Create one new action graph in the plugin "shop" with createDocument: kind "actionGraph", a key, its inputs, its output if it returns something, and its steps. Every step that can fail has an "onError", and every step but the first is named by another one.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+Change the action graph g1 so that it does what the person asks. Every step that can fail has an "onError", and every step but the first is named by another one.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+Write example data for the data sources of p1 the person names, or for all of them. Set only "mock", with setValue on the data source's alias. The data fits the source's type exactly and looks like a real case: varied lengths, a few unusual values, dates near each other. It is invented: no real people, accounts or addresses, and nothing that looks like a credential. Lists have five to eight entries.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# The person's request
+Show the orders
+
+----------
+# The project
+App n1 "Shop"
+# The task
+Change the page p1 so that it does what the person asks. Keep everything the request does not concern.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# What you did before
+The person asked for this before:
+- Show the orders
+- Add a search
+The project above already shows your answer, which the person has not accepted yet. Change that answer as they ask now, and leave the rest of it as it is.
+
+# The person's request
+Make the header smaller
+
+----------
+widget Card: A card
+There is no Kard, p9. Use only names from the lists.
+Now answer with "final", or ask for what is still missing.
+
+----------
+widget Card: A card
+This was the last question. Answer with "final" now.
+
+----------
+Your answer could not be read: the JSON ends in the middle.
+Its first 2 operations were read and are applied; do not repeat them.
+
+Answer with a "final" that holds only the operations that are still missing. What is applied stays; change it with setValue or replaceNode on its alias or your @name. Repair the cause, and do not remove what the person asked for.
+
+----------
+These operations were not applied; the others were:
+- operation 2: there is no n99
+
+Answer with a "final" that holds only the operations that repair this. What is applied stays; change it with setValue or replaceNode on its alias or your @name. Repair the cause, and do not remove what the person asked for.
+
+----------
+Your operations are applied, but the project has errors now:
+- n5 at /props/data: no such state
+- and 3 more
+
+widget Text: Text
+
+Answer with a "final" that holds only the operations that repair this. What is applied stays; change it with setValue or replaceNode on its alias or your @name. Repair the cause, and do not remove what the person asked for.
+
+----------
+These operations were not applied; the others were:
+- operation 1: there is no n99
+The project also has these errors now:
+- n5: no such state
+
+Answer with a "final" that holds only the operations that repair this. What is applied stays; change it with setValue or replaceNode on its alias or your @name. Repair the cause, and do not remove what the person asked for.
+
+----------
+Your answer was too long and was cut off. Answer with a "final" that holds the operations that are still missing. Build large parts in steps: create the document with an outline first, then add its parts with insertNode.
+
+----------
+Your answer was too long and was cut off. Its first 7 complete operations are applied; do not repeat them. Answer with a "final" that holds the operations that are still missing. Build large parts in steps: create the document with an outline first, then add its parts with insertNode.
