@@ -12,10 +12,12 @@ use crate::PricingError;
 
 mod limits;
 mod personal;
+mod rates;
 mod remaining;
 
 pub use limits::{LimitReached, LockedLimits, Reserved};
 pub use personal::{OwnChange, OwnLimitChange, TemporaryGrant};
+pub use rates::{NewRate, StoredRate, TwoPeople, UsableRate};
 pub use remaining::Remaining;
 
 /// The migrations of the module in their order.
@@ -24,6 +26,11 @@ pub const MIGRATIONS: &[Migration] = &[
         30,
         "0030_pricing_limits",
         include_str!("../../../migrations/0030_pricing_limits.sql"),
+    ),
+    Migration::new(
+        31,
+        "0031_pricing_rates",
+        include_str!("../../../migrations/0031_pricing_rates.sql"),
     ),
     Migration::new(
         33,

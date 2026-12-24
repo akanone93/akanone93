@@ -72,6 +72,42 @@ kit_db::queries! {
         (&'a str, &'a str, i64, &'a str, i64, i64, &'a str, &'a str, &'a str) -> ();
     /// The temporary limits of a party that run.
     read TemporaryLimits = "queries/temporary_limits.sql": (&'a str, i64) -> (String, i64, String);
+    /// Adds a pair in one direction.
+    write AddRatePair = "queries/add_rate_pair.sql": (&'a str, &'a str) -> ();
+    /// Stores a rate.
+    write AddRate = "queries/add_rate.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, i64, &'a str, i64, Option<&'a str>,
+        Option<&'a str>) -> ();
+    /// Lifts the suspension of a pair.
+    write LiftSuspension = "queries/lift_suspension.sql": (&'a str, &'a str) -> ();
+    /// Suspends a pair.
+    write SuspendPair = "queries/suspend_pair.sql": (&'a str, &'a str, i64, &'a str) -> ();
+    /// The newest rate of a pair in either direction.
+    read NewestRate = "queries/newest_rate.sql":
+        (&'a str, &'a str, i64) -> (String, String, String, String, i64, i64, bool);
+    /// The newest rates of a pair.
+    read ListRates = "queries/list_rates.sql":
+        (&'a str, &'a str)
+        -> (RowId, String, String, String, i64, i64, Option<String>, Option<String>);
+    /// Makes a waiting rate usable.
+    write ConfirmRate = "queries/confirm_rate.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    /// The pair of a rate.
+    read RatePairOf = "queries/rate_pair_of.sql": (RowId) -> (String, String);
+    /// Keeps a reference rate.
+    write AddReferenceRate = "queries/add_reference_rate.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    /// The reference rates of a day.
+    read ReferenceRatesOfDay = "queries/reference_rates.sql": (&'a str) -> (String, String, String);
+    /// Adds and locks positions.
+    write AddPositions = "queries/add_positions.sql": (&'a [&'a str]) -> ();
+    /// Adds what a movement changes.
+    write AddPositionEntries = "queries/add_position_entries.sql":
+        (RowId, &'a [&'a str], &'a [i64]) -> ();
+    /// What a movement has changed.
+    read PositionEntries = "queries/position_entries.sql": (RowId) -> (String, i64);
+    /// Every open position.
+    read Positions = "queries/positions.sql": () -> (String, i64);
 }
 
 /// Every statement of the module, for the check against a migrated database.
