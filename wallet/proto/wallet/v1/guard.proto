@@ -1,0 +1,1327 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Permits for money that leaves, and the registers that the guard checks evidence
+// with: keys, mandates, company rules, payout accounts, staff keys, releases, cover,
+// stop orders and its own policy. Every text field ends its comment with "Type:" and
+// a word of interfaces-howto.md. A signed statement is the JSON Web Signature of
+// contracts/proofs.md in compact form, carried as Base64.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Answers one question: has the owner of this money confirmed exactly this, once,
+// with money that is proven to exist, within the caps? It believes signatures and
+// its own counts, and nothing that a caller says about them.
+service GuardService {
+  // Permit or refusal for one signed instruction with its evidence. The same
+  // instruction gets the stored answer; no answer means unknown, and GetPermit tells.
+  rpc RequestPermit(GuardServiceRequestPermitRequest) returns (GuardServiceRequestPermitResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_decision",
+        "sign_permit"
+      ]
+    };
+  }
+  // The stored answer for an instruction, a permit or a refusal.
+  rpc GetPermit(GuardServiceGetPermitRequest) returns (GuardServiceGetPermitResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Enters the keys of a phone with their enrolment. It never ends another key.
+  rpc RegisterKey(GuardServiceRegisterKeyRequest) returns (GuardServiceRegisterKeyResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_key"]
+    };
+  }
+  // Ends an approval key at once. It needs no evidence and is never refused.
+  rpc EndKey(GuardServiceEndKeyRequest) returns (GuardServiceEndKeyResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_key"]
+    };
+  }
+  // Takes the statement that a PIN was set. After a recovery the quiet period starts.
+  rpc ReportPinSet(GuardServiceReportPinSetRequest) returns (GuardServiceReportPinSetResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["report_pin_set"]
+    };
+  }
+  // Takes the report that the phone number of a person was changed, with the
+  // confirmation of the person or the signatures of two staff. The quiet period starts.
+  rpc ReportPhoneChange(GuardServiceReportPhoneChangeRequest) returns (GuardServiceReportPhoneChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["report_phone_change"]
+    };
+  }
+  // Enters a mandate with the confirmation of the payer.
+  rpc RegisterMandate(GuardServiceRegisterMandateRequest) returns (GuardServiceRegisterMandateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_mandate"]
+    };
+  }
+  // Ends a mandate at once. It needs no evidence and is never refused.
+  rpc EndMandate(GuardServiceEndMandateRequest) returns (GuardServiceEndMandateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_mandate"]
+    };
+  }
+  // Enters one version of the approval rule of a company with its evidence.
+  rpc RegisterCompanyRule(GuardServiceRegisterCompanyRuleRequest) returns (GuardServiceRegisterCompanyRuleResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_company_rule"]
+    };
+  }
+  // Takes an approver or a technical user out of the register at once. The number
+  // of approvers that the rule asks for stays the same.
+  rpc EndCompanyApprover(GuardServiceEndCompanyApproverRequest) returns (GuardServiceEndCompanyApproverResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_company_approver"]
+    };
+  }
+  // Enters a payout account with its evidence. It waits before its first use.
+  rpc RegisterDestination(GuardServiceRegisterDestinationRequest) returns (GuardServiceRegisterDestinationResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.destination"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:guard_destination:account"]
+      effect: EFFECT_WRITES
+      steps: ["register_destination"]
+    };
+  }
+  // Ends a payout account at once, also while it waits.
+  rpc EndDestination(GuardServiceEndDestinationRequest) returns (GuardServiceEndDestinationResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.destination"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_destination"]
+    };
+  }
+  // Payout accounts with owner, evidence, waiting time and state, in pages.
+  rpc ListDestinations(GuardServiceListDestinationsRequest) returns (GuardServiceListDestinationsResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Takes entries of the staff key list. One that is not proven refuses all.
+  rpc ApplyStaffKeys(GuardServiceApplyStaffKeysRequest) returns (GuardServiceApplyStaffKeysResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["apply_staff_keys"]
+    };
+  }
+  // Takes approved and ended releases of the plugins. One that is not proven
+  // refuses all.
+  rpc ApplyReleases(GuardServiceApplyReleasesRequest) returns (GuardServiceApplyReleasesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["apply_releases"]
+    };
+  }
+  // Takes one batch of cover from the watch.
+  rpc PutCover(GuardServicePutCoverRequest) returns (GuardServicePutCoverResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_cover"]
+    };
+  }
+  // Takes one stop order of the watch. A lift needs its own evidence.
+  rpc PutStop(GuardServicePutStopRequest) returns (GuardServicePutStopResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_stop"]
+    };
+  }
+  // Proposes a policy with the first signature. One outside the hard bounds is
+  // refused.
+  rpc ProposePolicy(GuardServiceProposePolicyRequest) returns (GuardServiceProposePolicyResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.policy"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:guard_policy_proposal:text"]
+      effect: EFFECT_WRITES
+      steps: ["propose_policy"]
+    };
+  }
+  // Signs a proposed policy as a second person.
+  rpc SignPolicy(GuardServiceSignPolicyRequest) returns (GuardServiceSignPolicyResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.policy"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:guard_policy_signature:text"]
+      effect: EFFECT_WRITES
+      steps: ["sign_policy"]
+    };
+  }
+  // Objects to a policy, or to a new administrator of the guard, while it waits.
+  rpc ObjectPolicy(GuardServiceObjectPolicyRequest) returns (GuardServiceObjectPolicyResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.policy"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: [
+        "change:guard_policy_objection:number",
+        "change:guard_administrator_objection:text"
+      ]
+      effect: EFFECT_WRITES
+      steps: ["object_policy"]
+    };
+  }
+  // The policy in force, and what is proposed or waits.
+  rpc GetPolicy(GuardServiceGetPolicyRequest) returns (GuardServiceGetPolicyResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The counters against their caps, and the state of the cover.
+  rpc GetState(GuardServiceGetStateRequest) returns (GuardServiceGetStateResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Refusals by reason, exit and time, newest first, in pages.
+  rpc ListRefusals(GuardServiceListRefusalsRequest) returns (GuardServiceListRefusalsResponse) {
+    option (declaration) = {
+      permission: "wallet.guard.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The proof classes: whose word is needed.
+enum GuardClass {
+  // Not given; refused.
+  GUARD_CLASS_UNSPECIFIED = 0;
+  // The paying person.
+  GUARD_CLASS_PERSON = 1;
+  // The approvers of a company, or its software.
+  GUARD_CLASS_COMPANY = 2;
+  // A mandate.
+  GUARD_CLASS_MANDATE = 3;
+  // A payer code.
+  GUARD_CLASS_CODE = 4;
+  // The processor of a card.
+  GUARD_CLASS_CARD = 5;
+  // The origin of the money, to which it goes back.
+  GUARD_CLASS_ORIGIN = 6;
+  // A signed rule, to a registered payout account.
+  GUARD_CLASS_RULE = 7;
+  // Two persons of the staff.
+  GUARD_CLASS_STAFF = 8;
+  // Money that has come in; only for the exit wallet.
+  GUARD_CLASS_INBOUND = 9;
+  // A debit without a mandate, where the policy switches the class on.
+  GUARD_CLASS_DEBIT = 10;
+}
+
+// The exits through which money leaves.
+enum GuardExit {
+  // Not given; refused.
+  GUARD_EXIT_UNSPECIFIED = 0;
+  // The system of a bank.
+  GUARD_EXIT_BANK = 1;
+  // A payment network.
+  GUARD_EXIT_NETWORK = 2;
+  // A provider for payments abroad.
+  GUARD_EXIT_ABROAD = 3;
+  // A biller.
+  GUARD_EXIT_BILLER = 4;
+  // A partner.
+  GUARD_EXIT_PARTNER = 5;
+  // The processor of cards.
+  GUARD_EXIT_CARD = 6;
+  // Cash that an agent hands over.
+  GUARD_EXIT_CASH = 7;
+  // Payouts of the institution.
+  GUARD_EXIT_SETTLEMENT = 8;
+  // The bank's own system in connected mode; closed in native mode.
+  GUARD_EXIT_WALLET = 9;
+}
+
+// How a person has confirmed.
+enum GuardConfirmationMethod {
+  // Not given; refused.
+  GUARD_CONFIRMATION_METHOD_UNSPECIFIED = 0;
+  // With the approval key.
+  GUARD_CONFIRMATION_METHOD_SIGNATURE = 1;
+  // With the PIN, and from the app the phone key.
+  GUARD_CONFIRMATION_METHOD_PIN = 2;
+}
+
+// The kinds of keys of a phone.
+enum GuardKeyKind {
+  // Not given; refused.
+  GUARD_KEY_KIND_UNSPECIFIED = 0;
+  // Signs only after finger or face.
+  GUARD_KEY_KIND_APPROVAL = 1;
+  // Proves the phone beside a PIN.
+  GUARD_KEY_KIND_PHONE = 2;
+}
+
+// The state of a key.
+enum GuardKeyState {
+  // Not given; refused.
+  GUARD_KEY_STATE_UNSPECIFIED = 0;
+  // The caps of the quiet period count.
+  GUARD_KEY_STATE_QUIET = 1;
+  // In use.
+  GUARD_KEY_STATE_ACTIVE = 2;
+  // Ended for good.
+  GUARD_KEY_STATE_ENDED = 3;
+}
+
+// Why a key ends.
+enum GuardKeyEndReason {
+  // Not given; refused.
+  GUARD_KEY_END_REASON_UNSPECIFIED = 0;
+  // The device was removed.
+  GUARD_KEY_END_REASON_DEVICE_REMOVED = 1;
+  // The person asked for it.
+  GUARD_KEY_END_REASON_PERSON_ASKED = 2;
+  // An emergency stop.
+  GUARD_KEY_END_REASON_EMERGENCY_STOP = 3;
+  // The same device has a newer key.
+  GUARD_KEY_END_REASON_NEWER_KEY = 4;
+}
+
+// How often a mandate is executed.
+enum GuardRhythm {
+  // Not given; refused.
+  GUARD_RHYTHM_UNSPECIFIED = 0;
+  // Once.
+  GUARD_RHYTHM_ONCE = 1;
+  // Every day.
+  GUARD_RHYTHM_DAILY = 2;
+  // Every week.
+  GUARD_RHYTHM_WEEKLY = 3;
+  // Every two weeks.
+  GUARD_RHYTHM_BIWEEKLY = 4;
+  // Every month.
+  GUARD_RHYTHM_MONTHLY = 5;
+  // Every year.
+  GUARD_RHYTHM_YEARLY = 6;
+  // Without a fixed rhythm.
+  GUARD_RHYTHM_ANY = 7;
+}
+
+// The state of a mandate.
+enum GuardMandateState {
+  // Not given; refused.
+  GUARD_MANDATE_STATE_UNSPECIFIED = 0;
+  // Known and not ended.
+  GUARD_MANDATE_STATE_ACTIVE = 1;
+  // Ended for good.
+  GUARD_MANDATE_STATE_ENDED = 2;
+}
+
+// The state of a payout account.
+enum GuardDestinationState {
+  // Not given; refused.
+  GUARD_DESTINATION_STATE_UNSPECIFIED = 0;
+  // Entered and not usable yet.
+  GUARD_DESTINATION_STATE_WAITING = 1;
+  // In use.
+  GUARD_DESTINATION_STATE_ACTIVE = 2;
+  // Ended for good.
+  GUARD_DESTINATION_STATE_ENDED = 3;
+}
+
+// The entries of the staff key list, each with its own rule for the signatures.
+enum GuardStaffKeyEntryKind {
+  // Not given; refused.
+  GUARD_STAFF_KEY_ENTRY_KIND_UNSPECIFIED = 0;
+  // One of the first two keys of a person whom the list has never held.
+  GUARD_STAFF_KEY_ENTRY_KIND_FIRST_KEY = 1;
+  // A further key of a person.
+  GUARD_STAFF_KEY_ENTRY_KIND_FURTHER_KEY = 2;
+  // A role or an assignment.
+  GUARD_STAFF_KEY_ENTRY_KIND_ASSIGNMENT = 3;
+  // The end of a key.
+  GUARD_STAFF_KEY_ENTRY_KIND_KEY_END = 4;
+  // The end of a role or an assignment.
+  GUARD_STAFF_KEY_ENTRY_KIND_ASSIGNMENT_END = 5;
+  // The end of a person.
+  GUARD_STAFF_KEY_ENTRY_KIND_PERSON_END = 6;
+}
+
+// What becomes of a release.
+enum GuardReleaseChange {
+  // Not given; refused.
+  GUARD_RELEASE_CHANGE_UNSPECIFIED = 0;
+  // Evidence with it counts from now on.
+  GUARD_RELEASE_CHANGE_APPROVED = 1;
+  // Evidence with it is refused from now on.
+  GUARD_RELEASE_CHANGE_ENDED = 2;
+}
+
+// The caps.
+enum GuardCapKind {
+  // Not given; refused.
+  GUARD_CAP_KIND_UNSPECIFIED = 0;
+  // One permit, by class.
+  GUARD_CAP_KIND_SINGLE = 1;
+  // One payer in 24 h.
+  GUARD_CAP_KIND_PARTY_DAY = 2;
+  // One payer in a quiet period in 24 h.
+  GUARD_CAP_KIND_QUIET_DAY = 3;
+  // One payer with evidence from USSD in 24 h.
+  GUARD_CAP_KIND_USSD_DAY = 4;
+  // One unregistered destination of all payers in 24 h.
+  GUARD_CAP_KIND_DESTINATION_DAY = 5;
+  // One registered destination in 24 h.
+  GUARD_CAP_KIND_REGISTERED_DAY = 6;
+  // One exit in a minute.
+  GUARD_CAP_KIND_EXIT_MINUTE = 7;
+  // One exit in an hour.
+  GUARD_CAP_KIND_EXIT_HOUR = 8;
+  // One exit on a business day.
+  GUARD_CAP_KIND_EXIT_DAY = 9;
+  // One movement type of the class rule on a day.
+  GUARD_CAP_KIND_RULE_DAY = 10;
+  // The class staff on a day.
+  GUARD_CAP_KIND_STAFF_DAY = 11;
+  // New approval keys of the cell in an hour.
+  GUARD_CAP_KIND_NEW_KEYS_HOUR = 12;
+  // One debit of the class debit.
+  GUARD_CAP_KIND_DEBIT_SINGLE = 13;
+  // One payer with debits of the class debit in 24 h.
+  GUARD_CAP_KIND_DEBIT_DAY = 14;
+}
+
+// The time over which a counter runs.
+enum GuardWindow {
+  // Not given; refused.
+  GUARD_WINDOW_UNSPECIFIED = 0;
+  // A minute.
+  GUARD_WINDOW_MINUTE = 1;
+  // An hour.
+  GUARD_WINDOW_HOUR = 2;
+  // A day.
+  GUARD_WINDOW_DAY = 3;
+}
+
+// The confirmation of one person. The guard computes content and signed bytes again
+// and compares them.
+message GuardConfirmation {
+  // How the person has confirmed.
+  GuardConfirmationMethod method = 1;
+  // The exact content that was confirmed. Type: personal.
+  string content = 2;
+  // The exact bytes that name release, language and lines shown. Type: base64.
+  string shown = 3;
+  // The 32 bytes that tie the signature to cell and purpose. Type: base64.
+  string challenge = 4;
+  // Signature over the signed bytes; absent on USSD. Type: base64.
+  optional string signature = 5;
+  // Thumbprint of the key that signed; absent on USSD. Type: token.
+  optional string key = 6;
+  // The device, as the platform names it. Type: code.
+  string device = 7;
+  // Statement of the PIN service; only with the method pin. Type: base64.
+  optional string pin_proof = 8;
+  // Full name of the payee; only on USSD, where the content masks it. Type: personal.
+  optional string to_name = 9;
+}
+
+// The signature of one person of the staff.
+message GuardStaffSignature {
+  // The exact content that was signed. Type: personal.
+  string content = 1;
+  // The 32 bytes of the ceremony. Type: base64.
+  string nonce = 2;
+  // The credential that signed. Type: base64.
+  string credential = 3;
+  // What the authenticator says. Type: base64.
+  string authenticator_data = 4;
+  // What the browser says, with the web origin. Type: base64.
+  string client_data_json = 5;
+  // The signature. Type: base64.
+  string signature = 6;
+}
+
+// One item of an approved container or a signed list, with its path to the root.
+message GuardItem {
+  // Number of the item.
+  uint32 n = 1;
+  // Amount.
+  Money amount = 2;
+  // Machine form of the destination. Type: personal.
+  string to = 3;
+  // Name of the receiver. Type: personal.
+  string name = 4;
+  // The 16 random bytes of the item. Type: base64.
+  string salt = 5;
+  // The hashes from the item to the root. Type: hash.
+  repeated string path = 6;
+}
+
+// Evidence of the class person.
+message GuardPersonEvidence {
+  // One confirmation, or two different ones where the operation needs both.
+  repeated GuardConfirmation confirmations = 1;
+}
+
+// Evidence of the class company.
+message GuardCompanyEvidence {
+  // One confirmation of each approver; empty where software pays.
+  repeated GuardConfirmation confirmations = 1;
+  // Statement of the software of the company. Type: base64.
+  optional string software_statement = 2;
+  // The item, where a container was approved.
+  optional GuardItem item = 3;
+}
+
+// Evidence of the class mandate. The mandate itself stands in the register.
+message GuardMandateEvidence {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Number of this execution, starting at 1.
+  uint32 execution = 2;
+}
+
+// Evidence of the class code.
+message GuardCodeEvidence {
+  // Confirmation that made the payer code.
+  GuardConfirmation code = 1;
+  // Confirmation of the agent who hands over cash; absent without cash.
+  optional GuardConfirmation hand_over = 2;
+}
+
+// Evidence of the class staff.
+message GuardStaffEvidence {
+  // Signatures of different persons.
+  repeated GuardStaffSignature signatures = 1;
+  // The item, where a list was signed.
+  optional GuardItem item = 2;
+}
+
+// Evidence of one class. The class rule has none of its own: the registered payout
+// account stands in its place.
+message GuardEvidence {
+  // The class with its evidence.
+  oneof evidence {
+    // Of the class person.
+    GuardPersonEvidence person = 1;
+    // Of the class company.
+    GuardCompanyEvidence company = 2;
+    // Of the class mandate.
+    GuardMandateEvidence mandate = 3;
+    // Of the class code.
+    GuardCodeEvidence code = 4;
+    // Of the class card: statement of the card connector for this request. Type: base64.
+    string card = 5;
+    // Of the class origin: inbound statement of the original payment. Type: base64.
+    string origin = 6;
+    // Of the class staff.
+    GuardStaffEvidence staff = 7;
+    // Of the class inbound: inbound statement for this money. Type: base64.
+    string inbound = 8;
+    // Of the class debit: statement of the network connector for this debit.
+    // Type: base64.
+    string debit = 9;
+  }
+}
+
+// Proof that an earlier attempt of the same movement can no longer be executed.
+message GuardEndedAttempt {
+  // Statement of the connector with the result not_executed. Type: base64.
+  string outcome_statement = 1;
+  // Statement of the gate, which must not contradict it. Type: base64.
+  string gate_statement = 2;
+}
+
+// What a signed instruction says, as the guard has read it.
+message GuardInstruction {
+  // The instruction. Type: itr_.
+  string id = 1;
+  // Key of the call to the connector. Type: uuid.
+  string request_key = 2;
+  // The movement, or the approval of an online card payment. Type: entity.
+  string movement_id = 3;
+  // Type of the movement. Type: code.
+  string type = 4;
+  // Proof class.
+  GuardClass class = 5;
+  // Exit.
+  GuardExit exit = 6;
+  // Connector; absent for cash. Type: code.
+  optional string connector = 7;
+  // Operation of the connector; absent for cash. Type: code.
+  optional string op = 8;
+  // Payer, or the institution. Type: entity.
+  string party_id = 9;
+  // Account that pays. Type: lac_.
+  string from = 10;
+  // Amount.
+  Money amount = 11;
+  // Hash of the machine form of the destination. Type: hash.
+  string to_hash = 12;
+}
+
+// The stored answer for one instruction.
+message GuardDecision {
+  // The answer. Type: prm_.
+  string id = 1;
+  // Its number, rising without gaps.
+  uint64 n = 2;
+  // Hash of the complete instruction. Type: hash.
+  string instruction_hash = 3;
+  // What the instruction says; absent if it could not be read.
+  optional GuardInstruction instruction = 4;
+  // Reason of a refusal, such as CAP_REACHED; absent for a permit. Type: code.
+  optional string refusal_reason = 5;
+  // Batch of cover that counted; absent if none did.
+  optional uint64 cover_batch = 6;
+  // Version of the policy that counted.
+  uint32 policy_version = 7;
+  // When it was decided. Type: instant.
+  string at = 8;
+  // When the permit ends; absent for a refusal. Type: instant.
+  optional string expires = 9;
+  // The signed permit; absent for a refusal. Type: base64.
+  optional string permit = 10;
+}
+
+// A public key to be entered.
+message GuardPublicKey {
+  // Kind.
+  GuardKeyKind kind = 1;
+  // The key. Type: base64.
+  string public_key = 2;
+}
+
+// A key of the register.
+message GuardKey {
+  // Thumbprint. Type: token.
+  string thumbprint = 1;
+  // Kind.
+  GuardKeyKind kind = 2;
+  // Its person. Type: pty_.
+  string party_id = 3;
+  // State.
+  GuardKeyState state = 4;
+  // End of the quiet period; absent if none runs. Type: instant.
+  optional string quiet_until = 5;
+}
+
+// One step of a company rule.
+message GuardCompanyStep {
+  // Amount up to which the step counts.
+  Money up_to = 1;
+  // Group of the approvers. Type: code.
+  string group = 2;
+  // How many different approvers of the group are needed.
+  uint32 approvers = 3;
+}
+
+// An approver of a company.
+message GuardCompanyApprover {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Group. Type: code.
+  string group = 2;
+  // Thumbprints of the approval keys that count for the company. Type: token.
+  repeated string keys = 3;
+}
+
+// Software of a company that may pay without a person.
+message GuardTechnicalUser {
+  // The technical user. Type: uuid.
+  string id = 1;
+  // Its payment key. Type: base64.
+  string public_key = 2;
+  // Machine forms of the destinations that the administrators have confirmed. Type: personal.
+  repeated string destinations = 3;
+  // Highest amount of a day.
+  Money daily_amount = 4;
+}
+
+// Who is taken out of a company rule.
+message GuardCompanyMember {
+  // An approver or a technical user.
+  oneof member {
+    // An approver. Type: pty_.
+    string approver = 1;
+    // A technical user. Type: uuid.
+    string technical_user = 2;
+  }
+}
+
+// A payout account to which money goes without a confirmation for each payment.
+message GuardDestination {
+  // The payout account. Type: uuid.
+  string id = 1;
+  // Party, biller, network or institution. Type: entity.
+  string owner = 2;
+  // The exit it may be used with.
+  GuardExit exit = 3;
+  // The account, masked. Type: personal.
+  string account_masked = 4;
+  // Class of the evidence with which it was entered.
+  GuardClass evidence_class = 5;
+  // State.
+  GuardDestinationState state = 6;
+  // From when it can be used. Type: instant.
+  string usable_from = 7;
+  // Its own cap for a day.
+  Money cap_day = 8;
+}
+
+// One entry of the staff key list.
+message GuardStaffKeyEntry {
+  // What the entry says.
+  GuardStaffKeyEntryKind kind = 1;
+  // The person. Type: stf_.
+  string staff_id = 2;
+  // The credential; absent for an assignment and the end of a person. Type: base64.
+  optional string credential = 3;
+  // Its public key; only for a new key. Type: base64.
+  optional string public_key = 4;
+  // Rights that concern money or protection. Type: code.
+  repeated string rights = 5;
+  // Group of administrators; absent if the person is in none. Type: code.
+  optional string group = 6;
+  // First day. Type: calendar date.
+  optional string first_day = 7;
+  // Last day. Type: calendar date.
+  optional string last_day = 8;
+  // The signatures that the kind asks for.
+  repeated GuardStaffSignature signatures = 9;
+}
+
+// A release of a plugin.
+message GuardRelease {
+  // Approved or ended.
+  GuardReleaseChange change = 1;
+  // The plugin. Type: code.
+  string plugin = 2;
+  // Digest of the release. Type: hash.
+  string digest = 3;
+  // Its languages. Type: language.
+  repeated string languages = 4;
+  // Digest of its text pack, which the signatures cover. Type: hash.
+  string text_pack_digest = 5;
+  // Two signatures to approve, one to end.
+  repeated GuardStaffSignature signatures = 6;
+}
+
+// A value of a cap or a counter.
+message GuardCapValue {
+  // An amount or a number.
+  oneof value {
+    // An amount.
+    Money amount = 1;
+    // A number.
+    uint32 count = 2;
+  }
+}
+
+// One cap of a policy. A cap in amount and number, or in several currencies, stands
+// in several entries.
+message GuardCap {
+  // Kind.
+  GuardCapKind kind = 1;
+  // The exit; only for the caps of an exit.
+  optional GuardExit exit = 2;
+  // The movement type; only for rule_day. Type: code.
+  optional string type = 3;
+  // The class; only for single.
+  optional GuardClass class = 4;
+  // The value.
+  GuardCapValue value = 5;
+  // The value while cover is missing or the watch has tightened.
+  GuardCapValue reduced = 6;
+}
+
+// The settings and caps of the guard as they are signed.
+message GuardPolicyContent {
+  // The setting guard.quietPeriod. Type: duration.
+  string quiet_period = 1;
+  // The setting guard.destinationWait. Type: duration.
+  string destination_wait = 2;
+  // The setting guard.staffStep, one amount for each currency.
+  repeated Money staff_step = 3;
+  // The setting guard.loosenWait. Type: duration.
+  string loosen_wait = 4;
+  // The setting guard.coverWait. Type: duration.
+  string cover_wait = 5;
+  // The setting guard.coverAllowance, one amount for each currency.
+  repeated Money cover_allowance = 6;
+  // The setting guard.watchSilence. Type: duration.
+  string watch_silence = 7;
+  // The setting guard.watchSilenceStop. Type: duration.
+  string watch_silence_stop = 8;
+  // The setting guard.cardDeadline. Type: duration.
+  string card_deadline = 9;
+  // The setting guard.signRate, signatures in a minute.
+  uint32 sign_rate = 10;
+  // The setting guard.caps.
+  repeated GuardCap caps = 11;
+}
+
+// Who has signed a policy.
+message GuardPolicySigner {
+  // The person. Type: stf_.
+  string staff_id = 1;
+  // When. Type: instant.
+  string signed_at = 2;
+}
+
+// An objection to a policy. The policy never acts.
+message GuardPolicyObjection {
+  // The person. Type: stf_.
+  string staff_id = 1;
+  // The reason as it was written. Type: personal.
+  string reason = 2;
+  // When. Type: instant.
+  string at = 3;
+}
+
+// One version of the policy.
+message GuardPolicy {
+  // Version.
+  uint32 version = 1;
+  // Settings and caps.
+  GuardPolicyContent content = 2;
+  // Digest of the content. Type: hash.
+  string digest = 3;
+  // Who has signed.
+  repeated GuardPolicySigner signers = 4;
+  // From when it acts; absent before the second signature. Type: instant.
+  optional string effective_at = 5;
+  // The objection; absent if there is none.
+  optional GuardPolicyObjection objection = 6;
+}
+
+// What a person objects to.
+message GuardObjectionTarget {
+  // A policy or a person.
+  oneof target {
+    // Version of a policy.
+    uint32 policy_version = 1;
+    // New administrator of the guard. Type: stf_.
+    string staff_id = 2;
+  }
+}
+
+// One counter against its cap.
+message GuardCounter {
+  // The cap.
+  GuardCapKind cap = 1;
+  // The exit; only for the caps of an exit.
+  optional GuardExit exit = 2;
+  // The movement type; only for rule_day. Type: code.
+  optional string type = 3;
+  // The window.
+  GuardWindow window = 4;
+  // Start of the window. Type: instant.
+  string start = 5;
+  // What was counted.
+  GuardCapValue used = 6;
+  // The value of the cap that counts now.
+  GuardCapValue limit = 7;
+}
+
+// Request of RequestPermit.
+message GuardServiceRequestPermitRequest {
+  // The signed instruction of the engine. Type: base64.
+  string instruction = 1;
+  // The evidence, one entry for each class that the movement type asks for; empty for
+  // a rule below the step of the guard.
+  repeated GuardEvidence evidence = 2;
+  // Payee statement of the connector; absent if no name was checked. Type: base64.
+  optional string payee_statement = 3;
+  // Hold statement of the bank's system; only in connected mode. Type: base64.
+  optional string hold_statement = 4;
+  // Proof for the attempt before; absent for the first one.
+  optional GuardEndedAttempt ended_attempt = 5;
+}
+
+// Answer of RequestPermit.
+message GuardServiceRequestPermitResponse {
+  // The permit. Type: prm_.
+  string permit_id = 1;
+  // The signed permit. Type: base64.
+  string permit = 2;
+}
+
+// Request of GetPermit.
+message GuardServiceGetPermitRequest {
+  // The instruction. Type: itr_.
+  string instruction_id = 1;
+}
+
+// Answer of GetPermit.
+message GuardServiceGetPermitResponse {
+  // The stored answer.
+  GuardDecision decision = 1;
+}
+
+// Request of RegisterKey.
+message GuardServiceRegisterKeyRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The keys that the enrolment names.
+  repeated GuardPublicKey keys = 2;
+  // The enrolment, confirmed with the PIN.
+  GuardConfirmation enrolment = 3;
+}
+
+// Answer of RegisterKey.
+message GuardServiceRegisterKeyResponse {
+  // The keys as they stand in the register.
+  repeated GuardKey keys = 1;
+}
+
+// Request of EndKey.
+message GuardServiceEndKeyRequest {
+  // Thumbprint of the key. Type: token.
+  string thumbprint = 1;
+  // Why it ends.
+  GuardKeyEndReason reason = 2;
+}
+
+// Answer of EndKey.
+message GuardServiceEndKeyResponse {
+  // The key after the change.
+  GuardKey key = 1;
+}
+
+// Request of ReportPinSet.
+message GuardServiceReportPinSetRequest {
+  // Statement of the PIN service with person, way and time. Type: base64.
+  string statement = 1;
+}
+
+// Answer of ReportPinSet.
+message GuardServiceReportPinSetResponse {
+  // End of the quiet period of the person; absent if none runs. Type: instant.
+  optional string quiet_until = 1;
+}
+
+// Request of ReportPhoneChange.
+message GuardServiceReportPhoneChangeRequest {
+  // The person whose number was changed. Type: pty_.
+  string party_id = 1;
+  // The evidence of the change.
+  oneof evidence {
+    // The confirmation of the person.
+    GuardConfirmation confirmation = 2;
+    // The signatures of two staff.
+    GuardStaffEvidence staff = 3;
+  }
+}
+
+// Answer of ReportPhoneChange.
+message GuardServiceReportPhoneChangeResponse {
+  // End of the quiet period of the person. Type: instant.
+  string quiet_until = 1;
+}
+
+// Request of RegisterMandate.
+message GuardServiceRegisterMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // The payer. Type: pty_.
+  string party_id = 2;
+  // Machine form of the destination. Type: personal.
+  string to = 3;
+  // Largest amount of one execution.
+  Money most = 4;
+  // Rhythm.
+  GuardRhythm rhythm = 5;
+  // Number of executions; absent if it is not limited.
+  optional uint32 times = 6;
+  // Last day; absent if it is not limited. Type: calendar date.
+  optional string ends_on = 7;
+  // Confirmation of the person, or of the approvers of the company.
+  GuardEvidence evidence = 8;
+  // Payee statement of the connector; absent if no name was checked. Type: base64.
+  optional string payee_statement = 9;
+}
+
+// Answer of RegisterMandate.
+message GuardServiceRegisterMandateResponse {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // State.
+  GuardMandateState state = 2;
+}
+
+// Request of EndMandate.
+message GuardServiceEndMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+}
+
+// Answer of EndMandate.
+message GuardServiceEndMandateResponse {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // State.
+  GuardMandateState state = 2;
+}
+
+// Request of RegisterCompanyRule.
+message GuardServiceRegisterCompanyRuleRequest {
+  // The company. Type: pty_.
+  string party_id = 1;
+  // Version.
+  uint32 version = 2;
+  // Steps.
+  repeated GuardCompanyStep steps = 3;
+  // Approvers.
+  repeated GuardCompanyApprover approvers = 4;
+  // Software that may pay.
+  repeated GuardTechnicalUser technical_users = 5;
+  // Confirmations of the administrators over this version.
+  repeated GuardConfirmation confirmations = 6;
+}
+
+// Answer of RegisterCompanyRule.
+message GuardServiceRegisterCompanyRuleResponse {
+  // The version that was entered.
+  uint32 version = 1;
+  // From when it acts. Type: instant.
+  string effective_at = 2;
+}
+
+// Request of EndCompanyApprover.
+message GuardServiceEndCompanyApproverRequest {
+  // The company. Type: pty_.
+  string party_id = 1;
+  // Who is taken out.
+  GuardCompanyMember member = 2;
+}
+
+// Answer of EndCompanyApprover.
+message GuardServiceEndCompanyApproverResponse {
+  // Since when nothing of this member counts. Type: instant.
+  string ended_at = 1;
+}
+
+// Request of RegisterDestination.
+message GuardServiceRegisterDestinationRequest {
+  // Party, biller, network or institution. Type: entity.
+  string owner = 1;
+  // Machine form of the account. Type: personal.
+  string to = 2;
+  // The exit it may be used with.
+  GuardExit exit = 3;
+  // Its own cap for a day.
+  Money cap_day = 4;
+  // Confirmation of the owner, or two signatures of the staff.
+  GuardEvidence evidence = 5;
+}
+
+// Answer of RegisterDestination.
+message GuardServiceRegisterDestinationResponse {
+  // The payout account.
+  GuardDestination destination = 1;
+}
+
+// Request of EndDestination.
+message GuardServiceEndDestinationRequest {
+  // The payout account. Type: uuid.
+  string destination_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndDestination.
+message GuardServiceEndDestinationResponse {
+  // The payout account after the change.
+  GuardDestination destination = 1;
+}
+
+// Request of ListDestinations.
+message GuardServiceListDestinationsRequest {
+  // Only this owner. Type: entity.
+  optional string owner = 1;
+  // Only this exit.
+  optional GuardExit exit = 2;
+  // Only this state.
+  optional GuardDestinationState state = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListDestinations.
+message GuardServiceListDestinationsResponse {
+  // The payout accounts of this page.
+  repeated GuardDestination destinations = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ApplyStaffKeys.
+message GuardServiceApplyStaffKeysRequest {
+  // The list of the key ceremony, once from each custodian; empty after the first
+  // time. Type: base64.
+  repeated string ceremony_statements = 1;
+  // Further entries in their order.
+  repeated GuardStaffKeyEntry entries = 2;
+}
+
+// Answer of ApplyStaffKeys.
+message GuardServiceApplyStaffKeysResponse {
+  // Until when the entries for the group guard wait; absent without such an entry.
+  // Type: instant.
+  optional string waits_until = 1;
+}
+
+// Request of ApplyReleases.
+message GuardServiceApplyReleasesRequest {
+  // The releases in their order.
+  repeated GuardRelease releases = 1;
+}
+
+// Answer of ApplyReleases. All of them act.
+message GuardServiceApplyReleasesResponse {}
+
+// Request of PutCover.
+message GuardServicePutCoverRequest {
+  // Cover statement of the watch. Type: base64.
+  string statement = 1;
+}
+
+// Answer of PutCover.
+message GuardServicePutCoverResponse {
+  // Number of the last batch that is kept.
+  uint64 n = 1;
+}
+
+// Request of PutStop.
+message GuardServicePutStopRequest {
+  // Stop order of the watch. Type: base64.
+  string statement = 1;
+  // Signatures of two persons; only for a lift or a wider level.
+  repeated GuardStaffSignature signatures = 2;
+}
+
+// Answer of PutStop.
+message GuardServicePutStopResponse {
+  // Number of the last order that is kept.
+  uint64 n = 1;
+}
+
+// Request of ProposePolicy.
+message GuardServiceProposePolicyRequest {
+  // Settings and caps.
+  GuardPolicyContent content = 1;
+  // Signature of the person who proposes it.
+  GuardStaffSignature signature = 2;
+}
+
+// Answer of ProposePolicy.
+message GuardServiceProposePolicyResponse {
+  // The proposed policy.
+  GuardPolicy policy = 1;
+}
+
+// Request of SignPolicy.
+message GuardServiceSignPolicyRequest {
+  // Version of the policy.
+  uint32 version = 1;
+  // Digest that the person has seen. Type: hash.
+  string digest = 2;
+  // Signature of another person.
+  GuardStaffSignature signature = 3;
+}
+
+// Answer of SignPolicy.
+message GuardServiceSignPolicyResponse {
+  // The policy with the time from which it acts.
+  GuardPolicy policy = 1;
+}
+
+// Request of ObjectPolicy.
+message GuardServiceObjectPolicyRequest {
+  // What the person objects to.
+  GuardObjectionTarget target = 1;
+  // The reason as it was written. Type: personal.
+  string reason = 2;
+  // Signature of the person.
+  GuardStaffSignature signature = 3;
+}
+
+// Answer of ObjectPolicy. What was objected to never acts.
+message GuardServiceObjectPolicyResponse {
+  // When the objection was recorded. Type: instant.
+  string objected_at = 1;
+}
+
+// Request of GetPolicy.
+message GuardServiceGetPolicyRequest {}
+
+// Answer of GetPolicy.
+message GuardServiceGetPolicyResponse {
+  // The policy in force.
+  GuardPolicy in_force = 1;
+  // Those that are proposed, wait or were objected to, newest first.
+  repeated GuardPolicy proposed = 2;
+}
+
+// Request of GetState.
+message GuardServiceGetStateRequest {}
+
+// Answer of GetState.
+message GuardServiceGetStateResponse {
+  // Every counter that is not one of a single person or destination.
+  repeated GuardCounter counters = 1;
+  // Number of the last batch of cover; absent if none has arrived.
+  optional uint64 cover_batch = 2;
+  // When it arrived; absent if none has. Type: instant.
+  optional string cover_at = 3;
+  // Whether the reduced values of the caps count.
+  bool reduced = 4;
+  // Time of this state. Type: instant.
+  string as_of = 5;
+}
+
+// Request of ListRefusals.
+message GuardServiceListRefusalsRequest {
+  // Only this reason, such as CAP_REACHED. Type: code.
+  optional string reason = 1;
+  // Only this exit.
+  optional GuardExit exit = 2;
+  // From this time on. Type: instant.
+  optional string from = 3;
+  // Before this time. Type: instant.
+  optional string until = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListRefusals.
+message GuardServiceListRefusalsResponse {
+  // The refusals of this page.
+  repeated GuardDecision refusals = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}

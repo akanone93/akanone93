@@ -115,6 +115,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "connectors"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+]
+
+[[package]]
 name = "connectrpc"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -356,6 +365,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "guard"
+version = "0.0.0"
+dependencies = [
+ "kit-errors",
+]
+
+[[package]]
 name = "h2"
 version = "0.4.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -486,6 +502,15 @@ dependencies = [
  "hyper",
  "pin-project-lite",
  "tokio",
+]
+
+[[package]]
+name = "identity"
+version = "0.0.0"
+dependencies = [
+ "kit-errors",
+ "kit-ids",
+ "pin",
 ]
 
 [[package]]
@@ -803,6 +828,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266"
 dependencies = [
  "siphasher",
+]
+
+[[package]]
+name = "pin"
+version = "0.0.0"
+dependencies = [
+ "kit-errors",
 ]
 
 [[package]]

@@ -117,8 +117,8 @@ The engine sends the instruction it has signed, and the evidence. The guard goes
 | 1 | Is the instruction signed by the engine of this cell, complete, in time, and is its request key new? A repeat gets the stored answer | `INSTRUCTION_INVALID` |
 | 2 | Is there a stop order for the cell, exit, connector, person, account or key? | `STOPPED` |
 | 3 | May this movement type use this exit, and is the class of the evidence one of those listed for it? | `CLASS_NOT_ALLOWED` |
-| 4 | Is the evidence genuine, and was it shown by an approved release (§4.2)? | `EVIDENCE_INVALID` |
-| 5 | Does the content, computed again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
+| 4 | Does the content, computed again from the instruction, equal the bytes that the person confirmed? | `CONTENT_DIFFERS` |
+| 5 | Is the evidence genuine, and was it shown by an approved release (§4.2)? | `EVIDENCE_INVALID` |
 | 6 | Is this confirmation unused, or within its number and amount? | `ALREADY_USED` |
 | 7 | Does the account belong to the payer, and is its proven money enough (§4.3)? | `NOT_OWNER`, `NOT_COVERED` |
 | 8 | Is everything within the caps (§4.5)? | `CAP_REACHED` |
@@ -247,44 +247,44 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `GRD-001` | The guard **MUST** go through the steps of §4.1 in their order, and **MUST** give a permit only when every step has succeeded. A fault, a time-out or an unknown value in a step **MUST** be a refusal. | U, P, F | High | SPEC |
-| `GRD-002` | The guard **MUST** check every signature and every PIN proof itself with keys from its own registers. It **MUST NOT** use a result, mark or key that arrives with the instruction. | S, R | High | SPEC |
-| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `content`, for evidence from USSD in the form of this channel, and compare every byte with what was confirmed. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | SPEC |
-| `GRD-004` | When the same instruction arrives again, the guard **MUST** return the stored answer. When the same request key arrives with another instruction, it **MUST** refuse and raise an alarm. | P, S | High | SPEC |
-| `GRD-005` | A confirmation **MUST** lead to money leaving at most once, for a container at most once for each item, and for a mandate at most once for each period, whatever the engine sends and however many instances of the guard run. | P, M, F | High | SPEC |
-| `GRD-006` | A new permit for a movement whose first request may have been executed **MUST NOT** be given before the first permit has expired, the connector's signed statement says that it was not executed, and the statement of the gate does not contradict it. | P, F, S | High | SPEC |
-| `GRD-007` | For an outside destination with a named payee, the guard **MUST** compare the confirmed name with the payee statement of the connector. If there is none, then the content **MUST** say that the name was not checked. | S, E | High | SPEC |
-| `GRD-008` | The table of movement types, classes and exits **MUST** be compiled into the program from [proofs](../contracts/proofs.md) §13.2. It **MUST NOT** be changeable by configuration. | U, S | High | SPEC |
-| `GRD-009` | An instruction above `guard.staffStep` of the class `staff`, or of the class `rule` for the exit `settlement`, **MUST** be refused unless two staff have signed the payment or a list that contains it, the approving one with the web origin of the safety console. The guard **MUST** use its own step, whatever class the engine names. | S, U | High | SPEC |
+| `GRD-001` | The guard **MUST** go through the steps of §4.1 in their order, and **MUST** give a permit only when every step has succeeded. A fault, a time-out or an unknown value in a step **MUST** be a refusal. | U, P, F | High | WIP |
+| `GRD-002` | The guard **MUST** check every signature and every PIN proof itself with keys from its own registers. It **MUST NOT** use a result, mark or key that arrives with the instruction. | S, R | High | WIP |
+| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `content`, for evidence from USSD in the form of this channel, and compare every byte with what was confirmed. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | WIP |
+| `GRD-004` | When the same instruction arrives again, the guard **MUST** return the stored answer. When the same request key arrives with another instruction, it **MUST** refuse and raise an alarm. | P, S | High | WIP |
+| `GRD-005` | A confirmation **MUST** lead to money leaving at most once, for a container at most once for each item, and for a mandate at most once for each period, whatever the engine sends and however many instances of the guard run. | P, M, F | High | WIP |
+| `GRD-006` | A new permit for a movement whose first request may have been executed **MUST NOT** be given before the first permit has expired, the connector's signed statement says that it was not executed, and the statement of the gate does not contradict it. | P, F, S | High | WIP |
+| `GRD-007` | For an outside destination with a named payee, the guard **MUST** compare the confirmed name with the payee statement of the connector. If there is none, then the content **MUST** say that the name was not checked. | S, E | High | WIP |
+| `GRD-008` | The table of movement types, classes and exits **MUST** be compiled into the program from [proofs](../contracts/proofs.md) §13.2. It **MUST NOT** be changeable by configuration. | U, S | High | WIP |
+| `GRD-009` | An instruction above `guard.staffStep` of the class `staff`, or of the class `rule` for the exit `settlement`, **MUST** be refused unless two staff have signed the payment or a list that contains it, the approving one with the web origin of the safety console. The guard **MUST** use its own step, whatever class the engine names. | S, U | High | WIP |
 
 ### 5.2 Registers
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `GRD-010` | An approval key **MUST** enter the register only with an enrolment whose PIN proof names its thumbprint and its party. A second key for a party **MUST NOT** end the first without a statement of the PIN service or a confirmation with the first. | S, U | High | SPEC |
-| `GRD-011` | When a key, a recovered PIN or a changed phone number is reported, the guard **MUST** start the quiet period of the person by itself. | U, S, E | High | SPEC |
+| `GRD-010` | An approval key **MUST** enter the register only with an enrolment whose PIN proof names its thumbprint and its party. A second key for a party **MUST NOT** end the first without a statement of the PIN service or a confirmation with the first. | S, U | High | WIP |
+| `GRD-011` | When a key, a recovered PIN or a changed phone number is reported, the guard **MUST** start the quiet period of the person by itself. | U, S, E | High | WIP |
 | `GRD-012` | A mandate, a company rule and a destination **MUST** enter the register only with evidence that the guard has checked: for a mandate the confirmation of the person, or for a company of as many approvers as its rule asks for the largest amount; for a company rule that of its administrators; for a destination that of the owner or of two staff. | S, U | High | SPEC |
 | `GRD-013` | A new or changed destination **MUST** wait `guard.destinationWait` before its first use, and its owner **MUST** be told at every known address at once. | I, E | High | SPEC |
-| `GRD-014` | Ending a key, mandate, rule or destination **MUST** act at once and **MUST** need no evidence beyond the signed request of the part that owns it: taking away is never refused. An approver who has ended **MUST NOT** lower the number of approvers that the rule of the company asks for. | S, F | High | SPEC |
-| `GRD-015` | When a person starts the emergency stop, no permit for this person **MUST** be given from 5 s afterwards. | E, F | High | SPEC |
+| `GRD-014` | Ending a key, mandate, rule or destination **MUST** act at once and **MUST** need no evidence beyond the signed request of the part that owns it: taking away is never refused. An approver who has ended **MUST NOT** lower the number of approvers that the rule of the company asks for. | S, F | High | WIP |
+| `GRD-015` | When a person starts the emergency stop, no permit for this person **MUST** be given from 5 s afterwards. | E, F | High | WIP |
 | `GRD-016` | The register of staff keys **MUST** be built only from entries with the signatures that [proofs](../contracts/proofs.md) §4 names for their kind, starting from the list of the key ceremony. Entries for the group `guard` **MUST** act only after `guard.loosenWait` in sight of all who may sign a policy. | S, U | High | SPEC |
 | `GRD-017` | More new approval keys in an hour than the cap `new_keys_hour` **MUST** put all of them in a waiting list and raise an alarm; the keys known before continue. | S, L | High | SPEC |
 | `GRD-018` | The guard **MUST** accept the lift of an emergency stop only with evidence that it checks itself: two staff signatures, or `approve+` of this person with a key that was active before the stop. | S, U | High | SPEC |
-| `GRD-019` | The guard **MUST** keep its own copy of the approved releases, enter one only with the two signatures of a change of class `S2`, and end one at once with one signature or a stop order. Evidence with a release that is not on it **MUST** be refused with `EVIDENCE_INVALID`. | S, U | High | SPEC |
+| `GRD-019` | The guard **MUST** keep its own copy of the approved releases, enter one only with the two signatures of a change of class `S2`, and end one at once with one signature or a stop order. Evidence with a release that is not on it **MUST** be refused with `EVIDENCE_INVALID`. | S, U | High | WIP |
 
 ### 5.3 Cover and caps
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `GRD-020` | A permit **MUST** be given only if the account belongs to the payer according to the statement of the watch and the cover of §4.3 is at least the amount with charges. | P, S | High | SPEC |
-| `GRD-021` | The sum of permits for an account beyond its cover **MUST NOT** exceed `guard.coverAllowance` for its owner and day, also for concurrent requests on several instances. | P, F | High | SPEC |
-| `GRD-022` | All caps of §4.5 **MUST** be counted from the guard's own permits, in the transaction that stores the permit. | P, F, S | High | SPEC |
-| `GRD-023` | While no cover statement has arrived for `guard.watchSilence`, the reduced values **MUST** apply. While the watch orders the level `tightened`, they **MUST** apply too. | F, S | High | SPEC |
-| `GRD-024` | When a cap other than one of a single person is reached, the guard **MUST** refuse, tell the watch within 1 s, and keep refusing until the window ends or the policy changes. | S, L | High | SPEC |
-| `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. The refused instruction stays refused (`GRD-004`); a later try is a new one. | E | Medium | SPEC |
-| `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | SPEC |
-| `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | SPEC |
-| `GRD-078` | The class `debit` **MUST** be refused unless the policy of the guard switches it on. It **MUST** need the signed statement `debit` of the network, reach only the settlement account of this network, stay within the caps `debit_single` and `debit_day` of the payer, and be refused for a payer who has blocked the payee or switched debits off. | P, S | High | SPEC |
+| `GRD-020` | A permit **MUST** be given only if the account belongs to the payer according to the statement of the watch and the cover of §4.3 is at least the amount with charges. | P, S | High | WIP |
+| `GRD-021` | The sum of permits for an account beyond its cover **MUST NOT** exceed `guard.coverAllowance` for its owner and day, also for concurrent requests on several instances. | P, F | High | WIP |
+| `GRD-022` | All caps of §4.5 **MUST** be counted from the guard's own permits, in the transaction that stores the permit. | P, F, S | High | WIP |
+| `GRD-023` | While no cover statement has arrived for `guard.watchSilence`, the reduced values **MUST** apply. While the watch orders the level `tightened`, they **MUST** apply too. | F, S | High | WIP |
+| `GRD-024` | When a cap other than one of a single person is reached, the guard **MUST** refuse, tell the watch within 1 s, and keep refusing until the window ends or the policy changes. | S, L | High | WIP |
+| `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. The refused instruction stays refused (`GRD-004`); a later try is a new one. | E | Medium | WIP |
+| `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | WIP |
+| `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | WIP |
+| `GRD-078` | The class `debit` **MUST** be refused unless the policy of the guard switches it on. It **MUST** need the signed statement `debit` of the network, reach only the settlement account of this network, stay within the caps `debit_single` and `debit_day` of the payer, and be refused for a payer who has blocked the payee or switched debits off. | P, S | High | WIP |
 
 ### 5.4 Policy
 
@@ -315,7 +315,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-040` | The guard **MUST** be written and reviewed by sessions that did not work on `movement`, `ledger` or `connectors`, from this file and [proofs](../contracts/proofs.md) alone. | R | High | SPEC |
 | `GRD-041` | The guard **MUST** run on machines, with a database, a key partition and administrators that no other part except the PIN service uses. | S, R | High | SPEC |
 | `GRD-042` | The guard **MUST** accept connections only from `engine`, `identity`, `business`, `staff`, the watch and the PIN service, for the operations named for each in §6, and **MUST NOT** open a connection except to its database, its key partition and the collector of the watch. | S | High | SPEC |
-| `GRD-043` | The key for permits **MUST** live in the guard's partition of the key service, usable only by a proven instance of the guard, with at most `guard.signRate` signatures per minute. | S | High | SPEC |
+| `GRD-043` | The key for permits **MUST** live in the guard's partition of the key service, usable only by a proven instance of the guard, with at most `guard.signRate` signatures per minute. | S | High | WIP |
 | `GRD-044` | The program **MUST** stay below 8,000 lines of own code without tests, so that one person can read it in two days. A larger change needs a decision record. | U, R | Medium | SPEC |
 
 ### 5.7 Speed and safety of operation
@@ -474,3 +474,13 @@ They are part of the signed policy of the guard, not of the configuration of the
 | The guard has no pages of its own | A program at the exit must not serve browsers. The console of the watch shows its state and hands over signed policies | Decision record |
 | Refusing is chosen over delaying when a cap of an exit is reached | A queue would send the attacker's payments later | Decision record |
 | The same administrators care for guard and PIN service | Both are small, and neither can move money alone | Decision record |
+| Evidence is checked in the order of the library of `proofs`: content first, then release and signature | One order for every receiving part | §4.1 |
+| What staff sign as `digest` of a register entry is the hash of the members of the interface as canonical object | The documents name no form | A form in `contracts/proofs.md` |
+| Rolling 24 h are counted in whole hours, up to one hour more, never less | Few counters | — |
+| What no register knows is refused: labels, holders of cards, people of an outlet, the name of a company, the will about debits | What is not known is not assumed | An operation that brings it |
+| A cover without a currency of the account covers nothing; the statement has no such field yet, so no permit of native mode can be given | A wrong currency could not be seen | A field in `wallet-cover` |
+| A company payment must name the company in `from`; a personal payment names none, except the movements of an agent | A confirmation for one payer must not serve another | — |
+| Cash with a code needs the confirmation of a registered person of the outlet | Any person with a key could else stand for the agent | — |
+| In connected mode the hold is needed at every exit for money of a customer | The hold is the cover there | — |
+| In native mode a second permit after a dead attempt counts again in the caps of the person; in connected mode once (`GRD-026`) | A lie about the first attempt must not be free | — |
+| `approve+`: a second proof is checked but not demanded, because no instruction names the level | Open: §4.2 asks for two proofs | A member of the instruction |
