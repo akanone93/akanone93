@@ -117,14 +117,14 @@ describe("[ABT-001] new experiment wizard (A7)", () => {
     const back = ["Metrics", "Targeting", "Allocation", "Variants", "Target"];
     const forth = ["Variants", "Allocation", "Targeting", "Metrics", "Schedule"];
     await screen.findByLabelText("Experiment key");
-    type("Experiment key", "cta_label");
+    // A bad key is said on the step where it is typed, and Next waits for it.
+    type("Experiment key", "a3-headline");
+    await screen.findByText("An experiment key starts with a lower-case letter and has only letters and digits.");
+    expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBe("true");
+    type("Experiment key", "taken");
     await goTo("Next", "Variants", "Allocation", "Targeting", "Metrics");
     type("Primary metric event", "purchase");
     await goTo("Next", "Schedule");
-    await screen.findByText("An experiment key starts with a lower-case letter and has only letters and digits.");
-    await goTo("Back", ...back);
-    type("Experiment key", "taken");
-    await goTo("Next", ...forth);
     click("Create experiment");
     await screen.findByText(/PLX-1101: the environment already has an experiment "taken"/);
     await goTo("Back", ...back);

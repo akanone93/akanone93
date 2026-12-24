@@ -346,6 +346,8 @@ export function NewExperimentPage(): ReactElement {
   const declared = declaredUserAttributes(useAppDocument(app).data?.json);
   const undeclared = undeclaredUserAttributes(draft.attributes, declared);
   const found = problems(draft, declared);
+  // The key is checked where it is typed; an untouched field is not yet wrong.
+  const badKey = step === "target" && draft.key !== "" && found.includes("key");
   const go = (to: WizardStep) =>
     void navigate({ to: ".", replace: true, search: (s: object) => ({ ...s, step: to }) } as never);
   const stepNames: Record<WizardStep, string> = {
@@ -395,6 +397,11 @@ export function NewExperimentPage(): ReactElement {
     >
       <h2 className="text-heading">{stepNames[step]}</h2>
       <Panel step={step} m={m} draft={draft} set={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
+      {badKey && (
+        <p role="alert" className="text-body text-danger">
+          {m.invalidKey}
+        </p>
+      )}
       {step === "targeting" && undeclared.length > 0 && (
         <p role="alert" className="text-body text-danger">
           {undeclaredText(m, undeclared, declared)}
@@ -426,7 +433,9 @@ export function NewExperimentPage(): ReactElement {
             {m.create}
           </Button>
         ) : (
-          <Button onClick={() => go(wizardSteps[index + 1] ?? "schedule")}>{m.next}</Button>
+          <Button disabled={badKey} onClick={() => go(wizardSteps[index + 1] ?? "schedule")}>
+            {m.next}
+          </Button>
         )}
       </div>
     </Frame>
