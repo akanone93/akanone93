@@ -154,14 +154,13 @@ mod tests {
     // Verifies: CRD-011.
     #[test]
     fn a_name_has_only_its_permitted_forms() {
-        assert_eq!(
-            name_forms("Ada Example")[0],
-            ("full", "Ada Example".to_owned())
-        );
+        let first = name_forms("Ada Example").into_iter().next();
+        assert_eq!(first, Some(("full", "Ada Example".to_owned())));
         let long = name_forms("Maximiliana Theodora Longname");
         let codes: Vec<&str> = long.iter().map(|(code, _)| *code).collect();
         assert_eq!(codes, ["first_last", "initial_last"]);
-        assert!(name_forms("Ада Пример").is_empty());
-        assert_eq!(name_forms(&"a".repeat(30))[0].1.len(), 21);
+        assert_eq!(name_forms("Ада Пример").len(), 0);
+        let cut = name_forms(&"a".repeat(30)).into_iter().next();
+        assert_eq!(cut.map(|(_, name)| name.len()), Some(21));
     }
 }

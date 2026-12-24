@@ -80,10 +80,6 @@ impl Fakes {
             Said::Done(value)
         }
     }
-
-    pub(crate) fn held(&self) -> i64 {
-        self.get().holds.values().map(|hold| hold.2).sum()
-    }
 }
 
 fn letter(c: char) -> char {
@@ -405,6 +401,15 @@ impl World {
 
     pub(crate) fn context(&self) -> Context {
         self.db.context("cards", "stf_1")
+    }
+
+    /// Writes with the rights of the module, as a changed program would.
+    pub(crate) fn as_module(&self, statement: &str) -> Result<String, String> {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'card.Freeze', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE cards_write";
+        self.db
+            .psql("postgres", &["BEGIN", cause, role, statement, "COMMIT"])
     }
 
     pub(crate) fn state_of(&self, n: u32) -> String {

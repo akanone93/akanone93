@@ -11,6 +11,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod life;
 mod request;
 mod suite;
 mod world;

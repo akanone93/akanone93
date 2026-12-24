@@ -144,10 +144,7 @@ async fn the_largest_number_of_cards_holds_also_for_requests_at_once() {
         world.me("Request", order("VIRTUAL")),
         world.me("Request", order("VIRTUAL")),
     );
-    let made = [all.0, all.1, all.2]
-        .into_iter()
-        .filter(Result::is_ok)
-        .count();
+    let made = [all.0, all.1, all.2].into_iter().flatten().count();
     assert_eq!(made, 1);
     assert_eq!(world.outside.get().issued.len(), 1);
 }
