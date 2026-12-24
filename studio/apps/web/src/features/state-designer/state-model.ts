@@ -126,15 +126,23 @@ export function freshName(taken: readonly string[]): string {
   return `value${n}`;
 }
 
-/** The JSON value of default text; `undefined` when the text is not JSON, `null` for no default. */
-export function parseDefault(text: string): { value: unknown } | null | undefined {
+/** The base types whose values are JSON strings, which people type without the quotes. */
+const TEXT_TYPES: ReadonlySet<string> = new Set(["string", "decimal", "date", "dateTime", "color"]);
+
+/**
+ * The value of default text for an entry of `type`: JSON, or for a type written as text the text itself when it is
+ * not a JSON string or null (STA-002). `undefined` when the text is not JSON, `null` for no default.
+ */
+export function parseDefault(text: string, type: string): { value: unknown } | null | undefined {
   if (text.trim() === "") {
     return null;
   }
+  const isText = TEXT_TYPES.has(type.replace(/\?$/, ""));
   try {
-    return { value: JSON.parse(text) };
+    const value: unknown = JSON.parse(text);
+    return { value: isText && typeof value !== "string" && value !== null ? text : value };
   } catch {
-    return undefined;
+    return isText ? { value: text } : undefined;
   }
 }
 

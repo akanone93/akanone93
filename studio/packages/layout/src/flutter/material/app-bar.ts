@@ -31,6 +31,7 @@ import {
   RenderShiftedBox,
   setChildOffset,
 } from "../shifted-box.ts";
+import { RenderStack, StackFit } from "../stack.ts";
 import { kToolbarHeight } from "./theme.ts";
 
 /** `NavigationToolbar.kMiddleSpacing`. */
@@ -175,6 +176,8 @@ export interface AppBarOptions {
   /** `actionsPadding`, around the row of actions (zero in Material 3). */
   actionsPadding?: EdgeInsetsGeometry;
   bottom: RenderBox | null;
+  /** `flexibleSpace`: behind the toolbar and the bottom, in the bar's whole box; absent and null are none. */
+  flexibleSpace?: RenderBox | null;
   toolbarHeight: number;
   centerTitle: boolean;
   titleSpacing: number;
@@ -238,7 +241,7 @@ export function buildAppBar(o: AppBarOptions): RenderBox {
       children: [limited, o.bottom],
     });
   }
-  return new RenderPositionedBox({
+  const bar = new RenderPositionedBox({
     alignment: Alignment.topCenter,
     textDirection: o.textDirection,
     child: new RenderPadding({
@@ -249,4 +252,8 @@ export function buildAppBar(o: AppBarOptions): RenderBox {
       child: appBar,
     }),
   });
+  const space = o.flexibleSpace ?? null;
+  return space === null
+    ? bar
+    : new RenderStack({ fit: StackFit.passthrough, textDirection: o.textDirection, children: [space, bar] });
 }

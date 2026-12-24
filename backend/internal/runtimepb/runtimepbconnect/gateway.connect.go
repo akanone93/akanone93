@@ -45,6 +45,9 @@ const (
 	// RuntimeGatewayServiceInvokeProcedure is the fully-qualified name of the RuntimeGatewayService's
 	// Invoke RPC.
 	RuntimeGatewayServiceInvokeProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/Invoke"
+	// RuntimeGatewayServiceReadConfigProcedure is the fully-qualified name of the
+	// RuntimeGatewayService's ReadConfig RPC.
+	RuntimeGatewayServiceReadConfigProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/ReadConfig"
 )
 
 // RuntimeGatewayServiceClient is a client for the plux.internal.runtime.v1.RuntimeGatewayService
@@ -58,6 +61,11 @@ type RuntimeGatewayServiceClient interface {
 	// Invoke runs a function: one of the server as for a device, and one placed
 	// on the device in the function runner (CHN-025).
 	Invoke(context.Context, *connect.Request[runtimepb.InvokeRequest]) (*connect.Response[runtimepb.InvokeResponse], error)
+	// ReadConfig returns a live configuration value of the environment as it is
+	// now (DAT-090, DAT-094). It is what a device of the environment could read:
+	// a sensitive or a server-bound value does not exist here, and neither that
+	// nor an unknown key is told apart (PLX-6068).
+	ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error)
 }
 
 // NewRuntimeGatewayServiceClient constructs a client for the
@@ -90,6 +98,12 @@ func NewRuntimeGatewayServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(runtimeGatewayServiceMethods.ByName("Invoke")),
 			connect.WithClientOptions(opts...),
 		),
+		readConfig: connect.NewClient[runtimepb.ReadConfigRequest, runtimepb.ReadConfigResponse](
+			httpClient,
+			baseURL+RuntimeGatewayServiceReadConfigProcedure,
+			connect.WithSchema(runtimeGatewayServiceMethods.ByName("ReadConfig")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -98,6 +112,7 @@ type runtimeGatewayServiceClient struct {
 	call            *connect.Client[runtimepb.CallRequest, runtimepb.CallResponse]
 	createChallenge *connect.Client[runtimepb.CreateChallengeRequest, runtimepb.CreateChallengeResponse]
 	invoke          *connect.Client[runtimepb.InvokeRequest, runtimepb.InvokeResponse]
+	readConfig      *connect.Client[runtimepb.ReadConfigRequest, runtimepb.ReadConfigResponse]
 }
 
 // Call calls plux.internal.runtime.v1.RuntimeGatewayService.Call.
@@ -115,6 +130,11 @@ func (c *runtimeGatewayServiceClient) Invoke(ctx context.Context, req *connect.R
 	return c.invoke.CallUnary(ctx, req)
 }
 
+// ReadConfig calls plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig.
+func (c *runtimeGatewayServiceClient) ReadConfig(ctx context.Context, req *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error) {
+	return c.readConfig.CallUnary(ctx, req)
+}
+
 // RuntimeGatewayServiceHandler is an implementation of the
 // plux.internal.runtime.v1.RuntimeGatewayService service.
 type RuntimeGatewayServiceHandler interface {
@@ -126,6 +146,11 @@ type RuntimeGatewayServiceHandler interface {
 	// Invoke runs a function: one of the server as for a device, and one placed
 	// on the device in the function runner (CHN-025).
 	Invoke(context.Context, *connect.Request[runtimepb.InvokeRequest]) (*connect.Response[runtimepb.InvokeResponse], error)
+	// ReadConfig returns a live configuration value of the environment as it is
+	// now (DAT-090, DAT-094). It is what a device of the environment could read:
+	// a sensitive or a server-bound value does not exist here, and neither that
+	// nor an unknown key is told apart (PLX-6068).
+	ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error)
 }
 
 // NewRuntimeGatewayServiceHandler builds an HTTP handler from the service implementation. It
@@ -153,6 +178,12 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 		connect.WithSchema(runtimeGatewayServiceMethods.ByName("Invoke")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runtimeGatewayServiceReadConfigHandler := connect.NewUnaryHandler(
+		RuntimeGatewayServiceReadConfigProcedure,
+		svc.ReadConfig,
+		connect.WithSchema(runtimeGatewayServiceMethods.ByName("ReadConfig")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.internal.runtime.v1.RuntimeGatewayService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RuntimeGatewayServiceCallProcedure:
@@ -161,6 +192,8 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 			runtimeGatewayServiceCreateChallengeHandler.ServeHTTP(w, r)
 		case RuntimeGatewayServiceInvokeProcedure:
 			runtimeGatewayServiceInvokeHandler.ServeHTTP(w, r)
+		case RuntimeGatewayServiceReadConfigProcedure:
+			runtimeGatewayServiceReadConfigHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -180,4 +213,8 @@ func (UnimplementedRuntimeGatewayServiceHandler) CreateChallenge(context.Context
 
 func (UnimplementedRuntimeGatewayServiceHandler) Invoke(context.Context, *connect.Request[runtimepb.InvokeRequest]) (*connect.Response[runtimepb.InvokeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.Invoke is not implemented"))
+}
+
+func (UnimplementedRuntimeGatewayServiceHandler) ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig is not implemented"))
 }

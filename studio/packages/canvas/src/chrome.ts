@@ -9,6 +9,7 @@
  */
 
 import type { BoxPaint, Placed } from "@plux/layout";
+import { turnPoint, undoTurn } from "./geometry.ts";
 import type { DeviceChromeSpec, ItemSpec, RectSpec, ScreenDocument, TextSpec } from "./protocol.ts";
 
 /** The scene id of a part of a screen's chrome; no document node owns it, so a click passes to the page below. */
@@ -37,7 +38,8 @@ export function backdropAt(boxes: readonly Placed[], x: number, y: number, backg
     if (paint === undefined || paint.role !== "paint" || paint.opacity < 1) {
       continue;
     }
-    const fill = solidFillAt(paint.boxes, x, y);
+    const [px, py] = b.turn === undefined ? [x, y] : turnPoint(undoTurn(b.turn), x, y);
+    const fill = solidFillAt(paint.boxes, px, py);
     if (fill !== undefined && (best === undefined || paint.order >= best.order)) {
       best = { order: paint.order, fill };
     }

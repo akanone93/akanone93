@@ -66,6 +66,9 @@ const (
 	// KindStorageDelegate is the endpoint of an institution that keeps the
 	// data of its people on text channels.
 	KindStorageDelegate Kind = "userdata.delegate"
+	// KindAIProvider is the model provider of an AI request, reached by the
+	// ai role through the egress proxy (AI-001, ADR-0134).
+	KindAIProvider Kind = "ai.provider"
 )
 
 // Configurator says who decides that a destination is used.
@@ -249,6 +252,13 @@ var registry = []Destination{
 		Purpose:      "Keeps the data of people on text channels with the institution (CHN-017).",
 		ConfiguredBy: ByOrganisation, Setting: "User-data store (Studio, USSD)",
 		Default: DefaultNone, Data: "The institution's ID of the person and the records a plugin stores.",
+	},
+	{
+		Kind: KindAIProvider, Name: "AI provider",
+		Purpose:      "The calls of AI generation to a model, through the egress proxy and only while a person works with it (AI-001, AI-044).",
+		ConfiguredBy: ByOrganisation, Setting: "The providers of the installation and of the organisation, where `ai.enabled` permits AI and the organisation's policy allows it",
+		Default: DefaultOff, Data: "The person's prompt and the screens, components, names, tokens and texts of the app it is about; " +
+			"never secrets, values of environments, security settings or values marked `sensitive` (AI-040).",
 	},
 }
 

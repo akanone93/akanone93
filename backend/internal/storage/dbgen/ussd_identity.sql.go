@@ -195,13 +195,15 @@ func (q *Queries) GetUssdDelegate(ctx context.Context, arg GetUssdDelegateParams
 }
 
 const getUssdDelegateByID = `-- name: GetUssdDelegateByID :one
-SELECT id, organization_id, app_id, enabled, version FROM ussd_delegates WHERE id = $1
+SELECT id, organization_id, app_id, environment_id, purpose, enabled, version FROM ussd_delegates WHERE id = $1
 `
 
 type GetUssdDelegateByIDRow struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Purpose        string
 	Enabled        bool
 	Version        int64
 }
@@ -215,6 +217,8 @@ func (q *Queries) GetUssdDelegateByID(ctx context.Context, id pgtype.UUID) (GetU
 		&i.ID,
 		&i.OrganizationID,
 		&i.AppID,
+		&i.EnvironmentID,
+		&i.Purpose,
 		&i.Enabled,
 		&i.Version,
 	)
@@ -601,6 +605,59 @@ func (q *Queries) ListUssdExceptions(ctx context.Context, arg ListUssdExceptions
 			&i.EndedReason,
 			&i.EndedAt,
 			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUssdStorageDelegates = `-- name: ListUssdStorageDelegates :many
+SELECT ussd_delegates.id, ussd_delegates.organization_id, ussd_delegates.app_id, ussd_delegates.environment_id, ussd_delegates.purpose, ussd_delegates.transport, ussd_delegates.endpoint, ussd_delegates.function_name, ussd_delegates.server_roots, ussd_delegates.client_certificate, ussd_delegates.region, ussd_delegates.enabled, ussd_delegates.version, ussd_delegates.created_at, ussd_delegates.updated_at, ussd_delegates.created_by, ussd_delegates.updated_by, environments.key AS environment
+FROM ussd_delegates JOIN environments ON environments.id = ussd_delegates.environment_id
+WHERE ussd_delegates.app_id = $1 AND ussd_delegates.purpose = 'storage' AND ussd_delegates.enabled
+ORDER BY environments.key
+`
+
+type ListUssdStorageDelegatesRow struct {
+	UssdDelegate UssdDelegate
+	Environment  string
+}
+
+// The storage delegates in service for an app, one per environment, with the
+// names the institution knows the environments by.
+func (q *Queries) ListUssdStorageDelegates(ctx context.Context, appID pgtype.UUID) ([]ListUssdStorageDelegatesRow, error) {
+	rows, err := q.db.Query(ctx, listUssdStorageDelegates, appID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUssdStorageDelegatesRow{}
+	for rows.Next() {
+		var i ListUssdStorageDelegatesRow
+		if err := rows.Scan(
+			&i.UssdDelegate.ID,
+			&i.UssdDelegate.OrganizationID,
+			&i.UssdDelegate.AppID,
+			&i.UssdDelegate.EnvironmentID,
+			&i.UssdDelegate.Purpose,
+			&i.UssdDelegate.Transport,
+			&i.UssdDelegate.Endpoint,
+			&i.UssdDelegate.FunctionName,
+			&i.UssdDelegate.ServerRoots,
+			&i.UssdDelegate.ClientCertificate,
+			&i.UssdDelegate.Region,
+			&i.UssdDelegate.Enabled,
+			&i.UssdDelegate.Version,
+			&i.UssdDelegate.CreatedAt,
+			&i.UssdDelegate.UpdatedAt,
+			&i.UssdDelegate.CreatedBy,
+			&i.UssdDelegate.UpdatedBy,
+			&i.Environment,
 		); err != nil {
 			return nil, err
 		}

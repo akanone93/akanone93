@@ -218,6 +218,33 @@ func (c *Client) QueueDepths(ctx context.Context) (map[string]int, error) {
 	return out, nil
 }
 
+// StateCount is how many jobs of one queue are in one state: "waiting" to
+// run, "retrying" after a failure, or "discarded" after the last attempt.
+type StateCount struct {
+	Queue string
+	State string
+	Count int
+}
+
+// StateCounts returns the jobs that wait, retry or were given up on, by queue
+// and state, for the installation's jobs page (STU-116). QueueDepths stays
+// the metric's count of everything still to run.
+func (c *Client) StateCounts(ctx context.Context) ([]StateCount, error) {
+	rows, err := c.pool.Query(ctx,
+		`SELECT queue, CASE state WHEN 'available' THEN 'waiting' WHEN 'retryable' THEN 'retrying' ELSE 'discarded' END AS shown,
+		        count(*)
+		   FROM river_job WHERE state IN ('available', 'retryable', 'discarded')
+		  GROUP BY queue, shown ORDER BY queue, shown`)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: state counts: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[StateCount])
+	if err != nil {
+		return nil, fmt.Errorf("jobs: state counts: %w", err)
+	}
+	return out, nil
+}
+
 // Every returns a periodic job that enqueues args at an interval, and
 // once when a worker starts.
 func Every(interval time.Duration, args river.JobArgs) *river.PeriodicJob {

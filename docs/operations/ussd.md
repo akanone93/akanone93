@@ -1,8 +1,8 @@
 # Running USSD
 
 This page is for the people who run a Plux installation. It says how to switch the `ussd` role on,
-enrol it, and keep its data inside one country. Operator contracts are in the
-[operator onboarding guide](../guides/ussd-operator-onboarding.md).
+enrol it, and where to keep its data. Operator contracts are in the
+[operator onboarding guide](../guides/ussd-operators.md).
 
 ## What this build does not do yet
 
@@ -139,20 +139,7 @@ of a backend (`PLX-6309`).
 
 ## Keeping data in Ethiopia
 
-Plux does not decide what your law requires. Ask your legal adviser. To keep USSD data inside the
-country, place all of these there:
-
-1. The `ussd` role, the `api` role and the other Plux roles.
-2. PostgreSQL, its replicas, its WAL archive and its backups. Backups include user data.
-3. Valkey. It holds live sessions.
-4. Object storage, and Vault or the hardware security module.
-5. Logs, metrics and traces (`server.otlpEndpoint`).
-6. Your auth delegate and, if you use one, your storage delegate.
-7. The operators' connections. Declare each connection's `region`.
-
-Then set `ussd.dataResidencyRegion: ET` for the `ussd` and `api` roles (the chart sets both). Studio
-and the API then warn about a connection declared outside `ET`. A warning is not a block. The
-setting does not move data and does not check where a server stands.
+See [data residency](data-residency.md).
 
 ## Scaling
 

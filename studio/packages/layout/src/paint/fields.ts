@@ -17,9 +17,11 @@ import {
   type PaintTheme,
   type Rect,
   type Rgba,
+  resolveColor,
   roleColor,
+  withOpacity,
 } from "./paint.ts";
-import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
+import { M3_TYPE_SCALE, ownTextStyle, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -83,6 +85,19 @@ export interface FieldModel {
   readonly filled: boolean;
   readonly border: "underline" | "outline" | "none";
   readonly icons: Readonly<Record<"prefixIcon" | "suffixIcon" | "icon", unknown>>;
+  /** The field's own `style`, which its text and its hint are in. */
+  readonly style?: unknown;
+  readonly textAlign?: string;
+  readonly minLines?: number;
+  readonly maxLines?: number;
+  /** `enabled: false`: drawn faded. */
+  readonly disabled?: boolean;
+}
+
+/** The style of a field's input: `bodyLarge` with the field's own over it (`TextField.build`). */
+export function inputStyleOf(model: FieldModel, theme: PaintTheme | undefined): ResolvedText {
+  const large = typeScaleOf(theme).bodyLarge ?? M3_TYPE_SCALE.bodyLarge;
+  return { ...large, italic: false, ...ownTextStyle(model.style, theme) };
 }
 
 /**
@@ -112,6 +127,9 @@ export function fieldModel(props: Obj): FieldModel {
     const v = str(d[name]);
     return v === undefined ? {} : { [name]: v };
   };
+  const count = (name: "minLines" | "maxLines") =>
+    typeof props[name] === "number" && props[name] > 0 ? { [name]: props[name] } : {};
+  const enabled = props["enabled"] ?? (d === props ? undefined : d["enabled"]);
   const typed = str(props["value"]) ?? str(props["text"]) ?? str(props["initialValue"]);
   const value = typed === undefined ? undefined : obscured(props, typed);
   return {
@@ -129,6 +147,11 @@ export function fieldModel(props: Obj): FieldModel {
     filled: d["filled"] === true,
     border: border === "outline" ? "outline" : border === "none" ? "none" : "underline",
     icons: { prefixIcon: d["prefixIcon"], suffixIcon: d["suffixIcon"], icon: d["icon"] },
+    ...(isObj(props["style"]) ? { style: props["style"] } : {}),
+    ...(str(props["textAlign"]) === undefined ? {} : { textAlign: str(props["textAlign"]) as string }),
+    ...count("minLines"),
+    ...count("maxLines"),
+    ...(enabled === false ? { disabled: true } : {}),
   };
 }
 
@@ -165,7 +188,18 @@ export function fieldSceneProps(model: FieldModel): Obj {
     ...set("text", model.value),
     ...(model.filled ? { filled: true } : {}),
     ...(model.border === "outline" ? { border: "outline" } : {}),
+    ...(model.minLines === undefined ? {} : { minLines: model.minLines }),
+    ...(model.maxLines === undefined ? {} : { maxLines: model.maxLines }),
   };
+}
+
+/** Where a field's text and hint stand in their width: `end` at the right, whichever way the page reads. */
+function alignOf(model: FieldModel, rtl: boolean): Pick<PaintText, "align"> {
+  const at = model.textAlign ?? "start";
+  if (at === "center") {
+    return { align: "center" };
+  }
+  return at === "right" || ((at === "end") !== rtl && at !== "left") ? { align: "end" } : {};
 }
 
 /**
@@ -180,7 +214,9 @@ export function fieldPaint(
   rectOf: (id: string) => Rect | undefined,
 ): PartsPaint {
   const part = (name: string) => rectOf(`${id}#${name}`);
-  const color = (role: ColorRole) => roleColor(theme, role);
+  // `_InputDecoratorDefaultsM3`: a disabled field's texts, icons and line are the surface's text colour at 38%.
+  const faded = withOpacity(roleColor(theme, "onSurface"), 0.38);
+  const color = (role: ColorRole) => (model.disabled === true ? faded : roleColor(theme, role));
   const error = model.error !== undefined;
   const subtext = part("subtext");
   const box: Rect = subtext === undefined ? r : { ...r, h: Math.max(0, subtext.y - r.y - 4) };
@@ -188,15 +224,38 @@ export function fieldPaint(
   const style = (role: TypeRole): ResolvedText => ({ ...(scale[role] ?? M3_TYPE_SCALE[role]), italic: false });
   const input = part("input");
   const texts: PaintText[] = [];
+  const own = inputStyleOf(model, theme);
   const text = (t: string | undefined, at: Rect | undefined, role: TypeRole, c: Rgba) => {
     if (t !== undefined && at !== undefined) {
       const w = Math.max(at.w, r.x + r.w - at.x);
-      texts.push({ text: t, x: at.x, y: at.y, w, style: atScale(style(role), at), color: c });
+      // The texts beside the input are in its style, as the hint is.
+      const base = role === "bodyLarge" ? own : style(role);
+      texts.push({ text: t, x: at.x, y: at.y, w, style: atScale(base, at), color: c });
     }
   };
-  text(model.value, input, "bodyLarge", color("onSurface"));
+  const typed = (t: string | undefined, at: Rect | undefined, c: Rgba) => {
+    if (t === undefined || at === undefined) {
+      return;
+    }
+    const field = part("field") ?? { ...at, w: Math.max(at.w, r.x + r.w - at.x) };
+    const drawn = atScale(own, at);
+    const lines = Math.min(model.maxLines ?? 1, Math.round(at.h / (drawn.size * drawn.height)));
+    const align = alignOf(model, theme.rtl === true);
+    texts.push({
+      text: t,
+      x: field.x,
+      y: at.y,
+      w: field.w,
+      style: drawn,
+      color: c,
+      ...align,
+      ...(lines > 1 ? { lines } : {}),
+    });
+  };
+  const ownColor = isObj(model.style) ? resolveColor(model.style["color"], theme) : undefined;
+  typed(model.value, input, ownColor ?? color("onSurface"));
   if (model.value === undefined && model.label === undefined) {
-    text(model.hint, part("hint") ?? input, "bodyLarge", color("onSurfaceVariant"));
+    typed(model.hint, part("hint") ?? input, color("onSurfaceVariant"));
   }
   const boxes: BoxPaint[] = [...containerOf(model, box, theme, error)];
   // A floating label starts where the content does, before a prefix.
@@ -208,7 +267,12 @@ export function fieldPaint(
   boxes.push(...label.boxes);
   text(model.prefix, part("prefixText"), "bodyLarge", color("onSurfaceVariant"));
   text(model.suffix, part("suffixText"), "bodyLarge", color("onSurfaceVariant"));
-  text(model.error ?? model.helper, subtext, "bodySmall", error ? color("error") : color("onSurfaceVariant"));
+  text(
+    model.error ?? model.helper,
+    subtext,
+    "bodySmall",
+    error ? roleColor(theme, "error") : color("onSurfaceVariant"),
+  );
   text(model.counter, part("counter"), "bodySmall", color("onSurfaceVariant"));
   return { boxes, texts, glyphs: glyphsOf(model, part, theme, error) };
 }
@@ -229,7 +293,10 @@ function labelPaint(
   if (model.label === undefined || input === undefined) {
     return { texts: [], boxes: [] };
   }
-  const color = error ? roleColor(theme, "error") : roleColor(theme, "onSurfaceVariant");
+  const color =
+    model.disabled === true
+      ? withOpacity(roleColor(theme, "onSurface"), 0.38)
+      : roleColor(theme, error ? "error" : "onSurfaceVariant");
   if (model.value === undefined) {
     return { texts: [{ text: model.label, x: input.x, y: input.y, w: box.w, style: large, color }], boxes: [] };
   }
@@ -245,11 +312,26 @@ function labelPaint(
   };
 }
 
-/** The field's container: an underline, a filled box with its indicator, or an outline, in `error` on an error. */
+/** The colour of a field's line when it is not its own: faded on a disabled one, `error` on an error. */
+function lineOf(model: FieldModel, theme: PaintTheme, error: boolean): Rgba | null {
+  if (model.disabled === true) {
+    return withOpacity(roleColor(theme, "onSurface"), model.border === "outline" ? 0.12 : 0.38);
+  }
+  return error ? roleColor(theme, "error") : null;
+}
+
+/**
+ * The field's container: an underline, a filled box with its indicator, or an outline, in `error` on an error; faded
+ * on a disabled field, its outline to 12% and its fill to 4%.
+ */
 function containerOf(model: FieldModel, box: Rect, theme: PaintTheme, error: boolean): BoxPaint[] {
-  const line = error ? roleColor(theme, "error") : null;
+  const fill =
+    model.disabled === true
+      ? withOpacity(roleColor(theme, "onSurface"), 0.04)
+      : roleColor(theme, "surfaceContainerHighest");
+  const line = lineOf(model, theme, error);
   if (model.border === "none") {
-    return model.filled ? [{ ...box, fill: roleColor(theme, "surfaceContainerHighest") }] : [];
+    return model.filled ? [{ ...box, fill }] : [];
   }
   if (model.border === "outline") {
     const side = { color: line ?? roleColor(theme, "outline"), width: 1 };
@@ -259,10 +341,17 @@ function containerOf(model: FieldModel, box: Rect, theme: PaintTheme, error: boo
   return [
     {
       ...box,
-      ...(model.filled ? { fill: roleColor(theme, "surfaceContainerHighest"), radii: [4, 4, 0, 0] as const } : {}),
+      ...(model.filled ? { fill, radii: [4, 4, 0, 0] as const } : {}),
       border: { kind: "sides", bottom },
     },
   ];
+}
+
+/** The colour of an icon in a field: faded on a disabled one, `error` for the suffix icon of an error. */
+function iconColorOf(model: FieldModel, theme: PaintTheme, error: boolean): Rgba {
+  return model.disabled === true
+    ? withOpacity(roleColor(theme, "onSurface"), 0.38)
+    : roleColor(theme, error ? "error" : "onSurfaceVariant");
 }
 
 /** The decoration's icons and a menu's arrow, in `onSurfaceVariant` (an error's suffix icon in `error`). */
@@ -277,13 +366,12 @@ function glyphsOf(
     const at = part(name);
     const data = name === "arrow" ? { name: "arrow_drop_down" } : model.icons[name];
     if (at !== undefined && isObj(data) && typeof data["name"] === "string") {
-      const role: ColorRole = error && name === "suffixIcon" ? "error" : "onSurfaceVariant";
       out.push({
         ...at,
         name: data["name"],
         set: data["set"] === "cupertino" ? "cupertino" : "material",
         size: Math.min(24, at.w, at.h),
-        color: roleColor(theme, role),
+        color: iconColorOf(model, theme, error && name === "suffixIcon"),
       });
     }
   }

@@ -73,6 +73,7 @@ func (c *Config) Validate() error {
 	c.validateUpdateMetadata(&p)
 	c.validateGateway(&p)
 	c.validateEgress(&p)
+	c.validateAI(&p)
 	c.validateFnRunner(&p)
 	c.validateFunctions(&p)
 	c.validateBuilder(&p)
@@ -118,15 +119,15 @@ func (c *Config) validateLicense(p *problems) {
 
 func (c *Config) validateServer(p *problems) {
 	if len(c.Server.Roles) == 0 {
-		p.addf("server.roles", "must name at least one of api, worker, gateway, egress, builder, fnrunner, ussd")
+		p.addf("server.roles", "must name at least one of api, worker, gateway, ai, egress, builder, fnrunner, ussd")
 	}
 	seen := map[Role]bool{}
 	for i, r := range c.Server.Roles {
 		path := "server.roles[" + strconv.Itoa(i) + "]"
 		switch r {
-		case RoleAPI, RoleWorker, RoleGateway, RoleEgress, RoleFnRunner, RoleBuilder, RoleUSSD:
+		case RoleAPI, RoleWorker, RoleGateway, RoleEgress, RoleFnRunner, RoleBuilder, RoleUSSD, RoleAI:
 		default:
-			p.addf(path, "%q is not one of api, worker, gateway, egress, fnrunner, builder, ussd", r)
+			p.addf(path, "%q is not one of api, worker, gateway, ai, egress, fnrunner, builder, ussd", r)
 		}
 		if seen[r] {
 			p.addf(path, "%q is listed twice", r)
@@ -489,6 +490,7 @@ func limitValue(def limits.Definition, s string) (int64, error) {
 }
 
 func (c *Config) validateRetention(p *problems) {
+	p.positive("retention.aiProposalDays", int64(c.Retention.AIProposalDays))
 	p.positive("retention.auditYears", int64(c.Retention.AuditYears))
 	p.positive("retention.developmentReleaseDays", int64(c.Retention.DevelopmentReleaseDays))
 	if c.Retention.SnapshotDays < 90 {

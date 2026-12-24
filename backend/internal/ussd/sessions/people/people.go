@@ -202,21 +202,19 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	if ok && known.version == d.Version {
 		return known.transport, nil
 	}
-	l := registry.Line{Endpoint: d.Endpoint, ServerRoots: d.ServerRoots, ClientCertificate: d.ClientCertificate}
+	var clientKey string
 	if d.ClientCertificate != "" {
 		secrets, _, err := p.o.Keys.ConnectionSecrets(ctx, kind, d.ID)
 		if err != nil {
 			return nil, fmt.Errorf("people: fetch the secret of the delegate: %w", err)
 		}
-		l.ClientKey = secrets[registry.SecretClientKey]
+		clientKey = secrets[registry.SecretClientKey]
 	}
-	var transport *delegate.HTTPS
-	var err error
+	dial := registry.Dial
 	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
-		transport, err = registry.DialStorage(l, p.o.Policy, p.o.Limits)
-	} else {
-		transport, err = registry.Dial(l.Endpoint, l.ServerRoots, l.ClientCertificate, l.ClientKey, p.o.Policy, p.o.Limits)
+		dial = registry.DialStorage
 	}
+	transport, err := dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, clientKey, p.o.Policy, p.o.Limits)
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)
 	}

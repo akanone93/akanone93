@@ -363,3 +363,13 @@ func GatewayProfiles(dir string) ([]File, error) {
 	}
 	return files, nil
 }
+
+// AnswerSchema returns the bytes of the schema of a model's answer
+// (ADR-0017), for embedding.
+func AnswerSchema(dir string) (File, error) {
+	data, err := os.ReadFile(filepath.Join(dir, "operations.schema.json"))
+	if err != nil {
+		return File{}, fmt.Errorf("codegen.AnswerSchema: %w", err)
+	}
+	return File{Path: "backend/internal/schema/ai/operations.schema.json", Content: data}, nil
+}

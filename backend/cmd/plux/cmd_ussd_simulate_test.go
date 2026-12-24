@@ -5,10 +5,12 @@ package main
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
 
 // fakeDriver is a small app: a menu, a PIN and an end.
@@ -35,12 +37,14 @@ func (*fakeDriver) HandleDelivery(context.Context, adapter.DeliveryReport) error
 
 func (d *fakeDriver) Secret() bool { return d.secret }
 
+func (*fakeDriver) Problems() []string { return nil }
+
 func simulate(driver *fakeDriver, stdin string, args ...string) (int, string, string) {
 	var out, errOut strings.Builder
 	e := newEnv(&out, &errOut)
 	e.stdin = strings.NewReader(stdin)
 	if driver != nil {
-		e.simulator = func(simProject) (simDriver, error) { return driver, nil }
+		e.simulator = func(simulator.Project) (simulator.Driver, error) { return driver, nil }
 	}
 	code := e.ussd(append([]string{"simulate", "-C", projectDir}, args...))
 	return code, out.String(), errOut.String()
@@ -90,16 +94,39 @@ func TestUssdSimulateInteractive_CLI_009(t *testing.T) {
 }
 
 // Verifies: CLI-009.
-// An unknown profile is PLX-9500, and a build without an executor says so.
+// An unknown profile is PLX-9500, and an app that is not on USSD is refused.
 func TestUssdSimulateRefused_CLI_009(t *testing.T) {
 	t.Parallel()
 	if code, _, errOut := simulate(&fakeDriver{}, "", "--profile", "nope"); code != exitFailed || !strings.Contains(errOut, "PLX-9500") {
 		t.Errorf("profile: %d %q", code, errOut)
 	}
-	if code, _, errOut := simulate(nil, ""); code != exitFailed || !strings.Contains(errOut, "no text executor") {
-		t.Errorf("no executor: %d %q", code, errOut)
+	if code, _, errOut := simulate(nil, "", "--dial", "*847#"); code != exitFailed || !strings.Contains(errOut, "PLX-4502") {
+		t.Errorf("not on USSD: %d %q", code, errOut)
 	}
 	if code, _, _ := simulate(&fakeDriver{}, "", "--script", writeTemp(t, "b.json", `{"steps":[]}`)); code != exitUsage {
 		t.Errorf("bad script: %d", code)
+	}
+}
+
+// Verifies: CLI-009, USSD-039.
+// The command plays a local project without a server: the home menu, the
+// page with its design-time data, and the PIN, which is masked. An element
+// that USSD cannot run does not stop it.
+func TestUssdSimulatePlaysAProject_CLI_009(t *testing.T) {
+	t.Parallel()
+	bank := filepath.Join("..", "..", "internal", "ussd", "simulator", "testdata", "bank")
+	var out, errOut strings.Builder
+	e := newEnv(&out, &errOut)
+	e.stdin = strings.NewReader("1\n1\n250\nS3CRETWORD\n4711\n00\n4\n")
+	if code := e.ussd([]string{"simulate", "-C", bank, "--locale", "en", "--dial", "*847#"}); code != exitOK {
+		t.Fatalf("%d %q", code, errOut.String())
+	}
+	for _, want := range []string{"Abay Bank", "My money", "You have Birr 100", "Amount", "can be seen", "> ****", "It was sent"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("%q is not in\n%s", want, out.String())
+		}
+	}
+	if all := out.String() + errOut.String(); strings.Contains(all, "4711") || strings.Contains(all, "S3CRETWORD") {
+		t.Error("a secret was printed")
 	}
 }

@@ -33,10 +33,13 @@ SELECT id FROM apps
 -- the session starts that bound sessions, of one app and optionally one
 -- environment, in a half-open time range, in the order they happened.
 -- name: ListFunnelEvents :many
-SELECT device_id, name FROM analytics_events
- WHERE organization_id = $1 AND app_id = $2
-   AND (sqlc.narg(environment_id)::uuid IS NULL OR environment_id = sqlc.narg(environment_id)::uuid)
-   AND time >= sqlc.arg(from_time)::timestamptz AND time < sqlc.arg(to_time)::timestamptz
-   AND name = ANY(sqlc.arg(names)::text[])
- ORDER BY time, id
+SELECT e.subject::text AS subject, e.name
+  FROM analytics_all_events e
+ WHERE e.organization_id = $1 AND e.app_id = $2
+   AND e.subject <> ''
+   AND (sqlc.narg(environment_id)::uuid IS NULL OR e.environment_id = sqlc.narg(environment_id)::uuid)
+   AND (sqlc.arg(channel)::text = '' OR e.channel = sqlc.arg(channel)::text)
+   AND e.time >= sqlc.arg(from_time)::timestamptz AND e.time < sqlc.arg(to_time)::timestamptz
+   AND e.name = ANY(sqlc.arg(names)::text[])
+ ORDER BY e.time, e.id
  LIMIT sqlc.arg(row_limit);

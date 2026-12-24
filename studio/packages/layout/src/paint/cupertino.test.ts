@@ -25,22 +25,44 @@ describe("[STU-005] [WGT-011] Cupertino widgets with iOS's colours", () => {
     expect(paint({ type: "CupertinoSwitch", props: { value: false } })?.boxes[1]?.x).toBe(6.5);
   });
 
-  test("a button: plain in primary, filled in its colour with the contrasting label; disabled in grey", () => {
+  test("a button: its label in primary, on its colour too; disabled in the tertiary label colour", () => {
     expect(paint({ type: "CupertinoButton", events: pressed })?.boxes).toEqual([]);
+    const label = (props: object, events: object = pressed, theme = light) =>
+      cupertinoForeground({ id: "b", type: "CupertinoButton", events, props: props as never }, theme);
+    // `_style` is plain with a colour as well, so only `CupertinoButton.filled` takes the contrasting colour.
+    expect(label({})?.text).toBe(argbToRgba(light.scheme.primary));
+    expect(label({ color: "#007AFF" })?.text).toBe(argbToRgba(light.scheme.primary));
+    expect(label({}, {})?.text).toBe(0x3c3c434c);
+    expect(label({}, {}, dark)?.text).toBe(0xebebf54c);
+  });
+
+  test("a button's corners and icons follow its size: 12 and 20.4 large, 40 and 18 small, 40 and 20.4 medium", () => {
+    const of = (sizeStyle?: string) => {
+      const node = { type: "CupertinoButton", events: pressed, props: { color: "#007AFF", sizeStyle } };
+      return [
+        paint(node)?.boxes[0]?.radii?.[0],
+        Math.round((cupertinoForeground({ id: "b", ...node }, light)?.iconSize ?? 0) * 10) / 10,
+      ];
+    };
     expect(paint({ type: "CupertinoButton", events: pressed, props: { color: "#007AFF" } })?.boxes[0]).toMatchObject({
-      radii: [8, 8, 8, 8],
+      radii: [12, 12, 12, 12],
       fill: 0x007affff,
     });
-    expect(cupertinoForeground({ id: "b", type: "CupertinoButton", events: pressed }, light)?.text).toBe(
-      argbToRgba(light.scheme.primary),
-    );
-    expect(cupertinoForeground({ id: "b", type: "CupertinoButton" }, light)?.text).toBe(0x999999ff);
+    expect([of(), of("large"), of("medium"), of("small")]).toEqual([
+      [12, 20.4],
+      [12, 20.4],
+      [40, 20.4],
+      [40, 18],
+    ]);
+    const square = { color: "#007AFF", borderRadius: { all: 0 } };
+    expect(paint({ type: "CupertinoButton", events: pressed, props: square })?.boxes[0]?.radii).toEqual([0, 0, 0, 0]);
   });
 
   test("a button whose enabled is false is drawn disabled with its action (build log row 396)", () => {
     const off = { events: pressed, props: { color: "#007AFF", enabled: false } };
-    expect(paint({ type: "CupertinoButton", ...off })?.boxes[0]?.fill).toBe(0x7676801f);
-    expect(cupertinoForeground({ id: "b", type: "CupertinoButton", ...off }, light)?.text).toBe(0x999999ff);
+    expect(paint({ type: "CupertinoButton", ...off })?.boxes[0]?.fill).toBe(0x74748014);
+    expect(paint({ type: "CupertinoButton", ...off }, undefined, dark)?.boxes[0]?.fill).toBe(0x7676802d);
+    expect(cupertinoForeground({ id: "b", type: "CupertinoButton", ...off }, light)?.text).toBe(0x3c3c434c);
     const on = { events: pressed, props: { color: "#007AFF", enabled: true } };
     expect(paint({ type: "CupertinoButton", ...on })?.boxes[0]?.fill).toBe(0x007affff);
   });

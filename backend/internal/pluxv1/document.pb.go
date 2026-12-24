@@ -155,8 +155,11 @@ type Snapshot struct {
 	// editor_session_id is the editor session of the write that made this
 	// snapshot; empty for writes outside Studio (ADR-0095).
 	EditorSessionId string `protobuf:"bytes,9,opt,name=editor_session_id,json=editorSessionId,proto3" json:"editor_session_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// proposal_id is the AI proposal the write came from; empty for a change
+	// made without AI (AI-005).
+	ProposalId    string `protobuf:"bytes,10,opt,name=proposal_id,json=proposalId,proto3" json:"proposal_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Snapshot) Reset() {
@@ -248,6 +251,13 @@ func (x *Snapshot) GetCreatedAt() *timestamppb.Timestamp {
 func (x *Snapshot) GetEditorSessionId() string {
 	if x != nil {
 		return x.EditorSessionId
+	}
+	return ""
+}
+
+func (x *Snapshot) GetProposalId() string {
+	if x != nil {
+		return x.ProposalId
 	}
 	return ""
 }
@@ -2440,7 +2450,7 @@ const file_plux_v1_document_proto_rawDesc = "" +
 	"\n" +
 	"updated_by\x18\b \x01(\v2\x0e.plux.v1.ActorR\tupdatedBy\x129\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xa5\x02\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc6\x02\n" +
 	"\bSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
@@ -2451,7 +2461,10 @@ const file_plux_v1_document_proto_rawDesc = "" +
 	"\x05actor\x18\a \x01(\v2\x0e.plux.v1.ActorR\x05actor\x129\n" +
 	"\n" +
 	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12*\n" +
-	"\x11editor_session_id\x18\t \x01(\tR\x0feditorSessionId\"\\\n" +
+	"\x11editor_session_id\x18\t \x01(\tR\x0feditorSessionId\x12\x1f\n" +
+	"\vproposal_id\x18\n" +
+	" \x01(\tR\n" +
+	"proposalId\"\\\n" +
 	"\x12GetDocumentRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1b\n" +
 	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\x12\x12\n" +

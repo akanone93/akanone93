@@ -100,3 +100,79 @@ func (b *InsertTelemetryEventBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
+
+const insertTextEvent = `-- name: InsertTextEvent :batchexec
+INSERT INTO analytics_text_events (id, organization_id, app_id, environment_id, channel, user_hash, name, time,
+                                   release_sequence, plugin_key, route, fields, locale, category)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+ON CONFLICT (id, time) DO NOTHING
+`
+
+type InsertTextEventBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertTextEventParams struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	AppID           pgtype.UUID
+	EnvironmentID   pgtype.UUID
+	Channel         string
+	UserHash        string
+	Name            string
+	Time            pgtype.Timestamptz
+	ReleaseSequence int64
+	PluginKey       string
+	Route           string
+	Fields          []byte
+	Locale          string
+	Category        string
+}
+
+func (q *Queries) InsertTextEvent(ctx context.Context, arg []InsertTextEventParams) *InsertTextEventBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.OrganizationID,
+			a.AppID,
+			a.EnvironmentID,
+			a.Channel,
+			a.UserHash,
+			a.Name,
+			a.Time,
+			a.ReleaseSequence,
+			a.PluginKey,
+			a.Route,
+			a.Fields,
+			a.Locale,
+			a.Category,
+		}
+		batch.Queue(insertTextEvent, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertTextEventBatchResults{br, len(arg), false}
+}
+
+func (b *InsertTextEventBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertTextEventBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}

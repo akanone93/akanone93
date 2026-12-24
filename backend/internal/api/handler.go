@@ -56,7 +56,9 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/testrun"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator/preview"
 )
 
 // Handlers are the ConnectRPC services of this phase. They authenticate
@@ -87,15 +89,23 @@ type Handlers struct {
 	// ShortCodes serves UssdService (USSD-012 to USSD-014, CHN-024); nil
 	// leaves it unmounted.
 	ShortCodes *routing.Service
+	// UssdTelemetry serves the metering and test numbers of UssdService
+	// (CHN-030, USSD-038); nil answers them Unimplemented.
+	UssdTelemetry *UssdTelemetry
 	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
 	// it unmounted.
 	Connections *connections.Service
+	// Simulator serves UssdSimulatorService (USSD-003, STU-135); nil leaves
+	// it unmounted.
+	Simulator *preview.Service
 	// Identities serves UssdIdentityService (USSD-020, USSD-026); nil leaves it
 	// unmounted.
 	Identities *registry.Service
 	// Messaging serves MessagingService (CHN-027, USSD-030); nil leaves it
 	// unmounted.
 	Messaging *messaging.Service
+	// UssdPushes serves UssdPushService (USSD-029); nil leaves it unmounted.
+	UssdPushes *ussdpush.Service
 	// Runtimes serves ServerRuntimeService (USSD-031, USSD-032); nil leaves it
 	// unmounted.
 	Runtimes *runtimes.Service

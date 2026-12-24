@@ -213,20 +213,26 @@ export function buildCatalogue(extras: Extras = noExtras): readonly CatalogueEnt
 export const offeredEntries = (catalogue: readonly CatalogueEntry[]): readonly CatalogueEntry[] =>
   catalogue.filter((e) => e.group !== "builtin" || (e.action !== "invokeFunction" && e.action !== "callNative"));
 
-/** The flows a `callFlow` step can run, and the input that names the one it runs; undefined for any other step. */
-export function flowChoice(
-  step: Step,
-  catalogue: readonly CatalogueEntry[],
-): { readonly field: string; readonly flow: string; readonly flows: readonly string[] } | undefined {
-  if (step.action !== "callFlow") {
+/** What a step calls by name: the input that names it, the one it names now ("" for none) and the ones it can name. */
+export interface CalleeChoice {
+  readonly group: "flow" | "function";
+  readonly field: string;
+  readonly now: string;
+  readonly names: readonly string[];
+}
+
+/** The flows a `callFlow` step can run, or the functions an `invokeFunction` step can call; undefined for any other. */
+export function calleeChoice(step: Step, catalogue: readonly CatalogueEntry[]): CalleeChoice | undefined {
+  if (step.action !== "callFlow" && step.action !== "invokeFunction") {
     return undefined;
   }
-  const field = wrapper.callFlow;
-  const now = step.input?.[field];
-  const flow = typeof now === "string" ? now : "";
-  const own = catalogue.filter((e) => e.group === "flow").map((e) => e.label);
-  // A flow of another plugin, or one that is gone, stays shown as it is.
-  return { field, flow, flows: flow === "" || own.includes(flow) ? own : [...own, flow] };
+  const group = step.action === "callFlow" ? "flow" : "function";
+  const field = wrapper[step.action];
+  const value = step.input?.[field];
+  const now = typeof value === "string" ? value : "";
+  const own = catalogue.filter((e) => e.group === group).map((e) => e.label);
+  // A flow of another plugin, or a flow or function that is gone, stays shown as it is.
+  return { group, field, now, names: now === "" || own.includes(now) ? own : [...own, now] };
 }
 
 /** The catalogue entry a step is, so a custom, function or flow step shows its own name and inputs. */

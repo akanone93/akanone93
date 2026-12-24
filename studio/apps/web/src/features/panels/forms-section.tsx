@@ -172,6 +172,7 @@ function FieldRow(p: {
   readonly f: FormField;
   readonly at: readonly [number, number];
   readonly only: boolean;
+  readonly types: readonly string[];
   readonly m: FormsMessages;
   readonly canEdit: boolean;
   readonly change: Change;
@@ -194,7 +195,10 @@ function FieldRow(p: {
         <div className="form-type">
           <Select
             label={p.m.fieldType}
-            options={[...new Set([...FIELD_TYPES, p.f.type])].map((t) => ({ value: t, label: t }))}
+            options={[...new Set([...FIELD_TYPES, ...p.types.map((t) => `${t}?`), p.f.type])].map((t) => ({
+              value: t,
+              label: t,
+            }))}
             value={p.f.type}
             disabled={ro}
             onValueChange={(t) => p.change(setFieldTypeRecipe(form, field, t), key("type"))}
@@ -266,6 +270,7 @@ function FormCard(p: {
   readonly page: string;
   readonly form: Form;
   readonly index: number;
+  readonly types: readonly string[];
   readonly m: FormsMessages;
   readonly canEdit: boolean;
   readonly change: Change;
@@ -300,6 +305,7 @@ function FormCard(p: {
           f={f}
           at={[index, i]}
           only={form.fields.length === 1}
+          types={p.types}
           m={m}
           canEdit={p.canEdit}
           change={p.change}
@@ -344,6 +350,8 @@ function freshName(taken: readonly string[], base: string): string {
 export function FormsSection(p: {
   readonly pageId: string;
   readonly page: unknown;
+  /** The types the plugin and the app declare (SCH-010); a field offers them nullable, as it starts without a value. */
+  readonly types?: readonly string[];
   readonly canEdit: boolean;
   readonly change: Change;
   readonly newId: () => string;
@@ -353,7 +361,16 @@ export function FormsSection(p: {
   return (
     <div className="forms-section">
       {forms.map((f, i) => (
-        <FormCard key={f.id} page={p.pageId} form={f} index={i} m={m} canEdit={p.canEdit} change={p.change} />
+        <FormCard
+          key={f.id}
+          page={p.pageId}
+          form={f}
+          index={i}
+          types={p.types ?? []}
+          m={m}
+          canEdit={p.canEdit}
+          change={p.change}
+        />
       ))}
       {p.canEdit && (
         <button

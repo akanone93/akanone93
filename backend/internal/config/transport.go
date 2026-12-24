@@ -120,6 +120,7 @@ func (c *Config) Warnings() []string {
 			w = append(w, "database.url uses sslmode=verify-ca: the server certificate's host name is not checked; prefer verify-full")
 		}
 	}
-	w = append(append(append(w, c.egressWarnings()...), c.builderWarnings()...), c.ussdWarnings()...)
+	w = append(append(w, c.egressWarnings()...), c.aiWarnings()...)
+	w = append(append(w, c.builderWarnings()...), c.ussdWarnings()...)
 	return append(append(w, c.notificationWarnings()...), c.federationWarnings()...)
 }

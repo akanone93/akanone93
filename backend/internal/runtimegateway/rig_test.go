@@ -117,6 +117,9 @@ type registry struct {
 
 	mu   sync.Mutex
 	seen map[string]bool
+
+	// org, app and env are what the runtime is enrolled for.
+	org, app, env string
 }
 
 func refusal() error {
@@ -140,15 +143,15 @@ func (g *registry) AuthenticateBody(_ context.Context, id string, cert *x509.Cer
 	return runtimes.Runtime{ID: id, ProofKey: g.jkt, Session: claims.Session}, nil
 }
 
-func (*registry) Organization(_ context.Context, _ runtimes.Runtime, appID string) (string, error) {
-	if appID != "app-1" {
+func (g *registry) Organization(_ context.Context, _ runtimes.Runtime, appID string) (string, error) {
+	if appID != g.app {
 		return "", refusal()
 	}
-	return "org-1", nil
+	return g.org, nil
 }
 
-func (*registry) CheckBackend(_ context.Context, _ runtimes.Runtime, organizationID, appID, environmentID string) error {
-	if organizationID != "org-1" || appID != "app-1" || environmentID != "env-1" {
+func (g *registry) CheckBackend(_ context.Context, _ runtimes.Runtime, organizationID, appID, environmentID string) error {
+	if organizationID != g.org || appID != g.app || environmentID != g.env {
 		return refusal()
 	}
 	return nil
@@ -217,6 +220,10 @@ type rig struct {
 	keys      signing.RuntimeKeys
 	limits    limits.Set
 	policy    gateway.TextPolicy
+	// exceptions and approvals are what the app has registered; the rig's own
+	// unless a test changes them.
+	exceptions gateway.Exceptions
+	approvals  gateway.ApprovalKeys
 
 	idp      *ecdsa.PrivateKey
 	approver *ecdsa.PrivateKey
@@ -237,7 +244,7 @@ func (r *rig) Resolve(_ context.Context, _, _, name string) (gateway.Upstream, e
 		return gateway.Upstream{}, plxerr.New(plxerr.GatewayUpstreamUnknown, "no such upstream")
 	}
 	return gateway.Upstream{
-		ID: "u1", OrganizationID: "org-1", AppID: "app-1", EnvironmentID: "env-1", Name: "bank", Version: 1,
+		ID: "u1", OrganizationID: r.registry.org, AppID: r.registry.app, EnvironmentID: r.registry.env, Name: "bank", Version: 1,
 		BaseURL: r.url + "/api", Auth: gateway.Auth{Kind: gateway.AuthNone}, AllowPrivate: true, Methods: []string{"GET", "POST"},
 		Operations: []gateway.Operation{
 			{Name: "balance", Methods: []string{"GET"}, PathPrefix: "/accounts"},
@@ -273,6 +280,7 @@ func newRig(t *testing.T, edit func(*rig, *runtimegateway.Options)) *rig {
 		functions: &functions{answer: function.Result{Output: []byte(`{"ok":true}`)}},
 		policy:    gateway.TextPolicy{TokenLifetime: 5 * time.Minute},
 	}
+	r.exceptions, r.approvals = r, r
 	r.enrol()
 	r.customer()
 	o := runtimegateway.Options{
@@ -320,7 +328,7 @@ func (r *rig) enrol() {
 		r.t.Fatal(err)
 	}
 	cert := r.ca.issue(r.t, "ussd")
-	r.registry = &registry{proof: public.Proof, jkt: jkt, cert: cert.Leaf, seen: map[string]bool{}}
+	r.registry = &registry{proof: public.Proof, jkt: jkt, cert: cert.Leaf, seen: map[string]bool{}, org: "org-1", app: "app-1", env: "env-1"}
 	r.http = r.client(&cert)
 }
 
@@ -385,12 +393,12 @@ func (r *rig) gateway() *gateway.Gateway {
 	gw, err := gateway.New(gateway.Options{
 		Upstreams: r, Egress: gateway.NewEgress(nil, nil), Users: users,
 		Assertions: &gateway.Assertions{Signer: tokens, Issuer: "https://plux.example"},
-		SCA:        &gateway.SCA{Cache: memory, Keys: r, Approvals: r},
+		SCA:        &gateway.SCA{Cache: memory, Keys: r, Approvals: r.approvals},
 		Limits:     func(context.Context, device.Identity) (limits.Set, error) { return r.limits, nil },
 		Count:      memory.Increment,
 		Production: func(context.Context, string) (bool, error) { return false, nil },
 		Text: &gateway.TextAccess{
-			Exceptions: r, Users: exchange,
+			Exceptions: r.exceptions, Users: exchange,
 			Policy: func(context.Context, string, string, string) (gateway.TextPolicy, error) { return r.policy, nil },
 		},
 	})
@@ -466,7 +474,7 @@ func (r *rig) host(evidence upstream.Evidence, edit func(*upstream.ClientOptions
 	r.t.Helper()
 	o := upstream.ClientOptions{HTTP: r.http, GatewayURL: r.wire.base, APIURL: r.wire.base, RuntimeID: runtimeID, Prover: prover{keys: r.keys}}
 	s := upstream.Session{
-		ID: sessionID, AppID: "app-1", EnvironmentID: "env-1", Channel: gateway.ChannelUSSD,
+		ID: sessionID, AppID: r.registry.app, EnvironmentID: r.registry.env, Channel: gateway.ChannelUSSD,
 		Evidence: func(context.Context) (upstream.Evidence, error) { return evidence, nil },
 	}
 	if edit != nil {

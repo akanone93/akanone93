@@ -39,6 +39,8 @@ export interface AdminData {
   scimTokens?: { id: string; name: string; prefix: string }[];
   providers?: { id: string; name: string; kind: string; enabled: boolean }[];
   audit?: { id: string; action: string; actor: string; targetKind: string; targetId: string; atMs: number }[];
+  /** How many audit entries one page holds; unset, one page holds them all. */
+  auditPageSize?: number;
   destinations?: { id: string; name: string; kind: string; enabled: boolean }[];
   reports?: { id: string; changes: number; signed: boolean }[];
   retention?: { dataClass: string; days: number }[];
@@ -252,8 +254,11 @@ export function identityAdmin(a: AdminData): Partial<ServiceImpl<typeof Identity
       guard(a);
       rec("listAuditEntries", { filter: req.page?.filter ?? "", orderBy: req.page?.orderBy ?? "" });
       const entries = req.page?.orderBy === "sequence desc" ? [...(a.audit ?? [])].reverse() : (a.audit ?? []);
+      const start = Number(req.page?.pageToken || "0");
+      const end = start + (a.auditPageSize ?? entries.length);
       return {
-        entries: entries.map((e) => ({
+        page: { nextPageToken: end < entries.length ? String(end) : "" },
+        entries: entries.slice(start, end).map((e) => ({
           id: e.id,
           action: e.action,
           actor: { display: e.actor },

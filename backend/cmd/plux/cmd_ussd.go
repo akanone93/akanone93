@@ -20,11 +20,11 @@ import (
 )
 
 const (
-	ussdUsage      = "Usage: plux ussd codes|adapters|runtimes|simulate [flags]\n"
+	ussdUsage      = "Usage: plux ussd codes|adapters|runtimes|simulate|usage|test-numbers|debug [flags]\n"
 	ussdCodesUsage = "Usage: plux ussd codes list|register|prove|confirm|release|routes show|routes set [flags]\n"
 )
 
-// ussd manages the USSD channel and plays it locally (CLI-009 to CLI-012).
+// ussd manages the USSD channel and plays it locally (CLI-009 to CLI-013).
 func (e env) ussd(args []string) int {
 	if code, done := e.groupUsage(args, ussdUsage); done {
 		return code
@@ -38,6 +38,12 @@ func (e env) ussd(args []string) int {
 		return e.ussdRuntimes(args[1:])
 	case "simulate":
 		return e.ussdSimulate(args[1:])
+	case "usage":
+		return e.ussdUsageReport(args[1:])
+	case "test-numbers":
+		return e.ussdTestNumbers(args[1:])
+	case "debug":
+		return e.ussdDebug(args[1:])
 	}
 	_, _ = fmt.Fprintf(e.stderr, "%s ussd: unknown subcommand %q\n\n%s", name, args[0], ussdUsage)
 	return exitUsage

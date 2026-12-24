@@ -27,6 +27,7 @@ import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/actions/clock.dart';
 import 'package:plux_flutter/src/actions/engine.dart';
+import 'package:plux_flutter/src/actions/send_sms.dart';
 import 'package:plux_flutter/src/actions/trace.dart';
 import 'package:plux_flutter/src/actions/triggers.dart';
 import 'package:plux_flutter/src/assets/assets.dart';
@@ -1191,6 +1192,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         ),
         PluxDatabase: database,
         FunctionRuntime: _functions,
+        SmsRuntime: _sms,
         ScaService: _sca,
         ConfigSource: _worker,
       },
@@ -1227,6 +1229,45 @@ final class PluxRuntime with WidgetsBindingObserver {
     server: _worker,
     auth: AuthSession(() => environment().authDelegate),
   );
+
+  /// What `sendSms` steps run with (CHN-027).
+  late final SmsRuntime _sms = SmsRuntime(
+    resolve: _resolveSms,
+    locale: () =>
+        (environment().locale ?? ui.PlatformDispatcher.instance.locale)
+            .toLanguageTag(),
+    server: _worker,
+    auth: AuthSession(() => environment().authDelegate),
+  );
+
+  SmsTarget? _resolveSms(String plugin, String template) {
+    final release = active.value;
+    final r = renderer;
+    if (release == null || r is! PluxRenderer) return null;
+    final meta = release.meta(plugin);
+    final found = (meta.smsTemplates ?? const <fbs.SmsTemplate>[])
+        .where((t) => t.key == template)
+        .firstOrNull;
+    List<SmsParam>? params;
+    if (found != null) {
+      final strings = r.view(release, plugin);
+      final types = r.typesOf(release, plugin);
+      params = [
+        for (final d in found.params ?? const <fbs.Param>[])
+          SmsParam(
+            strings.string(d.name),
+            PxlType.parse(strings.string(d.type), (n) => types[n]),
+            required: d.$required,
+            sensitive: d.sensitive,
+          ),
+      ];
+    }
+    return SmsTarget(
+      pluginVersion: meta.version,
+      messaging: meta.capabilities?.messaging ?? const <String>[],
+      params: params,
+    );
+  }
 
   FunctionTarget? _resolveFunction(String plugin, String function) {
     final release = active.value;

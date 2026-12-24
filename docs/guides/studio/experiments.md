@@ -17,7 +17,8 @@ and the command line are in [Rollouts and experiments](../rollouts-and-experimen
    **Schedule**:
    - *Target*: the experiment key (a lower-case letter, then letters and digits, such as
      `ctaLabel`) and its subject: a **Page**, a **Component subtree**, a **Prop value**, a **Flow**
-     or a **Plugin version**.
+     or a **Plugin version**. A key that breaks the rule is said on this step, and **Next** waits
+     until it is fixed.
    - *Variants*: exactly one **Control** and any number of others. *Allocation*: shares in percent
      that add up to 100, and a **Holdout in percent**.
    - *Targeting*: **Audience segments** and **Attribute conditions**.

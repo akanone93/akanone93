@@ -117,6 +117,9 @@ type Result struct {
 	// Graph is the reference graph (SCH-041), available whenever
 	// resolution ran.
 	Graph *Graph
+	// SMSTemplates describe the plugins' SMS templates, by plugin and
+	// declaration (CLI-014).
+	SMSTemplates []SMSTemplate
 	// Diagnostics are sorted by file, path and range.
 	Diagnostics plxerr.Diagnostics
 	// Files are the asset files the compilation made, the bundles' icon
@@ -222,6 +225,7 @@ func compileWith(fsys fs.FS, opts Options, capture bool) (res *Result, memo *Mem
 	res.Graph = u.graph
 	res.Accessibility = u.a11y.report()
 	res.Channels = u.channelReports
+	res.SMSTemplates = u.smsTemplates
 	if project != nil && project.NativeCatalogue != nil {
 		res.Natives = project.NativeCatalogue.Doc
 	}

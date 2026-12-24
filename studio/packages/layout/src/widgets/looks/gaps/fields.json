@@ -29,27 +29,7 @@
   "SearchBar": [],
   "SelectableText": ["textAlign", "textDirection", "minLines", "maxLines", "textWidthBasis"],
   "Text": ["textDirection", "locale", "softWrap", "textWidthBasis"],
-  "TextField": [
-    "style",
-    "textAlign",
-    "textAlignVertical",
-    "textDirection",
-    "maxLines",
-    "minLines",
-    "expands",
-    "enabled",
-    "clipBehavior"
-  ],
-  "TextFormField": [
-    "style",
-    "textDirection",
-    "textAlign",
-    "textAlignVertical",
-    "maxLines",
-    "minLines",
-    "expands",
-    "enabled",
-    "clipBehavior"
-  ],
+  "TextField": ["textAlignVertical", "textDirection", "expands", "clipBehavior"],
+  "TextFormField": ["textDirection", "textAlignVertical", "expands", "clipBehavior"],
   "Tooltip": []
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { Problem } from "@plux/validator";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
@@ -9,6 +9,11 @@ import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { countProblems, groupByFile, splitNotes } from "./project-files.ts";
 import type { ValidatorClient } from "./validator-client.ts";
 
+// The canvas page is a lazy route: whichever test ran first compiled its modules inside its own wait for the console,
+// which a busy machine then exceeded. They are loaded before any test waits.
+beforeAll(async () => {
+  await import("../plugin-canvas/index.ts");
+});
 afterEach(cleanup);
 
 /** The Problems tab is in the developer console under the canvas: its bar opens it on Problems. */

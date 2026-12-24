@@ -328,3 +328,74 @@ describe("[GOV-020] policies and the simulator", () => {
     expect(screen.getByRole("button", { name: "Simulate" }).getAttribute("aria-disabled")).toBe("true");
   });
 });
+
+describe("the screens of a text channel in a request", () => {
+  const screenOf = (text: string, changed = false) => ({
+    text,
+    encoding: "gsm7",
+    characters: text.length,
+    allowed: 20,
+    ...(changed && { changed }),
+  });
+  const pages = [
+    { plugin: "", page: "", change: "same", before: [screenOf("1. My money")], after: [screenOf("1. My money")] },
+    {
+      plugin: "wallet",
+      page: "home",
+      change: "changed",
+      before: [screenOf("Balance"), screenOf("Send")],
+      after: [screenOf("Balance and savings today", true), screenOf("Send")],
+    },
+    { plugin: "wallet", page: "loan", change: "added", before: [], after: [screenOf("Ask for a loan", true)] },
+  ];
+  const withReports = (reports: { kind: string; content: unknown }[]) =>
+    open("/r9", {
+      approvals: {
+        requests: [
+          { id: "r9", appId: "app1", status: "open", requestedBy: "Grace", summary: "Promote release 14", reports },
+        ],
+      },
+    });
+
+  // Verifies: STU-149, CHN-029.
+  test("stand side by side, old and new, with what changed marked [STU-149] [CHN-029]", async () => {
+    withReports([
+      { kind: "validation", content: { errors: 0 } },
+      { kind: "channels", content: [{ channel: "ussd", pages, truncated: true }] },
+    ]);
+    const channel = await screen.findByRole("region", { name: "Screens on USSD" });
+    const parts = [...channel.querySelectorAll("details")];
+    // What changed is open; the menu, which did not, is folded.
+    expect(parts.map((p) => [p.querySelector("summary")?.textContent, p.open])).toEqual([
+      ["Home menu Unchanged", false],
+      ["wallet/home Changed", true],
+      ["wallet/loan Added", true],
+    ]);
+    const versions = parts.map((p) => [...p.querySelectorAll("section")]);
+    const [now, next] = versions[1] ?? [];
+    expect(now?.getAttribute("aria-label")).toBe("Now");
+    expect(next?.getAttribute("aria-label")).toBe("This release");
+    const marked = (el: Element | undefined) =>
+      [...(el?.querySelectorAll("li") ?? [])].map((li) => li.textContent?.startsWith("Changed"));
+    expect(marked(now)).toEqual([false, false]);
+    expect(marked(next)).toEqual([true, false]);
+    expect(next?.textContent).toContain("25 of 20 characters");
+    expect(versions[2]?.[0]?.textContent).toContain("This page is not on the channel.");
+    expect(channel.textContent).toContain("There are more screens than these.");
+    // The other reports stay where they were, and this one is not shown twice.
+    expect(screen.getByText("validation")).toBeTruthy();
+    expect(screen.queryByText("channels")).toBeNull();
+  });
+
+  // Verifies: CHN-029.
+  test("say why there are none, and show a report of another shape as text [CHN-029]", async () => {
+    withReports([{ kind: "channels", content: [{ channel: "ussd", pages: [], problem: "PLX-1106" }] }]);
+    expect((await screen.findByRole("region", { name: "Screens on USSD" })).textContent).toContain(
+      "The screens could not be made: PLX-1106.",
+    );
+    cleanup();
+    withReports([{ kind: "channels", content: { later: true } }]);
+    expect(await screen.findByText("channels")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Screens on USSD" })).toBeNull();
+  });
+});

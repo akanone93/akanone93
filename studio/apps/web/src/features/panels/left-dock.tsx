@@ -126,6 +126,11 @@ export const LeftDock = memo(function LeftDock(props: LeftDockProps): ReactEleme
     const aim = aimed.current;
     const chosen =
       aim !== null && now.ids.length === 1 && now.anchor === aim.parent ? slotPlace(model, aim, d.type) : null;
+    if (typeof chosen === "string") {
+      // The slot chosen in Layers cannot take it: another slot of the widget would be a surprise.
+      setNote(dropRefusalMessage(i18n, chosen, d.type, `${nameOf(aim?.parent)} › ${aim?.slot ?? ""}`));
+      return;
+    }
     const place = chosen ?? insertionPoint(model, index, now, props.screens[0]?.root?.id, d.type);
     if (place === null) {
       setNote(m.cannotHold);

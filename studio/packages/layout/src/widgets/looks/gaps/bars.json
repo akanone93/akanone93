@@ -15,13 +15,7 @@
   "NavigationDrawer": [],
   "NavigationRail": [],
   "SafeArea": [],
-  "Scaffold": [
-    "persistentFooterAlignment",
-    "persistentFooterDecoration",
-    "extendBody",
-    "extendBodyBehindAppBar",
-    "drawerScrimColor"
-  ],
+  "Scaffold": ["extendBody", "extendBodyBehindAppBar", "drawerScrimColor"],
   "SliverAppBar": [],
   "TabBar": [],
   "TabBarView": ["viewportFraction"]

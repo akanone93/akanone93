@@ -302,3 +302,13 @@ func TestMockRejectsInvalidDocuments_TST_004(t *testing.T) {
 		t.Errorf("%v %v", m, diags)
 	}
 }
+
+// The runtime reads the "data" of a GraphQL response itself, so a select
+// that names it finds nothing and every request of an imported source
+// failed on the device with PLX-5104 (E-A-L22).
+func TestImportGraphQLSelectsNothingAboveData_DAT_002(t *testing.T) {
+	r := ImportGraphQL(Source{"schema.graphql", read(t, "schema.graphql")}, []Source{{"ops.graphql", read(t, "ops.graphql")}})
+	if frag := mustJSON(t, r); bytes.Contains(frag, []byte(`"select"`)) {
+		t.Fatalf("the import selects a path in the response:\n%s", frag)
+	}
+}

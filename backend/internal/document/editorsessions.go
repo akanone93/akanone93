@@ -43,6 +43,9 @@ type EditorSessionEntry struct {
 type Tag struct {
 	EditorSession string
 	Step          string
+	// Proposal is the AI proposal whose changes the write accepts (AI-005);
+	// only a change set carries one.
+	Proposal string
 }
 
 // check accepts the zero Tag, or a session with an optional step, both
@@ -50,6 +53,11 @@ type Tag struct {
 func (t Tag) check() error {
 	if t.EditorSession == "" && t.Step != "" {
 		return plxerr.New(plxerr.InvalidFormat, "an undo step needs an editor session")
+	}
+	if t.Proposal != "" {
+		if _, err := parseID(t.Proposal, "proposal"); err != nil {
+			return err
+		}
 	}
 	if err := checkEditorSession(t.Step); err != nil {
 		return err

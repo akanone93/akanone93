@@ -223,7 +223,10 @@ type Snapshot struct {
 	// EditorSession is the Studio editor session of the write that made
 	// the snapshot; empty for writes outside Studio (STU-069).
 	EditorSession string
-	CreatedAt     time.Time
+	// Proposal is the AI proposal whose changes the write accepted; empty
+	// for a person's own edit (AI-005).
+	Proposal  string
+	CreatedAt time.Time
 }
 
 // Written is the outcome of an accepted write.
@@ -245,6 +248,8 @@ type draft struct {
 	// editorSession tags the snapshot of a write with the Studio editor
 	// session that made it (STU-069); empty otherwise.
 	editorSession string
+	// proposal is the AI proposal a write accepts changes of (AI-005).
+	proposal pgtype.UUID
 }
 
 // pluginID is the draft's plugin, or "".

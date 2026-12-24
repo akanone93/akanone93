@@ -537,6 +537,31 @@ var matrix = map[string]entry{
 		}}
 	})),
 
+	// Metering and test numbers (CHN-030, USSD-038): reading usage needs
+	// ussd.view, the test numbers and their events ussd.debug.
+	"UssdService/GetUssdUsage": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdUsageRequest{OrgId: f.org, From: "2026-01-01", To: "2026-01-02"}
+	})),
+	"UssdService/AllowUssdTestNumber": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.AllowUssdTestNumberRequest{AppId: f.app, Environment: "development", Number: "+251911000000"}
+	})),
+	"UssdService/ListUssdTestNumbers": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdTestNumbersRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdService/RemoveUssdTestNumber": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RemoveUssdTestNumberRequest{AppId: f.app, Environment: "development", Id: unknownID}
+	})),
+	"UssdService/ReadUssdDebugEvents": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ReadUssdDebugEventsRequest{AppId: f.app, Environment: "development"}
+	})),
+	// UssdSimulatorService (STU-135): every call needs ussd.simulate. No
+	// session is begun: the first call names no gateway profile there is.
+	"UssdSimulatorService/SimulateStart": atPerm(auth.USSDSimulate, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SimulateStartRequest{AppId: f.app, EnvironmentId: f.dev, Profile: "none", Dial: "*847#"}
+	})),
+	"UssdSimulatorService/SimulateStep": atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateStepRequest{SessionId: unknownID, Reply: "1"})),
+	"UssdSimulatorService/SimulateEnd":  atPerm(auth.USSDSimulate, anyone(&pluxv1.SimulateEndRequest{SessionId: unknownID})),
+
 	// UssdAdapterService (USSD-002, USSD-010): reading needs ussd.view and
 	// every change ussd.adapters.manage. The domain refuses each change after
 	// the permission is checked, so that nothing is written.
@@ -601,6 +626,22 @@ var matrix = map[string]entry{
 	})),
 	"MessagingService/ListSmsMessages": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.ListSmsMessagesRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+
+	// UssdPushService (USSD-029): reading needs ussd.view, and switching a use
+	// or starting a session ussd.push.manage. The domain refuses the change
+	// after the permission is checked, so that nothing is written.
+	"UssdPushService/GetUssdPushSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdPushSettingsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/SetUssdPushSettings": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SetUssdPushSettingsRequest{Settings: &pluxv1.UssdPushSettings{AppId: f.app, Environment: "development"}}
+	})),
+	"UssdPushService/SendUssdPrompt": atPerm(auth.USSDPushManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SendUssdPromptRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdPushService/ListUssdPushes": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdPushesRequest{AppId: f.app, Environment: "development"}
 	})),
 
 	// ComplianceService (GOV-026): every call needs compliance.report.

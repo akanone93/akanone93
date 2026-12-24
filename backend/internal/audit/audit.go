@@ -429,6 +429,17 @@ const (
 	SMSQueued Action = "sms.queued"
 )
 
+// The actions of USSD push (USSD-029). An entry names the use, the page and
+// the connection, never the number or a parameter.
+const (
+	// USSDPushSettingsSet: the uses, the registered name or the quiet hours of
+	// an app's pushes changed in an environment.
+	USSDPushSettingsSet Action = "ussd.push_settings_set"
+	// USSDPushQueued: a push was accepted and waits for its hand-over to the
+	// operator.
+	USSDPushQueued Action = "ussd.push_queued"
+)
+
 // The actions of server runtimes and of the keys they are given (USSD-031 to
 // USSD-033, ADR-0125). The first four are in the installation's own chain, the
 // others in the chain of the organisation whose key it is.
@@ -612,6 +623,32 @@ const (
 	StepUpGrantRefused Action = "stepup.grant_refused"
 )
 
+// The actions of AI generation (AI-040, AI-005). None carries a prompt, an
+// answer or a credential.
+const (
+	// AIProviderCreated, AIProviderUpdated and AIProviderDeleted: a provider
+	// was set up, changed or removed; the detail names its host.
+	AIProviderCreated Action = "ai.provider_created"
+	AIProviderUpdated Action = "ai.provider_updated"
+	AIProviderDeleted Action = "ai.provider_deleted"
+	// AIModelCreated, AIModelUpdated and AIModelDeleted: a model of one.
+	AIModelCreated Action = "ai.model_created"
+	AIModelUpdated Action = "ai.model_updated"
+	AIModelDeleted Action = "ai.model_deleted"
+	// AITaskModelSet: another model does a task.
+	AITaskModelSet Action = "ai.task_model_set"
+	// AIPolicySet: the organisation allows other providers, or none.
+	AIPolicySet Action = "ai.policy_set"
+	// AIRequested: a person asked a model for something. AIAnswered: the
+	// request ended; the detail holds the task, the provider, the model, the
+	// tokens and the outcome.
+	AIRequested Action = "ai.requested"
+	AIAnswered  Action = "ai.answered"
+	// AIProposalApplied and AIProposalRejected: a person decided on it.
+	AIProposalApplied  Action = "ai.proposal_applied"
+	AIProposalRejected Action = "ai.proposal_rejected"
+)
+
 // actions is the registry, sorted, so that Registered can search it and
 // a test can print the catalogue.
 var actions = sorted(
@@ -663,6 +700,7 @@ var actions = sorted(
 	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
 	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
 	SMSSettingsSet, SMSQueued,
+	USSDPushSettingsSet, USSDPushQueued,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
@@ -672,6 +710,8 @@ var actions = sorted(
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,
 	AppExported, AppImported, AppDuplicated, AppArchived, ShellSettingsSet, ProjectGenerated,
 	PluginExported, PluginImported,
+	AIProviderCreated, AIProviderUpdated, AIProviderDeleted, AIModelCreated, AIModelUpdated, AIModelDeleted,
+	AITaskModelSet, AIPolicySet, AIRequested, AIAnswered, AIProposalApplied, AIProposalRejected,
 )
 
 // sorted returns its arguments in order.

@@ -10,6 +10,8 @@ import { dialogMessages } from "./dialogs.messages.ts";
 export interface JustificationDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  /** The action the reason is asked for. */
+  readonly title: string;
   readonly description: string;
   readonly onSubmit: (justification: string) => void;
 }
@@ -18,6 +20,7 @@ export interface JustificationDialogProps {
 export function JustificationDialog({
   open,
   onOpenChange,
+  title,
   description,
   onSubmit,
 }: JustificationDialogProps): ReactElement {
@@ -30,7 +33,7 @@ export function JustificationDialog({
       open={open}
       onOpenChange={onOpenChange}
       size="md"
-      title={m.justificationTitle}
+      title={title}
       description={description}
       labels={{ close: m.close }}
     >

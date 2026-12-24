@@ -33,6 +33,8 @@ type unit struct {
 	a11y a11yState
 	// channelReports are the text-channel reports (CHN-005).
 	channelReports []ChannelReport
+	// smsTemplates describe the declared SMS templates (CLI-014).
+	smsTemplates []SMSTemplate
 	// l10n collects the localisation report's findings (I18N-008).
 	l10n l10nState
 	// focus holds the document files the checking stages check: they then

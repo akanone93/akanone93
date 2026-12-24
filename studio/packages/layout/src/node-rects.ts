@@ -8,12 +8,12 @@
  */
 
 import { Offset } from "./flutter/geometry.ts";
-import { Affine, isPaintTransformer } from "./flutter/matrix.ts";
 import type { RenderObject } from "./flutter/object.ts";
 import { RenderParagraph } from "./flutter/paragraph.ts";
 import { RenderBox, TextBaseline } from "./flutter/render-box.ts";
-import { providesChildPaintOffset, RenderSliver } from "./flutter/sliver.ts";
+import { RenderSliver } from "./flutter/sliver.ts";
 import { RenderTable } from "./flutter/table.ts";
+import { childTransform, PaintSpace, type Turn } from "./paint-space.ts";
 
 /** A rectangle in logical pixels relative to the root's origin. */
 export interface NodeRect {
@@ -41,6 +41,55 @@ export interface LayoutGolden {
   baselines?: Record<string, number>;
 }
 
+/** Where the canvas draws a node: an upright rect and, where a paint transform turns it, the turn it is drawn under. */
+export interface PlacedRect extends NodeRect {
+  readonly turn?: Turn;
+}
+
+/** Where `r`, a rectangle in a node's coordinates, lies in `space`: like WidgetTester.getRect, by two corners. */
+function rectIn(space: PaintSpace, r: NodeRect): PlacedRect {
+  const a = space.box.apply(new Offset(r.x, r.y));
+  const b = space.box.apply(new Offset(r.x + r.w, r.y + r.h));
+  const { turn } = space;
+  return {
+    x: Math.min(a.dx, b.dx),
+    y: Math.min(a.dy, b.dy),
+    w: Math.abs(b.dx - a.dx),
+    h: Math.abs(b.dy - a.dy),
+    ...(turn === undefined ? {} : { turn }),
+  };
+}
+
+/** The rect of every identified node under `root`, `space` being the root's own. */
+function rectsIn(root: RenderObject, space: PaintSpace): Map<string, PlacedRect> {
+  const rects = new Map<string, PlacedRect>();
+  const place = (id: string, rect: PlacedRect): void => {
+    if (rects.has(id)) {
+      throw new Error(`duplicate debugId "${id}" in the render tree`);
+    }
+    rects.set(id, rect);
+  };
+  const visit = (node: RenderObject, at: PaintSpace): void => {
+    if (node.debugId !== null && node instanceof RenderSliver && node.geometry !== null) {
+      // A sliver has no size: its rect is its paint area, as Flutter's golden writer measures it.
+      const { width: w, height: h } = node.paintBounds;
+      place(node.debugId, { ...rectIn(at, { x: 0, y: 0, w: 0, h: 0 }), w, h });
+    }
+    if (node.debugId !== null && node instanceof RenderBox && node.hasSize) {
+      place(node.debugId, rectIn(at, { x: 0, y: 0, w: node.size.width, h: node.size.height }));
+    }
+    if (node instanceof RenderTable) {
+      // A table's inner border lines, which it names for the painter when asked to (none otherwise).
+      for (const [id, r] of node.namedRects()) {
+        rects.set(id, rectIn(at, r));
+      }
+    }
+    node.visitChildren((child) => visit(child, at.child(childTransform(node, child))));
+  };
+  visit(root, space);
+  return rects;
+}
+
 /**
  * Walks the tree from `root` and returns the global rect of every laid-out
  * box or sliver with a [RenderObject.debugId]. A box's position is its corners carried
@@ -48,64 +97,16 @@ export interface LayoutGolden {
  * transforms from `root` down to it; a sliver's rect is its paint area. Throws if two boxes share
  * an ID, since a golden could not tell them apart.
  */
-/** A table's inner border lines, which it names for the painter when asked to (none otherwise). */
-function addTableLines(rects: Map<string, NodeRect>, table: RenderTable, toGlobal: Affine): void {
-  for (const [id, r] of table.namedRects()) {
-    const a = toGlobal.apply(new Offset(r.x, r.y));
-    const b = toGlobal.apply(new Offset(r.x + r.w, r.y + r.h));
-    rects.set(id, {
-      x: Math.min(a.dx, b.dx),
-      y: Math.min(a.dy, b.dy),
-      w: Math.abs(b.dx - a.dx),
-      h: Math.abs(b.dy - a.dy),
-    });
-  }
+export function globalRects(root: RenderObject): Map<string, NodeRect> {
+  return rectsIn(root, PaintSpace.corners);
 }
 
-export function globalRects(root: RenderObject): Map<string, NodeRect> {
-  const rects = new Map<string, NodeRect>();
-  const visit = (node: RenderObject, toGlobal: Affine): void => {
-    if (node.debugId !== null && node instanceof RenderSliver && node.geometry !== null) {
-      // A sliver has no size: its rect is its paint area, as Flutter's golden writer measures it.
-      if (rects.has(node.debugId)) {
-        throw new Error(`duplicate debugId "${node.debugId}" in the render tree`);
-      }
-      const bounds = node.paintBounds;
-      const origin = toGlobal.apply(Offset.zero);
-      rects.set(node.debugId, { x: origin.dx, y: origin.dy, w: bounds.width, h: bounds.height });
-    }
-    if (node.debugId !== null && node instanceof RenderBox && node.hasSize) {
-      if (rects.has(node.debugId)) {
-        throw new Error(`duplicate debugId "${node.debugId}" in the render tree`);
-      }
-      // Like WidgetTester.getRect: the box's top-left and bottom-right corners, transformed.
-      const topLeft = toGlobal.apply(Offset.zero);
-      const bottomRight = toGlobal.apply(new Offset(node.size.width, node.size.height));
-      rects.set(node.debugId, {
-        x: Math.min(topLeft.dx, bottomRight.dx),
-        y: Math.min(topLeft.dy, bottomRight.dy),
-        w: Math.abs(bottomRight.dx - topLeft.dx),
-        h: Math.abs(bottomRight.dy - topLeft.dy),
-      });
-    }
-    if (node instanceof RenderTable) {
-      addTableLines(rects, node, toGlobal);
-    }
-    node.visitChildren((child) => {
-      // A paint transform replaces the child's offset (RenderObject.applyPaintTransform); a
-      // sliver parent places its children by their paint offset.
-      let local: Affine;
-      if (isPaintTransformer(node)) {
-        local = node.paintTransformOf(child);
-      } else {
-        const offset = providesChildPaintOffset(node) ? node.childPaintOffset(child) : RenderBox.offsetOf(child);
-        local = Affine.translation(offset.dx, offset.dy);
-      }
-      visit(child, toGlobal.multiply(local));
-    });
-  };
-  visit(root, Affine.identity);
-  return rects;
+/**
+ * The rects of [globalRects] as the canvas draws them (STU-005): the same but for what a paint transform rotates, skews
+ * or mirrors, which keeps the upright rect it was laid out in beside its turn.
+ */
+export function placedRects(root: RenderObject): Map<string, PlacedRect> {
+  return rectsIn(root, PaintSpace.canvas);
 }
 
 /** [globalRects] in the golden's `rects` shape, with keys sorted for stable output. */

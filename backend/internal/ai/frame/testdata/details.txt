@@ -1,0 +1,2929 @@
+widget AccountCard: An account with its masked number and balance; flipping shows the back
+  prop name: string -- The account's name
+  prop maskedNumber: string -- The account number, masked
+  prop balance: money -- The balance
+  prop flipped?: bool = false -- Whether the back is shown
+  prop backLabel?: string? -- The text on the back
+  event onFlip(event: bool) -- Fires with the side the person asked for
+widget ActionChip: A chip that triggers an action related to primary content
+  prop labelStyle?: TextStyle
+  prop labelPadding?: EdgeInsets
+  prop pressElevation?: double -- min 0
+  prop tooltip?: string
+  prop side?: BorderSide
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop color?: WidgetStateColor
+  prop backgroundColor?: color
+  prop disabledColor?: color
+  prop padding?: EdgeInsets
+  prop visualDensity?: VisualDensity
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop elevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop avatarBoxConstraints?: BoxConstraints
+  event onPressed
+  slot avatar: one node
+  slot label: one node, required
+widget Align: Aligns its child within itself and optionally sizes itself based on the child
+  prop alignment?: Alignment = "center"
+  prop widthFactor?: double -- min 0
+  prop heightFactor?: double -- min 0
+  slot child: one node
+widget AmountInput: A money entry field: the locale's group and decimal separators, the currency's minor units, and a range
+  prop label?: string? -- The field's label
+  prop currency: string -- The ISO 4217 code of the amount
+  prop value?: money? -- The amount shown
+  prop min?: money? -- The smallest amount accepted
+  prop max?: money? -- The largest amount accepted
+  prop rangeMessage?: string? -- The error shown when the amount is outside the range
+  event onChanged(event: money) -- Fires with the amount whenever the typed text is a valid amount
+widget AnimatedAlign: Animates its child's alignment
+  prop alignment: Alignment
+  prop heightFactor?: double
+  prop widthFactor?: double
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedContainer: A `Container` that animates to new values of its props
+  prop alignment?: Alignment
+  prop padding?: EdgeInsets
+  prop color?: color
+  prop decoration?: BoxDecoration
+  prop foregroundDecoration?: BoxDecoration
+  prop width?: double
+  prop height?: double
+  prop constraints?: BoxConstraints
+  prop margin?: EdgeInsets
+  prop transformAlignment?: Alignment
+  prop clipBehavior?: Clip = "none"
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedCrossFade: Cross-fades between two children, sizing to the one shown
+  prop crossFadeState: CrossFadeState
+  prop firstCurve?: Curve = "linear"
+  prop secondCurve?: Curve = "linear"
+  prop sizeCurve?: Curve = "linear"
+  prop alignment?: Alignment = "topCenter"
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  prop reverseDuration?: duration -- The length of the reverse animation in milliseconds
+  prop excludeBottomFocus?: bool = true
+  prop clipBehavior?: Clip = "hardEdge"
+  event onEnd -- Fired when the animation ends
+  slot firstChild: one node, required
+  slot secondChild: one node, required
+widget AnimatedOpacity: Animates its child's opacity
+  prop opacity: double -- min 0, max 1
+  prop alwaysIncludeSemantics?: bool = false
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedPadding: Animates the padding around its child
+  prop padding: EdgeInsets
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedPositioned: Animates the position of its child in a `Stack`
+  prop left?: double
+  prop top?: double
+  prop right?: double
+  prop bottom?: double
+  prop width?: double
+  prop height?: double
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node, required
+widget AnimatedRotation: Animates its child's rotation, in turns
+  prop turns: double
+  prop alignment?: Alignment = "center"
+  prop filterQuality?: FilterQuality
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedScale: Animates its child's scale
+  prop scale: double
+  prop alignment?: Alignment = "center"
+  prop filterQuality?: FilterQuality
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedSize: Animates its own size to its child's
+  prop alignment?: Alignment = "center"
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  prop reverseDuration?: duration -- The length of the reverse animation in milliseconds
+  prop clipBehavior?: Clip = "hardEdge"
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedSlide: Animates its child's offset, in multiples of its size
+  prop offset: Offset
+  prop curve?: Curve = "linear" -- The curve of the animation
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  event onEnd -- Fired when the animation ends
+  slot child: one node
+widget AnimatedSwitcher: Cross-fades between its old and new child when the child changes
+  prop duration: duration -- The animation's length in milliseconds; zero when the platform asks for reduced motion
+  prop reverseDuration?: duration -- The length of the reverse animation in milliseconds
+  prop switchInCurve?: Curve = "linear"
+  prop switchOutCurve?: Curve = "linear"
+  slot child: one node
+widget AppBar: A Material top app bar
+  prop automaticallyImplyLeading?: bool = true
+  prop automaticallyImplyActions?: bool = true
+  prop elevation?: double -- min 0
+  prop scrolledUnderElevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop shape?: ShapeBorder
+  prop backgroundColor?: color
+  prop foregroundColor?: color
+  prop primary?: bool = true
+  prop centerTitle?: bool
+  prop excludeHeaderSemantics?: bool = false
+  prop titleSpacing?: double
+  prop toolbarOpacity?: double = 1.0 -- min 0, max 1
+  prop bottomOpacity?: double = 1.0 -- min 0, max 1
+  prop toolbarHeight?: double -- min 0
+  prop leadingWidth?: double -- min 0
+  prop toolbarTextStyle?: TextStyle
+  prop titleTextStyle?: TextStyle
+  prop forceMaterialTransparency?: bool = false
+  prop useDefaultSemanticsOrder?: bool = true
+  prop clipBehavior?: Clip
+  prop actionsPadding?: EdgeInsets
+  prop animateColor?: bool = false
+  slot leading: one node
+  slot title: one node
+  slot actions: a list of nodes
+  slot flexibleSpace: one node
+  slot bottom: one node
+widget AspectRatio: Sizes its child to a specific aspect ratio
+  prop aspectRatio: double
+  slot child: one node
+widget AudioPlayer: Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion
+  prop url: string -- The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown; matches ^(https://|asset:)
+  prop title?: string? -- The title shown, and spoken for the player
+  prop autoplay?: bool = false -- Whether it starts by itself; ignored under reduce motion
+  prop loop?: bool = false -- Whether it starts again when it ends
+  prop playLabel?: string = "Play" -- The play button's label
+  prop pauseLabel?: string = "Pause" -- The pause button's label
+  prop positionLabel?: string = "Position" -- The progress bar's label
+  event onEnded -- Fires when playback ends
+  event onError -- Fires when the audio cannot be played
+widget Autocomplete: A text field that offers the `options` containing the typed text, ignoring case
+  prop options: list<string>
+  prop hintText?: string
+  prop optionsMaxHeight?: double = 200.0
+  prop initialValue?: string -- The text the field starts with
+  event onSelected(event: string)
+widget BackButton: A back-arrow button that pops the current route
+  prop color?: color
+  prop style?: ButtonStyle
+  event onPressed
+widget BackdropFilter: Blurs everything painted behind its child
+  prop filter?: BlurFilter
+  prop blendMode?: BlendMode = "srcOver"
+  prop enabled?: bool = true
+  slot child: one node
+widget Badge: A small label, typically a count, on top of its child
+  prop backgroundColor?: color
+  prop textColor?: color
+  prop smallSize?: double
+  prop largeSize?: double
+  prop textStyle?: TextStyle
+  prop padding?: EdgeInsets
+  prop alignment?: Alignment
+  prop offset?: Offset
+  prop isLabelVisible?: bool = true
+  slot label: one node
+  slot child: one node
+widget BarChart: Bars per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table
+  prop series: list<ChartSeries> -- The series; they share the labels
+  prop labels?: list<string>? -- The label of each position along the horizontal axis
+  prop title?: string? -- A heading above the chart, also its spoken name
+  prop summaryTemplate?: string = "{name}: {count} values, first {first}, last {last}, lowest {min}, highest {max}" -- What a screen reader hears for each series; `{name}`, `{count}`, `{first}`, `{last}`, `{min}` and `{max}` are replaced
+  prop showTable?: bool = false -- Whether a table of the values is shown below the chart
+widget BarcodeScanner: A live camera preview that reads QR codes and one-dimensional barcodes of the chosen formats. Needs the `camera` device API: the plugin declares it, the app approves it, and the host declares the camera usage description. Ships in `plux_scanner`
+  prop formats?: list<BarcodeFormat>? -- The formats to read; every format when empty or absent
+  prop torch?: bool = false -- Whether the torch is on
+  prop cameraFacing?: CameraFacing = "back" -- Which camera to open
+  prop scanWindow?: list<double>? -- The part of the preview that is read, as four fractions of the preview: left, top, width, height. The whole preview when absent
+  prop continuous?: bool = false -- Whether the scanner keeps reading after the first code; otherwise it reports once and stops
+  prop overlayHint?: string? -- A line of text under the viewfinder, such as "Point the camera at the code"
+  prop semanticLabel?: string? -- What a screen reader announces for the scanner; the read value is announced when a code is detected
+  event onDetected(event: ScanResult) -- Fires with the code that was read. The value can be sensitive (a payment token, a ticket); do not log it or put it in a label
+  event onError(event: string) -- Fires with an error code when the camera is denied, missing or fails
+widget Baseline: Positions its child according to the child's baseline
+  prop baseline: double
+  prop baselineType: TextBaseline
+  slot child: one node
+widget BiometricButton: A button that triggers a biometric step-up
+  prop label: string -- The button text
+  prop reason: string -- Why the app asks, shown by the system prompt
+  event onSuccess -- Fires when the user confirms
+  event onFailure -- Fires when the confirmation fails or is cancelled
+widget BottomAppBar: A Material bottom app bar
+  prop color?: color
+  prop elevation?: double -- min 0
+  prop clipBehavior?: Clip = "none"
+  prop notchMargin?: double = 4.0
+  prop padding?: EdgeInsets
+  prop surfaceTintColor?: color
+  prop shadowColor?: color
+  prop height?: double
+  slot child: one node
+widget BottomNavigationBar: A bar of two or more items along the bottom; tapping one fires `onTap` with its index
+  prop items: list<Destination> -- Two or more items; `selectedIcon` is the active icon
+  prop currentIndex?: int = 0
+  prop elevation?: double
+  prop type?: BottomNavigationBarType
+  prop backgroundColor?: color
+  prop selectedItemColor?: color
+  prop unselectedItemColor?: color
+  prop iconSize?: double = 24.0
+  prop selectedFontSize?: double = 14.0
+  prop unselectedFontSize?: double = 12.0
+  prop showSelectedLabels?: bool
+  prop showUnselectedLabels?: bool
+  event onTap(event: int)
+widget CalendarDatePicker: A month grid for picking a date in the Gregorian calendar
+  prop initialDate: date
+  prop firstDate: date
+  prop lastDate: date
+  prop currentDate?: date -- Today, as the picker marks it; the device date when absent
+  event onDateChanged(event: date)
+  event onDisplayedMonthChanged(event: date)
+widget Card: A Material card: a panel with slightly rounded corners and an elevation shadow
+  prop color?: color
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop elevation?: double -- min 0
+  prop shape?: ShapeBorder
+  prop borderOnForeground?: bool = true
+  prop margin?: EdgeInsets
+  prop clipBehavior?: Clip
+  prop semanticContainer?: bool = true
+  slot child: one node
+widget Carousel: Pages of children swiped horizontally, with page indicators and optional autoplay. Autoplay stops when the device reduces motion
+  prop autoplay?: bool = false -- Advances on its own
+  prop intervalMs?: int = 5000 -- Milliseconds between automatic advances; min 500
+  prop indicators?: bool = true -- Shows page indicators
+  prop semanticLabel?: string? -- The label screen readers announce for the carousel
+  event onPageChanged(event: int) -- Fires with the index of the page shown
+  children: at least 1 nodes
+widget CartSummary: The lines, subtotal, tax and total of a cart, with a checkout action
+  prop lines: list<CartLine> -- The cart's lines
+  prop subtotal: money -- The sum of the lines
+  prop tax?: money? -- The tax
+  prop total: money -- The amount due
+  prop subtotalLabel?: string? -- The subtotal row's label
+  prop taxLabel?: string? -- The tax row's label
+  prop totalLabel?: string? -- The total row's label
+  prop checkoutLabel?: string? -- The label of the built-in checkout button
+  event onCheckout -- Fires when the person starts checkout
+  slot checkout: one node -- Replaces the built-in checkout button
+widget Center: Centres its child within itself
+  prop widthFactor?: double -- min 0
+  prop heightFactor?: double -- min 0
+  slot child: one node
+widget Checkbox: A Material checkbox
+  prop value?: bool
+  prop tristate?: bool = false
+  prop activeColor?: color
+  prop fillColor?: WidgetStateColor
+  prop checkColor?: color
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop visualDensity?: VisualDensity
+  prop autofocus?: bool = false
+  prop shape?: ShapeBorder
+  prop side?: BorderSide
+  prop isError?: bool = false
+  prop semanticLabel?: string
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  event onChanged(event: bool?)
+widget CheckboxListTile: A list tile with a checkbox
+  prop value?: bool
+  prop activeColor?: color
+  prop fillColor?: WidgetStateColor
+  prop checkColor?: color
+  prop hoverColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop visualDensity?: VisualDensity
+  prop autofocus?: bool = false
+  prop shape?: ShapeBorder
+  prop side?: BorderSide
+  prop isError?: bool = false
+  prop enabled?: bool
+  prop tileColor?: color
+  prop isThreeLine?: bool
+  prop dense?: bool
+  prop selected?: bool = false
+  prop controlAffinity?: ListTileControlAffinity
+  prop contentPadding?: EdgeInsets
+  prop tristate?: bool = false
+  prop checkboxShape?: ShapeBorder
+  prop selectedTileColor?: color
+  prop enableFeedback?: bool
+  prop horizontalTitleGap?: double
+  prop minVerticalPadding?: double -- min 0
+  prop minLeadingWidth?: double -- min 0
+  prop minTileHeight?: double -- min 0
+  prop checkboxSemanticLabel?: string
+  prop checkboxScaleFactor?: double = 1.0
+  prop titleAlignment?: ListTileTitleAlignment
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  event onChanged(event: bool?)
+  event onFocusChange(event: bool)
+  slot title: one node
+  slot subtitle: one node
+  slot secondary: one node
+widget Chip: A compact element representing an attribute, with an optional delete action
+  prop labelStyle?: TextStyle
+  prop labelPadding?: EdgeInsets
+  prop deleteIconColor?: color
+  prop deleteButtonTooltipMessage?: string
+  prop side?: BorderSide
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop color?: WidgetStateColor
+  prop backgroundColor?: color
+  prop padding?: EdgeInsets
+  prop visualDensity?: VisualDensity
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop elevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop avatarBoxConstraints?: BoxConstraints
+  prop deleteIconBoxConstraints?: BoxConstraints
+  event onDeleted
+  slot avatar: one node
+  slot label: one node, required
+  slot deleteIcon: one node
+widget ChoiceChip: A chip representing a single choice from a set
+  prop labelStyle?: TextStyle
+  prop labelPadding?: EdgeInsets
+  prop pressElevation?: double -- min 0
+  prop selected: bool
+  prop selectedColor?: color
+  prop disabledColor?: color
+  prop tooltip?: string
+  prop side?: BorderSide
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop color?: WidgetStateColor
+  prop backgroundColor?: color
+  prop padding?: EdgeInsets
+  prop visualDensity?: VisualDensity
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop elevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop selectedShadowColor?: color
+  prop showCheckmark?: bool
+  prop checkmarkColor?: color
+  prop avatarBorder?: ShapeBorder
+  prop avatarBoxConstraints?: BoxConstraints
+  event onSelected(event: bool)
+  slot avatar: one node
+  slot label: one node, required
+widget CircleAvatar: A circle showing an image, initials or an icon, typically for a person
+  prop backgroundColor?: color
+  prop backgroundImage?: ImageSource
+  prop foregroundImage?: ImageSource
+  prop foregroundColor?: color
+  prop radius?: double -- min 0
+  prop minRadius?: double -- min 0
+  prop maxRadius?: double -- min 0
+  event onBackgroundImageError
+  event onForegroundImageError
+  slot child: one node
+widget CircularProgressIndicator: A circular progress indicator, determinate or indeterminate
+  prop value?: double -- min 0, max 1
+  prop backgroundColor?: color
+  prop color?: color
+  prop strokeWidth?: double -- min 0
+  prop strokeAlign?: double
+  prop semanticsLabel?: string
+  prop semanticsValue?: string
+  prop strokeCap?: StrokeCap
+  prop constraints?: BoxConstraints
+  prop trackGap?: double -- min 0
+  prop padding?: EdgeInsets
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere. `color` does not apply to it; literal only
+widget ClipOval: Clips its child to an oval
+  prop clipBehavior?: Clip = "antiAlias"
+  slot child: one node
+widget ClipRRect: Clips its child to a rounded rectangle
+  prop borderRadius?: BorderRadius = "zero"
+  prop clipBehavior?: Clip = "antiAlias"
+  slot child: one node
+widget CloseButton: A close button that pops the current route
+  prop color?: color
+  prop style?: ButtonStyle
+  event onPressed
+widget ColoredBox: Paints a colour behind its child
+  prop color: color
+  prop isAntiAlias?: bool = true
+  slot child: one node
+widget Column: Lays out its children vertically
+  prop mainAxisAlignment?: MainAxisAlignment = "start"
+  prop mainAxisSize?: MainAxisSize = "max"
+  prop crossAxisAlignment?: CrossAxisAlignment = "center"
+  prop textDirection?: TextDirection
+  prop verticalDirection?: VerticalDirection = "down"
+  prop textBaseline?: TextBaseline
+  prop spacing?: double = 0.0 -- min 0
+  children: any number of nodes
+widget ConsentCheckbox: A checkbox that records consent to a versioned document, with a link to read it
+  prop label: string -- What the person consents to
+  prop documentVersion: string -- The version of the document the consent covers
+  prop linkLabel?: string? -- The text of the link that opens the document
+  prop value?: bool = false -- Whether consent is given
+  event onChanged(event: bool) -- Fires with the new value when the person toggles the checkbox
+  event onAccepted(event: string) -- Fires with `documentVersion` when consent is given, so the page records the accepted version
+  event onLinkTap -- Fires when the person taps the link
+widget ConstrainedBox: Imposes additional constraints on its child
+  prop constraints: BoxConstraints
+  slot child: one node
+widget Container: A box with optional padding, margin, size constraints, alignment, colour and decoration
+  prop alignment?: Alignment
+  prop padding?: EdgeInsets
+  prop color?: color
+  prop isAntiAlias?: bool = true
+  prop decoration?: BoxDecoration
+  prop foregroundDecoration?: BoxDecoration
+  prop width?: double
+  prop height?: double
+  prop constraints?: BoxConstraints
+  prop margin?: EdgeInsets
+  prop transformAlignment?: Alignment
+  prop clipBehavior?: Clip = "none"
+  slot child: one node
+widget CountdownTimer: The time left until `endsAt`, updated once a second
+  prop endsAt: dateTime -- The instant the countdown ends
+  prop format?: CountdownFormat = "hms" -- How the remaining time is written
+  event onFinished -- Fires once when the countdown reaches zero
+widget CountryPicker: A searchable list of countries named in the locale, with flags
+  prop value?: string? -- The ISO 3166 code selected
+  prop searchHint?: string? -- The hint of the search field
+  event onSelected(event: string) -- Fires with the ISO 3166 code of the chosen country
+widget CupertinoActivityIndicator: An iOS-style activity indicator
+  prop color?: color
+  prop animating?: bool = true
+  prop radius?: double -- min 0
+widget CupertinoButton: An iOS-style button
+  prop sizeStyle?: CupertinoButtonSize = "large"
+  prop padding?: EdgeInsets
+  prop color?: color
+  prop foregroundColor?: color
+  prop disabledColor?: color
+  prop minimumSize?: Size
+  prop pressedOpacity?: double = 0.4 -- min 0, max 1
+  prop borderRadius?: BorderRadius
+  prop alignment?: Alignment = "center"
+  prop focusColor?: color
+  prop autofocus?: bool = false
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onFocusChange(event: bool)
+  event onLongPress
+  event onPressed
+  slot child: one node, required
+widget CupertinoContextMenu: Shows `actions` when `child` is long-pressed; choosing one fires `onAction` with its index
+  prop actions: list<ContextMenuAction> -- The actions, in order
+  prop enableHapticFeedback?: bool = false
+  event onAction(event: int) -- Fired with the index of the chosen action
+  slot child: one node, required
+widget CupertinoDatePicker: An iOS-style date and time wheel; `onDateTimeChanged` carries the chosen dateTime in the offset of `initialDateTime`
+  prop mode?: CupertinoDatePickerMode = "dateAndTime"
+  prop initialDateTime?: dateTime
+  prop minimumDate?: dateTime
+  prop maximumDate?: dateTime
+  prop minimumYear?: int = 1
+  prop maximumYear?: int
+  prop minuteInterval?: int = 1
+  prop use24hFormat?: bool = false
+  prop backgroundColor?: color
+  prop showDayOfWeek?: bool = false
+  prop showTimeSeparator?: bool = false
+  prop itemExtent?: double
+  event onDateTimeChanged(event: dateTime)
+widget CupertinoListSection: An iOS-style list section with an optional header and footer
+  prop margin?: EdgeInsets
+  prop backgroundColor?: color
+  prop decoration?: BoxDecoration
+  prop clipBehavior?: Clip = "none"
+  prop dividerMargin?: double
+  prop additionalDividerMargin?: double
+  prop topMargin?: double
+  prop hasLeading?: bool = true
+  prop separatorColor?: color
+  slot header: one node
+  slot footer: one node
+  slot children: a list of nodes -- The rows
+widget CupertinoListTile: An iOS-style list row
+  prop backgroundColor?: color
+  prop backgroundColorActivated?: color
+  prop padding?: EdgeInsets
+  prop leadingSize?: double
+  prop leadingToTitle?: double
+  event onTap
+  slot title: one node, required
+  slot subtitle: one node
+  slot additionalInfo: one node
+  slot leading: one node
+  slot trailing: one node
+widget CupertinoNavigationBar: An iOS-style navigation bar with `leading`, `middle` and `trailing` slots
+  prop automaticallyImplyLeading?: bool = true
+  prop automaticallyImplyMiddle?: bool = true
+  prop previousPageTitle?: string
+  prop backgroundColor?: color
+  prop automaticBackgroundVisibility?: bool = true
+  prop enableBackgroundFilterBlur?: bool = true
+  prop brightness?: Brightness
+  prop transitionBetweenRoutes?: bool = true
+  slot leading: one node
+  slot middle: one node
+  slot trailing: one node
+widget CupertinoPicker: An iOS-style scrolling wheel over its children; `selectedIndex` is bound to state and `onSelectedItemChanged` reports the wheel
+  prop itemExtent: double -- The height of each child
+  prop selectedIndex?: int = 0 -- The selected child; the wheel follows it when it changes
+  prop diameterRatio?: double
+  prop backgroundColor?: color
+  prop offAxisFraction?: double = 0.0
+  prop useMagnifier?: bool = false
+  prop magnification?: double = 1.0
+  prop squeeze?: double
+  prop looping?: bool = false
+  event onSelectedItemChanged(event: int)
+  children: any number of nodes
+widget CupertinoSlider: An iOS-style slider
+  prop value: double
+  prop min?: double = 0.0
+  prop max?: double = 1.0
+  prop divisions?: int -- min 1
+  prop activeColor?: color
+  prop thumbColor?: color
+  event onChanged(event: double)
+  event onChangeStart(event: double)
+  event onChangeEnd(event: double)
+widget CupertinoSlidingSegmentedControl: An iOS-style sliding segmented control; `values[i]` identifies segment `children[i]`
+  prop values: list<string> -- The value of each segment, in order
+  prop disabledChildren?: list<string>
+  prop groupValue?: string
+  prop thumbColor?: color
+  prop padding?: EdgeInsets
+  prop backgroundColor?: color
+  prop proportionalWidth?: bool = false
+  prop isMomentary?: bool = false
+  event onValueChanged(event: string?)
+  slot segments: a list of nodes, required -- The label of each segment, in the order of `values`
+widget CupertinoSwitch: An iOS-style switch
+  prop value: bool
+  prop activeTrackColor?: color
+  prop inactiveTrackColor?: color
+  prop thumbColor?: color
+  prop inactiveThumbColor?: color
+  prop applyTheme?: bool
+  prop focusColor?: color
+  prop onLabelColor?: color
+  prop offLabelColor?: color
+  prop activeThumbImage?: ImageSource
+  prop inactiveThumbImage?: ImageSource
+  prop trackOutlineColor?: WidgetStateColor
+  prop trackOutlineWidth?: WidgetStateDouble
+  prop autofocus?: bool = false
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  event onChanged(event: bool)
+  event onActiveThumbImageError
+  event onInactiveThumbImageError
+  event onFocusChange(event: bool)
+widget CupertinoTabBar: An iOS-style tab bar; bind `currentIndex` to a state key and `onTap` to the action that changes it
+  prop items: list<TabBarItem> -- The tabs, at least two
+  prop currentIndex?: int = 0 -- The selected tab
+  prop backgroundColor?: color
+  prop activeColor?: color
+  prop inactiveColor?: color
+  prop iconSize?: double
+  prop height?: double
+  event onTap(event: int)
+widget CupertinoTextField: An iOS-style text input whose text is bound to `value`
+  prop value?: string -- The text, bound two-way: the runtime owns the controller and updates bound state on every change
+  prop decoration?: BoxDecoration
+  prop padding?: EdgeInsets = {"all":7.0}
+  prop placeholder?: string
+  prop placeholderStyle?: TextStyle
+  prop prefixMode?: OverlayVisibilityMode = "always"
+  prop suffixMode?: OverlayVisibilityMode = "always"
+  prop crossAxisAlignment?: CrossAxisAlignment = "center"
+  prop clearButtonMode?: OverlayVisibilityMode = "never"
+  prop clearButtonSemanticLabel?: string
+  prop keyboardType?: TextInputType
+  prop textInputAction?: TextInputAction
+  prop textCapitalization?: TextCapitalization = "none"
+  prop style?: TextStyle
+  prop textAlign?: TextAlign = "start"
+  prop textAlignVertical?: TextAlignVertical
+  prop textDirection?: TextDirection
+  prop readOnly?: bool = false
+  prop showCursor?: bool
+  prop autofocus?: bool = false
+  prop obscuringCharacter?: string = "•"
+  prop obscureText?: bool = false
+  prop autocorrect?: bool = true
+  prop smartDashesType?: SmartDashesType
+  prop smartQuotesType?: SmartQuotesType
+  prop enableSuggestions?: bool = true
+  prop maxLines?: int = 1 -- min 1
+  prop minLines?: int -- min 1
+  prop expands?: bool = false
+  prop maxLength?: int
+  prop maxLengthEnforcement?: MaxLengthEnforcement
+  prop enabled?: bool = true
+  prop cursorWidth?: double = 2.0 -- min 0
+  prop cursorHeight?: double -- min 0
+  prop cursorRadius?: Radius
+  prop cursorOpacityAnimates?: bool = true
+  prop cursorColor?: color
+  prop selectionHeightStyle?: BoxHeightStyle
+  prop selectionWidthStyle?: BoxWidthStyle
+  prop keyboardAppearance?: Brightness
+  prop scrollPadding?: EdgeInsets = {"all":20.0}
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop enableInteractiveSelection?: bool
+  prop selectAllOnFocus?: bool
+  prop scrollPhysics?: ScrollPhysics
+  prop autofillHints?: list<string>
+  prop clipBehavior?: Clip = "hardEdge"
+  prop stylusHandwritingEnabled?: bool
+  prop enableIMEPersonalizedLearning?: bool = true
+  prop enableInlinePrediction?: bool
+  event onChanged(event: string)
+  event onEditingComplete
+  event onSubmitted(event: string)
+  event onTapOutside(event: GestureDetails)
+  event onTapUpOutside(event: GestureDetails)
+  event onTap
+  slot prefix: one node
+  slot suffix: one node
+widget CurrencyPicker: A searchable list of currencies named in the locale
+  prop value?: string? -- The ISO 4217 code selected
+  prop currencies?: list<string>? -- The codes offered; every currency of the locale when absent
+  prop searchHint?: string? -- The hint of the search field
+  event onSelected(event: string) -- Fires with the ISO 4217 code of the chosen currency
+widget CustomScrollView: A scroll view composed of slivers
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop primary?: bool
+  prop physics?: ScrollPhysics
+  prop shrinkWrap?: bool = false
+  prop anchor?: double = 0.0
+  prop paintOrder?: SliverPaintOrder = "firstIsTop"
+  prop semanticChildCount?: int -- min 0
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop keyboardDismissBehavior?: ScrollViewKeyboardDismissBehavior
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  slot slivers: a list of nodes
+widget DataScope: Shows one of `loading`, `empty`, `error` or `success` for a data source. Set `source` to derive the state from the named data source: loading and error from its status, empty when its value is null, an empty list or an empty map. An explicit `status` or `isEmpty` overrides what `source` derives. The subtree reads the source as `data.<source>`
+  prop status?: ListStatus = "ready" -- Loading, error or ready; overrides the status derived from `source`
+  prop isEmpty?: bool = false -- The source has no content; shows the `empty` slot while ready. Overrides the emptiness derived from `source`
+  prop source?: string -- The data source of the page or plugin whose loading, error and empty states the widget shows
+  slot success: one node, required -- Shown when the source is ready and not empty
+  slot loading: one node -- Shown while `status` is loading
+  slot empty: one node -- Shown when `isEmpty` is true
+  slot error: one node -- Shown while `status` is error
+widget DataTable: A Material table with headings, sorting and optional row selection
+  prop columns: list<DataColumn>
+  prop rows: list<list<string>> -- One list of cell texts per row, each as long as `columns`; bind it with `$expr`
+  prop selectedRows?: list<int> -- Positions of the selected rows
+  prop sortColumnIndex?: int
+  prop sortAscending?: bool = true
+  prop showCheckboxColumn?: bool = true -- Shows the selection checkboxes when `onSelectChanged` is handled
+  prop decoration?: BoxDecoration
+  prop dataRowColor?: WidgetStateColor
+  prop dataRowMinHeight?: double
+  prop dataRowMaxHeight?: double
+  prop dataTextStyle?: TextStyle
+  prop headingRowColor?: WidgetStateColor
+  prop headingRowHeight?: double
+  prop headingTextStyle?: TextStyle
+  prop horizontalMargin?: double
+  prop columnSpacing?: double
+  prop showBottomBorder?: bool = false
+  prop dividerThickness?: double
+  prop checkboxHorizontalMargin?: double
+  prop border?: BorderSide
+  prop clipBehavior?: Clip = "none"
+  event onSort(event: IndexFlag) -- Fired when a sortable heading is tapped; `index` is the column, `value` whether the order is ascending. The page stores both and re-sorts `rows`
+  event onSelectChanged(event: IndexFlag) -- Fired when a row is selected or deselected; `index` is the row, `value` whether it is selected
+  event onSelectAll(event: bool)
+widget DecoratedBox: Paints a decoration behind or in front of its child
+  prop decoration: BoxDecoration
+  prop position?: DecorationPosition = "background"
+  slot child: one node
+widget Dismissible: Dismisses its child with a swipe and fires `onDismissed` with the direction
+  prop direction?: DismissDirection = "horizontal"
+  prop resizeDuration?: duration = 300
+  prop movementDuration?: duration = 200
+  prop crossAxisEndOffset?: double = 0.0
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop behavior?: HitTestBehavior = "opaque"
+  event onDismissed(event: DismissDirection) -- Fired after the child was dismissed, with the direction it went
+  slot child: one node, required
+  slot background: one node -- Shown behind the child while it is swiped
+  slot secondaryBackground: one node -- Shown behind the child when it is swiped in the secondary direction; needs `background`
+widget Divider: A thin horizontal line with padding on either side
+  prop height?: double
+  prop thickness?: double -- min 0
+  prop indent?: double -- min 0
+  prop endIndent?: double -- min 0
+  prop color?: color
+  prop radius?: BorderRadius
+widget DragTarget: Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers
+  type parameters: T
+  prop accepts?: T -- When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type
+  prop highlightColor?: color -- Tints the child while an acceptable candidate hovers over it
+  prop hitTestBehavior?: HitTestBehavior = "translucent"
+  prop dataType?: string -- The type of the `data` the target takes, such as `Preference`, when `accepts` is not set: it types the `onAccept` payload and filters nothing; literal only
+  event onAccept(event: T) -- Fired when a candidate was dropped and accepted; the runtime passes the dropped `data` as the event payload
+  event onLeave -- Fired when a candidate leaves without being dropped
+  slot child: one node, required -- The content; it is highlighted while a candidate hovers
+widget Draggable: Lets the user drag its child, carrying a typed `data` payload to a `DragTarget`
+  type parameters: T
+  prop data?: T -- The payload a `DragTarget` receives when the child is dropped on it
+  prop axis?: Axis -- Restricts the drag to one axis
+  prop feedbackOffset?: Offset
+  prop maxSimultaneousDrags?: int
+  prop ignoringFeedbackSemantics?: bool = true
+  prop ignoringFeedbackPointer?: bool = true
+  prop rootOverlay?: bool = false
+  prop hitTestBehavior?: HitTestBehavior = "deferToChild"
+  event onDragStarted
+  event onDragEnd(event: bool) -- Fired when the drag ends; the payload tells whether a target accepted it
+  event onDragCompleted -- Fired when a target accepted the drop
+  event onDraggableCanceled -- Fired when no target accepted the drop
+  slot child: one node, required
+  slot feedback: one node, required -- Shown under the finger while dragging
+  slot childWhenDragging: one node -- Shown in place of the child while it is dragged
+widget Drawer: A panel that slides in from the edge; fill `Scaffold.drawer` or `Scaffold.endDrawer` with it
+  prop backgroundColor?: color
+  prop elevation?: double
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop shape?: ShapeBorder
+  prop width?: double
+  prop semanticLabel?: string
+  prop clipBehavior?: Clip
+  slot child: one node
+widget DropdownMenu: A Material 3 dropdown menu with optional text filtering
+  prop enabled?: bool = true
+  prop width?: double
+  prop menuHeight?: double -- min 0
+  prop showTrailingIcon?: bool = true
+  prop hintText?: string
+  prop helperText?: string
+  prop errorText?: string
+  prop enableFilter?: bool = false
+  prop enableSearch?: bool = true
+  prop keyboardType?: TextInputType
+  prop textStyle?: TextStyle
+  prop textAlign?: TextAlign = "start"
+  prop initialSelection?: string
+  prop requestFocusOnTap?: bool
+  prop selectOnly?: bool = false
+  prop expandedInsets?: EdgeInsets
+  prop alignmentOffset?: Offset
+  prop dropdownMenuEntries: list<DropdownMenuEntry>
+  prop closeBehavior?: DropdownMenuCloseBehavior = "all"
+  prop maxLines?: int = 1 -- min 1
+  prop textInputAction?: TextInputAction
+  prop cursorHeight?: double -- min 0
+  prop scrollPadding?: EdgeInsets = {"all":20.0}
+  event onSelected(event: string?)
+  slot leadingIcon: one node
+  slot trailingIcon: one node
+  slot label: one node
+  slot selectedTrailingIcon: one node
+widget DualCalendarDatePicker: A month grid in one calendar with the day numbers of a second calendar beside them; Gregorian beside Hijri, Ethiopic or Persian
+  prop value?: date? -- The selected date
+  prop firstDate?: date? -- The earliest date that can be chosen; the start of 1900 when absent
+  prop lastDate?: date? -- The latest date that can be chosen; the end of 2100 when absent
+  prop calendar?: CalendarSystem? -- The calendar of the grid; the app's `localisation.calendar` when absent
+  prop secondaryCalendar?: CalendarSystem? -- The calendar of the small day numbers; the app's `localisation.secondaryCalendar` when absent, and none if that is absent too
+  event onChanged(event: date) -- Fires with the date chosen
+widget ElevatedButton: A Material elevated button
+  prop style?: ButtonStyle
+  prop autofocus?: bool = false
+  prop clipBehavior?: Clip
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  event onLongPress
+  event onHover(event: bool)
+  event onFocusChange(event: bool)
+  slot child: one node
+widget EmptyState: A standard empty state: icon, title, message and an optional action
+  prop icon?: IconData? -- The illustration icon
+  prop title: string -- The headline
+  prop message?: string? -- An explanation below the title
+  slot action: one node -- An optional call to action, typically a button
+widget ErrorState: A standard error state: icon, title, message and an optional retry action
+  prop icon?: IconData? -- The illustration icon
+  prop title: string -- The headline
+  prop message?: string? -- An explanation below the title
+  prop retryLabel?: string? -- Label of a built-in retry button; hidden when absent
+  event onRetry -- Fired when the built-in retry button is pressed
+  slot action: one node -- An optional call to action, typically a button
+widget Expanded: Makes its child fill the available space along the main axis of a Row, Column or Flex
+  prop flex?: int = 1 -- min 0
+  slot child: one node, required
+widget ExpansionTile: A list tile that expands to reveal its children
+  prop showTrailingIcon?: bool = true
+  prop initiallyExpanded?: bool = false
+  prop maintainState?: bool = false
+  prop tilePadding?: EdgeInsets
+  prop expandedCrossAxisAlignment?: CrossAxisAlignment
+  prop expandedAlignment?: Alignment
+  prop childrenPadding?: EdgeInsets
+  prop backgroundColor?: color
+  prop collapsedBackgroundColor?: color
+  prop textColor?: color
+  prop collapsedTextColor?: color
+  prop iconColor?: color
+  prop collapsedIconColor?: color
+  prop shape?: ShapeBorder
+  prop collapsedShape?: ShapeBorder
+  prop clipBehavior?: Clip
+  prop controlAffinity?: ListTileControlAffinity
+  prop dense?: bool
+  prop splashColor?: color
+  prop visualDensity?: VisualDensity
+  prop minTileHeight?: double -- min 0
+  prop enableFeedback?: bool = true
+  prop enabled?: bool = true
+  event onExpansionChanged(event: bool)
+  slot leading: one node
+  slot title: one node, required
+  slot subtitle: one node
+  slot trailing: one node
+  slot children: a list of nodes -- The content shown when expanded
+widget FadeTransition: Fades its child by a track of a page timeline
+  prop timeline: string -- The name of a timeline of the page
+  prop track?: int = 0 -- The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value; min 0
+  prop alwaysIncludeSemantics?: bool = false
+  slot child: one node
+widget FileUploader: Pick a file, preview it and upload it with progress. Picking needs `plux_media`; without it the control is disabled and PLX-5401 is reported. The upload is a transfer operation of a data source
+  prop dataSource: string -- The data source holding the upload operation
+  prop operation: string -- The upload operation of the data source
+  prop accept?: list<string> -- Accepted media types; any when empty
+  prop maxBytes?: int? -- The largest file in bytes; min 1
+  prop label?: string = "Choose file" -- The pick button's label
+  prop uploadLabel?: string = "Upload" -- The upload button's label
+  event onUploaded(event: FileUploadResult) -- Fires with the upload result when the upload succeeds
+  event onFailed(event: FileUploadError) -- Fires with the error when picking or uploading fails
+widget FilledButton: A Material filled button; `tonal` selects the filled-tonal style
+  prop style?: ButtonStyle
+  prop autofocus?: bool = false
+  prop clipBehavior?: Clip = "none"
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  event onLongPress
+  event onHover(event: bool)
+  event onFocusChange(event: bool)
+  slot child: one node
+  slot icon: one node -- The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end
+widget FilterBar: A horizontally scrolling row of filter chips
+  prop filters: list<ChoiceItem> -- The chips
+  event onToggle(event: ChoiceItem) -- Fires with the chip's `id`, `label` and its new `selected` when the person taps it
+widget FilterChip: A chip that filters content by a tag or description
+  prop labelStyle?: TextStyle
+  prop labelPadding?: EdgeInsets
+  prop selected?: bool = false
+  prop deleteIconColor?: color
+  prop deleteButtonTooltipMessage?: string
+  prop pressElevation?: double -- min 0
+  prop disabledColor?: color
+  prop selectedColor?: color
+  prop tooltip?: string
+  prop side?: BorderSide
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop color?: WidgetStateColor
+  prop backgroundColor?: color
+  prop padding?: EdgeInsets
+  prop visualDensity?: VisualDensity
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop elevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop selectedShadowColor?: color
+  prop showCheckmark?: bool
+  prop checkmarkColor?: color
+  prop avatarBorder?: ShapeBorder
+  prop avatarBoxConstraints?: BoxConstraints
+  prop deleteIconBoxConstraints?: BoxConstraints
+  event onSelected(event: bool)
+  event onDeleted
+  slot avatar: one node
+  slot label: one node, required
+  slot deleteIcon: one node
+widget FittedBox: Scales and positions its child within itself according to `fit`
+  prop fit?: BoxFit = "contain"
+  prop alignment?: Alignment = "center"
+  prop clipBehavior?: Clip = "none"
+  slot child: one node
+widget Flex: Lays out its children along a configurable axis
+  prop direction: Axis
+  prop mainAxisAlignment?: MainAxisAlignment = "start"
+  prop mainAxisSize?: MainAxisSize = "max"
+  prop crossAxisAlignment?: CrossAxisAlignment = "center"
+  prop textDirection?: TextDirection
+  prop verticalDirection?: VerticalDirection = "down"
+  prop textBaseline?: TextBaseline
+  prop clipBehavior?: Clip = "none"
+  prop spacing?: double = 0.0 -- min 0
+  children: any number of nodes
+widget Flexible: Controls how its child flexes along the main axis of a Row, Column or Flex
+  prop flex?: int = 1 -- min 0
+  prop fit?: FlexFit = "loose"
+  slot child: one node, required
+widget FloatingActionButton: A Material floating action button; `extended` shows an icon and a label
+  prop tooltip?: string
+  prop foregroundColor?: color
+  prop backgroundColor?: color
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop splashColor?: color
+  prop elevation?: double -- min 0
+  prop focusElevation?: double -- min 0
+  prop hoverElevation?: double -- min 0
+  prop highlightElevation?: double -- min 0
+  prop disabledElevation?: double -- min 0
+  prop mini?: bool = false
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop isExtended?: bool = false
+  prop enableFeedback?: bool
+  prop extendedIconLabelSpacing?: double
+  prop extendedPadding?: EdgeInsets
+  prop extendedTextStyle?: TextStyle
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  slot child: one node
+  slot icon: one node
+  slot label: one node
+widget ForEach: Repeats its `item` template for every element of a bounded list, eagerly; use ListView for long or lazy lists
+  type parameters: T
+  prop items: list<T> -- The bounded list to repeat over; the item is `item`, its position `index`
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item
+widget FormScope: Scopes a form declared on the page or component to its subtree: below it the `form` root is that form's state (`form.values.<field>`, `form.errors.<field>`, `form.valid`, `form.status`), kept up to date as the form changes
+  prop form: string -- The name of the form to scope; a literal naming a form the page or component declares
+  slot child: one node, required -- The subtree the form is scoped to
+widget FractionallySizedBox: Sizes its child to a fraction of the available space
+  prop alignment?: Alignment = "center"
+  prop widthFactor?: double -- min 0
+  prop heightFactor?: double -- min 0
+  slot child: one node
+widget GestureDetector: Detects taps, long presses, drags and scale gestures on its child
+  prop behavior?: HitTestBehavior
+  prop excludeFromSemantics?: bool = false
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop trackpadScrollCausesScale?: bool = false
+  prop trackpadScrollToScaleFactor?: Offset
+  event onTapDown(event: GestureDetails)
+  event onTapUp(event: GestureDetails)
+  event onTap
+  event onTapMove(event: GestureDetails)
+  event onTapCancel
+  event onSecondaryTap
+  event onSecondaryTapDown(event: GestureDetails)
+  event onSecondaryTapUp(event: GestureDetails)
+  event onSecondaryTapCancel
+  event onTertiaryTapDown(event: GestureDetails)
+  event onTertiaryTapUp(event: GestureDetails)
+  event onTertiaryTapCancel
+  event onDoubleTapDown(event: GestureDetails)
+  event onDoubleTap
+  event onDoubleTapCancel
+  event onLongPressDown(event: GestureDetails)
+  event onLongPressCancel
+  event onLongPress
+  event onLongPressStart(event: GestureDetails)
+  event onLongPressMoveUpdate(event: GestureDetails)
+  event onLongPressUp
+  event onLongPressEnd(event: GestureDetails)
+  event onSecondaryLongPressDown(event: GestureDetails)
+  event onSecondaryLongPressCancel
+  event onSecondaryLongPress
+  event onSecondaryLongPressStart(event: GestureDetails)
+  event onSecondaryLongPressMoveUpdate(event: GestureDetails)
+  event onSecondaryLongPressUp
+  event onSecondaryLongPressEnd(event: GestureDetails)
+  event onTertiaryLongPressDown(event: GestureDetails)
+  event onTertiaryLongPressCancel
+  event onTertiaryLongPress
+  event onTertiaryLongPressStart(event: GestureDetails)
+  event onTertiaryLongPressMoveUpdate(event: GestureDetails)
+  event onTertiaryLongPressUp
+  event onTertiaryLongPressEnd(event: GestureDetails)
+  event onVerticalDragDown(event: GestureDetails)
+  event onVerticalDragStart(event: GestureDetails)
+  event onVerticalDragUpdate(event: GestureDetails)
+  event onVerticalDragEnd(event: GestureDetails)
+  event onVerticalDragCancel
+  event onHorizontalDragDown(event: GestureDetails)
+  event onHorizontalDragStart(event: GestureDetails)
+  event onHorizontalDragUpdate(event: GestureDetails)
+  event onHorizontalDragEnd(event: GestureDetails)
+  event onHorizontalDragCancel
+  event onForcePressStart(event: GestureDetails)
+  event onForcePressPeak(event: GestureDetails)
+  event onForcePressUpdate(event: GestureDetails)
+  event onForcePressEnd(event: GestureDetails)
+  event onPanDown(event: GestureDetails)
+  event onPanStart(event: GestureDetails)
+  event onPanUpdate(event: GestureDetails)
+  event onPanEnd(event: GestureDetails)
+  event onPanCancel
+  event onScaleStart(event: GestureDetails)
+  event onScaleUpdate(event: GestureDetails)
+  event onScaleEnd(event: GestureDetails)
+  slot child: one node
+widget GridView: A lazily built, scrollable grid of `item` templates over `items`
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop primary?: bool
+  prop physics?: ScrollPhysics
+  prop shrinkWrap?: bool = false
+  prop padding?: EdgeInsets
+  prop addAutomaticKeepAlives?: bool = true
+  prop addRepaintBoundaries?: bool = true
+  prop addSemanticIndexes?: bool = true
+  prop semanticChildCount?: int -- min 0
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop keyboardDismissBehavior?: ScrollViewKeyboardDismissBehavior
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end (P5 pagination)
+  prop crossAxisCount?: int -- Fixed number of columns; or set maxCrossAxisExtent; min 1
+  prop maxCrossAxisExtent?: double -- Maximum column width; used when crossAxisCount is not set
+  prop mainAxisSpacing?: double = 0.0 -- Space between rows; min 0
+  prop crossAxisSpacing?: double = 0.0 -- Space between columns; min 0
+  prop childAspectRatio?: double = 1.0 -- Width-to-height ratio of each cell
+  prop mainAxisExtent?: double -- Fixed cell extent along the main axis
+  event onEndReached -- Fired when the end of the list comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget Hero: Marks its child as a shared element that flies between pages with the same `tag`
+  prop tag: string -- The shared tag; the same strings as the node-level `hero`
+  prop transitionOnUserGestures?: bool = false
+  prop curve?: Curve = "fastOutSlowIn"
+  prop reverseCurve?: Curve
+  slot child: one node, required
+widget IbanInput: An IBAN entry shown in groups of four, with the mod-97 check
+  prop label?: string? -- The field's label
+  prop value?: string? -- The IBAN without spaces
+  prop invalidMessage?: string? -- The error shown for an invalid IBAN
+  event onChanged(event: string) -- Fires with the IBAN without spaces when it is valid, and with an empty string when it is not
+widget Icon: An icon from the Material or Cupertino icon set
+  prop icon?: IconData
+  prop size?: double -- min 0
+  prop fill?: double -- min 0, max 1
+  prop weight?: double
+  prop grade?: double
+  prop opticalSize?: double
+  prop color?: color
+  prop shadows?: list<Shadow>
+  prop semanticLabel?: string
+  prop textDirection?: TextDirection
+  prop applyTextScaling?: bool
+  prop blendMode?: BlendMode
+  prop fontWeight?: FontWeight
+widget IconButton: A Material icon button
+  prop iconSize?: double -- min 0
+  prop visualDensity?: VisualDensity
+  prop padding?: EdgeInsets
+  prop alignment?: Alignment
+  prop splashRadius?: double -- min 0
+  prop color?: color
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop highlightColor?: color
+  prop splashColor?: color
+  prop disabledColor?: color
+  prop autofocus?: bool = false
+  prop tooltip?: string
+  prop enableFeedback?: bool
+  prop constraints?: BoxConstraints
+  prop style?: ButtonStyle
+  prop isSelected?: bool
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  event onHover(event: bool)
+  event onLongPress
+  slot selectedIcon: one node
+  slot icon: one node, required
+widget If: Renders its `then` slot while `condition` is true, otherwise its optional `else` slot
+  prop condition: bool -- Which slot to render
+  slot then: one node, required -- Rendered while condition is true
+  slot else: one node -- Rendered while condition is false
+widget Image: An image from a bundled asset or a URL, with loading and error states
+  prop source: ImageSource -- The asset or URL to show
+  prop semanticLabel?: string
+  prop excludeFromSemantics?: bool = false
+  prop scale?: double
+  prop width?: double
+  prop height?: double
+  prop color?: color
+  prop colorBlendMode?: BlendMode
+  prop fit?: BoxFit
+  prop alignment?: Alignment = "center"
+  prop repeat?: ImageRepeat = "noRepeat"
+  prop matchTextDirection?: bool = false
+  prop gaplessPlayback?: bool = false
+  prop isAntiAlias?: bool = false
+  prop filterQuality?: FilterQuality = "medium"
+  prop cacheWidth?: int -- min 1
+  prop cacheHeight?: int -- min 1
+  slot loading: one node -- Shown while a network image loads
+  slot error: one node -- Shown when the image fails to load
+widget ImageGallery: Swipeable images, each pinch-zoomable, with page indicators
+  prop images: list<ImageSource> -- The images
+  prop initialPage?: int = 0 -- The index first shown; min 0
+  prop indicators?: bool = true -- Shows page indicators
+  prop semanticLabel?: string? -- The label screen readers announce for the gallery
+  event onPageChanged(event: int) -- Fires with the index of the image shown
+widget IndexedStack: Shows the child at `index` from a stack of children
+  prop alignment?: Alignment = {"start":-1,"y":-1}
+  prop textDirection?: TextDirection
+  prop clipBehavior?: Clip = "hardEdge"
+  prop sizing?: StackFit = "loose"
+  prop index?: int = 0 -- min 0
+  children: any number of nodes
+widget InfiniteList: A lazily built, paginated list of `item` templates over `items`, with empty, loading and error states
+  type parameters: T
+  prop items: list<T> -- The items loaded so far; the template repeats over them as `item` and `index`
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end
+  prop padding?: EdgeInsets -- Space around the items
+  event onEndReached -- Fires once when the last item comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget InkWell: A rectangular area that responds to touch with a Material ink splash
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop highlightColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashColor?: color
+  prop radius?: double -- min 0
+  prop borderRadius?: BorderRadius
+  prop customBorder?: ShapeBorder
+  prop enableFeedback?: bool = true
+  prop excludeFromSemantics?: bool = false
+  prop canRequestFocus?: bool = true
+  prop autofocus?: bool = false
+  prop hoverDuration?: duration
+  event onTap
+  event onDoubleTap
+  event onLongPress
+  event onLongPressUp
+  event onTapDown(event: GestureDetails)
+  event onTapUp(event: GestureDetails)
+  event onTapCancel
+  event onSecondaryTap
+  event onSecondaryTapUp(event: GestureDetails)
+  event onSecondaryTapDown(event: GestureDetails)
+  event onSecondaryTapCancel
+  event onHighlightChanged(event: bool)
+  event onHover(event: bool)
+  event onFocusChange(event: bool)
+  slot child: one node
+widget InputChip: A chip representing a complex piece of information, such as a contact
+  prop labelStyle?: TextStyle
+  prop labelPadding?: EdgeInsets
+  prop selected?: bool = false
+  prop isEnabled?: bool = true
+  prop deleteIconColor?: color
+  prop deleteButtonTooltipMessage?: string
+  prop pressElevation?: double -- min 0
+  prop disabledColor?: color
+  prop selectedColor?: color
+  prop tooltip?: string
+  prop side?: BorderSide
+  prop shape?: ShapeBorder
+  prop clipBehavior?: Clip = "none"
+  prop autofocus?: bool = false
+  prop color?: WidgetStateColor
+  prop backgroundColor?: color
+  prop padding?: EdgeInsets
+  prop visualDensity?: VisualDensity
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop elevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop selectedShadowColor?: color
+  prop showCheckmark?: bool
+  prop checkmarkColor?: color
+  prop avatarBorder?: ShapeBorder
+  prop avatarBoxConstraints?: BoxConstraints
+  prop deleteIconBoxConstraints?: BoxConstraints
+  event onSelected(event: bool)
+  event onDeleted
+  event onPressed
+  slot avatar: one node
+  slot label: one node, required
+  slot deleteIcon: one node
+widget InteractiveViewer: Pans and zooms its child with gestures
+  prop clipBehavior?: Clip = "hardEdge"
+  prop panAxis?: PanAxis = "free"
+  prop boundaryMargin?: EdgeInsets
+  prop constrained?: bool = true
+  prop maxScale?: double = 2.5
+  prop minScale?: double = 0.8
+  prop interactionEndFrictionCoefficient?: double = 1.35e-05
+  prop panEnabled?: bool = true
+  prop scaleEnabled?: bool = true
+  prop scaleFactor?: double = 200.0
+  prop alignment?: Alignment
+  prop trackpadScrollCausesScale?: bool = false
+  event onInteractionStart
+  event onInteractionEnd
+  slot child: one node, required
+widget KycCameraCapture: ID document and selfie capture with framing guides and quality checks. Ships in `plux_media`
+  prop mode: KycCaptureMode -- What to capture
+  event onCaptured(event: string) -- Fires with a reference to the captured image
+widget LimitedBox: Limits its size only when it is unconstrained
+  prop maxWidth?: double
+  prop maxHeight?: double
+  slot child: one node
+widget LineChart: A line per series over shared labels. Screen readers get a text summary per series, and `showTable` adds a data table
+  prop series: list<ChartSeries> -- The series; they share the labels
+  prop labels?: list<string>? -- The label of each position along the horizontal axis
+  prop title?: string? -- A heading above the chart, also its spoken name
+  prop summaryTemplate?: string = "{name}: {count} values, first {first}, last {last}, lowest {min}, highest {max}" -- What a screen reader hears for each series; `{name}`, `{count}`, `{first}`, `{last}`, `{min}` and `{max}` are replaced
+  prop showTable?: bool = false -- Whether a table of the values is shown below the chart
+widget LinearProgressIndicator: A linear progress indicator, determinate or indeterminate
+  prop value?: double -- min 0, max 1
+  prop backgroundColor?: color
+  prop color?: color
+  prop minHeight?: double -- min 0
+  prop semanticsLabel?: string
+  prop semanticsValue?: string
+  prop borderRadius?: BorderRadius
+  prop stopIndicatorColor?: color
+  prop stopIndicatorRadius?: double
+  prop trackGap?: double -- min 0
+widget ListTile: A fixed-height row with leading and trailing content and one to three lines of text
+  prop isThreeLine?: bool
+  prop dense?: bool
+  prop visualDensity?: VisualDensity
+  prop shape?: ShapeBorder
+  prop style?: ListTileStyle
+  prop selectedColor?: color
+  prop iconColor?: color
+  prop textColor?: color
+  prop titleTextStyle?: TextStyle
+  prop subtitleTextStyle?: TextStyle
+  prop leadingAndTrailingTextStyle?: TextStyle
+  prop contentPadding?: EdgeInsets
+  prop enabled?: bool = true
+  prop selected?: bool = false
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop splashColor?: color
+  prop autofocus?: bool = false
+  prop tileColor?: color
+  prop selectedTileColor?: color
+  prop enableFeedback?: bool
+  prop horizontalTitleGap?: double
+  prop minVerticalPadding?: double -- min 0
+  prop minLeadingWidth?: double -- min 0
+  prop minTileHeight?: double -- min 0
+  prop titleAlignment?: ListTileTitleAlignment
+  event onTap
+  event onLongPress
+  event onFocusChange(event: bool)
+  slot leading: one node
+  slot title: one node
+  slot subtitle: one node
+  slot trailing: one node
+widget ListView: A lazily built, scrollable list of `item` templates over `items`, with empty, loading and error states
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop primary?: bool
+  prop physics?: ScrollPhysics
+  prop shrinkWrap?: bool = false
+  prop padding?: EdgeInsets
+  prop itemExtent?: double -- min 0
+  prop addAutomaticKeepAlives?: bool = true
+  prop addRepaintBoundaries?: bool = true
+  prop addSemanticIndexes?: bool = true
+  prop semanticChildCount?: int -- min 0
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop keyboardDismissBehavior?: ScrollViewKeyboardDismissBehavior
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end (P5 pagination)
+  event onEndReached -- Fired when the end of the list comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot prototypeItem: one node
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget LiveEtaCard: A card with a live estimate of arrival: minutes left and a status line. Bind `etaMinutes` and `status` to a stream data source value; changes are announced
+  prop title?: string? -- The headline, such as the order or ride
+  prop etaMinutes?: int? -- Minutes until arrival; bind it to a stream data source value; min 0
+  prop status?: string? -- The current status text, such as `On the way`
+  prop minutesLabel?: string = "min" -- The unit shown after the minutes
+  prop icon?: IconData? -- A leading icon
+widget LottieView: A Lottie or dotLottie animation from an https address, controlled by props
+  prop url: string -- The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown; matches ^(https://|asset:)
+  prop animate?: bool = true -- Whether it plays
+  prop repeat?: bool = true -- Whether it plays again when it ends
+  prop reverse?: bool = false -- Whether every second play runs backwards
+  prop progress?: double? -- The frame to show, 0 to 1; when set it does not play; min 0, max 1
+  prop fit?: string = "contain" -- How it fits its box, a `BoxFit` name
+  prop width?: double? -- The width, or the animation's own
+  prop height?: double? -- The height, or the animation's own
+  prop reduceMotion?: string = "skip" -- What it does under reduce motion: `skip` shows the last frame, `shorten` plays four times as fast, `ignore` plays as declared; matches ^(skip|shorten|ignore)$
+  prop semanticLabel?: string? -- What the animation shows; without one it is hidden from screen readers
+  event onCompleted -- Fires when an animation that does not repeat ends
+widget MapView: A map with markers and lines. Tiles come from `tileUrlTemplate`, fetched over HTTPS from a domain the plugin declares; the Google package ignores the template and uses the host's API key. Showing the user's location needs the `location` device API and its permission. Each marker is a semantics node with its title
+  prop semanticLabel: string -- What the map shows, spoken before its markers
+  prop center: LatLng -- The map centre
+  prop zoom?: double = 13.0 -- The zoom level
+  prop minZoom?: double = 2.0 -- The lowest zoom level
+  prop maxZoom?: double = 19.0 -- The highest zoom level
+  prop markers?: list<MapMarker> = [] -- The markers
+  prop polylines?: list<MapPolyline> = [] -- The lines
+  prop tileUrlTemplate?: string? -- The tile URL with `{z}`, `{x}` and `{y}`; HTTPS on a declared domain. Without it no tiles are drawn
+  prop attribution?: string? -- The tile provider's attribution, always shown; required when `tileUrlTemplate` is set; required with tileUrlTemplate
+  prop showUserLocation?: bool = false -- Show the user's position; needs the `location` device API
+  prop interactive?: bool = true -- Whether the user can pan and zoom
+  event onMarkerTap(event: string) -- A marker was tapped; the payload is its `id`
+  event onMapTap(event: LatLng) -- The map was tapped away from a marker; the payload is the position
+  event onCameraIdle(event: MapCamera) -- The camera stopped moving; the payload is its centre and zoom
+widget MarkdownView: Formatted text from Markdown: headings, paragraphs, emphasis, lists, quotes, code and links. Raw HTML is shown as text; images are bundle assets
+  prop source: string -- The Markdown text
+  event onLink(event: string) -- Fires with the address of a tapped link; wire it to the `openUrl` action. The widget never opens a link itself
+widget MaskedText: A sensitive number with all but its last digits hidden; the hidden digits never reach screen readers
+  prop value: string -- The full value
+  prop mask?: MaskKind = "card" -- How the value is hidden
+  prop visibleDigits?: int = 4 -- How many trailing digits stay visible
+  prop revealable?: bool = false -- A button shows the whole value
+  prop revealLabel?: string? -- The label of the reveal button
+  event onReveal -- Fires when the person reveals the value
+widget Match: Renders the branch whose case equals `value`, or `otherwise`. `cases[i]` selects `branches[i]`
+  prop value: string -- The value compared with each case
+  prop cases: list<string> -- Case values; `cases[i]` selects `branches[i]`
+  slot branches: a list of nodes, required -- One subtree per case, in the order of `cases`
+  slot otherwise: one node -- Rendered when no case matches
+widget MaterialBanner: A banner with a message, an optional leading widget and actions
+  prop contentTextStyle?: TextStyle
+  prop elevation?: double
+  prop backgroundColor?: color
+  prop surfaceTintColor?: color
+  prop shadowColor?: color
+  prop dividerColor?: color
+  prop padding?: EdgeInsets
+  prop margin?: EdgeInsets
+  prop leadingPadding?: EdgeInsets
+  prop forceActionsBelow?: bool = false
+  prop overflowAlignment?: OverflowBarAlignment = "end"
+  prop minActionBarHeight?: double = 52.0
+  event onVisible
+  slot content: one node, required
+  slot leading: one node
+  slot actions: a list of nodes, required
+widget MenuAnchor: Opens a menu of `items` from its anchor `child`; choosing one fires `onSelected` with its value
+  prop items: list<MenuItem> -- The menu entries
+  prop consumeOutsideTap?: bool = false
+  event onSelected(event: string)
+  event onOpen
+  event onClose
+  slot child: one node -- The anchor the menu opens from; tapping it toggles the menu
+widget MoneyText: An amount written for the locale and currency, read aloud with the currency's name
+  prop value: money -- The amount
+  prop display?: MoneyDisplay = "symbol" -- How the currency is written
+  prop signDisplay?: SignDisplay = "auto" -- When a sign is shown
+  prop style?: TextStyle? -- The text style
+widget NativeSlot: Places a host-app native slot, named by the literal `name`, with the props and events that slot declares. Equivalent to a node whose `type` is that name
+  prop name: string -- The native slot name from the host catalogue; a literal
+widget NavigationBar: A bar of destinations along the bottom; choosing one fires `onDestinationSelected` with its index
+  prop destinations: list<Destination>
+  prop selectedIndex?: int = 0
+  prop backgroundColor?: color
+  prop elevation?: double
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop indicatorColor?: color
+  prop height?: double
+  prop labelBehavior?: NavigationDestinationLabelBehavior
+  event onDestinationSelected(event: int)
+widget NavigationDrawer: A drawer of destinations; choosing one fires `onDestinationSelected` with its index
+  prop destinations: list<Destination>
+  prop selectedIndex?: int = 0
+  prop backgroundColor?: color
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop elevation?: double
+  prop indicatorColor?: color
+  event onDestinationSelected(event: int)
+  slot header: one node
+  slot footer: one node
+widget NavigationRail: A column of destinations along the side; choosing one fires `onDestinationSelected` with its index
+  prop destinations: list<Destination>
+  prop selectedIndex?: int = 0
+  prop extended?: bool = false -- Shows the labels beside the icons; `labelType` then reads as none
+  prop labelType?: NavigationRailLabelType
+  prop backgroundColor?: color
+  prop elevation?: double
+  prop groupAlignment?: double
+  prop minWidth?: double
+  prop minExtendedWidth?: double
+  prop useIndicator?: bool
+  prop indicatorColor?: color
+  event onDestinationSelected(event: int)
+  slot leading: one node
+  slot trailing: one node
+widget NestedScrollView: A scroll view whose `headerSlivers` scroll together with a scrollable `body`
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop physics?: ScrollPhysics
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop floatHeaderSlivers?: bool = false
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  slot headerSlivers: a list of nodes -- The slivers above the body, such as a `SliverAppBar`
+  slot body: one node, required -- The scrollable body, such as a `ListView`
+widget OfflineBanner: A banner shown while the device is offline
+  prop message: string -- The text shown while offline
+  prop visible?: bool = true -- Whether the banner can show: while true it shows whenever the device is offline; false hides it
+widget OnboardingPager: Swipeable onboarding pages with page indicators and a Done button on the last page
+  prop currentPage?: int = 0 -- The zero-based page shown; min 0
+  prop nextLabel?: string = "Next" -- The Next button's text
+  prop doneLabel?: string = "Done" -- The Done button's text, on the last page
+  event onPageChanged(event: int) -- Fires with the page now shown
+  event onDone -- Fires when the person finishes the last page
+  children: at least 1 nodes
+widget Opacity: Makes its child partially transparent
+  prop opacity: double -- min 0, max 1
+  prop alwaysIncludeSemantics?: bool = false
+  slot child: one node
+widget OrderTrackerMap: A map of a delivery: origin, destination, route and a courier marker that glides between position updates. Tiles come from `tileUrlTemplate` as in `MapView`
+  prop semanticLabel: string -- What the map shows, spoken before its markers
+  prop origin: LatLng -- Where the order starts
+  prop destination: LatLng -- Where the order goes
+  prop courier?: LatLng? -- The courier's position; bindable, the marker animates to each new value
+  prop route?: list<LatLng> = [] -- The route, in order
+  prop etaLabel?: string? -- The arrival estimate, shown over the map and spoken
+  prop follow?: bool = true -- Keep the courier in view
+  prop tileUrlTemplate?: string? -- The tile URL with `{z}`, `{x}` and `{y}`; HTTPS on a declared domain
+  prop attribution?: string? -- The tile provider's attribution, always shown; required when `tileUrlTemplate` is set; required with tileUrlTemplate
+  prop originLabel?: string? -- The origin marker's name for screen readers; the marker is silent without it
+  prop destinationLabel?: string? -- The destination marker's name for screen readers; the marker is silent without it
+  prop courierLabel?: string? -- The courier marker's name for screen readers; the marker is silent without it
+widget OtpInput: One-time code entry with platform autofill: SMS User Consent API on Android, one-time-code autofill on iOS
+  prop length?: int = 6 -- The number of characters; min 4, max 12
+  prop alphabet?: OtpAlphabet = "numeric" -- The characters accepted
+  prop autofill?: bool = true -- Uses the platform's one-time-code autofill
+  event onCompleted(event: string) -- Fires with the code once `length` characters are entered. Sensitive: never logged, traced or persisted
+widget OutlinedButton: A Material outlined button
+  prop style?: ButtonStyle
+  prop autofocus?: bool = false
+  prop clipBehavior?: Clip
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  event onLongPress
+  event onHover(event: bool)
+  event onFocusChange(event: bool)
+  slot child: one node
+widget Padding: Insets its child by the given padding
+  prop padding: EdgeInsets
+  slot child: one node
+widget PageView: Pages through `item` templates over `items`, one page at a time
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop scrollDirection?: Axis = "horizontal"
+  prop reverse?: bool = false
+  prop physics?: ScrollPhysics
+  prop pageSnapping?: bool = true
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop allowImplicitScrolling?: bool = false
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  prop padEnds?: bool = true
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end (P5 pagination)
+  event onPageChanged(event: int)
+  event onEndReached -- Fired when the end of the list comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget PaymentCard: A payment card: brand, masked number, expiry and holder; flipping shows the back
+  prop brand?: CardBrand = "other" -- The card network
+  prop maskedNumber: string -- The card number, masked
+  prop expiry: string -- The expiry, as printed
+  prop holder: string -- The holder's name
+  prop flipped?: bool = false -- Whether the back is shown
+  prop backLabel?: string? -- The text on the back
+  event onFlip(event: bool) -- Fires with the side the person asked for
+widget PhoneInput: A phone number entry in E.164 with a country picker and validation
+  prop label?: string? -- The field's label
+  prop value?: string? -- The number in E.164 form
+  prop region?: string? -- The default ISO 3166 region; the locale's region when absent
+  prop invalidMessage?: string? -- The error shown for an invalid number
+  event onChanged(event: string) -- Fires with the E.164 number when it is valid, and with an empty string when it is not
+widget PieChart: A pie of labelled slices. Screen readers get a text summary per slice, and `showTable` adds a data table
+  prop slices: list<PieSlice> -- The slices
+  prop title?: string? -- A heading above the chart, also its spoken name
+  prop summaryTemplate?: string = "{label}: {value}, {percent} percent" -- What a screen reader hears for each slice; `{label}`, `{value}` and `{percent}` are replaced
+  prop showTable?: bool = false -- Whether a table of the values is shown below the chart
+widget PopupMenuButton: A button that opens a menu of `items`; choosing one fires `onSelected` with its value
+  prop items: list<MenuItem> -- The menu entries
+  prop initialValue?: string -- The value of the entry shown as selected
+  prop tooltip?: string
+  prop enabled?: bool = true
+  prop elevation?: double
+  prop color?: color
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop iconSize?: double
+  event onSelected(event: string)
+  event onCanceled
+  event onOpened
+  slot child: one node
+  slot icon: one node
+widget Positioned: Positions its child inside a Stack
+  prop left?: double
+  prop top?: double
+  prop right?: double
+  prop bottom?: double
+  prop width?: double
+  prop height?: double
+  slot child: one node, required
+widget PositionedDirectional: Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic
+  prop start?: double
+  prop top?: double
+  prop end?: double
+  prop bottom?: double
+  prop width?: double
+  prop height?: double
+  slot child: one node, required
+widget PriceTag: A price, with the original price struck through and announced as the former price
+  prop price: money -- The current price
+  prop originalPrice?: money? -- The price before a reduction
+  prop wasLabel?: string? -- What screen readers say before the original price
+widget ProductCard: A product tile: image, title, price, an optional struck-through original price and badge, and an add-to-cart button. Prices arrive as formatted strings
+  prop image?: ImageSource? -- The product image
+  prop title: string -- The product name
+  prop price: string -- The formatted price
+  prop originalPrice?: string? -- The formatted price before a discount, shown struck through
+  prop badge?: string? -- A short badge such as `New` or `-20%`
+  prop addToCartLabel?: string = "Add to cart" -- The label of the add-to-cart button
+  event onTap -- Fires when the card is tapped
+  event onAddToCart -- Fires when the add-to-cart button is pressed. The button shows only when this is handled
+widget ProfileHeader: A person's avatar, name and subtitle with an actions row
+  prop name: string -- The person's name
+  prop subtitle?: string? -- A line below the name
+  prop avatar?: ImageSource? -- The avatar image; the name's initial shows when absent or failing
+  prop radius?: double = 32.0 -- The avatar's radius; min 8
+  slot actions: one node -- Buttons below the name
+widget PromoBanner: A campaign banner: image, title, subtitle, a call to action and, when `endsAt` is set, a countdown
+  prop title: string -- The headline
+  prop subtitle?: string? -- A line below the title
+  prop image?: ImageSource? -- A background image
+  prop ctaLabel?: string? -- The label of the call to action
+  prop endsAt?: dateTime? -- When the offer ends; shows a countdown
+  event onTap -- Fires when the banner or its call to action is tapped
+widget QrCodeView: Draws a QR code for a text, offline. Ships in `plux_scanner`
+  prop data: string -- The text the code holds. It can be sensitive; it is drawn on the device and never sent
+  prop size?: double = 200.0 -- The side of the square, in logical pixels; min 16
+  prop errorCorrection?: QrErrorCorrection = "medium" -- How much damage the code survives; higher levels make a denser code
+  prop foreground?: color? -- The colour of the modules; black when absent
+  prop background?: color? -- The colour behind the modules; white when absent
+  prop quietZone?: int = 4 -- The empty border around the modules, in modules; scanners need four; min 0, max 16
+  prop semanticLabel: string -- What a screen reader announces for the code. It describes what the code is for, never the data it holds
+widget QrScanner: A live camera preview that reads QR codes. Needs the `camera` device API: the plugin declares it, the app approves it, and the host declares the camera usage description. Ships in `plux_scanner`
+  prop torch?: bool = false -- Whether the torch is on
+  prop cameraFacing?: CameraFacing = "back" -- Which camera to open
+  prop scanWindow?: list<double>? -- The part of the preview that is read, as four fractions of the preview: left, top, width, height. The whole preview when absent
+  prop continuous?: bool = false -- Whether the scanner keeps reading after the first code; otherwise it reports once and stops
+  prop overlayHint?: string? -- A line of text under the viewfinder, such as "Point the camera at the code"
+  prop semanticLabel?: string? -- What a screen reader announces for the scanner; the read value is announced when a code is detected
+  event onDetected(event: ScanResult) -- Fires with the code that was read. The value can be sensitive (a payment token, a ticket); do not log it or put it in a label
+  event onError(event: string) -- Fires with an error code when the camera is denied, missing or fails
+widget QuantityStepper: A decrease button, the quantity and an increase button; screen readers adjust it with increase and decrease actions
+  prop value?: int = 1 -- The current quantity
+  prop min?: int = 0 -- The smallest quantity
+  prop max?: int = 99 -- The largest quantity
+  prop step?: int = 1 -- The change per press; min 1
+  prop decreaseLabel?: string = "Decrease" -- The accessibility label of the decrease button
+  prop increaseLabel?: string = "Increase" -- The accessibility label of the increase button
+  event onChanged(event: int) -- Fires with the new quantity
+widget Radio: A Material radio button, selected when `groupValue` equals `value`
+  prop value: string
+  prop groupValue?: string? -- The selected value of the group; the runtime provides the RadioGroup
+  prop toggleable?: bool = false
+  prop activeColor?: color
+  prop fillColor?: WidgetStateColor
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop visualDensity?: VisualDensity
+  prop autofocus?: bool = false
+  prop enabled?: bool
+  prop backgroundColor?: WidgetStateColor
+  prop side?: BorderSide
+  prop innerRadius?: WidgetStateDouble
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  prop useCupertinoCheckmarkStyle?: bool = false -- With `adaptive` on iOS, marks the selected option with a checkmark instead of a dot
+  event onChanged(event: string?) -- Fired with the value when the user selects this radio
+widget RadioListTile: A list tile with a radio button
+  prop value: string
+  prop groupValue?: string? -- The selected value of the group; the runtime provides the RadioGroup
+  prop toggleable?: bool = false
+  prop activeColor?: color
+  prop fillColor?: WidgetStateColor
+  prop hoverColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop isThreeLine?: bool
+  prop dense?: bool
+  prop selected?: bool = false
+  prop controlAffinity?: ListTileControlAffinity
+  prop autofocus?: bool = false
+  prop contentPadding?: EdgeInsets
+  prop shape?: ShapeBorder
+  prop tileColor?: color
+  prop selectedTileColor?: color
+  prop visualDensity?: VisualDensity
+  prop enableFeedback?: bool
+  prop horizontalTitleGap?: double
+  prop minVerticalPadding?: double -- min 0
+  prop minLeadingWidth?: double -- min 0
+  prop minTileHeight?: double -- min 0
+  prop radioScaleFactor?: double = 1.0
+  prop titleAlignment?: ListTileTitleAlignment
+  prop enabled?: bool
+  prop radioBackgroundColor?: WidgetStateColor
+  prop radioSide?: BorderSide
+  prop radioInnerRadius?: WidgetStateDouble
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  prop useCupertinoCheckmarkStyle?: bool = false -- With `adaptive` on iOS, marks the selected option with a checkmark instead of a dot
+  event onChanged(event: string?) -- Fired with the value when the user selects this radio
+  event onFocusChange(event: bool)
+  slot title: one node
+  slot subtitle: one node
+  slot secondary: one node
+widget RangeSlider: Selects a range from a continuous or discrete set of values
+  prop values: RangeValues
+  prop min?: double = 0.0
+  prop max?: double = 1.0
+  prop divisions?: int -- min 1
+  prop labels?: RangeLabels
+  prop activeColor?: color
+  prop inactiveColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop padding?: EdgeInsets
+  event onChanged(event: RangeValues)
+  event onChangeStart(event: RangeValues)
+  event onChangeEnd(event: RangeValues)
+widget RatingBar: A read-only row of stars; screen readers read `3.5 of 5`
+  prop value: double -- The rating; min 0
+  prop max?: int = 5 -- The number of stars; min 1, max 10
+  prop ofLabel?: string = "of" -- The word between value and maximum in the spoken value
+  prop semanticLabel?: string? -- What is rated, spoken before the value
+widget RatingInput: Stars the user taps to rate; each star is a button
+  prop value?: int = 0 -- The current rating, 0 for none; min 0
+  prop max?: int = 5 -- The number of stars; min 1, max 10
+  prop starLabel?: string = "star" -- The noun in each star's label, such as `star`
+  event onChanged(event: int) -- Fires with the rating chosen
+widget RefreshIndicator: Pull-to-refresh over a scrollable child; `onRefresh` runs its handlers
+  prop displacement?: double = 40.0
+  prop edgeOffset?: double = 0.0
+  prop color?: color
+  prop backgroundColor?: color
+  prop semanticsLabel?: string
+  prop semanticsValue?: string
+  prop strokeWidth?: double
+  prop triggerMode?: RefreshIndicatorTriggerMode = "onEdge"
+  prop elevation?: double = 2.0
+  event onRefresh -- Fired when the user pulls to refresh. The indicator hides when the handlers have been started
+  slot child: one node, required
+widget ReorderableListView: A list whose `item` templates the user can drag into a new order; the page updates its list on `onReorder`
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop physics?: ScrollPhysics
+  prop shrinkWrap?: bool = false
+  prop padding?: EdgeInsets
+  prop buildDefaultDragHandles?: bool = true
+  prop itemExtent?: double
+  prop anchor?: double = 0.0
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop keyboardDismissBehavior?: ScrollViewKeyboardDismissBehavior
+  prop clipBehavior?: Clip = "hardEdge"
+  prop autoScrollerVelocityScalar?: double
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  event onReorder(event: map<string,int>) -- Fired when an item is dropped; the payload holds `oldIndex` and `newIndex`, the final position of the item. The page moves the item in its list
+  event onReorderStart(event: int)
+  event onReorderEnd(event: int)
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot header: one node
+  slot footer: one node
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget Responsive: Renders a different subtree per window-size class: `compact`, `medium` (600–839 dp) and `expanded` (≥ 840 dp)
+  slot compact: one node, required -- Below 600 dp
+  slot medium: one node -- From 600 to 839 dp; falls back to compact
+  slot expanded: one node -- From 840 dp; falls back to medium, then compact
+widget RichText: Text built from styled spans (Flutter `Text.rich`)
+  prop textSpan: TextSpan
+  prop style?: TextStyle
+  prop textAlign?: TextAlign
+  prop textDirection?: TextDirection
+  prop locale?: string
+  prop softWrap?: bool
+  prop overflow?: TextOverflow
+  prop maxLines?: int -- min 1
+  prop semanticsLabel?: string
+  prop semanticsIdentifier?: string
+  prop textWidthBasis?: TextWidthBasis
+  prop selectionColor?: color
+widget RiveView: A Rive file from an https address whose state machine inputs follow Plux state
+  prop url: string -- The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown; matches ^(https://|asset:)
+  prop artboard?: string? -- The artboard to show, or the file's default
+  prop stateMachine?: string? -- The state machine to run, or the artboard's default
+  prop inputs?: map<string,double>? -- Number inputs of the state machine by name
+  prop flags?: map<string,bool>? -- Boolean inputs of the state machine by name
+  prop triggers?: map<string,double>? -- Triggers by name; each fires whenever its value changes
+  prop fit?: string = "contain" -- How it fits its box, a Rive `Fit` name
+  prop reduceMotion?: string = "skip" -- `skip` freezes the animation under reduce motion, `ignore` keeps it playing; matches ^(skip|ignore)$
+  prop semanticLabel?: string? -- What the animation shows; without one it is hidden from screen readers
+  event onLoaded -- Fires when the file is loaded
+  event onFailed -- Fires when the file cannot be loaded
+widget RotationTransition: Rotates its child by a track of a page timeline, in turns
+  prop timeline: string -- The name of a timeline of the page
+  prop track?: int = 0 -- The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value; min 0
+  prop alignment?: Alignment = "center"
+  prop filterQuality?: FilterQuality
+  slot child: one node
+widget Row: Lays out its children horizontally
+  prop mainAxisAlignment?: MainAxisAlignment = "start"
+  prop mainAxisSize?: MainAxisSize = "max"
+  prop crossAxisAlignment?: CrossAxisAlignment = "center"
+  prop textDirection?: TextDirection
+  prop verticalDirection?: VerticalDirection = "down"
+  prop textBaseline?: TextBaseline
+  prop spacing?: double = 0.0 -- min 0
+  children: any number of nodes
+widget SafeArea: Insets its child to avoid system intrusions such as the status bar and notch
+  prop left?: bool = true
+  prop top?: bool = true
+  prop right?: bool = true
+  prop bottom?: bool = true
+  prop minimum?: EdgeInsets = "zero"
+  prop maintainBottomViewPadding?: bool = false
+  slot child: one node, required
+widget Scaffold: The basic Material page structure: app bar, body, floating action button, bottom bar
+  prop floatingActionButtonLocation?: FloatingActionButtonLocation
+  prop persistentFooterAlignment?: Alignment = {"start":1,"y":0}
+  prop persistentFooterDecoration?: BoxDecoration
+  prop backgroundColor?: color
+  prop resizeToAvoidBottomInset?: bool
+  prop primary?: bool = true
+  prop drawerDragStartBehavior?: DragStartBehavior = "start"
+  prop extendBody?: bool = false
+  prop drawerBarrierDismissible?: bool = true
+  prop extendBodyBehindAppBar?: bool = false
+  prop drawerScrimColor?: color
+  prop drawerEdgeDragWidth?: double
+  prop drawerEnableOpenDragGesture?: bool = true
+  prop endDrawerEnableOpenDragGesture?: bool = true
+  event onDrawerChanged(event: bool)
+  event onEndDrawerChanged(event: bool)
+  slot appBar: one node
+  slot body: one node
+  slot floatingActionButton: one node
+  slot persistentFooterButtons: a list of nodes
+  slot drawer: one node
+  slot endDrawer: one node
+  slot bottomNavigationBar: one node
+  slot bottomSheet: one node
+widget ScaleTransition: Scales its child by a track of a page timeline
+  prop timeline: string -- The name of a timeline of the page
+  prop track?: int = 0 -- The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value; min 0
+  prop alignment?: Alignment = "center"
+  prop filterQuality?: FilterQuality
+  slot child: one node
+widget Scrollbar: Shows a Material scrollbar for its scrollable child
+  prop thumbVisibility?: bool
+  prop trackVisibility?: bool
+  prop thickness?: double -- min 0
+  prop radius?: Radius
+  prop interactive?: bool
+  prop scrollbarOrientation?: ScrollbarOrientation
+  slot child: one node, required
+widget SearchAnchor: A search bar that opens a view listing the `suggestions` that match the text; choosing one fires `onSelected`
+  prop suggestions: list<string> -- The suggestions; the runtime lists those that contain the typed text, ignoring case
+  prop isFullScreen?: bool
+  prop viewHintText?: string
+  prop hintText?: string -- The hint of the bar that opens the view
+  event onSelected(event: string)
+widget SearchBar: A text field styled as a search bar
+  prop value?: string -- The text, bound two-way: the runtime owns the controller and updates bound state on every change
+  prop hintText?: string
+  event onChanged(event: string)
+  event onSubmitted(event: string)
+  event onTap
+  slot leading: one node
+  slot trailing: a list of nodes
+widget SearchField: A search box that reports the query once typing pauses, with optional suggestions
+  prop value?: string = "" -- The text in the field
+  prop hint?: string? -- The placeholder
+  prop debounceMs?: int = 300 -- How long typing must pause before `onSearch` fires, in milliseconds; min 0, max 5000
+  prop suggestions?: list<string> = [] -- Suggestions shown below the field while it has text
+  event onSearch(event: string) -- Fires with the query after typing pauses for `debounceMs`
+  event onSuggestionSelected(event: string) -- Fires with the suggestion the person picked
+widget SecurePinPad: PIN entry with an optional randomised layout and haptic-only key feedback
+  prop length?: int = 4 -- The number of digits; min 4, max 12
+  prop randomizeLayout?: bool = false -- Shuffles the digit positions each time the pad appears
+  prop haptics?: bool = true -- Haptic feedback on key press; no visual key-press animation
+  event onCompleted(event: string) -- Fires with the PIN once `length` digits are entered. Sensitive: never logged, traced or persisted
+widget SecureTextField: Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning
+  prop value?: string -- The text, bound two-way. Sensitive: never logged, traced or persisted
+  prop label?: string? -- The field label
+  prop obscure?: bool = true -- Hides the characters
+  prop maxLength?: int -- The maximum number of characters; min 1
+  event onChanged(event: string) -- Fires on every change with the text. Sensitive: never logged, traced or persisted
+  event onSubmitted(event: string) -- Fires when the user submits. Sensitive: never logged, traced or persisted
+widget SegmentedButton: Selects one or more options from a small set of segments
+  prop segments: list<ButtonSegment>
+  prop selected: list<string>
+  prop multiSelectionEnabled?: bool = false
+  prop emptySelectionAllowed?: bool = false
+  prop expandedInsets?: EdgeInsets
+  prop style?: ButtonStyle
+  prop showSelectedIcon?: bool = true
+  prop direction?: Axis = "horizontal"
+  event onSelectionChanged(event: list<string>)
+  slot selectedIcon: one node
+widget SelectableText: Text the user can select and copy
+  prop data: string
+  prop style?: TextStyle
+  prop textAlign?: TextAlign
+  prop textDirection?: TextDirection
+  prop showCursor?: bool = false
+  prop autofocus?: bool = false
+  prop minLines?: int -- min 1
+  prop maxLines?: int -- min 1
+  prop cursorWidth?: double = 2.0 -- min 0
+  prop cursorHeight?: double -- min 0
+  prop cursorRadius?: Radius
+  prop cursorColor?: color
+  prop selectionColor?: color
+  prop selectionHeightStyle?: BoxHeightStyle
+  prop selectionWidthStyle?: BoxWidthStyle
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop enableInteractiveSelection?: bool = true
+  prop scrollPhysics?: ScrollPhysics
+  prop semanticsLabel?: string
+  prop textWidthBasis?: TextWidthBasis
+  event onTap
+widget SettingsList: Settings rows grouped under section headers
+  prop sections: list<SettingsSection> -- The groups; the children are divided among them in order by `count`
+  children: any number of nodes
+widget SignaturePad: A box the user signs in with a finger. `onChanged` fires with SVG path data or a base64 PNG, and with an empty string when cleared
+  prop format?: string = "svg" -- `svg` for path data, `png` for a base64 PNG; matches ^(svg|png)$
+  prop strokeWidth?: double = 2.0 -- The pen width; min 0.5, max 12
+  prop height?: double = 160.0 -- The pad's height; min 80
+  prop clearLabel?: string = "Clear" -- The clear button's label
+  prop semanticLabel?: string? -- What the signature is for, spoken for the pad
+  event onChanged(event: string) -- Fires after each stroke with the signature, and with an empty string when cleared
+widget SingleChildScrollView: Makes a single child scrollable
+  prop scrollDirection?: Axis = "vertical"
+  prop reverse?: bool = false
+  prop padding?: EdgeInsets
+  prop primary?: bool
+  prop physics?: ScrollPhysics
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop clipBehavior?: Clip = "hardEdge"
+  prop hitTestBehavior?: HitTestBehavior = "opaque"
+  prop keyboardDismissBehavior?: ScrollViewKeyboardDismissBehavior
+  slot child: one node
+widget SizedBox: A box with a fixed width and height, or a spacer
+  prop width?: double
+  prop height?: double
+  slot child: one node
+widget SkeletonLoader: Shimmering placeholder blocks shown while content loads
+  prop lines?: int = 3 -- Number of text-line placeholders; min 1
+  prop avatar?: bool = false -- Show a round avatar placeholder
+  prop shimmer?: bool = true -- Animate a shimmer; disabled when the device reduces motion
+widget SlideTransition: Slides its child by a track of a page timeline, in multiples of the child's size along `axis`
+  prop timeline: string -- The name of a timeline of the page
+  prop track?: int = 0 -- The index of the track of that timeline whose value drives the widget; without a running timeline the child shows the track's start value; min 0
+  prop axis?: Axis = "horizontal"
+  prop transformHitTests?: bool = true
+  prop textDirection?: TextDirection
+  slot child: one node
+widget Slider: Selects a value from a continuous or discrete range
+  prop value: double
+  prop secondaryTrackValue?: double
+  prop min?: double = 0.0
+  prop max?: double = 1.0
+  prop divisions?: int -- min 1
+  prop label?: string
+  prop activeColor?: color
+  prop inactiveColor?: color
+  prop secondaryActiveColor?: color
+  prop thumbColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop autofocus?: bool = false
+  prop allowedInteraction?: SliderInteraction
+  prop padding?: EdgeInsets
+  prop showValueIndicator?: ShowValueIndicator
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere. `padding` does not apply to it; literal only
+  event onChanged(event: double)
+  event onChangeStart(event: double)
+  event onChangeEnd(event: double)
+widget SliverAppBar: A Material app bar that integrates with a CustomScrollView and can expand, float and pin
+  prop automaticallyImplyLeading?: bool = true
+  prop automaticallyImplyActions?: bool = true
+  prop elevation?: double -- min 0
+  prop scrolledUnderElevation?: double -- min 0
+  prop shadowColor?: color
+  prop surfaceTintColor?: color
+  prop forceElevated?: bool = false
+  prop backgroundColor?: color
+  prop foregroundColor?: color
+  prop primary?: bool = true
+  prop centerTitle?: bool
+  prop excludeHeaderSemantics?: bool = false
+  prop titleSpacing?: double
+  prop collapsedHeight?: double -- min 0
+  prop expandedHeight?: double -- min 0
+  prop floating?: bool = false
+  prop pinned?: bool = false
+  prop snap?: bool = false
+  prop stretch?: bool = false
+  prop stretchTriggerOffset?: double = 100.0
+  prop shape?: ShapeBorder
+  prop toolbarHeight?: double = 56.0 -- min 0
+  prop leadingWidth?: double -- min 0
+  prop toolbarTextStyle?: TextStyle
+  prop titleTextStyle?: TextStyle
+  prop forceMaterialTransparency?: bool = false
+  prop useDefaultSemanticsOrder?: bool = true
+  prop clipBehavior?: Clip
+  prop actionsPadding?: EdgeInsets
+  event onStretchTrigger
+  slot leading: one node
+  slot title: one node
+  slot actions: a list of nodes
+  slot flexibleSpace: one node
+  slot bottom: one node
+widget SliverFillRemaining: Fills the remaining space of a CustomScrollView with its child
+  prop hasScrollBody?: bool = true
+  prop fillOverscroll?: bool = false
+  slot child: one node
+widget SliverGrid: A lazily built grid of `item` templates inside a CustomScrollView
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop addAutomaticKeepAlives?: bool = true
+  prop addRepaintBoundaries?: bool = true
+  prop addSemanticIndexes?: bool = true
+  prop semanticIndexOffset?: int = 0
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end (P5 pagination)
+  prop crossAxisCount?: int -- Fixed number of columns; or set maxCrossAxisExtent; min 1
+  prop maxCrossAxisExtent?: double -- Maximum column width; used when crossAxisCount is not set
+  prop mainAxisSpacing?: double = 0.0 -- Space between rows; min 0
+  prop crossAxisSpacing?: double = 0.0 -- Space between columns; min 0
+  prop childAspectRatio?: double = 1.0 -- Width-to-height ratio of each cell
+  prop mainAxisExtent?: double -- Fixed cell extent along the main axis
+  event onEndReached -- Fired when the end of the list comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget SliverList: A lazily built list of `item` templates inside a CustomScrollView
+  type parameters: T
+  prop items: list<T> -- The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`
+  prop addAutomaticKeepAlives?: bool = true
+  prop addRepaintBoundaries?: bool = true
+  prop addSemanticIndexes?: bool = true
+  prop semanticIndexOffset?: int = 0
+  prop status?: ListStatus = "ready" -- Loading, error or ready; selects the `loading` or `error` slot
+  prop hasMore?: bool = false -- More items can be loaded; `onEndReached` fires near the end (P5 pagination)
+  event onEndReached -- Fired when the end of the list comes into view and `hasMore` is true
+  slot item: one node, built per item with `item` and `index`, required -- The template built for each item, lazily
+  slot empty: one node -- Shown when `items` is empty
+  slot loading: one node -- Shown while `status` is loading
+  slot error: one node -- Shown while `status` is error
+widget SliverPadding: Insets a sliver by the given padding
+  prop padding: EdgeInsets
+  slot sliver: one node
+widget SliverPersistentHeader: A sliver header between `minExtent` and `maxExtent` tall that can stay pinned or float
+  prop pinned?: bool = false
+  prop floating?: bool = false
+  prop minExtent: double -- The height when collapsed; min 0
+  prop maxExtent: double -- The height when expanded; min 0
+  slot child: one node, required -- The header content; it is given the current height
+widget SliverToBoxAdapter: Places an ordinary widget inside a CustomScrollView
+  slot child: one node
+widget Slot: Inside a component, the place where an instance's slot fill is rendered; `fallback` renders when the instance leaves it empty
+  prop name: string -- The component slot rendered here
+  slot fallback: one node -- Rendered when the instance does not fill the slot
+widget SortSheet: A list of radio rows to choose a sort order from; a page of kind bottom sheet hosts it
+  prop title?: string? -- A header above the rows
+  prop options: list<ChoiceItem> -- The orders offered; their `selected` is ignored in favour of `selected`
+  prop selected?: string? -- The `id` of the chosen option
+  event onSelected(event: string) -- Fires with the `id` of the option the person chose
+widget Spacer: Takes up flexible empty space in a Row, Column or Flex
+  prop flex?: int = 1 -- min 1
+widget Sparkline: A small line of values with no axes, for lists and cards; screen readers get one text summary
+  prop values: list<double> -- The values
+  prop semanticLabel?: string? -- What the values are, spoken before the summary
+  prop summaryTemplate?: string = "{count} values, first {first}, last {last}, lowest {min}, highest {max}" -- What a screen reader hears; `{count}`, `{first}`, `{last}`, `{min}` and `{max}` are replaced
+widget Stack: Places its children on top of each other
+  prop alignment?: Alignment = {"start":-1,"y":-1}
+  prop textDirection?: TextDirection
+  prop fit?: StackFit = "loose"
+  prop clipBehavior?: Clip = "hardEdge"
+  children: any number of nodes
+widget StatusTimeline: A vertical timeline of steps, each done, current, pending or failed; the current step is announced
+  prop steps: list<TimelineStep> -- The steps, in order
+widget Stepper: A sequence of steps; the child at each step's index is its content
+  prop steps: list<StepItem>
+  prop type?: StepperType = "vertical"
+  prop currentStep?: int = 0 -- The open step; bind it to a state key and update it from the events
+  prop physics?: ScrollPhysics
+  prop elevation?: double
+  prop margin?: EdgeInsets
+  prop connectorColor?: color
+  prop connectorThickness?: double
+  prop stepIconHeight?: double
+  prop stepIconWidth?: double
+  prop stepIconMargin?: EdgeInsets
+  prop clipBehavior?: Clip = "none"
+  prop headerPadding?: EdgeInsets
+  prop contentPadding?: EdgeInsets
+  prop controls?: StepperControls = "default" -- The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons
+  event onStepTapped(event: int)
+  event onStepContinue
+  event onStepCancel
+  children: any number of nodes
+widget Switch: A Material on/off switch
+  prop value: bool
+  prop activeThumbColor?: color
+  prop activeTrackColor?: color
+  prop inactiveThumbColor?: color
+  prop inactiveTrackColor?: color
+  prop activeThumbImage?: ImageSource
+  prop inactiveThumbImage?: ImageSource
+  prop thumbColor?: WidgetStateColor
+  prop trackColor?: WidgetStateColor
+  prop trackOutlineColor?: WidgetStateColor
+  prop trackOutlineWidth?: WidgetStateDouble
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop focusColor?: color
+  prop hoverColor?: color
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop autofocus?: bool = false
+  prop padding?: EdgeInsets
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  prop applyCupertinoTheme?: bool -- With `adaptive` on iOS, whether the switch takes its colours from the Cupertino theme
+  event onChanged(event: bool)
+  event onActiveThumbImageError
+  event onInactiveThumbImageError
+  event onFocusChange(event: bool)
+widget SwitchListTile: A list tile with a switch
+  prop value: bool
+  prop activeThumbColor?: color
+  prop activeTrackColor?: color
+  prop inactiveThumbColor?: color
+  prop inactiveTrackColor?: color
+  prop activeThumbImage?: ImageSource
+  prop inactiveThumbImage?: ImageSource
+  prop thumbColor?: WidgetStateColor
+  prop trackColor?: WidgetStateColor
+  prop trackOutlineColor?: WidgetStateColor
+  prop materialTapTargetSize?: MaterialTapTargetSize
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop overlayColor?: WidgetStateColor
+  prop splashRadius?: double -- min 0
+  prop autofocus?: bool = false
+  prop tileColor?: color
+  prop isThreeLine?: bool
+  prop dense?: bool
+  prop contentPadding?: EdgeInsets
+  prop selected?: bool = false
+  prop controlAffinity?: ListTileControlAffinity
+  prop shape?: ShapeBorder
+  prop selectedTileColor?: color
+  prop visualDensity?: VisualDensity
+  prop enableFeedback?: bool
+  prop horizontalTitleGap?: double
+  prop minVerticalPadding?: double -- min 0
+  prop minLeadingWidth?: double -- min 0
+  prop minTileHeight?: double -- min 0
+  prop hoverColor?: color
+  prop adaptive?: bool = false -- Renders the platform's variant through Flutter's adaptive constructor: the Cupertino look on iOS, Material elsewhere; literal only
+  prop applyCupertinoTheme?: bool -- With `adaptive` on iOS, whether the switch takes its colours from the Cupertino theme
+  event onChanged(event: bool)
+  event onActiveThumbImageError
+  event onInactiveThumbImageError
+  event onFocusChange(event: bool)
+  slot title: one node
+  slot subtitle: one node
+  slot secondary: one node
+widget TabBar: A row of tabs; the selected one is `selectedIndex`, and tapping a tab fires `onTap` with its index
+  prop tabs: list<TabItem>
+  prop selectedIndex?: int = 0 -- The selected tab; bind it to the state key a TabBarView shares
+  prop isScrollable?: bool = false
+  prop indicatorColor?: color
+  prop indicatorSize?: TabBarIndicatorSize
+  prop dividerColor?: color
+  prop labelColor?: color
+  prop unselectedLabelColor?: color
+  event onTap(event: int)
+widget TabBarView: Shows the child at `index`, and pages between children by swiping; `onIndexChanged` reports the page
+  prop index?: int = 0 -- The shown child; bind it to the state key a TabBar shares
+  prop viewportFraction?: double = 1.0
+  event onIndexChanged(event: int)
+  children: any number of nodes
+widget Table: A grid of cells; `children` fill it row by row, `columns` to a row
+  prop columns?: int = 1 -- Cells per row; the children are laid out row-major and the last row is padded with empty cells; min 1
+  prop columnWidths?: list<ColumnWidth> -- The width rule of each column by position; columns beyond the list use `defaultColumnWidth`
+  prop defaultColumnWidth?: ColumnWidth
+  prop textDirection?: TextDirection
+  prop border?: BorderSide -- Draws the outside and the lines between all cells
+  prop defaultVerticalAlignment?: TableCellVerticalAlignment = "top"
+  prop textBaseline?: TextBaseline
+  children: any number of nodes
+widget TermsViewer: Terms in Markdown that scroll, with an accept button that enables once the end was reached
+  prop source: string -- The terms as Markdown
+  prop version: string -- The version of the terms, sent with `onAccepted`
+  prop acceptLabel?: string = "Accept" -- The accept button's label
+  prop scrollHint?: string = "Scroll to the end to accept" -- Shown, and spoken, while the end has not been reached
+  event onAccepted(event: string) -- Fires with the version when the user accepts
+  event onLink(event: string) -- Fires with the address of a tapped link; wire it to the `openUrl` action
+widget Text: A run of text with a single style
+  prop data: string
+  prop style?: TextStyle
+  prop textAlign?: TextAlign
+  prop textDirection?: TextDirection
+  prop locale?: string
+  prop softWrap?: bool
+  prop overflow?: TextOverflow
+  prop maxLines?: int -- min 1
+  prop semanticsLabel?: string
+  prop semanticsIdentifier?: string
+  prop textWidthBasis?: TextWidthBasis
+  prop selectionColor?: color
+widget TextButton: A Material text button
+  prop style?: ButtonStyle
+  prop autofocus?: bool = false
+  prop clipBehavior?: Clip
+  prop isSemanticButton?: bool = true
+  prop enabled?: bool = true -- False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made
+  event onPressed
+  event onLongPress
+  event onHover(event: bool)
+  event onFocusChange(event: bool)
+  slot child: one node, required
+widget TextField: A Material text input whose text is bound to `value`
+  prop value?: string -- The text, bound two-way: the runtime owns the controller and updates bound state on every change
+  prop decoration?: InputDecoration
+  prop keyboardType?: TextInputType
+  prop textInputAction?: TextInputAction
+  prop textCapitalization?: TextCapitalization = "none"
+  prop style?: TextStyle
+  prop textAlign?: TextAlign = "start"
+  prop textAlignVertical?: TextAlignVertical
+  prop textDirection?: TextDirection
+  prop readOnly?: bool = false
+  prop showCursor?: bool
+  prop autofocus?: bool = false
+  prop obscuringCharacter?: string = "•"
+  prop obscureText?: bool = false
+  prop autocorrect?: bool
+  prop smartDashesType?: SmartDashesType
+  prop smartQuotesType?: SmartQuotesType
+  prop enableSuggestions?: bool = true
+  prop maxLines?: int = 1 -- min 1
+  prop minLines?: int -- min 1
+  prop expands?: bool = false
+  prop maxLength?: int
+  prop maxLengthEnforcement?: MaxLengthEnforcement
+  prop enabled?: bool
+  prop ignorePointers?: bool
+  prop cursorWidth?: double = 2.0 -- min 0
+  prop cursorHeight?: double -- min 0
+  prop cursorRadius?: Radius
+  prop cursorOpacityAnimates?: bool
+  prop cursorColor?: color
+  prop cursorErrorColor?: color
+  prop selectionHeightStyle?: BoxHeightStyle
+  prop selectionWidthStyle?: BoxWidthStyle
+  prop keyboardAppearance?: Brightness
+  prop scrollPadding?: EdgeInsets = {"all":20.0}
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop enableInteractiveSelection?: bool
+  prop selectAllOnFocus?: bool
+  prop onTapAlwaysCalled?: bool = false
+  prop scrollPhysics?: ScrollPhysics
+  prop autofillHints?: list<string>
+  prop clipBehavior?: Clip = "hardEdge"
+  prop stylusHandwritingEnabled?: bool
+  prop enableIMEPersonalizedLearning?: bool = true
+  prop enableInlinePrediction?: bool
+  prop canRequestFocus?: bool = true
+  prop hintLocales?: list<string>
+  event onChanged(event: string)
+  event onEditingComplete
+  event onSubmitted(event: string)
+  event onTap
+  event onTapOutside(event: GestureDetails)
+  event onTapUpOutside(event: GestureDetails)
+widget TextFormField: A text input for use inside a form (validation arrives with FormScope, P5)
+  prop value?: string -- The text, bound two-way: the runtime owns the controller and updates bound state on every change
+  prop initialValue?: string
+  prop forceErrorText?: string
+  prop decoration?: InputDecoration
+  prop keyboardType?: TextInputType
+  prop textCapitalization?: TextCapitalization = "none"
+  prop textInputAction?: TextInputAction
+  prop style?: TextStyle
+  prop textDirection?: TextDirection
+  prop textAlign?: TextAlign = "start"
+  prop textAlignVertical?: TextAlignVertical
+  prop autofocus?: bool = false
+  prop readOnly?: bool = false
+  prop showCursor?: bool
+  prop obscuringCharacter?: string = "•"
+  prop obscureText?: bool = false
+  prop autocorrect?: bool = true
+  prop smartDashesType?: SmartDashesType
+  prop smartQuotesType?: SmartQuotesType
+  prop enableSuggestions?: bool = true
+  prop maxLengthEnforcement?: MaxLengthEnforcement
+  prop maxLines?: int = 1 -- min 1
+  prop minLines?: int -- min 1
+  prop expands?: bool = false
+  prop maxLength?: int
+  prop onTapAlwaysCalled?: bool = false
+  prop enabled?: bool
+  prop ignorePointers?: bool
+  prop cursorWidth?: double = 2.0 -- min 0
+  prop cursorHeight?: double -- min 0
+  prop cursorRadius?: Radius
+  prop cursorColor?: color
+  prop cursorErrorColor?: color
+  prop keyboardAppearance?: Brightness
+  prop scrollPadding?: EdgeInsets = {"all":20.0}
+  prop enableInteractiveSelection?: bool
+  prop selectAllOnFocus?: bool
+  prop scrollPhysics?: ScrollPhysics
+  prop autofillHints?: list<string>
+  prop autovalidateMode?: AutovalidateMode
+  prop enableIMEPersonalizedLearning?: bool = true
+  prop cursorOpacityAnimates?: bool
+  prop selectionHeightStyle?: BoxHeightStyle
+  prop selectionWidthStyle?: BoxWidthStyle
+  prop dragStartBehavior?: DragStartBehavior = "start"
+  prop clipBehavior?: Clip = "hardEdge"
+  prop stylusHandwritingEnabled?: bool
+  prop canRequestFocus?: bool = true
+  prop hintLocales?: list<string>
+  event onChanged(event: string)
+  event onTap
+  event onTapOutside(event: GestureDetails)
+  event onTapUpOutside(event: GestureDetails)
+  event onEditingComplete
+  event onFieldSubmitted(event: string)
+  event onSaved(event: string?)
+widget Timeline: Plays a page timeline for its subtree: it starts the named timeline when shown, and optionally restarts it when it ends
+  prop timeline: string -- The name of a timeline of the page
+  prop autoplay?: bool = true -- Start the timeline when the widget is shown
+  prop repeat?: bool = false -- Start the timeline again each time it ends
+  slot child: one node, required -- The subtree the timeline's tracks move
+widget Tooltip: Shows a text label when its child is long-pressed or hovered
+  prop message?: string
+  prop richMessage?: TextSpan
+  prop constraints?: BoxConstraints
+  prop padding?: EdgeInsets
+  prop margin?: EdgeInsets
+  prop verticalOffset?: double
+  prop preferBelow?: bool
+  prop excludeFromSemantics?: bool
+  prop decoration?: BoxDecoration
+  prop textStyle?: TextStyle
+  prop textAlign?: TextAlign
+  prop waitDuration?: duration
+  prop showDuration?: duration
+  prop exitDuration?: duration
+  prop enableTapToDismiss?: bool = true
+  prop triggerMode?: TooltipTriggerMode
+  prop enableFeedback?: bool
+  prop ignorePointer?: bool
+  event onTriggered
+  slot child: one node
+widget TransactionListItem: A transaction row: title, subtitle, signed amount in a credit or debit colour, status and date
+  prop title: string -- What the transaction was
+  prop subtitle?: string? -- A line below the title
+  prop amount: money -- The signed amount; negative is a debit
+  prop status?: TransactionStatus = "completed" -- The state of the transaction
+  prop date?: dateTime? -- When it happened
+  prop statusLabel?: string? -- The status written for the person; the status name when absent
+  event onTap -- Fires when the row is tapped
+widget Transform: Rotates, scales, translates or flips its child before painting
+  prop origin?: Offset
+  prop alignment?: Alignment
+  prop transformHitTests?: bool = true
+  prop filterQuality?: FilterQuality
+  prop flipX?: bool = false
+  prop flipY?: bool = false
+  prop angle: double
+  prop scale?: double
+  prop scaleX?: double
+  prop scaleY?: double
+  prop offset: Offset
+  slot child: one node
+widget VerticalDivider: A thin vertical line with padding on either side
+  prop width?: double
+  prop thickness?: double -- min 0
+  prop indent?: double -- min 0
+  prop endIndent?: double -- min 0
+  prop color?: color
+  prop radius?: BorderRadius
+widget VideoPlayer: A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion
+  prop url: string -- The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown; matches ^(https://|asset:)
+  prop captions?: string? -- Captions as WebVTT text
+  prop autoplay?: bool = false -- Whether it starts by itself; ignored under reduce motion
+  prop loop?: bool = false -- Whether it starts again when it ends
+  prop aspectRatio?: double = 1.7777778 -- Width over height; min 0.2, max 5
+  prop semanticLabel?: string? -- What the video is, spoken for the player
+  prop playLabel?: string = "Play" -- The play button's label
+  prop pauseLabel?: string = "Pause" -- The pause button's label
+  prop captionsLabel?: string = "Captions" -- The captions switch's label
+  prop positionLabel?: string = "Position" -- The progress bar's label
+  event onEnded -- Fires when playback ends
+  event onError -- Fires when the video cannot be played
+widget WizardForm: A multi-step form: one child per step, a progress indicator, and Back, Next and Submit buttons that validate the step through the enclosing form
+  prop titles: list<string> -- The title of each step, in order
+  prop currentStep?: int = 0 -- The zero-based step shown; min 0
+  prop stepFields?: list<string> = [] -- For each step, the comma-separated form fields it holds; Next validates those fields through the enclosing `FormScope`
+  prop backLabel?: string = "Back" -- The Back button's text
+  prop nextLabel?: string = "Next" -- The Next button's text
+  prop submitLabel?: string = "Submit" -- The Submit button's text, on the last step
+  event onNext(event: int) -- Fires with the step now shown, once the current step is valid
+  event onBack(event: int) -- Fires with the step now shown when the person goes back
+  event onSubmit -- Fires when the last step is valid and the person submits
+  children: at least 1 nodes
+widget Wrap: Lays out its children in runs, wrapping to the next run when a run is full
+  prop direction?: Axis = "horizontal"
+  prop alignment?: WrapAlignment = "start"
+  prop spacing?: double = 0.0 -- min 0
+  prop runAlignment?: WrapAlignment = "start"
+  prop runSpacing?: double = 0.0 -- min 0
+  prop crossAxisAlignment?: WrapCrossAlignment = "start"
+  prop textDirection?: TextDirection
+  prop verticalDirection?: VerticalDirection = "down"
+  prop clipBehavior?: Clip = "none"
+  children: any number of nodes
+type Alignment: A point in a rectangle: -1 is the start edge, 0 the centre, 1 the end edge. `start` replaces `x` to follow the text direction
+  field x?: double -- Horizontal position
+  field y?: double -- Vertical position
+  field start?: double -- Horizontal position along the text direction
+  or one of the names: "topLeft" "topCenter" "topRight" "centerLeft" "center" "centerRight" "bottomLeft" "bottomCenter" "bottomRight" "topStart" "topEnd" "centerStart" "centerEnd" "bottomStart" "bottomEnd"
+type BlurFilter: A Gaussian blur of what is behind a widget (BackdropFilter)
+  field sigmaX?: double = 0 -- Blur standard deviation along x, in logical pixels
+  field sigmaY?: double = 0 -- Blur standard deviation along y, in logical pixels
+  field tileMode?: TileMode -- How the blur treats the edges; absent means the Flutter default
+type Border: A border around a box: the same side everywhere, or one per edge
+  field all?: BorderSide -- The side used on every edge
+  field top?: BorderSide
+  field right?: BorderSide
+  field bottom?: BorderSide
+  field left?: BorderSide
+type BorderRadius: Corner radii. `all` sets every corner to a circular radius
+  field all?: double -- Circular radius of every corner
+  field topLeft?: Radius
+  field topRight?: Radius
+  field bottomLeft?: Radius
+  field bottomRight?: Radius
+  or one of the names: "zero"
+type BorderSide: One side of a border
+  field color?: color
+  field width?: double = 1.0
+  field style?: BorderStyle = "solid"
+  field strokeAlign?: double
+type BoxConstraints: Minimum and maximum width and height
+  field minWidth?: double = 0.0
+  field maxWidth?: double
+  field minHeight?: double = 0.0
+  field maxHeight?: double
+type BoxDecoration: Paint behind a box: colour, border, radius, shadow, gradient or shape
+  field color?: color
+  field border?: Border
+  field borderRadius?: BorderRadius
+  field boxShadow?: list<BoxShadow>
+  field gradient?: Gradient
+  field backgroundBlendMode?: BlendMode
+  field shape?: BoxShape = "rectangle"
+type BoxShadow: A shadow cast by a box
+  field color?: color
+  field offset?: Offset = "zero"
+  field blurRadius?: double = 0.0
+  field spreadRadius?: double = 0.0
+  field blurStyle?: BlurStyle = "normal"
+type ButtonSegment: One segment of a SegmentedButton
+  field value?: string
+  field icon?: IconData -- Icon of the segment
+  field label?: string -- Text of the segment
+  field tooltip?: string
+  field enabled?: bool = true
+type ButtonStyle: The visual properties of a Material button, per interaction state
+  field textStyle?: WidgetStateTextStyle
+  field backgroundColor?: WidgetStateColor
+  field foregroundColor?: WidgetStateColor
+  field overlayColor?: WidgetStateColor
+  field shadowColor?: WidgetStateColor
+  field surfaceTintColor?: WidgetStateColor
+  field elevation?: WidgetStateDouble
+  field padding?: WidgetStateEdgeInsets
+  field minimumSize?: WidgetStateSize
+  field fixedSize?: WidgetStateSize
+  field maximumSize?: WidgetStateSize
+  field iconColor?: WidgetStateColor
+  field iconSize?: WidgetStateDouble
+  field iconAlignment?: IconAlignment
+  field side?: WidgetStateBorderSide
+  field shape?: WidgetStateShapeBorder
+  field visualDensity?: VisualDensity
+  field tapTargetSize?: MaterialTapTargetSize
+  field animationDuration?: duration
+  field enableFeedback?: bool
+  field alignment?: Alignment
+type CartLine: One line of a CartSummary
+  field label: string -- What the line is
+  field amount: money -- The line's amount
+type ChartSeries: One named series of a LineChart or BarChart
+  field name: string -- The series' name, spoken in its summary
+  field values: list<double> -- The values, one per label
+type ChoiceItem: One choice of a FilterBar or SortSheet
+  field id: string -- The stable identifier the events report
+  field label: string -- The text shown
+  field selected?: bool = false -- Whether the choice is on
+type ColumnWidth: The width rule of one table column
+  field kind?: ColumnWidthKind = "flex"
+  field value?: double = 1 -- The flex factor, the logical pixels or the fraction of the table, by `kind`; ignored for `intrinsic`
+type ContextMenuAction: One action of a CupertinoContextMenu
+  field label: string
+  field icon?: IconData -- Icon after the label
+  field destructive?: bool = false -- Drawn in the destructive colour
+type DataColumn: A column heading of a DataTable
+  field label: string -- The heading text
+  field numeric?: bool = false -- Right-aligns the column, for numbers
+  field tooltip?: string -- Shown on long press of the heading
+type Destination: One destination of a NavigationBar, BottomNavigationBar, NavigationDrawer or NavigationRail
+  field label: string
+  field icon: IconData
+  field selectedIcon?: IconData -- Icon while the destination is selected; `icon` when absent
+type DropdownMenuEntry: One entry of a DropdownMenu
+  field value?: string
+  field label?: string
+  field leadingIcon?: IconData -- Icon before the label
+  field trailingIcon?: IconData -- Icon after the label
+  field enabled?: bool = true
+  field style?: ButtonStyle
+type EdgeInsets: Insets on each side. Set `all`, `horizontal`/`vertical`, or individual sides; `start`/`end` follow the text direction
+  field all?: double -- Inset on every side
+  field horizontal?: double -- Inset on the left and right
+  field vertical?: double -- Inset on the top and bottom
+  field left?: double
+  field top?: double
+  field right?: double
+  field bottom?: double
+  field start?: double -- Inset on the leading side
+  field end?: double -- Inset on the trailing side
+  or one of the names: "zero"
+type FileUploadError: Why picking or uploading failed
+  field code: string -- The error code, such as PLX-5401
+  field message: string -- A description for developers
+type FileUploadResult: What a finished upload reports
+  field name: string -- The file name
+  field mimeType: string -- The media type
+  field sizeBytes: int -- The size in bytes
+  field response?: string? -- The server's response, JSON-encoded
+type GeoLocation: A position reported by the device
+  field latitude: double -- Latitude in degrees (WGS 84)
+  field longitude: double -- Longitude in degrees (WGS 84)
+  field accuracy: double -- Horizontal accuracy radius in metres
+  field altitude?: double? -- Altitude in metres, if known
+  field timestamp: dateTime -- When the position was measured
+type GestureDetails: The payload of a gesture event
+  field localPosition?: Offset? -- Position relative to the widget
+  field globalPosition?: Offset? -- Position relative to the screen
+  field delta?: Offset? -- Movement since the previous update
+  field velocity?: Offset? -- Velocity at the end of a drag, in dp per second
+  field scale?: double? -- Scale factor of a scale gesture
+  field rotation?: double? -- Rotation of a scale gesture, in radians
+  field pointerCount?: int? -- Number of pointers in contact
+type Gradient: A linear, radial or sweep gradient
+  field kind: GradientKind -- The gradient kind
+  field colors: list<color> -- The colours, at least two
+  field stops?: list<double> -- Positions of the colours, from 0 to 1
+  field tileMode?: TileMode -- How the gradient repeats
+  field begin?: Alignment -- Start of a linear gradient
+  field end?: Alignment -- End of a linear gradient
+  field center?: Alignment -- Centre of a radial or sweep gradient
+  field radius?: double -- Radius of a radial gradient
+  field focal?: Alignment -- Focal point of a radial gradient
+  field focalRadius?: double -- Focal radius of a radial gradient
+  field startAngle?: double -- Start angle of a sweep gradient, in radians
+  field endAngle?: double -- End angle of a sweep gradient, in radians
+type GuardResult: The output of a route guard's graph: enter, redirect or fall back
+  field decision: GuardDecision -- What the guard decides
+  field route?: route? -- For redirect: the route to open instead
+  field params?: map<string,string>? -- For redirect: the route's parameters as strings, converted by its parameter types as a deep link's are
+  or one of the names: "allow" "fallback"
+type IconData: An icon by name from an icon set
+  field name: string -- Icon name, e.g. `home` or `arrow_back`
+  field set?: IconSet = "material" -- The icon set
+type ImageSource: Where an image comes from: exactly one of `asset` and `url`
+  field asset?: asset -- A bundled asset
+  field url?: string -- An HTTPS URL on a domain the plugin declares, or `asset:<key>` for an image asset the plugin lists in `dynamicAssets`
+  field thumbHash?: string -- A ThumbHash of the image, base64-encoded, shown blurred until the image loads
+type IndexFlag: An index and a flag: the payload of a DataTable sort (column, ascending) or row selection (row, selected)
+  field index: int
+  field value: bool
+type InputBorder: The border of a text input
+  field kind: InputBorderKind -- Outline, underline or none
+  field borderSide?: BorderSide -- The stroke
+  field borderRadius?: BorderRadius -- Corner radii
+  field gapPadding?: double -- Gap around the floating label of an outline
+type InputDecoration: Labels, hints, icons and borders of a text input
+  field icon?: IconData -- An icon (Plux expresses icon widgets as icon data)
+  field iconColor?: color
+  field labelText?: string
+  field labelStyle?: TextStyle
+  field floatingLabelStyle?: TextStyle
+  field helperText?: string
+  field helperStyle?: TextStyle
+  field helperMaxLines?: int
+  field hintText?: string
+  field hintStyle?: TextStyle
+  field hintTextDirection?: TextDirection
+  field hintMaxLines?: int
+  field hintFadeDuration?: duration
+  field maintainHintSize?: bool = true
+  field maintainLabelSize?: bool = false
+  field errorText?: string
+  field errorStyle?: TextStyle
+  field errorMaxLines?: int
+  field floatingLabelBehavior?: FloatingLabelBehavior
+  field floatingLabelAlignment?: FloatingLabelAlignment
+  field isCollapsed?: bool
+  field isDense?: bool
+  field contentPadding?: EdgeInsets
+  field prefixIcon?: IconData -- An icon (Plux expresses icon widgets as icon data)
+  field prefixIconConstraints?: BoxConstraints
+  field prefixText?: string
+  field prefixStyle?: TextStyle
+  field prefixIconColor?: color
+  field suffixIcon?: IconData -- An icon (Plux expresses icon widgets as icon data)
+  field suffixText?: string
+  field suffixStyle?: TextStyle
+  field suffixIconColor?: color
+  field suffixIconConstraints?: BoxConstraints
+  field counterText?: string
+  field counterStyle?: TextStyle
+  field filled?: bool
+  field fillColor?: color
+  field focusColor?: color
+  field hoverColor?: color
+  field errorBorder?: InputBorder
+  field focusedBorder?: InputBorder
+  field focusedErrorBorder?: InputBorder
+  field disabledBorder?: InputBorder
+  field enabledBorder?: InputBorder
+  field border?: InputBorder
+  field enabled?: bool = true
+  field semanticCounterText?: string
+  field alignLabelWithHint?: bool
+  field constraints?: BoxConstraints
+  field visualDensity?: VisualDensity
+type LatLng: A position on the Earth in degrees (WGS 84)
+  field lat: double -- Latitude, -90 to 90
+  field lng: double -- Longitude, -180 to 180
+type MapCamera: Where a map is looking
+  field center: LatLng -- The centre
+  field zoom: double -- The zoom level
+type MapMarker: A marker on a map
+  field id: string -- Identifies the marker in `onMarkerTap`
+  field position: LatLng -- Where the marker is
+  field title?: string? -- The marker's name, spoken by screen readers
+  field icon?: string? -- The name of a built-in marker icon; the default pin when absent
+type MapPolyline: A line on a map through its points, in order
+  field points: list<LatLng> -- The points; at least two draw a line
+  field color?: string? -- A theme colour token; the primary colour when absent
+  field width?: double = 4.0 -- Line width in logical pixels
+type MenuItem: One entry of a PopupMenuButton or MenuAnchor menu
+  field value: string -- What `onSelected` carries when the entry is chosen
+  field label: string
+  field icon?: IconData -- Icon before the label
+  field enabled?: bool = true
+type Offset: A two-dimensional offset
+  field dx?: double
+  field dy?: double
+  or one of the names: "zero"
+type PickedFile: A file the user picked or captured, held by the runtime; plugins address it by its handle
+  field handle: string -- Opaque handle of the file in the runtime's storage
+  field name: string -- The file name
+  field mimeType: string -- The media type, such as image/jpeg
+  field sizeBytes: int -- The size in bytes
+type PieSlice: One slice of a PieChart
+  field label: string -- The slice's name
+  field value: double -- The slice's size; negative values count as zero
+type Radius: A circular or elliptical corner radius
+  field circular?: double -- Circular radius
+  field x?: double -- Horizontal radius of an ellipse
+  field y?: double -- Vertical radius of an ellipse
+type RangeLabels: Labels for the start and end of a range
+  field start?: string
+  field end?: string
+type RangeValues: The start and end of a range
+  field start?: double
+  field end?: double
+type ScanResult: A decoded barcode or two-dimensional code
+  field value: string -- The decoded text
+  field format: BarcodeFormat -- The format that was read
+type SettingsSection: One group of rows of a SettingsList
+  field title: string -- The section header
+  field count: int -- How many of the list's children, in order, belong to the section
+type Shadow: A shadow cast by text or an icon
+  field color?: color
+  field offset?: Offset = "zero"
+  field blurRadius?: double = 0.0
+type ShapeBorder: The outline of a Material surface
+  field kind: ShapeKind -- The shape
+  field side?: BorderSide -- The outline stroke
+  field borderRadius?: BorderRadius -- Corner radii of rectangular shapes
+  field eccentricity?: double -- How elliptical a circle may become, from 0 to 1
+type Size: A width and a height
+  field width?: double
+  field height?: double
+type StepItem: One step of a Stepper; its content is the child at the same index
+  field title: string
+  field subtitle?: string
+  field label?: string -- Shown in place of the step number
+  field state?: StepState = "indexed"
+  field isActive?: bool = false
+type TabBarItem: One item of a CupertinoTabBar
+  field label: string
+  field icon: IconData -- Icon of the item
+type TabItem: One tab of a TabBar
+  field label: string
+  field icon?: IconData -- Icon above the label
+type TextSpan: A run of styled text with optional child spans
+  field text?: string
+  field children?: list<TextSpan> -- Child spans, styled on top of this one
+  field style?: TextStyle
+  field semanticsLabel?: string
+  field semanticsIdentifier?: string
+  field locale?: string
+  field spellOut?: bool
+type TextStyle: The style of text
+  field inherit?: bool = true
+  field color?: color
+  field backgroundColor?: color
+  field fontSize?: double
+  field fontWeight?: FontWeight
+  field fontStyle?: FontStyle
+  field letterSpacing?: double
+  field wordSpacing?: double
+  field textBaseline?: TextBaseline
+  field height?: double
+  field leadingDistribution?: TextLeadingDistribution
+  field locale?: string
+  field shadows?: list<Shadow>
+  field decoration?: TextDecoration
+  field decorationColor?: color
+  field decorationStyle?: TextDecorationStyle
+  field decorationThickness?: double
+  field fontFamily?: string
+  field fontFamilyFallback?: list<string>
+  field overflow?: TextOverflow
+  field base?: TextStyle -- A style this one starts from, usually a typography token; the fields set here replace the base's, as Flutter's `TextStyle.merge` does. A headline in another colour is `{"base": {"$token": "typography.headlineSmall"}, "color": {"$token": "color.onPrimary"}}`
+type TimelineStep: One step of a StatusTimeline
+  field label: string -- The step's name
+  field detail?: string? -- A line below the label, such as a time or a reason
+  field state?: TimelineStepState = "pending" -- Where the step stands
+type WidgetStateBorderSide: A BorderSide per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: BorderSide -- Used when no listed state applies
+  field disabled?: BorderSide
+  field error?: BorderSide
+  field dragged?: BorderSide
+  field pressed?: BorderSide
+  field hovered?: BorderSide
+  field focused?: BorderSide
+  field selected?: BorderSide
+type WidgetStateColor: A color per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: color -- Used when no listed state applies
+  field disabled?: color
+  field error?: color
+  field dragged?: color
+  field pressed?: color
+  field hovered?: color
+  field focused?: color
+  field selected?: color
+type WidgetStateDouble: A double per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: double -- Used when no listed state applies
+  field disabled?: double
+  field error?: double
+  field dragged?: double
+  field pressed?: double
+  field hovered?: double
+  field focused?: double
+  field selected?: double
+type WidgetStateEdgeInsets: A EdgeInsets per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: EdgeInsets -- Used when no listed state applies
+  field disabled?: EdgeInsets
+  field error?: EdgeInsets
+  field dragged?: EdgeInsets
+  field pressed?: EdgeInsets
+  field hovered?: EdgeInsets
+  field focused?: EdgeInsets
+  field selected?: EdgeInsets
+type WidgetStateShapeBorder: A ShapeBorder per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: ShapeBorder -- Used when no listed state applies
+  field disabled?: ShapeBorder
+  field error?: ShapeBorder
+  field dragged?: ShapeBorder
+  field pressed?: ShapeBorder
+  field hovered?: ShapeBorder
+  field focused?: ShapeBorder
+  field selected?: ShapeBorder
+type WidgetStateSize: A Size per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: Size -- Used when no listed state applies
+  field disabled?: Size
+  field error?: Size
+  field dragged?: Size
+  field pressed?: Size
+  field hovered?: Size
+  field focused?: Size
+  field selected?: Size
+type WidgetStateTextStyle: A TextStyle per interaction state. The first matching state wins, in the order disabled, error, dragged, pressed, hovered, focused, selected; otherwise `value`
+  field value?: TextStyle -- Used when no listed state applies
+  field disabled?: TextStyle
+  field error?: TextStyle
+  field dragged?: TextStyle
+  field pressed?: TextStyle
+  field hovered?: TextStyle
+  field focused?: TextStyle
+  field selected?: TextStyle
+enum AnimationCommand: "play" "pause" "reverse" "seek" "stop"
+enum Assertiveness: "polite" "assertive"
+enum AutovalidateMode: "disabled" "always" "onUserInteraction" "onUnfocus" "onUserInteractionIfError"
+enum Axis: "horizontal" "vertical"
+enum BarcodeFormat: "qrCode" "aztec" "dataMatrix" "pdf417" "code39" "code93" "code128" "codabar" "ean8" "ean13" "itf" "upcA" "upcE"
+enum BlendMode: "clear" "src" "dst" "srcOver" "dstOver" "srcIn" "dstIn" "srcOut" "dstOut" "srcATop" "dstATop" "xor" "plus" "modulate" "screen" "overlay" "darken" "lighten" "colorDodge" "colorBurn" "hardLight" "softLight" "difference" "exclusion" "multiply" "hue" "saturation" "color" "luminosity"
+enum BlurStyle: "normal" "solid" "outer" "inner"
+enum BorderStyle: "none" "solid"
+enum BottomNavigationBarType: "fixed" "shifting"
+enum BoxFit: "fill" "contain" "cover" "fitWidth" "fitHeight" "none" "scaleDown"
+enum BoxHeightStyle: "tight" "max" "includeLineSpacingMiddle" "includeLineSpacingTop" "includeLineSpacingBottom" "strut"
+enum BoxShape: "rectangle" "circle"
+enum BoxWidthStyle: "tight" "max"
+enum Brightness: "dark" "light"
+enum CalendarSystem: "gregorian" "ethiopic" "islamicUmalqura" "persian"
+enum CameraFacing: "back" "front"
+enum CardBrand: "visa" "mastercard" "amex" "discover" "other"
+enum Clip: "none" "hardEdge" "antiAlias" "antiAliasWithSaveLayer"
+enum ColumnWidthKind: "flex" "fixed" "fraction" "intrinsic"
+enum ConfigValueType: "string" "int" "decimal" "bool"
+enum CountdownFormat: "hms" "dhms" "compact"
+enum CrossAxisAlignment: "start" "end" "center" "stretch" "baseline"
+enum CrossFadeState: "showFirst" "showSecond"
+enum CupertinoButtonSize: "small" "medium" "large"
+enum CupertinoDatePickerMode: "time" "date" "dateAndTime" "monthYear"
+enum Curve: "linear" "easeIn" "easeOut" "easeInOut" "fastOutSlowIn" "decelerate" "bounceIn" "bounceOut" "elasticOut" "overshoot"
+enum DecorationPosition: "background" "foreground"
+enum DismissDirection: "vertical" "horizontal" "endToStart" "startToEnd" "up" "down" "none"
+enum DragStartBehavior: "down" "start"
+enum DropdownMenuCloseBehavior: "all" "self" "none"
+enum FilterQuality: "none" "low" "medium" "high"
+enum FlexFit: "tight" "loose"
+enum FloatingActionButtonLocation: "startTop" "miniStartTop" "centerTop" "miniCenterTop" "endTop" "miniEndTop" "startFloat" "miniStartFloat" "centerFloat" "miniCenterFloat" "endFloat" "miniEndFloat" "startDocked" "miniStartDocked" "centerDocked" "miniCenterDocked" "endDocked" "miniEndDocked" "endContained"
+enum FloatingLabelAlignment: "start" "center"
+enum FloatingLabelBehavior: "never" "auto" "always"
+enum FontStyle: "normal" "italic"
+enum FontWeight: "w100" "w200" "w300" "w400" "w500" "w600" "w700" "w800" "w900"
+enum GradientKind: "linear" "radial" "sweep"
+enum GuardDecision: "allow" "redirect" "fallback"
+enum HapticPattern: "light" "medium" "heavy" "selection" "vibrate"
+enum HitTestBehavior: "deferToChild" "opaque" "translucent"
+enum IconAlignment: "start" "end"
+enum IconSet: "material" "cupertino"
+enum ImageRepeat: "repeat" "repeatX" "repeatY" "noRepeat"
+enum InputBorderKind: "outline" "underline" "none"
+enum KycCaptureMode: "document" "selfie"
+enum ListStatus: "ready" "loading" "error"
+enum ListTileControlAffinity: "leading" "trailing" "platform"
+enum ListTileStyle: "list" "drawer"
+enum ListTileTitleAlignment: "threeLine" "titleHeight" "top" "center" "bottom"
+enum LocationAccuracy: "low" "balanced" "high"
+enum MainAxisAlignment: "start" "end" "center" "spaceBetween" "spaceAround" "spaceEvenly"
+enum MainAxisSize: "min" "max"
+enum MaskKind: "card" "account" "phone" "custom"
+enum MaterialTapTargetSize: "padded" "shrinkWrap"
+enum MaxLengthEnforcement: "none" "enforced" "truncateAfterCompositionEnds"
+enum MoneyDisplay: "symbol" "narrowSymbol" "code"
+enum NavigationDestinationLabelBehavior: "alwaysShow" "alwaysHide" "onlyShowSelected"
+enum NavigationMode: "push" "replace" "popUntil" "clearAndPush"
+enum NavigationRailLabelType: "none" "selected" "all"
+enum OtpAlphabet: "numeric" "alphanumeric"
+enum OverflowBarAlignment: "start" "end" "center"
+enum OverlayVisibilityMode: "never" "editing" "notEditing" "always"
+enum PanAxis: "free" "horizontal" "vertical" "aligned"
+enum QrErrorCorrection: "low" "medium" "quartile" "high"
+enum RefreshIndicatorTriggerMode: "anywhere" "onEdge"
+enum ScrollPhysics: "platform" "bouncing" "clamping" "never" "always" "page"
+enum ScrollViewKeyboardDismissBehavior: "manual" "onDrag"
+enum ScrollbarOrientation: "left" "right" "top" "bottom"
+enum ShapeKind: "roundedRectangle" "stadium" "circle" "beveledRectangle" "continuousRectangle"
+enum ShowValueIndicator: "onlyForDiscrete" "onlyForContinuous" "always" "onDrag" "alwaysVisible" "never"
+enum SignDisplay: "auto" "always" "never" "exceptZero"
+enum SliderInteraction: "tapAndSlide" "tapOnly" "slideOnly" "slideThumb"
+enum SliverPaintOrder: "firstIsTop" "lastIsTop"
+enum SmartDashesType: "disabled" "enabled"
+enum SmartQuotesType: "disabled" "enabled"
+enum StackFit: "loose" "expand" "passthrough"
+enum StepState: "indexed" "editing" "complete" "disabled" "error"
+enum StepperControls: "default" "none"
+enum StepperType: "vertical" "horizontal"
+enum StrokeCap: "butt" "round" "square"
+enum TabBarIndicatorSize: "tab" "label"
+enum TableCellVerticalAlignment: "top" "middle" "bottom" "baseline" "fill" "intrinsicHeight"
+enum TextAlign: "left" "right" "center" "justify" "start" "end"
+enum TextAlignVertical: "top" "center" "bottom"
+enum TextBaseline: "alphabetic" "ideographic"
+enum TextCapitalization: "words" "sentences" "characters" "none"
+enum TextDecoration: "none" "underline" "overline" "lineThrough"
+enum TextDecorationStyle: "solid" "double" "dotted" "dashed" "wavy"
+enum TextDirection: "rtl" "ltr"
+enum TextInputAction: "none" "unspecified" "done" "go" "search" "send" "next" "previous" "continueAction" "join" "route" "emergencyCall" "newline"
+enum TextInputType: "text" "multiline" "number" "decimal" "signedNumber" "phone" "datetime" "emailAddress" "url" "visiblePassword" "name" "streetAddress" "none"
+enum TextLeadingDistribution: "proportional" "even"
+enum TextOverflow: "clip" "fade" "ellipsis" "visible"
+enum TextWidthBasis: "parent" "longestLine"
+enum ThemeMode: "system" "light" "dark"
+enum TileMode: "clamp" "repeated" "mirror" "decal"
+enum TimelineStepState: "done" "current" "pending" "failed"
+enum TooltipTriggerMode: "manual" "longPress" "tap"
+enum TransactionStatus: "pending" "completed" "failed" "reversed"
+enum VerticalDirection: "up" "down"
+enum VisualDensity: "standard" "comfortable" "compact" "adaptivePlatformDensity"
+enum WrapAlignment: "start" "end" "center" "spaceBetween" "spaceAround" "spaceEvenly"
+enum WrapCrossAlignment: "start" "end" "center"

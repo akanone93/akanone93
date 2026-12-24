@@ -63,7 +63,8 @@ describe("inserting into a widget with slots [STU-061]", () => {
       index: 0,
       slot: "leading",
     });
-    expect(slotPlace(model, { parent: "b", slot: "title" }, "Text")).toBeNull();
+    expect(slotPlace(model, { parent: "b", slot: "title" }, "Text")).toBe("full");
+    expect(slotPlace(model, { parent: "b", slot: "leading" }, "Expanded")).toBe("needsFlex");
     expect(slotPlace(model, { parent: "b", slot: "nothing" }, "Text")).toBeNull();
   });
 });

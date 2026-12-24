@@ -53,7 +53,7 @@ When two good options conflict, the one higher in this list wins (spec §1.4):
 
 ## 5. Delivery
 
-Sixteen phases (P0–P15), grouped into four milestones (spec §5). The core engine comes first and Studio last, because the contracts the engine fixes — the document model, the bundle format, the release and sync model, the security model — are the hardest to change later. Each phase ends with its Definition of Done (spec §5.3).
+Phases grouped into four milestones (spec §5); P13 to P15 are parked, to be reviewed, and are not part of the plan (spec §5.5). The core engine comes first and Studio last, because the contracts the engine fixes — the document model, the bundle format, the release and sync model, the security model — are the hardest to change later. Each phase ends with its Definition of Done (spec §5.3).
 
 ## 6. Non-goals
 
@@ -61,6 +61,6 @@ Sixteen phases (P0–P15), grouped into four milestones (spec §5). The core eng
 - Changing an app's primary purpose after store review.
 - Hosting end-user data (Plux is not a backend-as-a-service).
 - Lazy per-plugin download: all plugins sync at start, so any screen reaches any screen offline.
-- Real-time multi-user editing before P14.
+- Real-time multi-user editing (P14 is parked).
 
 The full list with rationale is in spec §3.2.

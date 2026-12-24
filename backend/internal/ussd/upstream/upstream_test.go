@@ -41,7 +41,16 @@ var _ interface {
 type role struct {
 	call      func(context.Context, *runtimepb.CallRequest) (*runtimepb.CallResponse, error)
 	challenge *runtimepb.CreateChallengeResponse
+	config    func(*runtimepb.ReadConfigRequest) (*runtimepb.ReadConfigResponse, error)
 	invoked   int
+}
+
+func (r *role) ReadConfig(_ context.Context, q *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error) {
+	res, err := r.config(q.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(res), nil
 }
 
 func (r *role) Call(ctx context.Context, q *connect.Request[runtimepb.CallRequest]) (*connect.Response[runtimepb.CallResponse], error) {
@@ -93,7 +102,7 @@ func start(t *testing.T, r *role) (address string, received func() (http.Header,
 
 func host(t *testing.T, gatewayURL, apiURL string, p upstream.Prover, evidence func(context.Context) (upstream.Evidence, error)) *upstream.Host {
 	t.Helper()
-	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{}, GatewayURL: gatewayURL, APIURL: apiURL, RuntimeID: "runtime-1", Prover: p})
+	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: gatewayURL, APIURL: apiURL, RuntimeID: "runtime-1", Prover: p})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,11 +298,38 @@ func TestNewClient_USSD_022(t *testing.T) {
 	if _, err := upstream.NewClient(upstream.ClientOptions{}); err == nil {
 		t.Error("a client that cannot reach or prove anything was made")
 	}
-	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{}, GatewayURL: "http://g", APIURL: "http://a", RuntimeID: "r", Prover: spy{}})
+	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: "http://g", APIURL: "http://a", RuntimeID: "r", Prover: spy{}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.Session(upstream.Session{}); err == nil {
 		t.Error("a session without an identifier was made")
+	}
+}
+
+// A live value is read at the gateway with a proof of its own, and one that
+// cannot be read keeps the gateway's code and none of its text.
+//
+// Verifies: DAT-090, USSD-022.
+func TestReadConfig_DAT_090(t *testing.T) {
+	t.Parallel()
+	gateway := &role{config: func(q *runtimepb.ReadConfigRequest) (*runtimepb.ReadConfigResponse, error) {
+		if q.GetSession().GetAppId() != "app-1" || q.GetSession().GetEnvironmentId() != "env-1" || q.GetKey() != "feeRate" {
+			return nil, connect.NewError(connect.CodeUnavailable, errors.New("SECRET"))
+		}
+		return &runtimepb.ReadConfigResponse{Type: "decimal", Value: []byte(`"0.015"`)}, nil
+	}}
+	gatewayURL, atGateway := start(t, gateway)
+	apiURL, _ := start(t, &role{})
+	h := host(t, gatewayURL, apiURL, spy{}, nil)
+	if v, err := h.ReadConfig(t.Context(), "feeRate"); err != nil || v.Type != "decimal" || string(v.Value) != `"0.015"` {
+		t.Errorf("%s %s, %v", v.Type, v.Value, err)
+	}
+	header, hash := atGateway()
+	if want := runtimepbconnect.RuntimeGatewayServiceReadConfigProcedure + " session-1 " + hash; header.Get(runtimeproof.Header) != want {
+		t.Errorf("the proof is over %q", header.Get(runtimeproof.Header))
+	}
+	if v, err := h.ReadConfig(t.Context(), "other"); err == nil || strings.Contains(err.Error(), "SECRET") || v.Value != nil {
+		t.Errorf("a failed read: %v", err)
 	}
 }

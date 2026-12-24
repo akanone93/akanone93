@@ -191,12 +191,19 @@ func (h *Handler) GetConnectionSecrets(ctx context.Context, r *connect.Request[r
 	if !ok {
 		return nil, plxerr.New(plxerr.ResourceNotFound, "no such connection")
 	}
-	organization, app, secrets, version, err := source.ConnectionSecrets(ctx, kind, id)
+	c, err := source.ConnectionSecrets(ctx, kind, id)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error
 	}
+	if c.Environment != "" {
+		// The scopes are of apps, and an app's environments may differ in where
+		// a runtime has to keep the keys that open these secrets (USSD-032).
+		if err := h.o.Runtimes.CheckBackend(ctx, rt, c.Organization, c.App, c.Environment); err != nil {
+			return nil, err //nolint:wrapcheck // a domain error
+		}
+	}
 	sealed, err := h.o.Runtimes.SealConnection(ctx, rt, runtimes.Connection{
-		Kind: auditedKind(kind), ID: id, OrganizationID: organization, AppID: app, Version: version, Secrets: secrets,
+		Kind: auditedKind(kind), ID: id, OrganizationID: c.Organization, AppID: c.App, Version: c.Version, Secrets: c.Secrets,
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error

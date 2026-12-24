@@ -1,0 +1,65 @@
+# P17 — USSD: key presses, Plux time and the executor
+
+The budgets of `NFR-050` to `NFR-054`, how they are measured, and the figures
+so far. **The reference run on the reference node is open**, so no requirement
+is closed by this file and no baseline is committed.
+
+## Method
+
+`make bench-ussd` runs two tests of `backend/internal/ussd/ussdbench`.
+
+- **Key presses** (`NFR-050` to `NFR-052`). The operator simulator drives a
+  full session: dial, the menu with a list loaded from the backend, a call to
+  the backend, the PIN, the result and the end, four key presses in all. 200
+  people do so at once while presses are offered at a fixed rate
+  (`USSD_RATE`, 1,000 per second; `USSD_SECONDS`, 20). The upstream is a stub
+  that waits `USSD_UPSTREAM_MS` (100 ms) before it answers; that wait is taken
+  out of each press (`NFR-052` excludes the institution's time). The run
+  reports the rate served and p50, p95 and p99, and fails below 1,000 per
+  second or above 150 ms p95.
+- **Executor** (`NFR-053`). One press runs a graph of 100 `trackEvent` steps,
+  which do next to nothing, and draws the screen again. The time of the press
+  divided by 100 is one sample, of 2,000; the test fails above 20 µs p95.
+  `BenchmarkActionStep_NFR_053` gives the mean and the allocations.
+
+The cache is the one in memory, and the gateway, the database and the network
+are left out. The session handler in the measurement is a stand-in inside the
+test, one `adapter.Handler` over the session engine; the role's own handler
+(routing, rate limits, identity) takes its place when it is merged, and the
+figures are then taken again.
+
+## Figures so far
+
+Taken on 2026-12-24 in a development container with 4 CPUs **that other builds
+and tests were loading at the same time** (load average 8 to 25). They show
+that the harness works; they are not a baseline and nothing is compared with
+them.
+
+| Run | Served per second | p50 | p95 | p99 |
+|---|---|---|---|---|
+| 1,000 offered, load 16–25 | 780 | 6.4 ms | 697 ms | 1,109 ms |
+| 1,000 offered, load 8–9 | 1,002 | 0.7 ms | 5.3 ms | 19 ms |
+
+| Executor, per action step | p50 | p95 | p99 |
+|---|---|---|---|
+| load 16–25 | 3.9 µs | 65 µs | 124 µs |
+| load 8–9 | 3.9 µs | 33 µs | 70 µs |
+
+Mean from the Go benchmark: 10.7 µs per step, 303 kB and 2,585 allocations per
+press of 100 steps. **The 20 µs p95 of `NFR-053` was not met in any run here.**
+The median is well within it; whether the tail is the machine's load or the
+executor's garbage collection is for the reference run to show.
+
+## Loss of an instance (`NFR-054`)
+
+`TestAnInstanceDiesInAStep_NFR_054` runs two engines on one cache. The first
+is cut off from the cache while its call to the backend, which has already
+done the work, has not returned. The gateway delivers the reply again to the
+second after the claim has run out: the session goes on, the backend receives
+two requests with one idempotency key and does the work once.
+
+## Open
+
+- The reference run (hardware, Valkey, the role's handler), and with it the
+  committed baseline and the regression guard of `QA-007`.
+- `NFR-051` (2,000 per second, SHOULD): `make bench-ussd USSD_RATE=2000`.

@@ -44,6 +44,12 @@ type Functions interface {
 	Invoke(ctx context.Context, c function.Caller, call function.Call) (function.Result, error)
 }
 
+// Configs holds the configuration of the environments; gateway.ConfigResolver
+// is it.
+type Configs interface {
+	Snapshot(ctx context.Context, organizationID, appID, environmentID string) (*gateway.ConfigSnapshot, error)
+}
+
 // Options are what a Handler answers with.
 type Options struct {
 	// Runtimes and Gateway are required.
@@ -52,6 +58,8 @@ type Options struct {
 	// Functions is nil in a process that runs none, such as the gateway role:
 	// only the api role reaches the function runner.
 	Functions Functions
+	// Configs is nil in a process that has no configuration to read.
+	Configs Configs
 	// Limits bounds a message; the zero value is the registry's defaults.
 	Limits limits.Set
 	// Connect are the options of the handler, such as the interceptors that

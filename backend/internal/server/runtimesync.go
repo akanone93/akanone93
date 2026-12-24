@@ -31,6 +31,11 @@ func (s *Server) registerRuntimeSync(svc *Services) error {
 	if svc.Connections != nil {
 		secrets[runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER] = adapterSecrets{svc.Connections}
 	}
+	if svc.Identities != nil {
+		delegates := runtimesync.Delegates{Registry: svc.Identities}
+		secrets[runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE] = delegates
+		secrets[runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE] = delegates
+	}
 	h, err := runtimesync.New(runtimesync.Options{
 		Runtimes: svc.Runtimes, Releases: svc.Releases, Secrets: secrets,
 		Connect: []connect.HandlerOption{
@@ -51,12 +56,12 @@ type adapterSecrets struct{ connections *connections.Service }
 
 // ConnectionSecrets returns the secrets of a connection, which every app of
 // its organisation uses.
-func (a adapterSecrets) ConnectionSecrets(ctx context.Context, _ runtimepb.ConnectionKind, id string) (organization, app string, secrets map[string]string, version int64, err error) {
+func (a adapterSecrets) ConnectionSecrets(ctx context.Context, _ runtimepb.ConnectionKind, id string) (runtimesync.Connection, error) {
 	m, err := a.connections.Material(ctx, id)
 	if err != nil {
-		return "", "", nil, 0, err //nolint:wrapcheck // a domain error
+		return runtimesync.Connection{}, err //nolint:wrapcheck // a domain error
 	}
-	return m.Organization, "", m.Config.Secrets, m.Version, nil
+	return runtimesync.Connection{Organization: m.Organization, Version: m.Version, Secrets: m.Config.Secrets}, nil
 }
 
 // runtimeSyncClient returns the client with which a ussd role in this process

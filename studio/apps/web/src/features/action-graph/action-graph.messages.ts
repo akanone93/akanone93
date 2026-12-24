@@ -201,6 +201,23 @@ export function actionGraphMessages(i18n: I18n) {
       message: "This plugin has no flows",
       comment: "Shown in a callFlow step's list of flows when there is none. They are made in the Editors pane.",
     }),
+    chooseFunction: i18n._({
+      id: "actionGraph.chooseFunction",
+      message: "Choose a function",
+      comment: "Placeholder of the list of the functions the plugin may call, in an invokeFunction step.",
+    }),
+    noFunctions: i18n._({
+      id: "actionGraph.noFunctions",
+      message: "This plugin can call no function",
+      comment: "Shown in an invokeFunction step's list of functions when the plugin may call none.",
+    }),
+    noFunctionsHow: i18n._({
+      id: "actionGraph.noFunctionsHow",
+      message:
+        "This plugin can call no function yet. Deploy one with plux fn deploy, then allow it in the plugin's capabilities with the JSON editor.",
+      comment:
+        "Under the actions and in an invokeFunction step when the plugin may call no function. plux fn deploy is a command and stays as it is.",
+    }),
     required: i18n._({
       id: "actionGraph.required",
       message: "required",

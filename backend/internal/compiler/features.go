@@ -42,6 +42,26 @@ func (u *unit) useRevision(entry string, runtimes []string, rev uint16, c vctx) 
 	}
 }
 
+// ActionRuntime returns the runtime version that first runs an action of the
+// registry; empty for an action every runtime runs.
+func ActionRuntime(name string) string {
+	_, engine := actionFeatures[name]
+	_, device := deviceActions[name]
+	switch {
+	case engine, device:
+		return actionsRuntimes[0]
+	case stateWrites[name]:
+		return stateRuntimes[0]
+	case dbActions[name]:
+		return dbRuntimes[0]
+	}
+	return ""
+}
+
+// RuntimeOlder reports whether runtime version a comes before b. Both have
+// the form MAJOR.MINOR.PATCH.
+func RuntimeOlder(a, b string) bool { return semverLess(a, b) }
+
 // semverLess compares two semantic versions MAJOR.MINOR.PATCH; the
 // structural stage has checked their form.
 func semverLess(a, b string) bool {

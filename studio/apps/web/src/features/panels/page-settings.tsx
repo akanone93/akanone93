@@ -624,15 +624,14 @@ export function PageSettingsTab(props: {
     return undefined;
   };
   const pageJson = docs.find((d) => d.path === path)?.json;
+  const declared = declaredTypes(plugin?.json, app === undefined ? undefined : documentJson(app));
   return (
     <FoldList scope="page" first="page">
       <div className="prop-pane page-settings">
         <datalist id="page-types">
-          {[...declaredTypes(plugin?.json, app === undefined ? undefined : documentJson(app)), ...baseTypes].map(
-            (t) => (
-              <option key={t} value={t} />
-            ),
-          )}
+          {[...declared, ...baseTypes].map((t) => (
+            <option key={t} value={t} />
+          ))}
         </datalist>
         <PageSection
           page={page}
@@ -670,7 +669,14 @@ export function PageSettingsTab(props: {
           set={formsOf(pageJson).length}
           count={formsOf(pageJson).length}
         >
-          <FormsSection pageId={page.id} page={pageJson} canEdit={canEdit} change={change} newId={uuidv7} />
+          <FormsSection
+            pageId={page.id}
+            page={pageJson}
+            types={declared}
+            canEdit={canEdit}
+            change={change}
+            newId={uuidv7}
+          />
         </Section>
         <Section
           id="timelines"

@@ -50,6 +50,29 @@ export function securityMessages(i18n: I18n) {
     osVersion: i18n._({ id: "security.osVersion", message: "OS version", comment: "Label." }),
     runtimeVersion: i18n._({ id: "security.runtimeVersion", message: "Runtime version", comment: "Label." }),
     keyStorage: i18n._({ id: "security.keyStorage", message: "Key storage", comment: "Label." }),
+    keyStorageOf: (kind: string) =>
+      i18n._({
+        id: "security.keyStorageOf",
+        message:
+          "{kind, select, software {Software, readable by the app} tee {Trusted execution environment (TEE)} strongbox {StrongBox secure element} secureEnclave {Secure Enclave} other {Not known}}",
+        comment: "Where a device keeps its private key. StrongBox and Secure Enclave are product names.",
+        values: { kind },
+      }),
+    installedRelease: i18n._({
+      id: "security.installedRelease",
+      message: "Installed release",
+      comment: "Label of the number of the release a device runs.",
+    }),
+    noRelease: i18n._({
+      id: "security.noRelease",
+      message: "None",
+      comment: "Shown for a device that has no release installed.",
+    }),
+    revokedAt: i18n._({
+      id: "security.revokedAt",
+      message: "Revoked on",
+      comment: "Label of the time a device was revoked.",
+    }),
     keyId: i18n._({ id: "security.keyId", message: "Key thumbprint", comment: "Label of the DPoP key thumbprint." }),
     registered: i18n._({ id: "security.registered", message: "Registered", comment: "Label." }),
     lastSeen: i18n._({ id: "security.lastSeen", message: "Last seen", comment: "Label." }),

@@ -8,6 +8,7 @@ import { Button, Field, Input, Textarea } from "@plux/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { useApp } from "../../lib/use-app.tsx";
 import { lockTransport } from "../editor/lock-transport.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
@@ -162,16 +163,13 @@ export function SegmentsPage(): ReactElement {
   const actions = useSegmentActions(app);
   const allowed = usePermissions().has("app.manage");
   const [form, setForm] = useState<SegmentForm>(blank);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const declared = declaredUserAttributes(useAppDocument(app).data?.json);
   const undeclared = undeclaredUserAttributes(form.conditions, declared);
   const doc = undeclared.length > 0 ? undefined : segmentDocument(form, () => uuidv7());
   const run = (change: Promise<unknown>, after?: () => void) => {
-    setFailed(false);
-    change.then(
-      () => after?.(),
-      () => setFailed(true),
-    );
+    setFailure(null);
+    change.then(() => after?.(), setFailure);
   };
   return (
     <Frame
@@ -236,9 +234,9 @@ export function SegmentsPage(): ReactElement {
         {form.existing === undefined ? m.newSegmentHeading : m.editSegmentHeading(form.key)}
       </h2>
       <SegmentFields m={m} form={form} setForm={setForm} declared={declared} />
-      {failed && (
+      {failure !== null && (
         <p role="alert" className="text-body text-danger">
-          {m.actionFailed}
+          {withReason(m.actionFailed, failure)}
         </p>
       )}
       <span className="flex gap-2">

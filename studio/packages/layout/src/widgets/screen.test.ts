@@ -1853,7 +1853,7 @@ describe("a laid-out text says the scale it was measured at (build log row 514) 
   });
 });
 
-describe("SettingsList [STU-006] [CMPN-010]", () => {
+describe("SettingsList [STU-006]", () => {
   test("draws its rows under their section headers, and rows beyond the counts after them", () => {
     const root: WidgetNode = {
       id: "list",

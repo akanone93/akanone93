@@ -66,6 +66,7 @@ func Defaults() Config {
 			ConnectTimeout: Duration(10 * time.Second), IdleTimeout: Duration(time.Minute),
 			MaxTunnelDuration: Duration(5 * time.Minute), MaxTunnelBytes: 64 << 20,
 			MaxTunnels: 1024, Ports: []int{443, 80},
+			AI: EgressAI{ClientName: "plux-ai"},
 		},
 		// FN-011: 512 MiB is the registry maximum of function.memory; the
 		// response body of an outbound call is capped at 1 MiB.
@@ -83,6 +84,7 @@ func Defaults() Config {
 			IdleTimeout:         Duration(120 * time.Second), PingInterval: Duration(30 * time.Second),
 		},
 		Retention: Retention{
+			AIProposalDays:         30,
 			AuditYears:             10,
 			DevelopmentReleaseDays: 90,
 			SnapshotDays:           90,
@@ -94,7 +96,7 @@ func Defaults() Config {
 // knownSections are the top-level keys this phase accepts.
 var knownSections = []string{
 	"server", "database", "objectStorage", "cache", "signing", "auth",
-	"observability", "telemetry", "limits", "retention", "assets", "attestation", "audit", "updateMetadata", "gateway", "egress", "fnrunner", "functions", "builder", "ussd", "renderWorker", "notifications", "push", "devSession",
+	"observability", "telemetry", "limits", "retention", "assets", "attestation", "audit", "updateMetadata", "gateway", "egress", "ai", "fnrunner", "functions", "builder", "ussd", "renderWorker", "notifications", "push", "devSession",
 }
 
 // futureSections are sections of Appendix H that belong to a later phase.
@@ -102,7 +104,6 @@ var knownSections = []string{
 // is told when the section starts working instead of being told it does
 // not exist.
 var futureSections = map[string]string{
-	"ai":       "P12",
 	"payments": "P13",
 }
 

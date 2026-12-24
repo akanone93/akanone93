@@ -161,6 +161,9 @@ func (s *Session) tellCall(ctx context.Context, r *request, res Response, began 
 
 // traced makes the event of a run that has ended.
 func (c *Conversation) traced(t RunTrace) {
+	if c.o.Tracer != nil {
+		c.o.Tracer(t)
+	}
 	if t.Status == TraceWaiting {
 		return
 	}

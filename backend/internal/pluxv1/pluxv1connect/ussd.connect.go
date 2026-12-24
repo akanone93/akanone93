@@ -28,6 +28,10 @@ const (
 	UssdServiceName = "plux.v1.UssdService"
 	// UssdAdapterServiceName is the fully-qualified name of the UssdAdapterService service.
 	UssdAdapterServiceName = "plux.v1.UssdAdapterService"
+	// UssdPushServiceName is the fully-qualified name of the UssdPushService service.
+	UssdPushServiceName = "plux.v1.UssdPushService"
+	// UssdSimulatorServiceName is the fully-qualified name of the UssdSimulatorService service.
+	UssdSimulatorServiceName = "plux.v1.UssdSimulatorService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -68,6 +72,21 @@ const (
 	// UssdServiceSetUssdSettingsProcedure is the fully-qualified name of the UssdService's
 	// SetUssdSettings RPC.
 	UssdServiceSetUssdSettingsProcedure = "/plux.v1.UssdService/SetUssdSettings"
+	// UssdServiceGetUssdUsageProcedure is the fully-qualified name of the UssdService's GetUssdUsage
+	// RPC.
+	UssdServiceGetUssdUsageProcedure = "/plux.v1.UssdService/GetUssdUsage"
+	// UssdServiceAllowUssdTestNumberProcedure is the fully-qualified name of the UssdService's
+	// AllowUssdTestNumber RPC.
+	UssdServiceAllowUssdTestNumberProcedure = "/plux.v1.UssdService/AllowUssdTestNumber"
+	// UssdServiceListUssdTestNumbersProcedure is the fully-qualified name of the UssdService's
+	// ListUssdTestNumbers RPC.
+	UssdServiceListUssdTestNumbersProcedure = "/plux.v1.UssdService/ListUssdTestNumbers"
+	// UssdServiceRemoveUssdTestNumberProcedure is the fully-qualified name of the UssdService's
+	// RemoveUssdTestNumber RPC.
+	UssdServiceRemoveUssdTestNumberProcedure = "/plux.v1.UssdService/RemoveUssdTestNumber"
+	// UssdServiceReadUssdDebugEventsProcedure is the fully-qualified name of the UssdService's
+	// ReadUssdDebugEvents RPC.
+	UssdServiceReadUssdDebugEventsProcedure = "/plux.v1.UssdService/ReadUssdDebugEvents"
 	// UssdAdapterServiceListGatewayProfilesProcedure is the fully-qualified name of the
 	// UssdAdapterService's ListGatewayProfiles RPC.
 	UssdAdapterServiceListGatewayProfilesProcedure = "/plux.v1.UssdAdapterService/ListGatewayProfiles"
@@ -86,6 +105,27 @@ const (
 	// UssdAdapterServiceSwitchShortCodeAdapterProcedure is the fully-qualified name of the
 	// UssdAdapterService's SwitchShortCodeAdapter RPC.
 	UssdAdapterServiceSwitchShortCodeAdapterProcedure = "/plux.v1.UssdAdapterService/SwitchShortCodeAdapter"
+	// UssdPushServiceGetUssdPushSettingsProcedure is the fully-qualified name of the UssdPushService's
+	// GetUssdPushSettings RPC.
+	UssdPushServiceGetUssdPushSettingsProcedure = "/plux.v1.UssdPushService/GetUssdPushSettings"
+	// UssdPushServiceSetUssdPushSettingsProcedure is the fully-qualified name of the UssdPushService's
+	// SetUssdPushSettings RPC.
+	UssdPushServiceSetUssdPushSettingsProcedure = "/plux.v1.UssdPushService/SetUssdPushSettings"
+	// UssdPushServiceSendUssdPromptProcedure is the fully-qualified name of the UssdPushService's
+	// SendUssdPrompt RPC.
+	UssdPushServiceSendUssdPromptProcedure = "/plux.v1.UssdPushService/SendUssdPrompt"
+	// UssdPushServiceListUssdPushesProcedure is the fully-qualified name of the UssdPushService's
+	// ListUssdPushes RPC.
+	UssdPushServiceListUssdPushesProcedure = "/plux.v1.UssdPushService/ListUssdPushes"
+	// UssdSimulatorServiceSimulateStartProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateStart RPC.
+	UssdSimulatorServiceSimulateStartProcedure = "/plux.v1.UssdSimulatorService/SimulateStart"
+	// UssdSimulatorServiceSimulateStepProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateStep RPC.
+	UssdSimulatorServiceSimulateStepProcedure = "/plux.v1.UssdSimulatorService/SimulateStep"
+	// UssdSimulatorServiceSimulateEndProcedure is the fully-qualified name of the
+	// UssdSimulatorService's SimulateEnd RPC.
+	UssdSimulatorServiceSimulateEndProcedure = "/plux.v1.UssdSimulatorService/SimulateEnd"
 )
 
 // UssdServiceClient is a client for the plux.v1.UssdService service.
@@ -121,6 +161,17 @@ type UssdServiceClient interface {
 	// SetUssdSettings replaces them. Pausing the channel leaves every other
 	// channel as it is (CHN-024).
 	SetUssdSettings(context.Context, *connect.Request[pluxv1.SetUssdSettingsRequest]) (*connect.Response[pluxv1.SetUssdSettingsResponse], error)
+	// GetUssdUsage returns what was metered per app, environment, channel and
+	// day (CHN-030).
+	GetUssdUsage(context.Context, *connect.Request[pluxv1.GetUssdUsageRequest]) (*connect.Response[pluxv1.GetUssdUsageResponse], error)
+	// AllowUssdTestNumber lets the dev tools follow the sessions of a number
+	// for at most 24 hours (USSD-038). It needs a step-up.
+	AllowUssdTestNumber(context.Context, *connect.Request[pluxv1.AllowUssdTestNumberRequest]) (*connect.Response[pluxv1.AllowUssdTestNumberResponse], error)
+	ListUssdTestNumbers(context.Context, *connect.Request[pluxv1.ListUssdTestNumbersRequest]) (*connect.Response[pluxv1.ListUssdTestNumbersResponse], error)
+	RemoveUssdTestNumber(context.Context, *connect.Request[pluxv1.RemoveUssdTestNumberRequest]) (*connect.Response[pluxv1.RemoveUssdTestNumberResponse], error)
+	// ReadUssdDebugEvents returns the dev events of the sessions of the test
+	// numbers after a sequence; a client that follows calls it again.
+	ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error)
 }
 
 // NewUssdServiceClient constructs a client for the plux.v1.UssdService service. By default, it uses
@@ -194,21 +245,56 @@ func NewUssdServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(ussdServiceMethods.ByName("SetUssdSettings")),
 			connect.WithClientOptions(opts...),
 		),
+		getUssdUsage: connect.NewClient[pluxv1.GetUssdUsageRequest, pluxv1.GetUssdUsageResponse](
+			httpClient,
+			baseURL+UssdServiceGetUssdUsageProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("GetUssdUsage")),
+			connect.WithClientOptions(opts...),
+		),
+		allowUssdTestNumber: connect.NewClient[pluxv1.AllowUssdTestNumberRequest, pluxv1.AllowUssdTestNumberResponse](
+			httpClient,
+			baseURL+UssdServiceAllowUssdTestNumberProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("AllowUssdTestNumber")),
+			connect.WithClientOptions(opts...),
+		),
+		listUssdTestNumbers: connect.NewClient[pluxv1.ListUssdTestNumbersRequest, pluxv1.ListUssdTestNumbersResponse](
+			httpClient,
+			baseURL+UssdServiceListUssdTestNumbersProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("ListUssdTestNumbers")),
+			connect.WithClientOptions(opts...),
+		),
+		removeUssdTestNumber: connect.NewClient[pluxv1.RemoveUssdTestNumberRequest, pluxv1.RemoveUssdTestNumberResponse](
+			httpClient,
+			baseURL+UssdServiceRemoveUssdTestNumberProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("RemoveUssdTestNumber")),
+			connect.WithClientOptions(opts...),
+		),
+		readUssdDebugEvents: connect.NewClient[pluxv1.ReadUssdDebugEventsRequest, pluxv1.ReadUssdDebugEventsResponse](
+			httpClient,
+			baseURL+UssdServiceReadUssdDebugEventsProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("ReadUssdDebugEvents")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // ussdServiceClient implements UssdServiceClient.
 type ussdServiceClient struct {
-	registerShortCode   *connect.Client[pluxv1.RegisterShortCodeRequest, pluxv1.RegisterShortCodeResponse]
-	listShortCodes      *connect.Client[pluxv1.ListShortCodesRequest, pluxv1.ListShortCodesResponse]
-	startShortCodeProof *connect.Client[pluxv1.StartShortCodeProofRequest, pluxv1.StartShortCodeProofResponse]
-	confirmShortCode    *connect.Client[pluxv1.ConfirmShortCodeRequest, pluxv1.ConfirmShortCodeResponse]
-	decideShortCode     *connect.Client[pluxv1.DecideShortCodeRequest, pluxv1.DecideShortCodeResponse]
-	releaseShortCode    *connect.Client[pluxv1.ReleaseShortCodeRequest, pluxv1.ReleaseShortCodeResponse]
-	getShortCodeRoutes  *connect.Client[pluxv1.GetShortCodeRoutesRequest, pluxv1.GetShortCodeRoutesResponse]
-	setShortCodeRoutes  *connect.Client[pluxv1.SetShortCodeRoutesRequest, pluxv1.SetShortCodeRoutesResponse]
-	getUssdSettings     *connect.Client[pluxv1.GetUssdSettingsRequest, pluxv1.GetUssdSettingsResponse]
-	setUssdSettings     *connect.Client[pluxv1.SetUssdSettingsRequest, pluxv1.SetUssdSettingsResponse]
+	registerShortCode    *connect.Client[pluxv1.RegisterShortCodeRequest, pluxv1.RegisterShortCodeResponse]
+	listShortCodes       *connect.Client[pluxv1.ListShortCodesRequest, pluxv1.ListShortCodesResponse]
+	startShortCodeProof  *connect.Client[pluxv1.StartShortCodeProofRequest, pluxv1.StartShortCodeProofResponse]
+	confirmShortCode     *connect.Client[pluxv1.ConfirmShortCodeRequest, pluxv1.ConfirmShortCodeResponse]
+	decideShortCode      *connect.Client[pluxv1.DecideShortCodeRequest, pluxv1.DecideShortCodeResponse]
+	releaseShortCode     *connect.Client[pluxv1.ReleaseShortCodeRequest, pluxv1.ReleaseShortCodeResponse]
+	getShortCodeRoutes   *connect.Client[pluxv1.GetShortCodeRoutesRequest, pluxv1.GetShortCodeRoutesResponse]
+	setShortCodeRoutes   *connect.Client[pluxv1.SetShortCodeRoutesRequest, pluxv1.SetShortCodeRoutesResponse]
+	getUssdSettings      *connect.Client[pluxv1.GetUssdSettingsRequest, pluxv1.GetUssdSettingsResponse]
+	setUssdSettings      *connect.Client[pluxv1.SetUssdSettingsRequest, pluxv1.SetUssdSettingsResponse]
+	getUssdUsage         *connect.Client[pluxv1.GetUssdUsageRequest, pluxv1.GetUssdUsageResponse]
+	allowUssdTestNumber  *connect.Client[pluxv1.AllowUssdTestNumberRequest, pluxv1.AllowUssdTestNumberResponse]
+	listUssdTestNumbers  *connect.Client[pluxv1.ListUssdTestNumbersRequest, pluxv1.ListUssdTestNumbersResponse]
+	removeUssdTestNumber *connect.Client[pluxv1.RemoveUssdTestNumberRequest, pluxv1.RemoveUssdTestNumberResponse]
+	readUssdDebugEvents  *connect.Client[pluxv1.ReadUssdDebugEventsRequest, pluxv1.ReadUssdDebugEventsResponse]
 }
 
 // RegisterShortCode calls plux.v1.UssdService.RegisterShortCode.
@@ -261,6 +347,31 @@ func (c *ussdServiceClient) SetUssdSettings(ctx context.Context, req *connect.Re
 	return c.setUssdSettings.CallUnary(ctx, req)
 }
 
+// GetUssdUsage calls plux.v1.UssdService.GetUssdUsage.
+func (c *ussdServiceClient) GetUssdUsage(ctx context.Context, req *connect.Request[pluxv1.GetUssdUsageRequest]) (*connect.Response[pluxv1.GetUssdUsageResponse], error) {
+	return c.getUssdUsage.CallUnary(ctx, req)
+}
+
+// AllowUssdTestNumber calls plux.v1.UssdService.AllowUssdTestNumber.
+func (c *ussdServiceClient) AllowUssdTestNumber(ctx context.Context, req *connect.Request[pluxv1.AllowUssdTestNumberRequest]) (*connect.Response[pluxv1.AllowUssdTestNumberResponse], error) {
+	return c.allowUssdTestNumber.CallUnary(ctx, req)
+}
+
+// ListUssdTestNumbers calls plux.v1.UssdService.ListUssdTestNumbers.
+func (c *ussdServiceClient) ListUssdTestNumbers(ctx context.Context, req *connect.Request[pluxv1.ListUssdTestNumbersRequest]) (*connect.Response[pluxv1.ListUssdTestNumbersResponse], error) {
+	return c.listUssdTestNumbers.CallUnary(ctx, req)
+}
+
+// RemoveUssdTestNumber calls plux.v1.UssdService.RemoveUssdTestNumber.
+func (c *ussdServiceClient) RemoveUssdTestNumber(ctx context.Context, req *connect.Request[pluxv1.RemoveUssdTestNumberRequest]) (*connect.Response[pluxv1.RemoveUssdTestNumberResponse], error) {
+	return c.removeUssdTestNumber.CallUnary(ctx, req)
+}
+
+// ReadUssdDebugEvents calls plux.v1.UssdService.ReadUssdDebugEvents.
+func (c *ussdServiceClient) ReadUssdDebugEvents(ctx context.Context, req *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error) {
+	return c.readUssdDebugEvents.CallUnary(ctx, req)
+}
+
 // UssdServiceHandler is an implementation of the plux.v1.UssdService service.
 type UssdServiceHandler interface {
 	// RegisterShortCode records a short code of the organisation. It opens
@@ -294,6 +405,17 @@ type UssdServiceHandler interface {
 	// SetUssdSettings replaces them. Pausing the channel leaves every other
 	// channel as it is (CHN-024).
 	SetUssdSettings(context.Context, *connect.Request[pluxv1.SetUssdSettingsRequest]) (*connect.Response[pluxv1.SetUssdSettingsResponse], error)
+	// GetUssdUsage returns what was metered per app, environment, channel and
+	// day (CHN-030).
+	GetUssdUsage(context.Context, *connect.Request[pluxv1.GetUssdUsageRequest]) (*connect.Response[pluxv1.GetUssdUsageResponse], error)
+	// AllowUssdTestNumber lets the dev tools follow the sessions of a number
+	// for at most 24 hours (USSD-038). It needs a step-up.
+	AllowUssdTestNumber(context.Context, *connect.Request[pluxv1.AllowUssdTestNumberRequest]) (*connect.Response[pluxv1.AllowUssdTestNumberResponse], error)
+	ListUssdTestNumbers(context.Context, *connect.Request[pluxv1.ListUssdTestNumbersRequest]) (*connect.Response[pluxv1.ListUssdTestNumbersResponse], error)
+	RemoveUssdTestNumber(context.Context, *connect.Request[pluxv1.RemoveUssdTestNumberRequest]) (*connect.Response[pluxv1.RemoveUssdTestNumberResponse], error)
+	// ReadUssdDebugEvents returns the dev events of the sessions of the test
+	// numbers after a sequence; a client that follows calls it again.
+	ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error)
 }
 
 // NewUssdServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -363,6 +485,36 @@ func NewUssdServiceHandler(svc UssdServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(ussdServiceMethods.ByName("SetUssdSettings")),
 		connect.WithHandlerOptions(opts...),
 	)
+	ussdServiceGetUssdUsageHandler := connect.NewUnaryHandler(
+		UssdServiceGetUssdUsageProcedure,
+		svc.GetUssdUsage,
+		connect.WithSchema(ussdServiceMethods.ByName("GetUssdUsage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdServiceAllowUssdTestNumberHandler := connect.NewUnaryHandler(
+		UssdServiceAllowUssdTestNumberProcedure,
+		svc.AllowUssdTestNumber,
+		connect.WithSchema(ussdServiceMethods.ByName("AllowUssdTestNumber")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdServiceListUssdTestNumbersHandler := connect.NewUnaryHandler(
+		UssdServiceListUssdTestNumbersProcedure,
+		svc.ListUssdTestNumbers,
+		connect.WithSchema(ussdServiceMethods.ByName("ListUssdTestNumbers")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdServiceRemoveUssdTestNumberHandler := connect.NewUnaryHandler(
+		UssdServiceRemoveUssdTestNumberProcedure,
+		svc.RemoveUssdTestNumber,
+		connect.WithSchema(ussdServiceMethods.ByName("RemoveUssdTestNumber")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdServiceReadUssdDebugEventsHandler := connect.NewUnaryHandler(
+		UssdServiceReadUssdDebugEventsProcedure,
+		svc.ReadUssdDebugEvents,
+		connect.WithSchema(ussdServiceMethods.ByName("ReadUssdDebugEvents")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.v1.UssdService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UssdServiceRegisterShortCodeProcedure:
@@ -385,6 +537,16 @@ func NewUssdServiceHandler(svc UssdServiceHandler, opts ...connect.HandlerOption
 			ussdServiceGetUssdSettingsHandler.ServeHTTP(w, r)
 		case UssdServiceSetUssdSettingsProcedure:
 			ussdServiceSetUssdSettingsHandler.ServeHTTP(w, r)
+		case UssdServiceGetUssdUsageProcedure:
+			ussdServiceGetUssdUsageHandler.ServeHTTP(w, r)
+		case UssdServiceAllowUssdTestNumberProcedure:
+			ussdServiceAllowUssdTestNumberHandler.ServeHTTP(w, r)
+		case UssdServiceListUssdTestNumbersProcedure:
+			ussdServiceListUssdTestNumbersHandler.ServeHTTP(w, r)
+		case UssdServiceRemoveUssdTestNumberProcedure:
+			ussdServiceRemoveUssdTestNumberHandler.ServeHTTP(w, r)
+		case UssdServiceReadUssdDebugEventsProcedure:
+			ussdServiceReadUssdDebugEventsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -432,6 +594,26 @@ func (UnimplementedUssdServiceHandler) GetUssdSettings(context.Context, *connect
 
 func (UnimplementedUssdServiceHandler) SetUssdSettings(context.Context, *connect.Request[pluxv1.SetUssdSettingsRequest]) (*connect.Response[pluxv1.SetUssdSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.SetUssdSettings is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) GetUssdUsage(context.Context, *connect.Request[pluxv1.GetUssdUsageRequest]) (*connect.Response[pluxv1.GetUssdUsageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.GetUssdUsage is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) AllowUssdTestNumber(context.Context, *connect.Request[pluxv1.AllowUssdTestNumberRequest]) (*connect.Response[pluxv1.AllowUssdTestNumberResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.AllowUssdTestNumber is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) ListUssdTestNumbers(context.Context, *connect.Request[pluxv1.ListUssdTestNumbersRequest]) (*connect.Response[pluxv1.ListUssdTestNumbersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.ListUssdTestNumbers is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) RemoveUssdTestNumber(context.Context, *connect.Request[pluxv1.RemoveUssdTestNumberRequest]) (*connect.Response[pluxv1.RemoveUssdTestNumberResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.RemoveUssdTestNumber is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.ReadUssdDebugEvents is not implemented"))
 }
 
 // UssdAdapterServiceClient is a client for the plux.v1.UssdAdapterService service.
@@ -656,4 +838,308 @@ func (UnimplementedUssdAdapterServiceHandler) DeleteUssdAdapter(context.Context,
 
 func (UnimplementedUssdAdapterServiceHandler) SwitchShortCodeAdapter(context.Context, *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.SwitchShortCodeAdapter is not implemented"))
+}
+
+// UssdPushServiceClient is a client for the plux.v1.UssdPushService service.
+type UssdPushServiceClient interface {
+	// GetUssdPushSettings returns what an app may push in one environment.
+	GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error)
+	// SetUssdPushSettings replaces the settings. Switching a use on waits for
+	// the approval of somebody else, and so does another name or other quiet
+	// hours while a use stays on. Switching off takes effect at once.
+	SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error)
+	// SendUssdPrompt shows a page of the live release on a person's phone. It
+	// names a page and its parameters, never a text. PLX-6308 when the use is
+	// off or consent, quiet hours, the daily limit or the PIN window do not
+	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// connection cannot push.
+	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
+	// ListUssdPushes lists what became of recent pushes, without number or
+	// parameters.
+	ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error)
+}
+
+// NewUssdPushServiceClient constructs a client for the plux.v1.UssdPushService service. By default,
+// it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses, and
+// sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC()
+// or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewUssdPushServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) UssdPushServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	ussdPushServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdPushService").Methods()
+	return &ussdPushServiceClient{
+		getUssdPushSettings: connect.NewClient[pluxv1.GetUssdPushSettingsRequest, pluxv1.GetUssdPushSettingsResponse](
+			httpClient,
+			baseURL+UssdPushServiceGetUssdPushSettingsProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("GetUssdPushSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		setUssdPushSettings: connect.NewClient[pluxv1.SetUssdPushSettingsRequest, pluxv1.SetUssdPushSettingsResponse](
+			httpClient,
+			baseURL+UssdPushServiceSetUssdPushSettingsProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("SetUssdPushSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		sendUssdPrompt: connect.NewClient[pluxv1.SendUssdPromptRequest, pluxv1.SendUssdPromptResponse](
+			httpClient,
+			baseURL+UssdPushServiceSendUssdPromptProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("SendUssdPrompt")),
+			connect.WithClientOptions(opts...),
+		),
+		listUssdPushes: connect.NewClient[pluxv1.ListUssdPushesRequest, pluxv1.ListUssdPushesResponse](
+			httpClient,
+			baseURL+UssdPushServiceListUssdPushesProcedure,
+			connect.WithSchema(ussdPushServiceMethods.ByName("ListUssdPushes")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// ussdPushServiceClient implements UssdPushServiceClient.
+type ussdPushServiceClient struct {
+	getUssdPushSettings *connect.Client[pluxv1.GetUssdPushSettingsRequest, pluxv1.GetUssdPushSettingsResponse]
+	setUssdPushSettings *connect.Client[pluxv1.SetUssdPushSettingsRequest, pluxv1.SetUssdPushSettingsResponse]
+	sendUssdPrompt      *connect.Client[pluxv1.SendUssdPromptRequest, pluxv1.SendUssdPromptResponse]
+	listUssdPushes      *connect.Client[pluxv1.ListUssdPushesRequest, pluxv1.ListUssdPushesResponse]
+}
+
+// GetUssdPushSettings calls plux.v1.UssdPushService.GetUssdPushSettings.
+func (c *ussdPushServiceClient) GetUssdPushSettings(ctx context.Context, req *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error) {
+	return c.getUssdPushSettings.CallUnary(ctx, req)
+}
+
+// SetUssdPushSettings calls plux.v1.UssdPushService.SetUssdPushSettings.
+func (c *ussdPushServiceClient) SetUssdPushSettings(ctx context.Context, req *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error) {
+	return c.setUssdPushSettings.CallUnary(ctx, req)
+}
+
+// SendUssdPrompt calls plux.v1.UssdPushService.SendUssdPrompt.
+func (c *ussdPushServiceClient) SendUssdPrompt(ctx context.Context, req *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error) {
+	return c.sendUssdPrompt.CallUnary(ctx, req)
+}
+
+// ListUssdPushes calls plux.v1.UssdPushService.ListUssdPushes.
+func (c *ussdPushServiceClient) ListUssdPushes(ctx context.Context, req *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error) {
+	return c.listUssdPushes.CallUnary(ctx, req)
+}
+
+// UssdPushServiceHandler is an implementation of the plux.v1.UssdPushService service.
+type UssdPushServiceHandler interface {
+	// GetUssdPushSettings returns what an app may push in one environment.
+	GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error)
+	// SetUssdPushSettings replaces the settings. Switching a use on waits for
+	// the approval of somebody else, and so does another name or other quiet
+	// hours while a use stays on. Switching off takes effect at once.
+	SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error)
+	// SendUssdPrompt shows a page of the live release on a person's phone. It
+	// names a page and its parameters, never a text. PLX-6308 when the use is
+	// off or consent, quiet hours, the daily limit or the PIN window do not
+	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// connection cannot push.
+	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
+	// ListUssdPushes lists what became of recent pushes, without number or
+	// parameters.
+	ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error)
+}
+
+// NewUssdPushServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewUssdPushServiceHandler(svc UssdPushServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	ussdPushServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdPushService").Methods()
+	ussdPushServiceGetUssdPushSettingsHandler := connect.NewUnaryHandler(
+		UssdPushServiceGetUssdPushSettingsProcedure,
+		svc.GetUssdPushSettings,
+		connect.WithSchema(ussdPushServiceMethods.ByName("GetUssdPushSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceSetUssdPushSettingsHandler := connect.NewUnaryHandler(
+		UssdPushServiceSetUssdPushSettingsProcedure,
+		svc.SetUssdPushSettings,
+		connect.WithSchema(ussdPushServiceMethods.ByName("SetUssdPushSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceSendUssdPromptHandler := connect.NewUnaryHandler(
+		UssdPushServiceSendUssdPromptProcedure,
+		svc.SendUssdPrompt,
+		connect.WithSchema(ussdPushServiceMethods.ByName("SendUssdPrompt")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdPushServiceListUssdPushesHandler := connect.NewUnaryHandler(
+		UssdPushServiceListUssdPushesProcedure,
+		svc.ListUssdPushes,
+		connect.WithSchema(ussdPushServiceMethods.ByName("ListUssdPushes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/plux.v1.UssdPushService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case UssdPushServiceGetUssdPushSettingsProcedure:
+			ussdPushServiceGetUssdPushSettingsHandler.ServeHTTP(w, r)
+		case UssdPushServiceSetUssdPushSettingsProcedure:
+			ussdPushServiceSetUssdPushSettingsHandler.ServeHTTP(w, r)
+		case UssdPushServiceSendUssdPromptProcedure:
+			ussdPushServiceSendUssdPromptHandler.ServeHTTP(w, r)
+		case UssdPushServiceListUssdPushesProcedure:
+			ussdPushServiceListUssdPushesHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedUssdPushServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedUssdPushServiceHandler struct{}
+
+func (UnimplementedUssdPushServiceHandler) GetUssdPushSettings(context.Context, *connect.Request[pluxv1.GetUssdPushSettingsRequest]) (*connect.Response[pluxv1.GetUssdPushSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.GetUssdPushSettings is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) SetUssdPushSettings(context.Context, *connect.Request[pluxv1.SetUssdPushSettingsRequest]) (*connect.Response[pluxv1.SetUssdPushSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.SetUssdPushSettings is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.SendUssdPrompt is not implemented"))
+}
+
+func (UnimplementedUssdPushServiceHandler) ListUssdPushes(context.Context, *connect.Request[pluxv1.ListUssdPushesRequest]) (*connect.Response[pluxv1.ListUssdPushesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdPushService.ListUssdPushes is not implemented"))
+}
+
+// UssdSimulatorServiceClient is a client for the plux.v1.UssdSimulatorService service.
+type UssdSimulatorServiceClient interface {
+	// SimulateStart dials an app. It ends the caller's earlier session. A draft
+	// that does not compile gives diagnostics and no session; PLX-9500 for an
+	// unknown profile and PLX-4502 for an app that is not on the channel.
+	SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error)
+	// SimulateStep answers the last screen. PLX-4500 when the session is over,
+	// was never begun or is somebody else's.
+	SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error)
+	// SimulateEnd hangs up. A session that is over already is no error.
+	SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error)
+}
+
+// NewUssdSimulatorServiceClient constructs a client for the plux.v1.UssdSimulatorService service.
+// By default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped
+// responses, and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewUssdSimulatorServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) UssdSimulatorServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	ussdSimulatorServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdSimulatorService").Methods()
+	return &ussdSimulatorServiceClient{
+		simulateStart: connect.NewClient[pluxv1.SimulateStartRequest, pluxv1.SimulateStartResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateStartProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStart")),
+			connect.WithClientOptions(opts...),
+		),
+		simulateStep: connect.NewClient[pluxv1.SimulateStepRequest, pluxv1.SimulateStepResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateStepProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStep")),
+			connect.WithClientOptions(opts...),
+		),
+		simulateEnd: connect.NewClient[pluxv1.SimulateEndRequest, pluxv1.SimulateEndResponse](
+			httpClient,
+			baseURL+UssdSimulatorServiceSimulateEndProcedure,
+			connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateEnd")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// ussdSimulatorServiceClient implements UssdSimulatorServiceClient.
+type ussdSimulatorServiceClient struct {
+	simulateStart *connect.Client[pluxv1.SimulateStartRequest, pluxv1.SimulateStartResponse]
+	simulateStep  *connect.Client[pluxv1.SimulateStepRequest, pluxv1.SimulateStepResponse]
+	simulateEnd   *connect.Client[pluxv1.SimulateEndRequest, pluxv1.SimulateEndResponse]
+}
+
+// SimulateStart calls plux.v1.UssdSimulatorService.SimulateStart.
+func (c *ussdSimulatorServiceClient) SimulateStart(ctx context.Context, req *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error) {
+	return c.simulateStart.CallUnary(ctx, req)
+}
+
+// SimulateStep calls plux.v1.UssdSimulatorService.SimulateStep.
+func (c *ussdSimulatorServiceClient) SimulateStep(ctx context.Context, req *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error) {
+	return c.simulateStep.CallUnary(ctx, req)
+}
+
+// SimulateEnd calls plux.v1.UssdSimulatorService.SimulateEnd.
+func (c *ussdSimulatorServiceClient) SimulateEnd(ctx context.Context, req *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error) {
+	return c.simulateEnd.CallUnary(ctx, req)
+}
+
+// UssdSimulatorServiceHandler is an implementation of the plux.v1.UssdSimulatorService service.
+type UssdSimulatorServiceHandler interface {
+	// SimulateStart dials an app. It ends the caller's earlier session. A draft
+	// that does not compile gives diagnostics and no session; PLX-9500 for an
+	// unknown profile and PLX-4502 for an app that is not on the channel.
+	SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error)
+	// SimulateStep answers the last screen. PLX-4500 when the session is over,
+	// was never begun or is somebody else's.
+	SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error)
+	// SimulateEnd hangs up. A session that is over already is no error.
+	SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error)
+}
+
+// NewUssdSimulatorServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewUssdSimulatorServiceHandler(svc UssdSimulatorServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	ussdSimulatorServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdSimulatorService").Methods()
+	ussdSimulatorServiceSimulateStartHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateStartProcedure,
+		svc.SimulateStart,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStart")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdSimulatorServiceSimulateStepHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateStepProcedure,
+		svc.SimulateStep,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateStep")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdSimulatorServiceSimulateEndHandler := connect.NewUnaryHandler(
+		UssdSimulatorServiceSimulateEndProcedure,
+		svc.SimulateEnd,
+		connect.WithSchema(ussdSimulatorServiceMethods.ByName("SimulateEnd")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/plux.v1.UssdSimulatorService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case UssdSimulatorServiceSimulateStartProcedure:
+			ussdSimulatorServiceSimulateStartHandler.ServeHTTP(w, r)
+		case UssdSimulatorServiceSimulateStepProcedure:
+			ussdSimulatorServiceSimulateStepHandler.ServeHTTP(w, r)
+		case UssdSimulatorServiceSimulateEndProcedure:
+			ussdSimulatorServiceSimulateEndHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedUssdSimulatorServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedUssdSimulatorServiceHandler struct{}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateStart(context.Context, *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateStart is not implemented"))
+}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateStep(context.Context, *connect.Request[pluxv1.SimulateStepRequest]) (*connect.Response[pluxv1.SimulateStepResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateStep is not implemented"))
+}
+
+func (UnimplementedUssdSimulatorServiceHandler) SimulateEnd(context.Context, *connect.Request[pluxv1.SimulateEndRequest]) (*connect.Response[pluxv1.SimulateEndResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdSimulatorService.SimulateEnd is not implemented"))
 }

@@ -13,7 +13,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { z } from "zod";
-import { accessSearchSchema, auditSearchSchema } from "./features/admin/admin.schema.ts";
+import { accessSearchSchema, auditSearchSchema, environmentsSearchSchema } from "./features/admin/admin.schema.ts";
 import { analyticsSearchSchema, usageSearchSchema } from "./features/analytics/analytics.schema.ts";
 import { approvalsInboxSearchSchema, appSearchSchema } from "./features/approvals/approvals.schema.ts";
 import { appsSearchSchema } from "./features/apps/apps.schema.ts";
@@ -459,16 +459,14 @@ const approvalsPoliciesRoute = approvalsRoute("/policies", "PoliciesPage", "app.
 const approvalsPolicyRoute = approvalsRoute("/policies/$policyId", "PolicyPage", "app.read");
 const approvalsRequestRoute = approvalsRoute("/$requestId", "RequestPage", "app.read");
 /** O15-O31: the organisation's administration area (STU-116); each page needs the permission its first RPC checks (F14). */
-function adminRoute<const P extends string>(
-  path: P,
-  component: keyof typeof import("./features/admin/index.ts"),
-  permission: string,
-  search?: typeof accessSearchSchema | typeof auditSearchSchema,
-) {
+function adminRoute<
+  const P extends string,
+  S extends typeof accessSearchSchema | typeof auditSearchSchema | typeof environmentsSearchSchema,
+>(path: P, component: keyof typeof import("./features/admin/index.ts"), permission: string, search?: S) {
   return createRoute({
     getParentRoute: () => orgRoute,
     path: `/admin${path}` as const,
-    ...(search !== undefined && { validateSearch: (raw: Record<string, unknown>) => search.parse(raw) }),
+    ...(search !== undefined && { validateSearch: (raw: Record<string, unknown>) => search.parse(raw) as z.infer<S> }),
     beforeLoad: ({ context }) => requirePermission(context.user, permission),
     component: lazyRouteComponent(() => import("./features/admin/index.ts"), component as "SettingsPage"),
   });
@@ -485,7 +483,7 @@ const adminRoutes = [
   adminRoute("/restrictions", "RestrictionsPage", "restrictions.manage"),
   adminRoute("/access", "AccessPage", "roles.manage", accessSearchSchema),
   adminRoute("/sso", "SsoPage", "sso.manage"),
-  adminRoute("/environments", "EnvironmentsPage", "secrets.manage"),
+  adminRoute("/environments", "EnvironmentsPage", "secrets.manage", environmentsSearchSchema),
   adminRoute("/tokens", "TokensPage", "tokens.manage"),
   adminRoute("/sessions", "SessionsPage", "sessions.manage"),
   adminRoute("/audit", "AuditPage", "audit.read", auditSearchSchema),

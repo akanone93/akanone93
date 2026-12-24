@@ -85,6 +85,21 @@ describe("ValidatorHost", () => {
     expect(sent.map((m) => m.type)).toEqual(["validate", "cancel", "validate"]);
   });
 
+  test("two askers about the same content share one check, until the project changes [STU-065] (E-A-x5-01)", async () => {
+    const calls: string[] = [];
+    const { host } = await pair(engine(calls));
+    const canvas = host.validatePage("a.page.json", "1");
+    const graph = host.validatePage("a.page.json", "1");
+    expect((await Promise.all([canvas, graph])).map((r) => r.length)).toEqual([1, 1]);
+    expect(calls).toEqual(["a.page.json"]);
+    const before = host.validatePage("a.page.json", "1");
+    before.catch(() => undefined);
+    const loaded = host.load([{ path: "app.json", data: "{}" }]);
+    expect((await host.validatePage("a.page.json", "1")).length).toBe(1);
+    await loaded;
+    expect(calls.slice(1)).toEqual(["load", "a.page.json"]);
+  });
+
   test("different pages do not cancel each other", async () => {
     const { host } = await pair(engine([]));
     const results = await Promise.all([host.validatePage("a", "{}"), host.validatePage("b", "{}")]);

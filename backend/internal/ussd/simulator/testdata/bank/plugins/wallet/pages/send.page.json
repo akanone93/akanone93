@@ -1,0 +1,147 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000012",
+  "key": "send",
+  "kind": "page",
+  "pageKind": "screen",
+  "route": "send",
+  "schemaVersion": "1.0.0",
+  "title": "Send",
+  "forms": [
+    {
+      "id": "01f0c450-6c00-7000-8000-000000000120",
+      "name": "pay",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "string",
+          "initial": ""
+        },
+        {
+          "name": "word",
+          "type": "string",
+          "initial": "",
+          "sensitive": true
+        }
+      ]
+    }
+  ],
+  "root": {
+    "id": "01f0c450-6c00-7000-8000-000000000121",
+    "type": "FormScope",
+    "props": {
+      "form": "pay"
+    },
+    "slots": {
+      "child": {
+        "id": "01f0c450-6c00-7000-8000-000000000122",
+        "type": "Column",
+        "children": [
+          {
+            "id": "01f0c450-6c00-7000-8000-000000000123",
+            "type": "TextFormField",
+            "props": {
+              "value": {
+                "$expr": "page.pay.values.amount"
+              },
+              "decoration": {
+                "labelText": "Amount"
+              }
+            },
+            "events": {
+              "onChanged": {
+                "steps": [
+                  {
+                    "id": "w",
+                    "action": "setState",
+                    "input": {
+                      "path": "page.pay.values.amount",
+                      "value": {
+                        "$expr": "event"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "01f0c450-6c00-7000-8000-000000000124",
+            "type": "TextFormField",
+            "props": {
+              "value": {
+                "$expr": "page.pay.values.word"
+              },
+              "decoration": {
+                "labelText": "Word"
+              },
+              "obscureText": true
+            },
+            "events": {
+              "onChanged": {
+                "steps": [
+                  {
+                    "id": "w",
+                    "action": "setState",
+                    "input": {
+                      "path": "page.pay.values.word",
+                      "value": {
+                        "$expr": "event"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "01f0c450-6c00-7000-8000-000000000125",
+            "type": "FilledButton",
+            "slots": {
+              "child": {
+                "id": "01f0c450-6c00-7000-8000-000000000126",
+                "type": "Text",
+                "props": {
+                  "data": "Pay"
+                }
+              }
+            },
+            "events": {
+              "onPressed": {
+                "steps": [
+                  {
+                    "id": "note",
+                    "action": "setState",
+                    "input": {
+                      "path": "page.pay.values.word",
+                      "value": {
+                        "$expr": "page.pay.values.word"
+                      }
+                    },
+                    "next": "sure"
+                  },
+                  {
+                    "id": "sure",
+                    "action": "biometricAuth",
+                    "input": {
+                      "reason": "Pay now?"
+                    },
+                    "branches": {
+                      "success": "said"
+                    }
+                  },
+                  {
+                    "id": "said",
+                    "action": "showSnackbar",
+                    "input": {
+                      "message": "It was sent"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

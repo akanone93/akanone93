@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/actions/action_error.dart';
+import 'package:plux_flutter/src/actions/send_sms.dart';
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/live_config.dart';
@@ -38,6 +39,7 @@ import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/control_sync.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/gateway_agent.dart';
 import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
@@ -221,6 +223,12 @@ final class _ObjectRequest extends _AsideCall {
   final StoredObject object;
 }
 
+/// A declared SMS to send (CHN-027); replies true or a [DataFailure].
+final class _SendSms extends _AsideCall {
+  const _SendSms(super.reply, this.send);
+  final Future<void> Function(GatewayAgent) send;
+}
+
 /// Ends the waits of the sync's downloads; no reply.
 final class _GiveUp extends _Aside {
   const _GiveUp();
@@ -337,6 +345,7 @@ final class SyncWorker
         InvocationChallenges,
         ConfigSource,
         FunctionServer,
+        SmsServer,
         ObjectAccess {
   SyncWorker._(
     this._isolate,
@@ -558,6 +567,57 @@ final class SyncWorker
             params: r.params!,
           );
   }
+
+  @override
+  Future<void> sendSms({
+    required String plugin,
+    required int pluginVersion,
+    required String template,
+    required Uint8List params,
+    required String to,
+    required String locale,
+    required String idempotencyKey,
+    String? userToken,
+  }) async {
+    await _ask(
+      (p) => _SendSms(
+        p,
+        _smsSend(
+          plugin,
+          pluginVersion,
+          template,
+          params,
+          to,
+          locale,
+          idempotencyKey,
+          userToken,
+        ),
+      ),
+    );
+  }
+
+  // Top-level in effect, so that the closure sent across isolates captures
+  // its arguments and nothing of this handle.
+  static Future<void> Function(GatewayAgent) _smsSend(
+    String plugin,
+    int pluginVersion,
+    String template,
+    Uint8List params,
+    String to,
+    String locale,
+    String idempotencyKey,
+    String? userToken,
+  ) =>
+      (gateway) => gateway.sendSms(
+        plugin: plugin,
+        pluginVersion: pluginVersion,
+        template: template,
+        params: params,
+        to: to,
+        locale: locale,
+        idempotencyKey: idempotencyKey,
+        userToken: userToken,
+      );
 
   @override
   Future<bool> ensureEnrolled() async {
@@ -832,6 +892,8 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
             ),
           ),
         );
+      case _SendSms(:final reply, :final send):
+        track(_serve(reply, () => send(engine.gateway).then((_) => true)));
       case _ReadConfig(:final reply, :final key):
         track(_serve(reply, () => engine.gateway.live.read(key)));
       case _Control(:final reply):

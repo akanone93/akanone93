@@ -9,15 +9,17 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Page, PageResult } from "./common_pb.ts";
+import type { Diagnostic, Page, PageResult } from "./common_pb.ts";
 import { file_plux_v1_common } from "./common_pb.ts";
+import type { DevEvent } from "./devevents_pb.ts";
+import { file_plux_v1_devevents } from "./devevents_pb.ts";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file plux/v1/ussd.proto.
  */
 export const file_plux_v1_ussd: GenFile = /*@__PURE__*/
-  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzIqMBCg5HYXRld2F5UHJvZmlsZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIMCgRraW5kGAQgASgJEg8KB2NvdW50cnkYBSABKAkSFAoMY2FwYWJpbGl0aWVzGAYgAygJEiwKBmZpZWxkcxgHIAMoCzIcLnBsdXgudjEuR2F0ZXdheVByb2ZpbGVGaWVsZCJ4ChNHYXRld2F5UHJvZmlsZUZpZWxkEgwKBG5hbWUYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIPCgdkZWZhdWx0GAYgASgJIhwKGkxpc3RHYXRld2F5UHJvZmlsZXNSZXF1ZXN0IkgKG0xpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRIpCghwcm9maWxlcxgBIAMoCzIXLnBsdXgudjEuR2F0ZXdheVByb2ZpbGUixAMKC1Vzc2RBZGFwdGVyEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3Byb2ZpbGUYBCABKAkSMAoGdmFsdWVzGAUgAygLMiAucGx1eC52MS5Vc3NkQWRhcHRlci5WYWx1ZXNFbnRyeRITCgtzZWNyZXRzX3NldBgGIAMoCRIYChBhbGxvd2VkX25ldHdvcmtzGAcgAygJEg4KBnJlZ2lvbhgIIAEoCRIPCgdlbmFibGVkGAkgASgIEhYKDnNob3J0X2NvZGVfaWRzGAogAygJEg0KBXJlYWR5GAsgASgIEg8KB3Byb2JsZW0YDCABKAkSIAoYb3V0c2lkZV9yZXNpZGVuY3lfcmVnaW9uGA0gASgIEg8KB3ZlcnNpb24YDiABKAMSLgoKY3JlYXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLSAgoYQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSPQoGdmFsdWVzGAQgAygLMi0ucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgFIAMoCzIuLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAYgAygJEg4KBnJlZ2lvbhgHIAEoCRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDFNlY3JldHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKGUNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USJQoHYWRhcHRlchgBIAEoCzIULnBsdXgudjEuVXNzZEFkYXB0ZXISFQoNY2FsbGJhY2tfcGF0aBgCIAEoCSLoAgoYVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSPQoGdmFsdWVzGAMgAygLMi0ucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgEIAMoCzIuLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAUgAygJEg4KBnJlZ2lvbhgGIAEoCRIPCgdlbmFibGVkGAcgASgIEhgKEGV4cGVjdGVkX3ZlcnNpb24YCCABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxTZWNyZXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcChlVcGRhdGVVc3NkQWRhcHRlclJlc3BvbnNlEiUKB2FkYXB0ZXIYASABKAsyFC5wbHV4LnYxLlVzc2RBZGFwdGVyEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkiRgoXTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEhsKBHBhZ2UYAiABKAsyDS5wbHV4LnYxLlBhZ2UiZQoYTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEiYKCGFkYXB0ZXJzGAEgAygLMhQucGx1eC52MS5Vc3NkQWRhcHRlchIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IiYKGERlbGV0ZVVzc2RBZGFwdGVyUmVxdWVzdBIKCgJpZBgBIAEoCSIbChlEZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlIloKHVN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSEgoKYWRhcHRlcl9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiZQoeU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIbChNwZW5kaW5nX2FwcHJvdmFsX2lkGAIgASgJKqkBCg5TaG9ydENvZGVTdGF0ZRIgChxTSE9SVF9DT0RFX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZU0hPUlRfQ09ERV9TVEFURV9VTlBST1ZFThABEhsKF1NIT1JUX0NPREVfU1RBVEVfUFJPVkVOEAISGwoXU0hPUlRfQ09ERV9TVEFURV9BQ1RJVkUQAxIcChhTSE9SVF9DT0RFX1NUQVRFX1JFRlVTRUQQBCpsCg5TaG9ydENvZGVQcm9vZhIgChxTSE9SVF9DT0RFX1BST09GX1VOU1BFQ0lGSUVEEAASGQoVU0hPUlRfQ09ERV9QUk9PRl9ESUFMEAESHQoZU0hPUlRfQ09ERV9QUk9PRl9PUEVSQVRPUhACMpAHCgtVc3NkU2VydmljZRJaChFSZWdpc3RlclNob3J0Q29kZRIhLnBsdXgudjEuUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0GiIucGx1eC52MS5SZWdpc3RlclNob3J0Q29kZVJlc3BvbnNlElEKDkxpc3RTaG9ydENvZGVzEh4ucGx1eC52MS5MaXN0U2hvcnRDb2Rlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RTaG9ydENvZGVzUmVzcG9uc2USYAoTU3RhcnRTaG9ydENvZGVQcm9vZhIjLnBsdXgudjEuU3RhcnRTaG9ydENvZGVQcm9vZlJlcXVlc3QaJC5wbHV4LnYxLlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXNwb25zZRJXChBDb25maXJtU2hvcnRDb2RlEiAucGx1eC52MS5Db25maXJtU2hvcnRDb2RlUmVxdWVzdBohLnBsdXgudjEuQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlElQKD0RlY2lkZVNob3J0Q29kZRIfLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVxdWVzdBogLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVzcG9uc2USVwoQUmVsZWFzZVNob3J0Q29kZRIgLnBsdXgudjEuUmVsZWFzZVNob3J0Q29kZVJlcXVlc3QaIS5wbHV4LnYxLlJlbGVhc2VTaG9ydENvZGVSZXNwb25zZRJdChJHZXRTaG9ydENvZGVSb3V0ZXMSIi5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QaIy5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1Jlc3BvbnNlEl0KElNldFNob3J0Q29kZVJvdXRlcxIiLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVxdWVzdBojLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USVAoPR2V0VXNzZFNldHRpbmdzEh8ucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXF1ZXN0GiAucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXNwb25zZRJUCg9TZXRVc3NkU2V0dGluZ3MSHy5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1JlcXVlc3QaIC5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1Jlc3BvbnNlMs4EChJVc3NkQWRhcHRlclNlcnZpY2USYAoTTGlzdEdhdGV3YXlQcm9maWxlcxIjLnBsdXgudjEuTGlzdEdhdGV3YXlQcm9maWxlc1JlcXVlc3QaJC5wbHV4LnYxLkxpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRJaChFDcmVhdGVVc3NkQWRhcHRlchIhLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlc3BvbnNlEloKEVVwZGF0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLlVwZGF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USVwoQTGlzdFVzc2RBZGFwdGVycxIgLnBsdXgudjEuTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QaIS5wbHV4LnYxLkxpc3RVc3NkQWRhcHRlcnNSZXNwb25zZRJaChFEZWxldGVVc3NkQWRhcHRlchIhLnBsdXgudjEuRGVsZXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5EZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlEmkKFlN3aXRjaFNob3J0Q29kZUFkYXB0ZXISJi5wbHV4LnYxLlN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0GicucGx1eC52MS5Td2l0Y2hTaG9ydENvZGVBZGFwdGVyUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzIqMBCg5HYXRld2F5UHJvZmlsZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIMCgRraW5kGAQgASgJEg8KB2NvdW50cnkYBSABKAkSFAoMY2FwYWJpbGl0aWVzGAYgAygJEiwKBmZpZWxkcxgHIAMoCzIcLnBsdXgudjEuR2F0ZXdheVByb2ZpbGVGaWVsZCJ4ChNHYXRld2F5UHJvZmlsZUZpZWxkEgwKBG5hbWUYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIPCgdkZWZhdWx0GAYgASgJIhwKGkxpc3RHYXRld2F5UHJvZmlsZXNSZXF1ZXN0IkgKG0xpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRIpCghwcm9maWxlcxgBIAMoCzIXLnBsdXgudjEuR2F0ZXdheVByb2ZpbGUixAMKC1Vzc2RBZGFwdGVyEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3Byb2ZpbGUYBCABKAkSMAoGdmFsdWVzGAUgAygLMiAucGx1eC52MS5Vc3NkQWRhcHRlci5WYWx1ZXNFbnRyeRITCgtzZWNyZXRzX3NldBgGIAMoCRIYChBhbGxvd2VkX25ldHdvcmtzGAcgAygJEg4KBnJlZ2lvbhgIIAEoCRIPCgdlbmFibGVkGAkgASgIEhYKDnNob3J0X2NvZGVfaWRzGAogAygJEg0KBXJlYWR5GAsgASgIEg8KB3Byb2JsZW0YDCABKAkSIAoYb3V0c2lkZV9yZXNpZGVuY3lfcmVnaW9uGA0gASgIEg8KB3ZlcnNpb24YDiABKAMSLgoKY3JlYXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLSAgoYQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSPQoGdmFsdWVzGAQgAygLMi0ucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgFIAMoCzIuLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAYgAygJEg4KBnJlZ2lvbhgHIAEoCRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDFNlY3JldHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKGUNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USJQoHYWRhcHRlchgBIAEoCzIULnBsdXgudjEuVXNzZEFkYXB0ZXISFQoNY2FsbGJhY2tfcGF0aBgCIAEoCSLoAgoYVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSPQoGdmFsdWVzGAMgAygLMi0ucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgEIAMoCzIuLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAUgAygJEg4KBnJlZ2lvbhgGIAEoCRIPCgdlbmFibGVkGAcgASgIEhgKEGV4cGVjdGVkX3ZlcnNpb24YCCABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxTZWNyZXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcChlVcGRhdGVVc3NkQWRhcHRlclJlc3BvbnNlEiUKB2FkYXB0ZXIYASABKAsyFC5wbHV4LnYxLlVzc2RBZGFwdGVyEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkiRgoXTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEhsKBHBhZ2UYAiABKAsyDS5wbHV4LnYxLlBhZ2UiZQoYTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEiYKCGFkYXB0ZXJzGAEgAygLMhQucGx1eC52MS5Vc3NkQWRhcHRlchIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IiYKGERlbGV0ZVVzc2RBZGFwdGVyUmVxdWVzdBIKCgJpZBgBIAEoCSIbChlEZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlIloKHVN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSEgoKYWRhcHRlcl9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiZQoeU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIbChNwZW5kaW5nX2FwcHJvdmFsX2lkGAIgASgJIk8KE0dldFVzc2RVc2FnZVJlcXVlc3QSDgoGb3JnX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRmcm9tGAMgASgJEgoKAnRvGAQgASgJIpcBCglVc3NkVXNhZ2USDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJEg8KB2NoYW5uZWwYAyABKAkSCwoDZGF5GAQgASgJEhAKCHNlc3Npb25zGAUgASgDEg8KB3NjcmVlbnMYBiABKAMSDgoGcHVzaGVzGAcgASgDEhQKDHNtc19zZWdtZW50cxgIIAEoAyI5ChRHZXRVc3NkVXNhZ2VSZXNwb25zZRIhCgV1c2FnZRgBIAMoCzISLnBsdXgudjEuVXNzZFVzYWdlIlsKDlVzc2RUZXN0TnVtYmVyEgoKAmlkGAEgASgJEg0KBWxhYmVsGAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wInUKGkFsbG93VXNzZFRlc3ROdW1iZXJSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIOCgZudW1iZXIYAyABKAkSDQoFbGFiZWwYBCABKAkSEwoLdHRsX3NlY29uZHMYBSABKAMiSwobQWxsb3dVc3NkVGVzdE51bWJlclJlc3BvbnNlEiwKC3Rlc3RfbnVtYmVyGAEgASgLMhcucGx1eC52MS5Vc3NkVGVzdE51bWJlciJBChpMaXN0VXNzZFRlc3ROdW1iZXJzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiTAobTGlzdFVzc2RUZXN0TnVtYmVyc1Jlc3BvbnNlEi0KDHRlc3RfbnVtYmVycxgBIAMoCzIXLnBsdXgudjEuVXNzZFRlc3ROdW1iZXIiTgobUmVtb3ZlVXNzZFRlc3ROdW1iZXJSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIKCgJpZBgDIAEoCSIeChxSZW1vdmVVc3NkVGVzdE51bWJlclJlc3BvbnNlIlAKGlJlYWRVc3NkRGVidWdFdmVudHNSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRINCgVhZnRlchgDIAEoBCJAChtSZWFkVXNzZERlYnVnRXZlbnRzUmVzcG9uc2USIQoGZXZlbnRzGAEgAygLMhEucGx1eC52MS5EZXZFdmVudCI/Cg5Vc3NkUXVpZXRIb3VycxINCgVzdGFydBgBIAEoCRILCgNlbmQYAiABKAkSEQoJdGltZV96b25lGAMgASgJIoECChBVc3NkUHVzaFNldHRpbmdzEg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIUCgxjb25maXJtYXRpb24YAyABKAgSFQoNc2VydmVyX3Byb21wdBgEIAEoCBITCgtwaW5faW5fcHVzaBgFIAEoCBIXCg9yZWdpc3RlcmVkX25hbWUYBiABKAkSLAoLcXVpZXRfaG91cnMYByABKAsyFy5wbHV4LnYxLlVzc2RRdWlldEhvdXJzEg8KB3ZlcnNpb24YCCABKAMSLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQQoaR2V0VXNzZFB1c2hTZXR0aW5nc1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIkoKG0dldFVzc2RQdXNoU2V0dGluZ3NSZXNwb25zZRIrCghzZXR0aW5ncxgBIAEoCzIZLnBsdXgudjEuVXNzZFB1c2hTZXR0aW5ncyJjChpTZXRVc3NkUHVzaFNldHRpbmdzUmVxdWVzdBIrCghzZXR0aW5ncxgBIAEoCzIZLnBsdXgudjEuVXNzZFB1c2hTZXR0aW5ncxIYChBleHBlY3RlZF92ZXJzaW9uGAIgASgDImQKG1NldFVzc2RQdXNoU2V0dGluZ3NSZXNwb25zZRIrCghzZXR0aW5ncxgBIAEoCzIZLnBsdXgudjEuVXNzZFB1c2hTZXR0aW5ncxIYChBwZW5kaW5nX2FwcHJvdmFsGAIgASgJIqYCChVTZW5kVXNzZFByb21wdFJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJEhAKBm51bWJlchgDIAEoCUgAEhUKC2VuZF91c2VyX2lkGAQgASgJSAASDgoGcGx1Z2luGAUgASgJEgwKBHBhZ2UYBiABKAkSOgoGcGFyYW1zGAcgAygLMioucGx1eC52MS5TZW5kVXNzZFByb21wdFJlcXVlc3QuUGFyYW1zRW50cnkSEAoIYXNrc19waW4YCCABKAgSFwoPaWRlbXBvdGVuY3lfa2V5GAkgASgJGi0KC1BhcmFtc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCwoJcmVjaXBpZW50IikKFlNlbmRVc3NkUHJvbXB0UmVzcG9uc2USDwoHcHVzaF9pZBgBIAEoCSKAAgoIVXNzZFB1c2gSCgoCaWQYASABKAkSIQoDdXNlGAIgASgOMhQucGx1eC52MS5Vc3NkUHVzaFVzZRIOCgZwbHVnaW4YAyABKAkSDAoEcGFnZRgEIAEoCRIQCghhc2tzX3BpbhgFIAEoCBIlCgVzdGF0ZRgGIAEoDjIWLnBsdXgudjEuVXNzZFB1c2hTdGF0ZRIOCgZyZWFzb24YByABKAkSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiWQoVTGlzdFVzc2RQdXNoZXNSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIbCgRwYWdlGAMgASgLMg0ucGx1eC52MS5QYWdlIl4KFkxpc3RVc3NkUHVzaGVzUmVzcG9uc2USIQoGcHVzaGVzGAEgAygLMhEucGx1eC52MS5Vc3NkUHVzaBIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IocBChRTaW11bGF0ZVN0YXJ0UmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSGAoQcmVsZWFzZV9zZXF1ZW5jZRgDIAEoAxIPCgdwcm9maWxlGAQgASgJEg4KBmxvY2FsZRgFIAEoCRIMCgRkaWFsGAYgASgJIq8BChVTaW11bGF0ZVN0YXJ0UmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCRIoCgZzY3JlZW4YAiABKAsyGC5wbHV4LnYxLlNpbXVsYXRlZFNjcmVlbhIoCgtkaWFnbm9zdGljcxgDIAMoCzITLnBsdXgudjEuRGlhZ25vc3RpYxIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI4ChNTaW11bGF0ZVN0ZXBSZXF1ZXN0EhIKCnNlc3Npb25faWQYASABKAkSDQoFcmVwbHkYAiABKAkicAoUU2ltdWxhdGVTdGVwUmVzcG9uc2USKAoGc2NyZWVuGAEgASgLMhgucGx1eC52MS5TaW11bGF0ZWRTY3JlZW4SLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiKAoSU2ltdWxhdGVFbmRSZXF1ZXN0EhIKCnNlc3Npb25faWQYASABKAkiFQoTU2ltdWxhdGVFbmRSZXNwb25zZSL/AgoPU2ltdWxhdGVkU2NyZWVuEgwKBHRleHQYASABKAkSKgoEa2luZBgCIAEoDjIcLnBsdXgudjEuU2ltdWxhdGVkU2NyZWVuS2luZBIQCghlbmNvZGluZxgDIAEoCRISCgpjaGFyYWN0ZXJzGAQgASgFEhoKEmNoYXJhY3RlcnNfYWxsb3dlZBgFIAEoBRIMCgRwYXJ0GAYgASgFEgwKBG1vcmUYByABKAgSEgoKYmFja19yZXBseRgIIAEoCRISCgpob21lX3JlcGx5GAkgASgJEhIKCnBsdWdpbl9rZXkYCiABKAkSEAoIcGFnZV9rZXkYCyABKAkSDwoHcGFnZV9pZBgMIAEoCRINCgVyb3V0ZRgNIAEoCRIrCghsZWZ0X291dBgOIAMoCzIZLnBsdXgudjEuU2ltdWxhdGVkTGVmdE91dBInCgZ0cmFjZXMYDyADKAsyFy5wbHV4LnYxLlNpbXVsYXRlZFRyYWNlEhAKCHByb2JsZW1zGBAgAygJIlQKEFNpbXVsYXRlZExlZnRPdXQSDwoHbm9kZV9pZBgBIAEoCRIPCgdlbGVtZW50GAIgASgJEg4KBnJlYXNvbhgDIAEoCRIOCgZkZXRhaWwYBCABKAkigwEKDlNpbXVsYXRlZFRyYWNlEhAKCGdyYXBoX2lkGAEgASgJEg8KB3RyaWdnZXIYAiABKAkSDgoGc3RhdHVzGAMgASgJEhIKCmVycm9yX2NvZGUYBCABKAkSKgoFc3RlcHMYBSADKAsyGy5wbHV4LnYxLlNpbXVsYXRlZFRyYWNlU3RlcCLfAQoSU2ltdWxhdGVkVHJhY2VTdGVwEg8KB3N0ZXBfaWQYASABKAkSDgoGYWN0aW9uGAIgASgJEg4KBnN0YXR1cxgDIAEoCRISCgplcnJvcl9jb2RlGAQgASgJEgwKBG5vdGUYBSABKAkSNwoGaW5wdXRzGAYgAygLMicucGx1eC52MS5TaW11bGF0ZWRUcmFjZVN0ZXAuSW5wdXRzRW50cnkSDgoGb3V0cHV0GAcgASgJGi0KC0lucHV0c0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEqqQEKDlNob3J0Q29kZVN0YXRlEiAKHFNIT1JUX0NPREVfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlTSE9SVF9DT0RFX1NUQVRFX1VOUFJPVkVOEAESGwoXU0hPUlRfQ09ERV9TVEFURV9QUk9WRU4QAhIbChdTSE9SVF9DT0RFX1NUQVRFX0FDVElWRRADEhwKGFNIT1JUX0NPREVfU1RBVEVfUkVGVVNFRBAEKmwKDlNob3J0Q29kZVByb29mEiAKHFNIT1JUX0NPREVfUFJPT0ZfVU5TUEVDSUZJRUQQABIZChVTSE9SVF9DT0RFX1BST09GX0RJQUwQARIdChlTSE9SVF9DT0RFX1BST09GX09QRVJBVE9SEAIqbQoLVXNzZFB1c2hVc2USHQoZVVNTRF9QVVNIX1VTRV9VTlNQRUNJRklFRBAAEh4KGlVTU0RfUFVTSF9VU0VfQ09ORklSTUFUSU9OEAESHwobVVNTRF9QVVNIX1VTRV9TRVJWRVJfUFJPTVBUEAIqnwEKDVVzc2RQdXNoU3RhdGUSHwobVVNTRF9QVVNIX1NUQVRFX1VOU1BFQ0lGSUVEEAASGgoWVVNTRF9QVVNIX1NUQVRFX1FVRVVFRBABEhgKFFVTU0RfUFVTSF9TVEFURV9TRU5UEAISGgoWVVNTRF9QVVNIX1NUQVRFX0ZBSUxFRBADEhsKF1VTU0RfUFVTSF9TVEFURV9FWFBJUkVEEAQq4AEKE1NpbXVsYXRlZFNjcmVlbktpbmQSJQohU0lNVUxBVEVEX1NDUkVFTl9LSU5EX1VOU1BFQ0lGSUVEEAASHgoaU0lNVUxBVEVEX1NDUkVFTl9LSU5EX0lORk8QARIgChxTSU1VTEFURURfU0NSRUVOX0tJTkRfQ0hPSUNFEAISHwobU0lNVUxBVEVEX1NDUkVFTl9LSU5EX0lOUFVUEAMSIAocU0lNVUxBVEVEX1NDUkVFTl9LSU5EX1NFQ1JFVBAEEh0KGVNJTVVMQVRFRF9TQ1JFRU5fS0lORF9FTkQQBTLoCgoLVXNzZFNlcnZpY2USWgoRUmVnaXN0ZXJTaG9ydENvZGUSIS5wbHV4LnYxLlJlZ2lzdGVyU2hvcnRDb2RlUmVxdWVzdBoiLnBsdXgudjEuUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRJRCg5MaXN0U2hvcnRDb2RlcxIeLnBsdXgudjEuTGlzdFNob3J0Q29kZXNSZXF1ZXN0Gh8ucGx1eC52MS5MaXN0U2hvcnRDb2Rlc1Jlc3BvbnNlEmAKE1N0YXJ0U2hvcnRDb2RlUHJvb2YSIy5wbHV4LnYxLlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0GiQucGx1eC52MS5TdGFydFNob3J0Q29kZVByb29mUmVzcG9uc2USVwoQQ29uZmlybVNob3J0Q29kZRIgLnBsdXgudjEuQ29uZmlybVNob3J0Q29kZVJlcXVlc3QaIS5wbHV4LnYxLkNvbmZpcm1TaG9ydENvZGVSZXNwb25zZRJUCg9EZWNpZGVTaG9ydENvZGUSHy5wbHV4LnYxLkRlY2lkZVNob3J0Q29kZVJlcXVlc3QaIC5wbHV4LnYxLkRlY2lkZVNob3J0Q29kZVJlc3BvbnNlElcKEFJlbGVhc2VTaG9ydENvZGUSIC5wbHV4LnYxLlJlbGVhc2VTaG9ydENvZGVSZXF1ZXN0GiEucGx1eC52MS5SZWxlYXNlU2hvcnRDb2RlUmVzcG9uc2USXQoSR2V0U2hvcnRDb2RlUm91dGVzEiIucGx1eC52MS5HZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0GiMucGx1eC52MS5HZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRJdChJTZXRTaG9ydENvZGVSb3V0ZXMSIi5wbHV4LnYxLlNldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QaIy5wbHV4LnYxLlNldFNob3J0Q29kZVJvdXRlc1Jlc3BvbnNlElQKD0dldFVzc2RTZXR0aW5ncxIfLnBsdXgudjEuR2V0VXNzZFNldHRpbmdzUmVxdWVzdBogLnBsdXgudjEuR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USVAoPU2V0VXNzZFNldHRpbmdzEh8ucGx1eC52MS5TZXRVc3NkU2V0dGluZ3NSZXF1ZXN0GiAucGx1eC52MS5TZXRVc3NkU2V0dGluZ3NSZXNwb25zZRJLCgxHZXRVc3NkVXNhZ2USHC5wbHV4LnYxLkdldFVzc2RVc2FnZVJlcXVlc3QaHS5wbHV4LnYxLkdldFVzc2RVc2FnZVJlc3BvbnNlEmAKE0FsbG93VXNzZFRlc3ROdW1iZXISIy5wbHV4LnYxLkFsbG93VXNzZFRlc3ROdW1iZXJSZXF1ZXN0GiQucGx1eC52MS5BbGxvd1Vzc2RUZXN0TnVtYmVyUmVzcG9uc2USYAoTTGlzdFVzc2RUZXN0TnVtYmVycxIjLnBsdXgudjEuTGlzdFVzc2RUZXN0TnVtYmVyc1JlcXVlc3QaJC5wbHV4LnYxLkxpc3RVc3NkVGVzdE51bWJlcnNSZXNwb25zZRJjChRSZW1vdmVVc3NkVGVzdE51bWJlchIkLnBsdXgudjEuUmVtb3ZlVXNzZFRlc3ROdW1iZXJSZXF1ZXN0GiUucGx1eC52MS5SZW1vdmVVc3NkVGVzdE51bWJlclJlc3BvbnNlEmAKE1JlYWRVc3NkRGVidWdFdmVudHMSIy5wbHV4LnYxLlJlYWRVc3NkRGVidWdFdmVudHNSZXF1ZXN0GiQucGx1eC52MS5SZWFkVXNzZERlYnVnRXZlbnRzUmVzcG9uc2UyzgQKElVzc2RBZGFwdGVyU2VydmljZRJgChNMaXN0R2F0ZXdheVByb2ZpbGVzEiMucGx1eC52MS5MaXN0R2F0ZXdheVByb2ZpbGVzUmVxdWVzdBokLnBsdXgudjEuTGlzdEdhdGV3YXlQcm9maWxlc1Jlc3BvbnNlEloKEUNyZWF0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLkNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USWgoRVXBkYXRlVXNzZEFkYXB0ZXISIS5wbHV4LnYxLlVwZGF0ZVVzc2RBZGFwdGVyUmVxdWVzdBoiLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXNwb25zZRJXChBMaXN0VXNzZEFkYXB0ZXJzEiAucGx1eC52MS5MaXN0VXNzZEFkYXB0ZXJzUmVxdWVzdBohLnBsdXgudjEuTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEloKEURlbGV0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5EZWxldGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLkRlbGV0ZVVzc2RBZGFwdGVyUmVzcG9uc2USaQoWU3dpdGNoU2hvcnRDb2RlQWRhcHRlchImLnBsdXgudjEuU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlcXVlc3QaJy5wbHV4LnYxLlN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXNwb25zZTL7AgoPVXNzZFB1c2hTZXJ2aWNlEmAKE0dldFVzc2RQdXNoU2V0dGluZ3MSIy5wbHV4LnYxLkdldFVzc2RQdXNoU2V0dGluZ3NSZXF1ZXN0GiQucGx1eC52MS5HZXRVc3NkUHVzaFNldHRpbmdzUmVzcG9uc2USYAoTU2V0VXNzZFB1c2hTZXR0aW5ncxIjLnBsdXgudjEuU2V0VXNzZFB1c2hTZXR0aW5nc1JlcXVlc3QaJC5wbHV4LnYxLlNldFVzc2RQdXNoU2V0dGluZ3NSZXNwb25zZRJRCg5TZW5kVXNzZFByb21wdBIeLnBsdXgudjEuU2VuZFVzc2RQcm9tcHRSZXF1ZXN0Gh8ucGx1eC52MS5TZW5kVXNzZFByb21wdFJlc3BvbnNlElEKDkxpc3RVc3NkUHVzaGVzEh4ucGx1eC52MS5MaXN0VXNzZFB1c2hlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RVc3NkUHVzaGVzUmVzcG9uc2Uy/QEKFFVzc2RTaW11bGF0b3JTZXJ2aWNlEk4KDVNpbXVsYXRlU3RhcnQSHS5wbHV4LnYxLlNpbXVsYXRlU3RhcnRSZXF1ZXN0Gh4ucGx1eC52MS5TaW11bGF0ZVN0YXJ0UmVzcG9uc2USSwoMU2ltdWxhdGVTdGVwEhwucGx1eC52MS5TaW11bGF0ZVN0ZXBSZXF1ZXN0Gh0ucGx1eC52MS5TaW11bGF0ZVN0ZXBSZXNwb25zZRJICgtTaW11bGF0ZUVuZBIbLnBsdXgudjEuU2ltdWxhdGVFbmRSZXF1ZXN0GhwucGx1eC52MS5TaW11bGF0ZUVuZFJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common, file_plux_v1_devevents]);
 
 /**
  * @generated from message plux.v1.ShortCode
@@ -1235,6 +1237,1137 @@ export const SwitchShortCodeAdapterResponseSchema: GenMessage<SwitchShortCodeAda
   messageDesc(file_plux_v1_ussd, 40);
 
 /**
+ * @generated from message plux.v1.GetUssdUsageRequest
+ */
+export type GetUssdUsageRequest = Message<"plux.v1.GetUssdUsageRequest"> & {
+  /**
+   * @generated from field: string org_id = 1;
+   */
+  orgId: string;
+
+  /**
+   * app_id restricts the result to one app; empty for all of them.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * from and to are days as YYYY-MM-DD in UTC, both included.
+   *
+   * @generated from field: string from = 3;
+   */
+  from: string;
+
+  /**
+   * @generated from field: string to = 4;
+   */
+  to: string;
+};
+
+/**
+ * Describes the message plux.v1.GetUssdUsageRequest.
+ * Use `create(GetUssdUsageRequestSchema)` to create a new message.
+ */
+export const GetUssdUsageRequestSchema: GenMessage<GetUssdUsageRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 41);
+
+/**
+ * @generated from message plux.v1.UssdUsage
+ */
+export type UssdUsage = Message<"plux.v1.UssdUsage"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * @generated from field: string channel = 3;
+   */
+  channel: string;
+
+  /**
+   * @generated from field: string day = 4;
+   */
+  day: string;
+
+  /**
+   * @generated from field: int64 sessions = 5;
+   */
+  sessions: bigint;
+
+  /**
+   * @generated from field: int64 screens = 6;
+   */
+  screens: bigint;
+
+  /**
+   * @generated from field: int64 pushes = 7;
+   */
+  pushes: bigint;
+
+  /**
+   * @generated from field: int64 sms_segments = 8;
+   */
+  smsSegments: bigint;
+};
+
+/**
+ * Describes the message plux.v1.UssdUsage.
+ * Use `create(UssdUsageSchema)` to create a new message.
+ */
+export const UssdUsageSchema: GenMessage<UssdUsage> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 42);
+
+/**
+ * @generated from message plux.v1.GetUssdUsageResponse
+ */
+export type GetUssdUsageResponse = Message<"plux.v1.GetUssdUsageResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.UssdUsage usage = 1;
+   */
+  usage: UssdUsage[];
+};
+
+/**
+ * Describes the message plux.v1.GetUssdUsageResponse.
+ * Use `create(GetUssdUsageResponseSchema)` to create a new message.
+ */
+export const GetUssdUsageResponseSchema: GenMessage<GetUssdUsageResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 43);
+
+/**
+ * @generated from message plux.v1.UssdTestNumber
+ */
+export type UssdTestNumber = Message<"plux.v1.UssdTestNumber"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdTestNumber.
+ * Use `create(UssdTestNumberSchema)` to create a new message.
+ */
+export const UssdTestNumberSchema: GenMessage<UssdTestNumber> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 44);
+
+/**
+ * @generated from message plux.v1.AllowUssdTestNumberRequest
+ */
+export type AllowUssdTestNumberRequest = Message<"plux.v1.AllowUssdTestNumberRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * number is in E.164. Only its keyed hash is stored.
+   *
+   * @generated from field: string number = 3;
+   */
+  number: string;
+
+  /**
+   * @generated from field: string label = 4;
+   */
+  label: string;
+
+  /**
+   * ttl_seconds is how long, at most 86400; zero means 86400.
+   *
+   * @generated from field: int64 ttl_seconds = 5;
+   */
+  ttlSeconds: bigint;
+};
+
+/**
+ * Describes the message plux.v1.AllowUssdTestNumberRequest.
+ * Use `create(AllowUssdTestNumberRequestSchema)` to create a new message.
+ */
+export const AllowUssdTestNumberRequestSchema: GenMessage<AllowUssdTestNumberRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 45);
+
+/**
+ * @generated from message plux.v1.AllowUssdTestNumberResponse
+ */
+export type AllowUssdTestNumberResponse = Message<"plux.v1.AllowUssdTestNumberResponse"> & {
+  /**
+   * @generated from field: plux.v1.UssdTestNumber test_number = 1;
+   */
+  testNumber?: UssdTestNumber | undefined;
+};
+
+/**
+ * Describes the message plux.v1.AllowUssdTestNumberResponse.
+ * Use `create(AllowUssdTestNumberResponseSchema)` to create a new message.
+ */
+export const AllowUssdTestNumberResponseSchema: GenMessage<AllowUssdTestNumberResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 46);
+
+/**
+ * @generated from message plux.v1.ListUssdTestNumbersRequest
+ */
+export type ListUssdTestNumbersRequest = Message<"plux.v1.ListUssdTestNumbersRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdTestNumbersRequest.
+ * Use `create(ListUssdTestNumbersRequestSchema)` to create a new message.
+ */
+export const ListUssdTestNumbersRequestSchema: GenMessage<ListUssdTestNumbersRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 47);
+
+/**
+ * @generated from message plux.v1.ListUssdTestNumbersResponse
+ */
+export type ListUssdTestNumbersResponse = Message<"plux.v1.ListUssdTestNumbersResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.UssdTestNumber test_numbers = 1;
+   */
+  testNumbers: UssdTestNumber[];
+};
+
+/**
+ * Describes the message plux.v1.ListUssdTestNumbersResponse.
+ * Use `create(ListUssdTestNumbersResponseSchema)` to create a new message.
+ */
+export const ListUssdTestNumbersResponseSchema: GenMessage<ListUssdTestNumbersResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 48);
+
+/**
+ * @generated from message plux.v1.RemoveUssdTestNumberRequest
+ */
+export type RemoveUssdTestNumberRequest = Message<"plux.v1.RemoveUssdTestNumberRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * @generated from field: string id = 3;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message plux.v1.RemoveUssdTestNumberRequest.
+ * Use `create(RemoveUssdTestNumberRequestSchema)` to create a new message.
+ */
+export const RemoveUssdTestNumberRequestSchema: GenMessage<RemoveUssdTestNumberRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 49);
+
+/**
+ * @generated from message plux.v1.RemoveUssdTestNumberResponse
+ */
+export type RemoveUssdTestNumberResponse = Message<"plux.v1.RemoveUssdTestNumberResponse"> & {
+};
+
+/**
+ * Describes the message plux.v1.RemoveUssdTestNumberResponse.
+ * Use `create(RemoveUssdTestNumberResponseSchema)` to create a new message.
+ */
+export const RemoveUssdTestNumberResponseSchema: GenMessage<RemoveUssdTestNumberResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 50);
+
+/**
+ * @generated from message plux.v1.ReadUssdDebugEventsRequest
+ */
+export type ReadUssdDebugEventsRequest = Message<"plux.v1.ReadUssdDebugEventsRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * after is the last sequence already read; zero starts with what is kept.
+   *
+   * @generated from field: uint64 after = 3;
+   */
+  after: bigint;
+};
+
+/**
+ * Describes the message plux.v1.ReadUssdDebugEventsRequest.
+ * Use `create(ReadUssdDebugEventsRequestSchema)` to create a new message.
+ */
+export const ReadUssdDebugEventsRequestSchema: GenMessage<ReadUssdDebugEventsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 51);
+
+/**
+ * @generated from message plux.v1.ReadUssdDebugEventsResponse
+ */
+export type ReadUssdDebugEventsResponse = Message<"plux.v1.ReadUssdDebugEventsResponse"> & {
+  /**
+   * events carry their sequence, as in a device's dev session.
+   *
+   * @generated from field: repeated plux.v1.DevEvent events = 1;
+   */
+  events: DevEvent[];
+};
+
+/**
+ * Describes the message plux.v1.ReadUssdDebugEventsResponse.
+ * Use `create(ReadUssdDebugEventsResponseSchema)` to create a new message.
+ */
+export const ReadUssdDebugEventsResponseSchema: GenMessage<ReadUssdDebugEventsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 52);
+
+/**
+ * UssdQuietHours are the part of the day nobody is called in.
+ *
+ * @generated from message plux.v1.UssdQuietHours
+ */
+export type UssdQuietHours = Message<"plux.v1.UssdQuietHours"> & {
+  /**
+   * start and end are times of the day, such as "21:00". The hours are over
+   * at end, on the next day when end is the earlier one.
+   *
+   * @generated from field: string start = 1;
+   */
+  start: string;
+
+  /**
+   * @generated from field: string end = 2;
+   */
+  end: string;
+
+  /**
+   * time_zone is the IANA name of the zone they are meant in, such as
+   * "Africa/Addis_Ababa".
+   *
+   * @generated from field: string time_zone = 3;
+   */
+  timeZone: string;
+};
+
+/**
+ * Describes the message plux.v1.UssdQuietHours.
+ * Use `create(UssdQuietHoursSchema)` to create a new message.
+ */
+export const UssdQuietHoursSchema: GenMessage<UssdQuietHours> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 53);
+
+/**
+ * UssdPushSettings are what an app may push in one environment.
+ *
+ * @generated from message plux.v1.UssdPushSettings
+ */
+export type UssdPushSettings = Message<"plux.v1.UssdPushSettings"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * confirmation lets the app confirm what a person has just started.
+   *
+   * @generated from field: bool confirmation = 3;
+   */
+  confirmation: boolean;
+
+  /**
+   * server_prompt lets the app's own servers start a session.
+   *
+   * @generated from field: bool server_prompt = 4;
+   */
+  serverPrompt: boolean;
+
+  /**
+   * pin_in_push lets either of them ask for the PIN, shortly after an action
+   * of the person (`ussdPushPinWindowSeconds`).
+   *
+   * @generated from field: bool pin_in_push = 5;
+   */
+  pinInPush: boolean;
+
+  /**
+   * registered_name is what every pushed screen begins with.
+   *
+   * @generated from field: string registered_name = 6;
+   */
+  registeredName: string;
+
+  /**
+   * @generated from field: plux.v1.UssdQuietHours quiet_hours = 7;
+   */
+  quietHours?: UssdQuietHours | undefined;
+
+  /**
+   * version counts the changes; it is zero until the first.
+   *
+   * @generated from field: int64 version = 8;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdPushSettings.
+ * Use `create(UssdPushSettingsSchema)` to create a new message.
+ */
+export const UssdPushSettingsSchema: GenMessage<UssdPushSettings> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 54);
+
+/**
+ * @generated from message plux.v1.GetUssdPushSettingsRequest
+ */
+export type GetUssdPushSettingsRequest = Message<"plux.v1.GetUssdPushSettingsRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+};
+
+/**
+ * Describes the message plux.v1.GetUssdPushSettingsRequest.
+ * Use `create(GetUssdPushSettingsRequestSchema)` to create a new message.
+ */
+export const GetUssdPushSettingsRequestSchema: GenMessage<GetUssdPushSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 55);
+
+/**
+ * @generated from message plux.v1.GetUssdPushSettingsResponse
+ */
+export type GetUssdPushSettingsResponse = Message<"plux.v1.GetUssdPushSettingsResponse"> & {
+  /**
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+};
+
+/**
+ * Describes the message plux.v1.GetUssdPushSettingsResponse.
+ * Use `create(GetUssdPushSettingsResponseSchema)` to create a new message.
+ */
+export const GetUssdPushSettingsResponseSchema: GenMessage<GetUssdPushSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 56);
+
+/**
+ * @generated from message plux.v1.SetUssdPushSettingsRequest
+ */
+export type SetUssdPushSettingsRequest = Message<"plux.v1.SetUssdPushSettingsRequest"> & {
+  /**
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+
+  /**
+   * @generated from field: int64 expected_version = 2;
+   */
+  expectedVersion: bigint;
+};
+
+/**
+ * Describes the message plux.v1.SetUssdPushSettingsRequest.
+ * Use `create(SetUssdPushSettingsRequestSchema)` to create a new message.
+ */
+export const SetUssdPushSettingsRequestSchema: GenMessage<SetUssdPushSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 57);
+
+/**
+ * @generated from message plux.v1.SetUssdPushSettingsResponse
+ */
+export type SetUssdPushSettingsResponse = Message<"plux.v1.SetUssdPushSettingsResponse"> & {
+  /**
+   * settings are those in force: unchanged while the change waits.
+   *
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+
+  /**
+   * pending_approval names the approval the change waits for; empty when it
+   * took effect. The same request takes effect once the approval is given.
+   *
+   * @generated from field: string pending_approval = 2;
+   */
+  pendingApproval: string;
+};
+
+/**
+ * Describes the message plux.v1.SetUssdPushSettingsResponse.
+ * Use `create(SetUssdPushSettingsResponseSchema)` to create a new message.
+ */
+export const SetUssdPushSettingsResponseSchema: GenMessage<SetUssdPushSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 58);
+
+/**
+ * @generated from message plux.v1.SendUssdPromptRequest
+ */
+export type SendUssdPromptRequest = Message<"plux.v1.SendUssdPromptRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * recipient is the person. Neither form appears in a log or audit entry.
+   *
+   * @generated from oneof plux.v1.SendUssdPromptRequest.recipient
+   */
+  recipient: {
+    /**
+     * number is a phone number in E.164.
+     *
+     * @generated from field: string number = 3;
+     */
+    value: string;
+    case: "number";
+  } | {
+    /**
+     * end_user_id is the institution's identifier of the person.
+     *
+     * @generated from field: string end_user_id = 4;
+     */
+    value: string;
+    case: "endUserId";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * plugin is the key of a plugin, and page the key or the route of a page in
+   * it.
+   *
+   * @generated from field: string plugin = 5;
+   */
+  plugin: string;
+
+  /**
+   * @generated from field: string page = 6;
+   */
+  page: string;
+
+  /**
+   * params are the parameters the page declares, as text.
+   *
+   * @generated from field: map<string, string> params = 7;
+   */
+  params: { [key: string]: string };
+
+  /**
+   * asks_pin says that the session may ask for the PIN.
+   *
+   * @generated from field: bool asks_pin = 8;
+   */
+  asksPin: boolean;
+
+  /**
+   * idempotency_key makes a repeated call one push to the person (SRV-005).
+   *
+   * @generated from field: string idempotency_key = 9;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message plux.v1.SendUssdPromptRequest.
+ * Use `create(SendUssdPromptRequestSchema)` to create a new message.
+ */
+export const SendUssdPromptRequestSchema: GenMessage<SendUssdPromptRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 59);
+
+/**
+ * @generated from message plux.v1.SendUssdPromptResponse
+ */
+export type SendUssdPromptResponse = Message<"plux.v1.SendUssdPromptResponse"> & {
+  /**
+   * push_id names the push in ListUssdPushes.
+   *
+   * @generated from field: string push_id = 1;
+   */
+  pushId: string;
+};
+
+/**
+ * Describes the message plux.v1.SendUssdPromptResponse.
+ * Use `create(SendUssdPromptResponseSchema)` to create a new message.
+ */
+export const SendUssdPromptResponseSchema: GenMessage<SendUssdPromptResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 60);
+
+/**
+ * UssdPush is the record of a push. It holds neither its number nor its
+ * parameters.
+ *
+ * @generated from message plux.v1.UssdPush
+ */
+export type UssdPush = Message<"plux.v1.UssdPush"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: plux.v1.UssdPushUse use = 2;
+   */
+  use: UssdPushUse;
+
+  /**
+   * @generated from field: string plugin = 3;
+   */
+  plugin: string;
+
+  /**
+   * @generated from field: string page = 4;
+   */
+  page: string;
+
+  /**
+   * @generated from field: bool asks_pin = 5;
+   */
+  asksPin: boolean;
+
+  /**
+   * @generated from field: plux.v1.UssdPushState state = 6;
+   */
+  state: UssdPushState;
+
+  /**
+   * reason is a stable code or word for a push that did not arrive.
+   *
+   * @generated from field: string reason = 7;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 8;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdPush.
+ * Use `create(UssdPushSchema)` to create a new message.
+ */
+export const UssdPushSchema: GenMessage<UssdPush> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 61);
+
+/**
+ * @generated from message plux.v1.ListUssdPushesRequest
+ */
+export type ListUssdPushesRequest = Message<"plux.v1.ListUssdPushesRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * @generated from field: plux.v1.Page page = 3;
+   */
+  page?: Page | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdPushesRequest.
+ * Use `create(ListUssdPushesRequestSchema)` to create a new message.
+ */
+export const ListUssdPushesRequestSchema: GenMessage<ListUssdPushesRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 62);
+
+/**
+ * @generated from message plux.v1.ListUssdPushesResponse
+ */
+export type ListUssdPushesResponse = Message<"plux.v1.ListUssdPushesResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.UssdPush pushes = 1;
+   */
+  pushes: UssdPush[];
+
+  /**
+   * @generated from field: plux.v1.PageResult page = 2;
+   */
+  page?: PageResult | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdPushesResponse.
+ * Use `create(ListUssdPushesResponseSchema)` to create a new message.
+ */
+export const ListUssdPushesResponseSchema: GenMessage<ListUssdPushesResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 63);
+
+/**
+ * @generated from message plux.v1.SimulateStartRequest
+ */
+export type SimulateStartRequest = Message<"plux.v1.SimulateStartRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment_id = 2;
+   */
+  environmentId: string;
+
+  /**
+   * release_sequence is the release to play, zero for the draft.
+   *
+   * @generated from field: int64 release_sequence = 3;
+   */
+  releaseSequence: bigint;
+
+  /**
+   * profile is the ID of the gateway profile whose limits apply; empty for
+   * the registry's.
+   *
+   * @generated from field: string profile = 4;
+   */
+  profile: string;
+
+  /**
+   * locale is the person's language, empty for one who has chosen none and is
+   * asked when the app has several.
+   *
+   * @generated from field: string locale = 5;
+   */
+  locale: string;
+
+  /**
+   * dial is what is dialled, such as "*847#". The digits after the short code
+   * choose from the first screens.
+   *
+   * @generated from field: string dial = 6;
+   */
+  dial: string;
+};
+
+/**
+ * Describes the message plux.v1.SimulateStartRequest.
+ * Use `create(SimulateStartRequestSchema)` to create a new message.
+ */
+export const SimulateStartRequestSchema: GenMessage<SimulateStartRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 64);
+
+/**
+ * @generated from message plux.v1.SimulateStartResponse
+ */
+export type SimulateStartResponse = Message<"plux.v1.SimulateStartResponse"> & {
+  /**
+   * session_id is empty when the draft does not compile, or when the first
+   * screen was the last.
+   *
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+
+  /**
+   * @generated from field: plux.v1.SimulatedScreen screen = 2;
+   */
+  screen?: SimulatedScreen | undefined;
+
+  /**
+   * @generated from field: repeated plux.v1.Diagnostic diagnostics = 3;
+   */
+  diagnostics: Diagnostic[];
+
+  /**
+   * expires_at is when the session ends unless there is a reply.
+   *
+   * @generated from field: google.protobuf.Timestamp expires_at = 4;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.SimulateStartResponse.
+ * Use `create(SimulateStartResponseSchema)` to create a new message.
+ */
+export const SimulateStartResponseSchema: GenMessage<SimulateStartResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 65);
+
+/**
+ * @generated from message plux.v1.SimulateStepRequest
+ */
+export type SimulateStepRequest = Message<"plux.v1.SimulateStepRequest"> & {
+  /**
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+
+  /**
+   * reply is what the person types. It may be a PIN and is kept nowhere.
+   *
+   * @generated from field: string reply = 2;
+   */
+  reply: string;
+};
+
+/**
+ * Describes the message plux.v1.SimulateStepRequest.
+ * Use `create(SimulateStepRequestSchema)` to create a new message.
+ */
+export const SimulateStepRequestSchema: GenMessage<SimulateStepRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 66);
+
+/**
+ * @generated from message plux.v1.SimulateStepResponse
+ */
+export type SimulateStepResponse = Message<"plux.v1.SimulateStepResponse"> & {
+  /**
+   * @generated from field: plux.v1.SimulatedScreen screen = 1;
+   */
+  screen?: SimulatedScreen | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 2;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.SimulateStepResponse.
+ * Use `create(SimulateStepResponseSchema)` to create a new message.
+ */
+export const SimulateStepResponseSchema: GenMessage<SimulateStepResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 67);
+
+/**
+ * @generated from message plux.v1.SimulateEndRequest
+ */
+export type SimulateEndRequest = Message<"plux.v1.SimulateEndRequest"> & {
+  /**
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message plux.v1.SimulateEndRequest.
+ * Use `create(SimulateEndRequestSchema)` to create a new message.
+ */
+export const SimulateEndRequestSchema: GenMessage<SimulateEndRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 68);
+
+/**
+ * @generated from message plux.v1.SimulateEndResponse
+ */
+export type SimulateEndResponse = Message<"plux.v1.SimulateEndResponse"> & {
+};
+
+/**
+ * Describes the message plux.v1.SimulateEndResponse.
+ * Use `create(SimulateEndResponseSchema)` to create a new message.
+ */
+export const SimulateEndResponseSchema: GenMessage<SimulateEndResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 69);
+
+/**
+ * SimulatedScreen is what the phone shows and what a developer wants to know
+ * about it.
+ *
+ * @generated from message plux.v1.SimulatedScreen
+ */
+export type SimulatedScreen = Message<"plux.v1.SimulatedScreen"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: plux.v1.SimulatedScreenKind kind = 2;
+   */
+  kind: SimulatedScreenKind;
+
+  /**
+   * encoding is "gsm7" or "ucs2"; characters is what the text takes of it, and
+   * characters_allowed what the operator has room for (USSD-016).
+   *
+   * @generated from field: string encoding = 3;
+   */
+  encoding: string;
+
+  /**
+   * @generated from field: int32 characters = 4;
+   */
+  characters: number;
+
+  /**
+   * @generated from field: int32 characters_allowed = 5;
+   */
+  charactersAllowed: number;
+
+  /**
+   * part counts from zero the parts of a screen that is too long for one, and
+   * more says that another follows.
+   *
+   * @generated from field: int32 part = 6;
+   */
+  part: number;
+
+  /**
+   * @generated from field: bool more = 7;
+   */
+  more: boolean;
+
+  /**
+   * back_reply and home_reply are what to type to go there; empty when it
+   * leads nowhere.
+   *
+   * @generated from field: string back_reply = 8;
+   */
+  backReply: string;
+
+  /**
+   * @generated from field: string home_reply = 9;
+   */
+  homeReply: string;
+
+  /**
+   * plugin_key, page_key, page_id and route name the page; they are empty on
+   * the home menu and the other screens around the pages.
+   *
+   * @generated from field: string plugin_key = 10;
+   */
+  pluginKey: string;
+
+  /**
+   * @generated from field: string page_key = 11;
+   */
+  pageKey: string;
+
+  /**
+   * @generated from field: string page_id = 12;
+   */
+  pageId: string;
+
+  /**
+   * @generated from field: string route = 13;
+   */
+  route: string;
+
+  /**
+   * left_out are the elements of the page that the channel does not show.
+   *
+   * @generated from field: repeated plux.v1.SimulatedLeftOut left_out = 14;
+   */
+  leftOut: SimulatedLeftOut[];
+
+  /**
+   * traces are the action graphs that ran in this step. Sensitive values are
+   * redacted (ACT-031).
+   *
+   * @generated from field: repeated plux.v1.SimulatedTrace traces = 15;
+   */
+  traces: SimulatedTrace[];
+
+  /**
+   * problems are the codes of what went wrong in this step.
+   *
+   * @generated from field: repeated string problems = 16;
+   */
+  problems: string[];
+};
+
+/**
+ * Describes the message plux.v1.SimulatedScreen.
+ * Use `create(SimulatedScreenSchema)` to create a new message.
+ */
+export const SimulatedScreenSchema: GenMessage<SimulatedScreen> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 70);
+
+/**
+ * SimulatedLeftOut is an element of a page that is not on its screen.
+ *
+ * @generated from message plux.v1.SimulatedLeftOut
+ */
+export type SimulatedLeftOut = Message<"plux.v1.SimulatedLeftOut"> & {
+  /**
+   * @generated from field: string node_id = 1;
+   */
+  nodeId: string;
+
+  /**
+   * element is the type of the widget; empty for a component.
+   *
+   * @generated from field: string element = 2;
+   */
+  element: string;
+
+  /**
+   * reason is "hidden", "replaced", "blocked" or "silent".
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+
+  /**
+   * detail explains a blocked element.
+   *
+   * @generated from field: string detail = 4;
+   */
+  detail: string;
+};
+
+/**
+ * Describes the message plux.v1.SimulatedLeftOut.
+ * Use `create(SimulatedLeftOutSchema)` to create a new message.
+ */
+export const SimulatedLeftOutSchema: GenMessage<SimulatedLeftOut> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 71);
+
+/**
+ * SimulatedTrace is the record of an action graph that ran (ACT-030).
+ *
+ * @generated from message plux.v1.SimulatedTrace
+ */
+export type SimulatedTrace = Message<"plux.v1.SimulatedTrace"> & {
+  /**
+   * @generated from field: string graph_id = 1;
+   */
+  graphId: string;
+
+  /**
+   * @generated from field: string trigger = 2;
+   */
+  trigger: string;
+
+  /**
+   * status is "ok", "failed", "cancelled" or "waiting".
+   *
+   * @generated from field: string status = 3;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string error_code = 4;
+   */
+  errorCode: string;
+
+  /**
+   * @generated from field: repeated plux.v1.SimulatedTraceStep steps = 5;
+   */
+  steps: SimulatedTraceStep[];
+};
+
+/**
+ * Describes the message plux.v1.SimulatedTrace.
+ * Use `create(SimulatedTraceSchema)` to create a new message.
+ */
+export const SimulatedTraceSchema: GenMessage<SimulatedTrace> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 72);
+
+/**
+ * @generated from message plux.v1.SimulatedTraceStep
+ */
+export type SimulatedTraceStep = Message<"plux.v1.SimulatedTraceStep"> & {
+  /**
+   * @generated from field: string step_id = 1;
+   */
+  stepId: string;
+
+  /**
+   * @generated from field: string action = 2;
+   */
+  action: string;
+
+  /**
+   * @generated from field: string status = 3;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string error_code = 4;
+   */
+  errorCode: string;
+
+  /**
+   * note says what the channel did differently from a device.
+   *
+   * @generated from field: string note = 5;
+   */
+  note: string;
+
+  /**
+   * inputs and output are JSON, with a sensitive value redacted.
+   *
+   * @generated from field: map<string, string> inputs = 6;
+   */
+  inputs: { [key: string]: string };
+
+  /**
+   * @generated from field: string output = 7;
+   */
+  output: string;
+};
+
+/**
+ * Describes the message plux.v1.SimulatedTraceStep.
+ * Use `create(SimulatedTraceStepSchema)` to create a new message.
+ */
+export const SimulatedTraceStepSchema: GenMessage<SimulatedTraceStep> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 73);
+
+/**
  * ShortCodeState is how far a short code has come (USSD-012).
  *
  * @generated from enum plux.v1.ShortCodeState
@@ -1311,6 +2444,134 @@ export enum ShortCodeProof {
  */
 export const ShortCodeProofSchema: GenEnum<ShortCodeProof> = /*@__PURE__*/
   enumDesc(file_plux_v1_ussd, 1);
+
+/**
+ * UssdPushUse is what a push is for.
+ *
+ * @generated from enum plux.v1.UssdPushUse
+ */
+export enum UssdPushUse {
+  /**
+   * @generated from enum value: USSD_PUSH_USE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * USSD_PUSH_USE_CONFIRMATION confirms what the person started.
+   *
+   * @generated from enum value: USSD_PUSH_USE_CONFIRMATION = 1;
+   */
+  CONFIRMATION = 1,
+
+  /**
+   * USSD_PUSH_USE_SERVER_PROMPT was started by a server of the app.
+   *
+   * @generated from enum value: USSD_PUSH_USE_SERVER_PROMPT = 2;
+   */
+  SERVER_PROMPT = 2,
+}
+
+/**
+ * Describes the enum plux.v1.UssdPushUse.
+ */
+export const UssdPushUseSchema: GenEnum<UssdPushUse> = /*@__PURE__*/
+  enumDesc(file_plux_v1_ussd, 2);
+
+/**
+ * UssdPushState is what became of a push.
+ *
+ * @generated from enum plux.v1.UssdPushState
+ */
+export enum UssdPushState {
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_QUEUED = 1;
+   */
+  QUEUED = 1,
+
+  /**
+   * USSD_PUSH_STATE_SENT was accepted by the operator.
+   *
+   * @generated from enum value: USSD_PUSH_STATE_SENT = 2;
+   */
+  SENT = 2,
+
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_FAILED = 3;
+   */
+  FAILED = 3,
+
+  /**
+   * USSD_PUSH_STATE_EXPIRED could not be handed over in time.
+   *
+   * @generated from enum value: USSD_PUSH_STATE_EXPIRED = 4;
+   */
+  EXPIRED = 4,
+}
+
+/**
+ * Describes the enum plux.v1.UssdPushState.
+ */
+export const UssdPushStateSchema: GenEnum<UssdPushState> = /*@__PURE__*/
+  enumDesc(file_plux_v1_ussd, 3);
+
+/**
+ * SimulatedScreenKind is what a screen asks for.
+ *
+ * @generated from enum plux.v1.SimulatedScreenKind
+ */
+export enum SimulatedScreenKind {
+  /**
+   * @generated from enum value: SIMULATED_SCREEN_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * SIMULATED_SCREEN_KIND_INFO asks for nothing; any reply goes on.
+   *
+   * @generated from enum value: SIMULATED_SCREEN_KIND_INFO = 1;
+   */
+  INFO = 1,
+
+  /**
+   * SIMULATED_SCREEN_KIND_CHOICE asks for the number of an option.
+   *
+   * @generated from enum value: SIMULATED_SCREEN_KIND_CHOICE = 2;
+   */
+  CHOICE = 2,
+
+  /**
+   * SIMULATED_SCREEN_KIND_INPUT asks for a typed value.
+   *
+   * @generated from enum value: SIMULATED_SCREEN_KIND_INPUT = 3;
+   */
+  INPUT = 3,
+
+  /**
+   * SIMULATED_SCREEN_KIND_SECRET asks for a PIN or another secret, which USSD
+   * cannot hide while it is typed (USSD-039).
+   *
+   * @generated from enum value: SIMULATED_SCREEN_KIND_SECRET = 4;
+   */
+  SECRET = 4,
+
+  /**
+   * SIMULATED_SCREEN_KIND_END is the last screen of the session.
+   *
+   * @generated from enum value: SIMULATED_SCREEN_KIND_END = 5;
+   */
+  END = 5,
+}
+
+/**
+ * Describes the enum plux.v1.SimulatedScreenKind.
+ */
+export const SimulatedScreenKindSchema: GenEnum<SimulatedScreenKind> = /*@__PURE__*/
+  enumDesc(file_plux_v1_ussd, 4);
 
 /**
  * UssdService serves the short codes of an organisation, what each of them
@@ -1432,6 +2693,55 @@ export const UssdService: GenService<{
     input: typeof SetUssdSettingsRequestSchema;
     output: typeof SetUssdSettingsResponseSchema;
   },
+  /**
+   * GetUssdUsage returns what was metered per app, environment, channel and
+   * day (CHN-030).
+   *
+   * @generated from rpc plux.v1.UssdService.GetUssdUsage
+   */
+  getUssdUsage: {
+    methodKind: "unary";
+    input: typeof GetUssdUsageRequestSchema;
+    output: typeof GetUssdUsageResponseSchema;
+  },
+  /**
+   * AllowUssdTestNumber lets the dev tools follow the sessions of a number
+   * for at most 24 hours (USSD-038). It needs a step-up.
+   *
+   * @generated from rpc plux.v1.UssdService.AllowUssdTestNumber
+   */
+  allowUssdTestNumber: {
+    methodKind: "unary";
+    input: typeof AllowUssdTestNumberRequestSchema;
+    output: typeof AllowUssdTestNumberResponseSchema;
+  },
+  /**
+   * @generated from rpc plux.v1.UssdService.ListUssdTestNumbers
+   */
+  listUssdTestNumbers: {
+    methodKind: "unary";
+    input: typeof ListUssdTestNumbersRequestSchema;
+    output: typeof ListUssdTestNumbersResponseSchema;
+  },
+  /**
+   * @generated from rpc plux.v1.UssdService.RemoveUssdTestNumber
+   */
+  removeUssdTestNumber: {
+    methodKind: "unary";
+    input: typeof RemoveUssdTestNumberRequestSchema;
+    output: typeof RemoveUssdTestNumberResponseSchema;
+  },
+  /**
+   * ReadUssdDebugEvents returns the dev events of the sessions of the test
+   * numbers after a sequence; a client that follows calls it again.
+   *
+   * @generated from rpc plux.v1.UssdService.ReadUssdDebugEvents
+   */
+  readUssdDebugEvents: {
+    methodKind: "unary";
+    input: typeof ReadUssdDebugEventsRequestSchema;
+    output: typeof ReadUssdDebugEventsResponseSchema;
+  },
 }> = /*@__PURE__*/
   serviceDesc(file_plux_v1_ussd, 0);
 
@@ -1510,4 +2820,108 @@ export const UssdAdapterService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_plux_v1_ussd, 1);
+
+/**
+ * UssdPushService serves the sessions an app starts from the network's side
+ * (USSD-029, ADR-0130). Every use is off until it is switched on with an
+ * approval.
+ *
+ * @generated from service plux.v1.UssdPushService
+ */
+export const UssdPushService: GenService<{
+  /**
+   * GetUssdPushSettings returns what an app may push in one environment.
+   *
+   * @generated from rpc plux.v1.UssdPushService.GetUssdPushSettings
+   */
+  getUssdPushSettings: {
+    methodKind: "unary";
+    input: typeof GetUssdPushSettingsRequestSchema;
+    output: typeof GetUssdPushSettingsResponseSchema;
+  },
+  /**
+   * SetUssdPushSettings replaces the settings. Switching a use on waits for
+   * the approval of somebody else, and so does another name or other quiet
+   * hours while a use stays on. Switching off takes effect at once.
+   *
+   * @generated from rpc plux.v1.UssdPushService.SetUssdPushSettings
+   */
+  setUssdPushSettings: {
+    methodKind: "unary";
+    input: typeof SetUssdPushSettingsRequestSchema;
+    output: typeof SetUssdPushSettingsResponseSchema;
+  },
+  /**
+   * SendUssdPrompt shows a page of the live release on a person's phone. It
+   * names a page and its parameters, never a text. PLX-6308 when the use is
+   * off or consent, quiet hours, the daily limit or the PIN window do not
+   * allow it; the detail `reason` says which. PLX-3203 when the operator's
+   * connection cannot push.
+   *
+   * @generated from rpc plux.v1.UssdPushService.SendUssdPrompt
+   */
+  sendUssdPrompt: {
+    methodKind: "unary";
+    input: typeof SendUssdPromptRequestSchema;
+    output: typeof SendUssdPromptResponseSchema;
+  },
+  /**
+   * ListUssdPushes lists what became of recent pushes, without number or
+   * parameters.
+   *
+   * @generated from rpc plux.v1.UssdPushService.ListUssdPushes
+   */
+  listUssdPushes: {
+    methodKind: "unary";
+    input: typeof ListUssdPushesRequestSchema;
+    output: typeof ListUssdPushesResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_plux_v1_ussd, 2);
+
+/**
+ * UssdSimulatorService plays an app's USSD flows beside the canvas (USSD-003,
+ * STU-135). A simulated session runs the draft, or a release, compiled as a
+ * development preview: data sources have their design-time values, no API is
+ * called, no credential is used, every PIN is right and nothing is stored. It
+ * needs ussd.simulate and belongs to the person who started it.
+ *
+ * @generated from service plux.v1.UssdSimulatorService
+ */
+export const UssdSimulatorService: GenService<{
+  /**
+   * SimulateStart dials an app. It ends the caller's earlier session. A draft
+   * that does not compile gives diagnostics and no session; PLX-9500 for an
+   * unknown profile and PLX-4502 for an app that is not on the channel.
+   *
+   * @generated from rpc plux.v1.UssdSimulatorService.SimulateStart
+   */
+  simulateStart: {
+    methodKind: "unary";
+    input: typeof SimulateStartRequestSchema;
+    output: typeof SimulateStartResponseSchema;
+  },
+  /**
+   * SimulateStep answers the last screen. PLX-4500 when the session is over,
+   * was never begun or is somebody else's.
+   *
+   * @generated from rpc plux.v1.UssdSimulatorService.SimulateStep
+   */
+  simulateStep: {
+    methodKind: "unary";
+    input: typeof SimulateStepRequestSchema;
+    output: typeof SimulateStepResponseSchema;
+  },
+  /**
+   * SimulateEnd hangs up. A session that is over already is no error.
+   *
+   * @generated from rpc plux.v1.UssdSimulatorService.SimulateEnd
+   */
+  simulateEnd: {
+    methodKind: "unary";
+    input: typeof SimulateEndRequestSchema;
+    output: typeof SimulateEndResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_plux_v1_ussd, 3);
 

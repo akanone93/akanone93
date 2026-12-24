@@ -314,17 +314,23 @@ func TestCall_PersonDefects_USSD_022(t *testing.T) {
 // approve signs a transaction as the institution does.
 func (r *rig) approve(challenge string, summary []byte) *textrt.Approval {
 	r.t.Helper()
+	return r.approveWith(r.approver, keyID, challenge, summary)
+}
+
+// approveWith signs a transaction with a key under a name.
+func (r *rig) approveWith(key *ecdsa.PrivateKey, name, challenge string, summary []byte) *textrt.Approval {
+	r.t.Helper()
 	hash := sha256.Sum256(summary)
 	at := time.Now().UTC().Format(time.RFC3339)
 	digest := sha256.Sum256(delegate.ApprovalMessage(challenge, hash[:], at))
-	x, y, err := ecdsa.Sign(rand.Reader, r.approver, digest[:])
+	x, y, err := ecdsa.Sign(rand.Reader, key, digest[:])
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	sig := make([]byte, 64)
 	x.FillBytes(sig[:32])
 	y.FillBytes(sig[32:])
-	raw, err := json.Marshal(delegate.WireApproval{Signature: base64.RawURLEncoding.EncodeToString(sig), KeyID: keyID, SignedAt: at})
+	raw, err := json.Marshal(delegate.WireApproval{Signature: base64.RawURLEncoding.EncodeToString(sig), KeyID: name, SignedAt: at})
 	if err != nil {
 		r.t.Fatal(err)
 	}

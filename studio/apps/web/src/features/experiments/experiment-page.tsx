@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Button, Field, Input, StatusPill } from "@plux/ui";
 import { useParams } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { ApprovalsLink } from "../../components/approvals-link.tsx";
 import { PageEmpty } from "../../components/page.tsx";
 import { plxCode, reasonOf, withReason } from "../../components/refusal.tsx";
 import { Frame } from "../releases/frame.tsx";
@@ -232,7 +233,8 @@ export function ExperimentPage(): ReactElement {
       {startError !== undefined &&
         (plxCode(startError.error) === "PLX-8001" ? (
           <p role="alert" className="text-body text-danger">
-            {m.startAwaitsApproval} <span className="text-muted-foreground">{reasonOf(startError.error)}</span>
+            {m.startAwaitsApproval} <ApprovalsLink />{" "}
+            <span className="text-muted-foreground">{reasonOf(startError.error)}</span>
           </p>
         ) : (
           <p role="alert" className="text-body text-danger">

@@ -31,6 +31,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/api"
+	"github.com/nightCode42/plux3/backend/internal/approval"
 	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/dpop"
@@ -49,6 +50,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 )
 
 // workload is the identity the certificates of a deployment name. Each has its
@@ -93,12 +95,12 @@ type connection struct {
 // connections are the connections of the installation.
 type connections map[string]connection
 
-func (c connections) ConnectionSecrets(_ context.Context, _ runtimepb.ConnectionKind, id string) (organization, app string, secrets map[string]string, version int64, err error) {
+func (c connections) ConnectionSecrets(_ context.Context, _ runtimepb.ConnectionKind, id string) (runtimesync.Connection, error) {
 	got, ok := c[id]
 	if !ok {
-		return "", "", nil, 0, plxerr.New(plxerr.ResourceNotFound, "no such connection")
+		return runtimesync.Connection{}, plxerr.New(plxerr.ResourceNotFound, "no such connection")
 	}
-	return got.organization, got.app, got.secrets, got.version, nil
+	return runtimesync.Connection{Organization: got.organization, App: got.app, Version: got.version, Secrets: got.secrets}, nil
 }
 
 // world is an installation whose api role serves runtimes over mutual TLS.
@@ -110,6 +112,7 @@ type world struct {
 	runtimes    *runtimes.Service
 	queue       *queue
 	connections connections
+	identities  *registry.Service
 	handler     *runtimesync.Handler
 	authority   *authority
 	url         string
@@ -144,9 +147,26 @@ func newWorld(t *testing.T) *world {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	engine, err := approval.New(approval.Options{DB: w.DB, Audit: w.Log, IDs: w.Gen, Now: w.Clock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.identities, err = registry.New(registry.Options{
+		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: engine, Drafts: w.docs, ResidencyRegion: "ET", Now: w.Clock,
+		Policy: httpx.Policy{AllowLoopback: true},
+		Limits: func(ctx context.Context, tx pgx.Tx, org, _ string) (limits.Set, error) {
+			return w.World.Limits(ctx, tx, org)
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	delegates := runtimesync.Delegates{Registry: w.identities}
 	if w.handler, err = runtimesync.New(runtimesync.Options{
 		Runtimes: w.runtimes, Releases: w.releases,
-		Secrets: map[runtimepb.ConnectionKind]runtimesync.Secrets{runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER: w.connections},
+		Secrets: map[runtimepb.ConnectionKind]runtimesync.Secrets{
+			runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER:       w.connections,
+			runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE: delegates, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE: delegates,
+		},
 		Connect: []connect.HandlerOption{connect.WithInterceptors(api.Interceptors(api.Deps{Log: slog.New(slog.DiscardHandler)})...)},
 	}); err != nil {
 		t.Fatal(err)

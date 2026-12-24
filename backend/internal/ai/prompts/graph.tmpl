@@ -1,0 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: AGPL-3.0-only
+version: 1
+*/ -}}
+{{if .Document}}Change the action graph {{.Document}} so that it does what the person asks.
+{{- else}}Create one new action graph in the plugin {{printf "%q" .Plugin}} with createDocument: kind "actionGraph", a key, its inputs, its output if it returns something, and its steps.{{end}} Every step that can fail has an "onError", and every step but the first is named by another one.

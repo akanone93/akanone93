@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 )
@@ -68,11 +69,41 @@ type Policy struct {
 	// for a single-node installation that talks to a sidecar; it is
 	// never on by default.
 	AllowLoopback bool
+	// AllowPrivate permits the private ranges, for a host an operator has
+	// named: a local AI model runs in one (ADR-0134). Link-local addresses
+	// and the metadata services that clouds place inside these ranges stay
+	// refused.
+	AllowPrivate bool
+}
+
+// privatePrefixes are the ranges an operator's own services live in.
+var privatePrefixes = []netip.Prefix{
+	netip.MustParsePrefix("10.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("172.16.0.0/12"),
+	netip.MustParsePrefix("192.168.0.0/16"),
+	netip.MustParsePrefix("fc00::/7"),
+}
+
+// metadataAddrs are the cloud metadata services inside private ranges: of
+// Alibaba Cloud, AWS and Google Cloud. 169.254.169.254 is link-local.
+var metadataAddrs = []netip.Addr{
+	netip.MustParseAddr("100.100.100.200"),
+	netip.MustParseAddr("fd00:ec2::254"),
+	netip.MustParseAddr("fd20:ce::254"),
+}
+
+// private reports whether an address is an operator's own service.
+func private(addr netip.Addr) bool {
+	return slices.ContainsFunc(privatePrefixes, func(p netip.Prefix) bool { return p.Contains(addr) }) && !slices.Contains(metadataAddrs, addr)
 }
 
 // Check reports whether an address may be reached.
 func (p Policy) Check(addr netip.Addr) error {
 	addr = addr.Unmap()
+	if p.AllowPrivate && private(addr.WithZone("")) {
+		return nil
+	}
 	for _, allowed := range p.Allow {
 		if allowed.Contains(addr) {
 			return nil

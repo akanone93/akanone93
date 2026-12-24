@@ -259,6 +259,7 @@ export {
   typeRoles,
   weightOf,
 } from "./paint/text-style.ts";
+export type { Turn } from "./paint-space.ts";
 export type { ViewPadding } from "./scene/scene.ts";
 export { RenderTestBox, type RenderTestBoxOptions } from "./test-box.ts";
 export { CanvasKitParagraphEngine, weightAxis } from "./text/canvaskit-engine.ts";

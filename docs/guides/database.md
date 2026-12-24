@@ -114,6 +114,9 @@ the collection's sources fail until a release with a working migration arrives.
 {"id": "remember", "action": "kvSet", "input": {"key": "theme", "value": "dark"}}
 ```
 
+A `kvGet` has the type the plugin's `kvSet` steps write to the same key, so add the `kvSet` first: until one
+writes the key with one type, an expression that reads the output is an error (`PLX-2012`) that says so.
+
 ## 7. Wipe on logout
 
 `Plux.wipeData()` deletes every plugin's collections, state, key-value records, cached

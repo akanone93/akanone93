@@ -30,6 +30,112 @@ type AccessToken struct {
 	Platform       string
 }
 
+type AiAnswer struct {
+	ProposalID     pgtype.UUID
+	OrganizationID pgtype.UUID
+	Sequence       int32
+	Answer         []byte
+}
+
+type AiModel struct {
+	ID             pgtype.UUID
+	ProviderID     pgtype.UUID
+	OrganizationID pgtype.UUID
+	Model          string
+	Name           string
+	ContextTokens  int32
+	Profile        []byte
+	TestStatus     string
+	TestCode       string
+	TestMessage    string
+	TestedAt       pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type AiPolicy struct {
+	OrganizationID pgtype.UUID
+	Providers      string
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type AiProposal struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	PluginID       pgtype.UUID
+	UserID         pgtype.UUID
+	Task           string
+	Prompt         string
+	Document       string
+	Nodes          []string
+	Follows        pgtype.UUID
+	Status         string
+	Attempts       int32
+	LeaseUntil     pgtype.Timestamptz
+	Draft          []byte
+	Provider       string
+	Model          string
+	Local          bool
+	PromptVersion  string
+	Calls          int32
+	Repairs        int32
+	InputTokens    int64
+	OutputTokens   int64
+	CachedTokens   int64
+	Estimated      bool
+	Summary        string
+	Changes        []byte
+	Warnings       []byte
+	ErrorCode      string
+	ErrorMessage   string
+	Diagnostics    []byte
+	Accepted       []int32
+	CreatedAt      pgtype.Timestamptz
+	StartedAt      pgtype.Timestamptz
+	FinishedAt     pgtype.Timestamptz
+	DecidedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
+type AiProvider struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	Key            string
+	Name           string
+	BaseUrl        string
+	Secret         []byte
+	SecretHint     string
+	Enabled        bool
+	OfferedToAll   bool
+	OfferedTo      []pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type AiTaskModel struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	Task            string
+	ModelID         pgtype.UUID
+	FallbackModelID pgtype.UUID
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type AiUsage struct {
+	OrganizationID pgtype.UUID
+	Day            pgtype.Date
+	UserID         pgtype.UUID
+	Task           string
+	Provider       string
+	Model          string
+	Requests       int64
+	Calls          int64
+	InputTokens    int64
+	OutputTokens   int64
+	CachedTokens   int64
+}
+
 type AlertRule struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
@@ -61,6 +167,24 @@ type AlertState struct {
 	Value          *float64
 	FiredAt        pgtype.Timestamptz
 	ResolvedAt     pgtype.Timestamptz
+}
+
+type AnalyticsAllEvent struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	AppID           pgtype.UUID
+	EnvironmentID   pgtype.UUID
+	Name            string
+	Time            pgtype.Timestamptz
+	ReceivedAt      pgtype.Timestamptz
+	ReleaseSequence int64
+	PluginKey       string
+	Route           string
+	Fields          []byte
+	DeviceClass     string
+	Locale          string
+	Channel         string
+	Subject         string
 }
 
 type AnalyticsEvent struct {
@@ -129,6 +253,25 @@ type AnalyticsRollup struct {
 	ValueMin        float64
 	ValueMax        float64
 	Histogram       []int64
+	Channel         string
+}
+
+type AnalyticsTextEvent struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	AppID           pgtype.UUID
+	EnvironmentID   pgtype.UUID
+	Channel         string
+	UserHash        string
+	Name            string
+	Time            pgtype.Timestamptz
+	ReleaseSequence int64
+	PluginKey       string
+	Route           string
+	Fields          []byte
+	ReceivedAt      pgtype.Timestamptz
+	Locale          string
+	Category        string
 }
 
 type AnalyticsWatermark struct {
@@ -1999,6 +2142,7 @@ type Snapshot struct {
 	Keep            bool
 	CreatedAt       pgtype.Timestamptz
 	EditorSessionID string
+	ProposalID      pgtype.UUID
 }
 
 type SnapshotDocument struct {
@@ -2245,6 +2389,15 @@ type UssdAdapterStatus struct {
 	At             pgtype.Timestamptz
 }
 
+type UssdDebugEvent struct {
+	Sequence       int64
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	At             pgtype.Timestamptz
+	Event          []byte
+}
+
 type UssdDelegate struct {
 	ID                pgtype.UUID
 	OrganizationID    pgtype.UUID
@@ -2297,6 +2450,54 @@ type UssdException struct {
 	Version              int64
 }
 
+type UssdPush struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	PushUse        string
+	Plugin         string
+	Page           string
+	PinUntil       pgtype.Timestamptz
+	AdapterID      pgtype.UUID
+	ShortCode      string
+	State          string
+	Reason         string
+	NumberHash     []byte
+	Sealed         []byte
+	KeyID          pgtype.UUID
+	Attempts       int32
+	NextAttemptAt  pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	IdempotencyKey string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type UssdPushAction struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	NumberHash     []byte
+	ActedAt        pgtype.Timestamptz
+}
+
+type UssdPushSetting struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	Confirmation   bool
+	ServerPrompt   bool
+	PinInPush      bool
+	RegisteredName string
+	QuietStart     int32
+	QuietEnd       int32
+	TimeZone       string
+	Version        int64
+	UpdatedAt      pgtype.Timestamptz
+	UpdatedBy      string
+}
+
 type UssdSetting struct {
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID
@@ -2306,6 +2507,36 @@ type UssdSetting struct {
 	PausedMessage  []byte
 	UpdatedAt      pgtype.Timestamptz
 	UpdatedBy      string
+}
+
+type UssdTestNumber struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	NumberHash     string
+	Label          string
+	ExpiresAt      pgtype.Timestamptz
+	CreatedBy      string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type UssdUsage struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Channel        string
+	Day            pgtype.Date
+	Sessions       int64
+	Screens        int64
+	Pushes         int64
+	SmsSegments    int64
+}
+
+type UssdUsageBatch struct {
+	OrganizationID pgtype.UUID
+	ID             pgtype.UUID
+	At             pgtype.Timestamptz
 }
 
 type VisualDiffJob struct {

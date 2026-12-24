@@ -225,6 +225,25 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
 });
 
 describe("[STU-063] V7 DB schema designer [DB-005]", () => {
+  test("a column's type is offered from the declared and the built-in types (E-A-f4-03) [SCH-010]", async () => {
+    const declaring = documents.map((d) =>
+      d.path === "plugin.json"
+        ? { ...d, json: { ...plugin, types: [{ id: "t", name: "Priority", enum: ["low", "high"] }] } }
+        : d,
+    );
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents: declaring,
+      appDocuments,
+      surface: surface(),
+      validator: validator(() => []),
+    });
+    await open("DB schema");
+    const column = (await screen.findAllByLabelText("Field type"))[0] as HTMLInputElement;
+    const offered = [...(document.getElementById(column.getAttribute("list") ?? "")?.children ?? [])];
+    expect(offered.map((o) => o.getAttribute("value"))).toEqual(expect.arrayContaining(["Priority", "string", "int"]));
+  }, 60_000);
+
   test("a removed field shows the migration the Go planner computed against the last release, and a plan is applied through the pipeline", async () => {
     toolCalls.length = 0;
     let edit: EditSession | undefined;

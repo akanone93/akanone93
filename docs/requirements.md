@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.36.0
+**Version:** 1.39.1
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-22
+**Date:** 2026-12-24
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -227,7 +227,7 @@ Marketing schedules a campaign plugin to go live at 18:00 and expire at midnight
 
 - All components in §2.1, delivered in the phases of §5.
 - Android and iOS host applications built with Flutter, including Flutter modules embedded in native apps (add-to-app).
-- Self-hosted and air-gapped deployment (§27), and multi-tenant operation by one operator for many organisations (§26).
+- Self-hosted and air-gapped deployment (§27), and several isolated organisations on one installation (`SRV-022`, §26). Self-service multi-tenant operation is parked (§5.5).
 - No-code app generation: complete Flutter projects produced by Plux (§22.4).
 - The reference host apps *Plux Bank* and *Plux Express* and a public demonstration environment.
 
@@ -238,7 +238,7 @@ Marketing schedules a campaign plugin to go live at 18:00 and expire at midnight
 | Downloading or executing native code, Dart code or JavaScript on the device. | Store policies and security. Plux ships declarative data, PXL bytecode and, optionally, WebAssembly run by a sandboxed interpreter with no direct platform access (`SEC-054`). |
 | Changing an app's primary purpose after review. | Store policy. Plux documents responsible use and provides policy lints. |
 | Hosting end-user data (a backend-as-a-service). | Plux calls customers' own APIs and Functions. It is not a general database for app users. **One exception:** for text channels an app may choose the Plux-hosted user-data store, which holds only what a phone's own storage would hold (`CHN-016`, ADR-0128). |
-| Real-time multi-user editing before Phase 14. | Exclusive per-plugin editing locks are used until then (`SRV-040`). |
+| Real-time multi-user editing. | Exclusive per-plugin editing locks are used (`SRV-040`). Co-editing is Phase 14, which is parked (§5.5). |
 | Lazy, per-plugin download on first navigation. | By design, **all plugins are synced at app start** so that any screen can reach any screen offline (`SYN-001`). |
 
 ---
@@ -310,6 +310,8 @@ Each requirement carries a phase tag `P0`–`P16` (§5) indicating when it becom
 | `DONE` | Implemented and verified by an automated test |
 | `WITHDRAWN` | No longer applicable; retained for traceability |
 
+**Parked phases.** A phase marked **to be reviewed** (§5.5) is parked. It is not part of the delivery plan and is not counted among the phases. Its requirements keep their identifier, phase tag, text and `Status`, and bind nothing until the maintainer reinstates the phase. Where another requirement, table or appendix names a parked phase or one of its requirements, that part binds nothing until then either. A single requirement can be parked in the same way; §5.5 lists it and its row says so.
+
 > **Maintenance note.** The `Status` column is the single source of truth for implementation progress and is updated in the same pull request that changes the code. No other document restates implementation status.
 
 ### 4.4 Priority
@@ -324,7 +326,7 @@ All requirement tables use the columns `ID | Phase | Priority | Requirement | St
 
 ## 5. Delivery Phases and Milestones
 
-Plux is delivered in seventeen phases. Each phase produces an **independently demonstrable, fully tested increment**; no phase leaves the system partially working. Core engine first, Studio last: the runtime, bundle format and security model are the foundations everything else depends on, and they are the hardest to change later.
+Plux is delivered in the phases of §5.1; parked phases are listed apart (§5.5). Each phase produces an **independently demonstrable, fully tested increment**; no phase leaves the system partially working. Core engine first, Studio last: the runtime, bundle format and security model are the foundations everything else depends on, and they are the hardest to change later.
 
 ```mermaid
 flowchart LR
@@ -338,11 +340,11 @@ flowchart LR
       P10[P10 Dev app + debugging] --> P11[P11 Studio] --> P17[P17 Full USSD] --> P12[P12 AI generation]
     end
     subgraph M4["M4 — Growth"]
-      P13[P13 Payments] --> P14[P14 Collaboration] --> P15[P15 Multi-tenant operation] --> P16[P16 Super-app + partner mini-apps]
+      P16[P16 Super-app + partner mini-apps]
     end
     P5 --> P6
     P9 --> P10
-    P12 --> P13
+    P12 --> P16
 ```
 
 ### 5.1 Phase definitions
@@ -361,10 +363,7 @@ flowchart LR
 | **P9** | **Enterprise and operations** | Teams, roles and custom roles; SSO (OIDC, SAML) and SCIM; generic approval engine with four-eyes and step-up; break-glass; change freezes; environments and promotion; staged rollouts, targeting, scheduling, health-based auto-pause and rollback; kill switch; experiment and feature-flag engine; telemetry ingestion and dashboards; observability stack; Helm chart; HA; backups; air-gapped install; license files. | A self-hosted HA install passes a scripted regulated-industry audit walkthrough: approvals, rollout, kill switch, rollback, audit export and "what did the user see" reconstruction. |
 | **P10** | **Dev app and live debugging** | The ten-minute quick start (`HST-034`, `DX-001`); Plux Dev app; QR pairing; live draft push with incremental compile; streaming of logs, action traces (process flow), state, network, function calls, sync and performance; on-device inspect mode; mocks and network simulation; `plux_devtools` for developers' own host apps (debug builds only). | Edit-to-device latency target met; a Studio-less developer can debug a flow using the CLI viewer; devtools proven absent from release builds. |
 | **P11** | **Plux Studio** | Studio shell, design system and themes; **Plux Canvas** (WebGL design surface with a Flutter-compatible layout engine and conformance suite); apps grid; plugin graph with bundled arrows; plugin canvas with ghost screens; no-code project generation and shell-update detection; screen editor with panels, full-screen overlays and bottom drawer; multi-device frames; components and templates; release, approval, experiment, function, localisation, design system, data, analytics, device and admin screens. | A complete app is built in Studio alone, previewed on a paired device, approved and released; Studio performance targets met. |
-| **P12** | **AI generation** | Provider-agnostic AI adapter with structured JSON output; prompt → page/plugin/flow; screenshot → page; edit selection; actions, translations, mock data and function scaffolds; review-before-apply; evaluation suite; MCP server. | ≥ 95% of the evaluation prompts produce schema-valid, publishable output with a supported free provider. **Plux 1.0 is tagged at the end of P12.** |
-| **P13** | **Payments** | Payment action and server-side provider interface; adapters for Telebirr, Chapa, M-Pesa and Stripe; SCA transaction signing; webhooks; reconciliation. | Sandbox payments complete end to end for every adapter with SCA; PCI DSS scope stays at SAQ A. |
-| **P14** | **Collaboration** | Real-time co-editing (CRDT), presence, comments, mentions, notifications. | Two editors edit one plugin concurrently without data loss; validation remains authoritative on the server. |
-| **P15** | **Multi-tenant operation** | Strict tenant isolation, per-tenant keys, quotas, usage metering interfaces, self-service organisation creation, public template gallery, status endpoint. | A new organisation is created and ships a plugin on a shared installation without operator involvement; isolation tests pass. |
+| **P12** | **AI generation** | Provider-agnostic AI adapter with structured JSON output; prompt → page/plugin/flow; screenshot → page; edit selection; actions, translations, mock data and function scaffolds; review-before-apply; evaluation suite; MCP server. | ≥ 95% of the evaluation prompts produce schema-valid, publishable output with a supported free model (`AI-007`). **Plux 1.0 is tagged at the end of P12.** |
 | **P16** | **Super-app and partner mini-apps** | Mini-app mode: one host binary runs several Plux apps and web-based mini-apps, each isolated with its own bundles, state, storage, theme and host-approved capabilities, deeply integrated with the host's plugin system. Partner organisations are invited as accounts with a detailed permission model, build and maintain their own (native-widget or web-based) mini-apps, submit them for the host's review, and publish into the super-app only after the host approves. | A partner organisation builds, submits and, after the host's review, publishes a mini-app into a host super-app, isolated from the host's and other mini-apps' state, storage and events. |
 | **P17** | **Full USSD** | Text channels as a second way to use an app, with USSD first: a class for every widget and action per channel; execution of the signed releases on the server; USSD screens, sessions and short codes in the new role `ussd`; adapters for Ethio Telecom, Safaricom Ethiopia and Africa's Talking, and a simulator; a PIN verified by the institution, tokens bound to the session, SIM-swap checks and audited exceptions; the user-data store; USSD push and SMS; the USSD tools in Studio and the CLI. | One signed release of the reference bank app runs a transfer as native screens and as a USSD session on the simulator; every adapter passes the contract suite; the operator onboarding guide is published. No operator contract is assumed. |
 
@@ -377,7 +376,7 @@ P17 has the next free number and **runs after P11 and before P12**; the numbers 
 | **M1 — Engine** | P0–P5 | JSON → signed binary → device rendering with navigation, actions, state, data and animations. The core technical claim. |
 | **M2 — High-assurance** | P6–P9 | Security, compute, localisation and governance sufficient for a pilot in a regulated industry. |
 | **M3 — Plux 1.0** | P10, P11, P17, P12 | The complete developer product: live device debugging, Studio, USSD from the same design, and AI. |
-| **M4 — Growth** | P13–P16 | Payments, collaboration, multi-tenant operation and the super-app with partner mini-apps. |
+| **M4 — Growth** | P16 | The super-app with partner mini-apps. |
 
 ### 5.3 Definition of Done for a phase
 
@@ -404,6 +403,20 @@ The rules below take effect with the first release, 0.0.1. Until then the bundle
 > **SRV-000** `P2` **MUST** — The public API contract under `proto/plux/v1/` **MUST** be checked with `buf breaking` against the last release from 0.0.1 on; breaking changes require a new API version package (`v2`) and a deprecation period of at least two minor releases.
 
 Rationale: an app installed from the store today must keep working, unmodified, against every future Plux server and every future bundle — or refuse cleanly and keep running its last good release. This is what makes over-the-air UI safe for regulated industries.
+
+### 5.5 Parked phases — to be reviewed
+
+The maintainer parked these phases on 2026-12-23 (ADR-0132): the product has outgrown them as they were planned. The rules for parked phases are in §4.3. They keep their numbers, which are not reused. Reinstating one starts with a review of its scope and requirements, and needs a new ADR.
+
+| Phase | Theme | Deliverables as planned | Exit criteria as planned |
+|---|---|---|---|
+| **P13** | **Payments** | Payment action and server-side provider interface; adapters for Telebirr, Chapa, M-Pesa and Stripe; SCA transaction signing; webhooks; reconciliation. | Sandbox payments complete end to end for every adapter with SCA; PCI DSS scope stays at SAQ A. |
+| **P14** | **Collaboration** | Real-time co-editing (CRDT), presence, comments, mentions, notifications. | Two editors edit one plugin concurrently without data loss; validation remains authoritative on the server. |
+| **P15** | **Multi-tenant operation** | Quotas, usage metering interfaces, self-service organisation creation, public template gallery, status endpoint. | A new organisation is created and ships a plugin on a shared installation without operator involvement. |
+
+Tenant isolation and per-tenant keys (`SAAS-001`) moved from P15 to P16, which needs them for partner organisations.
+
+One requirement of a planned phase is parked on its own: `AI-060`, the MCP server (maintainer, 2026-12-24; ADR-0136). P12 is complete without it.
 
 ---
 
@@ -468,6 +481,7 @@ The server is a **modular monolith**: one Go module and one binary, `plux-server
 | `builder` | Builds functions from uploaded source and vendored crates with the pinned Rust toolchain and `wasm-opt`: no network, bounded CPU, memory and time. Holds no database credentials and no signing keys; it hands artifact and provenance to `signing/` through the `worker`. | Internal only, mTLS. |
 | `ussd` | Text channels: gateway adapters, sessions, execution of the signed releases, routing of short codes (§36). Holds no signing keys and no upstream credentials (L-8). | Gateway ingress of its own; outbound only to operators; internal mTLS. |
 | `egress` | Forward proxy (HTTP and `CONNECT`) and the only route out of `fnrunner`: per-function domain allowlist and refusal of private addresses. | Internal only, mTLS; outbound to the internet. |
+| `ai` | Runs AI requests for authors: context, calls to models through the `egress` role, validation and repair, proposals (§23). Holds no signing keys. | None: work arrives as jobs. |
 
 ```
 internal/
@@ -587,7 +601,7 @@ sequenceDiagram
 |---|---|
 | L-1 | ConnectRPC handlers contain no business logic; they authenticate, authorise, translate and delegate. |
 | L-2 | Domain modules depend on interfaces, never on transport or on another module's storage. |
-| L-3 | Only `signing/` touches private keys, and only through the KMS abstraction. |
+| L-3 | Only `signing/` touches private keys, and only through the KMS abstraction. The `ai` role receives its envelope-encryption half only, never a signer. |
 | L-4 | `fnrunner`, `builder` and `egress` never receive database credentials or signing capabilities. |
 | L-5 | The compiler is a pure library with no I/O except through injected interfaces, so it runs identically in the server, the CLI and tests. |
 | L-6 | In the runtime, nothing on the UI isolate performs network I/O, decompression, patching or hashing of more than 64 KiB. |
@@ -880,7 +894,7 @@ sequenceDiagram
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `SRV-001` | P2 | MUST | The server **MUST** be a single Go binary, `plux-server`, runnable in roles `api`, `worker`, `fnrunner` and `ussd` (or all roles in one process for single-node installs), selected by configuration. | WIP |
+| `SRV-001` | P2 | MUST | The server **MUST** be a single Go binary, `plux-server`, runnable in roles such as `api`, `worker`, `fnrunner`, `ussd` and `ai`, listed in §6.3 (or all roles in one process for single-node installs), selected by configuration. | WIP |
 | `SRV-002` | P2 | MUST | All APIs **MUST** be defined in Protocol Buffers under `proto/plux/v1/`, linted with `buf lint`, and served with ConnectRPC (gRPC, gRPC-Web and Connect JSON). An OpenAPI 3.1 description **MUST** be generated for integrators who prefer plain HTTP/JSON. | DONE |
 | `SRV-003` | P2 | MUST | The server **MUST** expose at least these services: `OrgService`, `IdentityService`, `AppService`, `PluginService`, `DocumentService`, `ComponentService`, `TemplateService`, `AssetService`, `PublishService`, `ReleaseService`, `ManifestService`, `DeviceService`, `TokenService`, `TelemetryService`, `ControlService`, and later `RolloutService`, `ExperimentService`, `FunctionService`, `LocalisationService`, `ApprovalService`, `AuditService`, `DevSessionService`, `AIService`, `PaymentService`, `AdminService`. | DONE |
 | `SRV-004` | P2 | MUST | List endpoints **MUST** use opaque, integrity-protected page tokens, filtering, ordering and field masks; no endpoint may return an unbounded list. | DONE |
@@ -1877,7 +1891,7 @@ Studio's side of the live debugging of §20. The device, server and CLI capabili
 | `CLI-011` | P17 | MUST | `plux ussd adapters test` **MUST** run the adapter contract suite against a configured sandbox or live provider and write a report. | SPEC |
 | `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | SPEC |
 | `CLI-013` | P17 | MUST | `plux ussd debug` **MUST** follow the sessions of allowlisted test numbers with the redaction of `DEV-020`. | SPEC |
-| `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | SPEC |
+| `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | DONE |
 
 ### 22.2 Testing toolkit for Plux users
 
@@ -1922,11 +1936,11 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
 | `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | SPEC |
-| `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and a free hosted model through any OpenAI-compatible provider — while allowing operators to configure any paid provider. | SPEC |
+| `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and an open-weight model hosted by any OpenAI-compatible provider — while allowing operators to configure any paid provider. In this specification a model is **free** when its weights are open and it can be self-hosted at no licence cost; a host may charge for running it (ADR-0133). | SPEC |
 | `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | SPEC |
 | `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | SPEC |
-| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: compact widget descriptors, design tokens, available components and templates, state and data-source schemas, translation keys and functions, selected by relevance to fit the model's context window, so that output uses the organisation's design system. | SPEC |
-| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | SPEC |
+| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: design tokens, available components and templates, state and data-source schemas, translation keys and functions, so that output uses the organisation's design system. The first request **MUST** carry an index of every widget, action and organisation item and the structure rules of the answer, and the server **MUST** then add the full details of exactly the items the model asks for, so that the conversation fits the model's context window (ADR-0017). | SPEC |
+| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change; Studio draws the visual diff on Plux Canvas, before and after, with the changed nodes marked (ADR-0135). Accepting **MUST** need the same permission and lock as the edit itself. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | SPEC |
 | `AI-006` | P12 | SHOULD | Generated trees **SHOULD** stream progressively onto the canvas while the model responds. | SPEC |
 | `AI-010` | P12 | MUST | Capabilities **MUST** include: prompt → page; prompt → plugin (several pages with navigation); prompt → app skeleton; edit the current selection by instruction ("turn this into a card list with avatars"); prompt → action graph; generate mock data from schemas. | SPEC |
 | `AI-011` | P12 | SHOULD | Screenshot or sketch → page **SHOULD** be supported with vision-capable models. | SPEC |
@@ -1934,15 +1948,20 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 | `AI-030` | P12 | MUST | AI **MUST** offer translation suggestions honouring the organisation's glossary and do-not-translate list (`I18N-013`), and accessibility fix suggestions for diagnostics. | SPEC |
 | `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | SPEC |
 | `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | SPEC |
-| `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free provider; results are tracked over time. | SPEC |
+| `AI-042` | P12 | MUST | A proposal **MUST NOT** change an app's security profile, security settings, approved capabilities, environments, telemetry, push configuration or native catalogue. A change that adds a plugin capability, a network host or a function grant, alters a guard or a required assurance level, or removes a `sensitive` mark **MUST** be marked as security-relevant and accepted individually (ADR-0135). | SPEC |
+| `AI-043` | P12 | MUST | The prompt and the proposal of an AI request **MUST** be deleted after a configurable time (30 days by default); the conversation with the provider and uploaded images **MUST** be deleted when the request ends. None of them **MUST** ever be logged. | SPEC |
+| `AI-044` | P12 | MUST | AI **MUST** serve development only: a model is called only for a person who is authoring, through Studio or the CLI. The runtime, device endpoints, gateway, function invocation, publishing, approval and release **MUST NOT** call a model or depend on one. Every AI capability **MUST** therefore be available under every security profile, within what the organisation allows (`AI-040`). | SPEC |
+| `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free model as `AI-007` defines it; in CI, a hosted API of that model may stand in for a self-hosted copy (ADR-0133). Results are tracked over time. | SPEC |
 | `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | SPEC |
-| `AI-060` | P12 | SHOULD | Plux **SHOULD** expose a Model Context Protocol (MCP) server so that external AI agents can read apps and propose changes through the same validated, reviewable path. | SPEC |
+| `AI-060` | P12 | SHOULD | *Parked (§5.5).* Plux **SHOULD** expose a Model Context Protocol (MCP) server so that external AI agents can read apps and propose changes through the same validated, reviewable path. | SPEC |
 
 ---
 
 ## 24. Payments
 
-Payments are the lowest-priority capability and build on the security foundations of §15.
+> **Parked — to be reviewed** (§5.5, ADR-0132). Nothing in this section is binding or scheduled.
+
+Payments build on the security foundations of §15.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
@@ -1959,7 +1978,9 @@ Payments are the lowest-priority capability and build on the security foundation
 
 ## 25. Collaboration
 
-Until Phase 14, one person edits a plugin at a time (`SRV-040`). Phase 14 adds real-time co-editing.
+> **Parked — to be reviewed** (§5.5, ADR-0132). Nothing in this section is binding or scheduled.
+
+One person edits a plugin at a time (`SRV-040`). Phase 14 would add real-time co-editing.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
@@ -1974,11 +1995,13 @@ Until Phase 14, one person edits a plugin at a time (`SRV-040`). Phase 14 adds r
 
 ## 26. Multi-tenant Operation
 
+> **Parked — to be reviewed** (§5.5, ADR-0132), except `SAAS-001`, which is part of P16.
+
 One Plux installation can serve many independent organisations — for example an internal platform team serving many business units, or an operator offering Plux as a service. This section covers the engineering required for that; commercial matters (pricing, billing, contracts) are outside the scope of this specification.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `SAAS-001` | P15 | MUST | A multi-tenant installation **MUST** isolate organisations with row-level security, per-tenant encryption keys for secrets and confidential bundles, and per-tenant rate limits; isolation **MUST** be verified by automated cross-tenant access tests. | SPEC |
+| `SAAS-001` | P16 | MUST | A multi-tenant installation **MUST** isolate organisations with row-level security, per-tenant encryption keys for secrets and confidential bundles, and per-tenant rate limits; isolation **MUST** be verified by automated cross-tenant access tests. *Note: moved to P16, whose partner organisations need it (ADR-0132).* | SPEC |
 | `SAAS-002` | P15 | MUST | When enabled by the operator, users **MUST** be able to sign up, verify email, create an organisation and invite members without operator involvement. | SPEC |
 | `SAAS-003` | P15 | MUST | Operators **MUST** be able to assign limit profiles (§30.4) to organisations, covering apps, plugins, monthly active devices, function invocations, AI usage, storage and retention. | SPEC |
 | `SAAS-004` | P15 | — | Withdrawn: billing is a commercial concern outside this specification. | WITHDRAWN |
@@ -2007,11 +2030,11 @@ One Plux installation can serve many independent organisations — for example a
 | `DEP-051` | P9 | MUST | A sizing guide **MUST** document resource needs by active devices, apps and publish frequency, backed by load-test results (`QA-007`). | DONE |
 | `DEP-060` | P5 | — | Withdrawn: the maintainer deploys the product for its market, so no public demonstration environment is built (maintainer, 2026-10-18, ADR-0072). *Original text:* A public demonstration environment **SHOULD** run the latest release with the reference apps, reset nightly, with abuse and cost controls. *Note: deferred to P9, which brings HA deployment and cost controls (maintainer, 2026-10-04, P5 plan B1).* | WITHDRAWN |
 | `DEP-061` | P17 | MUST | The Helm chart and the Compose stack **MUST** run the `ussd` role as its own deployment, with a gateway ingress separate from the API's and drained sessions on shutdown. | SPEC |
-| `DEP-062` | P17 | MUST | Network policies **MUST** limit the role to its gateways, Valkey, PostgreSQL and the internal ports of `api`, `gateway` and `fnrunner`; outbound SMPP is allowed only to the configured hosts. | SPEC |
+| `DEP-062` | P17 | MUST | Network policies **MUST** limit the role to its gateways, Valkey, PostgreSQL and the internal ports of `api`, `gateway` and `fnrunner`; outbound SMPP is allowed only to the configured hosts. | DONE |
 | `DEP-063` | P17 | MUST | The role **MUST** use its own database role, granted only the tables L-8 names, created by the migrations and checked in the integration suite. | SPEC |
 | `DEP-064` | P17 | MUST | The chart **MUST** enrol server runtimes without placing a private key in a Kubernetes secret when the signing backend is Vault or PKCS#11. | SPEC |
-| `DEP-065` | P17 | MUST | The deployment guide **MUST** state how to keep USSD sessions, user data and backups inside a country, with Ethiopia as the worked example. | SPEC |
-| `DEP-066` | P17 | MUST | Runbooks **MUST** cover: gateway or provider outage and provider switch, SMPP bind failure, Valkey outage, HSM or Vault outage, runtime revocation, outage of the SIM-swap source, push abuse and SMS cost spikes. | SPEC |
+| `DEP-065` | P17 | MUST | The deployment guide **MUST** state how to keep USSD sessions, user data and backups inside a country, with Ethiopia as the worked example. | DONE |
+| `DEP-066` | P17 | MUST | Runbooks **MUST** cover: gateway or provider outage and provider switch, SMPP bind failure, Valkey outage, HSM or Vault outage, runtime revocation, outage of the SIM-swap source, push abuse and SMS cost spikes. | DONE |
 
 ---
 
@@ -2186,7 +2209,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0014 | Studio on Bun with a backend-for-frontend; React and shadcn/ui | P11 |
 | 0015 | Single draft with snapshots and exclusive plugin locks instead of branching (to be superseded by CRDTs in P14) | P2 |
 | 0016 | Local database adapter model with Drift as default (recorded as ADR-0049) | P5 |
-| 0017 | AI provider abstraction with structured output and validation-driven repair | P12 |
+| 0017 | AI generation: any OpenAI-compatible model, edit operations and validation-driven repair | P12 |
 | 0018 | Unified error model with registered reasons and Plux error codes | P1 |
 | 0019 | Approvals bound to artifact content hashes | P9 |
 | 0020 | Build-once-promote app releases as the unit of activation | P2 |
@@ -2215,6 +2238,11 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0129 | Gateway adapters, the SMPP client, operator profiles and switching of providers | P17 |
 | 0130 | USSD push, SMS and `sendSms` | P17 |
 | 0131 | Short codes, routing, menus and the handoff from the app | P17 |
+| 0132 | Phases P13, P14 and P15 are parked, to be reviewed; `SAAS-001` to P16 | P11 |
+| 0133 | A free model is one with open weights, and what the evaluation gate proves | P12 |
+| 0134 | The `ai` role: no listener, no signer, and providers reached only through `egress` | P12 |
+| 0135 | AI output is a proposal that a person accepts, change by change | P12 |
+| 0136 | The MCP server is a local command that reads and proposes (parked) | – |
 
 ---
 
@@ -2293,7 +2321,7 @@ plux/
 | Functions toolchain | Rust (`wasm32-wasip1`) with `wasm-opt`: modules are far smaller and faster than Go's, as measured in plan p7 §2.3, and the full standard library and the crate ecosystem remain available. Go and TinyGo were rejected for module size and start time. | ADR-0011 |
 | Function placement | Each function runs on the `server` or on the `device`, never both implicitly. | ADR-0011 |
 | Studio canvas | Plux Canvas: a TypeScript WebGL2 design surface with a Flutter-compatible layout engine and a conformance suite; no Flutter Web build. The device is the source of truth. | ADR-0013 |
-| Default AI provider | OpenAI-compatible API as the primary interface; recommended free defaults are a local Ollama model and a free hosted model; any paid provider can be configured. | ADR-0017 |
+| Default AI provider | OpenAI-compatible API as the primary interface; recommended free defaults are a local Ollama model and a hosted open-weight model; any paid provider can be configured. | ADR-0017, ADR-0133 |
 | Analytics store | PostgreSQL by default; ClickHouse as the supported alternative above roughly 10 million events per day. | ANL-010 |
 | Name and brand | "Plux" with the wordmark and tokens of Appendix J. | Appendix J |
 
@@ -2324,7 +2352,7 @@ Candidate enterprise-edition features are SSO/SCIM, advanced approval policies, 
 | Scope size for a small team | High | Strict phasing; each phase demonstrable; Studio last; `SHOULD`/`MAY` deferrable. |
 | Flutter breaking changes | Medium | Pinned SDK, coverage table, quarterly upgrades, compatibility tests (`QA-010`). |
 | Performance claims not met on low-end devices | High | Benchmarks from P3 on real low-end devices; budgets enforced at compile time. |
-| Free AI tiers become unavailable | Low | Local Ollama path; OpenAI-compatible interface. |
+| A free AI model or its host becomes unavailable | Low | Free means open weights (`AI-007`), so another host or a local copy serves the same model; OpenAI-compatible interface. |
 | Canvas layout diverges from device rendering | Medium | Layout conformance suite in CI (`STU-005`); device preview is authoritative. |
 | Operators' USSD gateways differ from the assumed interfaces | Medium | Two configurable interfaces (SMPP, HTTP) with a profile per operator, a contract suite, and an onboarding guide (`USSD-004`–`USSD-009`). |
 | A PIN typed on USSD is visible on the screen and readable by the operator | High | A property of the channel, stated in the preview (`USSD-039`). The institution verifies the PIN; SIM-swap checks, lockout, risk limits and exceptions limit the damage (`USSD-020`–`USSD-028`). |
@@ -2398,7 +2426,7 @@ Every widget and action has one class per text channel:
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `CHN-001` | P17 | MUST | One set of documents and one signed release **MUST** serve the Flutter channel and every enabled text channel. Pages, actions, state, data sources, functions and translations are never authored a second time for a channel. | SPEC |
+| `CHN-001` | P17 | MUST | One set of documents and one signed release **MUST** serve the Flutter channel and every enabled text channel. Pages, actions, state, data sources, functions and translations are never authored a second time for a channel. | DONE |
 | `CHN-002` | P17 | MUST | Every widget and action descriptor **MUST** declare, for each text channel, one class: `native` (runs as it is), `silent` (dropped, children kept), `mapped` (an automatic equivalent, named in the descriptor) or `blocked` (needs a developer decision, with its reason). `make gen` **MUST** fail when a descriptor lacks the class of a registered channel. | SPEC |
 | `CHN-003` | P17 | MUST | Each `mapped` element **MUST** have one specified equivalent (Appendix C and D), pinned by render vectors. | SPEC |
 | `CHN-004` | P17 | MUST | `silent` elements **MUST** be dropped with their children kept; `silent` actions **MUST** complete as successful no-ops and appear in traces. | SPEC |
@@ -2461,9 +2489,9 @@ No operator publishes its gateway specification, and no contract is assumed. Wha
 | `USSD-004` | P17 | MUST | A configurable **HTTP gateway adapter** **MUST** support JSON, XML and form requests and replies, field mapping, continue and end markers, mutual TLS, HMAC request signatures and an IP allowlist. XML is parsed without external entities, and size and depth are bounded. | SPEC |
 | `USSD-005` | P17 | MUST | An **SMPP** 3.4 and 5.0 client **MUST** support USSD sessions: `bind_transceiver`, `enquire_link`, `deliver_sm`, `submit_sm`, `data_sm`, the parameters `ussd_service_op` and `its_session_info`, windowing, reconnection with back-off, and TLS where the operator offers it. Its decoder is bounded and fuzzed. | SPEC |
 | `USSD-006` | P17 | MUST | An **Africa's Talking** adapter **MUST** support USSD and SMS over the provider's public API. | SPEC |
-| `USSD-007` | P17 | MUST | An **Ethio Telecom** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | SPEC |
+| `USSD-007` | P17 | MUST | An **Ethio Telecom** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | DONE |
 | `USSD-008` | P17 | MUST | A **Safaricom Ethiopia** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | SPEC |
-| `USSD-009` | P17 | MUST | An operator onboarding guide **MUST** state what to request from each operator, how to fill in and test each profile, the acceptance tests to run, and the steps to production. | SPEC |
+| `USSD-009` | P17 | MUST | An operator onboarding guide **MUST** state what to request from each operator, how to fill in and test each profile, the acceptance tests to run, and the steps to production. | DONE |
 | `USSD-010` | P17 | MUST | A short code **MUST** have exactly one active provider. A standby provider **MAY** be configured; switching is an approved and audited configuration change, never automatic. Adapter instances of one provider stand in for each other. | SPEC |
 | `USSD-011` | P17 | MUST | Gateway traffic **MUST** be accepted only from an authenticated connection (mutual TLS or SMPP credentials, plus the IP allowlist, plus the provider's signature where it signs; `PLX-3202`). The caller's number is trusted only from such a connection and normalised to E.164. | SPEC |
 | `USSD-040` | P17 | MUST | The role **MUST** resist abuse and overload: sessions per number and hour, rate limits per code, connection limits per adapter, and back-pressure that ends new sessions with a short message while running ones continue. | SPEC |
@@ -2974,7 +3002,7 @@ Every error and diagnostic has a stable code `PLX-NNNN` (`DX-003`). Codes are gr
 | `PLX-6000`–`6999` | Security | `PLX-6001` attestation failed · `PLX-6002` assurance level insufficient · `PLX-6003` key not hardware-backed · `PLX-6004` development provider in production · `PLX-6006` device revoked · `PLX-6010` DPoP proof invalid · `PLX-6011` DPoP replay detected · `PLX-6012` DPoP nonce required · `PLX-6013` token binding mismatch · `PLX-6015` replay cache unavailable · `PLX-6020` certificate pin mismatch · `PLX-6040` security configuration hash mismatch · `PLX-6041` setting loosens the profile · `PLX-6050` confidential bundle key unavailable · `PLX-6060`–`6064` gateway refusals · `PLX-6070`–`6073` SCA failures · `PLX-6080` fraud receipt unavailable · `PLX-6081` imported key invalid · `PLX-6100` RASP detection · `PLX-6200`–`6249` step-up, federation and sessions (`PLX-6200` step-up required, `PLX-6230` session revoked) · `PLX-6300`–`6399` identity on text channels, PIN, SIM swap, exceptions, push and server runtimes |
 | `PLX-7000`–`7999` | Functions | `PLX-7001` timeout · `PLX-7002` memory limit exceeded · `PLX-7003` capability denied · `PLX-7004` output too large · `PLX-7005` call depth exceeded · `PLX-7010` egress refused · `PLX-7011` idempotency key conflict · `PLX-7014` device functions disabled · `PLX-7100` business error (carries function-defined code) · `PLX-7200` build failed · `PLX-7202` build script refused `PLX-7150`–`7199` function triggers (`PLX-7150` cron expression invalid) · further codes in the registry, ADR-0018 |
 | `PLX-8000`–`8999` | Governance | `PLX-8001` approval required · `PLX-8002` approval invalidated by content change · `PLX-8003` approver not eligible · `PLX-8004` approval expired · `PLX-8005` break-glass justification required · `PLX-8006` post-hoc review overdue · `PLX-8010` change freeze active · `PLX-8020` editing lock held by another user · `PLX-8030` permission denied · `PLX-8100`–`8149` roles, scoping and restriction policies · `PLX-8200`–`8249` experiments and flags (admin) · `PLX-8300`–`8349` analytics, telemetry and retention · `PLX-8400`–`8449` notifications and webhooks · `PLX-8500`–`8549` audit export, data-subject requests, reconstruction and Git export · `PLX-8600`–`8649` licence and edition |
-| `PLX-9000`–`9999` | Studio, CLI and AI | `PLX-9001` AI output invalid after repair attempts · `PLX-9100` CLI configuration invalid · `PLX-9200`–`9229` dev sessions and pairing, server and CLI (`PLX-9200` session expired · `PLX-9201` pairing token expired · `PLX-9202` pairing token already used · `PLX-9203` environment not allowed for dev sessions · `PLX-9204` device not paired · `PLX-9205` socket ticket invalid · `PLX-9206` command not allowed · `PLX-9207` patch rejected by the compiler · `PLX-9208` session device limit reached · `PLX-9209` event too large · `PLX-9210` number does not match · `PLX-9211` no live Studio session · `PLX-9212` phone request closed) · `PLX-9230`–`9249` device-side devtools (`PLX-9230` dev bundle signature invalid · `PLX-9231` hot apply refused, incompatible state reset · `PLX-9232` command unsupported by this runtime · `PLX-9233` trace file unreadable) · `PLX-9300` golden harness failed · `PLX-9400`–`9499` Studio and its BFF: `PLX-9400`–`9419` BFF (session expired, CSRF, CSP report, upstream unavailable, rate limited, version mismatch) · `PLX-9420`–`9449` editing (lock lost, takeover refused, autosave conflict, replay limit, clipboard too large, paste from an unreadable organisation) · `PLX-9450`–`9469` release requests and visual diffs · `PLX-9470`–`9489` library (scan failed, version not adoptable, override of a removed prop) · `PLX-9490`–`9499` language services · `PLX-9500`–`9599` text channels in Studio and the CLI |
+| `PLX-9000`–`9999` | Studio, CLI and AI | `PLX-9001`–`9099` AI requests (`PLX-9001` output invalid after repair attempts · `PLX-9002` provider not reachable · `PLX-9003` provider refused the credential · `PLX-9004` provider's own rate limit · `PLX-9005` no model configured for the task · `PLX-9006` AI not allowed · `PLX-9007` quota used up · `PLX-9008` text looks like a credential · `PLX-9009` context too large for the model · `PLX-9010` ability missing in the model · `PLX-9011` proposal expired or decided · `PLX-9012` change conflicts with a newer edit · `PLX-9013` operation not allowed for AI · `PLX-9014` provider answered in an unexpected format) · `PLX-9100` CLI configuration invalid · `PLX-9200`–`9229` dev sessions and pairing, server and CLI (`PLX-9200` session expired · `PLX-9201` pairing token expired · `PLX-9202` pairing token already used · `PLX-9203` environment not allowed for dev sessions · `PLX-9204` device not paired · `PLX-9205` socket ticket invalid · `PLX-9206` command not allowed · `PLX-9207` patch rejected by the compiler · `PLX-9208` session device limit reached · `PLX-9209` event too large · `PLX-9210` number does not match · `PLX-9211` no live Studio session · `PLX-9212` phone request closed) · `PLX-9230`–`9249` device-side devtools (`PLX-9230` dev bundle signature invalid · `PLX-9231` hot apply refused, incompatible state reset · `PLX-9232` command unsupported by this runtime · `PLX-9233` trace file unreadable) · `PLX-9300` golden harness failed · `PLX-9400`–`9499` Studio and its BFF: `PLX-9400`–`9419` BFF (session expired, CSRF, CSP report, upstream unavailable, rate limited, version mismatch) · `PLX-9420`–`9449` editing (lock lost, takeover refused, autosave conflict, replay limit, clipboard too large, paste from an unreadable organisation) · `PLX-9450`–`9469` release requests and visual diffs · `PLX-9470`–`9489` library (scan failed, version not adoptable, override of a removed prop) · `PLX-9490`–`9499` language services · `PLX-9500`–`9599` text channels in Studio and the CLI |
 
 ---
 
@@ -3122,6 +3150,9 @@ egress:                              # CONNECT-only forward proxy with SSRF chec
   maxTunnels: 1024
   ports: [443, 80]
   allowLoopback: false               # tests and development only; production refuses it
+  ai:                                # what the ai role may do beyond a function (ADR-0134)
+    clientName: "plux-ai"            # the DNS name in the ai role's client certificate
+    privateHosts: []                 # local models, such as ["ollama:11434"]; prints a warning. The api and ai roles read it too: a provider on this list is local (AI-040)
 builder:                             # compiles Rust sources to WebAssembly (FN-016, FN-019)
   listen: ":8446"                    # read by the builder role
   internalTLS: { caFile: "…", certFile: "…", keyFile: "…" }
@@ -3173,10 +3204,9 @@ studioBff:
   # /livez reports the process; /readyz also checks the API upstream
   # The development catalogue page is always off in production builds
 ai:
-  enabled: true
-  provider: "ollama"
-  endpoint: "http://ollama:11434"
-  model: "…"
+  enabled: false                     # permits AI; providers and models are managed in Admin (AI-001)
+  egressAddr: "egress:8444"          # the ai role's only way to a provider
+  internalTLS: { … }                 # the ai role's client certificate
 telemetry:
   store: "postgres"                  # postgres | clickhouse
   otlpEndpoint: "http://otel-collector:4317"
@@ -3192,6 +3222,7 @@ limits:                              # installation-level defaults (§30.4)
 retention:
   auditYears: 10
   developmentReleasesDays: 90
+  aiProposalDays: 30                 # prompts and proposals (AI-043)
 ```
 
 ### H.2 Runtime (`PluxConfig`)
@@ -3329,9 +3360,9 @@ The brand tokens are the wordmark and the brand accents; the documentation site 
 
 | Area | Count | Area | Count | Area | Count |
 |---|---|---|---|---|---|
-| `SCH` | 23 | `WGT` | 16 | `CMP` | 19 |
-| `BND` | 19 | `REL` | 25 | `SYN` | 16 |
-| `SRV` | 29 | `RT` | 16 | `NAV` | 13 |
+| `SCH` | 22 | `WGT` | 16 | `CMP` | 19 |
+| `BND` | 18 | `REL` | 25 | `SYN` | 16 |
+| `SRV` | 28 | `RT` | 16 | `NAV` | 13 |
 | `HST` | 12 | `ACT` | 13 | `PXL` | 8 |
 | `STA` | 8 | `DAT` | 19 | `DB` | 9 |
 | `ANI` | 8 | `THM` | 5 | `AST` | 5 |
@@ -3339,7 +3370,7 @@ The brand tokens are the wordmark and the brand accents; the documentation site 
 | `A11Y` | 8 | `GOV` | 21 | `ABT` | 7 |
 | `OBS` | 5 | `ANL` | 9 | `DEV` | 17 |
 | `STU` | 105 | `CLI` | 14 | `TST` | 5 |
-| `DX` | 5 | `GEN` | 6 | `AI` | 16 |
+| `DX` | 5 | `GEN` | 6 | `AI` | 19 |
 | `PAY` | 8 | `COL` | 6 | `SAAS` | 7 |
 | `DEP` | 17 | `QA` | 15 | `CI` | 9 |
 | `NFR` | 30 | `LIM` | 6 | `CHN` | 33 |
@@ -3353,9 +3384,9 @@ Six requirements are `WITHDRAWN` (`RT-050`, `RT-051`, `SAAS-004`, `SAAS-009`, `D
 | Phase | Theme | MUST | SHOULD | MAY | Total |
 |---|---|---|---|---|---|
 | P0 | Foundations | 14 | 1 | 0 | 15 |
-| P1 | Schema and compiler | 72 | 1 | 0 | 73 |
-| P2 | Backend core | 85 | 2 | 0 | 87 |
-| P3 | Runtime rendering | 67 | 1 | 0 | 68 |
+| P1 | Schema and compiler | 71 | 1 | 0 | 72 |
+| P2 | Backend core | 84 | 2 | 0 | 86 |
+| P3 | Runtime rendering | 66 | 1 | 0 | 67 |
 | P4 | Routing, host integration and no-code generation | 29 | 0 | 0 | 29 |
 | P5 | Actions, state, data, DB, animation | 55 | 3 | 0 | 58 |
 | P6 | Security hardening | 59 | 2 | 0 | 61 |
@@ -3364,13 +3395,18 @@ Six requirements are `WITHDRAWN` (`RT-050`, `RT-051`, `SAAS-004`, `SAAS-009`, `D
 | P9 | Enterprise and operations | 53 | 4 | 0 | 57 |
 | P10 | Dev app and debugging | 18 | 3 | 0 | 21 |
 | P11 | Studio | 100 | 4 | 0 | 104 |
-| P12 | AI generation | 14 | 4 | 0 | 18 |
+| P12 | AI generation | 17 | 4 | 0 | 21 |
+| P17 | Full USSD (runs before P12) | 103 | 3 | 0 | 106 |
+| P16 | Super-app and partner mini-apps | 2 | 0 | 0 | 2 |
+| | **Total** | **727** | **29** | **1** | **757** |
+
+The parked phases (§5.5) are not in that total. Their 21 requirements are included in K.1:
+
+| Parked phase | Theme | MUST | SHOULD | MAY | Total |
+|---|---|---|---|---|---|
 | P13 | Payments | 8 | 0 | 0 | 8 |
 | P14 | Collaboration | 4 | 2 | 0 | 6 |
-| P15 | Multi-tenant operation | 6 | 1 | 1 | 8 |
-| P16 | Super-app and partner mini-apps | 1 | 0 | 0 | 1 |
-| P17 | Full USSD (runs before P12) | 103 | 3 | 0 | 106 |
-| | **Total** | **744** | **32** | **2** | **778** |
+| P15 | Multi-tenant operation | 5 | 1 | 1 | 7 |
 
 > **Note.** These tables are indicative; the authoritative counts are those produced by the traceability report (`QA-070`), which supersedes any hand-maintained figure here.
 
@@ -3383,10 +3419,14 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.36.0 |
+| Version | 1.39.1 |
 | Status | Draft (living document) |
-| Date | 2026-12-22 |
-| Supersedes | 1.35.0 |
+| Date | 2026-12-24 |
+| Supersedes | 1.39.0 |
+| 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |
+| 1.39.0 | 2026-12-24 | P12 plan decisions (maintainer, 2026-12-24; P12 decision record §3; ADR-0017, ADR-0133 to ADR-0136): `AI-004` names the index and the details on request instead of a selection by relevance; `AI-005` says how the visual diff is drawn and that accepting needs the permission and lock of the edit; `AI-042` (new) bounds security-relevant changes, `AI-043` (new) what is stored and for how long, `AI-044` (new) limits AI to development and offers it under every security profile; `AI-060` (MCP) is parked (§4.3, §5.5). `SRV-001`, §6.3 and §6.7 name the `ai` role; Appendix F allocates `PLX-9001` to `9099`; Appendix H drops one fixed provider and model and adds the way out and the retention. |
+| 1.38.0 | 2026-12-23 | `AI-007` defines a free AI model as one with open weights that can be self-hosted at no licence cost, and `AI-050` measures on such a model, for which a hosted API may stand in in CI (maintainer, 2026-10-29, P12 decision record OQ-1; ADR-0133). §5.1, §34.1 and §34.3 follow; §32 lists ADR-0017 with its final title and ADR-0133 to ADR-0136. |
+| 1.37.0 | 2026-12-23 | Phases P13 (Payments), P14 (Collaboration) and P15 (Multi-tenant operation) are parked, to be reviewed (maintainer, 2026-12-23; ADR-0132): §5.5 (new) lists them, §4.3 says what parking means, and §5, §5.2, §24–§26 and Appendix K no longer count them. P16 follows P12, and `SAAS-001` moves from P15 to P16. No requirement is withdrawn. Version 1.36.0 is Phase P17 (USSD), prepared on its own branch. |
 | 1.36.0 | 2026-12-22 | Phase P17, Full USSD (maintainer, 2026-11-02 to 2026-11-11, approved 2026-12-22; [decision record](plans/pre-12-full-ussd-decisions.md) D-1 to D-33; ADR-0123 to ADR-0131). New §36 with the areas `CHN` and `USSD`; new rows `STU-135`–`STU-150` (§21.14), `CLI-009`–`CLI-014`, `DEP-061`–`DEP-066` and `NFR-050`–`NFR-054`. §5 places P17 between P11 and P12. §3.2 has a written exception for the Plux-hosted user-data store. §6 gains the role `ussd` and the layering rule L-8. `SRV-001`, `HST-001`, `HST-010`, `SEC-007`, `SEC-027`, `SEC-032`, `SEC-053`, `SEC-080`, `SEC-161`, `ANL-001`, `ANL-002` and `GEN-001` state their part on text channels. §30.1, §31, §34.3, §35 and the appendices D, F, H and K follow. No `Status` cell of an existing row changes. |
 | 1.35.0 | 2026-12-20 | `STU-117` (new): Studio lists, adds, edits and removes each environment's variables in a form, a name and a value per environment, validated as the server validates them; the JSON editor stays available (maintainer, 2026-12-18, build log row 501: an environment's variables could be edited only as JSON). |
 | 1.34.0 | 2026-12-16 | `AST-005` (new): video and audio are assets, and an asset may be delivered on demand — fetched from Plux storage when a widget first shows it, verified against its signed hash, kept — instead of with every sync; media widgets take `asset:<key>` (maintainer, 2026-12-16, build log rows 428 and 446; ADR-0122). |

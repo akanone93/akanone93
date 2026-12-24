@@ -14,6 +14,24 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `action.stepsPerRun` | count | 10000 | 80% | 100000 | installation, organization, app, plugin | P4 | ACT-005 | Steps one action run may execute. |
 | `action.traceRuns` | count | 50 | 80% | 1000 | installation, organization, app | P5 | ACT-030 | Action run traces the runtime keeps for diagnostics; the oldest are dropped first. |
 | `action.traceSteps` | count | 200 | 80% | 10000 | installation, organization, app | P5 | ACT-030 | Steps one action run trace records; later steps are counted but not recorded. |
+| `ai.concurrentPerOrganization` | count | 10 | 80% | 1000 | installation, organization | P12 | AI-041 | AI requests of one organisation that run at the same time; more wait. |
+| `ai.concurrentPerUser` | count | 2 | 80% | 20 | installation, organization | P12 | AI-041 | AI requests of one person that run at the same time; more wait. |
+| `ai.conversationBytes` | bytes | 1048576 | 80% | 8388608 | installation, organization | P12 | AI-004 | The whole conversation with a model for one request, as sent. |
+| `ai.glossaryTerms` | count | 2000 | 80% | 50000 | installation, organization | P12 | AI-030 | Terms in an organisation's translation glossary and do-not-translate list. |
+| `ai.imageBytes` | bytes | 5242880 | 80% | 20971520 | installation, organization | P12 | AI-011 | One image a person attaches to an AI request. |
+| `ai.imagesPerRequest` | count | 4 | 80% | 10 | installation, organization | P12 | AI-011 | Images a person attaches to one AI request. |
+| `ai.jobDuration` | milliseconds | 600000 | 80% | 1500000 | installation, organization | P12 | AI-041 | Wall time of one AI request, all calls to the model included. |
+| `ai.modelsPerProvider` | count | 20 | 80% | 200 | installation, organization | P12 | AI-001 | Models of one AI provider. |
+| `ai.needRounds` | count | 4 | 80% | 10 | installation, organization | P12 | AI-004 | Times a model may ask for the details of widgets, actions and items before it has to answer. |
+| `ai.operationsPerProposal` | operations | 2000 | 80% | 20000 | installation, organization | P12 | AI-005 | Edit operations in the answers to one AI request. |
+| `ai.outputTokens` | count | 32000 | 80% | 200000 | installation, organization | P12 | AI-041 | Tokens of one answer of a model. |
+| `ai.promptBytes` | bytes | 16384 | 80% | 262144 | installation, organization | P12 | AI-010 | The text a person writes for one AI request. |
+| `ai.providersPerOrganization` | count | 10 | 80% | 100 | installation, organization | P12 | AI-001 | AI providers one organisation sets up. |
+| `ai.queuedPerOrganization` | count | 100 | 80% | 10000 | installation, organization | P12 | AI-041 | AI requests of one organisation that wait for their turn. |
+| `ai.repairAttempts` | count | 3 | 80% | 3 | installation, organization | P12 | AI-003 | Times a model may repair an answer that does not pass the validators. |
+| `ai.requestsPerHourPerUser` | count | 60 | 80% | 10000 | installation, organization | P12 | AI-041 | AI requests one person starts per hour. |
+| `ai.tokensPerDayPerUser` | count | 2000000 | 80% | 1000000000 | installation, organization | P12 | AI-041 | Input and output tokens of one person's AI requests per day (UTC). |
+| `ai.tokensPerMonthPerOrganization` | count | 100000000 | 80% | 1000000000000 | installation, organization | P12 | AI-041 | Input and output tokens of an organisation's AI requests per calendar month (UTC). |
 | `analytics.funnelScanEvents` | count | 500000 | 80% | 5000000 | installation, organization | P11 | ANL-020 | Raw events one funnel result may scan; a result that would scan more fails and asks for a narrower range. |
 | `analytics.funnelSteps` | count | 10 | 80% | 20 | installation, organization | P11 | ANL-020 | Steps one funnel may have. |
 | `anim.compositedSubtree` | count | 40 | 80% | 1000 | installation, organization, app, plugin | P5 | ANI-008 | Nodes below an animated opacity or layout prop before the compiler warns of an expensive animation. |

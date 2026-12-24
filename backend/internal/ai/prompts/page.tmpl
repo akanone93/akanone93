@@ -1,0 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: AGPL-3.0-only
+version: 1
+*/ -}}
+{{if .Document}}Change the page {{.Document}} so that it does what the person asks. Keep everything the request does not concern.
+{{- else}}Create one new page in the plugin {{printf "%q" .Plugin}} with createDocument. Give it a key and a route that no other page has, a title, the state it needs, and content that is complete: real labels, sensible example data where no data source fits, and the empty and error states.{{end}}

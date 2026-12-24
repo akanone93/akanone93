@@ -145,7 +145,7 @@ if "$HELM" lint "$chart" -f "$chart/ci/default-values.yaml" --set devSession.idl
 	fail "values.schema.json accepted a devSession.idleTimeout that is not a duration"
 fi
 
-echo "── ussd role (DEP-061, DEP-062, DEP-063)"
+echo "── ussd role (DEP-061, DEP-062, DEP-063, DEP-064)"
 u=$out/ussd.yaml
 # Off, nothing of the role is rendered.
 if grep -v '^ *#' "$out/default.yaml" | grep -Eq 'plux-ussd|plux_ussd|component: ussd$'; then
@@ -173,6 +173,31 @@ done
 if grep -Eq 'cidr: "?0\.0\.0\.0/0|component: (worker|builder|egress|seaweedfs)$' <<<"$np"; then
 	fail "ussd: the NetworkPolicy lets the role reach more than DEP-062 allows"
 fi
+# Verifies: DEP-062. The egress names these peers and the configured SMPP
+# hosts, and no other; no rule is open to everyone.
+egress=$(awk '/^  egress:/ {on = 1} on' <<<"$np")
+peers=$(grep -o 'component: [a-z-]*$' <<<"$egress" | awk '{print $2}' | sort | paste -sd, -)
+[ "$peers" = "api,fnrunner,postgresql,valkey" ] || fail "ussd: the role's egress peers are $peers"
+[ "$(grep -o 'cidr: .*' <<<"$egress")" = 'cidr: "196.188.0.10/32"}' ] || fail "ussd: the egress addresses are not the configured SMPP hosts"
+[ "$(grep -c '^    - ' <<<"$egress")" -eq 5 ] || fail "ussd: the egress has another number of rules than its peers and SMPP hosts"
+if render -f "$chart/ci/ussd-values.yaml" --set ussd.smpp=null --show-only templates/networkpolicy.yaml |
+	awk '/name: plux-ussd$/ {on = 1} on && /^---/ {exit} on' | grep -q 'ipBlock'; then
+	fail "ussd: an outbound address is allowed without a configured SMPP host"
+fi
+# Verifies: DEP-064. With Vault or PKCS#11 the runtime's keys are in no
+# Secret: the role mounts no key volume, and no Secret holds a runtime key.
+for backend in vault pkcs11; do
+	r=$(render -f "$chart/ci/ussd-values.yaml" --set "ussd.config.signing.backend=$backend")
+	d=$(render -f "$chart/ci/ussd-values.yaml" --set "ussd.config.signing.backend=$backend" --show-only templates/ussd.yaml)
+	grep -q "backend: \"\?$backend" <<<"$(render -f "$chart/ci/ussd-values.yaml" --set "ussd.config.signing.backend=$backend" --show-only templates/configmap.yaml)" ||
+		fail "ussd: the role is not configured for $backend"
+	if grep -Eq 'name: keys$|/var/lib/plux/keys' <<<"$d"; then
+		fail "ussd: the role has a key volume with $backend"
+	fi
+	if awk '/^---/ {s = 0} /^kind: Secret$/ {s = 1} s' <<<"$r" | grep -Eiq 'plux-runtime|runtime[-_.]?(proof|agreement)'; then
+		fail "ussd: a Secret holds a runtime key with $backend"
+	fi
+done
 # Production refuses a plaintext listener; an external database needs its URL.
 if render -f "$chart/ci/ussd-values.yaml" --set ussd.tls.existingSecret= >/dev/null 2>&1; then
 	fail "the chart rendered a production ussd role without TLS"

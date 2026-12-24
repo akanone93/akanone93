@@ -75,6 +75,20 @@ describe("[STU-121] panels: editors generate the right recipe", () => {
     expect(editorKind("BoxDecoration", none)).toBe("object");
   });
 
+  test("a text of several lines keeps its line breaks, a label stays one line [STU-121] (E-A-L25)", () => {
+    const terms = "## Your card\n\nTell us at once.";
+    for (const name of ["source", "data", "text"]) {
+      const changes = editor({ type: "string", name, value: "## Your card\n" });
+      const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name });
+      expect(field.value).toBe("## Your card\n");
+      fireEvent.change(field, { target: { value: terms } });
+      expect(changes).toEqual([terms]);
+      cleanup();
+    }
+    editor({ type: "string", name: "acceptLabel", value: "Accept" });
+    expect(screen.getByRole("textbox", { name: "acceptLabel" }).tagName).toBe("INPUT");
+  });
+
   test("a base edit writes props; an override writes responsive.<size class>", () => {
     expect(apply(setPropRecipe("a", "compact", "maxLines", 3)).children[0]?.props.maxLines).toBe(3);
     const out = apply(setPropRecipe("b", "expanded", "maxLines", 9)).children[1] as { responsive?: unknown };

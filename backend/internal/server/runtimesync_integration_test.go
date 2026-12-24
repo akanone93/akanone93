@@ -133,12 +133,12 @@ func TestRuntimeConnectionSecrets_USSD_033(t *testing.T) {
 	}
 	source := adapterSecrets{svc}
 	kind := runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER
-	organization, app, got, version, err := source.ConnectionSecrets(ctx, kind, c.Adapter.ID)
-	if err != nil || organization != w.Org || app != "" || version != c.Adapter.Version || !maps.Equal(got, secrets) {
-		t.Errorf("organisation %q, app %q, version %d with %d secrets: %v", organization, app, version, len(got), err)
+	got, err := source.ConnectionSecrets(ctx, kind, c.Adapter.ID)
+	if err != nil || got.Organization != w.Org || got.App != "" || got.Version != c.Adapter.Version || !maps.Equal(got.Secrets, secrets) {
+		t.Errorf("organisation %q, app %q, version %d with %d secrets: %v", got.Organization, got.App, got.Version, len(got.Secrets), err)
 	}
-	_, _, got, _, err = source.ConnectionSecrets(ctx, kind, w.NewID(t))
-	if code, _ := plxerr.CodeOf(err); got != nil || code != plxerr.ResourceNotFound {
+	got, err = source.ConnectionSecrets(ctx, kind, w.NewID(t))
+	if code, _ := plxerr.CodeOf(err); got.Secrets != nil || code != plxerr.ResourceNotFound {
 		t.Errorf("an unknown connection: %v", err)
 	}
 }

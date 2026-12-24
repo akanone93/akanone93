@@ -424,19 +424,39 @@ interface Placement {
 
 /** The editable line of a `TextField`: tight to the width given, one `lineBox` high, with the line's baseline. */
 export class RenderEditableLine extends RenderShiftedBox {
-  constructor(line: RenderBox) {
+  /** `lines`: a field of more than one line; `hard` is how many its text has before it wraps. */
+  constructor(
+    line: RenderBox,
+    private readonly lines: { readonly min: number; readonly max: number; readonly hard: number } | null = null,
+  ) {
     super(line);
   }
 
-  protected override computeDryLayout(constraints: BoxConstraints): Size {
+  /** `RenderEditable._preferredHeight`: one line's, `maxLines` of them, or the wrapped text's between the two. */
+  private heightAt(constraints: BoxConstraints): number {
     const child = this.child as RenderBox;
-    return constraints.constrain(new Size(constraints.maxWidth, child.getDryLayout(new BoxConstraints()).height));
+    const free = child.getDryLayout(new BoxConstraints()).height;
+    if (this.lines === null) {
+      return free;
+    }
+    const { min, max, hard } = this.lines;
+    const line = free / hard;
+    const wrapped = min === max ? 0 : child.getDryLayout(this.lineConstraints(constraints)).height;
+    return Math.min(line * max, Math.max(line * min, wrapped));
+  }
+
+  private lineConstraints(constraints: BoxConstraints): BoxConstraints {
+    return this.lines === null ? new BoxConstraints() : new BoxConstraints({ maxWidth: constraints.maxWidth });
+  }
+
+  protected override computeDryLayout(constraints: BoxConstraints): Size {
+    return constraints.constrain(new Size(constraints.maxWidth, this.heightAt(constraints)));
   }
 
   protected override performLayout(): void {
     const child = this.child as RenderBox;
-    child.layout(new BoxConstraints(), { parentUsesSize: true });
-    this.size = this.constraints.constrain(new Size(this.constraints.maxWidth, child.size.height));
+    child.layout(this.lineConstraints(this.constraints), { parentUsesSize: true });
+    this.size = this.constraints.constrain(new Size(this.constraints.maxWidth, this.heightAt(this.constraints)));
     setChildOffset(child, Offset.zero);
   }
 

@@ -145,6 +145,8 @@ function CataloguePanel(props: {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = props.catalogue.filter((e) => q === "" || `${e.label} ${e.description}`.toLowerCase().includes(q));
+  // A plugin that may call no function has no function step to add: say so where a person looks for one.
+  const noFunctions = "invokefunction".includes(q) && !props.catalogue.some((e) => e.group === "function");
   return (
     <section aria-label={m.catalogue} className="flex flex-col gap-2">
       <SheetNavHead title={m.catalogue} count={shown.length} />
@@ -159,7 +161,7 @@ function CataloguePanel(props: {
           onChange={(e) => setQuery(e.target.value)}
         />
       </InputGroup>
-      {shown.length === 0 && <p className="px-2 text-xs text-muted-foreground">{m.nothingFound}</p>}
+      {shown.length === 0 && !noFunctions && <p className="px-2 text-xs text-muted-foreground">{m.nothingFound}</p>}
       <MessagingGroup entries={shown.filter(isMessaging)} canEdit={props.canEdit} m={m} onAdd={props.onAdd} />
       {GROUPS.map((g) => {
         const entries = shown.filter((e) => e.group === g && !isMessaging(e));
@@ -205,6 +207,7 @@ function CataloguePanel(props: {
           </section>
         );
       })}
+      {noFunctions && <p className="px-2 text-xs text-muted-foreground">{m.noFunctionsHow}</p>}
     </section>
   );
 }

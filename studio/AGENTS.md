@@ -37,7 +37,7 @@ on one area per session ([studio-development §13.8](../docs/engineering/studio-
 | Canvas and editing | `app-canvas/`, `plugin-canvas/`, `editor/` (edit pipeline, undo, locks, conflicts), `history/`, `preview/`, `overlay/`, `panels/`, `problems/`, `safety/` |
 | Designers | `action-graph/`, `state-designer/`, `designers/` (data source, database schema, theme), `json-editor/`, `rust-editor/` |
 | Publishing | `publish/`, `releases/`, `approvals/` |
-| App areas | `functions/`, `data/`, `localisation/`, `design/`, `library/`, `analytics/` (usage, funnels, errors, replays), `experiments/` (experiments and flags), `tests/` (Plux Test), `devices/`, `security/` |
+| App areas | `functions/`, `data/`, `localisation/`, `design/`, `library/`, `analytics/` (usage, funnels, errors, replays), `experiments/` (experiments and flags), `tests/` (Plux Test), `devices/`, `simulator/` (USSD), `security/` |
 | Administration | `admin/`, `installation/` |
 
 User-facing guides for these areas are in [docs/guides/studio](../docs/guides/studio/README.md); the BFF

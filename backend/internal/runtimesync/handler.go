@@ -20,12 +20,27 @@ import (
 
 // Secrets opens the secrets of connections.
 type Secrets interface {
-	// ConnectionSecrets returns the secrets of a connection by their names,
-	// with the version of its configuration, the organisation that owns it and
-	// the app it belongs to, or "" for one of the whole organisation. It makes
+	// ConnectionSecrets returns a connection with its secrets opened. It makes
 	// no check of who asks.
-	ConnectionSecrets(ctx context.Context, kind runtimepb.ConnectionKind, id string) (organization, app string, secrets map[string]string, version int64, err error)
+	ConnectionSecrets(ctx context.Context, kind runtimepb.ConnectionKind, id string) (Connection, error)
 }
+
+// Connection is a connection with its secrets opened.
+type Connection struct {
+	// Organization owns the connection. App and Environment are the ones it
+	// belongs to, or empty for one that the whole organisation uses.
+	Organization, App, Environment string
+	// Version is that of the configuration the secrets belong to.
+	Version int64
+	// Secrets are the secrets by their names.
+	Secrets map[string]string
+}
+
+// String hides the secrets.
+func (Connection) String() string { return "connection:redacted" }
+
+// GoString hides the secrets from %#v.
+func (Connection) GoString() string { return "connection:redacted" }
 
 // Options are what a Handler answers with. Runtimes and Releases are required.
 type Options struct {

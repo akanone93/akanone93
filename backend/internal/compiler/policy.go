@@ -299,7 +299,28 @@ var secretPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`xox[abprs]-[A-Za-z0-9-]{10,}`),
 	regexp.MustCompile(`[sr]k_live_[A-Za-z0-9]{16,}`),
 	regexp.MustCompile(`AIza[0-9A-Za-z_-]{35}`),
-	regexp.MustCompile(`(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*\S{8,}`),
+	secretAssignment,
+}
+
+// secretAssignment matches a value written behind a name such as `password`.
+var secretAssignment = regexp.MustCompile(`(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*\S{8,}`)
+
+// matchesSecret reports whether a text holds a credential of a known form.
+func matchesSecret(s string) bool {
+	return slices.ContainsFunc(secretPatterns, func(re *regexp.Regexp) bool { return re.MatchString(s) })
+}
+
+// HoldsSecret reports whether a text holds what looks like a credential:
+// one of a known form anywhere in it, or a word that is a long
+// random-looking token. It is the test behind PLX-1500, for text that must
+// not leave the server either (AI-040). What follows `password:` counts only
+// with a digit in it, because people write "password: show/hide" in prose.
+func HoldsSecret(s string) bool {
+	known := slices.ContainsFunc(secretPatterns, func(re *regexp.Regexp) bool { return re != secretAssignment && re.MatchString(s) })
+	assigned := slices.ContainsFunc(secretAssignment.FindAllString(s, -1), func(m string) bool { return strings.ContainsAny(m, "0123456789") })
+	return known || assigned || slices.ContainsFunc(strings.Fields(s), func(word string) bool {
+		return highEntropy(strings.Trim(word, "\"'`,;:()[]{}<>"))
+	})
 }
 
 // Thresholds of the entropy check (SEC-107): a token at least this long,
@@ -361,11 +382,9 @@ func (u *unit) lintValue(file, ptr string, v *value) {
 // lintString reports secret-like values (PLX-1500) and insecure URLs
 // (PLX-1502).
 func (u *unit) lintString(file, ptr, s string) {
-	for _, re := range secretPatterns {
-		if re.MatchString(s) {
-			u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
-			return
-		}
+	if matchesSecret(s) {
+		u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
+		return
 	}
 	if highEntropy(s) {
 		u.report(plxerr.SecretLikeValue, file, ptr, "the value is a long random-looking token, like a key or a password; bundles are readable on devices")

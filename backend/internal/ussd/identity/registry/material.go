@@ -18,8 +18,12 @@ import (
 // Material is what a runtime needs beside the plain fields to call a
 // delegate.
 type Material struct {
-	// Organization and App own the delegate.
-	Organization, App string
+	// Organization and App own the delegate, which serves the app in one
+	// Environment.
+	Organization, App, Environment string
+	// Purpose is what the delegate is for. A caller that asked for one of the
+	// other purpose got the wrong one.
+	Purpose Purpose
 	// Version changes with every update, so a runtime knows when to build its
 	// client anew.
 	Version int64
@@ -71,7 +75,10 @@ func (s *Service) DelegateMaterial(ctx context.Context, delegateID string) (Mate
 	if err != nil {
 		return Material{}, err
 	}
-	return Material{Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Version: row.Version, Secrets: secrets}, nil
+	return Material{
+		Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID),
+		Purpose: Purpose(row.Purpose), Version: row.Version, Secrets: secrets,
+	}, nil
 }
 
 // open opens the secrets of a delegate.

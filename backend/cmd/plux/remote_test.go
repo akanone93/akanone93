@@ -466,6 +466,13 @@ func TestServerCommands(t *testing.T) { //nolint:paralleltest // the keychain mo
 	if code != exitOK || json.Unmarshal([]byte(out), &pub) != nil || !pub.OK || pub.Release != 4 || len(pub.Publishes) != 2 || f.promote[0] != "e-prod/beta" {
 		t.Errorf("publish: %d %s %v", code, out, f.promote)
 	}
+	// A folder without documents is named, and nothing is sent (E-B2-19).
+	empty := t.TempDir()
+	for _, command := range []string{"publish", "import"} {
+		if code, _, stderr := cli(t, config, command, "-C", empty, "--server", url, "--org", "o1", "--app", "a1"); code != exitUsage || !strings.Contains(stderr, "no documents in "+empty) {
+			t.Errorf("%s in an empty folder: %d %s", command, code, stderr)
+		}
+	}
 	// A release the server refuses with diagnostics fails the publish and
 	// names them, rather than reporting release 0.
 	f.refuseRelease = true
@@ -526,6 +533,16 @@ func TestServerCommands(t *testing.T) { //nolint:paralleltest // the keychain mo
 	}
 	if code, out, _ := cli(t, config, "release", "list", "-C", project); code != exitOK || !strings.Contains(out, "Ada") {
 		t.Errorf("release list: %d %s", code, out)
+	}
+	// Each subcommand's help lists its own flags only (E-B2-19).
+	if code, _, help := cli(t, config, "release", "list", "-h"); code != exitOK || !strings.Contains(help, "-env") || strings.Contains(help, "-break-glass") || strings.Contains(help, "-wait") || strings.Contains(help, "-kind") {
+		t.Errorf("release list -h: %d %s", code, help)
+	}
+	if code, _, help := cli(t, config, "release", "report", "-h"); code != exitOK || !strings.Contains(help, "-kind") || strings.Contains(help, "-notes") {
+		t.Errorf("release report -h: %d %s", code, help)
+	}
+	if code, _, stderr := cli(t, config, "release", "promote", "-C", project, "--env", "production", "--break-glass", "--justification", "x", "3"); code != exitUsage || !strings.Contains(stderr, "applies to rollback only") {
+		t.Errorf("a promotion as break-glass: %d %s", code, stderr)
 	}
 	// Verifies: A11Y-008.
 	report := filepath.Join(t.TempDir(), "a11y.html")

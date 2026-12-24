@@ -77,3 +77,7 @@ func runeBoundaries(s string) []int {
 	}
 	return out
 }
+
+// Measure returns the encoding a text travels in and how many of that
+// encoding's units it takes, for a budget meter (USSD-016).
+func Measure(s string) (encoding string, units int) { return measure(s) }
