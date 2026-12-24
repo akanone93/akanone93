@@ -36,6 +36,9 @@ CREATE TABLE settlement.agreement (
     pay_to text NOT NULL CHECK (pay_to IN ('wallet', 'account')),
     destination_id text CHECK (destination_id ~ '^[A-Za-z0-9_.-]{1,64}$'),
     instant boolean NOT NULL,
+    -- The float of an agent that stays; only what is above it is paid, to an account.
+    float_ceiling bigint CHECK (float_ceiling >= 0),
+    CHECK (float_ceiling IS NULL OR pay_to = 'account'),
     valid_from timestamptz NOT NULL,
     PRIMARY KEY (agreement_id, version),
     CHECK (pay_to <> 'wallet' OR destination_id IS NOT NULL)
@@ -87,6 +90,8 @@ CREATE TABLE settlement.batch (
     charge bigint NOT NULL DEFAULT 0 CHECK (charge >= 0),
     payout bigint NOT NULL DEFAULT 0 CHECK (payout >= 0),
     carried_out bigint NOT NULL DEFAULT 0,
+    -- The float that stays up to the ceiling: the batch after this one carries it in.
+    float_kept bigint NOT NULL DEFAULT 0 CHECK (float_kept >= 0),
     line_count integer NOT NULL DEFAULT 0,
     lines_hash bytea CHECK (octet_length(lines_hash) = 32),
     warnings text[] NOT NULL DEFAULT '{}',
@@ -117,9 +122,12 @@ CREATE TABLE settlement.batch (
     CONSTRAINT closed_is_complete CHECK (state = 'open' OR (kind IS NOT NULL
         AND cut_at IS NOT NULL AND business_date IS NOT NULL AND lines_hash IS NOT NULL
         AND money_step IS NOT NULL)),
-    CONSTRAINT sums_add_up CHECK (state = 'open' OR differs OR payout + carried_out =
+    CONSTRAINT sums_add_up CHECK (state = 'open' OR differs OR payout + carried_out + float_kept =
         gross - fees - taxes - refunds - chargebacks + corrections + carried_in
         + reserve_released - debt_recovered - reserve_kept - charge),
+    -- Only a payout at once carries its own destination.
+    CONSTRAINT own_destination CHECK ((pay_to IS NULL) = (destination_id IS NULL)
+        AND (pay_to IS NULL OR kind = 'instant')),
     CONSTRAINT paid_or_carried CHECK (payout = 0 OR carried_out = 0),
     CONSTRAINT differing_waits CHECK (NOT differs OR state IN ('open', 'closed', 'held')),
     CONSTRAINT decided CHECK (state NOT IN ('approved', 'paying', 'paid', 'failed')
@@ -201,18 +209,41 @@ CREATE TABLE settlement.payout (
 CREATE UNIQUE INDEX payout_one_live ON settlement.payout (batch_id)
     WHERE outcome IN ('pending', 'completed');
 CREATE INDEX payout_pending ON settlement.payout (batch_id) WHERE outcome = 'pending';
-CREATE INDEX payout_by_movement ON settlement.payout (movement_id);
+-- One movement answers one payout: a movement that another payout names is not believed.
+CREATE UNIQUE INDEX payout_movement ON settlement.payout (movement_id)
+    WHERE movement_id IS NOT NULL;
 SELECT kit.keep('settlement.payout', 'state');
 
 CREATE FUNCTION settlement.guard_payout() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    b settlement.batch;
+    v settlement.agreement;
+    wanted text;
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        PERFORM 1 FROM settlement.batch b WHERE b.id = NEW.batch_id AND b.state = 'approved'
-            AND NEW.attempt = b.attempt + 1 AND NEW.amount = b.payout
-            AND NEW.currency = b.currency FOR UPDATE;
-        IF NOT FOUND OR NEW.outcome <> 'pending' OR NEW.returned_at IS NOT NULL THEN
+        SELECT x.* INTO b FROM settlement.batch x WHERE x.id = NEW.batch_id
+            AND x.state = 'approved' AND NEW.attempt = x.attempt + 1 AND NEW.amount = x.payout
+            AND NEW.currency = x.currency FOR UPDATE;
+        IF NOT FOUND OR NEW.outcome <> 'pending' OR NEW.returned_at IS NOT NULL
+            OR EXISTS (SELECT 1 FROM settlement.payout p WHERE p.batch_id = NEW.batch_id
+                AND p.attempt < NEW.attempt AND p.outcome NOT IN ('failed', 'refused')) THEN
             RAISE EXCEPTION 'a payout is the next attempt of an approved batch, of its amount'
+                USING ERRCODE = 'WC003';
+        END IF;
+        SELECT a.* INTO v FROM settlement.agreement a
+            WHERE a.agreement_id = b.agreement_id AND a.version = b.agreement_version;
+        -- A payout at once goes where it was confirmed, every other one where the version of
+        -- the batch says; an account only if it is registered, not ended and not returned.
+        wanted := coalesce(b.pay_to, v.pay_to);
+        IF NEW.pay_to IS DISTINCT FROM wanted
+            OR (b.destination_id IS NOT NULL AND NEW.destination_id <> b.destination_id)
+            OR (wanted = 'wallet' AND b.destination_id IS NULL
+                AND NEW.destination_id IS DISTINCT FROM v.destination_id)
+            OR (wanted = 'account' AND NOT EXISTS (SELECT 1 FROM settlement.payout_account a
+                WHERE a.counterparty = b.counterparty AND a.destination_id = NEW.destination_id
+                    AND a.party_id = b.party_id AND NOT a.ended AND NOT a.returned)) THEN
+            RAISE EXCEPTION 'a payout goes to the destination of its batch'
                 USING ERRCODE = 'WC003';
         END IF;
     ELSIF TG_OP = 'DELETE'
@@ -222,6 +253,7 @@ BEGIN
         OR (OLD.outcome <> 'pending' AND (NEW.outcome, NEW.movement_id, NEW.reason)
             IS DISTINCT FROM (OLD.outcome, OLD.movement_id, OLD.reason))
         OR (OLD.returned_at IS NOT NULL AND NEW.returned_at IS DISTINCT FROM OLD.returned_at)
+        OR (OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id)
     THEN
         RAISE EXCEPTION 'a payout and its outcome do not change' USING ERRCODE = 'WC003';
     END IF;
@@ -239,6 +271,7 @@ DECLARE
     low bigint;
     high bigint;
     total numeric;
+    ceiling bigint;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'a batch stays' USING ERRCODE = 'WC003';
@@ -284,14 +317,26 @@ BEGIN
             NEW.reserve_released, NEW.debt_recovered, NEW.reserve_kept, NEW.charge, NEW.payout,
             NEW.carried_out, NEW.line_count, NEW.lines_hash, NEW.warnings, NEW.money_step,
             NEW.differs, NEW.movements, NEW.prepared_by, NEW.closed_at, NEW.carried_in,
-            NEW.pay_to, NEW.destination_id)
+            NEW.pay_to, NEW.destination_id, NEW.float_kept)
         IS DISTINCT FROM (OLD.kind, OLD.seq_to, OLD.cut_at, OLD.business_date,
             OLD.gross, OLD.fees, OLD.taxes, OLD.refunds, OLD.chargebacks, OLD.corrections,
             OLD.reserve_released, OLD.debt_recovered, OLD.reserve_kept, OLD.charge, OLD.payout,
             OLD.carried_out, OLD.line_count, OLD.lines_hash, OLD.warnings, OLD.money_step,
             OLD.differs, OLD.movements, OLD.prepared_by, OLD.closed_at, OLD.carried_in,
-            OLD.pay_to, OLD.destination_id)) THEN
+            OLD.pay_to, OLD.destination_id, OLD.float_kept)) THEN
         RAISE EXCEPTION 'what a batch holds is fixed at its cut-off' USING ERRCODE = 'WC003';
+    END IF;
+    IF OLD.state = 'open' AND NEW.state <> 'open' THEN
+        SELECT a.float_ceiling INTO ceiling FROM settlement.agreement a
+            WHERE a.agreement_id = NEW.agreement_id AND a.version = NEW.agreement_version;
+        -- No float is taken below its ceiling, and none is kept where none was agreed or the
+        -- contract has ended.
+        IF NEW.float_kept > (CASE WHEN NEW.kind = 'closing' THEN 0
+                ELSE coalesce(ceiling, 0) END)
+            OR (NEW.payout > 0 AND NEW.kind <> 'closing' AND NEW.float_kept
+                <> coalesce(ceiling, 0)) THEN
+            RAISE EXCEPTION 'the float stays up to its ceiling' USING ERRCODE = 'WC003';
+        END IF;
     END IF;
     IF NEW.state = OLD.state THEN
         IF OLD.state <> 'open' AND (NEW.decided_by, NEW.first_signer, NEW.second_signer,
@@ -308,6 +353,8 @@ BEGIN
             ('paying', 'paid'), ('paying', 'failed'), ('failed', 'approved'),
             ('failed', 'carried'))
         OR (OLD.state = 'held' AND NEW.decided_by IS DISTINCT FROM 'staff')
+        OR (OLD.state = 'closed' AND NEW.state = 'approved'
+            AND NEW.decided_by IS DISTINCT FROM 'rule')
         OR (NEW.state = 'held' AND NEW.decided_by IS NOT NULL)
         OR (OLD.state <> 'held' AND OLD.state <> 'closed' AND NEW.state <> 'held'
             AND (NEW.decided_by, NEW.first_signer, NEW.second_signer)
@@ -317,7 +364,10 @@ BEGIN
     END IF;
     IF OLD.state = 'open' AND NEW.carried_in <> (SELECT coalesce(sum(
             c.payout + c.charge + c.carried_out), 0) FROM settlement.batch c
-            WHERE c.carried_into = NEW.id) THEN
+            WHERE c.carried_into = NEW.id)
+        + coalesce((SELECT p.float_kept FROM settlement.batch p
+            WHERE p.counterparty = NEW.counterparty AND p.currency = NEW.currency
+            AND p.number = NEW.number - 1), 0) THEN
         RAISE EXCEPTION 'what is carried in is what was carried' USING ERRCODE = 'WC003';
     END IF;
     IF OLD.state = 'open' THEN
@@ -330,6 +380,17 @@ BEGIN
                 + NEW.corrections)) OR NEW.seq_to < coalesce(high, NEW.seq_from - 1) THEN
             RAISE EXCEPTION 'the sums are not those of the lines' USING ERRCODE = 'WC003';
         END IF;
+    END IF;
+    -- A new attempt and a carry need the proof that the one before was not executed.
+    IF OLD.state = 'failed' AND NOT EXISTS (SELECT 1 FROM settlement.payout p
+            WHERE p.batch_id = NEW.id AND p.attempt = OLD.attempt
+            AND p.outcome IN ('failed', 'refused')) THEN
+        RAISE EXCEPTION 'the last attempt has not failed' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'paid' AND NOT EXISTS (SELECT 1 FROM settlement.payout p
+            WHERE p.batch_id = NEW.id AND p.attempt = NEW.attempt
+            AND p.movement_id = NEW.movement_id) THEN
+        RAISE EXCEPTION 'a paid batch names the movement of its payout' USING ERRCODE = 'WC003';
     END IF;
     IF NEW.state IN ('paying', 'paid', 'failed') AND NOT EXISTS (SELECT 1
             FROM settlement.payout p WHERE p.batch_id = NEW.id AND p.attempt = NEW.attempt
@@ -389,6 +450,19 @@ CREATE INDEX payout_account_newest ON settlement.payout_account
     (counterparty, registered_at DESC);
 SELECT kit.keep('settlement.payout_account', 'state');
 
+CREATE FUNCTION settlement.guard_account() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'DELETE' OR (NEW.counterparty, NEW.destination_id, NEW.party_id)
+            IS DISTINCT FROM (OLD.counterparty, OLD.destination_id, OLD.party_id) THEN
+        RAISE EXCEPTION 'an account stays with its owner' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE UPDATE OR DELETE ON settlement.payout_account
+    FOR EACH ROW EXECUTE FUNCTION settlement.guard_account();
+
 CREATE TABLE settlement.exception (
     cause_id uuid NOT NULL,
     batch_id text PRIMARY KEY REFERENCES settlement.batch,
@@ -407,6 +481,25 @@ CREATE TABLE settlement.request (
     PRIMARY KEY (caller, operation, key)
 );
 SELECT kit.keep('settlement.request', 'history');
+
+-- Takes a key and holds it until the transaction ends. A function, so that the answer is read
+-- after the wait, not as it was before the first holder stored it.
+CREATE FUNCTION settlement.take_key(
+    p_caller text, p_operation text, p_key text, p_content text,
+    OUT outcome text, OUT first_answer text
+) LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    found settlement.request;
+BEGIN
+    PERFORM pg_advisory_xact_lock(7370, hashtext(p_caller || ' ' || p_operation || ' ' || p_key));
+    SELECT r.* INTO found FROM settlement.request r
+    WHERE r.caller = p_caller AND r.operation = p_operation AND r.key = p_key;
+    outcome := CASE WHEN found.key IS NULL THEN 'NEW'
+        WHEN found.content = p_content THEN 'SAME' ELSE 'REUSED' END;
+    first_answer := CASE outcome WHEN 'SAME' THEN found.answer END;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION settlement.take_key(text, text, text, text) TO settlement_write;
 
 CREATE FUNCTION settlement.instant(p timestamptz) RETURNS text
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
@@ -428,7 +521,10 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
         'accountId', b.account_id, 'seqFrom', b.seq_from::text, 'seqTo', b.seq_to::text,
         'cutAt', settlement.instant(b.cut_at), 'businessDate', b.business_date::text,
         'lineCount', b.line_count, 'linesHash', encode(b.lines_hash, 'hex'),
-        'warnings', to_jsonb(b.warnings), 'attempt', b.attempt, 'movementId', b.movement_id,
+        'warnings', to_jsonb(b.warnings), 'attempt', b.attempt,
+        -- While it is paying, the movement of the payout under way.
+        'movementId', coalesce(b.movement_id, (SELECT p.movement_id FROM settlement.payout p
+            WHERE p.batch_id = b.id AND p.attempt = b.attempt)),
         'state', 'SETTLEMENT_BATCH_STATE_' || upper(b.state),
         'closedAt', settlement.instant(b.closed_at), 'paidAt', settlement.instant(b.paid_at))
     || jsonb_build_object(
@@ -444,7 +540,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
         'reserveKept', settlement.money(b.currency, b.reserve_kept),
         'charge', settlement.money(b.currency, b.charge),
         'payout', settlement.money(b.currency, b.payout),
-        'carriedOut', settlement.money(b.currency, b.carried_out)))
+        'carriedOut', settlement.money(b.currency, b.carried_out + b.float_kept)))
 $$;
 
 GRANT EXECUTE ON FUNCTION settlement.instant(timestamptz), settlement.money(text, bigint),

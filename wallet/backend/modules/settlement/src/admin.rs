@@ -12,7 +12,7 @@ use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, cause, rows, told_held};
 use crate::ports::{Outside, Standing};
 use crate::queries::{
-    Counterparty, EndContract, HoldAll, LastVersion, LockCounterparty, PutAccount, PutAgreement,
+    Counterparty, EndContract, HoldAll, KeepAccount, LastVersion, LockCounterparty, PutAgreement,
     PutCounterparty, Suspend, Waiting,
 };
 use crate::{SettlementBatchKind, SettlementError};
@@ -36,6 +36,8 @@ pub struct Agreement {
     pub to_wallet: bool,
     pub destination_id: Option<String>,
     pub instant: bool,
+    /// The float that an agent has agreed to keep (`settlement.agentCeiling`).
+    pub float_ceiling: Option<i64>,
     pub valid_from: Instant,
 }
 
@@ -73,6 +75,10 @@ impl<O: Outside> SettlementModule<O> {
             ("reserve_days", (0..=365).contains(&a.reserve_days)),
             ("reserve_max", a.reserve_max >= 0),
             ("destination_id", !a.to_wallet || a.destination_id.is_some()),
+            (
+                "float_ceiling",
+                a.float_ceiling.is_none_or(|c| c >= 0 && !a.to_wallet),
+            ),
         ];
         if let Some((entry, _)) = bounds.iter().find(|(_, fits)| !fits) {
             return Ok(Some(entry));
@@ -137,13 +143,14 @@ impl<O: Outside> SettlementModule<O> {
                     "reserveShare": a.reserve_share, "reserveDays": a.reserve_days,
                     "reserveMax": a.reserve_max,
                     "payTo": if a.to_wallet { "wallet" } else { "account" },
-                    "destinationId": a.destination_id, "instant": a.instant});
+                    "destinationId": a.destination_id, "instant": a.instant,
+                    "floatCeiling": a.float_ceiling});
                 let doc = doc.to_string();
                 let from = a.valid_from.unix_millis();
                 let row = (agreement.as_str(), version, from, doc.as_str());
                 tx.run::<PutAgreement>(row).await?;
                 if let (false, Some(id)) = (a.to_wallet, &a.destination_id) {
-                    tx.run::<PutAccount>((pair.0, id.as_str(), party.as_str()))
+                    tx.run::<KeepAccount>((pair.0, id.as_str(), party.as_str()))
                         .await?;
                 }
                 Ok(Ok(version))

@@ -20,6 +20,10 @@ pub(crate) enum Fault {
     /// A value of the database or of another part does not have its form.
     #[error("the value {0} does not have its form")]
     Damaged(&'static str),
+    /// The test build ended the work here.
+    #[cfg(feature = "crash")]
+    #[error("stopped by the test")]
+    Stopped,
 }
 
 /// A part that is needed gave no usable answer: nothing is changed.
@@ -43,6 +47,10 @@ impl From<Fault> for Refusal<SettlementError> {
                     after: core::time::Duration::from_secs(5),
                 })
             }
+            #[cfg(feature = "crash")]
+            Fault::Stopped => Self::from(GeneralError::DependencyUnavailable {
+                after: core::time::Duration::from_secs(5),
+            }),
         }
     }
 }

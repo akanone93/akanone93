@@ -10,6 +10,7 @@ use kit_db::{Cause, Context, Tx};
 use kit_ids::{Clock, Random};
 use kit_money::{Currency, Money};
 
+use crate::crash::Stops;
 use crate::fault::Fault;
 use crate::ports::Outside;
 use crate::queries::{Batch, Hold};
@@ -38,6 +39,7 @@ pub struct SettlementModule<O> {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) outside: Arc<O>,
+    pub(crate) stops: Stops,
 }
 
 impl<O> Clone for SettlementModule<O> {
@@ -46,6 +48,7 @@ impl<O> Clone for SettlementModule<O> {
             clock: Arc::clone(&self.clock),
             random: Arc::clone(&self.random),
             outside: Arc::clone(&self.outside),
+            stops: self.stops.clone(),
         }
     }
 }
@@ -160,6 +163,7 @@ impl<O: Outside> SettlementModule<O> {
             clock,
             random,
             outside,
+            stops: Stops::default(),
         }
     }
 }

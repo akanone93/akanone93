@@ -6,7 +6,7 @@
 use kit_db::Tx;
 use serde_json::{Value, json};
 
-use crate::calc::{self, Sums, add};
+use crate::calc::{self, Sums, add, sub};
 use crate::close::{Closing, Party, Reserve, figures, insert_lines, keep_reserve, reserve};
 use crate::fault::{Fault, down};
 use crate::module::SettlementModule;
@@ -24,6 +24,7 @@ struct Booked {
     charge: i64,
     carried: i64,
     carried_out: i64,
+    float_kept: i64,
     movements: Vec<String>,
 }
 
@@ -43,7 +44,8 @@ fn row(closing: &Closing<'_>, sums: &Sums, warnings: &[&str], booked: &Booked) -
         "corrections": sums.corrections, "carried_in": booked.carried,
         "reserve_released": booked.release, "debt_recovered": booked.debt,
         "reserve_kept": booked.keep, "charge": booked.charge, "payout": booked.payout,
-        "carried_out": booked.carried_out, "line_count": seen.statement.lines.len(),
+        "carried_out": booked.carried_out, "float_kept": booked.float_kept,
+        "line_count": seen.statement.lines.len(),
         "lines_hash": calc::hash(&seen.statement.lines, money), "warnings": warnings,
         "money_step": seen.terms.money_step, "differs": !booked.agrees,
         "movements": booked.movements,
@@ -77,17 +79,20 @@ impl<O: Outside> SettlementModule<O> {
             .await?;
         let carried = taken.map_or(0, |r| r.0);
         let figures = figures(open, seen, sums, carried, &reserve, money)?;
+        let closes = closing.kind == SettlementBatchKind::Closing;
+        // At the end of a contract no minimum holds anything back and no float stays.
+        let ceiling = open.version.9.filter(|_| !closes);
+        let (float_kept, above) = calc::float(figures.available, ceiling)?;
         let asked = match instant {
             Some(_) => {
-                let amount = figures.available.max(0);
-                let charge = self.outside.charge(counterparty, money, amount).await;
+                let charge = self.outside.charge(counterparty, money, above).await;
                 charge.ok_or_else(down)?
             }
             None => 0,
         };
-        let closes = closing.kind == SettlementBatchKind::Closing;
         let minimum = if closes { 0 } else { open.version.2 };
-        let (payout, charge, carried_out) = calc::result(figures.available, asked, minimum)?;
+        let free = sub(figures.available, float_kept)?;
+        let (payout, charge, carried_out) = calc::result(free, asked, minimum)?;
         if let Some(confirmed) = instant {
             self.confirmed(tx, closing, confirmed, (payout, charge, agrees))
                 .await?;
@@ -101,12 +106,14 @@ impl<O: Outside> SettlementModule<O> {
             charge: 0,
             carried,
             carried_out: 0,
+            float_kept: 0,
             movements: Vec::new(),
         };
         if agrees {
             (booked.release, booked.keep, booked.debt) =
                 (reserve.released, figures.keep, figures.debt);
             (booked.payout, booked.charge, booked.carried_out) = (payout, charge, carried_out);
+            booked.float_kept = float_kept;
             let booking = Booking {
                 batch_id: id,
                 party_id: &party.0,
@@ -135,7 +142,9 @@ impl<O: Outside> SettlementModule<O> {
         let (booked, reserve) = self.booked(tx, closing, party, &sums, agrees).await?;
         let id = closing.open.id.as_str();
         let warnings = self.warnings(tx, closing, &sums, booked.payout).await?;
+        self.stops.point()?;
         insert_lines(tx, id, &party.1, closing).await?;
+        self.stops.point()?;
         let row = row(closing, &sums, &warnings, &booked).to_string();
         if tx.run::<CloseBatch>((id, row.as_str())).await? != 1 {
             return Err(Fault::Damaged("batch"));
@@ -143,7 +152,9 @@ impl<O: Outside> SettlementModule<O> {
         if agrees {
             keep_reserve(tx, closing, &reserve, booked.keep).await?;
         }
+        self.stops.point()?;
         self.decide(tx, id, party.3).await?;
+        self.stops.point()?;
         Ok(true)
     }
 }

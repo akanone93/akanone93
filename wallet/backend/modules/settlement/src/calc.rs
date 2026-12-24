@@ -45,7 +45,7 @@ pub(crate) fn sums(lines: &[Line]) -> Result<Sums, Fault> {
         match line.kind {
             Kind::Payment => {
                 let net = sub(sub(line.gross, line.fee)?, line.tax)?;
-                s.broken |= net != line.net;
+                s.broken |= net != line.net || line.gross < 0 || line.fee < 0 || line.tax < 0;
                 s.gross = add(s.gross, line.gross)?;
                 s.fees = add(s.fees, line.fee)?;
                 s.taxes = add(s.taxes, line.tax)?;
@@ -131,6 +131,13 @@ pub(crate) fn figures(s: &Sums, i: Inputs, currency: Currency) -> Result<Figures
         keep,
         available: sub(after, keep)?,
     })
+}
+
+/// The part of what is available that stays as float, and the part that may be paid
+/// (`STL-031`).
+pub(crate) fn float(available: i64, ceiling: Option<i64>) -> Result<(i64, i64), Fault> {
+    let kept = ceiling.map_or(0, |c| available.clamp(0, c.max(0)));
+    Ok((kept, sub(available, kept)?.max(0)))
 }
 
 /// Payout, charge and what is carried. A charge never makes a payout negative, and nothing is

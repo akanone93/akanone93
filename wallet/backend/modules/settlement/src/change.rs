@@ -10,11 +10,11 @@ use kit_errors::GeneralError;
 
 use crate::close::{Instant, Version};
 use crate::fault::{Fault, down, not_found};
-use crate::module::{SettlementModule, cause, hold, load, publish, rows, stored};
+use crate::module::{SettlementModule, cause, hold, load, publish, rows, stored, told_held};
 use crate::ports::{Booking, Decision, Outside, Registration, Standing};
 use crate::queries::{
-    Approve, Counterparty, KeepAnswer, LockBatches, PartiesOf, PutAccount, RequestBatch,
-    RetryFailed, TakeKey, VersionInForce,
+    Approve, Counterparty, HoldSuspended, KeepAnswer, LockBatches, PartiesOf, PutAccount,
+    RequestBatch, RetryFailed, TakeKey, VersionInForce,
 };
 use crate::{
     ApproveBatchRequest, ApproveBatchResponse, HoldBatchRequest, HoldBatchResponse,
@@ -75,6 +75,26 @@ async fn keep(tx: &mut Tx<'_>, operation: &str, o: &Once, answer: &impl Wire) ->
     );
     tx.run::<KeepAnswer>(row).await?;
     Ok(())
+}
+
+/// The first answer of a payout at once under this key; with `answer`, keeps it if there is
+/// none yet. Two calls at one moment get the same one.
+async fn kept_at_once(
+    ctx: &mut Context,
+    o: &Once,
+    answer: Option<&PayOutNowResponse>,
+) -> Result<Option<PayOutNowResponse>, Fault> {
+    const NAME: &str = "PayOutNow";
+    ctx.transaction_boxed(cause("settlement.PayOutNow"), |tx| {
+        Box::pin(async move {
+            let kept = first::<PayOutNowResponse>(tx, NAME, o).await?;
+            if let (None, Some(answer)) = (&kept, answer) {
+                keep(tx, NAME, o, answer).await?;
+            }
+            Ok::<_, Fault>(kept)
+        })
+    })
+    .await
 }
 
 impl<O: Outside> SettlementModule<O> {
@@ -174,10 +194,12 @@ impl<O: Outside> SettlementModule<O> {
         let destination = self
             .destination(ctx, counterparty, &party, currency, to)
             .await?;
+        // What was confirmed names where it goes; a request without it confirms nothing.
         if request
             .destination_id
             .as_ref()
-            .is_some_and(|d| d.as_str() != destination)
+            .map(kit_contract::Code::as_str)
+            != Some(&*destination)
         {
             return Err(Fault::General(GeneralError::ChangedMeanwhile));
         }
@@ -212,6 +234,9 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<PayOutNowResponse, Fault> {
         self.own(admitted, request.counterparty.as_str()).await?;
         let o = once(admitted, request)?;
+        if let Some(answer) = kept_at_once(ctx, &o, None).await? {
+            return Ok(answer);
+        }
         let id = match self.closed_under(ctx, &o).await? {
             Some(id) => id,
             None => match self.close_at_once(ctx, admitted, request, &o).await {
@@ -225,7 +250,9 @@ impl<O: Outside> SettlementModule<O> {
             Ok(found) => found,
             Err(_) => load(ctx, &id).await?.ok_or_else(not_found)?,
         };
-        Ok(PayOutNowResponse { batch: found.batch })
+        let answer = PayOutNowResponse { batch: found.batch };
+        let first = kept_at_once(ctx, &o, Some(&answer)).await?;
+        Ok(first.unwrap_or(answer))
     }
 
     /// `SetPayoutAccount`: the confirmation goes to the register unchanged (`STL-003`).
@@ -265,6 +292,7 @@ impl<O: Outside> SettlementModule<O> {
             confirmation: &request.confirmation,
         };
         let entry = self.outside.register(&order).await.map_err(|_| down())?;
+        let entry = entry.ok_or_else(not_found)?;
         if entry.counterparty != counterparty || entry.party_id != party {
             return Err(down());
         }
@@ -289,6 +317,10 @@ impl<O: Outside> SettlementModule<O> {
                 }
                 tx.run::<PutAccount>((counterparty, id, party)).await?;
                 tx.run::<RetryFailed>((counterparty,)).await?;
+                // A decision from before a suspension releases nothing (`STL-026`).
+                for (held,) in tx.all::<HoldSuspended>((counterparty,)).await? {
+                    told_held(tx, &held, "suspended").await?;
+                }
                 let d = &answer_ref.destination;
                 let event = SettlementEvent::PayoutAccountChanged(SettlementPayoutAccountChanged {
                     counterparty: d.counterparty.clone(),
@@ -358,6 +390,7 @@ impl<O: Outside> SettlementModule<O> {
         if tx.run::<Approve>(row).await? != u64::try_from(rows.len()).unwrap_or(0) {
             return Err(SettlementError::BatchState.into());
         }
+        self.stops.point()?;
         let mut batches = Vec::new();
         for id in &ids {
             let found = stored(tx, id).await?.ok_or_else(not_found)?;
@@ -367,7 +400,9 @@ impl<O: Outside> SettlementModule<O> {
             batches.push(found.batch);
         }
         let answer = ApproveBatchResponse { batches };
+        self.stops.point()?;
         keep(tx, "ApproveBatch", &o, &answer).await?;
+        self.stops.point()?;
         Ok(answer)
     }
 

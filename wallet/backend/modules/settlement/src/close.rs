@@ -16,15 +16,26 @@ use crate::module::{SettlementModule, cause, currency, hold, publish, stored};
 use crate::ports::{Balances, Outside, Statement, Terms};
 use crate::queries::{
     CarriedWaiting, Carry, Decide, Differs, History, InsertLines, InsertOpen, LockCounterparty,
-    NewerFrom, OpenBatch, OpenException, ReserveInsert, ReserveOpen, ReserveUpdate, SetRequest,
-    VersionInForce,
+    NewerFrom, NextVersion, OpenBatch, OpenException, ReserveInsert, ReserveOpen, ReserveUpdate,
+    SetRequest,
 };
 use crate::{SettlementBatchClosed, SettlementBatchKind, SettlementError, SettlementEvent};
 
 /// The counterparty of a currency as it is stored.
 pub(crate) type Party = (String, String, String, bool, bool);
 /// A version of an agreement as it is stored.
-pub(crate) type Version = (i32, i32, i64, i32, i32, i64, String, Option<String>, bool);
+pub(crate) type Version = (
+    i32,
+    i32,
+    i64,
+    i32,
+    i32,
+    i64,
+    String,
+    Option<String>,
+    bool,
+    Option<i64>,
+);
 
 /// What the owner or the staff have confirmed for a payout at once.
 #[derive(Debug, Clone)]
@@ -87,7 +98,7 @@ impl<O: Outside> SettlementModule<O> {
                     .await?
                     .is_none()
                 {
-                    open_next(tx, fresh, counterparty, money, &party).await?;
+                    open_next(tx, fresh, (counterparty, money), &party, None).await?;
                 }
                 let open = tx.optional::<OpenBatch>((counterparty, money)).await?;
                 let (id, number, seq_from, _) = open.ok_or(Fault::Damaged("batch"))?;
@@ -162,12 +173,11 @@ impl<O: Outside> SettlementModule<O> {
                 })
             })
             .await?;
-        let charge = self
-            .outside
-            .charge(counterparty, money, figures.available.max(0))
-            .await;
+        let (kept, above) = calc::float(figures.available, open.version.9)?;
+        let charge = self.outside.charge(counterparty, money, above).await;
         let charge = charge.ok_or_else(down)?;
-        let (payout, charge, _) = calc::result(figures.available, charge, open.version.2)?;
+        let (payout, charge, _) =
+            calc::result(sub(figures.available, kept)?, charge, open.version.2)?;
         Ok(Preview { payout, charge })
     }
 
@@ -182,11 +192,13 @@ impl<O: Outside> SettlementModule<O> {
         instant: Option<&Instant>,
     ) -> Result<Option<String>, Fault> {
         let open = self.open(ctx, counterparty, money).await?;
+        self.stops.point()?;
         let seen = self.see(&open, money).await?;
+        self.stops.point()?;
         let next = kit_ids::SettlementBatchId::new(&*self.clock, &*self.random).to_string();
         let (open, seen, next) = (&open, &seen, next.as_str());
         let this = self;
-        ctx.transaction_boxed(cause("settlement.Close"), |tx| {
+        let closed = ctx.transaction_boxed(cause("settlement.Close"), |tx| {
             Box::pin(async move {
                 let found = tx
                     .optional::<LockCounterparty>((counterparty, money))
@@ -207,11 +219,16 @@ impl<O: Outside> SettlementModule<O> {
                 if !this.store(tx, &closing, &found).await? {
                     return Ok(None);
                 }
-                open_next(tx, next, counterparty, money, &found).await?;
+                this.stops.point()?;
+                let closed = Some(open.version.0);
+                open_next(tx, next, (counterparty, money), &found, closed).await?;
+                this.stops.point()?;
                 Ok::<_, Fault>(Some(open.id.clone()))
             })
-        })
-        .await
+        });
+        let closed = closed.await?;
+        self.stops.point()?;
+        Ok(closed)
     }
 }
 
@@ -224,17 +241,23 @@ pub(crate) struct Closing<'a> {
     pub(crate) instant: Option<&'a Instant>,
 }
 
+/// The batch after one of version `closed` takes the version that came into force next, and
+/// the first batch takes the first one: no version is left out (`STL-001`).
 pub(crate) async fn open_next(
     tx: &mut Tx<'_>,
     id: &str,
-    counterparty: &str,
-    money: &str,
+    (counterparty, money): (&str, &str),
     party: &Party,
+    closed: Option<i32>,
 ) -> Result<(), Fault> {
-    let version = tx.optional::<VersionInForce>((party.2.as_str(),)).await?;
-    let version = version
-        .ok_or(Fault::Own(SettlementError::AgreementInvalid))?
-        .0;
+    let after = closed.unwrap_or(0);
+    let next = tx
+        .optional::<NextVersion>((party.2.as_str(), after))
+        .await?;
+    let version = next
+        .map(|row| row.0)
+        .or(closed)
+        .ok_or(Fault::Own(SettlementError::AgreementInvalid))?;
     let done = tx
         .run::<InsertOpen>((id, counterparty, money, version))
         .await?;
