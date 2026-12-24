@@ -888,7 +888,21 @@ dependencies = [
 name = "pin"
 version = "0.0.0"
 dependencies = [
+ "kit-contract",
  "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "pin",
+ "serde_json",
+]
+
+[[package]]
+name = "pin-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "pin",
+ "tokio",
 ]
 
 [[package]]

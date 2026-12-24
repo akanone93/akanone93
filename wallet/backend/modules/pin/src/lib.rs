@@ -5,11 +5,18 @@
 //!
 //! This crate holds definitions alone. The program is built from a source folder of its own and
 //! makes its own code from `proto/wallet/v1/pin.proto`. The calls stand in
-//! `docs/modules/identity.md` §4.3.
+//! `docs/modules/identity.md` §4.3. Trait, types and the table of operations are generated.
+
+mod interface;
 
 use core::fmt;
 use core::time::Duration;
 
+pub use interface::*;
+
+use std::sync::LazyLock;
+
+use kit_contract::{ContractError, Fields, Misfit, Object, Reading, Refused, Rule, Value, detail};
 use kit_errors::codes::identity::Identity;
 use kit_errors::{Class, Code, ModuleError, Registered, Retry, Statement};
 
@@ -126,3 +133,120 @@ impl fmt::Debug for PinError {
 }
 
 impl core::error::Error for PinError {}
+
+/// The codes of the calls, by the names of the register.
+const NAMES: [&str; 12] = [
+    "PIN_WAIT",
+    "PIN_LOCKED",
+    "PIN_TOO_WEAK",
+    "PIN_USED_BEFORE",
+    "ENVELOPE_INVALID",
+    "PIN_NOT_SET",
+    "PIN_WRONG",
+    "PIN_NOT_AVAILABLE",
+    "PROOF_INVALID",
+    "PIN_ENTRIES_DIFFER",
+    "RECOVERY_WAITING",
+    "GUARDIAN_NEEDED",
+];
+
+/// The service has no document of its own: its codes are those of its variants.
+static OWN: LazyLock<Vec<Code>> = LazyLock::new(|| {
+    let own = |code: &&Code| NAMES.iter().any(|name| code.reason() == *name);
+    Identity::ALL.iter().filter(own).copied().collect()
+});
+
+/// A waiting time on the wire: whole seconds, such as `30 s`.
+fn seconds(fields: &mut Fields, name: &'static str) -> Result<Duration, Misfit> {
+    let text: kit_contract::Duration = fields.take(name)?;
+    let number = text
+        .as_str()
+        .strip_suffix(" s")
+        .and_then(|n| n.parse().ok());
+    number.map(Duration::from_secs).ok_or(Misfit {
+        field: name,
+        rule: Rule::Form,
+    })
+}
+
+impl ContractError for PinError {
+    fn codes() -> Vec<Code> {
+        OWN.clone()
+    }
+
+    fn documented() -> &'static [Code] {
+        &OWN
+    }
+
+    fn build(code: Code, values: Object) -> Result<Option<Self>, Misfit> {
+        if !OWN.contains(&code) {
+            return Ok(None);
+        }
+        let values = Value::Object(values);
+        let fields = &mut Fields::open("PinError", values, Reading::REQUEST)?;
+        let error = match code.reason() {
+            "PIN_WAIT" => Self::Wait {
+                after: seconds(fields, "after")?,
+            },
+            "PIN_LOCKED" => Self::Locked,
+            "PIN_TOO_WEAK" => Self::TooWeak,
+            "PIN_USED_BEFORE" => Self::UsedBefore,
+            "ENVELOPE_INVALID" => Self::EnvelopeInvalid,
+            "PIN_NOT_SET" => Self::NotSet,
+            "PIN_WRONG" => Self::Wrong {
+                attempts_left: fields.take("attempts_left")?,
+            },
+            "PIN_NOT_AVAILABLE" => Self::NotAvailable {
+                after: seconds(fields, "after")?,
+            },
+            "PROOF_INVALID" => Self::ProofInvalid,
+            "PIN_ENTRIES_DIFFER" => Self::EntriesDiffer,
+            "RECOVERY_WAITING" => Self::RecoveryWaiting {
+                after: seconds(fields, "after")?,
+            },
+            "GUARDIAN_NEEDED" => Self::GuardianNeeded,
+            _ => return Ok(None),
+        };
+        fields.close()?;
+        Ok(Some(error))
+    }
+
+    fn below(_: Code, _: Object) -> Result<Option<Refused>, Misfit> {
+        Ok(None)
+    }
+
+    fn details(&self) -> Object {
+        let mut object = Object::new();
+        match self {
+            Self::Wait { after }
+            | Self::NotAvailable { after }
+            | Self::RecoveryWaiting { after } => {
+                let text = format!("{} s", after.as_secs());
+                object.insert("after".to_owned(), Value::String(text));
+            }
+            Self::Wrong { attempts_left } => detail(&mut object, "attempts_left", attempts_left),
+            Self::Locked
+            | Self::TooWeak
+            | Self::UsedBefore
+            | Self::EnvelopeInvalid
+            | Self::NotSet
+            | Self::ProofInvalid
+            | Self::EntriesDiffer
+            | Self::GuardianNeeded => {}
+        }
+        object
+    }
+}
+
+/// The checks that every implementation of `PinApi` passes, fake or real.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, OPERATIONS, PinError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, PinError>(bench, OPERATIONS, CASES, &[]).await
+    }
+}

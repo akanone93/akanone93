@@ -1,18 +1,24 @@
 # W0-13 Interfaces of movement, connectors, identity, pin, guard in the new form
 
-State: open.
+State: open (identity and guard; movement.Replay).
 
-Done: declarations of the five `.proto` files (permission list, act, effect, confirmation); registers
-of movement, connectors, identity and guard; movement interface, errors and fake generated and compiling.
+Done: declarations of the five `.proto` files; registers of all five; interface, errors, fake and
+samples of movement, connectors and pin. The generator reads the calls of the PIN service from
+modules/identity.md §4.3 (`contract-gen/homes.rs`).
 
-Red: `cargo test -p movement-fake` (cases of movement: `foreign` samples, the pairs refused with
-`WLT-0012`, the field `confirmation` of PutMandate and ApproveOnlineCard, the cases of Replay).
+Proven: `cargo test -p connectors -p connectors-fake -p pin -p pin-fake -p identity -p kit-contract`
+passes; clippy with `-D warnings` on the changed crates passes; `make wallet-registers` runs through
+all seven `.proto` files.
+
+Red: `cargo test -p movement-fake`, only `movement.Replay`. It asks a `system` caller for
+`four-eyes+reason`; `Principal::module` can carry only a handed-on approval, so the door refuses
+every call with `WLT-0012`. No sample can change that.
 
 Next:
-- cases.json of movement until the suite passes.
-- connectors: wire `interface`, errors with class and advice, fake crate, cases.
-- identity, guard: errors with `kit_contract::module_errors!` (values of type `Duration` and
-  `&'static str` have no wire form; identity tests change with them), then fake crates and cases.
-- generator: `docs/modules/pin.md` is asked for because `pin.proto` has a service, so
-  `make wallet-registers` stops there. It was run on an image without `pin.proto`.
-- generator: callers that run no module (`callback`, `api`, release line) cannot be named.
+- kit-contract: let a call of a module hand on the signatures and reason of staff (call.rs,
+  evidence.rs, admitted.rs, testing.rs); then the Replay samples pass.
+- identity, guard: errors with class and advice, `mod interface`, fake crates, suites. `make
+  wallet-registers` writes their `src/interface` and fakes; those were not committed, so
+  `make wallet-registers-check` stays red until then.
+- generator: parts without a module (`callback`, `api`, release line) can still not be named as
+  callers; no document names one. They need an identity in the request layer first.
