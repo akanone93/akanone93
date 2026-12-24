@@ -538,6 +538,9 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | The source `service` is accepted only from the module that opens the kind: `savings` for `pot`, `agents` for `agent_float`, `merchants` for `merchant`, `business` for `company`; for every other kind it is refused | §15.2 names the module that opened the wallet and the module is not stored | A stored opening module |
 | Through `WalletApi` a `child` wallet is opened by no person | A call proves no relation of a guardian | The relation in the evidence |
 | `wallet.Open` counts the content hash of the approval as the evidence of the opening; a request that names evidence without an approval is refused | Evidence comes only from the admitted call | — |
+| Beside `commit_with` a change of the provider takes a first part of the caller (`PlaceHold`, `CaptureHold`, `ReleaseHold`, `Post`, `Reverse`). It runs after the key is claimed and before any lock of wallet or ledger, and may refuse: then nothing is changed and a repeat gives the same refusal. `commit_with` stays last and must not refuse | The counters of limits are locked first: movement, pricing, wallet, ledger (`ARC-023`) | — |
+| For a provider of a bank's own wallet system the first part belongs to the transaction that records the step before the call outside | That is the last point at which refusing still prevents the booking | — |
+| A refusal of the booking itself is not stored and takes the first part back; a repeat runs both again | A refusal of the present state may pass later | — |
 
 ## 15. Reference tables
 

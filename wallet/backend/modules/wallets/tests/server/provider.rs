@@ -155,7 +155,7 @@ async fn a_repeat_gives_the_stored_answer_and_approves_nothing_new() {
     clippy::disallowed_methods,
     reason = "the test stands in for the request layer"
 )]
-fn handed_on<O: Declared>(person: Option<PartyId>, nth: UuidText) -> Admitted<O> {
+pub(crate) fn handed_on<O: Declared>(person: Option<PartyId>, nth: UuidText) -> Admitted<O> {
     let cell = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
     let module = Module::Movement;
     let purpose = module.purposes().first().unwrap();
@@ -202,11 +202,16 @@ impl<A: Sync> CommitWith<DbStore, A> for Nothing {
     }
 }
 
-fn provider(world: &World) -> NativeProvider {
+pub(crate) fn provider(world: &World) -> NativeProvider {
     NativeProvider::new(world.wallets.clone(), world.database.clone())
 }
 
-fn transfer(world: &World, from: ProviderPlace, to: ProviderPlace, units: i64) -> PostRequest {
+pub(crate) fn transfer(
+    world: &World,
+    from: ProviderPlace,
+    to: ProviderPlace,
+    units: i64,
+) -> PostRequest {
     let line = |place, side| ProviderLine {
         place,
         side,
@@ -221,7 +226,7 @@ fn transfer(world: &World, from: ProviderPlace, to: ProviderPlace, units: i64) -
     }
 }
 
-async fn post(world: &World, nth: u32, request: PostRequest) -> ProviderPosting {
+pub(crate) async fn post(world: &World, nth: u32, request: PostRequest) -> ProviderPosting {
     let admitted = handed_on::<op::Post>(None, key(nth));
     provider(world)
         .post(&mut world.context(), &admitted, request, &Nothing)
@@ -246,7 +251,7 @@ async fn reverse(
         .await
 }
 
-async fn became(world: &World, nth: u32) -> Result<ProviderResult, String> {
+pub(crate) async fn became(world: &World, nth: u32) -> Result<ProviderResult, String> {
     let admitted = handed_on::<op::GetPosting>(None, key(99));
     let request = GetPostingRequest { key: key(nth) };
     let answer = provider(world)
@@ -257,7 +262,7 @@ async fn became(world: &World, nth: u32) -> Result<ProviderResult, String> {
         .map_err(|refusal| format!("{refusal:?}"))
 }
 
-async fn funded(world: &World) -> (WalletId, WalletId, ProviderPlace) {
+pub(crate) async fn funded(world: &World) -> (WalletId, WalletId, ProviderPlace) {
     let first = world.open(&world.main(1, world.party())).await.unwrap();
     let second = world.open(&world.main(2, world.party())).await.unwrap();
     let bank = ProviderPlace::Account(wallets::provider::ProviderAccount {

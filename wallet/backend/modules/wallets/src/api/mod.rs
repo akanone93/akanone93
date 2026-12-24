@@ -125,6 +125,8 @@ fn halted(stopped: Stop, to_read: Option<ToRead>) -> Halt<WalletError> {
             None => Halt::Passed(Refused::from(Failure::internal(error))),
         },
         Stop::Database(error) => Halt::Passed(Refused::from(passed(error))),
+        // The interface has no first part.
+        Stop::First(_) => Halt::Passed(Refused::from(Failure::from(GeneralError::NotAllowed))),
     }
 }
 

@@ -54,7 +54,7 @@ kit_db::queries! {
     write ProbeRequest = "queries/probe_request.sql": (RowId, &'a str) -> (String);
     /// The stored answers under a key of a module.
     read StoredAnswers = "queries/stored_answers.sql":
-        (RowId, &'a str) -> (String, Option<Vec<u8>>);
+        (RowId, &'a str) -> (String, Option<Vec<u8>>, Option<bool>);
     /// The sides of the restrictions that act now.
     read Sides = "queries/sides.sql": (RowId) -> (String);
     /// Refuses, after the ledger has booked, what leaves less than the smallest balance.

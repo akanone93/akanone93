@@ -17,11 +17,11 @@ use kit_db::{Cause, Context, Database, IdempotencyKey};
 use kit_errors::GeneralError;
 
 use crate::provider::{
-    CaptureHoldRequest, CloseWalletRequest, CloseWalletResponse, GetPostingRequest,
-    GetPostingResponse, OpenWalletRequest, OpenWalletResponse, PlaceHoldRequest, PlaceHoldResponse,
-    PostRequest, ProviderBalanceRequest, ProviderBalanceResponse, ProviderEntriesRequest,
-    ProviderEntriesResponse, ProviderPosting, ReleaseHoldRequest, ReleaseHoldResponse,
-    ReverseRequest, WalletProvider, op,
+    CaptureHoldRequest, CloseWalletRequest, CloseWalletResponse, FirstPart, FirstThenBook,
+    GetPostingRequest, GetPostingResponse, OpenWalletRequest, OpenWalletResponse, PlaceHoldRequest,
+    PlaceHoldResponse, PostRequest, ProviderBalanceRequest, ProviderBalanceResponse,
+    ProviderEntriesRequest, ProviderEntriesResponse, ProviderPosting, ReleaseHoldRequest,
+    ReleaseHoldResponse, ReverseRequest, WalletProvider, op,
 };
 use crate::{WalletError, Wallets};
 use once::{Stop, passed, stop};
@@ -112,7 +112,8 @@ impl WalletProvider for NativeProvider {
         with: &W,
     ) -> Result<PlaceHoldResponse, Halt<WalletError>> {
         let cause = Cause::operation("wallet.PlaceHold");
-        self.change(ctx, admitted, cause, request, with).await
+        self.change(ctx, admitted, cause, request, (&(), with))
+            .await
     }
 
     async fn capture_hold<W: CommitWith<DbStore, ProviderPosting>>(
@@ -123,7 +124,8 @@ impl WalletProvider for NativeProvider {
         with: &W,
     ) -> Result<ProviderPosting, Halt<WalletError>> {
         let cause = Cause::operation("wallet.CaptureHold");
-        self.change(ctx, admitted, cause, request, with).await
+        self.change(ctx, admitted, cause, request, (&(), with))
+            .await
     }
 
     async fn release_hold<W: CommitWith<DbStore, ReleaseHoldResponse>>(
@@ -134,7 +136,8 @@ impl WalletProvider for NativeProvider {
         with: &W,
     ) -> Result<ReleaseHoldResponse, Halt<WalletError>> {
         let cause = Cause::operation("wallet.ReleaseHold");
-        self.change(ctx, admitted, cause, request, with).await
+        self.change(ctx, admitted, cause, request, (&(), with))
+            .await
     }
 
     async fn post<W: CommitWith<DbStore, ProviderPosting>>(
@@ -145,7 +148,8 @@ impl WalletProvider for NativeProvider {
         with: &W,
     ) -> Result<ProviderPosting, Halt<WalletError>> {
         let cause = Cause::operation("wallet.Post");
-        self.change(ctx, admitted, cause, request, with).await
+        self.change(ctx, admitted, cause, request, (&(), with))
+            .await
     }
 
     async fn reverse<W: CommitWith<DbStore, ProviderPosting>>(
@@ -156,7 +160,8 @@ impl WalletProvider for NativeProvider {
         with: &W,
     ) -> Result<ProviderPosting, Halt<WalletError>> {
         let cause = Cause::operation("wallet.Reverse");
-        self.change(ctx, admitted, cause, request, with).await
+        self.change(ctx, admitted, cause, request, (&(), with))
+            .await
     }
 
     async fn get_posting(
@@ -179,9 +184,99 @@ impl WalletProvider for NativeProvider {
     }
 }
 
+/// The changes with a first part.
+impl FirstThenBook for NativeProvider {
+    async fn place_hold_after<F, W>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PlaceHold>,
+        request: PlaceHoldRequest,
+        first: &F,
+        with: &W,
+    ) -> Result<PlaceHoldResponse, Halt<WalletError>>
+    where
+        F: FirstPart<DbStore, PlaceHoldRequest>,
+        W: CommitWith<DbStore, PlaceHoldResponse>,
+    {
+        let cause = Cause::operation("wallet.PlaceHold");
+        self.change(ctx, admitted, cause, request, (first, with))
+            .await
+    }
+
+    async fn capture_hold_after<F, W>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CaptureHold>,
+        request: CaptureHoldRequest,
+        first: &F,
+        with: &W,
+    ) -> Result<ProviderPosting, Halt<WalletError>>
+    where
+        F: FirstPart<DbStore, CaptureHoldRequest>,
+        W: CommitWith<DbStore, ProviderPosting>,
+    {
+        let cause = Cause::operation("wallet.CaptureHold");
+        self.change(ctx, admitted, cause, request, (first, with))
+            .await
+    }
+
+    async fn release_hold_after<F, W>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReleaseHold>,
+        request: ReleaseHoldRequest,
+        first: &F,
+        with: &W,
+    ) -> Result<ReleaseHoldResponse, Halt<WalletError>>
+    where
+        F: FirstPart<DbStore, ReleaseHoldRequest>,
+        W: CommitWith<DbStore, ReleaseHoldResponse>,
+    {
+        let cause = Cause::operation("wallet.ReleaseHold");
+        self.change(ctx, admitted, cause, request, (first, with))
+            .await
+    }
+
+    async fn post_after<F, W>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Post>,
+        request: PostRequest,
+        first: &F,
+        with: &W,
+    ) -> Result<ProviderPosting, Halt<WalletError>>
+    where
+        F: FirstPart<DbStore, PostRequest>,
+        W: CommitWith<DbStore, ProviderPosting>,
+    {
+        let cause = Cause::operation("wallet.Post");
+        self.change(ctx, admitted, cause, request, (first, with))
+            .await
+    }
+
+    async fn reverse_after<F, W>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Reverse>,
+        request: ReverseRequest,
+        first: &F,
+        with: &W,
+    ) -> Result<ProviderPosting, Halt<WalletError>>
+    where
+        F: FirstPart<DbStore, ReverseRequest>,
+        W: CommitWith<DbStore, ProviderPosting>,
+    {
+        let cause = Cause::operation("wallet.Reverse");
+        self.change(ctx, admitted, cause, request, (first, with))
+            .await
+    }
+}
+
 pub(crate) fn refusal(stopped: Stop) -> Refusal<WalletError> {
     match stopped {
         Stop::Refused(refused) => Refusal::Passed(*refused),
         Stop::Database(error) => Refusal::Passed(Refused::from(passed(error))),
+        // A read has no first part.
+        Stop::First(_) => Refusal::Passed(Refused::from(GeneralError::NotAllowed)),
     }
 }

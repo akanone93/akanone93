@@ -10,6 +10,7 @@
     reason = "tests may stop"
 )]
 
+mod first;
 mod interface;
 mod money;
 mod opening;
