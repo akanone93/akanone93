@@ -7,6 +7,8 @@
 
 mod expected;
 mod refused_borders;
+mod refused_features;
+mod refused_floats;
 mod refused_settings;
 mod repository;
 

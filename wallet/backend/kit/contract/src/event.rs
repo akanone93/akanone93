@@ -18,9 +18,10 @@ pub trait EventSet: Sized {
     /// The `data` of the envelope.
     fn data(&self) -> Value;
 
-    /// Reads the `data` of a type; nothing for a type that this module does not declare.
+    /// Reads the `data` of a type; nothing for a type that this module does not declare. Ignores
+    /// a field that a newer sender has added.
     ///
     /// # Errors
-    /// The field that is missing, unknown or malformed.
+    /// The field that is missing or malformed.
     fn read(kind: &str, data: Value) -> Result<Option<Self>, Misfit>;
 }

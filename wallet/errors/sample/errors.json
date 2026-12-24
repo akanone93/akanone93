@@ -112,6 +112,18 @@
       }
     },
     {
+      "name": "unknown outcome of a record",
+      "answer": {
+        "code": "WLT-1604",
+        "reason": "OUTCOME_UNKNOWN",
+        "message_key": "error.WLT-1604",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
       "name": "unknown after the deadline",
       "answer": {
         "code": "WLT-0011",
@@ -368,6 +380,68 @@
         "retry": "read_state",
         "trace_id": "t-1",
         "movement_id": "mov_01kd2ta000ephs4d2pf28aqkf"
+      }
+    },
+    {
+      "name": "record that is a movement",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record with a short identifier",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkf",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "movement and record at once",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record without read_state",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record with after",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "retry_after": 90,
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
       }
     },
     {

@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Sign-in, phones, sessions, confirmations, payer codes and recovery.
+//!
+//! Other modules see [`IdentityApi`], its types and [`IdentityError`]. Trait, types and the
+//! table of operations are generated from `docs/modules/identity.md` and
+//! `proto/wallet/v1/identity.proto`.
+
+mod access;
+mod codes;
+mod complete;
+mod confirm;
+mod contract;
+mod devices;
+mod errors;
+mod interface;
+mod keys;
+mod manage;
+mod module;
+mod newphone;
+mod queries;
+mod secrets;
+mod session;
+mod sets;
+mod sign_in;
+mod tell;
+
+pub use errors::IdentityError;
+pub use interface::*;
+pub use module::{Outside, Settings, SignIn, Sim, TokenClaims, Trust};
+pub use secrets::Secrets;
+
+use kit_db::Migration;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "identity"
+);
+
+macro_rules! migration {
+    ($number:literal, $name:literal) => {
+        Migration::new(
+            $number,
+            $name,
+            include_str!(concat!("../../../migrations/", $name, ".sql")),
+        )
+    };
+}
+
+/// The migrations of the sign-in, after those of the kit.
+pub const MIGRATIONS: &[Migration] = &[
+    migration!(80, "0080_identity_access"),
+    migration!(81, "0081_identity_sessions"),
+    migration!(82, "0082_identity_renewal"),
+    migration!(83, "0083_identity_phones"),
+    migration!(84, "0084_identity_signals"),
+];
+
+/// Every query of the module, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+/// The checks that every implementation of [`IdentityApi`] passes, fake or real.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, IdentityError, OPERATIONS};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, IdentityError>(bench, OPERATIONS, CASES, &[]).await
+    }
+}

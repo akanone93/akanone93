@@ -11,3 +11,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kit-db = { path = "../db" }
+kit-errors = { path = "../errors" }
+kit-ids = { path = "../ids" }
+kit-jobs = { path = "../jobs" }
+
+[dev-dependencies]
+kit-ids = { path = "../ids", features = ["testing"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

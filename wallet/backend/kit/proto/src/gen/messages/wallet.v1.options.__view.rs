@@ -2,17 +2,15 @@
 // source: wallet/v1/options.proto
 
 /// What the request layer checks for one operation. A field that is not set
-/// leaves the declaration incomplete; an empty text says that none is needed.
+/// leaves the declaration incomplete; an empty text says that none is needed. An
+/// empty list says the same, and is compared with the document of the module.
 #[derive(Clone, Debug, Default)]
 pub struct DeclarationView<'a> {
-    /// Permission that the principal must hold.
+    /// Permissions of staff and rights of persons who act for a company, a shop or
+    /// a partner that open the operation. The caller must hold at least one.
     ///
     /// Field 1: `permission`
-    pub permission: ::core::option::Option<&'a str>,
-    /// Right to act for another party or outlet that must be held.
-    ///
-    /// Field 2: `right`
-    pub right: ::core::option::Option<&'a str>,
+    pub permission: ::buffa::RepeatedView<'a, &'a str>,
     /// Feature that must be switched on.
     ///
     /// Field 3: `feature`
@@ -29,6 +27,24 @@ pub struct DeclarationView<'a> {
     ///
     /// Field 6: `steps`
     pub steps: ::buffa::RepeatedView<'a, &'a str>,
+    /// What the operation does.
+    ///
+    /// Field 7: `effect`
+    pub effect: ::buffa::EnumValue<super::super::Effect>,
+    /// What a person confirms (contracts/proofs.md §2.1), each act that is
+    /// accepted: `payment` where the act follows from the movement type, another
+    /// act of the list, or `change:<subject>:<type>`; empty where no person
+    /// approves.
+    ///
+    /// Field 8: `act`
+    pub act: ::buffa::RepeatedView<'a, &'a str>,
+    /// For an operation that only modules call: the field of the request, of the
+    /// type Confirmation, that carries the confirmation of a person which the
+    /// module hands on. It is checked as if the person had called. Empty
+    /// everywhere else.
+    ///
+    /// Field 9: `confirmation`
+    pub confirmation: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
@@ -61,20 +77,6 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.permission = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.right = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -100,6 +102,33 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.effect = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.confirmation = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.permission.push(__elem);
+            }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -110,6 +139,17 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 view.steps.push(__elem);
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.act.push(__elem);
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -133,12 +173,14 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::Declaration {
-            permission: self.permission.map(|s| s.to_string()),
-            right: self.right.map(|s| s.to_string()),
+            permission: self.permission.iter().map(|s| s.to_string()).collect(),
             feature: self.feature.map(|s| s.to_string()),
             assurance: self.assurance,
             approval: self.approval,
             steps: self.steps.iter().map(|s| s.to_string()).collect(),
+            effect: self.effect,
+            act: self.act.iter().map(|s| s.to_string()).collect(),
+            confirmation: self.confirmation.to_string(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -150,10 +192,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.permission {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.right {
+        for v in &self.permission {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.feature {
@@ -174,6 +213,18 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         for v in &self.steps {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        for v in &self.act {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if !self.confirmation.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.confirmation) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -185,11 +236,8 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.permission {
+        for v in &self.permission {
             ::buffa::types::put_string_field(1u32, v, buf);
-        }
-        if let Some(ref v) = self.right {
-            ::buffa::types::put_string_field(2u32, v, buf);
         }
         if let Some(ref v) = self.feature {
             ::buffa::types::put_string_field(3u32, v, buf);
@@ -208,6 +256,18 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         }
         for v in &self.steps {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(7u32, val, buf);
+            }
+        }
+        for v in &self.act {
+            ::buffa::types::put_string_field(8u32, v, buf);
+        }
+        if !self.confirmation.is_empty() {
+            ::buffa::types::put_string_field(9u32, &self.confirmation, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -230,11 +290,8 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if let ::core::option::Option::Some(__v) = self.permission {
-            __map.serialize_entry("permission", __v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.right {
-            __map.serialize_entry("right", __v)?;
+        if !self.permission.is_empty() {
+            __map.serialize_entry("permission", &*self.permission)?;
         }
         if let ::core::option::Option::Some(__v) = self.feature {
             __map.serialize_entry("feature", __v)?;
@@ -247,6 +304,15 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
         }
         if !self.steps.is_empty() {
             __map.serialize_entry("steps", &*self.steps)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.effect) {
+            __map.serialize_entry("effect", &self.effect)?;
+        }
+        if !self.act.is_empty() {
+            __map.serialize_entry("act", &*self.act)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.confirmation) {
+            __map.serialize_entry("confirmation", self.confirmation)?;
         }
         __map.end()
     }
@@ -339,19 +405,13 @@ impl DeclarationOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Permission that the principal must hold.
+    /// Permissions of staff and rights of persons who act for a company, a shop or
+    /// a partner that open the operation. The caller must hold at least one.
     ///
     /// Field 1: `permission`
     #[must_use]
-    pub fn permission(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().permission
-    }
-    /// Right to act for another party or outlet that must be held.
-    ///
-    /// Field 2: `right`
-    #[must_use]
-    pub fn right(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().right
+    pub fn permission(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().permission
     }
     /// Feature that must be switched on.
     ///
@@ -380,6 +440,33 @@ impl DeclarationOwnedView {
     #[must_use]
     pub fn steps(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().steps
+    }
+    /// What the operation does.
+    ///
+    /// Field 7: `effect`
+    #[must_use]
+    pub fn effect(&self) -> ::buffa::EnumValue<super::super::Effect> {
+        self.0.reborrow().effect
+    }
+    /// What a person confirms (contracts/proofs.md §2.1), each act that is
+    /// accepted: `payment` where the act follows from the movement type, another
+    /// act of the list, or `change:<subject>:<type>`; empty where no person
+    /// approves.
+    ///
+    /// Field 8: `act`
+    #[must_use]
+    pub fn act(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().act
+    }
+    /// For an operation that only modules call: the field of the request, of the
+    /// type Confirmation, that carries the confirmation of a person which the
+    /// module hands on. It is checked as if the person had called. Empty
+    /// everywhere else.
+    ///
+    /// Field 9: `confirmation`
+    #[must_use]
+    pub fn confirmation(&self) -> &'_ str {
+        self.0.reborrow().confirmation
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<DeclarationView<'static>>>

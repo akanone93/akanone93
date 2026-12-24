@@ -71,3 +71,58 @@ message Location {
   // Instant of the measurement.
   string measured_at = 4;
 }
+
+// One part of a file, as contracts/types.md §5.1 hands it over: one call for
+// each part, all with the same idempotency key.
+message FilePart {
+  // Place of the part, beginning with 0.
+  uint32 position = 1;
+  // At most 1 MiB in Base64.
+  string content = 2;
+  // What the file is; stands in the first part and in no other.
+  FileHead head = 3;
+}
+
+// What the first part of a file says about the whole file.
+message FileHead {
+  // Kind of file, as the operation that takes it lists them.
+  string kind = 1;
+  // Media type, such as "image/jpeg".
+  string media_type = 2;
+  // Size of the whole file in bytes.
+  uint64 size_bytes = 3;
+  // SHA-256 of the whole file in lower-case hexadecimal.
+  string sha256 = 4;
+}
+
+// How a person has confirmed.
+enum ConfirmationMethod {
+  // Not given; the confirmation is refused.
+  CONFIRMATION_METHOD_UNSPECIFIED = 0;
+  // Signature of the approval key.
+  CONFIRMATION_METHOD_SIGNATURE = 1;
+  // PIN, with a statement of the PIN service.
+  CONFIRMATION_METHOD_PIN = 2;
+}
+
+// The confirmation of one content by a person (contracts/proofs.md §2.2). Bytes
+// are Base64. Whoever acts on it computes the content again and checks all of
+// it; no part relies on the check of another.
+message Confirmation {
+  // How the person has confirmed.
+  ConfirmationMethod method = 1;
+  // The exact bytes of the content that were confirmed.
+  string content = 2;
+  // The exact bytes of release, language and digest of the lines shown.
+  string shown = 3;
+  // 32 bytes that tie the signature to one cell and to this purpose.
+  string challenge = 4;
+  // 64 bytes, ES256 over the signed bytes. Empty on USSD.
+  string signature = 5;
+  // Thumbprint (RFC 7638) of the key that signed.
+  string key = 6;
+  // Device ID of the platform.
+  string device = 7;
+  // With the method PIN: the statement of the PIN service.
+  string pin_proof = 8;
+}

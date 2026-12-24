@@ -19,8 +19,8 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::canonical::Sheet;
-use crate::members::Members as _;
-use crate::words::Hash;
+use crate::members::{INSIDE, Members as _};
+use crate::words::{Hash, PartyId};
 use crate::{Channel, Instant, Object, Refusal};
 use acts::{Act, ActCode};
 use reference::Reference;
@@ -44,6 +44,7 @@ members! {
     struct Rest {
         "v" version: Version,
         "act" act: ActCode,
+        "for" party: Option<PartyId>,
         "ref" reference: Reference,
         "hash" hash: Option<Hash>,
         "until" until: Instant,
@@ -67,6 +68,7 @@ pub struct Content {
     rows: Vec<Row>,
     binding: Binding,
     hash: Option<Hash>,
+    party: Option<PartyId>,
 }
 
 /// Makes the content of a confirmation from the facts of its act, for one channel. The same facts
@@ -88,6 +90,7 @@ pub fn content<A: Act>(facts: &A, binding: &Binding, channel: Channel) -> Result
         rows: facts.rows(channel)?,
         binding: binding.clone(),
         hash: facts.hash(),
+        party: facts.for_party().cloned(),
     };
     content.checked()
 }
@@ -107,16 +110,18 @@ impl Content {
         let Rest {
             version: Version::One,
             act,
+            party,
             reference,
             hash,
             until,
-        } = Rest::take(&mut rest)?;
+        } = Rest::take(&mut rest, INSIDE)?;
         rest.finish()?;
         let content = Self {
             act,
             rows: rows.into_iter().map(Row::take).collect::<Result<_, _>>()?,
             binding: Binding { reference, until },
             hash,
+            party,
         };
         content.checked()
     }
@@ -126,7 +131,8 @@ impl Content {
         let fits = self.rows.len() <= MAX_ROWS
             && self
                 .act
-                .takes(&self.rows, self.binding.reference.kind(), self.hash);
+                .takes(&self.rows, self.binding.reference.kind(), self.hash)
+            && self.act.may_be_for(self.party.is_some());
         if fits {
             Ok(self)
         } else {
@@ -143,11 +149,12 @@ impl Content {
         Rest {
             version: Version::One,
             act: self.act,
+            party: self.party.clone(),
             reference: self.binding.reference.clone(),
             hash: self.hash,
             until: self.binding.until,
         }
-        .put(&mut rest)?;
+        .put(&mut rest, INSIDE)?;
         let rows = self.rows.iter().map(Row::put).collect::<Result<_, _>>()?;
         let text = Sheet { rest, rows }.write();
         if text.len() > MAX_BYTES {
@@ -185,6 +192,12 @@ impl Content {
     #[must_use]
     pub fn row(&self, key: RowKey) -> Option<&RowValue> {
         acts::find(&self.rows, key)
+    }
+
+    /// The person for whom somebody else confirms, the member `for`.
+    #[must_use]
+    pub const fn for_party(&self) -> Option<&PartyId> {
+        self.party.as_ref()
     }
 
     /// What it belongs to and how long it counts.

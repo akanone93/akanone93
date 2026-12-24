@@ -4,11 +4,12 @@
 //! Samples of the statements about a person.
 
 use proofs::{
-    Amount, Channel, Effect, Hash, PinChannel, PinProof, PinPurpose, PinWay, Role, Session,
-    SignInWay, Software, StaffContent, StaffKind, StaffSession, UssdInput,
+    Amount, Channel, Closed as _, Effect, Hash, PinChannel, PinProof, PinPurpose, PinWay, Role,
+    Session, SignInWay, Software, StaffContent, StaffKind, StaffSession, UssdInput,
 };
 
 use super::confirm::SESSION;
+use super::meaning::code;
 use super::{ENDS, MADE, Visitor, w};
 
 pub const PERSON: &str = "pty_01jv0000000000000000000000";
@@ -50,8 +51,36 @@ pub fn software() -> Software {
     }
 }
 
+pub fn staff_session() -> StaffSession {
+    StaffSession {
+        subject: w("stf_01jv0000000000000000000000"),
+        session: w(SESSION),
+        key: Hash::of(b"browser key"),
+    }
+}
+
 pub fn every_person(visitor: &mut impl Visitor) {
-    visitor.visit("session in the app", "token-1", session());
+    every_session(visitor);
+    visitor.visit("session of staff", "token-1", staff_session());
+    let ways = PinWay::ALL.iter().cycle();
+    let channels = PinChannel::ALL.iter().cycle();
+    for ((purpose, set_by), channel) in PinPurpose::ALL.iter().zip(ways).zip(channels) {
+        let body = PinProof {
+            purpose: *purpose,
+            set_by: *set_by,
+            channel: *channel,
+            ..pin_proof()
+        };
+        visitor.visit(&format!("PIN proof to {}", code(purpose)), "pin-1", body);
+    }
+    let start = UssdInput::start(w("operator-session-1"), &w("+251911223344"));
+    visitor.visit("start on USSD", "input-1", start);
+    let secret = UssdInput::secret(w("operator-session-1"), b"envelope");
+    visitor.visit("secret on USSD", "input-2", secret);
+    visitor.visit("software of a company", SOFTWARE_ID, software());
+}
+
+fn every_session(visitor: &mut impl Visitor) {
     let ussd = Session {
         bound_to: w("operator-session-1"),
         channel: Channel::Ussd,
@@ -59,32 +88,24 @@ pub fn every_person(visitor: &mut impl Visitor) {
         ..session()
     };
     visitor.visit("session on USSD", "token-1", ussd);
-    for (role, acting_for) in [
-        (Role::Business, "pty_01jv0000000000000000000001"),
-        (Role::Agent, "agt_01jv0000000000000000000000"),
+    let party = Some("pty_01jv0000000000000000000001");
+    let outlet = Some("agt_01jv0000000000000000000000");
+    for (role, channel, way, acting_for) in [
+        (Role::Customer, Channel::App, SignInWay::Device, None),
+        (Role::Agent, Channel::App, SignInWay::Pin, outlet),
+        (Role::Merchant, Channel::Business, SignInWay::Key, party),
+        (Role::Business, Channel::Business, SignInWay::Key, party),
+        (Role::Partner, Channel::Partner, SignInWay::Code, None),
     ] {
-        let session = Session {
+        let body = Session {
             role,
-            acting_for: Some(w(acting_for)),
-            channel: Channel::Business,
-            way: SignInWay::Key,
+            channel,
+            way,
+            acting_for: acting_for.map(w),
             ..session()
         };
-        let name = format!("session for {}", acting_for.split('_').next().unwrap());
-        visitor.visit(&name, "token-1", session);
+        visitor.visit(&format!("session of a {}", code(role)), "token-1", body);
     }
-    let staff = StaffSession {
-        subject: w("stf_01jv0000000000000000000000"),
-        session: w(SESSION),
-        key: Hash::of(b"browser key"),
-    };
-    visitor.visit("session of staff", "token-1", staff);
-    visitor.visit("PIN proof", "pin-1", pin_proof());
-    let start = UssdInput::start(w("operator-session-1"), &w("+251911223344"));
-    visitor.visit("start on USSD", "input-1", start);
-    let secret = UssdInput::secret(w("operator-session-1"), b"envelope");
-    visitor.visit("secret on USSD", "input-2", secret);
-    visitor.visit("software of a company", SOFTWARE_ID, software());
 }
 
 /// A change of a fee, as staff sign it.

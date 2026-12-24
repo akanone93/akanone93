@@ -7,7 +7,7 @@ use super::declared::Subject;
 use super::reference::ReferenceKind;
 use super::row::{Row, RowKey, RowType, RowValue};
 use crate::kinds::person::PinPurpose;
-use crate::words::{Hash, Word as _};
+use crate::words::{Hash, PartyId, Word as _};
 use crate::{Channel, Refusal};
 use alloc::vec::Vec;
 
@@ -64,6 +64,8 @@ codes! {
         PayerCode = "payer_code",
         /// An online card payment.
         CardOnline = "card_online",
+        /// Payout at once of an open batch.
+        PayoutNow = "payout_now",
         /// Every other operation that needs an approval.
         Change = "change",
         /// Enrolment of a phone.
@@ -166,6 +168,12 @@ const CARD_ONLINE: &[Slot] = &[
     must(RowKey::Country, CODE),
     may(RowKey::Total, AMOUNT),
 ];
+const PAYOUT_NOW: &[Slot] = &[
+    must(RowKey::Amount, AMOUNT),
+    must(RowKey::Charges, AMOUNT),
+    must(RowKey::ToAccount, &[RowType::Account]),
+    must(RowKey::Day, DATE),
+];
 const CHANGE: &[Slot] = &[
     must(RowKey::Subject, CODE),
     may(RowKey::OldValue, ANY),
@@ -192,6 +200,7 @@ impl ActCode {
             Self::Document => DOCUMENT,
             Self::PayerCode => PAYER_CODE,
             Self::CardOnline => CARD_ONLINE,
+            Self::PayoutNow => PAYOUT_NOW,
             Self::Change => CHANGE,
             Self::PhoneAdd => PHONE_ADD,
             Self::SignIn | Self::View | Self::PinNew | Self::PinAgain | Self::PinPresent => &[],
@@ -243,6 +252,7 @@ impl ActCode {
             | Self::Mandate
             | Self::Document
             | Self::CardOnline
+            | Self::PayoutNow
             | Self::PhoneAdd
             | Self::SignIn => !matches!(channel, Channel::Ussd),
             Self::View => matches!(channel, Channel::Ussd),
@@ -250,8 +260,12 @@ impl ActCode {
         }
     }
 
-    /// Whether the content names a document, a tree of items or an envelope.
-    const fn has_hash(self) -> bool {
+    /// Whether the content names a document, a tree of items or an envelope. An enrolment does so
+    /// at a registration only, where it takes the place of the second entry of the new PIN.
+    const fn has_hash(self, reference: ReferenceKind) -> bool {
+        if matches!(self, Self::PhoneAdd) {
+            return matches!(reference, ReferenceKind::Registration);
+        }
         matches!(
             self,
             Self::PaymentFile
@@ -262,14 +276,26 @@ impl ActCode {
         )
     }
 
+    /// Whether the act can, or must, name another person for whom it is confirmed. A hand-over of
+    /// cash is always for somebody; a sign-in never is.
+    pub(super) const fn may_be_for(self, named: bool) -> bool {
+        match self {
+            Self::CashHandOver => named,
+            Self::SignIn | Self::View => !named,
+            _ => true,
+        }
+    }
+
     const fn references(self) -> &'static [ReferenceKind] {
         match self {
             Self::PaymentFile => &[ReferenceKind::Container],
             Self::Mandate => &[ReferenceKind::Mandate],
             Self::LoanAccept => &[ReferenceKind::Quote, ReferenceKind::Approval],
-            Self::Document | Self::PayerCode | Self::CardOnline | Self::Change => {
-                &[ReferenceKind::Approval]
-            }
+            Self::Document
+            | Self::PayerCode
+            | Self::CardOnline
+            | Self::PayoutNow
+            | Self::Change => &[ReferenceKind::Approval],
             Self::SignIn | Self::View => &[ReferenceKind::Session],
             Self::PhoneAdd | Self::PinNew | Self::PinAgain | Self::PinPresent => &[
                 ReferenceKind::Session,
@@ -292,7 +318,7 @@ impl ActCode {
             }
         }
         left.next().is_none()
-            && hash.is_some() == self.has_hash()
+            && hash.is_some() == self.has_hash(reference)
             && self.references().contains(&reference)
             && (!self.is_payment() || PAIRS.iter().all(|(one, other)| paired(rows, *one, *other)))
             && (self != Self::Change || is_declared(rows))
@@ -326,6 +352,11 @@ pub trait Rows {
     /// The document, tree of items or envelope.
     #[doc(hidden)]
     fn hash(&self) -> Option<Hash> {
+        None
+    }
+    /// The person for whom somebody else confirms.
+    #[doc(hidden)]
+    fn for_party(&self) -> Option<&PartyId> {
         None
     }
     /// The phone key that alone may sign this content.

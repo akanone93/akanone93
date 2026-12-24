@@ -90,6 +90,13 @@ const CONTENT: &[(&str, &str, &str)] = &[
         "Abebe \u{202e}Bikila",
     ),
     ("a letter in two parts", "Abebe Bikila", "Abe\u{301}be"),
+    (
+        "marks of a letter in another order",
+        "Abebe Bikila",
+        "Ad\u{e9}bo\u{300}\u{323}w\u{e1}l\u{e9}",
+    ),
+    ("a character that is not assigned", "Abebe", "Abebe\u{378}"),
+    ("a mark at the start of a name", "Abebe", "\u{301}Abebe"),
     ("an end that is no instant", "04.120Z", "04Z"),
 ];
 

@@ -6,7 +6,9 @@
 
 use std::fmt;
 
-use crate::{IdError, Random};
+use kit_class::{Purpose, Secret};
+
+use crate::{IdError, Inside, Random};
 
 const WALLET_BODY: usize = 10;
 const WALLET_LEN: usize = 12;
@@ -43,10 +45,11 @@ fn mod97_check(body: &str) -> String {
     format!("{:02}", 98_u32.saturating_sub(rest))
 }
 
-/// A wallet number of the form `own`: ten digits, the first not 0, and two check digits.
-/// Personal data: it has no `Display` and its `Debug` shows nothing.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct WalletNumber(String);
+/// A wallet number of the form `own`: ten digits, the first not 0, and two check digits. Personal
+/// data: it has no `Display`, its `Debug` shows nothing, it leaves the type only for a named
+/// purpose, and it is overwritten when dropped.
+#[derive(PartialEq, Eq)]
+pub struct WalletNumber(Secret<String>);
 
 impl WalletNumber {
     /// A new random number. That it was never given before is the caller's to check.
@@ -59,7 +62,7 @@ impl WalletNumber {
         }
         let check = mod97_check(&body);
         body.push_str(&check);
-        Self(body)
+        Self(Secret::new(body))
     }
 
     /// Reads twelve digits, alone or in three groups of four parted by single spaces.
@@ -72,7 +75,8 @@ impl WalletNumber {
         if groups.len() != 1 && !grouped {
             return Err(IdError::Malformed);
         }
-        let digits = groups.concat();
+        let number = Self(Secret::new(groups.concat()));
+        let digits = number.reveal_for(&Inside);
         if digits.len() != WALLET_LEN
             || !digits.bytes().all(|byte| byte.is_ascii_digit())
             || digits.starts_with('0')
@@ -85,13 +89,20 @@ impl WalletNumber {
         if mod97_check(body) != check {
             return Err(IdError::Mistyped);
         }
-        Ok(Self(digits))
+        Ok(number)
     }
 
-    /// The twelve digits, for storing and for the owner.
+    /// Gives the twelve digits for the named purpose. The caller answers for them from here on.
     #[must_use]
-    pub fn digits(&self) -> &str {
-        &self.0
+    pub fn reveal_for<P: Purpose>(&self, purpose: &P) -> &str {
+        self.0.reveal_for(purpose)
+    }
+}
+
+/// Unlike a credential, a number of a person may stand in several places.
+impl Clone for WalletNumber {
+    fn clone(&self) -> Self {
+        Self(Secret::new(self.reveal_for(&Inside).to_owned()))
     }
 }
 
@@ -124,7 +135,8 @@ fn damm(digits: &str) -> Option<u8> {
     })
 }
 
-/// The number of a till or an outlet: 6 to 9 digits, the last a check digit.
+/// The number of a till or an outlet: 6 to 9 digits, the first not 0, the last a check digit. A 0 in
+/// front would not change the check digit, so a 0 too many could name another till.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ShortNumber(String);
 
@@ -137,7 +149,9 @@ impl ShortNumber {
         if !(SHORT_MIN..=SHORT_MAX).contains(&length) {
             return Err(IdError::Length);
         }
-        let mut digits: String = (1..length).map(|_| to_char(digit(random, 10))).collect();
+        let first = to_char(digit(random, 9).saturating_add(1));
+        let others = (2..length).map(|_| to_char(digit(random, 10)));
+        let mut digits: String = std::iter::once(first).chain(others).collect();
         let check = damm(&digits).ok_or(IdError::Malformed)?;
         digits.push(to_char(check));
         Ok(Self(digits))
@@ -148,7 +162,7 @@ impl ShortNumber {
     /// # Errors
     /// `Malformed` for another form, `Mistyped` for a wrong check digit.
     pub fn parse(text: &str) -> Result<Self, IdError> {
-        if !(SHORT_MIN..=SHORT_MAX).contains(&text.len()) {
+        if !(SHORT_MIN..=SHORT_MAX).contains(&text.len()) || text.starts_with('0') {
             return Err(IdError::Malformed);
         }
         match damm(text) {

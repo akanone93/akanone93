@@ -213,6 +213,9 @@ fn the_act_follows_from_the_movement() {
         ("cash_in", Step::HandOver),
         ("claim_transfer", Step::HandOver),
         ("reversal", Step::Order),
+        ("network_debit", Step::Order),
+        ("debit_collect", Step::Order),
+        ("currency_replacement", Step::Order),
         ("fee", Step::Order),
         ("settlement_payout", Step::Order),
     ] {
@@ -302,6 +305,7 @@ fn an_act_is_refused_on_a_channel_that_cannot_show_it() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: None,
+        first_envelope: None,
     };
     let refused = Some(Refusal::Channel);
     assert_eq!(made(&phone, SESSION, Channel::Ussd).err(), refused);
@@ -353,7 +357,7 @@ fn facts_that_do_not_fit_each_other_make_no_content() {
             ..payment()
         },
         Payment {
-            payee: payee("origin:K7QM4T2X9PC", None),
+            payee: payee("origin:K7QM4T2X9PW", None),
             ..payment()
         },
         Payment {
@@ -410,6 +414,7 @@ fn facts_that_do_not_fit_each_other_make_no_content() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: same,
+        first_envelope: None,
     };
     refused(&phone, SESSION);
 }

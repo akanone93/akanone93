@@ -16,211 +16,202 @@ service LedgerService {
   // Opens an account, or returns the one with the same owner, code and currency.
   rpc OpenAccount(LedgerServiceOpenAccountRequest) returns (LedgerServiceOpenAccountResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["open_account"]
     };
   }
   // Blocks or unblocks the sides of an account.
   rpc SetAccountStatus(LedgerServiceSetAccountStatusRequest) returns (LedgerServiceSetAccountStatusResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["set_account_status"]
     };
   }
   // Closes an account whose balance is zero and that has no active hold.
   rpc CloseAccount(LedgerServiceCloseAccountRequest) returns (LedgerServiceCloseAccountResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["close_account"]
     };
   }
   // Stores one balanced journal with its captures, or nothing.
   rpc Post(LedgerServicePostRequest) returns (LedgerServicePostResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["post_journal"]
     };
   }
   // Stores several journals and changes of holds together, or nothing.
   rpc PostAll(LedgerServicePostAllRequest) returns (LedgerServicePostAllResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["post_changes"]
     };
   }
   // Reserves an amount of an account until an end.
   rpc PlaceHold(LedgerServicePlaceHoldRequest) returns (LedgerServicePlaceHoldResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["place_hold"]
     };
   }
   // Uses an amount of a hold together with the journal that needs it.
   rpc CaptureHold(LedgerServiceCaptureHoldRequest) returns (LedgerServiceCaptureHoldResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["capture_hold"]
     };
   }
   // Gives back an amount of a hold, or the whole rest.
   rpc ReleaseHold(LedgerServiceReleaseHoldRequest) returns (LedgerServiceReleaseHoldResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["release_hold"]
     };
   }
   // Moves the end of an active hold, up to the longest life of a hold.
   rpc ExtendHold(LedgerServiceExtendHoldRequest) returns (LedgerServiceExtendHoldResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["extend_hold"]
     };
   }
   // The present balance of one account, from one consistent state.
   rpc GetBalance(LedgerServiceGetBalanceRequest) returns (LedgerServiceGetBalanceResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // The present balances of up to 100 accounts.
   rpc GetBalances(LedgerServiceGetBalancesRequest) returns (LedgerServiceGetBalancesResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // The booked balances of up to 100 accounts at an earlier moment.
   rpc GetBalanceAt(LedgerServiceGetBalanceAtRequest) returns (LedgerServiceGetBalanceAtResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Accounts by code, class, owner, currency and status, in pages.
   rpc ListAccounts(LedgerServiceListAccountsRequest) returns (LedgerServiceListAccountsResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Lines by account, movement, code and business date, in pages.
   rpc ListLines(LedgerServiceListLinesRequest) returns (LedgerServiceListLinesResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One journal with all its lines.
   rpc GetJournal(LedgerServiceGetJournalRequest) returns (LedgerServiceGetJournalResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Starts a proof and returns it, still running.
   rpc RunProof(LedgerServiceRunProofRequest) returns (LedgerServiceRunProofResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.prove"
-      right: ""
+      permission: ["wallet.ledger.prove"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["run_proof"]
     };
   }
   // One proof with its result and differences.
   rpc GetProof(LedgerServiceGetProofRequest) returns (LedgerServiceGetProofResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.prove"
-      right: ""
+      permission: ["wallet.ledger.prove"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One business day with its totals.
   rpc GetDay(LedgerServiceGetDayRequest) returns (LedgerServiceGetDayResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Business days, in pages.
   rpc ListDays(LedgerServiceListDaysRequest) returns (LedgerServiceListDaysResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.view"
-      right: ""
+      permission: ["wallet.ledger.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // The day export of a closed day; the same day always gives the same answer.
   rpc ExportDay(LedgerServiceExportDayRequest) returns (LedgerServiceExportDayResponse) {
     option (declaration) = {
-      permission: "wallet.ledger.export"
-      right: ""
+      permission: ["wallet.ledger.export"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
 }

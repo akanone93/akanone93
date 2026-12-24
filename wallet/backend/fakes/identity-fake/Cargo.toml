@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "identity-fake"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-contract = { path = "../../kit/contract", features = ["fake"] }
+identity = { path = "../../modules/identity" }
+
+[dev-dependencies]
+identity = { path = "../../modules/identity", features = ["suite"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt"] }

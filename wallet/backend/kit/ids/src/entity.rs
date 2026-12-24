@@ -19,7 +19,11 @@ fn parse_body(prefix: &str, text: &str) -> Result<Uuid, IdError> {
         return Err(IdError::Malformed);
     }
     let bits = base32::decode(body.to_ascii_uppercase().as_bytes()).ok_or(IdError::Malformed)?;
-    let id = Uuid::from_u128(bits);
+    checked(Uuid::from_u128(bits))
+}
+
+/// The one check that every value passes which was not made here: only a `UUIDv7` is an ID.
+fn checked(id: Uuid) -> Result<Uuid, IdError> {
     if id.get_version() != Some(Version::SortRand) || id.get_variant() != Variant::RFC4122 {
         return Err(IdError::Malformed);
     }
@@ -36,9 +40,10 @@ fn new_body(clock: &dyn Clock, random: &dyn Random) -> Uuid {
 macro_rules! entity_ids {
     ($($name:ident = $prefix:literal, $what:literal;)+) => {
         $(
-            #[doc = concat!("ID of: ", $what, ". Made only by `new` or `parse`, which refuses")]
-            #[doc = concat!("every text that is not `", $prefix, "_` and a lower-case `UUIDv7`.")]
-            #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+            #[doc = concat!("ID of: ", $what, ". Made only by `new`, by `parse`, which refuses")]
+            #[doc = concat!("every text that is not `", $prefix, "_` and a lower-case `UUIDv7`, and")]
+            #[doc = "by `from_bytes`, which refuses every other UUID."]
+            #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
             pub struct $name(Uuid);
 
             impl $name {
@@ -58,6 +63,21 @@ macro_rules! entity_ids {
                 pub fn parse(text: &str) -> Result<Self, IdError> {
                     parse_body($prefix, text).map(Self)
                 }
+
+                /// The 16 bytes of the ID, for the key of a row. They do not say of which kind the
+                /// ID is; the column has to.
+                #[must_use]
+                pub const fn to_bytes(self) -> [u8; 16] {
+                    self.0.into_bytes()
+                }
+
+                /// Reads the bytes of a column that holds IDs of this kind.
+                ///
+                /// # Errors
+                /// `Malformed` for bytes that are no `UUIDv7`, as for their text.
+                pub fn from_bytes(bytes: [u8; 16]) -> Result<Self, IdError> {
+                    checked(Uuid::from_bytes(bytes)).map(Self)
+                }
             }
 
             impl FromStr for $name {
@@ -72,6 +92,12 @@ macro_rules! entity_ids {
                 fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                     let body = base32::encode(self.0.as_u128()).to_ascii_lowercase();
                     write!(f, "{}_{body}", $prefix)
+                }
+            }
+
+            impl fmt::Debug for $name {
+                fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    fmt::Display::fmt(self, f)
                 }
             }
         )+
@@ -143,4 +169,6 @@ entity_ids! {
     StopOrderId = "stp", "stop order of the watch";
     FindingId = "fnd", "finding of the watch";
     FraudReportId = "frp", "report of a fraud";
+    StaffKeyListId = "skl", "list of the first staff keys";
+    ContainerId = "ctr", "container of movements";
 }

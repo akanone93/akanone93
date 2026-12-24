@@ -169,7 +169,7 @@ fn an_unknown_outcome_names_its_movement_and_asks_to_read_it() {
         };
         let outward = Outward::unresolved(&unresolved, "t-3");
         assert_eq!(outward.code().to_string(), text);
-        assert_eq!(outward.advice(), Advice::ReadState(movement()));
+        assert_eq!(outward.advice(), Advice::ReadState(movement().into()));
         assert_eq!(outward.class(), Class::DeadlineExceeded);
         assert!(!format!("{outward:?}").contains(SECRET));
     }
@@ -244,8 +244,8 @@ fn the_classes_are_those_of_the_document() {
             documented.extend(names.map(|name| (http, name.to_owned())));
         }
     }
-    let classes = Class::ALL.iter().filter(|c| **c != Class::Internal);
-    let built: BTreeSet<(u16, String)> = classes
+    let built: BTreeSet<(u16, String)> = Class::ALL
+        .iter()
         .map(|class| (class.http(), class.connect().to_owned()))
         .collect();
     assert_eq!(built, documented);
