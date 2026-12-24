@@ -196,6 +196,18 @@
     },
     {
       "acts": [
+        "change:reach_window_leave:code"
+      ],
+      "operation": "reach.LeaveWindow"
+    },
+    {
+      "acts": [
+        "change:reach_window_join:code"
+      ],
+      "operation": "reach.SwitchWindow"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"

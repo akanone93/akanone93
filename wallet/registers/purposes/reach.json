@@ -1,0 +1,66 @@
+{
+  "callers": [
+    {
+      "module": "identity",
+      "only": "access to USSD"
+    },
+    {
+      "module": "payments",
+      "only": "blocked categories"
+    },
+    {
+      "module": "cards",
+      "only": "blocked categories"
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "reach",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "reach.CheckUssdAccess",
+      "purpose": "Whether country, institution and customer allow USSD (`RCH-064`)",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity",
+        "payments",
+        "cards",
+        "reach"
+      ],
+      "operation": "reach.CheckMerchantCategory",
+      "purpose": "Blocked categories of a customer's window",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "reach.GetLanguages",
+    "reach.GetPreferences",
+    "reach.SetPreferences",
+    "reach.CheckUssdAccess",
+    "reach.CheckMerchantCategory",
+    "reach.GetWindowOffer",
+    "reach.SwitchWindow",
+    "reach.LeaveWindow",
+    "reach.GetBoardReport",
+    "reach.GetAccessMeasures"
+  ]
+}
