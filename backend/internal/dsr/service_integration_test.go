@@ -17,6 +17,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/dsr"
+	messagekeys "github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -119,6 +120,9 @@ func newWorld(t *testing.T) *world {
 		DB: w.db, Audit: audit.NewLog(g, nil), IDs: g,
 		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) {
 			return limits.Defaults().Tighten(limits.DsrExportBytes, limits.ScopeOrganization, w.budget)
+		},
+		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
+			return messagekeys.NumberHash(ctx, q, signer, app, number)
 		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, _, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, signer, app)

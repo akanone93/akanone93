@@ -126,7 +126,7 @@ func (s *Service) collect(ctx context.Context, q *dbgen.Queries, sub resolved, a
 			return 0, err
 		}
 	}
-	for _, x := range executors(sub.kind, s.o.UserData) {
+	for _, x := range executors(sub.kind, s.o) {
 		docs, err := x.export(ctx, q, sub, rowLimit(budget-used))
 		if err != nil {
 			return 0, fmt.Errorf("dsr: export %s: %w", x.store, err)

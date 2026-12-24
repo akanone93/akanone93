@@ -279,6 +279,15 @@ func (q *Queries) PurgeDebugEvents(ctx context.Context, arg PurgeDebugEventsPara
 	return err
 }
 
+const purgeTestNumbers = `-- name: PurgeTestNumbers :exec
+DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND expires_at < now()
+`
+
+func (q *Queries) PurgeTestNumbers(ctx context.Context, organizationID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, purgeTestNumbers, organizationID)
+	return err
+}
+
 const purgeUsageBatches = `-- name: PurgeUsageBatches :exec
 DELETE FROM ussd_usage_batches WHERE organization_id = $1 AND at < $2::timestamptz
 `

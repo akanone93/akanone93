@@ -183,6 +183,36 @@ func endUserStores() []Store {
 			Retention: "userData.retentionDays, 365 by default, after the person last wrote anything in the app; the sweep deletes older records.", Erase: EraseDelete,
 			Note: "Records are sealed with a data key of the app (SEC-106), and the person is a hash under it. Holds only what Plux hosts. What an institution keeps itself is not here; its storage delegate gets each export and erasure and its answer is recorded (CHN-017).",
 		},
+		{
+			Name: "sms_messages", Description: "The SMS that apps send: what waits to be sent and a record of what was (CHN-027, USSD-030).",
+			EndUserKey: "number_hash", Personal: []string{"number_hash", "sealed"},
+			Retention: "userData.retentionDays, 365 by default, after the message was made; the text and the number are gone as soon as it is sent, fails or expires.", Erase: EraseDelete,
+			Note: "The number is a hash under a key of the app, and the text is sealed while the message waits (SEC-106). Plux keeps no link between a number and the institution's identity of a person, so a request reaches the messages when it names the person by their number in the international form, such as +251911000000. An export leaves the sealed text out. A waiting message that is erased is not sent, unless a server runtime has already begun to.",
+		},
+		{
+			Name: "ussd_pushes", Description: "The USSD pushes of apps: what waits to be sent and a record of what was (USSD-029).",
+			EndUserKey: "number_hash", Personal: []string{"number_hash", "sealed"},
+			Retention: "userData.retentionDays, 365 by default, after the push was made; the number and the parameters are gone as soon as it is sent, fails or expires, which takes five minutes at most.", Erase: EraseDelete,
+			Note: "Found by the number like sms_messages. An export leaves the sealed part out.",
+		},
+		{
+			Name: "ussd_push_actions", Description: "When a person last did something in an app over USSD, which decides whether a push may ask for the PIN (USSD-029).",
+			EndUserKey: "number_hash", Personal: []string{"number_hash", "acted_at"},
+			Retention: "Until no push could ask for a PIN because of it (`ussdPushPinWindowSeconds`); the sweep deletes older ones.", Erase: EraseDelete,
+			Note: "Found by the number like sms_messages.",
+		},
+		{
+			Name: "analytics_text_events", Description: "Raw analytics events of the sessions of text channels (CHN-022).",
+			EndUserKey: "user_hash", Personal: []string{"user_hash", "locale", "fields"},
+			Retention: retentionRaw, Erase: EraseDelete,
+			Note: "Found by the number like sms_messages. The hash is empty where the person's consent allows no analytics; such an event names nobody (SEC-161).",
+		},
+		{
+			Name: "ussd_test_numbers", Description: "The numbers whose sessions the developer tools may follow (USSD-038).",
+			EndUserKey: "number_hash", Personal: []string{"number_hash", "label"},
+			Retention: "Until it expires, after 24 hours at most, or a member removes it; the daily sweep deletes expired ones.", Erase: EraseDelete,
+			Note: "Found by the number like sms_messages. The events of its sessions are kept for one hour in ussd_debug_events and name nobody.",
+		},
 	}
 }
 

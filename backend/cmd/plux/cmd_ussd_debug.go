@@ -7,7 +7,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -35,11 +34,7 @@ func (e env) ussdReader(c common) (pluxv1connect.UssdServiceClient, error) {
 	if err != nil {
 		return nil, err
 	}
-	var client connect.HTTPClient = http.DefaultClient
-	if e.httpClient != nil {
-		client = e.httpClient
-	}
-	return pluxv1connect.NewUssdServiceClient(client, c.server, opt), nil
+	return pluxv1connect.NewUssdServiceClient(e.httpClient, c.server, opt), nil
 }
 
 // ussdFlags parses the flags of a command without subcommands.

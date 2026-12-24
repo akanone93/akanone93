@@ -38,6 +38,8 @@ type Options struct {
 	Limits LimitsFunc
 	// UserData reaches what is kept for the end users of the apps.
 	UserData UserData
+	// NumberHash finds what is kept by the number of an end user.
+	NumberHash NumberHash
 	// Institutions reaches what the institutions keep for them. It is nil
 	// where no app has a storage delegate.
 	Institutions Institutions
@@ -53,8 +55,8 @@ type Service struct {
 
 // NewService returns the service.
 func NewService(o Options) (*Service, error) {
-	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil {
-		return nil, errors.New("dsr: a database, an audit log, identifiers, limits and the user data are required")
+	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil || o.NumberHash == nil {
+		return nil, errors.New("dsr: a database, an audit log, identifiers, limits, the user data and the number hash are required")
 	}
 	now := o.Now
 	if now == nil {
@@ -136,7 +138,7 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 	if n > 0 {
 		out.Erased = append(out.Erased, StoreCount{Store: StorageDelegates, Rows: n})
 	}
-	for _, x := range executors(sub.kind, s.o.UserData) {
+	for _, x := range executors(sub.kind, s.o) {
 		n, err := s.eraseStore(ctx, p, sub, requestID, x)
 		if err != nil {
 			return Erasure{}, err

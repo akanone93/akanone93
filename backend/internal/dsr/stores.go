@@ -5,7 +5,12 @@ package dsr
 
 import (
 	"context"
+	"encoding/hex"
+	"fmt"
+	"regexp"
 	"slices"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -38,6 +43,10 @@ type UserData interface {
 	Erase(ctx context.Context, q *dbgen.Queries, organization, app, user string) (int64, error)
 }
 
+// NumberHash returns the pseudonym under which a number is kept in an app, in
+// the caller's transaction. It is nil when the app has none for anybody.
+type NumberHash func(ctx context.Context, q *dbgen.Queries, organization, app, number string) ([]byte, error)
+
 // StorageDelegates names, in an archive and in the tombstones, what an
 // institution keeps for the end users of an app itself. It is not in the
 // personal-data map, which lists the tables of Plux.
@@ -57,10 +66,10 @@ type Institutions interface {
 
 // executors returns the executors of a kind of subject, in the fixed order
 // erasure follows. A device's record comes last, after its credentials.
-func executors(kind Kind, users UserData) []executor {
+func executors(kind Kind, o Options) []executor {
 	switch kind {
 	case KindEndUser:
-		return endUserExecutors(users)
+		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(o.NumberHash))
 	case KindUser:
 		return userExecutors()
 	default:
@@ -79,6 +88,102 @@ func endUserExecutors(users UserData) []executor {
 			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
 				return users.Erase(ctx, q, storage.ID(s.org), s.app, s.user)
 			},
+		},
+	}
+}
+
+// numberForm is a number in E.164.
+var numberForm = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+
+// numberExecutors are the stores keyed by the number of an end user. The
+// institution's identity of a person leads to no number, because Plux keeps no
+// link between them, so they hold something only of a person whom the request
+// names by their number.
+func numberExecutors(hash NumberHash) []executor {
+	return []executor{
+		byNumber(hash, "sms_messages",
+			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
+				return q.DsrExportSmsMessages(ctx, dbgen.DsrExportSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+			},
+			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
+				return q.DsrEraseSmsMessages(ctx, dbgen.DsrEraseSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+			}),
+		byNumber(hash, "ussd_pushes",
+			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
+				return q.DsrExportUssdPushes(ctx, dbgen.DsrExportUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+			},
+			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
+				return q.DsrEraseUssdPushes(ctx, dbgen.DsrEraseUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+			}),
+		byNumber(hash, "ussd_push_actions",
+			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
+				return q.DsrExportUssdPushActions(ctx, dbgen.DsrExportUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+			},
+			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
+				return q.DsrEraseUssdPushActions(ctx, dbgen.DsrEraseUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+			}),
+		byNumber(hash, "analytics_text_events",
+			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
+				return q.DsrExportTextEvents(ctx, dbgen.DsrExportTextEventsParams{OrganizationID: n.org, AppID: n.app, UserHash: n.text(), RowLimit: limit})
+			},
+			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
+				return q.DsrEraseTextEvents(ctx, dbgen.DsrEraseTextEventsParams{OrganizationID: n.org, AppID: n.app, UserHash: n.text()})
+			}),
+		byNumber(hash, "ussd_test_numbers",
+			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
+				return q.DsrExportTestNumbers(ctx, dbgen.DsrExportTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.text(), RowLimit: limit})
+			},
+			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
+				return q.DsrEraseTestNumbers(ctx, dbgen.DsrEraseTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.text()})
+			}),
+	}
+}
+
+// numbered is an end user of an app as the stores of numbers know them.
+type numbered struct {
+	org, app pgtype.UUID
+	hash     []byte
+}
+
+// text is the hash as the stores that keep it as text write it.
+func (n numbered) text() string { return hex.EncodeToString(n.hash) }
+
+// byNumber is a store keyed by the hash of a number.
+func byNumber(hash NumberHash, store string,
+	export func(context.Context, *dbgen.Queries, numbered, int32) ([][]byte, error),
+	erase func(context.Context, *dbgen.Queries, numbered) (int64, error),
+) executor {
+	// find returns false for a person who is not named by a number, and in an
+	// app that has kept none.
+	find := func(ctx context.Context, q *dbgen.Queries, s resolved) (numbered, bool, error) {
+		n := numbered{org: s.org}
+		if !numberForm.MatchString(s.user) {
+			return n, false, nil
+		}
+		var err error
+		if n.app, err = storage.UUID(s.app); err != nil {
+			return n, false, fmt.Errorf("dsr: %w", err)
+		}
+		if n.hash, err = hash(ctx, q, storage.ID(s.org), s.app, s.user); err != nil {
+			return n, false, fmt.Errorf("dsr: find the number: %w", err)
+		}
+		return n, n.hash != nil, nil
+	}
+	return executor{
+		store: store,
+		export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+			n, ok, err := find(ctx, q, s)
+			if err != nil || !ok {
+				return nil, err
+			}
+			return export(ctx, q, n, limit)
+		},
+		erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+			n, ok, err := find(ctx, q, s)
+			if err != nil || !ok {
+				return 0, err
+			}
+			return erase(ctx, q, n)
 		},
 	}
 }
