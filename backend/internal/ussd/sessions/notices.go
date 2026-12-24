@@ -24,7 +24,12 @@ const (
 	// noticePaused is for an app that is switched off on the channel and has
 	// no message of its own.
 	noticePaused
+	// noticeChoose is for an answer to a shared menu that chooses nothing.
+	noticeChoose
 )
+
+// defaultLanguage is the language of a text nobody chose one for.
+const defaultLanguage = "en"
 
 // notice returns a text in the language of a BCP 47 tag, in English for one
 // it does not have. Each fits the smallest screen in its language.
@@ -42,6 +47,11 @@ func notice(kind noticeKind, locale string) string {
 			return "አገልግሎቱ ለጊዜው ተቋርጧል። እባክዎ ቆይተው ይሞክሩ።"
 		}
 		return "This service is paused. Please try again later."
+	case noticeChoose:
+		if amharic {
+			return "ከአማራጮቹ አንዱን ይምረጡ።"
+		}
+		return "Choose one of the options."
 	case noticeUnknownCode:
 	}
 	if amharic {
@@ -58,7 +68,7 @@ func localised(texts map[string]string, locale string) (text, tag string) {
 			return text, tag
 		}
 	}
-	for _, tag := range append([]string{"en"}, slices.Sorted(maps.Keys(texts))...) {
+	for _, tag := range append([]string{defaultLanguage}, slices.Sorted(maps.Keys(texts))...) {
 		if text := texts[tag]; text != "" {
 			return text, tag
 		}

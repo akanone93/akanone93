@@ -14,6 +14,8 @@ const (
 	// outcomeScreen is a screen of an app, outcomeEnded its last one.
 	outcomeScreen = "screen"
 	outcomeEnded  = "ended"
+	// outcomeMenu is the menu of a code that several apps share.
+	outcomeMenu = "menu"
 	// outcomeClosed is a session that the person or the network ended.
 	outcomeClosed = "closed"
 	// outcomeProven is the dial that proved a short code.

@@ -35,13 +35,17 @@ const (
 // entry says what a session of a gateway belongs to. What was dialled and
 // typed is there as keyed hashes only.
 type entry struct {
-	// App is what the session opened.
-	App routing.AppRef `json:"app,omitzero"`
+	// App is what the session opened; Menu is set instead while the person
+	// has not chosen one.
+	App  routing.AppRef `json:"app,omitzero"`
+	Menu *menu          `json:"menu,omitempty"`
+	// Answered is the last answer to the menu, until the app has one.
+	Answered *answered `json:"answered,omitempty"`
 	// Code is the short code, for the metrics.
 	Code string `json:"code"`
 	// Dial is the hash of the code and the sub-code.
 	Dial []byte `json:"dial"`
-	// Stepped says that the person has answered since the dial.
+	// Stepped says that the person has answered the app since the dial.
 	Stepped bool `json:"stepped,omitempty"`
 	// Number is the caller in E.164. Some gateways do not repeat it when they
 	// report the end of a session, and the person is then to be told what was

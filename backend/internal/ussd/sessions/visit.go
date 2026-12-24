@@ -60,7 +60,7 @@ func (v *visit) answer(ctx context.Context) (textchan.Text, string) {
 func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string) {
 	h, e := v.handler, v.event
 	dial := h.index.mac("dial", e.ShortCode, e.SubCode)
-	if known != nil && (known.Stepped || !bytes.Equal(known.Dial, dial)) {
+	if known != nil && (known.Stepped || known.Answered != nil || !bytes.Equal(known.Dial, dial)) {
 		v.end(ctx, known)
 		known, v.code = nil, unknownCode
 	}
@@ -75,11 +75,9 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	if target.Kind == routing.KindProof {
 		return v.refuse(notice(noticeProven, ""), ""), outcomeProven
 	}
-	if target.Kind != routing.KindApp {
-		return v.refuse(notice(noticeUnknownCode, ""), ""), outcomeUnknownCode
-	}
+	shown, target := v.entered(target)
 	if known == nil {
-		known = &entry{App: target.App, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
+		known = &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
 		created, err := h.index.create(ctx, v.name, known)
 		if err != nil {
 			return v.fail(ctx, "", err)
@@ -91,6 +89,9 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 				return v.fail(ctx, "", err)
 			}
 		}
+	}
+	if known.Menu != nil {
+		return v.show(ctx, known.Menu)
 	}
 	if known.App != target.App {
 		// The route changed between the two deliveries.
@@ -130,6 +131,13 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 	if known == nil {
 		return v.refuse(textchan.Notice(textchan.NoticeExpired, ""), ""), outcomeExpired
 	}
+	if known.Menu != nil {
+		return v.choose(ctx, known)
+	}
+	if v.repeated(known.Answered) {
+		// The choice that opened the app, delivered twice.
+		return v.open(ctx, known, routing.Target{Kind: routing.KindApp, App: known.App})
+	}
 	ctx, who, err := v.person(ctx, known)
 	if err != nil {
 		return v.fail(ctx, "", err)
@@ -141,7 +149,7 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 		v.end(ctx, known)
 		return text, outcomePaused
 	}
-	known.Stepped = true
+	known.Stepped, known.Answered = true, nil
 	if err := h.index.save(ctx, v.name, known); err != nil {
 		return v.fail(ctx, "", err)
 	}
@@ -157,6 +165,10 @@ func (v *visit) end(ctx context.Context, known *entry) {
 		return
 	}
 	h := v.handler
+	if known.Menu != nil {
+		h.index.remove(ctx, v.name)
+		return
+	}
 	kind := textchan.End
 	if v.event.Kind == adapter.EventAbort {
 		kind = textchan.Abort
