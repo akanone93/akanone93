@@ -519,9 +519,21 @@ dependencies = [
 name = "identity"
 version = "0.0.0"
 dependencies = [
+ "identity",
+ "kit-contract",
  "kit-errors",
  "kit-ids",
+ "kit-money",
  "pin",
+]
+
+[[package]]
+name = "identity-fake"
+version = "0.0.0"
+dependencies = [
+ "identity",
+ "kit-contract",
+ "tokio",
 ]
 
 [[package]]
