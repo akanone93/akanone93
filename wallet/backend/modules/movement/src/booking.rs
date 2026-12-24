@@ -285,6 +285,10 @@ impl Engine {
     /// the confirmations that the movement keeps, also when the job carries it out; else the
     /// payer's own approval, only if the call of the movement carries it for exactly the
     /// approved content.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the engine hands on the confirmations that it keeps with this movement"
+    )]
     fn post_call(
         &self,
         stored: &Stored,

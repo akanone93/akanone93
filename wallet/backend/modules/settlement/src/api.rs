@@ -5,11 +5,6 @@
 //! export of a batch, the end of a payout account (its approval cannot be met by a program,
 //! see the module document), positions, statements and exceptions.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
@@ -36,6 +31,10 @@ use crate::{
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "not built yet: it refuses at once"
+        )]
         async fn $method(
             &self,
             _: &mut Context,
@@ -46,6 +45,10 @@ macro_rules! unbuilt {
         }
     };
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "not built yet: it refuses at once"
+        )]
         async fn $method(
             &self,
             _: &mut <DbStore as Store>::Transaction<'_>,
@@ -56,6 +59,10 @@ macro_rules! unbuilt {
         }
     };
     (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "not built yet: it refuses at once"
+        )]
         async fn $method(
             &self,
             _: &mut Context,

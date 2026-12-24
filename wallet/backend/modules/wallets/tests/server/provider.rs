@@ -490,6 +490,10 @@ async fn one_handed_on_confirmation_never_stands_for_all_holders() {
 
 /// The call of a module that hands on the kept confirmations of these persons; nothing if the
 /// principal refuses the list.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test plays movement, and modules that may not hand on confirmations"
+)]
 fn kept_call(
     module: Module,
     confirmed: &[(PartyId, u8, u8)],

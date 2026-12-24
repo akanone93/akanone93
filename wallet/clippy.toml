@@ -39,6 +39,7 @@ disallowed-methods = [
     { path = "kit_contract::Signed::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
     { path = "kit_contract::Signed::proven_twice", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
     { path = "kit_contract::ActingFor::proven", reason = "only the request layer builds evidence, from proofs that it has checked", allow-invalid = true },
+    { path = "kit_contract::Principal::with_kept", reason = "only movement hands on confirmations that it has kept with its own record", allow-invalid = true },
 ]
 
 disallowed-types = [
