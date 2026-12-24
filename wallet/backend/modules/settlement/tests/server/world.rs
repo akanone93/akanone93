@@ -48,6 +48,8 @@ pub(crate) struct State {
     /// The account is new in the register until the test says otherwise.
     pub(crate) accounts: HashMap<String, Destination>,
     pub(crate) register_fails: bool,
+    /// The register does not answer about an entry.
+    pub(crate) destination_down: bool,
     /// The register does not know this account.
     pub(crate) unknown_account: Option<String>,
     /// The next new submission fails and moves nothing.
@@ -214,6 +216,9 @@ impl Outside for Parts {
         })))
     }
     async fn destination(&self, id: &str) -> Result<Option<Destination>, NoAnswer> {
+        if self.state().destination_down {
+            return Err(NoAnswer);
+        }
         let known = self.state().accounts.get(id).cloned();
         Ok(Some(known.unwrap_or_else(|| entry(id, MERCHANT, PARTY))))
     }

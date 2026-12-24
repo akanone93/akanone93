@@ -13,6 +13,7 @@
     reason = "a test may stop at a broken answer; its parts are plain"
 )]
 
+mod carried;
 mod crash;
 mod database;
 mod delay;

@@ -35,7 +35,7 @@ async fn agree(world: &World, agreed: &Agreement) {
 }
 
 /// A world whose merchant is paid to an account, with no account yet.
-async fn to_account() -> World {
+pub(crate) async fn to_account() -> World {
     let world = World::new().await;
     let mut agreed = agreement(100, 0);
     (agreed.to_wallet, agreed.destination_id) = (false, None);

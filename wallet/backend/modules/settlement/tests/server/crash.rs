@@ -61,3 +61,36 @@ async fn a_stop_at_every_step_pays_each_batch_once() {
     // Cut-off, decision and payout have their boundaries.
     assert!(nth > 15, "only {nth}");
 }
+
+/// The same with a first payout that certainly fails: it is carried and paid once later.
+async fn stopped_while_carried(nth: u32) -> bool {
+    let world = World::agreed(100, 100_000).await;
+    world.parts.state().lines = vec![line(1, 500_000, 0, 0)];
+    world.parts.state().fail_next = true;
+    assert_eq!(world.module.stop_at(nth), 0);
+    flow(&world, 1).await;
+    let stopped = world.module.stop_at(0) == 0;
+    for key in 2..7 {
+        flow(&world, key).await;
+    }
+    let states = "SELECT state, payout, carried_in FROM settlement.batch \
+                  WHERE payout > 0 ORDER BY number";
+    let carried = "carried|450000|0\npaid|450000|450000";
+    assert_eq!(world.ask(states), carried, "stop {nth}");
+    let paid = "SELECT count(*), sum(amount) FROM settlement.payout WHERE outcome = 'completed'";
+    assert_eq!(world.ask(paid), "1|450000", "stop {nth}");
+    assert_eq!(events(&world, "batchFailed"), "1", "stop {nth}");
+    assert_eq!(events(&world, "batchPaid"), "1", "stop {nth}");
+    stopped
+}
+
+// Verifies: STL-010, STL-022, STL-024.
+#[tokio::test]
+async fn a_stop_at_every_step_carries_a_failed_payout_once() {
+    let mut nth = 1;
+    while stopped_while_carried(nth).await {
+        nth += 1;
+        assert!(nth < 90, "the boundaries do not end");
+    }
+    assert!(nth > 20, "only {nth}");
+}

@@ -498,6 +498,8 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | The delay also holds for a batch of the kind `closing`: its younger lines go into a later `closing` batch | The document names no exception, and money that leaves early is not taken back (`STL-030`) | Agreement |
 | While the bound of a delayed cut-off lies before a new version, the next batch keeps the old version | Lines that wait were posted under it (`STL-001`) | Decision record |
 | A bound that is fewer than `delay_days` − 1 days of 23 hours back is no answer, for the module and for the database | A business day is never nearer than a calendar day | Settings |
+| A payout to a wallet that failed is carried by the next run of the job; one to an account only when that account is ended, returned or no longer in the register, else it waits for its owner | Nobody can name another wallet; an account that can be used is not replaced by the module | Decision record |
+| Before a carry `movement` is asked again and must still say `failed` or nothing under the key; while the counterparty is suspended nothing is carried and the hold stays | Nothing unknown ends a hold (`STL-023`, `STL-026`) | Decision record |
 
 
 ## 15. Reference tables

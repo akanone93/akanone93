@@ -38,6 +38,7 @@ queries! {
     write OpenException = "queries/open_exception.sql": (&'a str,) -> ();
     write Decide = "queries/decide.sql": (&'a str, &'a str) -> ();
     write Carry = "queries/carry.sql": (&'a str,) -> ();
+    write CarryFailed = "queries/carry_failed.sql": (&'a str,) -> ();
     write Hold = "queries/hold.sql": (&'a str, &'a str) -> ();
     read Batch = "queries/batch.sql": (&'a str,) -> (String, Option<String>, Option<String>, Option<String>, Option<i64>, Option<String>);
     write LockBatches = "queries/lock_batches.sql": (&'a str,) -> (String, String, i64, bool, Option<i64>, Option<String>);

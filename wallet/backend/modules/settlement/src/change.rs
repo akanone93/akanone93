@@ -407,7 +407,7 @@ impl<O: Outside> SettlementModule<O> {
     }
 
     /// The hold over the payout of a carried batch ends; the next batch places its own.
-    async fn release(
+    pub(crate) async fn release(
         &self,
         tx: &mut Tx<'_>,
         id: &str,

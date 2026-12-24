@@ -251,7 +251,7 @@ impl<O: Outside> SettlementModule<O> {
             .map_err(|_| SettlementError::BatchState)
     }
 
-    /// After a restart and on a timer: every approved or paying batch goes on, in the order of
+    /// After a restart and on a timer: every approved, paying or failed batch goes on, in the order of
     /// the cut-offs (`STL-092`), each once.
     ///
     /// # Errors

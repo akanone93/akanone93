@@ -394,10 +394,13 @@ BEGIN
             RAISE EXCEPTION 'the sums are not those of the lines' USING ERRCODE = 'WC003';
         END IF;
     END IF;
-    -- A new attempt and a carry need the proof that the one before was not executed.
-    IF OLD.state = 'failed' AND NOT EXISTS (SELECT 1 FROM settlement.payout p
+    -- A new attempt and a carry need the proof that the one before was not executed, and
+    -- that no other attempt is under way or done.
+    IF OLD.state = 'failed' AND (NOT EXISTS (SELECT 1 FROM settlement.payout p
             WHERE p.batch_id = NEW.id AND p.attempt = OLD.attempt
-            AND p.outcome IN ('failed', 'refused')) THEN
+            AND p.outcome IN ('failed', 'refused'))
+        OR EXISTS (SELECT 1 FROM settlement.payout p WHERE p.batch_id = NEW.id
+            AND p.outcome IN ('pending', 'completed'))) THEN
         RAISE EXCEPTION 'the last attempt has not failed' USING ERRCODE = 'WC003';
     END IF;
     IF NEW.state = 'paid' AND NOT EXISTS (SELECT 1 FROM settlement.payout p

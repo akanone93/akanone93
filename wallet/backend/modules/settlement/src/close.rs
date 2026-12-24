@@ -11,15 +11,15 @@ use kit_ids::Instant as At;
 use kit_money::Ppm;
 use serde_json::{Value, json};
 
-use crate::calc::{self, Figures, Inputs, Sums, add, sub};
+use crate::calc::{self, Figures, Inputs, Sums, sub};
 use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, cause, currency, hold, publish, stored};
 use crate::ports::{Balances, Outside, Statement, Terms};
 use crate::queries::{
     CarriedWaiting, Carry, Decide, Differs, History, InsertLines, InsertOpen, LockCounterparty,
-    NewerFrom, NextVersion, OpenBatch, OpenException, ReserveInsert, ReserveOpen, ReserveUpdate,
-    SetRequest,
+    NewerFrom, NextVersion, OpenBatch, OpenException, SetRequest,
 };
+use crate::reserve::{Reserve, reserve};
 use crate::{SettlementBatchClosed, SettlementBatchKind, SettlementError, SettlementEvent};
 
 /// The counterparty of a currency as it is stored.
@@ -72,12 +72,6 @@ pub(crate) struct Seen {
     pub(crate) terms: Terms,
     /// What a delayed batch may hold was posted before this.
     pub(crate) bound: Option<At>,
-}
-
-pub(crate) struct Reserve {
-    pub(crate) updates: Vec<Value>,
-    pub(crate) released: i64,
-    pub(crate) left: i64,
 }
 
 impl<O: Outside> SettlementModule<O> {
@@ -278,43 +272,6 @@ pub(crate) async fn open_next(
     }
 }
 
-/// The parts of the reserve: what chargebacks have used is taken from the oldest, and what is
-/// due is released.
-pub(crate) async fn reserve(
-    tx: &mut Tx<'_>,
-    counterparty: &str,
-    money: &str,
-    seen: &Seen,
-) -> Result<Reserve, Fault> {
-    let today = seen.terms.business_date.as_str();
-    let items = tx.all::<ReserveOpen>((counterparty, money, today)).await?;
-    let mut held = 0_i64;
-    for item in &items {
-        held = add(held, sub(item.1, item.2)?)?;
-    }
-    let mut missing = sub(held, seen.balances.reserve)?.max(0);
-    let mut found = Reserve {
-        updates: Vec::new(),
-        released: 0,
-        left: 0,
-    };
-    for (batch, amount, used, due) in items {
-        let take = missing.min(sub(amount, used)?);
-        missing = sub(missing, take)?;
-        let used = add(used, take)?;
-        let rest = sub(amount, used)?;
-        if due {
-            found.released = add(found.released, rest)?;
-        } else {
-            found.left = add(found.left, rest)?;
-        }
-        found
-            .updates
-            .push(json!({"batch": batch, "used": used, "released": due}));
-    }
-    Ok(found)
-}
-
 pub(crate) fn figures(
     open: &Open,
     seen: &Seen,
@@ -482,23 +439,5 @@ pub(crate) async fn insert_lines(
         .collect();
     let rows = Value::Array(rows).to_string();
     tx.run::<InsertLines>((id, account, rows.as_str())).await?;
-    Ok(())
-}
-
-pub(crate) async fn keep_reserve(
-    tx: &mut Tx<'_>,
-    closing: &Closing<'_>,
-    reserve: &Reserve,
-    keep: i64,
-) -> Result<(), Fault> {
-    let id = closing.open.id.as_str();
-    let updates = Value::Array(reserve.updates.clone()).to_string();
-    tx.run::<ReserveUpdate>((id, updates.as_str())).await?;
-    if keep > 0 {
-        let today = closing.seen.terms.business_date.as_str();
-        let days = closing.open.version.4;
-        let row = (id, closing.counterparty, closing.money, keep, today, days);
-        tx.run::<ReserveInsert>(row).await?;
-    }
     Ok(())
 }
