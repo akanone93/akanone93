@@ -1126,6 +1126,7 @@ dependencies = [
  "kit-db",
  "kit-errors",
  "kit-ids",
+ "kit-jobs",
  "kit-money",
  "kit-testdb",
  "parties",
