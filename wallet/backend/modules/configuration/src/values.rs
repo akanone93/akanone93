@@ -195,6 +195,12 @@ impl Pack {
         Ok(Self { version, values })
     }
 
+    /// The keys whose value of a day nobody has confirmed.
+    pub fn unverified(&self, day: &str) -> impl Iterator<Item = &str> {
+        let keys = self.values.keys().map(String::as_str);
+        keys.filter(move |key| self.on(key, day).is_some_and(|v| !v.verified))
+    }
+
     /// The value that applies on a day.
     #[must_use]
     pub fn on(&self, key: &str, day: &str) -> Option<&PackValue> {

@@ -14,9 +14,7 @@ use kit_ids::{Clock, ConfigVersionId, Random, StaffId};
 use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
-use crate::queries::{
-    AddVersion, InForce, MarkChecked, Members, NewRelease, Newest, Release, TouchRelease, Version,
-};
+use crate::queries::{AddVersion, InForce, NewRelease, Newest, Release, TouchRelease, Version};
 use crate::reader::Reader;
 use crate::schema::SCHEMA_VERSION;
 use crate::values::{Level, Setting};
@@ -120,11 +118,23 @@ pub(crate) fn state(word: &str) -> Result<ConfigState, Stop> {
     })
 }
 
+pub(crate) const fn word(state: ConfigState) -> &'static str {
+    match state {
+        ConfigState::Draft => "draft",
+        ConfigState::Checked => "checked",
+        ConfigState::Approved => "approved",
+        ConfigState::Scheduled => "scheduled",
+        ConfigState::Active => "active",
+        ConfigState::Replaced => "replaced",
+        ConfigState::Withdrawn => "withdrawn",
+    }
+}
+
 pub(crate) fn etag(number: i64) -> Result<Token, Stop> {
     Token::parse(&format!("v{number}")).map_err(damaged)
 }
 
-fn etag_number(token: &Token) -> Result<i64, Stop> {
+pub(crate) fn etag_number(token: &Token) -> Result<i64, Stop> {
     let number = token
         .as_str()
         .strip_prefix('v')
@@ -138,7 +148,7 @@ fn author<O: Declared>(admitted: &Admitted<O>) -> Result<StaffId, Stop> {
 }
 
 /// The documents of the newest snapshot, read in the transaction.
-async fn in_force(tx: &mut Tx<'_>) -> Result<Documents, Stop> {
+pub(crate) async fn in_force(tx: &mut Tx<'_>) -> Result<Documents, Stop> {
     let newest = tx.optional::<Newest>(()).await.map_err(database)?;
     let number = newest.map_or(0, |(n,)| n);
     let rows = tx.all::<InForce>((number,)).await.map_err(database)?;
@@ -180,6 +190,33 @@ fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
         Some(finding) => Err(invalid(&finding.place)),
         None => Ok(value),
     }
+}
+
+type ReleaseRow = <Release as kit_db::Query>::Row;
+
+/// A release as the interface shows it.
+pub(crate) fn release(release: RowId, found: ReleaseRow) -> Result<crate::ConfigRelease, Stop> {
+    let (title, reason, word, tag, snapshot, members) = found;
+    let version_ids = members
+        .iter()
+        .map(|uuid| id(uuid_row(uuid).ok_or_else(|| damaged(()))?))
+        .collect::<Result<_, _>>()?;
+    Ok(crate::ConfigRelease {
+        id: id(release)?,
+        title: PersonalText::new(title),
+        reason: PersonalText::new(reason),
+        version_ids,
+        state: state(&word)?,
+        // Not computed before releases are built; loosening is the careful answer (CFG-048).
+        effect: crate::ConfigEffect::Loosens,
+        change_id: None,
+        signatures: Vec::new(),
+        effective_at: None,
+        snapshot_number: snapshot.map(u64::try_from).transpose().map_err(damaged)?,
+        package_hash: None,
+        source_environment: None,
+        etag: etag(tag)?,
+    })
 }
 
 impl Configuration {
@@ -338,122 +375,10 @@ impl Configuration {
     pub(crate) async fn release_of(
         &self,
         tx: &mut Tx<'_>,
-        release: RowId,
+        wanted: RowId,
     ) -> Result<crate::ConfigRelease, Stop> {
-        let found = tx.optional::<Release>((release,)).await.map_err(database)?;
-        let (title, reason, word, tag, snapshot, members) = found.ok_or(GeneralError::NotFound)?;
-        let version_ids = members
-            .iter()
-            .map(|uuid| {
-                let row = uuid_row(uuid).ok_or_else(|| damaged(()))?;
-                id(row)
-            })
-            .collect::<Result<_, _>>()?;
-        Ok(crate::ConfigRelease {
-            id: id(release)?,
-            title: PersonalText::new(title),
-            reason: PersonalText::new(reason),
-            version_ids,
-            state: state(&word)?,
-            // Not computed before releases are built; loosening is the careful answer (CFG-048).
-            effect: crate::ConfigEffect::Loosens,
-            change_id: None,
-            signatures: Vec::new(),
-            effective_at: None,
-            snapshot_number: snapshot.map(u64::try_from).transpose().map_err(damaged)?,
-            package_hash: None,
-            source_environment: None,
-            etag: etag(tag)?,
-        })
-    }
-
-    pub(crate) async fn check(
-        &self,
-        tx: &mut Tx<'_>,
-        request: crate::ValidateRequest,
-    ) -> Result<crate::ValidateResponse, Stop> {
-        let release = row(request.release_id);
-        // Returning the release to draft locks it, so that nothing joins it during the checks.
-        let touched = tx
-            .optional::<TouchRelease>((release, None))
-            .await
-            .map_err(database)?;
-        if touched.is_none() {
-            self.release_of(tx, release).await?;
-            return Err(ConfigError::VersionState.into());
-        }
-        let before = in_force(tx).await?;
-        let mut after = before.clone();
-        let members = tx.all::<Members>((release,)).await.map_err(database)?;
-        let mut drafts = Vec::new();
-        for (kind, name, _, content, _, _) in members {
-            let value = json::parse(&content).ok_or_else(|| damaged(()))?;
-            after.insert((kind.clone(), name.clone()), value);
-            drafts.push((kind, name));
-        }
-        let (found, _) = checks::all_of(&self.today(), self.reader.pack(), &after);
-        if !found.iter().any(|f| f.failed) {
-            tx.optional::<MarkChecked>((release,))
-                .await
-                .map_err(database)?;
-        }
-        let preview = crate::preview::of(&before, &after, &drafts)?;
-        Ok(crate::ValidateResponse {
-            release: self.release_of(tx, release).await?,
-            findings: found.iter().map(result).collect::<Result<_, _>>()?,
-            changes: preview.changes,
-            products: preview.products,
-            roles: Vec::new(),
-            affected_persons: None,
-            text_keys: preview.texts,
-        })
-    }
-
-    pub(crate) fn value(
-        &self,
-        request: &crate::GetEffectiveRequest,
-    ) -> Result<crate::GetEffectiveResponse, Stop> {
-        // Values of single customers are not stored yet.
-        if request.party_id.is_some() {
-            return Err(GeneralError::FeatureDisabled.into());
-        }
-        let key = request.key.as_str();
-        let (rule, _) = crate::values::rule(key).ok_or(ConfigError::UnknownKey)?;
-        let product = request.product_code.as_ref().map(Code::as_str);
-        let snapshot = self.reader.snapshot();
-        let day = self.today();
-        let found = checks::effective(key, product, &day, self.reader.pack(), &snapshot.documents)
-            .ok_or(GeneralError::NotFound)?;
-        let version = |kind: &str, name: Option<&str>| {
-            let of = |(k, n): &(String, String)| k == kind && name.is_none_or(|name| name == n);
-            snapshot
-                .versions
-                .iter()
-                .find(|(key, _)| of(key))
-                .map(|(_, v)| id(v.id))
-        };
-        let version_id = match found.origin {
-            Level::Country => None,
-            Level::Institution => version("institution", None),
-            Level::Product => version("products", product),
-        };
-        let source = self
-            .reader
-            .pack()
-            .on(key, &day)
-            .and_then(|v| crate::preview::source(&v.source));
-        Ok(crate::GetEffectiveResponse {
-            key: request.key.clone(),
-            value: base64::encode(found.value.json().to_string().as_bytes())?,
-            origin: level(found.origin),
-            version_id: version_id.transpose()?,
-            bounds: found
-                .bounds
-                .iter()
-                .map(|(at, bound)| crate::preview::bound(level(*at), bound, rule))
-                .collect::<Result<_, _>>()?,
-            source,
-        })
+        let found = tx.optional::<Release>((wanted,)).await.map_err(database)?;
+        release(wanted, found.ok_or(GeneralError::NotFound)?)
     }
 }
 
@@ -464,7 +389,7 @@ fn uuid_row(text: &str) -> Option<RowId> {
     (digits.len() == 32).then(|| RowId::new(number.to_be_bytes()))
 }
 
-const fn level(level: Level) -> ConfigLevel {
+pub(crate) const fn level(level: Level) -> ConfigLevel {
     match level {
         Level::Country => ConfigLevel::Country,
         Level::Institution => ConfigLevel::Institution,
@@ -472,7 +397,7 @@ const fn level(level: Level) -> ConfigLevel {
     }
 }
 
-fn result(finding: &Finding) -> Result<ConfigCheckResult, Stop> {
+pub(crate) fn result(finding: &Finding) -> Result<ConfigCheckResult, Stop> {
     let outcome = if finding.failed {
         ConfigCheckOutcome::Failed
     } else {

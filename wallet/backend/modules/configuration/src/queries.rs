@@ -31,3 +31,29 @@ kit_db::queries! {
     /// The documents of a snapshot.
     read InForce = "queries/in_force.sql": (i64) -> (String, String, i64, Vec<u8>, String, RowId);
 }
+kit_db::queries! {
+    module = "config", list = LIFE;
+    /// The environment of this cell.
+    read Cell = "queries/cell.sql": () -> (String);
+    /// Active releases that name another cell.
+    read Foreign = "queries/foreign.sql": () -> (i64);
+    /// Records the result of a trial once.
+    write AddTrial = "queries/add_trial.sql": (&'a str, &'a str, &'a str, &'a [u8]) -> ();
+    /// When a result was recorded.
+    read Trial = "queries/trial.sql": (&'a str, &'a str, &'a str) -> (String);
+    /// The members of a release without a trial of their content.
+    read Untried = "queries/untried.sql": (RowId) -> (String, String);
+    /// Gives up a release that is not active.
+    write Withdrawal = "queries/withdraw.sql": (RowId, i64) -> (i64);
+    /// One page of versions.
+    read VersionPage = "queries/list_versions.sql":
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64) -> (
+            RowId, RowId, String, String, i64, i32, Vec<u8>, String, Option<RowId>, String, String,
+            String, i64
+        );
+    /// The releases of that page.
+    read ReleasePage = "queries/list_releases.sql":
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64) -> (
+            RowId, String, String, String, i64, Option<i64>, Vec<String>
+        );
+}
