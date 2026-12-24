@@ -1135,6 +1135,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "migration"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "migration",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "migration-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "migration",
+ "tokio",
+]
+
+[[package]]
 name = "mio"
 version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"

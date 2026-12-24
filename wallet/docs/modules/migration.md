@@ -168,60 +168,60 @@ A run reads files into staged rows, checks them, and creates objects through the
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-001` | A run **MUST** have exactly one use of §2.1 and follow §3.1; any other change of state **MUST** be refused with `WLT-2600`. | M, I | High | SPEC |
-| `MIG-002` | A run in `live` **MUST** follow a successful trial in `test` with generated or masked data and a successful trial in a closed copy of `live`, both of the same files and template versions; otherwise `WLT-2601`. | I, E | High | SPEC |
-| `MIG-003` | The comparison **MUST** show the differences of counts, sums and errors between the trial and the real run, and each difference **MUST** be explained before acceptance. | I | High | SPEC |
-| `MIG-004` | A run **MUST** need a second person to approve, and accepting **MUST** need finance and operations roles. | S, E | High | SPEC |
-| `MIG-005` | At most one run that writes **MUST** be `running` per institution; a second start **MUST** be refused with `WLT-2602`. | I, P | High | SPEC |
-| `MIG-006` | The `live_copy` environment **MUST** have no outside connection and send no message. | S | High | SPEC |
+| `MIG-001` | A run **MUST** have exactly one use of §2.1 and follow §3.1; any other change of state **MUST** be refused with `WLT-2600`. | M, I | High | WIP |
+| `MIG-002` | A run in `live` **MUST** follow a successful trial in `test` with generated or masked data and a successful trial in a closed copy of `live`, both of the same files and template versions; otherwise `WLT-2601`. | I, E | High | WIP |
+| `MIG-003` | The comparison **MUST** show the differences of counts, sums and errors between the trial and the real run, and each difference **MUST** be explained before acceptance. | I | High | WIP |
+| `MIG-004` | A run **MUST** need a second person to approve, and accepting **MUST** need finance and operations roles. | S, E | High | WIP |
+| `MIG-005` | At most one run that writes **MUST** be `running` per institution; a second start **MUST** be refused with `WLT-2602`. | I, P | High | WIP |
+| `MIG-006` | The `live_copy` environment **MUST** have no outside connection and send no message. | S | High | WIP |
 
 ### 5.2 Files, checks and repeats
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-010` | Files **MUST** follow the templates of §2.3; an unknown column, a wrong type or a missing required field **MUST** be reported for that line. | U, C | Medium | SPEC |
-| `MIG-011` | The check **MUST** produce an error file with file, line, field and reason for every rejected line, without repeating personal values. | I, S | High | SPEC |
-| `MIG-012` | If a reference points to a missing object, or a source key occurs twice in a file, then the check **MUST** reject both lines with `WLT-2603`. | U | High | SPEC |
-| `MIG-013` | The same source object in the same content **MUST** have no second effect when a file or a run is repeated. | P, I, F | High | SPEC |
-| `MIG-014` | If a source key already imported arrives with other content, then the module **MUST NOT** change the object, and **MUST** report `WLT-2604`, unless the run is marked as an update and approved. | I | High | SPEC |
-| `MIG-015` | Before approval the module **MUST** produce a data quality report with counts of missing, contradicting and outdated data per field, with the owner for each. | I | Medium | SPEC |
-| `MIG-016` | Files **MUST** be stored encrypted and deleted `migration.fileRetention` after the run is `finished` or `rolled_back`. | S, I | High | SPEC |
+| `MIG-010` | Files **MUST** follow the templates of §2.3; an unknown column, a wrong type or a missing required field **MUST** be reported for that line. | U, C | Medium | WIP |
+| `MIG-011` | The check **MUST** produce an error file with file, line, field and reason for every rejected line, without repeating personal values. | I, S | High | WIP |
+| `MIG-012` | If a reference points to a missing object, or a source key occurs twice in a file, then the check **MUST** reject both lines with `WLT-2603`. | U | High | WIP |
+| `MIG-013` | The same source object in the same content **MUST** have no second effect when a file or a run is repeated. | P, I, F | High | WIP |
+| `MIG-014` | If a source key already imported arrives with other content, then the module **MUST NOT** change the object, and **MUST** report `WLT-2604`, unless the run is marked as an update and approved. | I | High | WIP |
+| `MIG-015` | Before approval the module **MUST** produce a data quality report with counts of missing, contradicting and outdated data per field, with the owner for each. | I | Medium | WIP |
+| `MIG-016` | Files **MUST** be stored encrypted and deleted `migration.fileRetention` after the run is `finished` or `rolled_back`. | S, I | High | WIP |
 
 ### 5.3 Matching persons
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-020` | A person **MUST** be matched to an existing party first by identity number, then by telephone number with name and date of birth, using keyed hashes. | U, P | High | SPEC |
-| `MIG-021` | A weak or ambiguous match **MUST NOT** link automatically; it **MUST** become a `migration_exceptions` item with the matched attributes as codes. | I, S | High | SPEC |
-| `MIG-022` | If two rows match one party, or one row two parties, then no link **MUST** be made until staff decide. | I, P | High | SPEC |
-| `MIG-023` | Linking by staff (`migration.LinkParty`) **MUST** need a second person and **MUST** publish `migration.partyLinked`; a wrong link **MUST** be reversible while no movement used it. | I, S | High | SPEC |
-| `MIG-024` | Persons without a match **MUST** be created with `party.Create`; levels **MUST** be set only through `onboarding` with the evidence of the file, and a level without evidence **MUST** become the lowest level. | I, S | High | SPEC |
-| `MIG-025` | A telephone number held by another active party **MUST NOT** be taken; the row **MUST** become an exception. | S, I | High | SPEC |
+| `MIG-020` | A person **MUST** be matched to an existing party first by identity number, then by telephone number with name and date of birth, using keyed hashes. | U, P | High | WIP |
+| `MIG-021` | A weak or ambiguous match **MUST NOT** link automatically; it **MUST** become a `migration_exceptions` item with the matched attributes as codes. | I, S | High | WIP |
+| `MIG-022` | If two rows match one party, or one row two parties, then no link **MUST** be made until staff decide. | I, P | High | WIP |
+| `MIG-023` | Linking by staff (`migration.LinkParty`) **MUST** need a second person and **MUST** publish `migration.partyLinked`; a wrong link **MUST** be reversible while no movement used it. | I, S | High | WIP |
+| `MIG-024` | Persons without a match **MUST** be created with `party.Create`; levels **MUST** be set only through `onboarding` with the evidence of the file, and a level without evidence **MUST** become the lowest level. | I, S | High | WIP |
+| `MIG-025` | A telephone number held by another active party **MUST NOT** be taken; the row **MUST** become an exception. | S, I | High | WIP |
 
 ### 5.4 Objects
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-030` | Every object **MUST** be created through the operation of its owner module, in the order of §4, and **MUST** follow that module's rules; a refusal **MUST** be reported per line. | I | High | SPEC |
-| `MIG-031` | A consent **MUST** be taken over only with a proof reference; without one it **MUST NOT** be recorded. | S, I | High | SPEC |
-| `MIG-032` | A payee, schedule or saved biller whose destination fails its check **MUST** be imported as inactive, and the customer **MUST** be asked to confirm it before first use. | I, E | Medium | SPEC |
-| `MIG-033` | A schedule **MUST NOT** execute for a date before the switch of its customer, and **MUST NOT** run in both systems for one date. | P, F | High | SPEC |
-| `MIG-034` | An old QR code of a merchant **MUST** be resolved through the translation table to the new till until `migration.oldCodeLifetime`; an unknown code **MUST** be refused (`WLT-2605`). | E, I | High | SPEC |
-| `MIG-035` | A card **MUST** be taken over by processor reference only; a full card number **MUST** be refused and the file rejected (`WLT-2606`). | S | High | SPEC |
-| `MIG-036` | A loan **MUST** be imported with the outstanding principal, interest due and remaining schedule; if the schedule does not add up to the rest, the line **MUST** be rejected. | U, P | High | SPEC |
-| `MIG-037` | History of at least `migration.historyMonths` **MUST** be taken over as read-only entries marked as taken over, which **MUST NOT** post journals, count for limits or be disputed as movements. | I, E | High | SPEC |
-| `MIG-038` | Points and savings **MUST** be imported with their expiry and terms, and their balances compared with the control sums. | I | Medium | SPEC |
+| `MIG-030` | Every object **MUST** be created through the operation of its owner module, in the order of §4, and **MUST** follow that module's rules; a refusal **MUST** be reported per line. | I | High | WIP |
+| `MIG-031` | A consent **MUST** be taken over only with a proof reference; without one it **MUST NOT** be recorded. | S, I | High | WIP |
+| `MIG-032` | A payee, schedule or saved biller whose destination fails its check **MUST** be imported as inactive, and the customer **MUST** be asked to confirm it before first use. | I, E | Medium | WIP |
+| `MIG-033` | A schedule **MUST NOT** execute for a date before the switch of its customer, and **MUST NOT** run in both systems for one date. | P, F | High | WIP |
+| `MIG-034` | An old QR code of a merchant **MUST** be resolved through the translation table to the new till until `migration.oldCodeLifetime`; an unknown code **MUST** be refused (`WLT-2605`). | E, I | High | WIP |
+| `MIG-035` | A card **MUST** be taken over by processor reference only; a full card number **MUST** be refused and the file rejected (`WLT-2606`). | S | High | WIP |
+| `MIG-036` | A loan **MUST** be imported with the outstanding principal, interest due and remaining schedule; if the schedule does not add up to the rest, the line **MUST** be rejected. | U, P | High | WIP |
+| `MIG-037` | History of at least `migration.historyMonths` **MUST** be taken over as read-only entries marked as taken over, which **MUST NOT** post journals, count for limits or be disputed as movements. | I, E | High | WIP |
+| `MIG-038` | Points and savings **MUST** be imported with their expiry and terms, and their balances compared with the control sums. | I | Medium | WIP |
 
 ### 5.5 Opening balances
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-040` | An opening balance **MUST** be one journal per wallet, debit 1200 and credit the customer, merchant or float account, posted in batches through `ledger.PostAll`; a held amount **MUST** be placed as a hold. | I, P | High | SPEC |
-| `MIG-041` | A wallet **MUST** receive its opening balance exactly once, also after a crash or a repeat. | P, F | High | SPEC |
-| `MIG-042` | The total posted **MUST** equal the total of the old system and the confirmed safeguarded money, per currency, to the last minor unit; otherwise the run **MUST** become `failed` with `WLT-2607` and no acceptance is possible. | P, I | High | SPEC |
-| `MIG-043` | The acceptance of opening balances **MUST** be signed by two finance persons with a security key, on the hash of the totals. | S, E | High | SPEC |
-| `MIG-044` | The account 1200 entries of a run **MUST** be cleared by the transfer of the safeguarded money, and the module **MUST** report any rest until it is zero. | I | High | SPEC |
-| `MIG-045` | A negative or unknown balance **MUST NOT** be posted; the line **MUST** be an exception. | U | High | SPEC |
+| `MIG-040` | An opening balance **MUST** be one journal per wallet, debit 1200 and credit the customer, merchant or float account, posted in batches through `ledger.PostAll`; a held amount **MUST** be placed as a hold. | I, P | High | WIP |
+| `MIG-041` | A wallet **MUST** receive its opening balance exactly once, also after a crash or a repeat. | P, F | High | WIP |
+| `MIG-042` | The total posted **MUST** equal the total of the old system and the confirmed safeguarded money, per currency, to the last minor unit; otherwise the run **MUST** become `failed` with `WLT-2607` and no acceptance is possible. | P, I | High | WIP |
+| `MIG-043` | The acceptance of opening balances **MUST** be signed by two finance persons with a security key, on the hash of the totals. | S, E | High | WIP |
+| `MIG-044` | The account 1200 entries of a run **MUST** be cleared by the transfer of the safeguarded money, and the module **MUST** report any rest until it is zero. | I | High | WIP |
+| `MIG-045` | A negative or unknown balance **MUST NOT** be posted; the line **MUST** be an exception. | U | High | WIP |
 
 ### 5.6 Speed, pause and rollback
 
@@ -478,3 +478,11 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | Stop limits stop invitations, not switched customers | Moving people back at once would cause more harm | Staff can use the way back per customer |
 | Waves use a stable hash | The same people stay in the group when a wave is repeated | — |
 | The launch checklist is part of the module | A launch without proof is the main risk | Institution adds points by configuration |
+| Every template has a source key; an opening balance is also one per wallet | One rule for repeats (MIG-013, MIG-041) | Template version |
+| A file ends with a line end; only `text/csv` is taken | A cut or packed file is refused | — |
+| A trial is the dry run of the check; it needs file sums equal to the control totals | No other module is called; a live run compares with the dry run of the same files | Decision record |
+| A match by identity number also needs the date of birth and an active party | The stricter reading of MIG-021 | Decision record |
+| A link is reversible until the run is approved | Before that no movement can have used it | A reversal through `party` |
+| Card numbers: every run of 12 digits in a card file; in free text elsewhere 13 to 19 digits that pass the check digit | Identity and telephone numbers are not card numbers | — |
+| A schedule is imported inactive | It waits for the switch of its customer (MIG-033) | Customer switch |
+| Signer and acceptor are not the person who prepared the run | MIG-004, MIG-043 | Decision record |

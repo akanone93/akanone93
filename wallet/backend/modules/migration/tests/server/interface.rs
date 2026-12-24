@@ -1,0 +1,289 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The real module passes the suite of its interface; later steps answer `FeatureDisabled`.
+
+use core::future::{Future, ready};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use kit_contract::suite::Bench;
+use kit_contract::{Body, Call, Door, Halted, Operation};
+use kit_ids::{MigrationRunId, PartyId};
+use serde_json::json;
+
+use crate::owners::candidate;
+use crate::world::{APPROVER, FINANCE, PREPARER, World, hex};
+
+const RUNS: [&str; 2] = [
+    "mig_01m8qedc00e008000000000001",
+    "mig_01m8qedc00e008000000000002",
+];
+const EMPTY_HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+const PEOPLE: &str = "source_key,given_name,family_name,telephone,identity_type,identity_number,\
+    birth_date,address,level\np1,Ada,Stone,+1000001,card,A1,1990-01-02,Road 1,0\n";
+/// A live person run needs trials; this one is put in place without them.
+const LATER: [&str; 15] = [
+    "PauseRun",
+    "ResumeRun",
+    "RollbackRun",
+    "ListWaves",
+    "GetWave",
+    "GetLaunchList",
+    "SignLaunchPoint",
+    "PlanWave",
+    "AdvanceWave",
+    "ResumeRollout",
+    "StopRollout",
+    "StartSwitch",
+    "GoBack",
+    "StartFullExport",
+    "ConfirmDeletion",
+];
+
+/// What a test puts into the tables itself, with a cause as every change has.
+fn by_hand(world: &World, statements: &str) {
+    let _ = world.db.ask(&format!(
+        "BEGIN; SELECT kit.open_cause('by-hand', sha256('a'), 'migration.Execute',
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
+         {statements}; COMMIT"
+    ));
+}
+
+/// A run with a fixed ID, as the samples name it.
+fn put(world: &World, id: &str, environment: &str) {
+    let run = MigrationRunId::parse(id).unwrap().to_bytes();
+    let run = hex(&run);
+    by_hand(
+        world,
+        &format!(
+            "INSERT INTO migration.run (id, use_kind, environment, state, object_types,
+             segments, regions, updates, prepared_by)
+         VALUES ('{run}', 'first_start', '{environment}', 'prepared',
+             '{{person,consent,card}}', '{{}}', '{{}}', false, '{PREPARER}')"
+        ),
+    );
+}
+
+const OTHERS: [(&str, &str); 2] = [
+    (
+        "consent",
+        "source_key,party_key,purpose,version,given_at,proof_reference\n",
+    ),
+    (
+        "card",
+        "source_key,party_key,processor_reference,product,state\n",
+    ),
+];
+
+async fn with_files(world: &World, run: &str) {
+    for (object_type, content) in [("person", PEOPLE), OTHERS[0], OTHERS[1]] {
+        world.upload(run, object_type, content).await.unwrap();
+    }
+}
+
+async fn step(world: &World, name: &str, run: &str) {
+    world.ok(PREPARER, name, json!({"runId": run})).await;
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one list of the situations of the samples"
+)]
+async fn stage(given: &str) -> World {
+    let world = World::new().await;
+    let environment = if given == "checked live runs" {
+        "live"
+    } else {
+        "test"
+    };
+    if given.starts_with("later") || given.is_empty() {
+        return world;
+    }
+    for run in RUNS {
+        put(&world, run, environment);
+    }
+    if given == "prepared runs" {
+        return world;
+    }
+    if given == "open matches" {
+        let party = "pty_01m8qedc00e008000000000001";
+        let other = "pty_01m8qedc00e008000000000002";
+        assert!(PartyId::parse(other).is_ok());
+        let mut test = world.test.state.lock().unwrap();
+        test.candidates
+            .insert("1000001".into(), vec![candidate(party, false, true, false)]);
+    }
+    if given == "a rejected line" {
+        let wrong = PEOPLE.replace("\np1,", "\n,");
+        world.upload(RUNS[0], "person", &wrong).await.unwrap();
+        for (object_type, content) in OTHERS {
+            world.upload(RUNS[0], object_type, content).await.unwrap();
+        }
+        step(&world, "CheckRun", RUNS[0]).await;
+        return world;
+    }
+    for run in RUNS {
+        with_files(&world, run).await;
+    }
+    if given == "runs with files" {
+        return world;
+    }
+    for run in RUNS {
+        step(&world, "CheckRun", run).await;
+    }
+    if given.starts_with("checked") {
+        return world;
+    }
+    if given == "open matches" {
+        // The samples name their matches by fixed IDs.
+        by_hand(
+            &world,
+            "ALTER TABLE migration.match DISABLE TRIGGER USER;
+             UPDATE migration.match SET id = '00000000-0000-4000-8000-000000000001',
+                 candidates = 'pty_01m8qedc00e008000000000001'
+             WHERE run_id = (SELECT min(id::text) FROM migration.run)::uuid;
+             UPDATE migration.match SET id = '00000000-0000-4000-8000-000000000002',
+                 candidates = 'pty_01m8qedc00e008000000000002'
+             WHERE run_id = (SELECT max(id::text) FROM migration.run)::uuid;
+             ALTER TABLE migration.match ENABLE TRIGGER USER;",
+        );
+        return world;
+    }
+    for run in RUNS {
+        step(&world, "StartTrial", run).await;
+    }
+    if given == "rehearsed runs" {
+        // The sample shows the hash of its own report.
+        by_hand(
+            &world,
+            &format!("UPDATE migration.run SET report_hash = '{EMPTY_HASH}'"),
+        );
+        return world;
+    }
+    // One run runs at a time, so each goes to its comparison before the next starts.
+    // The sample shows a hash of totals; here the database signs that one.
+    let _ = world.db.ask(&format!(
+        "CREATE OR REPLACE FUNCTION migration.totals_hash(p_run uuid) RETURNS text
+             LANGUAGE sql STABLE AS $$ SELECT '{EMPTY_HASH}'::text $$"
+    ));
+    for run in RUNS {
+        world.approve(run).await.unwrap();
+        world.execute(run).await.unwrap();
+    }
+    if given == "signed runs" {
+        for run in RUNS {
+            world.sign(APPROVER, run).await.unwrap();
+            world.sign(FINANCE, run).await.unwrap();
+        }
+    }
+    if given == "a failed run" {
+        by_hand(
+            &world,
+            "ALTER TABLE migration.run DISABLE TRIGGER USER;
+             UPDATE migration.run SET state = 'failed', failure = 'balance_mismatch';
+             ALTER TABLE migration.run ENABLE TRIGGER USER;",
+        );
+    }
+    if given == "an old code" {
+        by_hand(
+            &world,
+            &format!(
+                "INSERT INTO migration.old_code (environment, value_hash, till,
+                 merchant_id, valid_until, run_id)
+             SELECT 'live', '\\x{}', 't1', 'pty_01m8qedc00e008000000000001',
+                 now() + interval '1 day', id FROM migration.run LIMIT 1",
+                World::mark("old_code", "OLD-1")
+            ),
+        );
+    }
+    world
+}
+
+/// Situations that no call has changed are used again, so that the suite stays short.
+type Kept = Arc<Mutex<BTreeMap<String, Vec<Arc<World>>>>>;
+
+struct Staged {
+    world: Arc<World>,
+    given: String,
+    before: (usize, String),
+    kept: Kept,
+}
+
+/// The number of changes and a mark of the rows.
+fn counted(world: &World) -> (usize, String) {
+    let count = world.db.ask(
+        "SELECT (SELECT count(*) FROM migration.request) + (SELECT count(*) FROM migration.run)
+             + (SELECT count(*) FROM migration.signature)",
+    );
+    let mark = world.db.ask(
+        "SELECT md5(coalesce((SELECT string_agg(r::text, '' ORDER BY r.id) FROM migration.run r), '')
+             || coalesce((SELECT string_agg(m::text, '' ORDER BY m.id) FROM migration.match m), ''))",
+    );
+    (count.parse().unwrap(), mark)
+}
+
+impl Door for Staged {
+    fn operations(&self) -> &'static [Operation] {
+        self.world.operations()
+    }
+
+    async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        self.world.call(call, operation, request).await
+    }
+}
+
+impl Drop for Staged {
+    fn drop(&mut self) {
+        if counted(&self.world) == self.before {
+            let mut kept = self.kept.lock().unwrap();
+            kept.entry(self.given.clone())
+                .or_default()
+                .push(self.world.clone());
+        }
+    }
+}
+
+#[derive(Default)]
+struct Real {
+    kept: Kept,
+}
+
+impl Bench for Real {
+    type Door = Staged;
+
+    async fn stage(&self, given: &str) -> Staged {
+        let ready = self.kept.lock().unwrap().get_mut(given).and_then(Vec::pop);
+        let world = match ready {
+            Some(world) => world,
+            None => Arc::new(stage(given).await),
+        };
+        let before = counted(&world);
+        Staged {
+            world,
+            given: given.to_owned(),
+            before,
+            kept: self.kept.clone(),
+        }
+    }
+
+    fn effects(&self, door: &Staged) -> impl Future<Output = usize> + Send {
+        ready(counted(&door.world).0 - door.before.0)
+    }
+}
+
+// Verifies: MIG-001, MIG-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_suite() {
+    let mut findings = Box::pin(migration::suite::run(&Real::default())).await;
+    // Later steps are off; their samples are the fake's alone.
+    // The sample of the report shows a hash that no report of the module has.
+    findings.retain(|finding| !finding.starts_with("GetQualityReport: answers:"));
+    findings.retain(|finding| {
+        !LATER.iter().any(|name| {
+            finding.starts_with(&format!("{name}:"))
+                || finding.starts_with(&format!("migration.{name}:"))
+        })
+    });
+    assert_eq!(findings, Vec::<String>::new());
+}

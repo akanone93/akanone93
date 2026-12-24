@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The operations. Those of later steps (pause, rollback, switch, waves, launch list, export)
+//! answer `FeatureDisabled`.
+
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_db::Context;
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+
+use std::sync::Arc;
+
+use crate::fault::{halt, refusal};
+use crate::ports::{Environments, Settings};
+use crate::secrets::Keys;
+use crate::{decisions, runs};
+
+use crate::{
+    AcceptRunRequest, AcceptRunResponse, AdvanceWaveRequest, AdvanceWaveResponse,
+    ApproveRunRequest, ApproveRunResponse, CheckRunRequest, CheckRunResponse,
+    ConfirmDeletionRequest, ConfirmDeletionResponse, DecideMatchRequest, DecideMatchResponse,
+    GetErrorFileRequest, GetErrorFileResponse, GetLaunchListRequest, GetLaunchListResponse,
+    GetQualityReportRequest, GetQualityReportResponse, GetRunRequest, GetRunResponse,
+    GetWaveRequest, GetWaveResponse, GoBackRequest, GoBackResponse, LinkPartyRequest,
+    LinkPartyResponse, ListMatchesRequest, ListMatchesResponse, ListRunsRequest, ListRunsResponse,
+    ListWavesRequest, ListWavesResponse, MigrationApi, MigrationError, PauseRunRequest,
+    PauseRunResponse, PlanWaveRequest, PlanWaveResponse, ResolveOldCodeRequest,
+    ResolveOldCodeResponse, ResumeRolloutRequest, ResumeRolloutResponse, ResumeRunRequest,
+    ResumeRunResponse, RollbackRunRequest, RollbackRunResponse, SignLaunchPointRequest,
+    SignLaunchPointResponse, SignOpeningBalancesRequest, SignOpeningBalancesResponse,
+    StartFullExportRequest, StartFullExportResponse, StartRunRequest, StartRunResponse,
+    StartSwitchRequest, StartSwitchResponse, StartTrialRequest, StartTrialResponse,
+    StopRolloutRequest, StopRolloutResponse, UploadFileRequest, UploadFileResponse, op,
+};
+
+/// The module over its database.
+pub struct MigrationModule {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) keys: Keys,
+    pub(crate) settings: Arc<dyn Settings>,
+    pub(crate) environments: Environments,
+}
+
+impl core::fmt::Debug for MigrationModule {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("MigrationModule(..)")
+    }
+}
+
+impl MigrationModule {
+    /// The module with the owners of each environment.
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        keys: Keys,
+        settings: Arc<dyn Settings>,
+        environments: Environments,
+    ) -> Self {
+        Self {
+            clock,
+            random,
+            keys,
+            settings,
+            environments,
+        }
+    }
+}
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<MigrationError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<MigrationError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Halt<MigrationError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+}
+
+macro_rules! operations {
+    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
+        impl MigrationApi for MigrationModule {
+            type Store = DbStore;
+
+            async fn start_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::StartRun>, request: StartRunRequest)
+                -> Result<StartRunResponse, Refusal<MigrationError>> {
+                self.start(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn upload_file(&self, ctx: &mut Context, admitted: &Admitted<op::UploadFile>,
+                request: UploadFileRequest) -> Result<UploadFileResponse, Halt<MigrationError>> {
+                let run = request.run_id.to_string();
+                self.upload(ctx, admitted, request).await.map_err(|f| halt(f, &run))
+            }
+
+            async fn check_run(&self, ctx: &mut Context, admitted: &Admitted<op::CheckRun>,
+                request: CheckRunRequest) -> Result<CheckRunResponse, Halt<MigrationError>> {
+                let run = request.run_id.to_string();
+                self.check(ctx, admitted, request).await.map_err(|f| halt(f, &run))
+            }
+
+            async fn start_trial(&self, ctx: &mut Context, admitted: &Admitted<op::StartTrial>,
+                request: StartTrialRequest) -> Result<StartTrialResponse, Halt<MigrationError>> {
+                let run = request.run_id.to_string();
+                self.trial(ctx, admitted, request).await.map_err(|f| halt(f, &run))
+            }
+
+            async fn approve_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ApproveRun>, request: ApproveRunRequest)
+                -> Result<ApproveRunResponse, Refusal<MigrationError>> {
+                self.approve(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn list_runs(&self, ctx: &mut Context, _: &Admitted<op::ListRuns>,
+                request: ListRunsRequest) -> Result<ListRunsResponse, Refusal<MigrationError>> {
+                runs::list(ctx, request).await.map_err(refusal)
+            }
+
+            async fn get_run(&self, ctx: &mut Context, _: &Admitted<op::GetRun>,
+                request: GetRunRequest) -> Result<GetRunResponse, Refusal<MigrationError>> {
+                let run = runs::get(ctx, request.run_id).await.map_err(refusal)?;
+                Ok(GetRunResponse { run })
+            }
+
+            async fn get_error_file(&self, ctx: &mut Context, _: &Admitted<op::GetErrorFile>,
+                request: GetErrorFileRequest)
+                -> Result<GetErrorFileResponse, Refusal<MigrationError>> {
+                runs::error_file(ctx, request).await.map_err(refusal)
+            }
+
+            async fn get_quality_report(&self, ctx: &mut Context,
+                _: &Admitted<op::GetQualityReport>, request: GetQualityReportRequest)
+                -> Result<GetQualityReportResponse, Refusal<MigrationError>> {
+                runs::quality(ctx, request).await.map_err(refusal)
+            }
+
+            async fn list_matches(&self, ctx: &mut Context, _: &Admitted<op::ListMatches>,
+                request: ListMatchesRequest)
+                -> Result<ListMatchesResponse, Refusal<MigrationError>> {
+                decisions::list(ctx, request).await.map_err(refusal)
+            }
+
+            async fn link_party(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::LinkParty>, request: LinkPartyRequest)
+                -> Result<LinkPartyResponse, Refusal<MigrationError>> {
+                self.link(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn decide_match(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::DecideMatch>, request: DecideMatchRequest)
+                -> Result<DecideMatchResponse, Refusal<MigrationError>> {
+                self.decide(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn sign_opening_balances(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SignOpeningBalances>, request: SignOpeningBalancesRequest)
+                -> Result<SignOpeningBalancesResponse, Refusal<MigrationError>> {
+                self.sign(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn accept_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AcceptRun>, request: AcceptRunRequest)
+                -> Result<AcceptRunResponse, Refusal<MigrationError>> {
+                self.accept(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn resolve_old_code(&self, ctx: &mut Context,
+                _: &Admitted<op::ResolveOldCode>, request: ResolveOldCodeRequest)
+                -> Result<ResolveOldCodeResponse, Refusal<MigrationError>> {
+                self.old_code(ctx, request).await.map_err(refusal)
+            }
+
+            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+        }
+    };
+}
+
+operations! {
+    reads list_waves(op::ListWaves, ListWavesRequest) -> ListWavesResponse;
+    reads get_wave(op::GetWave, GetWaveRequest) -> GetWaveResponse;
+    reads get_launch_list(op::GetLaunchList, GetLaunchListRequest) -> GetLaunchListResponse;
+    writes sign_launch_point(op::SignLaunchPoint, SignLaunchPointRequest) -> SignLaunchPointResponse;
+    writes pause_run(op::PauseRun, PauseRunRequest) -> PauseRunResponse;
+    writes resume_run(op::ResumeRun, ResumeRunRequest) -> ResumeRunResponse;
+    acts rollback_run(op::RollbackRun, RollbackRunRequest) -> RollbackRunResponse;
+    acts start_switch(op::StartSwitch, StartSwitchRequest) -> StartSwitchResponse;
+    acts go_back(op::GoBack, GoBackRequest) -> GoBackResponse;
+    writes plan_wave(op::PlanWave, PlanWaveRequest) -> PlanWaveResponse;
+    writes advance_wave(op::AdvanceWave, AdvanceWaveRequest) -> AdvanceWaveResponse;
+    writes resume_rollout(op::ResumeRollout, ResumeRolloutRequest) -> ResumeRolloutResponse;
+    writes stop_rollout(op::StopRollout, StopRolloutRequest) -> StopRolloutResponse;
+    acts start_full_export(op::StartFullExport, StartFullExportRequest) -> StartFullExportResponse;
+    acts confirm_deletion(op::ConfirmDeletion, ConfirmDeletionRequest) -> ConfirmDeletionResponse;
+}

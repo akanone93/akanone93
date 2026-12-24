@@ -1,0 +1,982 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Migration and launch.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Runs, checks, matching and opening balances. Every text ends its comment with "Type:".
+service MigrationService {
+  // StartRun.
+  rpc StartRun(MigrationServiceStartRunRequest) returns (MigrationServiceStartRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_run"]
+    };
+  }
+  // UploadFile.
+  rpc UploadFile(MigrationServiceUploadFileRequest) returns (MigrationServiceUploadFileResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["upload_file"]
+    };
+  }
+  // CheckRun.
+  rpc CheckRun(MigrationServiceCheckRunRequest) returns (MigrationServiceCheckRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["check_run"]
+    };
+  }
+  // StartTrial.
+  rpc StartTrial(MigrationServiceStartTrialRequest) returns (MigrationServiceStartTrialResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_trial"]
+    };
+  }
+  // ApproveRun.
+  rpc ApproveRun(MigrationServiceApproveRunRequest) returns (MigrationServiceApproveRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["approve_run"]
+    };
+  }
+  // ListRuns.
+  rpc ListRuns(MigrationServiceListRunsRequest) returns (MigrationServiceListRunsResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // GetRun.
+  rpc GetRun(MigrationServiceGetRunRequest) returns (MigrationServiceGetRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // GetErrorFile.
+  rpc GetErrorFile(MigrationServiceGetErrorFileRequest) returns (MigrationServiceGetErrorFileResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // GetQualityReport.
+  rpc GetQualityReport(MigrationServiceGetQualityReportRequest) returns (MigrationServiceGetQualityReportResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // ListMatches.
+  rpc ListMatches(MigrationServiceListMatchesRequest) returns (MigrationServiceListMatchesResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.match"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // ListWaves.
+  rpc ListWaves(MigrationServiceListWavesRequest) returns (MigrationServiceListWavesResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // GetWave.
+  rpc GetWave(MigrationServiceGetWaveRequest) returns (MigrationServiceGetWaveResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // GetLaunchList.
+  rpc GetLaunchList(MigrationServiceGetLaunchListRequest) returns (MigrationServiceGetLaunchListResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // SignLaunchPoint.
+  rpc SignLaunchPoint(MigrationServiceSignLaunchPointRequest) returns (MigrationServiceSignLaunchPointResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.launch"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["sign_launch_point"]
+    };
+  }
+  // PauseRun.
+  rpc PauseRun(MigrationServicePauseRunRequest) returns (MigrationServicePauseRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["pause_run"]
+    };
+  }
+  // ResumeRun.
+  rpc ResumeRun(MigrationServiceResumeRunRequest) returns (MigrationServiceResumeRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.run"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["resume_run"]
+    };
+  }
+  // RollbackRun.
+  rpc RollbackRun(MigrationServiceRollbackRunRequest) returns (MigrationServiceRollbackRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["rollback_run"]
+    };
+  }
+  // AcceptRun.
+  rpc AcceptRun(MigrationServiceAcceptRunRequest) returns (MigrationServiceAcceptRunResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["accept_run"]
+    };
+  }
+  // SignOpeningBalances.
+  rpc SignOpeningBalances(MigrationServiceSignOpeningBalancesRequest) returns (MigrationServiceSignOpeningBalancesResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.finance"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["sign_opening_balances"]
+    };
+  }
+  // LinkParty.
+  rpc LinkParty(MigrationServiceLinkPartyRequest) returns (MigrationServiceLinkPartyResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.match"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["link_party"]
+    };
+  }
+  // DecideMatch.
+  rpc DecideMatch(MigrationServiceDecideMatchRequest) returns (MigrationServiceDecideMatchResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.match"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["decide_match"]
+    };
+  }
+  // StartSwitch.
+  rpc StartSwitch(MigrationServiceStartSwitchRequest) returns (MigrationServiceStartSwitchResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.switch"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:migration_switch:code"]
+      effect: EFFECT_ACTS
+      steps: ["start_switch"]
+    };
+  }
+  // GoBack.
+  rpc GoBack(MigrationServiceGoBackRequest) returns (MigrationServiceGoBackResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.switch"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:migration_go_back:code"]
+      effect: EFFECT_ACTS
+      steps: ["go_back"]
+    };
+  }
+  // ResolveOldCode.
+  rpc ResolveOldCode(MigrationServiceResolveOldCodeRequest) returns (MigrationServiceResolveOldCodeResponse) {
+    option (declaration) = {
+      permission: []
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+      steps: []
+    };
+  }
+  // PlanWave.
+  rpc PlanWave(MigrationServicePlanWaveRequest) returns (MigrationServicePlanWaveResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.waves"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["plan_wave"]
+    };
+  }
+  // AdvanceWave.
+  rpc AdvanceWave(MigrationServiceAdvanceWaveRequest) returns (MigrationServiceAdvanceWaveResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.waves"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["advance_wave"]
+    };
+  }
+  // ResumeRollout.
+  rpc ResumeRollout(MigrationServiceResumeRolloutRequest) returns (MigrationServiceResumeRolloutResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.waves"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["resume_rollout"]
+    };
+  }
+  // StopRollout.
+  rpc StopRollout(MigrationServiceStopRolloutRequest) returns (MigrationServiceStopRolloutResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.stop"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["stop_rollout"]
+    };
+  }
+  // StartFullExport.
+  rpc StartFullExport(MigrationServiceStartFullExportRequest) returns (MigrationServiceStartFullExportResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.leave"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["start_full_export"]
+    };
+  }
+  // ConfirmDeletion.
+  rpc ConfirmDeletion(MigrationServiceConfirmDeletionRequest) returns (MigrationServiceConfirmDeletionResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.migration.leave"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["confirm_deletion"]
+    };
+  }
+}
+
+// File.
+message MigrationFile {
+  // Object type. Type: code.
+  string object_type = 1;
+  // Template version.
+  uint32 template_version = 2;
+  // Sha256. Type: hash.
+  string sha256 = 3;
+}
+
+// Count.
+message MigrationCount {
+  // Object type. Type: code.
+  string object_type = 1;
+  // Lines read.
+  uint32 read = 2;
+  // Lines that passed the checks.
+  uint32 valid = 3;
+  // Objects created.
+  uint32 created = 4;
+  // Lines that had their effect before.
+  uint32 skipped = 5;
+  // Lines refused.
+  uint32 rejected = 6;
+}
+
+// ControlSum.
+message MigrationControlSum {
+  // Currency. Type: currency.
+  string currency = 1;
+  // Balances in file.
+  Money balances_in_file = 2;
+  // Posted.
+  Money posted = 3;
+  // Safeguarded.
+  Money safeguarded = 4;
+}
+
+// Difference.
+message MigrationDifference {
+  // Difference. Type: code.
+  string difference = 1;
+  // Trial.
+  int64 trial = 2;
+  // Real.
+  int64 real = 3;
+  // Cause. Type: code.
+  optional string cause = 4;
+}
+
+// Run.
+message MigrationRun {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Use. Type: code.
+  string use = 2;
+  // Environment. Type: code.
+  string environment = 3;
+  // State. Type: code.
+  string state = 4;
+  // Files.
+  repeated MigrationFile files = 5;
+  // Counts.
+  repeated MigrationCount counts = 6;
+  // Control sums.
+  repeated MigrationControlSum control_sums = 7;
+  // Paused.
+  bool paused = 8;
+  // Trial of. Type: mig_.
+  optional string trial_of = 9;
+  // Differences.
+  repeated MigrationDifference differences = 10;
+  // Totals hash. Type: hash.
+  optional string totals_hash = 11;
+  // Signatures.
+  uint32 signatures = 12;
+}
+
+// Rejection.
+message MigrationRejection {
+  // Object type. Type: code.
+  string object_type = 1;
+  // Line.
+  uint32 line = 2;
+  // Field. Type: code.
+  string field = 3;
+  // Reason. Type: code.
+  string reason = 4;
+}
+
+// Quality.
+message MigrationQuality {
+  // Object type. Type: code.
+  string object_type = 1;
+  // Field. Type: code.
+  string field = 2;
+  // Missing.
+  uint32 missing = 3;
+  // Contradicting.
+  uint32 contradicting = 4;
+  // Outdated.
+  uint32 outdated = 5;
+  // Owner. Type: code.
+  string owner = 6;
+}
+
+// Match.
+message MigrationMatch {
+  // Match id. Type: uuid.
+  string match_id = 1;
+  // Run id. Type: mig_.
+  string run_id = 2;
+  // Line.
+  uint32 line = 3;
+  // Candidates. Type: pty_.
+  repeated string candidates = 4;
+  // Attributes. Type: code.
+  repeated string attributes = 5;
+  // State. Type: code.
+  string state = 6;
+  // Party id. Type: pty_.
+  optional string party_id = 7;
+}
+
+// Wave.
+message MigrationWave {
+  // Number.
+  uint32 number = 1;
+  // State. Type: code.
+  string state = 2;
+  // Share ppm.
+  uint32 share_ppm = 3;
+}
+
+// LaunchPoint.
+message MigrationLaunchPoint {
+  // Point. Type: code.
+  string point = 1;
+  // Signed.
+  bool signed = 2;
+}
+
+// Explanation.
+message MigrationExplanation {
+  // Difference. Type: code.
+  string difference = 1;
+  // Cause. Type: code.
+  string cause = 2;
+}
+
+// Request of StartRun.
+message MigrationServiceStartRunRequest {
+  // Use. Type: code.
+  string use = 1;
+  // Environment. Type: code.
+  string environment = 2;
+  // Object types. Type: code.
+  repeated string object_types = 3;
+  // Segments. Type: code.
+  repeated string segments = 4;
+  // Regions. Type: code.
+  repeated string regions = 5;
+  // Update.
+  bool update = 6;
+  // Control totals.
+  repeated Money control_totals = 7;
+  // Trial of. Type: mig_.
+  optional string trial_of = 8;
+}
+
+// Answer of StartRun.
+message MigrationServiceStartRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of UploadFile.
+message MigrationServiceUploadFileRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Object type. Type: code.
+  string object_type = 2;
+  // Template version.
+  uint32 template_version = 3;
+  // Part.
+  FilePart part = 4;
+}
+
+// Answer of UploadFile.
+message MigrationServiceUploadFileResponse {
+  // Received bytes.
+  int64 received_bytes = 1;
+  // Complete.
+  bool complete = 2;
+  // Run.
+  MigrationRun run = 3;
+}
+
+// Request of CheckRun.
+message MigrationServiceCheckRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of CheckRun.
+message MigrationServiceCheckRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of StartTrial.
+message MigrationServiceStartTrialRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of StartTrial.
+message MigrationServiceStartTrialResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of ApproveRun.
+message MigrationServiceApproveRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Report hash. Type: hash.
+  string report_hash = 2;
+}
+
+// Answer of ApproveRun.
+message MigrationServiceApproveRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of ListRuns.
+message MigrationServiceListRunsRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+}
+
+// Answer of ListRuns.
+message MigrationServiceListRunsResponse {
+  // Runs.
+  repeated MigrationRun runs = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetRun.
+message MigrationServiceGetRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of GetRun.
+message MigrationServiceGetRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of GetErrorFile.
+message MigrationServiceGetErrorFileRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Cursor. Type: token.
+  optional string cursor = 2;
+  // Page size.
+  optional uint32 page_size = 3;
+}
+
+// Answer of GetErrorFile.
+message MigrationServiceGetErrorFileResponse {
+  // Lines.
+  repeated MigrationRejection lines = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetQualityReport.
+message MigrationServiceGetQualityReportRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of GetQualityReport.
+message MigrationServiceGetQualityReportResponse {
+  // Fields.
+  repeated MigrationQuality fields = 1;
+  // Report hash. Type: hash.
+  string report_hash = 2;
+}
+
+// Request of ListMatches.
+message MigrationServiceListMatchesRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Cursor. Type: token.
+  optional string cursor = 2;
+  // Page size.
+  optional uint32 page_size = 3;
+}
+
+// Answer of ListMatches.
+message MigrationServiceListMatchesResponse {
+  // Matches.
+  repeated MigrationMatch matches = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of ListWaves.
+message MigrationServiceListWavesRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+}
+
+// Answer of ListWaves.
+message MigrationServiceListWavesResponse {
+  // Waves.
+  repeated MigrationWave waves = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetWave.
+message MigrationServiceGetWaveRequest {
+  // Number.
+  uint32 number = 1;
+}
+
+// Answer of GetWave.
+message MigrationServiceGetWaveResponse {
+  // Wave.
+  MigrationWave wave = 1;
+}
+
+// Request of GetLaunchList.
+message MigrationServiceGetLaunchListRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+}
+
+// Answer of GetLaunchList.
+message MigrationServiceGetLaunchListResponse {
+  // Points.
+  repeated MigrationLaunchPoint points = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of SignLaunchPoint.
+message MigrationServiceSignLaunchPointRequest {
+  // Point. Type: code.
+  string point = 1;
+  // Proof hash. Type: hash.
+  string proof_hash = 2;
+}
+
+// Answer of SignLaunchPoint.
+message MigrationServiceSignLaunchPointResponse {
+  // Point.
+  MigrationLaunchPoint point = 1;
+}
+
+// Request of PauseRun.
+message MigrationServicePauseRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of PauseRun.
+message MigrationServicePauseRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of ResumeRun.
+message MigrationServiceResumeRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of ResumeRun.
+message MigrationServiceResumeRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of RollbackRun.
+message MigrationServiceRollbackRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of RollbackRun.
+message MigrationServiceRollbackRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of AcceptRun.
+message MigrationServiceAcceptRunRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Explanations.
+  repeated MigrationExplanation explanations = 2;
+}
+
+// Answer of AcceptRun.
+message MigrationServiceAcceptRunResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of SignOpeningBalances.
+message MigrationServiceSignOpeningBalancesRequest {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Totals hash. Type: hash.
+  string totals_hash = 2;
+}
+
+// Answer of SignOpeningBalances.
+message MigrationServiceSignOpeningBalancesResponse {
+  // Run.
+  MigrationRun run = 1;
+}
+
+// Request of LinkParty.
+message MigrationServiceLinkPartyRequest {
+  // Match id. Type: uuid.
+  string match_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of LinkParty.
+message MigrationServiceLinkPartyResponse {
+  // Match.
+  MigrationMatch match = 1;
+}
+
+// Request of DecideMatch.
+message MigrationServiceDecideMatchRequest {
+  // Match id. Type: uuid.
+  string match_id = 1;
+  // Decision. Type: code.
+  string decision = 2;
+}
+
+// Answer of DecideMatch.
+message MigrationServiceDecideMatchResponse {
+  // Match.
+  MigrationMatch match = 1;
+}
+
+// Request of StartSwitch.
+message MigrationServiceStartSwitchRequest {
+  // Party id. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of StartSwitch.
+message MigrationServiceStartSwitchResponse {
+  // State. Type: code.
+  string state = 1;
+}
+
+// Request of GoBack.
+message MigrationServiceGoBackRequest {
+  // Party id. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of GoBack.
+message MigrationServiceGoBackResponse {
+  // State. Type: code.
+  string state = 1;
+}
+
+// Request of ResolveOldCode.
+message MigrationServiceResolveOldCodeRequest {
+  // Old code. Type: token.
+  string old_code = 1;
+}
+
+// Answer of ResolveOldCode.
+message MigrationServiceResolveOldCodeResponse {
+  // Merchant id. Type: entity.
+  string merchant_id = 1;
+  // Till. Type: code.
+  string till = 2;
+  // Valid until. Type: instant.
+  string valid_until = 3;
+}
+
+// Request of PlanWave.
+message MigrationServicePlanWaveRequest {
+  // Number.
+  uint32 number = 1;
+  // Share ppm.
+  uint32 share_ppm = 2;
+}
+
+// Answer of PlanWave.
+message MigrationServicePlanWaveResponse {
+  // Wave.
+  MigrationWave wave = 1;
+}
+
+// Request of AdvanceWave.
+message MigrationServiceAdvanceWaveRequest {
+  // Number.
+  uint32 number = 1;
+}
+
+// Answer of AdvanceWave.
+message MigrationServiceAdvanceWaveResponse {
+  // Wave.
+  MigrationWave wave = 1;
+}
+
+// Request of ResumeRollout.
+message MigrationServiceResumeRolloutRequest {
+  // Number.
+  uint32 number = 1;
+}
+
+// Answer of ResumeRollout.
+message MigrationServiceResumeRolloutResponse {
+  // Wave.
+  MigrationWave wave = 1;
+}
+
+// Request of StopRollout.
+message MigrationServiceStopRolloutRequest {
+  // Number.
+  uint32 number = 1;
+}
+
+// Answer of StopRollout.
+message MigrationServiceStopRolloutResponse {
+  // Wave.
+  MigrationWave wave = 1;
+}
+
+// Request of StartFullExport.
+message MigrationServiceStartFullExportRequest {
+  // Scope. Type: code.
+  string scope = 1;
+}
+
+// Answer of StartFullExport.
+message MigrationServiceStartFullExportResponse {
+  // Export id. Type: uuid.
+  string export_id = 1;
+}
+
+// Request of ConfirmDeletion.
+message MigrationServiceConfirmDeletionRequest {
+  // Export id. Type: uuid.
+  string export_id = 1;
+}
+
+// Answer of ConfirmDeletion.
+message MigrationServiceConfirmDeletionResponse {
+  // State. Type: code.
+  string state = 1;
+}

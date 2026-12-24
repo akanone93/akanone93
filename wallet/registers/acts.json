@@ -118,6 +118,18 @@
     },
     {
       "acts": [
+        "change:migration_go_back:code"
+      ],
+      "operation": "migration.GoBack"
+    },
+    {
+      "acts": [
+        "change:migration_switch:code"
+      ],
+      "operation": "migration.StartSwitch"
+    },
+    {
+      "acts": [
         "card_online"
       ],
       "operation": "movement.ApproveOnlineCard"

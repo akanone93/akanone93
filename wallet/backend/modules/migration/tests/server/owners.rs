@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The owner modules of the tests: one effect for each key, and every write counted.
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+use kit_ids::{MigrationRunId, PartyId};
+use kit_money::Money;
+use migration::{Candidate, Object, Opening, Owners, Person, PortError, Work};
+
+#[derive(Default)]
+pub(crate) struct State {
+    /// ID by key of the effect.
+    pub(crate) made: BTreeMap<String, String>,
+    pub(crate) objects: Vec<(String, BTreeMap<&'static str, String>, bool)>,
+    /// Wallet, balance and held by key.
+    pub(crate) journals: BTreeMap<String, (String, Money, Money)>,
+    pub(crate) levels: Vec<(String, u8)>,
+    pub(crate) candidates: BTreeMap<String, Vec<Candidate>>,
+    /// Postings that happen although their answer is lost.
+    pub(crate) lost: usize,
+    pub(crate) safeguarded: Vec<Money>,
+    pub(crate) uncleared: Vec<Money>,
+    pub(crate) writes: usize,
+}
+
+#[derive(Default)]
+pub(crate) struct Fake {
+    pub(crate) state: Mutex<State>,
+}
+
+fn now<'a, T: Send + 'a>(value: Result<T, PortError>) -> Work<'a, T> {
+    Box::pin(async move { value })
+}
+
+impl Owners for Fake {
+    fn candidates<'a>(&'a self, persons: &'a [Person]) -> Work<'a, Vec<Vec<Candidate>>> {
+        let state = self.state.lock().unwrap();
+        let found = persons.iter().map(|p| {
+            state
+                .candidates
+                .get(&p.telephone)
+                .cloned()
+                .unwrap_or_default()
+        });
+        now(Ok(found.collect()))
+    }
+
+    fn create<'a>(&'a self, object: &'a Object) -> Work<'a, String> {
+        let mut state = self.state.lock().unwrap();
+        state.writes += 1;
+        if let Some(first) = state.made.get(&object.key) {
+            return now(Ok(first.clone()));
+        }
+        let id = format!("pty_01m8qedc00e00800000000{:04}", state.made.len() + 100);
+        state.made.insert(object.key.clone(), id.clone());
+        let kept = (
+            object.object_type.to_string(),
+            object.fields.clone(),
+            object.active,
+        );
+        state.objects.push(kept);
+        now(Ok(id))
+    }
+
+    fn update<'a>(&'a self, _: &'a str, _: &'a Object) -> Work<'a, ()> {
+        self.state.lock().unwrap().writes += 1;
+        now(Ok(()))
+    }
+
+    fn destination_passes<'a>(&'a self, _: &'a str, destination: &'a str) -> Work<'a, bool> {
+        now(Ok(destination != "closed"))
+    }
+
+    fn set_level<'a>(&'a self, party: &'a str, level: u8, _: &'a str) -> Work<'a, ()> {
+        let mut state = self.state.lock().unwrap();
+        state.writes += 1;
+        state.levels.push((party.to_string(), level));
+        now(Ok(()))
+    }
+
+    fn post_openings<'a>(
+        &'a self,
+        batch: &'a [Opening],
+    ) -> Work<'a, Vec<Result<(), &'static str>>> {
+        let mut state = self.state.lock().unwrap();
+        state.writes += 1;
+        for one in batch {
+            let journal = (one.wallet.clone(), one.balance, one.held);
+            state.journals.entry(one.key.clone()).or_insert(journal);
+        }
+        if state.lost > 0 {
+            state.lost -= 1;
+            return now(Err(PortError::Unknown));
+        }
+        now(Ok(batch.iter().map(|_| Ok(())).collect()))
+    }
+
+    fn safeguarded(&self, _: MigrationRunId) -> Work<'_, Vec<Money>> {
+        now(Ok(self.state.lock().unwrap().safeguarded.clone()))
+    }
+
+    fn uncleared(&self, _: MigrationRunId) -> Work<'_, Vec<Money>> {
+        now(Ok(self.state.lock().unwrap().uncleared.clone()))
+    }
+}
+
+pub(crate) fn candidate(party: &str, identity: bool, telephone: bool, rest: bool) -> Candidate {
+    Candidate {
+        party: PartyId::parse(party).unwrap(),
+        identity_number: identity,
+        active: true,
+        telephone,
+        name: rest,
+        birth_date: rest,
+    }
+}

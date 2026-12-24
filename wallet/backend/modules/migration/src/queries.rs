@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every query of the module.
+
+use kit_db::{At, RowId};
+
+type RunRow = (
+    String,
+    String,
+    String,
+    bool,
+    i32,
+    bool,
+    i32,
+    String,
+    String,
+    String,
+);
+type Sealed = Option<Vec<u8>>;
+
+kit_db::queries! {
+    module = "migration", list = ALL;
+    lock(10) LockRun = "queries/lock_run.sql": (&'a [RowId]) -> (String, String, String, bool, i32, bool, i32, String, String, String);
+    write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a [u8], &'a str) -> (String);
+    write InsertRun = "queries/insert_run.sql": (RowId, &'a str, &'a str, &'a str, &'a str, &'a str, bool, &'a str, Option<RowId>) -> ();
+    read RunExists = "queries/run_exists.sql": (RowId) -> (bool);
+    write InsertTotals = "queries/insert_totals.sql": (RowId, &'a str) -> ();
+    read RunView = "queries/run_view.sql": (RowId) -> (String, Option<RowId>);
+    read ListRuns = "queries/list_runs.sql": (Option<RowId>, i64) -> (RowId);
+    write SetState = "queries/set_state.sql": (RowId, &'a str, Option<&'a str>) -> ();
+    write Attempt = "queries/attempt.sql": (RowId) -> ();
+    write Approve = "queries/approve.sql": (RowId, &'a str) -> ();
+    write Accept = "queries/accept.sql": (RowId, &'a str) -> ();
+    write NewGeneration = "queries/new_generation.sql": (RowId, &'a str, &'a str) -> ();
+    read Quality = "queries/quality.sql": (RowId) -> (String);
+    read Startable = "queries/startable.sql": (RowId) -> (bool, bool, bool);
+    write AddProof = "queries/add_proof.sql": (RowId, &'a str) -> ();
+    read TotalsMatch = "queries/totals_match.sql": (RowId) -> (bool);
+    read LastUpload = "queries/last_upload.sql": (RowId, &'a str) -> (i32, i32, i64, String, i64, i32, bool);
+    write AddUpload = "queries/add_upload.sql": (RowId, &'a str, i32, i32, i64, &'a str, i64, bool) -> ();
+    write ExtendUpload = "queries/extend_upload.sql": (RowId, &'a str, i32, i64, bool) -> ();
+    write AddPart = "queries/add_part.sql": (RowId, &'a str, i32, i32, i64, &'a [u8]) -> ();
+    read Parts = "queries/parts.sql": (RowId, &'a str, i32) -> (i32, Sealed);
+    write DropParts = "queries/drop_parts.sql": (RowId, &'a str, i32) -> ();
+    write SetFile = "queries/set_file.sql": (RowId, &'a str, i32, &'a str, &'a str, i64) -> ();
+    read Uploads = "queries/uploads.sql": (RowId) -> (String, i32, bool, String);
+    write AddLines = "queries/add_lines.sql": (RowId, i32, &'a str) -> ();
+    write AddRejections = "queries/add_rejections.sql": (RowId, i32, &'a str) -> ();
+    write AddMatches = "queries/add_matches.sql": (RowId, i32, &'a str) -> ();
+    write ZeroFigures = "queries/zero_figures.sql": (RowId, &'a str) -> ();
+    write AddFigures = "queries/add_figures.sql": (RowId, &'a str, &'a str) -> ();
+    read PostedSums = "queries/posted_sums.sql": (RowId) -> (String, i64, i64);
+    read Imported = "queries/imported.sql": (&'a str, &'a str) -> (String, String, String, String);
+    read Pending = "queries/pending.sql": (RowId, i32, i64) -> (i16, String, i32, String, String, Sealed, String, String, String);
+    write RecordLines = "queries/record_lines.sql": (RowId, i32, &'a str) -> ();
+    write AddImported = "queries/add_imported.sql": (&'a str, RowId, &'a str) -> ();
+    write UpdateImported = "queries/update_imported.sql": (&'a str, RowId, &'a str) -> ();
+    write ReserveOpenings = "queries/reserve_openings.sql": (&'a str, RowId, &'a str) -> ();
+    read Openings = "queries/openings.sql": (&'a str, &'a str) -> (String, RowId, String, i64, i64, bool);
+    write MarkPosted = "queries/mark_posted.sql": (&'a str, &'a str) -> ();
+    write AddHistory = "queries/add_history.sql": (&'a str, RowId, &'a str) -> ();
+    write AddOldCodes = "queries/add_old_codes.sql": (&'a str, RowId, &'a str, i32) -> ();
+    read OldCodes = "queries/old_codes.sql": (&'a str, &'a str) -> (String, String, String);
+    read OldCode = "queries/old_code.sql": (&'a [u8]) -> (String, String, At);
+    write Checkpoint = "queries/checkpoint.sql": (RowId, i64) -> ();
+    write SetSafeguarded = "queries/set_safeguarded.sql": (RowId, &'a str) -> ();
+    read Balanced = "queries/balanced.sql": (RowId) -> (bool);
+    read Resumable = "queries/resumable.sql": () -> (RowId);
+    read Signing = "queries/signing.sql": (RowId) -> (String, i64, i64, bool);
+    write AddSignature = "queries/add_signature.sql": (RowId, &'a str, &'a str) -> ();
+    write Explain = "queries/explain.sql": (RowId, &'a str) -> ();
+    read MatchRow = "queries/match_row.sql": (RowId) -> (RowId, i32, String, String, String, String);
+    read PartyTaken = "queries/party_taken.sql": (RowId, i32, &'a str) -> (bool);
+    write Decide = "queries/decide.sql": (RowId, &'a str, Option<&'a str>, Option<&'a str>) -> ();
+    read ListMatches = "queries/list_matches.sql": (RowId, Option<RowId>, i64) -> (RowId, String);
+    read MatchView = "queries/match_view.sql": (RowId) -> (RowId, String);
+    read Rejections = "queries/rejections.sql": (RowId, i16, i32, &'a str, &'a str, i64) -> (i16, String, i32, String, String);
+    write PurgeParts = "queries/purge_parts.sql": (i32) -> ();
+    write PurgeLines = "queries/purge_lines.sql": (i32) -> ();
+    write PurgeFiles = "queries/purge_files.sql": (i32) -> ();
+}
+
+pub(crate) type Row = RunRow;

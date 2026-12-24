@@ -1,0 +1,105 @@
+{
+  "module": "migration",
+  "permissions": [
+    {
+      "allows": "Read runs, errors, quality reports, waves",
+      "name": "wallet.migration.view",
+      "operations": [
+        "migration.ListRuns",
+        "migration.GetRun",
+        "migration.GetErrorFile",
+        "migration.GetQualityReport",
+        "migration.ListWaves",
+        "migration.GetWave",
+        "migration.GetLaunchList"
+      ],
+      "text": "`migration.ListRuns`, `GetRun`, `GetErrorFile`, `GetQualityReport`, `ListWaves`, `GetWave`, `GetLaunchList`"
+    },
+    {
+      "allows": "Prepare, check, try, pause and resume runs",
+      "name": "wallet.migration.run",
+      "operations": [
+        "migration.StartRun",
+        "migration.UploadFile",
+        "migration.CheckRun",
+        "migration.StartTrial",
+        "migration.PauseRun",
+        "migration.ResumeRun"
+      ],
+      "text": "`migration.StartRun`, `UploadFile`, `CheckRun`, `StartTrial`, `PauseRun`, `ResumeRun`"
+    },
+    {
+      "allows": "Approve, accept, roll back",
+      "name": "wallet.migration.approve",
+      "operations": [
+        "migration.ApproveRun",
+        "migration.AcceptRun",
+        "migration.RollbackRun"
+      ],
+      "text": "`migration.ApproveRun`, `AcceptRun`, `RollbackRun`"
+    },
+    {
+      "allows": "Sign opening balances",
+      "name": "wallet.migration.finance",
+      "operations": [
+        "migration.SignOpeningBalances"
+      ],
+      "text": "`migration.SignOpeningBalances`"
+    },
+    {
+      "allows": "Decide matches",
+      "name": "wallet.migration.match",
+      "operations": [
+        "migration.ListMatches",
+        "migration.LinkParty",
+        "migration.DecideMatch"
+      ],
+      "text": "`migration.ListMatches`, `LinkParty`, `DecideMatch`"
+    },
+    {
+      "allows": "Switch or return customers",
+      "name": "wallet.migration.switch",
+      "operations": [
+        "migration.StartSwitch",
+        "migration.GoBack"
+      ],
+      "text": "`migration.StartSwitch`, `GoBack`"
+    },
+    {
+      "allows": "Plan, advance and resume waves",
+      "name": "wallet.migration.waves",
+      "operations": [
+        "migration.PlanWave",
+        "migration.AdvanceWave",
+        "migration.ResumeRollout"
+      ],
+      "text": "`migration.PlanWave`, `AdvanceWave`, `ResumeRollout`"
+    },
+    {
+      "allows": "Stop invitations",
+      "name": "wallet.migration.stop",
+      "operations": [
+        "migration.StopRollout"
+      ],
+      "text": "`migration.StopRollout`"
+    },
+    {
+      "allows": "Confirm the points of the launch checklist that name the own role",
+      "name": "wallet.migration.launch",
+      "operations": [
+        "migration.SignLaunchPoint"
+      ],
+      "text": "`migration.SignLaunchPoint`"
+    },
+    {
+      "allows": "Full export and deletion",
+      "name": "wallet.migration.leave",
+      "operations": [
+        "migration.StartFullExport",
+        "migration.ConfirmDeletion"
+      ],
+      "text": "`migration.StartFullExport`, `ConfirmDeletion`"
+    }
+  ],
+  "rights": []
+}
