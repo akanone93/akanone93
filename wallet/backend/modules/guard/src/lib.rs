@@ -6,11 +6,16 @@
 //! Other modules see [`GuardError`]. The operations stand in `proto/wallet/v1/guard.proto`, the
 //! service of the gates in `proto/connector/v1/gate.proto`.
 
+mod interface;
+
+pub use interface::*;
+
 use core::fmt;
 use core::time::Duration;
 
+use kit_contract::{ContractError, Fields, Misfit, Object, Reading, Refused, Rule, Value};
 use kit_errors::codes::guard::Guard;
-use kit_errors::{Class, ModuleError, Registered, Retry, Statement};
+use kit_errors::{Class, Code, ModuleError, Registered, Retry, Statement};
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
@@ -131,6 +136,107 @@ impl fmt::Display for GuardError {
 
 impl core::error::Error for GuardError {}
 
+/// Every variant, with a wait of nothing where one carries it.
+const VARIANTS: [GuardError; 15] = {
+    use GuardError as E;
+    let wait = Duration::ZERO;
+    [
+        E::InstructionInvalid,
+        E::Stopped,
+        E::ClassNotAllowed,
+        E::EvidenceInvalid,
+        E::ContentDiffers,
+        E::AlreadyUsed,
+        E::NotOwner,
+        E::NotCovered { wait },
+        E::CapReached { wait },
+        E::KeyUnknown,
+        E::KeyWaiting { wait },
+        E::DestinationWaiting { wait },
+        E::EnrolmentInvalid,
+        E::PolicyRefused,
+        E::GuardUnavailable { wait },
+    ]
+};
+
+impl GuardError {
+    const fn clone_of(&self) -> Self {
+        *self
+    }
+
+    fn wait_mut(&mut self) -> Option<&mut Duration> {
+        match self {
+            Self::NotCovered { wait }
+            | Self::CapReached { wait }
+            | Self::KeyWaiting { wait }
+            | Self::DestinationWaiting { wait }
+            | Self::GuardUnavailable { wait } => Some(wait),
+            _ => None,
+        }
+    }
+}
+
+/// A waiting time on the wire: whole seconds, such as `30 s`.
+fn seconds(fields: &mut Fields) -> Result<Duration, Misfit> {
+    let text: kit_contract::Duration = fields.take("after")?;
+    let number = text.as_str().strip_suffix(" s");
+    let number = number.and_then(|n| n.parse().ok());
+    number.map(Duration::from_secs).ok_or(Misfit {
+        field: "after",
+        rule: Rule::Form,
+    })
+}
+
+impl ContractError for GuardError {
+    fn codes() -> Vec<Code> {
+        Guard::ALL.to_vec()
+    }
+
+    fn documented() -> &'static [Code] {
+        Guard::ALL
+    }
+
+    fn build(code: Code, values: Object) -> Result<Option<Self>, Misfit> {
+        let own = |e: &Self| Registered::from(e.statement().code).code() == code;
+        let Some(mut error) = VARIANTS.into_iter().find(own) else {
+            return Ok(None);
+        };
+        let values = Value::Object(values);
+        let fields = &mut Fields::open("GuardError", values, Reading::REQUEST)?;
+        if let Some(wait) = error.wait_mut() {
+            *wait = seconds(fields)?;
+        }
+        fields.close()?;
+        Ok(Some(error))
+    }
+
+    fn below(_: Code, _: Object) -> Result<Option<Refused>, Misfit> {
+        Ok(None)
+    }
+
+    fn details(&self) -> Object {
+        let mut object = Object::new();
+        if let Some(wait) = self.clone_of().wait_mut() {
+            let text = format!("{} s", wait.as_secs());
+            object.insert("after".to_owned(), Value::String(text));
+        }
+        object
+    }
+}
+
+/// The checks that every implementation of [`GuardApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, GuardError, OPERATIONS};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, GuardError>(bench, OPERATIONS, CASES, &[]).await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use core::time::Duration;
@@ -168,7 +274,7 @@ mod tests {
         let codes = all().map(|error| Registered::from(error.statement().code).code());
         assert_eq!(codes.as_slice(), Guard::ALL);
         for code in codes {
-            let wanted = format!("\"refusal\": {{\"code\": \"{code}\"}}");
+            let wanted = format!("\"refusal\": {{\"code\": \"{code}\"");
             assert!(CASES.contains(&wanted), "no case for {code}");
         }
     }

@@ -473,7 +473,20 @@ dependencies = [
 name = "guard"
 version = "0.0.0"
 dependencies = [
+ "guard",
+ "kit-contract",
  "kit-errors",
+ "kit-ids",
+ "kit-money",
+]
+
+[[package]]
+name = "guard-fake"
+version = "0.0.0"
+dependencies = [
+ "guard",
+ "kit-contract",
+ "tokio",
 ]
 
 [[package]]
@@ -1496,10 +1509,22 @@ name = "staff"
 version = "0.0.0"
 dependencies = [
  "kit-contract",
+ "kit-db",
  "kit-errors",
  "kit-ids",
  "kit-money",
+ "kit-testdb",
  "staff",
+ "tokio",
+]
+
+[[package]]
+name = "staff-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "staff",
+ "tokio",
 ]
 
 [[package]]
