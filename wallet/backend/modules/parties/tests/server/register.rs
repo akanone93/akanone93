@@ -4,7 +4,6 @@
 //! The register: refusals, the ways of the states, one person once, events.
 
 use kit_contract::{Approval, Caller, Module, Value};
-use kit_db::{Cause, DbError};
 use parties::{PartyApi, PartyEvent, op};
 use serde_json::json;
 

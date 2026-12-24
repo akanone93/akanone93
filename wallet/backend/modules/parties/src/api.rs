@@ -77,6 +77,28 @@ macro_rules! later_writes {
 impl PartyApi for Parties {
     type Store = DbStore;
 
+    async fn get(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Get>,
+        request: GetRequest,
+    ) -> Result<GetResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.get_in(ctx, principal, &request).await.map_err(refusal)
+    }
+
+    async fn get_masked(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetMasked>,
+        request: GetMaskedRequest,
+    ) -> Result<GetMaskedResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.get_masked_in(ctx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
     async fn create(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -301,8 +323,6 @@ impl PartyApi for Parties {
     }
 
     later_reads! {
-        get(GetRequest) -> GetResponse = Get;
-        get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked;
         get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory;
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;

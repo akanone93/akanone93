@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Approval, Caller, Declared, Module, Reading, Refusal, Value, Wire};
-use kit_db::{Cause, Context, Database, DbError, Tx, Work};
+use kit_db::{Context, Database, DbError, Tx, Work};
 use kit_ids::{FixedClock, Instant, PartyId, SeededRandom};
 use kit_testdb::TestDb;
 use parties::keys::{DataKey, KeyFuture, KeyKind, KeyService, LocalKeys};
@@ -101,12 +101,12 @@ macro_rules! write {
         let body = $json;
         $world
             .context()
-            .transaction(Cause::operation("party.Test"), async |tx| {
+            .transaction(kit_db::Cause::operation("party.Test"), async |tx| {
                 let answer = $world
                     .parties
                     .$method(tx, &admitted, crate::world::request(body.clone()))
                     .await;
-                Ok::<_, DbError>(crate::world::told(answer))
+                Ok::<_, kit_db::DbError>(crate::world::told(answer))
             })
             .await
             .unwrap()
@@ -256,6 +256,11 @@ impl World {
 }
 
 struct Shown;
+
+/// The text of a personal value, for assertions.
+pub(crate) fn text(value: &kit_contract::PersonalText) -> String {
+    value.reveal_for(&Shown).clone()
+}
 
 impl kit_class::Purpose for Shown {
     fn name(&self) -> &'static str {

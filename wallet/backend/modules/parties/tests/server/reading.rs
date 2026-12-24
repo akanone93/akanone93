@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Reading personal data.
+
+use kit_contract::{Caller, Module, Value};
+use parties::{PartyApi, Settings, op};
+
+use crate::world::{World, admitted, request, system, told, write};
+
+macro_rules! read {
+    ($world:expr, $method:ident, $admitted:expr, $json:expr) => {{
+        let admitted = $admitted;
+        let answer = $world
+            .parties
+            .$method(
+                &mut $world.context(),
+                &admitted,
+                crate::world::request($json),
+            )
+            .await;
+        crate::world::told(answer)
+    }};
+}
+
+pub(crate) fn json(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+fn get(party: &str, purpose: &str, fields: &[&str]) -> Value {
+    Value::from_iter([
+        ("partyId", Value::from(party)),
+        ("purpose", Value::from(purpose)),
+        ("fields", Value::from(fields.to_vec())),
+        ("reasonCode", Value::from("call_back")),
+    ])
+}
+
+fn of_module(module: Module) -> kit_contract::Admitted<op::Get> {
+    admitted(Caller::System, module, None).unwrap()
+}
+
+pub(crate) async fn with_phone(world: &World, given: &str, phone: &str) -> String {
+    let party = world.person(given, "Bekele", "1990-04-02").await.unwrap();
+    let body = json(&format!(
+        r#"{{"partyId":"{party}","type":"PARTY_CONTACT_TYPE_PHONE","value":"{phone}",
+        "method":"PARTY_CONTACT_METHOD_OTP","primary":true}}"#
+    ));
+    write!(world, add_contact, system::<op::AddContact>(), body).unwrap();
+    party
+}
+
+// Verifies: PTY-040. Example: PTY-040/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_module_reads_only_its_registered_fields() {
+    let world = World::new().await;
+    let party = with_phone(&world, "Abebe", "+251911000001").await;
+    let ask = |module, purpose, fields: &[&str]| (of_module(module), get(&party, purpose, fields));
+    for (module, purpose, field) in [
+        (Module::Insights, "spending", "date_of_birth"),
+        (Module::Insights, "membership", "date_of_birth"),
+        (Module::Identity, "statement", "phone"),
+        (Module::Identity, "sign_in", "identity_number"),
+        (Module::Movement, "instruction", "name_display"),
+        (Module::Business, "counterparty", "address"),
+        (Module::Messages, "delivery", "address"),
+    ] {
+        let (who, body) = ask(module, purpose, &[field, "language"]);
+        let refused = read!(world, get, who, body).unwrap_err();
+        assert!(
+            refused.contains("WLT-1312"),
+            "{module:?} {field}: {refused}"
+        );
+    }
+    assert_eq!(world.sql("SELECT count(*) FROM party.alert"), "7");
+    assert_eq!(world.sql("SELECT count(*) FROM party.reading"), "0");
+    let (who, body) = ask(Module::Identity, "sign_in", &["phone", "date_of_birth"]);
+    let data = read!(world, get, who, body).unwrap().data;
+    assert!(data.names.is_empty() && data.date_of_birth.is_some());
+    assert_eq!(data.contacts.len(), 1);
+    assert_eq!(world.sql("SELECT count(*) FROM party.reading"), "1");
+}
+
+// Verifies: PTY-040, PTY-041.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_person_reads_nobody_else_and_masks_hide() {
+    let world = World::new().await;
+    let other = with_phone(&world, "Abebe", "+251911000002").await;
+    let customer = admitted::<op::Get>(Caller::Customer, Module::Identity, None).unwrap();
+    let refused = read!(world, get, customer, get(&other, "own", &["phone"])).unwrap_err();
+    assert!(refused.contains("WLT-1300"), "{refused}");
+    for caller in [
+        Caller::Customer,
+        Caller::Agent,
+        Caller::Merchant,
+        Caller::Business,
+    ] {
+        let who = admitted::<op::GetMasked>(caller, Module::Identity, None).unwrap();
+        let body = json(&format!(r#"{{"partyId":"{other}"}}"#));
+        let refused = read!(world, get_masked, who, body).unwrap_err();
+        assert!(refused.contains("WLT-1300"), "{caller:?}: {refused}");
+    }
+    let staff = admitted::<op::GetMasked>(Caller::Staff, Module::Support, None).unwrap();
+    let body = json(&format!(r#"{{"partyId":"{other}"}}"#));
+    let view = read!(world, get_masked, staff, body).unwrap().party;
+    let shown = crate::world::text(view.display_name.as_ref().unwrap());
+    assert_eq!(shown, "Ab• Be•");
+    assert_eq!(crate::world::text(view.phone.as_ref().unwrap()), "•••• 02");
+}
+
+// Verifies: PTY-042, PTY-043. Example: PTY-043/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn staff_reach_their_daily_limit_also_at_the_same_time() {
+    let settings = Settings {
+        staff_reveal_daily_max: 1,
+        ..Settings::default()
+    };
+    let world = World::with(settings, None, 10_000).await;
+    let first = with_phone(&world, "Abebe", "+251911000003").await;
+    let second = with_phone(&world, "Kebede", "+251911000004").await;
+    let staff = || admitted::<op::Get>(Caller::Staff, Module::Support, None).unwrap();
+    let reveal = |party: &str| {
+        let (who, body) = (staff(), request(get(party, "support_case", &["phone"])));
+        let (world, mut ctx) = (&world, world.context());
+        async move { told(world.parties.get(&mut ctx, &who, body).await) }
+    };
+    let (a, b) = tokio::join!(reveal(&first), reveal(&second));
+    assert_eq!(u8::from(a.is_ok()) + u8::from(b.is_ok()), 1);
+    let refused = a.err().or(b.err()).unwrap();
+    assert!(refused.contains("WLT-1313"), "{refused}");
+    let who = world.sql("SELECT kind FROM party.alert");
+    assert_eq!(who, "reveal_limit");
+    let done = world.sql(
+        "SELECT count(*) FROM party.reading WHERE principal LIKE 'stf_%' \
+         AND reason_code = 'call_back' AND fields = '{phone}'",
+    );
+    assert_eq!(done, "1");
+}

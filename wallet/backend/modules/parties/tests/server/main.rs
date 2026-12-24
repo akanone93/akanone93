@@ -12,6 +12,7 @@
 
 mod merge;
 mod phones;
+mod reading;
 mod register;
 mod secrets;
 mod upkeep;

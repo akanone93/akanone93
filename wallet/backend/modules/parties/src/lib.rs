@@ -18,7 +18,9 @@ mod module;
 mod normal;
 mod phones;
 mod queries;
+mod reading;
 mod register;
+mod registry;
 mod seal;
 mod upkeep;
 
@@ -58,6 +60,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(91, "0091_party_functions"),
     migration!(92, "0092_party_phones"),
     migration!(93, "0093_party_merge"),
+    migration!(94, "0094_party_reading"),
 ];
 
 /// Every query, for the check against the migrated database.

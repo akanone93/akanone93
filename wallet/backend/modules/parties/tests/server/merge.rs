@@ -5,7 +5,6 @@
 
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Approval, Caller, Declared, Value};
-use kit_db::{Cause, DbError};
 use parties::{PartyApi, op};
 use serde_json::json;
 

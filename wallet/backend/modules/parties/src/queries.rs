@@ -107,6 +107,34 @@ kit_db::queries! {
     /// The names of persons.
     read Names = "queries/names.sql":
         (&'a [RowId]) -> (RowId, String, Option<Vec<u8>>, Option<Vec<u8>>);
+    /// The columns of a party that a reading needs.
+    read ReadParty = "queries/read_party.sql": (RowId) -> (
+        String, String, String, Option<String>, Option<String>, bool, Option<String>,
+        Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>
+    );
+    /// Every name of a party.
+    read ReadNames = "queries/read_names.sql": (RowId) -> (
+        String, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>,
+        Option<Vec<u8>>, Option<Vec<u8>>, bool, Option<String>
+    );
+    /// The live contacts of a party, the verified and primary first.
+    read ReadContacts = "queries/read_contacts.sql": (RowId) -> (
+        RowId, String, Vec<u8>, String, Option<String>, Option<String>, bool
+    );
+    /// The numbers of registers of a party.
+    read ReadNumbers = "queries/read_numbers.sql":
+        (RowId) -> (String, Vec<u8>, bool, Option<String>);
+    /// The data of an organisation.
+    read ReadOrganisation = "queries/read_organisation.sql": (RowId) -> (
+        Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>, Option<String>, Option<Vec<u8>>,
+        Option<String>, bool, Option<String>
+    );
+    /// Records a full view by staff unless the daily limit is reached.
+    write Reveal = "queries/reveal.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a [String], &'a str, i64) -> (String);
+    /// Keeps an alert of a refused reading.
+    write RaiseAlert = "queries/raise_alert.sql":
+        (&'a str, &'a str, &'a str) -> (Option<String>);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.

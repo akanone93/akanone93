@@ -91,7 +91,7 @@ impl Parties {
     }
 }
 
-fn uuid(id: RowId) -> String {
+pub(crate) fn uuid(id: RowId) -> String {
     let mut text = String::new();
     for (at, byte) in id.as_bytes().iter().enumerate() {
         if matches!(at, 4 | 6 | 8 | 10) {
