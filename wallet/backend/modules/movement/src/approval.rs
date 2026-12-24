@@ -70,6 +70,11 @@ impl Engine {
         if evidence.method != MovementEvidenceMethod::Pin || evidence.pin_proof.is_some() {
             return Err(Fault::invalid("evidence"));
         }
+        // A PIN from the app counts only with the signature of the phone key (PRF-015).
+        let signature = evidence
+            .signature
+            .as_ref()
+            .ok_or(MovementError::ApprovalInvalid)?;
         let key = key_of(admitted.key())?;
         let principal = format!("customer:{}", customer.party);
         let (customer_ref, asked, hash) = (&customer, &request, approved.hash);
@@ -97,6 +102,7 @@ impl Engine {
                 envelope: request.envelope.as_str(),
                 content: &content,
                 shown: &seen,
+                signature: signature.as_str(),
             };
             let checked = self.parts.pins.check(sealed).await;
             checked.map_err(|refused| Fault::Pin(Box::new(refused)))?;

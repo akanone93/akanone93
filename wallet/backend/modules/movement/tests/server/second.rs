@@ -26,7 +26,7 @@ fn evidence(quote: &MovementQuote) -> MovementEvidence {
             lines: hash("22"),
         },
         challenge: Base64::parse(&encode(&[1; 32])).unwrap(),
-        signature: None,
+        signature: Some(Base64::parse(&encode(&[2; 64])).unwrap()),
         key: None,
         device: None,
         pin_proof: None,
@@ -51,6 +51,7 @@ fn service(world: &World, who: &Person, content: &str, answer: &str) {
         envelope: ENVELOPE,
         content,
         shown: &seen,
+        signature: "",
     });
     let asked = kit_contract::Wire::write(&asked).to_string();
     let script = format!(
@@ -315,4 +316,32 @@ async fn an_approval_after_the_end_pays_nothing() {
     assert_eq!(forgotten.state, MovementState::AwaitingApproval);
     assert_eq!(world.available(child.wallet).await, 100_000);
     assert_eq!(money(0).minor_units(), 0);
+}
+
+// Verifies: PRF-015.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pin_without_the_signature_of_the_phone_never_reaches_the_service() {
+    let world = World::new().await;
+    let (alice, bob) = (world.person(10_000).await, world.person(0).await);
+    let quote = world.quote(&alice, bob.wallet, 1_000).await.unwrap();
+    let mut unsigned = evidence(&quote);
+    unsigned.signature = None;
+    let (hash, act) = world.seen(&quote);
+    let admitted = world
+        .admitted::<op::ApproveWithPin>(&alice, Some((&hash, &act)), key(1))
+        .unwrap();
+    let request = ApproveWithPinRequest {
+        quote_id: quote.quote_id,
+        evidence: unsigned,
+        envelope: Base64::parse(ENVELOPE).unwrap(),
+        input_statement: None,
+        confirm_duplicate: true,
+    };
+    let answer = world
+        .engine
+        .approve_with_pin(&mut world.context(), &admitted, request)
+        .await;
+    let refused = MovementError::ApprovalInvalid;
+    assert!(matches!(answer, Err(Fault::Refused(error)) if error == refused));
+    assert_eq!(world.count("movement.movement"), "0");
 }

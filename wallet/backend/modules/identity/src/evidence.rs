@@ -5,6 +5,7 @@
 //! check of a PIN for `movement`.
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, Nonce, RandomizedNonceKey};
+use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
@@ -24,6 +25,9 @@ use crate::secrets::{base64, to_base64};
 use crate::{GetEvidenceRequest, GetEvidenceResponse, IdentityError, IdentitySealedPin, op};
 
 const WATCH_INFO: &[u8] = b"wallet evidence 1";
+
+/// The only purpose under which evidence is read again (`IDN-078`).
+const PERMIT: &str = "permit";
 
 impl<P, O> SignIn<P, O> {
     fn person_key(&self, party: PartyId) -> Option<RandomizedNonceKey> {
@@ -72,17 +76,23 @@ impl<P, O> SignIn<P, O> {
         Some([point.0, sealed].concat())
     }
 
-    /// `identity.GetEvidence`: only for the movement that used the approval and has not left.
-    /// Each reading is recorded.
+    /// `identity.GetEvidence`: only under the purpose `permit`, for the movement that used the
+    /// approval and has not left. Each reading is recorded. No registered purpose of `movement`
+    /// has this name yet, so every call is refused until the register knows it.
     ///
     /// # Errors
     /// `WLT-0005` for everything else.
     pub async fn get_evidence(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::GetEvidence>,
+        admitted: &Admitted<op::GetEvidence>,
         request: GetEvidenceRequest,
     ) -> Result<GetEvidenceResponse, Halt<IdentityError>> {
+        if admitted.principal().purpose() != Some(PERMIT) {
+            return Err(Halt::from(
+                Fault::General(GeneralError::NotAllowed).refusal(),
+            ));
+        }
         let read = self.read_evidence(ctx, &request).await;
         read.map_err(|fault| Halt::from(fault.refusal()))
     }
@@ -139,20 +149,22 @@ impl<P, O> SignIn<P, O> {
 impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     /// The port `PinCheck` of `movement`: passes only if the PIN service has said that the PIN
     /// of this phone of this person is right for exactly this content. `phone_key` is the
-    /// thumbprint of the key that signed the pass, in hexadecimal; `envelope` is in Base64,
-    /// `content` and `shown` are the texts themselves.
+    /// thumbprint of the key that signed the pass, in hexadecimal; `envelope` and `signature`
+    /// are in Base64, `content` and `shown` are the texts themselves. `signature` is that of
+    /// the enrolled phone key over the signed bytes of `proofs.md` §2.2 (`PRF-015`).
     ///
     /// # Errors
-    /// `WLT-0012` for a phone, key or content that does not fit, and those of the PIN service.
+    /// `WLT-0012` for a phone, key, signature or content that does not fit, before any PIN is
+    /// compared, and those of the PIN service.
     pub async fn check_sealed_pin(
         &self,
         deadline: Instant,
         ctx: &mut Context,
         (party, device, phone_key): (PartyId, DeviceId, &str),
-        [envelope, content, shown]: [&str; 3],
+        sent: [&str; 4],
     ) -> Result<(), Halt<IdentityError>> {
         let of = (party, device, phone_key);
-        let done = self.pin_of(deadline, ctx, of, [envelope, content, shown]);
+        let done = self.pin_of(deadline, ctx, of, sent);
         done.await.map_err(|fault| match fault {
             Fault::Below(halted) => halted.into(),
             other => Halt::from(other.refusal()),
@@ -164,7 +176,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         deadline: Instant,
         ctx: &mut Context,
         (party, device, phone_key): (PartyId, DeviceId, &str),
-        [envelope, content, shown]: [&str; 3],
+        [envelope, content, shown, signature]: [&str; 4],
     ) -> Result<(), Fault> {
         let refused = || Fault::General(GeneralError::ApprovalRequired);
         let (person, phone) = (row(party.to_bytes()), row(device.to_bytes()));
@@ -189,6 +201,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if !crate::verify::of_a_part(act.act()) {
             return Err(refused());
         }
+        let cell =
+            proofs::CellId::read(&self.trust.cell.to_string()).map_err(|_| Fault::damaged())?;
+        let signed = SignedBytes::new(&cell, content.as_bytes(), shown.as_bytes());
+        let signature = base64(signature).ok_or_else(refused)?;
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public)
+            .verify(signed.as_bytes(), &signature)
+            .map_err(|_| refused())?;
         let encoded = |text: &str| to_base64(text.as_bytes()).ok_or_else(refused);
         let sealed = IdentitySealedPin {
             envelope: base64(envelope)
@@ -196,7 +215,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 .ok_or_else(refused)?,
             content: encoded(content)?,
             shown: encoded(shown)?,
-            signature: None,
+            signature: to_base64(&signature),
             ussd_input: None,
             to_name: None,
         };
@@ -220,14 +239,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let proof = self
             .check_pin(deadline, step, case, (&phone, &sealed))
             .await?;
-        let cell =
-            proofs::CellId::read(&self.trust.cell.to_string()).map_err(|_| Fault::damaged())?;
         let now = u64::try_from(self.clock.now().unix_millis())
             .ok()
             .and_then(|millis| proofs::Instant::from_millis(millis).ok())
             .ok_or_else(Fault::damaged)?;
         let proof = checked_pin(&proof, &self.trust, &cell, now).map_err(|_| refused())?;
-        let signed = SignedBytes::new(&cell, content.as_bytes(), shown.as_bytes());
         let said = proof.body();
         let fits = Word::write(&said.subject) == party.to_string()
             && said.device.as_str() == device.to_string()

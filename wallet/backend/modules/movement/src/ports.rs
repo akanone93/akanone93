@@ -110,6 +110,8 @@ pub struct SealedPin<'a> {
     pub content: &'a str,
     /// The canonical object of what the person was shown.
     pub shown: &'a str,
+    /// The signature of the phone key over the signed bytes, in Base64 (`PRF-015`).
+    pub signature: &'a str,
 }
 
 /// Has the PIN service open a sealed PIN. `identity` alone reaches that service, so the program
