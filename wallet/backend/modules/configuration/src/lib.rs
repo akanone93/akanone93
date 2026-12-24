@@ -31,6 +31,7 @@ mod package;
 mod preview;
 mod queries;
 mod reader;
+mod released;
 mod schema;
 mod sealed;
 mod secret;
@@ -48,6 +49,7 @@ pub use module::Configuration;
 pub use reader::{
     Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,
 };
+pub use released::{Bound, Ceiling, Unreleased, Wanted};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.

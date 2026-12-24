@@ -124,6 +124,7 @@ fn entry(one: &Value, at: &str, faults: &mut Vec<String>) -> Option<(String, Opt
         && is_date(text(entry, "verifiedOn"));
     let found = PackValue {
         value,
+        unit: text(entry, "unit").to_owned(),
         from: from.to_owned(),
         verified,
         source: (

@@ -134,6 +134,8 @@ impl Setting {
 pub struct PackValue {
     /// The value.
     pub value: Setting,
+    /// The unit, as `minor:` and the code of a currency.
+    pub unit: String,
     /// Date from which it applies, `YYYY-MM-DD`; empty where unknown, then it applies.
     pub from: String,
     /// Whether a person has confirmed it, with role and day.

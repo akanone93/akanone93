@@ -42,6 +42,11 @@
       },
       "maxItems": 100
     },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    },
     "levels": {
       "type": "array",
       "items": {

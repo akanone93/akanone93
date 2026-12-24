@@ -33,4 +33,4 @@ An order holds 25 to 35 rows. A module without an interface begins with it:
 | Need | For | State |
 |---|---|---|
 | `party`: name and level of a person by ID, for `Directory` | `money-3` | open |
-| `configuration`: fees and limits as released settings | `money-3` | open |
+| `configuration`: fees and limits as released settings | `money-3` | done: `Reader::limit`, `Reader::fee_ceiling` (`w1-07`); fee schedules need the schema of the kind `fees` from pricing-limits |

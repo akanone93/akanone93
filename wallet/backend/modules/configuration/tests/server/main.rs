@@ -18,6 +18,7 @@ mod institution;
 mod life;
 mod missing;
 mod release;
+mod released;
 mod signing;
 mod staff;
 mod switch;

@@ -102,6 +102,7 @@ pub struct Reader {
     pub(crate) notices: RwLock<Vec<NoticeRow>>,
     pub(crate) institution: RwLock<Option<(ConfigInstitutionState, Vec<String>)>>,
     current: RwLock<Arc<Snapshot>>,
+    country: RwLock<Option<String>>,
     /// When the newest snapshot was last found to be the one in memory.
     loaded: RwLock<Option<Instant>>,
 }
@@ -242,6 +243,7 @@ impl Reader {
             notices: RwLock::new(Vec::new()),
             institution: RwLock::new(None),
             current: RwLock::new(Arc::new(snapshot)),
+            country: RwLock::new(None),
             loaded: RwLock::new(None),
         }
     }
@@ -316,6 +318,8 @@ impl Reader {
                 Ok::<_, DbError>((notices, rx.optional::<Institution>(()).await?))
             })
             .await?;
+        let country = institution.as_ref().map(|row| row.3.clone());
+        *self.country.write().unwrap_or_else(PoisonError::into_inner) = country;
         let institution = institution.and_then(|row| Some((state_of(&row.5)?, row.6)));
         *self.notices.write().unwrap_or_else(PoisonError::into_inner) = notices;
         *self
@@ -389,6 +393,17 @@ impl Reader {
             kind == "institution" && version == Some(&self.pack.version)
         });
         if moved { &self.pack } else { held }
+    }
+
+    /// The country of the institution, as last read.
+    pub(crate) fn country(&self) -> Option<String> {
+        let country = self.country.read().unwrap_or_else(PoisonError::into_inner);
+        country.clone()
+    }
+
+    /// The day of the clock of this program, `YYYY-MM-DD`.
+    pub(crate) fn today(&self) -> String {
+        self.clock.now().to_string().chars().take(10).collect()
     }
 
     /// The earlier pack and the newer one, where this program holds both.
