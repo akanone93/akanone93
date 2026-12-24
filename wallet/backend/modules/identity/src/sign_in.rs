@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The beginning of a sign-in and the proofs that are handed in (identity.md §4.5, §4.6).
+
+use kit_contract::{Admitted, Halt, PersonalText, Refusal};
+use kit_db::{At, Context, RowId, Tx};
+use kit_ids::{DeviceId, Instant, SessionId};
+
+use crate::codes::{digits, within};
+use crate::module::{Fault, Outside, SignIn, row};
+use crate::queries::{AddSession, CountAttempt, FindDevice, FindSession, PassedProofs};
+use crate::sets::open_sets;
+use crate::{AddProofRequest, AddProofResponse, IdentityError, IdentityProgress, IdentityProof};
+use crate::{IdentityProofKind, IdentityProofResult, IdentityProofSet, IdentityProofState};
+use crate::{IdentitySignInStart, StartSignInRequest, StartSignInResponse, op};
+
+/// A sign-in as it stands.
+pub(crate) struct Found {
+    pub(crate) path: String,
+    pub(crate) party: Option<RowId>,
+    pub(crate) device: Option<RowId>,
+    pub(crate) expires_at: Instant,
+}
+
+/// The columns of a new sign-in that depend on how it begins.
+struct Begin {
+    path: &'static str,
+    party: Option<RowId>,
+    device: Option<RowId>,
+    sealed: Option<Vec<u8>>,
+}
+
+/// A phone number as `+` and 8 to 15 digits.
+fn is_number(phone: &PersonalText) -> bool {
+    digits(phone).strip_prefix('+').is_some_and(|rest| {
+        (8..=15).contains(&rest.len()) && rest.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
+    /// `identity.StartSignIn`. The answer is the same for every phone and every number.
+    ///
+    /// # Errors
+    /// `WLT-0009` beyond the limit of the phone or number; the browser and the bank's own
+    /// sign-in are refused.
+    pub async fn start_sign_in(
+        &self,
+        tx: &mut Tx<'_>,
+        _admitted: &Admitted<op::StartSignIn>,
+        request: StartSignInRequest,
+    ) -> Result<StartSignInResponse, Refusal<IdentityError>> {
+        self.open(tx, &request.start).await.map_err(Fault::refusal)
+    }
+
+    async fn open(
+        &self,
+        tx: &mut Tx<'_>,
+        start: &IdentitySignInStart,
+    ) -> Result<StartSignInResponse, Fault> {
+        let session = SessionId::new(&*self.clock, &*self.random);
+        let begin = match start {
+            IdentitySignInStart::DeviceId(device) => self.on_phone(tx, *device).await?,
+            IdentitySignInStart::Phone(phone) => self.by_number(tx, session, phone).await?,
+            IdentitySignInStart::Browser(_) => return Err(IdentityError::WebSignInFailed.into()),
+            IdentitySignInStart::External(_) => {
+                return Err(IdentityError::ExternalSignInFailed.into());
+            }
+        };
+        let seconds = i32::try_from(self.settings.sign_in_seconds).unwrap_or(0);
+        let values = (
+            row(session.to_bytes()),
+            begin.party,
+            begin.device,
+            begin.path,
+            begin.sealed.as_deref(),
+            seconds,
+        );
+        let added = tx.optional::<AddSession>(values).await?;
+        let (At(expires_at),) = added.ok_or_else(Fault::damaged)?;
+        Ok(StartSignInResponse {
+            session_id: session,
+            expires_at,
+            web_code: None,
+            web_code_expires_at: None,
+            external_address: None,
+        })
+    }
+
+    async fn on_phone(&self, tx: &mut Tx<'_>, device: DeviceId) -> Result<Begin, Fault> {
+        let id = row(device.to_bytes());
+        let hash = self.secrets.hash("phone", &[id.as_bytes()]);
+        let limit = self.settings.phone_attempts;
+        attempt(tx, "phone", &hash, limit).await?;
+        // An unknown phone gets a sign-in too, which can only be refused at its end.
+        let found = tx.optional::<FindDevice>((id,)).await?;
+        let party = found.map(|(party, _)| party);
+        Ok(Begin {
+            path: "known_device",
+            party,
+            device: party.map(|_| id),
+            sealed: None,
+        })
+    }
+
+    async fn by_number(
+        &self,
+        tx: &mut Tx<'_>,
+        session: SessionId,
+        phone: &PersonalText,
+    ) -> Result<Begin, Fault> {
+        if !is_number(phone) {
+            return Err(Fault::invalid("phone"));
+        }
+        let hash = self.secrets.hash("number", &[digits(phone).as_bytes()]);
+        attempt(tx, "number", &hash, self.settings.number_attempts).await?;
+        // Nobody is looked up here: known and unknown numbers cost the same.
+        let sealed = self
+            .secrets
+            .seal(session.to_bytes(), digits(phone).as_bytes());
+        Ok(Begin {
+            path: "new_device",
+            party: None,
+            device: None,
+            sealed: Some(sealed.ok_or_else(Fault::damaged)?),
+        })
+    }
+
+    /// `identity.AddProof`. Built for the code by SMS.
+    ///
+    /// # Errors
+    /// `WLT-1361` for a wrong code, `WLT-1362` when the SIM forbids it, `WLT-1365` for a kind
+    /// of proof that this sign-in cannot take.
+    pub async fn add_proof(
+        &self,
+        ctx: &mut Context,
+        _admitted: &Admitted<op::AddProof>,
+        request: AddProofRequest,
+    ) -> Result<AddProofResponse, Halt<IdentityError>> {
+        let session = request.session_id;
+        let IdentityProof::SmsCode(code) = &request.proof else {
+            return Err(IdentityError::ProofInvalid.into());
+        };
+        let done = async {
+            self.enter_code(ctx, session, code.as_str()).await?;
+            self.progress(ctx, session).await
+        };
+        done.await.map_err(|fault| fault.halt(session))
+    }
+
+    /// A sign-in that still runs.
+    pub(crate) async fn find(&self, ctx: &mut Context, session: SessionId) -> Result<Found, Fault> {
+        let id = row(session.to_bytes());
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(
+                    async move { rx.optional::<FindSession>((id,)).await.map_err(Fault::from) },
+                )
+            })
+            .await?;
+        match found {
+            Some((state, party, device, path, _, At(expires_at), true)) if state == "starting" => {
+                Ok(Found {
+                    path,
+                    party,
+                    device,
+                    expires_at,
+                })
+            }
+            _ => Err(IdentityError::SignInFailed.into()),
+        }
+    }
+
+    async fn progress(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<AddProofResponse, Fault> {
+        let given = given(ctx, session).await?;
+        let kinds: Vec<IdentityProofKind> = given.iter().map(|(kind, _)| *kind).collect();
+        let found = self.find(ctx, session).await?;
+        let proofs = given
+            .into_iter()
+            .map(|(kind, At(at))| IdentityProofResult {
+                kind,
+                state: IdentityProofState::Given,
+                given_at: Some(at),
+            })
+            .collect();
+        let sets = open_sets(&kinds)
+            .into_iter()
+            .map(|missing| IdentityProofSet {
+                missing,
+                possible_at: None,
+            });
+        Ok(AddProofResponse {
+            progress: IdentityProgress {
+                session_id: session,
+                proofs,
+                sets: sets.collect(),
+                person_code: None,
+                web_number: None,
+                expires_at: found.expires_at,
+            },
+        })
+    }
+}
+
+/// The proofs of a sign-in that passed.
+pub(crate) async fn given(
+    ctx: &mut Context,
+    session: SessionId,
+) -> Result<Vec<(IdentityProofKind, At)>, Fault> {
+    let id = row(session.to_bytes());
+    let rows = ctx
+        .read_boxed(|rx| {
+            Box::pin(async move { rx.all::<PassedProofs>((id,)).await.map_err(Fault::from) })
+        })
+        .await?;
+    let known = rows.into_iter().filter_map(|(kind, at)| {
+        let kind = IdentityProofKind::of(&kind)?;
+        Some((kind, at))
+    });
+    Ok(known.collect())
+}
+
+async fn attempt(tx: &mut Tx<'_>, kind: &str, key: &[u8; 32], limit: i32) -> Result<(), Fault> {
+    let counted = tx.optional::<CountAttempt>((kind, &key[..])).await?;
+    within(counted.map_or(i32::MAX, |(count,)| count), limit)
+}

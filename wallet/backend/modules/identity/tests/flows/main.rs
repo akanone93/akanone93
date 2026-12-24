@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Sign-in against a real database: codes by message and the session of a trusted phone.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::unused_async_trait_impl,
+    clippy::disallowed_methods,
+    reason = "a test may stop at a broken answer; its keys and doubles are its own"
+)]
+
+mod codes;
+mod phone;
+mod pin;
+mod sessions;
+mod world;

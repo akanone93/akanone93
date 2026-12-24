@@ -607,9 +607,9 @@ Each question carries level and age of the phone, channel, city and country, met
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `IDN-020` | The module **MUST NOT** offer, accept or store a password, a security question, or a PIN sent by message. | S, R | High | SPEC |
-| `IDN-021` | Both keys of a phone **MUST** be made in its secure hardware and never leave it. When its fingers or faces change, the approval key **MUST** become unusable (`WLT-1360`). | S, E | High | SPEC |
+| `IDN-021` | Both keys of a phone **MUST** be made in its secure hardware and never leave it. When its fingers or faces change, the approval key **MUST** become unusable (`WLT-1360`). | S, E | High | WIP |
 | `IDN-022` | A code by SMS **MUST** serve one purpose, end after `identity.smsCodeLifetime`, be void after `identity.smsCodeTries` wrong entries (`WLT-1361`) and count only as `number`. | S, E | High | WIP |
-| `IDN-023` | Before a code by SMS is sent or counted, and before a recovery goes on, `sim_status` **MUST** be asked. If SIM or operator changed within `identity.simChangeWindow`, or if there is no answer and `identity.simCheckMissing` is `stronger`, then `number` **MUST** be refused with `WLT-1362`. | S, E, F | High | SPEC |
+| `IDN-023` | Before a code by SMS is sent or counted, and before a recovery goes on, `sim_status` **MUST** be asked. If SIM or operator changed within `identity.simChangeWindow`, or if there is no answer and `identity.simCheckMissing` is `stronger`, then `number` **MUST** be refused with `WLT-1362`. | S, E, F | High | WIP |
 | `IDN-024` | A face check **MUST** run only with the consent `biometric_check` and against the reference of the registration. Only the signed result **MUST** be kept, never an image. | S, E | High | SPEC |
 | `IDN-025` | A passkey **MUST** be added only with an approval, belong to the web origin of the institution, check its owner at each use and only open a session of the portal (`WLT-1364`). | C, S | High | SPEC |
 | `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
@@ -622,13 +622,13 @@ Each question carries level and age of the phone, channel, city and country, met
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `IDN-030` | `identity.CompleteSignIn` on a trusted phone **MUST** answer within 500 ms at p95 and 1 s at p99 under RL-1 of [quality](../quality.md), the decision of `risk` included. | E, L | High | SPEC |
-| `IDN-031` | If the phone is not trusted, then the module **MUST** issue no token and answer `WLT-1376` with the kinds of proof still missing. The PIN **MUST** be asked last, so that a stranger can neither try PINs nor lock the PIN of a person whose number is known. | S, E, M | High | SPEC |
+| `IDN-031` | If the phone is not trusted, then the module **MUST** issue no token and answer `WLT-1376` with the kinds of proof still missing. The PIN **MUST** be asked last, so that a stranger can neither try PINs nor lock the PIN of a person whose number is known. | S, E, M | High | WIP |
 | `IDN-032` | If a sign-in on a new phone is interrupted, then its proofs **MUST** stay good on this phone until `identity.signInLifetime` is over, and no longer. | F, E | High | WIP |
 | `IDN-033` | When a phone becomes trusted or a recovery starts, the person **MUST** be told at every known address and on every other trusted phone. For `identity.objectionLifetime` the answer "This was not me" **MUST** work without a PIN, from every registered phone, also a replaced one, on USSD, and through branch, agent and help line, and block access at once. | E, S, F | High | SPEC |
 | `IDN-034` | When a further phone becomes trusted, a recovery completes or a change of SIM is seen, the cooling-off of `identity.coolingOff` **MUST** start for the person on all channels. The first phone of a new customer **MUST NOT** start it. | I, E | High | SPEC |
 | `IDN-035` | Where `identity.mode` is `external`, the app **MUST** use the authorisation code flow of OpenID Connect with PKCE in the browser of the system, and the module **MUST** check state, issuer, audience, nonce, signature and times. PIN, keys, approvals, sessions and recovery stay here in both modes. | C, S, E | High | SPEC |
 | `IDN-036` | If the bank's own sign-in fails or is not reachable, then the answer **MUST** be `WLT-1386`, and for a person without a link `WLT-1387`, without a fall back to another way. | F, S | High | SPEC |
-| `IDN-040` | If a session, one-time number or approval of one phone arrives with the pass of another, then the module **MUST** refuse with `WLT-1370` and end the session. | S | High | SPEC |
+| `IDN-040` | If a session, one-time number or approval of one phone arrives with the pass of another, then the module **MUST** refuse with `WLT-1370` and end the session. | S | High | WIP |
 | `IDN-041` | Beyond `identity.maxDevices`, a phone **MUST** be refused with `WLT-1371` until the person names the one it replaces, which **MUST** be removed in the transaction that trusts the new one, also when two finish at the same moment. | I, P, E | High | SPEC |
 | `IDN-042` | `identity.ListDevices` **MUST** show every phone with name, model, city and country, first and last use. `identity.RemoveDevice` **MUST** end its sessions and keys, here and at the guard, also while it is offline. | E, I, S | High | SPEC |
 | `IDN-043` | If the level in the assertion is below the need of an action, then the phone **MUST** become `limited`, actions with money **MUST** be refused with `WLT-0015`, and the reason with the ways out **MUST** stay visible. | S, E | High | SPEC |
@@ -981,6 +981,12 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A block or a closing ends every session of the person, a refused key removes its phone, and both happen in the transaction of the change; `read_only` keeps the sessions | `IDN-056`, `IDN-027`: nothing may stay open between two steps | Migration of the module |
 | The event `identity.keyChanged` names the thumbprint as 64 hexadecimal characters | The interface types it as a hash | Type word in `identity_events.proto` |
 | `RenewToken` and `SignOut` have no sample of a second request; the test of the fake expects exactly these two findings of the suite | Their requests are empty, so no other content exists | Let the suite of `kit/contract` pass over empty requests |
+| `identity.RenewToken` is refused with `WLT-1430` also while access is `read_only`; the person signs in again to read | `IDN-057` asks for open access; `IDN-056` keeps sign-in and reading | Say in `IDN-057` which states renew |
+| A session is locked when its last token is older than `identity.sessionIdle`; the app renews before its token ends | The module sees a running app only through its requests for tokens | `IDN-055` |
+| An unlock confirmation names the session, ends at most 5 min ahead and counts once, as does the confirmation of a sign-in | Otherwise a confirmation that was kept could unlock later | `IDN-055` |
+| The pass of another person, key or phone on a session ends it with the reason `risk` | `IDN-040`; no closer reason is in the list | §3.4 |
+| `identity.SignOut` and `EndSession` commit their own transaction | `IDN-040` needs the end to stay although the request is refused; the generated trait hands a transaction to an operation that writes | Declare both as acting operations |
+| `ListSessions` and `EndSession` refuse `business` and everything with `acting_for` | Sessions for companies, outlets and shops are not built (`identity.SwitchRole`) | Build `SwitchRole` |
 
 ## 15. Signals to risk and the watch
 
