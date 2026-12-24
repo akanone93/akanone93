@@ -32,6 +32,10 @@ async fn each_boundary(screen: u8, wanted: MovementState) {
         world.consistent();
         let done = world.submit(&alice, &quote, key(nth), true).await.unwrap();
         assert_eq!(done.state, wanted, "boundary {nth}");
+        // The reason is the same, also when it was taken again from the stored refusal.
+        let reason = done.reason.as_ref().map(kit_contract::Code::as_str);
+        let refused = (wanted == MovementState::Refused).then_some("WLT-1110");
+        assert_eq!(reason, refused, "boundary {nth}");
         world.consistent();
         if !stopped {
             break;

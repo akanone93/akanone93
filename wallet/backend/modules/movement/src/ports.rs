@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use kit_contract::{Confirmation, Refused};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{DeviceId, LedgerAccountId, MandateId, PartyId, WalletId};
+use kit_ids::{DeviceId, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
 
@@ -23,10 +23,6 @@ pub struct Rules {
     pub limits: Arc<LimitRules>,
     /// Reference rates of the day.
     pub rates: ReferenceRates,
-    /// Account `4000` for fees in this currency.
-    pub fee_account: LedgerAccountId,
-    /// Account `2500` for taxes in this currency.
-    pub tax_account: LedgerAccountId,
     /// Amount from which the stronger approval is asked, if any.
     pub approve_plus_from: Option<Money>,
     /// `movement.quoteLifetime` in milliseconds.

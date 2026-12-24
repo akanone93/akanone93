@@ -5,7 +5,7 @@
 //! the next. Both happen once: the key names one movement for ever, and only a movement that is
 //! still `received` and locked is carried out.
 
-use kit_contract::{Admitted, Approval, Declared, Strength, UuidText};
+use kit_contract::{Admitted, Approval, Approved, Declared, Strength, UuidText};
 use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
@@ -22,6 +22,8 @@ pub(crate) struct Proof {
     pub(crate) hash: [u8; 32],
     pub(crate) act: String,
     pub(crate) plus: bool,
+    /// The approval as the call carries it; nothing for an execution of a mandate.
+    pub(crate) approved: Option<Approved>,
 }
 
 pub(crate) fn bytes(hex: &str) -> Option<[u8; 32]> {
@@ -51,6 +53,7 @@ pub(crate) fn proof<O: Declared>(admitted: &Admitted<O>) -> Result<Proof, Fault>
         hash: bytes(approved.content().as_str()).ok_or_else(weak)?,
         act: approved.act().as_str().to_owned(),
         plus: approved.strength() >= Strength::ApprovePlus,
+        approved: Some(approved.clone()),
     })
 }
 
@@ -155,7 +158,9 @@ impl Engine {
         };
         let carried = async {
             self.point()?;
-            self.carry_out(ctx, id, Cause::operation(operation)).await?;
+            let cause = Cause::operation(operation);
+            self.carry_out(ctx, id, cause, proof.approved.as_ref())
+                .await?;
             self.movement(ctx, id).await
         };
         carried.await.map_err(|fault| unsettled(id, fault))

@@ -123,7 +123,7 @@ async fn a_changed_fee_does_not_change_the_quote() {
     let world = World::new().await;
     let (alice, bob) = pair(&world).await;
     let quote = world.quote(&alice, bob.wallet, 1_000).await.unwrap();
-    let [dearer, _] = rules(600, 100_000_000, world.accounts);
+    let [dearer, _] = rules(600, 100_000_000);
     world
         .outside
         .rules
@@ -142,7 +142,7 @@ async fn the_limit_refuses_before_screening_and_funds() {
     let world = World::new().await;
     let (alice, bob) = pair(&world).await;
     let quote = world.quote(&alice, bob.wallet, 50_000).await.unwrap();
-    let [strict, _] = rules(500, 10_000, world.accounts);
+    let [strict, _] = rules(500, 10_000);
     world
         .outside
         .rules
@@ -352,7 +352,7 @@ async fn of_two_payments_of_the_last_unit_of_a_limit_one_is_made() {
     let (alice, bob) = pair(&world).await;
     let first = world.quote(&alice, bob.wallet, 1_000).await.unwrap();
     let second = world.quote(&alice, bob.wallet, 1_001).await.unwrap();
-    let [strict, _] = rules(500, 1_500, world.accounts);
+    let [strict, _] = rules(500, 1_500);
     world
         .outside
         .rules

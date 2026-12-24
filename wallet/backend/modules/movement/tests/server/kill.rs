@@ -13,7 +13,7 @@
 use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 
-use kit_ids::{DeviceId, Instant, LedgerAccountId, PartyId, SessionId, WalletId};
+use kit_ids::{DeviceId, Instant, PartyId, SessionId, WalletId};
 
 use crate::store::{Store, docker};
 use crate::world::{Person, World, key};
@@ -67,13 +67,12 @@ async fn child() {
     };
     let round: u32 = words[3].parse().unwrap();
     let (mut world, _) = World::over(store, u64::from(1_000 + round));
-    let account = |word: &str| LedgerAccountId::parse(word).unwrap();
-    world.ruled(DAILY, [account(words[4]), account(words[5])]);
+    world.ruled(DAILY);
     world.keys.store(round * 100_000, Ordering::SeqCst);
     let start = Instant::parse("2026-03-10T09:00:00.000Z").unwrap();
     let later = start.unix_millis() + i64::from(round) * 60_000;
     world.clock.set(Instant::from_unix_millis(later).unwrap());
-    let people: Vec<Person> = words[6..]
+    let people: Vec<Person> = words[4..]
         .iter()
         .enumerate()
         .map(|(n, word)| {
@@ -149,7 +148,7 @@ fn killed_after(world: &World, orders: &str, more: i64) {
 #[tokio::test(flavor = "multi_thread")]
 async fn killed_under_load_every_movement_happens_once_or_not_at_all() {
     let mut world = World::new().await;
-    world.ruled(DAILY, world.accounts);
+    world.ruled(DAILY);
     let mut people = Vec::new();
     for n in 0..PEOPLE {
         let party = PartyId::new(&*world.clock, &*world.random);
@@ -184,10 +183,8 @@ async fn killed_under_load_every_movement_happens_once_or_not_at_all() {
     let mut recovered = 0;
     for round in 1..=ROUNDS {
         let orders = format!(
-            "{container} {} {port} {round} {} {} {}",
+            "{container} {} {port} {round} {}",
             name.trim(),
-            world.accounts[0],
-            world.accounts[1],
             wallets.join(" ")
         );
         killed_after(&world, &orders, i64::from(1 + round * 7 % 11));

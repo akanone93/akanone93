@@ -11,6 +11,8 @@
     reason = "tests may stop"
 )]
 
+mod canonical;
+mod checks;
 mod crash;
 mod flows;
 mod kill;

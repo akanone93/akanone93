@@ -24,7 +24,7 @@ use movement::{
     MovementQuote, Parts, QuoteRequest, SubmitRequest, WalletFacts, op,
 };
 use pricing_limits as pricing;
-use wallets::{Evidence, Line, Opening, Place, Wallets};
+use wallets::{Evidence, Line, NativeProvider, Opening, Place, Wallets};
 
 pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
@@ -53,6 +53,7 @@ pub(crate) struct Person {
     pub(crate) wallet: WalletId,
 }
 
+pub(crate) use crate::canonical::canonical;
 pub(crate) use crate::store::Store;
 
 pub(crate) use crate::outside::{Outside, Silent, rules};
@@ -61,6 +62,7 @@ pub(crate) struct World {
     pub(crate) db: Store,
     pub(crate) database: Database,
     pub(crate) wallets: Wallets,
+    pub(crate) ledger: Ledger,
     pub(crate) engine: Engine,
     pub(crate) outside: Arc<Outside>,
     pub(crate) clock: Arc<FixedClock>,
@@ -111,6 +113,10 @@ impl World {
         let outside = Arc::new(Outside::default());
         let engine = Engine::new(Parts {
             wallets: wallets.clone(),
+            provider: NativeProvider::new(wallets.clone(), database.clone()),
+            cell: CellId::parse(CELL).unwrap(),
+            zone: BusinessZone::parse("Africa/Addis_Ababa").unwrap(),
+            closing: ClosingTime::parse("00:00").unwrap(),
             pricing: pricing::PricingLimits::new(clock.clone()),
             configuration: outside.clone(),
             directory: outside.clone(),
@@ -124,6 +130,7 @@ impl World {
             db,
             database,
             wallets,
+            ledger: ledger.clone(),
             engine,
             outside,
             clock,
@@ -135,10 +142,23 @@ impl World {
         (world, ledger)
     }
 
-    /// The limits of a day and the accounts for fees and taxes.
-    pub(crate) fn ruled(&mut self, daily: i64, accounts: [LedgerAccountId; 2]) {
-        self.accounts = accounts;
-        let [p2p, own] = rules(500, daily, accounts);
+    /// Opens the business days up to this one, as the job of the ledger does.
+    pub(crate) async fn turn_day(&self, day: &str) {
+        let day = BusinessDate::parse(day).unwrap();
+        while self
+            .context()
+            .transaction(Cause::operation("ledger.TurnDay"), async |tx| {
+                self.ledger.turn_day(tx, day).await
+            })
+            .await
+            .unwrap()
+            .is_some()
+        {}
+    }
+
+    /// The rules with this limit of a day.
+    pub(crate) fn ruled(&mut self, daily: i64) {
+        let [p2p, own] = rules(500, daily);
         self.outside
             .rules
             .lock()
@@ -148,18 +168,10 @@ impl World {
 
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(&crate::states::migrations()).await;
-        let (mut world, ledger) = Self::over(Store::Own(db), 11);
+        let (mut world, _) = Self::over(Store::Own(db), 11);
         let database = world.database.clone();
         let mut context = kit_testdb::context(&database, "movement");
-        let day = BusinessDate::parse("2026-03-10").unwrap();
-        while context
-            .transaction(Cause::operation("ledger.TurnDay"), async |tx| {
-                ledger.turn_day(tx, day).await
-            })
-            .await
-            .unwrap()
-            .is_some()
-        {}
+        world.turn_day("2026-03-10").await;
         let mut opened = Vec::new();
         for of_account in ["4000", "2500", "1000"] {
             let request = ledger::OpenAccountRequest {
@@ -172,14 +184,15 @@ impl World {
             };
             let account = context
                 .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
-                    ledger.open_account(tx, &request).await
+                    world.ledger.open_account(tx, &request).await
                 })
                 .await
                 .unwrap();
             opened.push(account.account.id);
         }
+        world.accounts = [opened[0], opened[1]];
         world.bank = opened[2];
-        world.ruled(100_000_000, [opened[0], opened[1]]);
+        world.ruled(100_000_000);
         world
     }
 
@@ -454,72 +467,4 @@ impl World {
             .await
             .unwrap()
     }
-
-    /// What must hold after every case: the ledger sums to zero, no hold stays, and every
-    /// movement, its journal, limits and event fit together (MOV-015).
-    pub(crate) fn consistent(&self) {
-        let checks = [
-            "SELECT coalesce(sum(CASE WHEN side = 'debit' THEN amount ELSE -amount END), 0) \
-             FROM ledger.line",
-            "SELECT count(*) FROM ledger.hold WHERE amount <> captured + released",
-            "SELECT count(*) FROM movement.movement AS m WHERE (m.state = 'completed') <> \
-             ((SELECT count(*) FROM ledger.journal AS j WHERE j.movement_id = m.id) = 1)",
-            "SELECT count(*) FROM movement.movement AS m WHERE (m.state = 'completed') <> \
-             EXISTS (SELECT FROM pricing.reservations AS r WHERE r.movement_id = m.id \
-             AND r.state = 'confirmed')",
-            "SELECT count(*) FROM pricing.reservations WHERE state = 'reserved'",
-            // One event for every end, and one for every wait for a second person.
-            "SELECT (SELECT count(*) FROM movement.kit_outbox WHERE subject::text NOT LIKE 'mnd%') \
-             - (SELECT count(*) FROM \
-             movement.movement WHERE state IN ('completed', 'refused', 'cancelled', 'expired')) \
-             - (SELECT count(*) FROM movement.transition WHERE to_state = 'awaiting_approval')",
-            "SELECT (SELECT count(*) - count(DISTINCT subject) FROM movement.kit_outbox \
-             WHERE subject::text NOT LIKE 'mnd%') \
-             - (SELECT count(*) FROM movement.transition WHERE from_state = 'awaiting_approval')",
-        ];
-        for check in checks {
-            assert_eq!(self.db.ask(check).trim(), "0", "{check}");
-        }
-    }
-
-    pub(crate) fn count(&self, what: &str) -> String {
-        self.db
-            .ask(&format!("SELECT count(*) FROM {what}"))
-            .trim()
-            .to_owned()
-    }
-}
-
-struct Signing;
-
-impl kit_class::Purpose for Signing {
-    fn name(&self) -> &'static str {
-        "movement.test"
-    }
-}
-
-/// The canonical bytes of the content of a quote, written a second time.
-pub(crate) fn canonical(quote: &MovementQuote) -> String {
-    let content = quote.content.as_ref().unwrap();
-    let escaped = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
-    let rows: Vec<String> = content
-        .rows
-        .iter()
-        .map(|row| {
-            let value = row.value.reveal_for(&Signing);
-            format!(
-                "{{\"key\":\"{}\",\"type\":\"{}\",\"value\":\"{}\"}}",
-                row.key.as_str(),
-                row.r#type.as_str(),
-                escaped(value)
-            )
-        })
-        .collect();
-    format!(
-        "{{\"act\":\"{}\",\"ref\":\"{}\",\"rows\":[{}],\"until\":\"{}\",\"v\":\"1\"}}",
-        content.act.as_str(),
-        quote.quote_id,
-        rows.join(","),
-        content.until
-    )
 }

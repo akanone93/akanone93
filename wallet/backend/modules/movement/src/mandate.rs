@@ -430,6 +430,7 @@ impl Engine {
             hash: *approved.as_bytes(),
             act: act(&kind).to_owned(),
             plus: false,
+            approved: None,
         };
         let movement = self
             .accept(ctx, (&asker, &proof), key, request, "movement.Submit")

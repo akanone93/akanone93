@@ -8,10 +8,12 @@ use std::sync::Arc;
 use kit_contract::{Caller, Channel, Declared};
 use kit_db::{DbError, RowId};
 use kit_errors::GeneralError;
-use kit_ids::{Clock, DeviceId, PartyId, Random, SessionId, WalletId};
+use kit_ids::{
+    BusinessZone, CellId, Clock, ClosingTime, DeviceId, PartyId, Random, SessionId, WalletId,
+};
 use kit_money::{Money, MoneyError};
 use pricing_limits::{PricingError, PricingLimits};
-use wallets::Wallets;
+use wallets::{NativeProvider, Wallets};
 
 use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
 use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
@@ -34,6 +36,12 @@ pub enum Fault {
     /// The PIN service refuses or does not answer.
     #[error("the PIN was not accepted")]
     Pin(Box<kit_contract::Refused>),
+    /// The provider of balances did not carry out the booking.
+    #[error("the booking was not carried out")]
+    Booking(Box<kit_contract::Refused>),
+    /// Nobody knows whether the booking was carried out; a repeat under its key finds out.
+    #[error("the outcome of the booking is not known")]
+    Unresolved,
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -64,8 +72,16 @@ impl From<MoneyError> for Fault {
 /// The parts from which an engine is made.
 #[derive(Clone)]
 pub struct Parts {
-    /// Wallets and, through them, the ledger.
+    /// Wallets, as far as the engine reads them.
     pub wallets: Wallets,
+    /// The provider of balances, the only way on which the engine moves money.
+    pub provider: NativeProvider,
+    /// The cell in which the engine runs.
+    pub cell: CellId,
+    /// The time zone of the institution, for the business date of a movement.
+    pub zone: BusinessZone,
+    /// The closing time of its business day (`ledger.dayClosingTime`).
+    pub closing: ClosingTime,
     /// Fees and limits.
     pub pricing: PricingLimits,
     /// Rules of the institution.
