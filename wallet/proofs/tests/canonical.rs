@@ -211,11 +211,34 @@ fn values_have_one_written_form() {
     ]);
     refused::<proofs::Hash>(&["", "AAAA", "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFV"]);
     refused::<proofs::Scope>(&["cell:", "exit:", "exit:post", "party:x", "other:x", "Cell"]);
-    refused::<proofs::Covered>(&[
-        "lac_01jv0000000000000000000000/pty_01jv0000000000000000000000/1",
-        "lac_01jv0000000000000000000000/pty_01jv0000000000000000000000/1/2/3",
-        "lac_01jv0000000000000000000000/pty_01jv0000000000000000000000/01/2",
-    ]);
+}
+
+// Verifies: PRF-003. An entry of a cover names its currency; without a known one, or with an
+// amount below zero, it is refused.
+#[test]
+fn an_entry_of_a_cover_names_its_currency() {
+    let entry = |rest: &str| {
+        format!("lac_01jv0000000000000000000000/pty_01jv0000000000000000000000/{rest}")
+    };
+    let good = entry("ETB/1/2");
+    assert_eq!(proofs::Covered::read(&good).unwrap().write(), good);
+    let bad = [
+        "1/2",
+        "XXX/1/2",
+        "etb/1/2",
+        "/1/2",
+        "ETB/-1/2",
+        "ETB/+1/2",
+        "ETB/01/2",
+        "ETB/1",
+        "ETB/1/2/3",
+        "1/ETB/2",
+    ]
+    .map(entry);
+    for text in bad {
+        let read = proofs::Covered::read(&text);
+        assert_eq!(read.err(), Some(Refusal::Content), "{text}");
+    }
 }
 
 // Verifies: PRF-003.

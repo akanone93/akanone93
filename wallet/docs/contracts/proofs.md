@@ -418,7 +418,7 @@ How much money of an account is proven. The watch computes it from proven moveme
 |---|---|
 | `n` | Number of the batch, without gaps |
 | `permits` | Number of the last permit of the guard that is contained in the amounts |
-| `accounts` | List of `<ledger account>/<owner>/<proven available amount>/<sequence of the last line counted>` |
+| `accounts` | List of `<ledger account>/<owner>/<currency>/<proven available amount>/<sequence of the last line counted>`. The currency is that of the account and one that the library knows; the amount is zero or more. No account stands twice |
 
 ## 10. Stop order
 
