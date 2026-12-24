@@ -11,7 +11,9 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod money;
 mod registry;
+mod signer;
 mod world;
 
 use kit_db::{check_queries, unused_files};

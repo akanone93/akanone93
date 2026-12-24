@@ -13,7 +13,7 @@ use connectors::{
 use kit_db::Context;
 use kit_ids::{FixedClock, SeededRandom};
 use kit_testdb::TestDb;
-use proofs::{Env, Keys, Word};
+use proofs::{Env, Word};
 
 pub(crate) const START: i64 = 1_796_000_000_000;
 pub(crate) const CELL: &str = "cel_01jv0000000000000000000000";
@@ -77,7 +77,7 @@ impl Ports for Around {
             env: Env::Test,
             engine: identity("engine"),
             guard: identity("guard"),
-            keys: Keys::new(Vec::new()).unwrap(),
+            keys: crate::signer::keys(),
         })
     }
 

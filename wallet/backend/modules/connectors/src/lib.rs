@@ -26,7 +26,7 @@ pub use outside::{
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
-pub use statements::Trust;
+pub use statements::{Order, Trust, Wanted};
 
 use kit_contract::Code;
 use kit_db::Migration;
