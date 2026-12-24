@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "legalName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 16
+      },
+      "maxItems": 10
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "legalName",
+    "languages"
+  ],
+  "additionalProperties": false
+}
