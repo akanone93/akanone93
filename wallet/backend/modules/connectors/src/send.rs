@@ -35,11 +35,12 @@ const OWNER_TIME: Duration = Duration::from_secs(10);
 const LATER: Duration = Duration::from_secs(1);
 
 /// A stored call that is about to be sent.
-struct Ready {
+pub(crate) struct Ready {
     program: Arc<dyn Program>,
-    exchange: Exchange,
-    order: Option<Order>,
-    timeout: Duration,
+    pub(crate) exchange: Exchange,
+    pub(crate) order: Option<Order>,
+    pub(crate) timeout: Duration,
+    recovered: Option<i64>,
 }
 
 pub(crate) fn millis(at: Instant) -> i64 {
@@ -113,9 +114,10 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
+            recovered,
         } = ready;
         // Without a free slot, or above the count of the minute, the call waits its turn.
-        let Some(_slot) = self.slot(&exchange.connector_id) else {
+        let Some(_slot) = self.slot(&exchange.connector_id, recovered) else {
             return Ok(());
         };
         if order.is_none() && !self.counted(ctx, &exchange).await? {
@@ -134,7 +136,11 @@ impl ConnectorModule {
     }
 
     /// Looks at a waiting call, asks its owner for the content and proves what money needs.
-    async fn prepare(&self, ctx: &mut Context, id: RowId) -> Result<Option<Ready>, Fault> {
+    pub(crate) async fn prepare(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+    ) -> Result<Option<Ready>, Fault> {
         let Some((call, found)) = self.waiting(ctx, id).await? else {
             return Ok(None);
         };
@@ -171,6 +177,15 @@ impl ConnectorModule {
             self.content_hash(parts.map(|p| p.reveal_for(&crate::classify::Passing).as_str()));
         if hash != call.text("content_hash")? {
             self.end(ctx, id, None, Some(Alarm::ContentChanged)).await?;
+            return Ok(None);
+        }
+        let personal = built
+            .content_parts
+            .iter()
+            .any(|p| crate::foreign::personal(p.reveal_for(&crate::classify::Passing).as_str()));
+        if personal && self.is_assistant(ctx, &connector).await? {
+            let fault = Some(ConnectorError::ContentNotRedacted);
+            self.end(ctx, id, fault, None).await?;
             return Ok(None);
         }
         self.ready(ctx, id, &call, &found, program, built).await
@@ -262,6 +277,7 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
+            recovered: found.recovered(),
         }))
     }
 
@@ -304,6 +320,7 @@ impl ConnectorModule {
         let refused = matches!(fault, Some(ConnectorError::PermitInvalid));
         let reason = fault.map(|f| match f {
             ConnectorError::PermitInvalid => "WLT-1607",
+            ConnectorError::ContentNotRedacted => "WLT-1618",
             _ => "WLT-1603",
         });
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
@@ -329,7 +346,7 @@ impl ConnectorModule {
 
     /// Records the attempt and sets the call to `sending`, in one transaction. Only after it
     /// has committed may the request leave.
-    async fn record(
+    pub(crate) async fn record(
         &self,
         ctx: &mut Context,
         id: RowId,
@@ -442,7 +459,7 @@ fn movement(text: &str) -> Result<MovementId, Fault> {
 }
 
 /// Standard base64, as the interface carries a statement.
-fn unbase64(text: &str) -> Option<String> {
+pub(crate) fn unbase64(text: &str) -> Option<String> {
     let (mut held, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
     for sign in text.bytes().take_while(|sign| *sign != b'=') {
         let value = match sign {

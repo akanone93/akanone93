@@ -17,6 +17,7 @@ use crate::module::ConnectorModule;
 /// The slots and queue of one connector.
 #[derive(Clone)]
 struct Lane {
+    share: usize,
     slots: Arc<Semaphore>,
     queue: Arc<Semaphore>,
 }
@@ -40,6 +41,7 @@ impl ConnectorModule {
             usize::try_from(part).unwrap_or(1)
         };
         let new = || Lane {
+            share: share(settings.slots),
             slots: Arc::new(Semaphore::new(share(settings.slots))),
             queue: Arc::new(Semaphore::new(share(settings.queue))),
         };
@@ -49,22 +51,51 @@ impl ConnectorModule {
             .clone()
     }
 
-    /// A free slot, or none.
-    pub(crate) fn slot(&self, connector: &str) -> Option<OwnedSemaphorePermit> {
-        self.lane(connector).slots.try_acquire_owned().ok()
+    /// A free slot, or none. After a breaker has closed, `recovered` is when: the slots start
+    /// at a tenth and double every 10 s (`CNX-034`).
+    pub(crate) fn slot(
+        &self,
+        connector: &str,
+        recovered: Option<i64>,
+    ) -> Option<OwnedSemaphorePermit> {
+        let lane = self.lane(connector);
+        self.room(&lane, recovered)
+            .then(|| lane.slots.try_acquire_owned().ok())
+            .flatten()
+    }
+
+    fn room(&self, lane: &Lane, recovered: Option<i64>) -> bool {
+        let Some(since) = recovered else {
+            return true;
+        };
+        let age = self
+            .0
+            .clock
+            .now()
+            .unix_millis()
+            .saturating_sub(since)
+            .max(0);
+        let steps = u32::try_from(age / 10_000).unwrap_or(u32::MAX).min(8);
+        let factor = 1_usize.checked_shl(steps).unwrap_or(1);
+        let open = lane.share.saturating_mul(factor) / 10;
+        lane.share.saturating_sub(lane.slots.available_permits()) < open.clamp(1, lane.share)
     }
 
     /// A slot, after waiting in the queue; `WLT-1602` at once if slots and queue are full.
     pub(crate) async fn queued(
         &self,
         connector: &str,
+        recovered: Option<i64>,
         longest: Duration,
     ) -> Result<OwnedSemaphorePermit, Fault> {
         let lane = self.lane(connector);
+        let busy = || Fault::Own(ConnectorError::ConnectorBusy);
+        if !self.room(&lane, recovered) {
+            return Err(busy());
+        }
         if let Ok(slot) = Arc::clone(&lane.slots).try_acquire_owned() {
             return Ok(slot);
         }
-        let busy = || Fault::Own(ConnectorError::ConnectorBusy);
         let _place = lane.queue.try_acquire().map_err(|_| busy())?;
         let waited = tokio::time::timeout(longest, lane.slots.acquire_owned()).await;
         waited.ok().and_then(Result::ok).ok_or_else(busy)
