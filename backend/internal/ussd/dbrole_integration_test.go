@@ -59,6 +59,13 @@ var rights = []string{
 	"ussd_adapters SELECT",
 	"ussd_delegates SELECT app_id,client_certificate,enabled,endpoint,environment_id,function_name,id,organization_id,purpose,region,server_roots,transport,version",
 	"ussd_exceptions SELECT accept_unknown_sim_swap,app_id,channel,environment_id,expires_at,factors,guards,id,organization_id,state",
+	"ussd_push_actions INSERT",
+	"ussd_push_actions SELECT",
+	"ussd_push_actions UPDATE acted_at",
+	"ussd_push_settings SELECT",
+	"ussd_pushes INSERT",
+	"ussd_pushes SELECT",
+	"ussd_pushes UPDATE attempts,next_attempt_at,reason,sealed,state,updated_at",
 	"ussd_settings SELECT",
 }
 

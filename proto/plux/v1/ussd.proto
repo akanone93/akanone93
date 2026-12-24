@@ -380,3 +380,145 @@ message SwitchShortCodeAdapterResponse {
   // it took effect.
   string pending_approval_id = 2;
 }
+
+// UssdPushService serves the sessions an app starts from the network's side
+// (USSD-029, ADR-0130). Every use is off until it is switched on with an
+// approval.
+service UssdPushService {
+  // GetUssdPushSettings returns what an app may push in one environment.
+  rpc GetUssdPushSettings(GetUssdPushSettingsRequest) returns (GetUssdPushSettingsResponse) {}
+  // SetUssdPushSettings replaces the settings. Switching a use on waits for
+  // the approval of somebody else, and so does another name or other quiet
+  // hours while a use stays on. Switching off takes effect at once.
+  rpc SetUssdPushSettings(SetUssdPushSettingsRequest) returns (SetUssdPushSettingsResponse) {}
+  // SendUssdPrompt shows a page of the live release on a person's phone. It
+  // names a page and its parameters, never a text. PLX-6308 when the use is
+  // off or consent, quiet hours, the daily limit or the PIN window do not
+  // allow it; the detail `reason` says which. PLX-3203 when the operator's
+  // connection cannot push.
+  rpc SendUssdPrompt(SendUssdPromptRequest) returns (SendUssdPromptResponse) {}
+  // ListUssdPushes lists what became of recent pushes, without number or
+  // parameters.
+  rpc ListUssdPushes(ListUssdPushesRequest) returns (ListUssdPushesResponse) {}
+}
+
+// UssdQuietHours are the part of the day nobody is called in.
+message UssdQuietHours {
+  // start and end are times of the day, such as "21:00". The hours are over
+  // at end, on the next day when end is the earlier one.
+  string start = 1;
+  string end = 2;
+  // time_zone is the IANA name of the zone they are meant in, such as
+  // "Africa/Addis_Ababa".
+  string time_zone = 3;
+}
+
+// UssdPushSettings are what an app may push in one environment.
+message UssdPushSettings {
+  string app_id = 1;
+  string environment = 2;
+  // confirmation lets the app confirm what a person has just started.
+  bool confirmation = 3;
+  // server_prompt lets the app's own servers start a session.
+  bool server_prompt = 4;
+  // pin_in_push lets either of them ask for the PIN, shortly after an action
+  // of the person (`ussdPushPinWindowSeconds`).
+  bool pin_in_push = 5;
+  // registered_name is what every pushed screen begins with.
+  string registered_name = 6;
+  UssdQuietHours quiet_hours = 7;
+  // version counts the changes; it is zero until the first.
+  int64 version = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message GetUssdPushSettingsRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message GetUssdPushSettingsResponse {
+  UssdPushSettings settings = 1;
+}
+
+message SetUssdPushSettingsRequest {
+  UssdPushSettings settings = 1;
+  int64 expected_version = 2;
+}
+message SetUssdPushSettingsResponse {
+  // settings are those in force: unchanged while the change waits.
+  UssdPushSettings settings = 1;
+  // pending_approval names the approval the change waits for; empty when it
+  // took effect. The same request takes effect once the approval is given.
+  string pending_approval = 2;
+}
+
+message SendUssdPromptRequest {
+  string app_id = 1;
+  string environment = 2;
+  // recipient is the person. Neither form appears in a log or audit entry.
+  oneof recipient {
+    // number is a phone number in E.164.
+    string number = 3;
+    // end_user_id is the institution's identifier of the person.
+    string end_user_id = 4;
+  }
+  // plugin is the key of a plugin, and page the key or the route of a page in
+  // it.
+  string plugin = 5;
+  string page = 6;
+  // params are the parameters the page declares, as text.
+  map<string, string> params = 7;
+  // asks_pin says that the session may ask for the PIN.
+  bool asks_pin = 8;
+  // idempotency_key makes a repeated call one push to the person (SRV-005).
+  string idempotency_key = 9;
+}
+message SendUssdPromptResponse {
+  // push_id names the push in ListUssdPushes.
+  string push_id = 1;
+}
+
+// UssdPushUse is what a push is for.
+enum UssdPushUse {
+  USSD_PUSH_USE_UNSPECIFIED = 0;
+  // USSD_PUSH_USE_CONFIRMATION confirms what the person started.
+  USSD_PUSH_USE_CONFIRMATION = 1;
+  // USSD_PUSH_USE_SERVER_PROMPT was started by a server of the app.
+  USSD_PUSH_USE_SERVER_PROMPT = 2;
+}
+
+// UssdPushState is what became of a push.
+enum UssdPushState {
+  USSD_PUSH_STATE_UNSPECIFIED = 0;
+  USSD_PUSH_STATE_QUEUED = 1;
+  // USSD_PUSH_STATE_SENT was accepted by the operator.
+  USSD_PUSH_STATE_SENT = 2;
+  USSD_PUSH_STATE_FAILED = 3;
+  // USSD_PUSH_STATE_EXPIRED could not be handed over in time.
+  USSD_PUSH_STATE_EXPIRED = 4;
+}
+
+// UssdPush is the record of a push. It holds neither its number nor its
+// parameters.
+message UssdPush {
+  string id = 1;
+  UssdPushUse use = 2;
+  string plugin = 3;
+  string page = 4;
+  bool asks_pin = 5;
+  UssdPushState state = 6;
+  // reason is a stable code or word for a push that did not arrive.
+  string reason = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ListUssdPushesRequest {
+  string app_id = 1;
+  string environment = 2;
+  Page page = 3;
+}
+message ListUssdPushesResponse {
+  repeated UssdPush pushes = 1;
+  PageResult page = 2;
+}

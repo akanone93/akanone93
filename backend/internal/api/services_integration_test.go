@@ -78,6 +78,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -529,9 +530,18 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushes, err := ussdpush.New(ussdpush.Options{
+		DB: db, Audit: log, IDs: gen, Approvals: approvals, Documents: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, s ussdpush.Scope) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, s.Organization, s.App, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h := &api.Handlers{
-		Messaging: messages,
-		Archives:  archives, Shells: shells,
+		Messaging: messages, UssdPushes: pushes,
+		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
 		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService,
@@ -597,6 +607,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewSearchServiceHandler(h.Search(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewStudioEventsServiceHandler(h.StudioEvents(), opts)

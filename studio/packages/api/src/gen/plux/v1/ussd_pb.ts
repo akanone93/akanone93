@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/ussd.proto.
  */
 export const file_plux_v1_ussd: GenFile = /*@__PURE__*/
-  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzIqMBCg5HYXRld2F5UHJvZmlsZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIMCgRraW5kGAQgASgJEg8KB2NvdW50cnkYBSABKAkSFAoMY2FwYWJpbGl0aWVzGAYgAygJEiwKBmZpZWxkcxgHIAMoCzIcLnBsdXgudjEuR2F0ZXdheVByb2ZpbGVGaWVsZCJ4ChNHYXRld2F5UHJvZmlsZUZpZWxkEgwKBG5hbWUYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIPCgdkZWZhdWx0GAYgASgJIhwKGkxpc3RHYXRld2F5UHJvZmlsZXNSZXF1ZXN0IkgKG0xpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRIpCghwcm9maWxlcxgBIAMoCzIXLnBsdXgudjEuR2F0ZXdheVByb2ZpbGUixAMKC1Vzc2RBZGFwdGVyEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3Byb2ZpbGUYBCABKAkSMAoGdmFsdWVzGAUgAygLMiAucGx1eC52MS5Vc3NkQWRhcHRlci5WYWx1ZXNFbnRyeRITCgtzZWNyZXRzX3NldBgGIAMoCRIYChBhbGxvd2VkX25ldHdvcmtzGAcgAygJEg4KBnJlZ2lvbhgIIAEoCRIPCgdlbmFibGVkGAkgASgIEhYKDnNob3J0X2NvZGVfaWRzGAogAygJEg0KBXJlYWR5GAsgASgIEg8KB3Byb2JsZW0YDCABKAkSIAoYb3V0c2lkZV9yZXNpZGVuY3lfcmVnaW9uGA0gASgIEg8KB3ZlcnNpb24YDiABKAMSLgoKY3JlYXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLSAgoYQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSPQoGdmFsdWVzGAQgAygLMi0ucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgFIAMoCzIuLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAYgAygJEg4KBnJlZ2lvbhgHIAEoCRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDFNlY3JldHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKGUNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USJQoHYWRhcHRlchgBIAEoCzIULnBsdXgudjEuVXNzZEFkYXB0ZXISFQoNY2FsbGJhY2tfcGF0aBgCIAEoCSLoAgoYVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSPQoGdmFsdWVzGAMgAygLMi0ucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgEIAMoCzIuLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAUgAygJEg4KBnJlZ2lvbhgGIAEoCRIPCgdlbmFibGVkGAcgASgIEhgKEGV4cGVjdGVkX3ZlcnNpb24YCCABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxTZWNyZXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcChlVcGRhdGVVc3NkQWRhcHRlclJlc3BvbnNlEiUKB2FkYXB0ZXIYASABKAsyFC5wbHV4LnYxLlVzc2RBZGFwdGVyEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkiRgoXTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEhsKBHBhZ2UYAiABKAsyDS5wbHV4LnYxLlBhZ2UiZQoYTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEiYKCGFkYXB0ZXJzGAEgAygLMhQucGx1eC52MS5Vc3NkQWRhcHRlchIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IiYKGERlbGV0ZVVzc2RBZGFwdGVyUmVxdWVzdBIKCgJpZBgBIAEoCSIbChlEZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlIloKHVN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSEgoKYWRhcHRlcl9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiZQoeU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIbChNwZW5kaW5nX2FwcHJvdmFsX2lkGAIgASgJKqkBCg5TaG9ydENvZGVTdGF0ZRIgChxTSE9SVF9DT0RFX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZU0hPUlRfQ09ERV9TVEFURV9VTlBST1ZFThABEhsKF1NIT1JUX0NPREVfU1RBVEVfUFJPVkVOEAISGwoXU0hPUlRfQ09ERV9TVEFURV9BQ1RJVkUQAxIcChhTSE9SVF9DT0RFX1NUQVRFX1JFRlVTRUQQBCpsCg5TaG9ydENvZGVQcm9vZhIgChxTSE9SVF9DT0RFX1BST09GX1VOU1BFQ0lGSUVEEAASGQoVU0hPUlRfQ09ERV9QUk9PRl9ESUFMEAESHQoZU0hPUlRfQ09ERV9QUk9PRl9PUEVSQVRPUhACMpAHCgtVc3NkU2VydmljZRJaChFSZWdpc3RlclNob3J0Q29kZRIhLnBsdXgudjEuUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0GiIucGx1eC52MS5SZWdpc3RlclNob3J0Q29kZVJlc3BvbnNlElEKDkxpc3RTaG9ydENvZGVzEh4ucGx1eC52MS5MaXN0U2hvcnRDb2Rlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RTaG9ydENvZGVzUmVzcG9uc2USYAoTU3RhcnRTaG9ydENvZGVQcm9vZhIjLnBsdXgudjEuU3RhcnRTaG9ydENvZGVQcm9vZlJlcXVlc3QaJC5wbHV4LnYxLlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXNwb25zZRJXChBDb25maXJtU2hvcnRDb2RlEiAucGx1eC52MS5Db25maXJtU2hvcnRDb2RlUmVxdWVzdBohLnBsdXgudjEuQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlElQKD0RlY2lkZVNob3J0Q29kZRIfLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVxdWVzdBogLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVzcG9uc2USVwoQUmVsZWFzZVNob3J0Q29kZRIgLnBsdXgudjEuUmVsZWFzZVNob3J0Q29kZVJlcXVlc3QaIS5wbHV4LnYxLlJlbGVhc2VTaG9ydENvZGVSZXNwb25zZRJdChJHZXRTaG9ydENvZGVSb3V0ZXMSIi5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QaIy5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1Jlc3BvbnNlEl0KElNldFNob3J0Q29kZVJvdXRlcxIiLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVxdWVzdBojLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USVAoPR2V0VXNzZFNldHRpbmdzEh8ucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXF1ZXN0GiAucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXNwb25zZRJUCg9TZXRVc3NkU2V0dGluZ3MSHy5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1JlcXVlc3QaIC5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1Jlc3BvbnNlMs4EChJVc3NkQWRhcHRlclNlcnZpY2USYAoTTGlzdEdhdGV3YXlQcm9maWxlcxIjLnBsdXgudjEuTGlzdEdhdGV3YXlQcm9maWxlc1JlcXVlc3QaJC5wbHV4LnYxLkxpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRJaChFDcmVhdGVVc3NkQWRhcHRlchIhLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlc3BvbnNlEloKEVVwZGF0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLlVwZGF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USVwoQTGlzdFVzc2RBZGFwdGVycxIgLnBsdXgudjEuTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QaIS5wbHV4LnYxLkxpc3RVc3NkQWRhcHRlcnNSZXNwb25zZRJaChFEZWxldGVVc3NkQWRhcHRlchIhLnBsdXgudjEuRGVsZXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5EZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlEmkKFlN3aXRjaFNob3J0Q29kZUFkYXB0ZXISJi5wbHV4LnYxLlN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0GicucGx1eC52MS5Td2l0Y2hTaG9ydENvZGVBZGFwdGVyUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzIqMBCg5HYXRld2F5UHJvZmlsZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIMCgRraW5kGAQgASgJEg8KB2NvdW50cnkYBSABKAkSFAoMY2FwYWJpbGl0aWVzGAYgAygJEiwKBmZpZWxkcxgHIAMoCzIcLnBsdXgudjEuR2F0ZXdheVByb2ZpbGVGaWVsZCJ4ChNHYXRld2F5UHJvZmlsZUZpZWxkEgwKBG5hbWUYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIPCgdkZWZhdWx0GAYgASgJIhwKGkxpc3RHYXRld2F5UHJvZmlsZXNSZXF1ZXN0IkgKG0xpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRIpCghwcm9maWxlcxgBIAMoCzIXLnBsdXgudjEuR2F0ZXdheVByb2ZpbGUixAMKC1Vzc2RBZGFwdGVyEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3Byb2ZpbGUYBCABKAkSMAoGdmFsdWVzGAUgAygLMiAucGx1eC52MS5Vc3NkQWRhcHRlci5WYWx1ZXNFbnRyeRITCgtzZWNyZXRzX3NldBgGIAMoCRIYChBhbGxvd2VkX25ldHdvcmtzGAcgAygJEg4KBnJlZ2lvbhgIIAEoCRIPCgdlbmFibGVkGAkgASgIEhYKDnNob3J0X2NvZGVfaWRzGAogAygJEg0KBXJlYWR5GAsgASgIEg8KB3Byb2JsZW0YDCABKAkSIAoYb3V0c2lkZV9yZXNpZGVuY3lfcmVnaW9uGA0gASgIEg8KB3ZlcnNpb24YDiABKAMSLgoKY3JlYXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLSAgoYQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSPQoGdmFsdWVzGAQgAygLMi0ucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgFIAMoCzIuLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAYgAygJEg4KBnJlZ2lvbhgHIAEoCRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDFNlY3JldHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKGUNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USJQoHYWRhcHRlchgBIAEoCzIULnBsdXgudjEuVXNzZEFkYXB0ZXISFQoNY2FsbGJhY2tfcGF0aBgCIAEoCSLoAgoYVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSPQoGdmFsdWVzGAMgAygLMi0ucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgEIAMoCzIuLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAUgAygJEg4KBnJlZ2lvbhgGIAEoCRIPCgdlbmFibGVkGAcgASgIEhgKEGV4cGVjdGVkX3ZlcnNpb24YCCABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxTZWNyZXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcChlVcGRhdGVVc3NkQWRhcHRlclJlc3BvbnNlEiUKB2FkYXB0ZXIYASABKAsyFC5wbHV4LnYxLlVzc2RBZGFwdGVyEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkiRgoXTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEhsKBHBhZ2UYAiABKAsyDS5wbHV4LnYxLlBhZ2UiZQoYTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEiYKCGFkYXB0ZXJzGAEgAygLMhQucGx1eC52MS5Vc3NkQWRhcHRlchIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IiYKGERlbGV0ZVVzc2RBZGFwdGVyUmVxdWVzdBIKCgJpZBgBIAEoCSIbChlEZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlIloKHVN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSEgoKYWRhcHRlcl9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiZQoeU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIbChNwZW5kaW5nX2FwcHJvdmFsX2lkGAIgASgJIj8KDlVzc2RRdWlldEhvdXJzEg0KBXN0YXJ0GAEgASgJEgsKA2VuZBgCIAEoCRIRCgl0aW1lX3pvbmUYAyABKAkigQIKEFVzc2RQdXNoU2V0dGluZ3MSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJEhQKDGNvbmZpcm1hdGlvbhgDIAEoCBIVCg1zZXJ2ZXJfcHJvbXB0GAQgASgIEhMKC3Bpbl9pbl9wdXNoGAUgASgIEhcKD3JlZ2lzdGVyZWRfbmFtZRgGIAEoCRIsCgtxdWlldF9ob3VycxgHIAEoCzIXLnBsdXgudjEuVXNzZFF1aWV0SG91cnMSDwoHdmVyc2lvbhgIIAEoAxIuCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJBChpHZXRVc3NkUHVzaFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiSgobR2V0VXNzZFB1c2hTZXR0aW5nc1Jlc3BvbnNlEisKCHNldHRpbmdzGAEgASgLMhkucGx1eC52MS5Vc3NkUHVzaFNldHRpbmdzImMKGlNldFVzc2RQdXNoU2V0dGluZ3NSZXF1ZXN0EisKCHNldHRpbmdzGAEgASgLMhkucGx1eC52MS5Vc3NkUHVzaFNldHRpbmdzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiZAobU2V0VXNzZFB1c2hTZXR0aW5nc1Jlc3BvbnNlEisKCHNldHRpbmdzGAEgASgLMhkucGx1eC52MS5Vc3NkUHVzaFNldHRpbmdzEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkipgIKFVNlbmRVc3NkUHJvbXB0UmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSEAoGbnVtYmVyGAMgASgJSAASFQoLZW5kX3VzZXJfaWQYBCABKAlIABIOCgZwbHVnaW4YBSABKAkSDAoEcGFnZRgGIAEoCRI6CgZwYXJhbXMYByADKAsyKi5wbHV4LnYxLlNlbmRVc3NkUHJvbXB0UmVxdWVzdC5QYXJhbXNFbnRyeRIQCghhc2tzX3BpbhgIIAEoCBIXCg9pZGVtcG90ZW5jeV9rZXkYCSABKAkaLQoLUGFyYW1zRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4AUILCglyZWNpcGllbnQiKQoWU2VuZFVzc2RQcm9tcHRSZXNwb25zZRIPCgdwdXNoX2lkGAEgASgJIoACCghVc3NkUHVzaBIKCgJpZBgBIAEoCRIhCgN1c2UYAiABKA4yFC5wbHV4LnYxLlVzc2RQdXNoVXNlEg4KBnBsdWdpbhgDIAEoCRIMCgRwYWdlGAQgASgJEhAKCGFza3NfcGluGAUgASgIEiUKBXN0YXRlGAYgASgOMhYucGx1eC52MS5Vc3NkUHVzaFN0YXRlEg4KBnJlYXNvbhgHIAEoCRIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJZChVMaXN0VXNzZFB1c2hlc1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJEhsKBHBhZ2UYAyABKAsyDS5wbHV4LnYxLlBhZ2UiXgoWTGlzdFVzc2RQdXNoZXNSZXNwb25zZRIhCgZwdXNoZXMYASADKAsyES5wbHV4LnYxLlVzc2RQdXNoEiEKBHBhZ2UYAiABKAsyEy5wbHV4LnYxLlBhZ2VSZXN1bHQqqQEKDlNob3J0Q29kZVN0YXRlEiAKHFNIT1JUX0NPREVfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlTSE9SVF9DT0RFX1NUQVRFX1VOUFJPVkVOEAESGwoXU0hPUlRfQ09ERV9TVEFURV9QUk9WRU4QAhIbChdTSE9SVF9DT0RFX1NUQVRFX0FDVElWRRADEhwKGFNIT1JUX0NPREVfU1RBVEVfUkVGVVNFRBAEKmwKDlNob3J0Q29kZVByb29mEiAKHFNIT1JUX0NPREVfUFJPT0ZfVU5TUEVDSUZJRUQQABIZChVTSE9SVF9DT0RFX1BST09GX0RJQUwQARIdChlTSE9SVF9DT0RFX1BST09GX09QRVJBVE9SEAIqbQoLVXNzZFB1c2hVc2USHQoZVVNTRF9QVVNIX1VTRV9VTlNQRUNJRklFRBAAEh4KGlVTU0RfUFVTSF9VU0VfQ09ORklSTUFUSU9OEAESHwobVVNTRF9QVVNIX1VTRV9TRVJWRVJfUFJPTVBUEAIqnwEKDVVzc2RQdXNoU3RhdGUSHwobVVNTRF9QVVNIX1NUQVRFX1VOU1BFQ0lGSUVEEAASGgoWVVNTRF9QVVNIX1NUQVRFX1FVRVVFRBABEhgKFFVTU0RfUFVTSF9TVEFURV9TRU5UEAISGgoWVVNTRF9QVVNIX1NUQVRFX0ZBSUxFRBADEhsKF1VTU0RfUFVTSF9TVEFURV9FWFBJUkVEEAQykAcKC1Vzc2RTZXJ2aWNlEloKEVJlZ2lzdGVyU2hvcnRDb2RlEiEucGx1eC52MS5SZWdpc3RlclNob3J0Q29kZVJlcXVlc3QaIi5wbHV4LnYxLlJlZ2lzdGVyU2hvcnRDb2RlUmVzcG9uc2USUQoOTGlzdFNob3J0Q29kZXMSHi5wbHV4LnYxLkxpc3RTaG9ydENvZGVzUmVxdWVzdBofLnBsdXgudjEuTGlzdFNob3J0Q29kZXNSZXNwb25zZRJgChNTdGFydFNob3J0Q29kZVByb29mEiMucGx1eC52MS5TdGFydFNob3J0Q29kZVByb29mUmVxdWVzdBokLnBsdXgudjEuU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlElcKEENvbmZpcm1TaG9ydENvZGUSIC5wbHV4LnYxLkNvbmZpcm1TaG9ydENvZGVSZXF1ZXN0GiEucGx1eC52MS5Db25maXJtU2hvcnRDb2RlUmVzcG9uc2USVAoPRGVjaWRlU2hvcnRDb2RlEh8ucGx1eC52MS5EZWNpZGVTaG9ydENvZGVSZXF1ZXN0GiAucGx1eC52MS5EZWNpZGVTaG9ydENvZGVSZXNwb25zZRJXChBSZWxlYXNlU2hvcnRDb2RlEiAucGx1eC52MS5SZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBohLnBsdXgudjEuUmVsZWFzZVNob3J0Q29kZVJlc3BvbnNlEl0KEkdldFNob3J0Q29kZVJvdXRlcxIiLnBsdXgudjEuR2V0U2hvcnRDb2RlUm91dGVzUmVxdWVzdBojLnBsdXgudjEuR2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USXQoSU2V0U2hvcnRDb2RlUm91dGVzEiIucGx1eC52MS5TZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0GiMucGx1eC52MS5TZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRJUCg9HZXRVc3NkU2V0dGluZ3MSHy5wbHV4LnYxLkdldFVzc2RTZXR0aW5nc1JlcXVlc3QaIC5wbHV4LnYxLkdldFVzc2RTZXR0aW5nc1Jlc3BvbnNlElQKD1NldFVzc2RTZXR0aW5ncxIfLnBsdXgudjEuU2V0VXNzZFNldHRpbmdzUmVxdWVzdBogLnBsdXgudjEuU2V0VXNzZFNldHRpbmdzUmVzcG9uc2UyzgQKElVzc2RBZGFwdGVyU2VydmljZRJgChNMaXN0R2F0ZXdheVByb2ZpbGVzEiMucGx1eC52MS5MaXN0R2F0ZXdheVByb2ZpbGVzUmVxdWVzdBokLnBsdXgudjEuTGlzdEdhdGV3YXlQcm9maWxlc1Jlc3BvbnNlEloKEUNyZWF0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLkNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USWgoRVXBkYXRlVXNzZEFkYXB0ZXISIS5wbHV4LnYxLlVwZGF0ZVVzc2RBZGFwdGVyUmVxdWVzdBoiLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXNwb25zZRJXChBMaXN0VXNzZEFkYXB0ZXJzEiAucGx1eC52MS5MaXN0VXNzZEFkYXB0ZXJzUmVxdWVzdBohLnBsdXgudjEuTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEloKEURlbGV0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5EZWxldGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLkRlbGV0ZVVzc2RBZGFwdGVyUmVzcG9uc2USaQoWU3dpdGNoU2hvcnRDb2RlQWRhcHRlchImLnBsdXgudjEuU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlcXVlc3QaJy5wbHV4LnYxLlN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXNwb25zZTL7AgoPVXNzZFB1c2hTZXJ2aWNlEmAKE0dldFVzc2RQdXNoU2V0dGluZ3MSIy5wbHV4LnYxLkdldFVzc2RQdXNoU2V0dGluZ3NSZXF1ZXN0GiQucGx1eC52MS5HZXRVc3NkUHVzaFNldHRpbmdzUmVzcG9uc2USYAoTU2V0VXNzZFB1c2hTZXR0aW5ncxIjLnBsdXgudjEuU2V0VXNzZFB1c2hTZXR0aW5nc1JlcXVlc3QaJC5wbHV4LnYxLlNldFVzc2RQdXNoU2V0dGluZ3NSZXNwb25zZRJRCg5TZW5kVXNzZFByb21wdBIeLnBsdXgudjEuU2VuZFVzc2RQcm9tcHRSZXF1ZXN0Gh8ucGx1eC52MS5TZW5kVXNzZFByb21wdFJlc3BvbnNlElEKDkxpc3RVc3NkUHVzaGVzEh4ucGx1eC52MS5MaXN0VXNzZFB1c2hlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RVc3NkUHVzaGVzUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * @generated from message plux.v1.ShortCode
@@ -1235,6 +1235,408 @@ export const SwitchShortCodeAdapterResponseSchema: GenMessage<SwitchShortCodeAda
   messageDesc(file_plux_v1_ussd, 40);
 
 /**
+ * UssdQuietHours are the part of the day nobody is called in.
+ *
+ * @generated from message plux.v1.UssdQuietHours
+ */
+export type UssdQuietHours = Message<"plux.v1.UssdQuietHours"> & {
+  /**
+   * start and end are times of the day, such as "21:00". The hours are over
+   * at end, on the next day when end is the earlier one.
+   *
+   * @generated from field: string start = 1;
+   */
+  start: string;
+
+  /**
+   * @generated from field: string end = 2;
+   */
+  end: string;
+
+  /**
+   * time_zone is the IANA name of the zone they are meant in, such as
+   * "Africa/Addis_Ababa".
+   *
+   * @generated from field: string time_zone = 3;
+   */
+  timeZone: string;
+};
+
+/**
+ * Describes the message plux.v1.UssdQuietHours.
+ * Use `create(UssdQuietHoursSchema)` to create a new message.
+ */
+export const UssdQuietHoursSchema: GenMessage<UssdQuietHours> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 41);
+
+/**
+ * UssdPushSettings are what an app may push in one environment.
+ *
+ * @generated from message plux.v1.UssdPushSettings
+ */
+export type UssdPushSettings = Message<"plux.v1.UssdPushSettings"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * confirmation lets the app confirm what a person has just started.
+   *
+   * @generated from field: bool confirmation = 3;
+   */
+  confirmation: boolean;
+
+  /**
+   * server_prompt lets the app's own servers start a session.
+   *
+   * @generated from field: bool server_prompt = 4;
+   */
+  serverPrompt: boolean;
+
+  /**
+   * pin_in_push lets either of them ask for the PIN, shortly after an action
+   * of the person (`ussdPushPinWindowSeconds`).
+   *
+   * @generated from field: bool pin_in_push = 5;
+   */
+  pinInPush: boolean;
+
+  /**
+   * registered_name is what every pushed screen begins with.
+   *
+   * @generated from field: string registered_name = 6;
+   */
+  registeredName: string;
+
+  /**
+   * @generated from field: plux.v1.UssdQuietHours quiet_hours = 7;
+   */
+  quietHours?: UssdQuietHours | undefined;
+
+  /**
+   * version counts the changes; it is zero until the first.
+   *
+   * @generated from field: int64 version = 8;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdPushSettings.
+ * Use `create(UssdPushSettingsSchema)` to create a new message.
+ */
+export const UssdPushSettingsSchema: GenMessage<UssdPushSettings> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 42);
+
+/**
+ * @generated from message plux.v1.GetUssdPushSettingsRequest
+ */
+export type GetUssdPushSettingsRequest = Message<"plux.v1.GetUssdPushSettingsRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+};
+
+/**
+ * Describes the message plux.v1.GetUssdPushSettingsRequest.
+ * Use `create(GetUssdPushSettingsRequestSchema)` to create a new message.
+ */
+export const GetUssdPushSettingsRequestSchema: GenMessage<GetUssdPushSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 43);
+
+/**
+ * @generated from message plux.v1.GetUssdPushSettingsResponse
+ */
+export type GetUssdPushSettingsResponse = Message<"plux.v1.GetUssdPushSettingsResponse"> & {
+  /**
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+};
+
+/**
+ * Describes the message plux.v1.GetUssdPushSettingsResponse.
+ * Use `create(GetUssdPushSettingsResponseSchema)` to create a new message.
+ */
+export const GetUssdPushSettingsResponseSchema: GenMessage<GetUssdPushSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 44);
+
+/**
+ * @generated from message plux.v1.SetUssdPushSettingsRequest
+ */
+export type SetUssdPushSettingsRequest = Message<"plux.v1.SetUssdPushSettingsRequest"> & {
+  /**
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+
+  /**
+   * @generated from field: int64 expected_version = 2;
+   */
+  expectedVersion: bigint;
+};
+
+/**
+ * Describes the message plux.v1.SetUssdPushSettingsRequest.
+ * Use `create(SetUssdPushSettingsRequestSchema)` to create a new message.
+ */
+export const SetUssdPushSettingsRequestSchema: GenMessage<SetUssdPushSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 45);
+
+/**
+ * @generated from message plux.v1.SetUssdPushSettingsResponse
+ */
+export type SetUssdPushSettingsResponse = Message<"plux.v1.SetUssdPushSettingsResponse"> & {
+  /**
+   * settings are those in force: unchanged while the change waits.
+   *
+   * @generated from field: plux.v1.UssdPushSettings settings = 1;
+   */
+  settings?: UssdPushSettings | undefined;
+
+  /**
+   * pending_approval names the approval the change waits for; empty when it
+   * took effect. The same request takes effect once the approval is given.
+   *
+   * @generated from field: string pending_approval = 2;
+   */
+  pendingApproval: string;
+};
+
+/**
+ * Describes the message plux.v1.SetUssdPushSettingsResponse.
+ * Use `create(SetUssdPushSettingsResponseSchema)` to create a new message.
+ */
+export const SetUssdPushSettingsResponseSchema: GenMessage<SetUssdPushSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 46);
+
+/**
+ * @generated from message plux.v1.SendUssdPromptRequest
+ */
+export type SendUssdPromptRequest = Message<"plux.v1.SendUssdPromptRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * recipient is the person. Neither form appears in a log or audit entry.
+   *
+   * @generated from oneof plux.v1.SendUssdPromptRequest.recipient
+   */
+  recipient: {
+    /**
+     * number is a phone number in E.164.
+     *
+     * @generated from field: string number = 3;
+     */
+    value: string;
+    case: "number";
+  } | {
+    /**
+     * end_user_id is the institution's identifier of the person.
+     *
+     * @generated from field: string end_user_id = 4;
+     */
+    value: string;
+    case: "endUserId";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * plugin is the key of a plugin, and page the key or the route of a page in
+   * it.
+   *
+   * @generated from field: string plugin = 5;
+   */
+  plugin: string;
+
+  /**
+   * @generated from field: string page = 6;
+   */
+  page: string;
+
+  /**
+   * params are the parameters the page declares, as text.
+   *
+   * @generated from field: map<string, string> params = 7;
+   */
+  params: { [key: string]: string };
+
+  /**
+   * asks_pin says that the session may ask for the PIN.
+   *
+   * @generated from field: bool asks_pin = 8;
+   */
+  asksPin: boolean;
+
+  /**
+   * idempotency_key makes a repeated call one push to the person (SRV-005).
+   *
+   * @generated from field: string idempotency_key = 9;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message plux.v1.SendUssdPromptRequest.
+ * Use `create(SendUssdPromptRequestSchema)` to create a new message.
+ */
+export const SendUssdPromptRequestSchema: GenMessage<SendUssdPromptRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 47);
+
+/**
+ * @generated from message plux.v1.SendUssdPromptResponse
+ */
+export type SendUssdPromptResponse = Message<"plux.v1.SendUssdPromptResponse"> & {
+  /**
+   * push_id names the push in ListUssdPushes.
+   *
+   * @generated from field: string push_id = 1;
+   */
+  pushId: string;
+};
+
+/**
+ * Describes the message plux.v1.SendUssdPromptResponse.
+ * Use `create(SendUssdPromptResponseSchema)` to create a new message.
+ */
+export const SendUssdPromptResponseSchema: GenMessage<SendUssdPromptResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 48);
+
+/**
+ * UssdPush is the record of a push. It holds neither its number nor its
+ * parameters.
+ *
+ * @generated from message plux.v1.UssdPush
+ */
+export type UssdPush = Message<"plux.v1.UssdPush"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: plux.v1.UssdPushUse use = 2;
+   */
+  use: UssdPushUse;
+
+  /**
+   * @generated from field: string plugin = 3;
+   */
+  plugin: string;
+
+  /**
+   * @generated from field: string page = 4;
+   */
+  page: string;
+
+  /**
+   * @generated from field: bool asks_pin = 5;
+   */
+  asksPin: boolean;
+
+  /**
+   * @generated from field: plux.v1.UssdPushState state = 6;
+   */
+  state: UssdPushState;
+
+  /**
+   * reason is a stable code or word for a push that did not arrive.
+   *
+   * @generated from field: string reason = 7;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 8;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdPush.
+ * Use `create(UssdPushSchema)` to create a new message.
+ */
+export const UssdPushSchema: GenMessage<UssdPush> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 49);
+
+/**
+ * @generated from message plux.v1.ListUssdPushesRequest
+ */
+export type ListUssdPushesRequest = Message<"plux.v1.ListUssdPushesRequest"> & {
+  /**
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * @generated from field: plux.v1.Page page = 3;
+   */
+  page?: Page | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdPushesRequest.
+ * Use `create(ListUssdPushesRequestSchema)` to create a new message.
+ */
+export const ListUssdPushesRequestSchema: GenMessage<ListUssdPushesRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 50);
+
+/**
+ * @generated from message plux.v1.ListUssdPushesResponse
+ */
+export type ListUssdPushesResponse = Message<"plux.v1.ListUssdPushesResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.UssdPush pushes = 1;
+   */
+  pushes: UssdPush[];
+
+  /**
+   * @generated from field: plux.v1.PageResult page = 2;
+   */
+  page?: PageResult | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdPushesResponse.
+ * Use `create(ListUssdPushesResponseSchema)` to create a new message.
+ */
+export const ListUssdPushesResponseSchema: GenMessage<ListUssdPushesResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 51);
+
+/**
  * ShortCodeState is how far a short code has come (USSD-012).
  *
  * @generated from enum plux.v1.ShortCodeState
@@ -1311,6 +1713,80 @@ export enum ShortCodeProof {
  */
 export const ShortCodeProofSchema: GenEnum<ShortCodeProof> = /*@__PURE__*/
   enumDesc(file_plux_v1_ussd, 1);
+
+/**
+ * UssdPushUse is what a push is for.
+ *
+ * @generated from enum plux.v1.UssdPushUse
+ */
+export enum UssdPushUse {
+  /**
+   * @generated from enum value: USSD_PUSH_USE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * USSD_PUSH_USE_CONFIRMATION confirms what the person started.
+   *
+   * @generated from enum value: USSD_PUSH_USE_CONFIRMATION = 1;
+   */
+  CONFIRMATION = 1,
+
+  /**
+   * USSD_PUSH_USE_SERVER_PROMPT was started by a server of the app.
+   *
+   * @generated from enum value: USSD_PUSH_USE_SERVER_PROMPT = 2;
+   */
+  SERVER_PROMPT = 2,
+}
+
+/**
+ * Describes the enum plux.v1.UssdPushUse.
+ */
+export const UssdPushUseSchema: GenEnum<UssdPushUse> = /*@__PURE__*/
+  enumDesc(file_plux_v1_ussd, 2);
+
+/**
+ * UssdPushState is what became of a push.
+ *
+ * @generated from enum plux.v1.UssdPushState
+ */
+export enum UssdPushState {
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_QUEUED = 1;
+   */
+  QUEUED = 1,
+
+  /**
+   * USSD_PUSH_STATE_SENT was accepted by the operator.
+   *
+   * @generated from enum value: USSD_PUSH_STATE_SENT = 2;
+   */
+  SENT = 2,
+
+  /**
+   * @generated from enum value: USSD_PUSH_STATE_FAILED = 3;
+   */
+  FAILED = 3,
+
+  /**
+   * USSD_PUSH_STATE_EXPIRED could not be handed over in time.
+   *
+   * @generated from enum value: USSD_PUSH_STATE_EXPIRED = 4;
+   */
+  EXPIRED = 4,
+}
+
+/**
+ * Describes the enum plux.v1.UssdPushState.
+ */
+export const UssdPushStateSchema: GenEnum<UssdPushState> = /*@__PURE__*/
+  enumDesc(file_plux_v1_ussd, 3);
 
 /**
  * UssdService serves the short codes of an organisation, what each of them
@@ -1510,4 +1986,62 @@ export const UssdAdapterService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_plux_v1_ussd, 1);
+
+/**
+ * UssdPushService serves the sessions an app starts from the network's side
+ * (USSD-029, ADR-0130). Every use is off until it is switched on with an
+ * approval.
+ *
+ * @generated from service plux.v1.UssdPushService
+ */
+export const UssdPushService: GenService<{
+  /**
+   * GetUssdPushSettings returns what an app may push in one environment.
+   *
+   * @generated from rpc plux.v1.UssdPushService.GetUssdPushSettings
+   */
+  getUssdPushSettings: {
+    methodKind: "unary";
+    input: typeof GetUssdPushSettingsRequestSchema;
+    output: typeof GetUssdPushSettingsResponseSchema;
+  },
+  /**
+   * SetUssdPushSettings replaces the settings. Switching a use on waits for
+   * the approval of somebody else, and so does another name or other quiet
+   * hours while a use stays on. Switching off takes effect at once.
+   *
+   * @generated from rpc plux.v1.UssdPushService.SetUssdPushSettings
+   */
+  setUssdPushSettings: {
+    methodKind: "unary";
+    input: typeof SetUssdPushSettingsRequestSchema;
+    output: typeof SetUssdPushSettingsResponseSchema;
+  },
+  /**
+   * SendUssdPrompt shows a page of the live release on a person's phone. It
+   * names a page and its parameters, never a text. PLX-6308 when the use is
+   * off or consent, quiet hours, the daily limit or the PIN window do not
+   * allow it; the detail `reason` says which. PLX-3203 when the operator's
+   * connection cannot push.
+   *
+   * @generated from rpc plux.v1.UssdPushService.SendUssdPrompt
+   */
+  sendUssdPrompt: {
+    methodKind: "unary";
+    input: typeof SendUssdPromptRequestSchema;
+    output: typeof SendUssdPromptResponseSchema;
+  },
+  /**
+   * ListUssdPushes lists what became of recent pushes, without number or
+   * parameters.
+   *
+   * @generated from rpc plux.v1.UssdPushService.ListUssdPushes
+   */
+  listUssdPushes: {
+    methodKind: "unary";
+    input: typeof ListUssdPushesRequestSchema;
+    output: typeof ListUssdPushesResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_plux_v1_ussd, 2);
 

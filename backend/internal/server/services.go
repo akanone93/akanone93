@@ -92,6 +92,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -166,6 +167,9 @@ type Services struct {
 	// Messaging decides on the SMS of apps and queues them for the ussd role
 	// (CHN-027, USSD-030).
 	Messaging *messaging.Service
+	// UssdPushes keeps what an app may push and queues its pushes for the ussd
+	// role (USSD-029).
+	UssdPushes *ussdpush.Service
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -830,6 +834,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if svc.Messaging, err = buildMessaging(k, svc); err != nil {
 		return err
 	}
+	if svc.UssdPushes, err = buildUSSDPush(k, svc); err != nil {
+		return err
+	}
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
 	if err != nil {
 		return err
@@ -1298,7 +1305,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging: svc.Messaging,
+		Messaging: svc.Messaging, UssdPushes: svc.UssdPushes,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1348,6 +1355,7 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewPluginServiceHandler(h.Plugin(), opts) },
@@ -1636,6 +1644,11 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	}
 	if w.svc.Messaging != nil {
 		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.UssdPushes != nil {
+		if _, err := w.svc.UssdPushes.Sweep(ctx, org); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 	}
