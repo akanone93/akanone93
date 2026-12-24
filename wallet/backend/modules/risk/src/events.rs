@@ -117,6 +117,10 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
                 observe(tx, e.mark(party, "security", "new_device", false)).await?;
             }
         }
+        // A name may have changed: screened again (`RSK-060`).
+        "party.changed" => {
+            RiskModule::queue_screening(tx, e.text("partyId")?, "name_change").await?;
+        }
         "identity.pinChanged" => {
             observe(
                 tx,

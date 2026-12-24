@@ -6,6 +6,7 @@
 //! Other modules see [`RiskApi`], its types and [`RiskError`]. The operations stand in
 //! `docs/modules/risk.md`.
 
+mod cases;
 mod condition;
 mod decide;
 mod events;
@@ -15,12 +16,14 @@ mod interface;
 mod judge;
 mod lists;
 mod module;
+mod name;
 mod once;
 mod packs;
 mod protect;
 mod queries;
 mod release;
 mod rules;
+mod screen;
 mod settings;
 mod signals;
 mod trial;
@@ -32,6 +35,7 @@ pub use module::RiskModule;
 pub use packs::Packs;
 pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
+pub use screen::{Person, ScreenAnswer};
 pub use settings::{Later, Ports, Settings};
 pub use signals::Observation;
 
@@ -63,6 +67,11 @@ pub const MIGRATIONS: &[Migration] = &[
         142,
         "0142_risk_rules",
         include_str!("../../../migrations/0142_risk_rules.sql"),
+    ),
+    Migration::new(
+        143,
+        "0143_risk_screening",
+        include_str!("../../../migrations/0143_risk_screening.sql"),
     ),
 ];
 

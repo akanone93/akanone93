@@ -291,6 +291,48 @@ macro_rules! operations {
                 done.map_err(|f| refusal(f).into())
             }
 
+            async fn screen(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::Screen>,
+                request: ScreenRequest,
+            ) -> Result<ScreenResponse, Halt<RiskError>> {
+                let done = self.screen_now(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+            async fn assign_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AssignCase>,
+                request: AssignCaseRequest,
+            ) -> Result<AssignCaseResponse, Refusal<RiskError>> {
+                self.assign(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn decide_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::DecideCase>,
+                request: DecideCaseRequest,
+            ) -> Result<DecideCaseResponse, Refusal<RiskError>> {
+                self.decide_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn receive_list_update(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReceiveListUpdate>,
+                request: ReceiveListUpdateRequest,
+            ) -> Result<ReceiveListUpdateResponse, Refusal<RiskError>> {
+                self.list_update(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn receive_screening_result(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReceiveScreeningResult>,
+                request: ReceiveScreeningResultRequest,
+            ) -> Result<ReceiveScreeningResultResponse, Refusal<RiskError>> {
+                self.late_result(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -299,17 +341,14 @@ macro_rules! operations {
 operations! {
     acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
     acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    acts screen(op::Screen, ScreenRequest) -> ScreenResponse;
     reads get_party_rating(op::GetPartyRating, GetPartyRatingRequest) -> GetPartyRatingResponse;
     writes set_rating(op::SetRating, SetRatingRequest) -> SetRatingResponse;
     writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
     reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
     reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
-    writes assign_case(op::AssignCase, AssignCaseRequest) -> AssignCaseResponse;
     writes return_case(op::ReturnCase, ReturnCaseRequest) -> ReturnCaseResponse;
     writes link_cases(op::LinkCases, LinkCasesRequest) -> LinkCasesResponse;
     writes add_evidence(op::AddEvidence, AddEvidenceRequest) -> AddEvidenceResponse;
-    writes decide_case(op::DecideCase, DecideCaseRequest) -> DecideCaseResponse;
     writes request_information(op::RequestInformation, RequestInformationRequest) -> RequestInformationResponse;
     writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
@@ -320,6 +359,4 @@ operations! {
     writes put_staff_link(op::PutStaffLink, PutStaffLinkRequest) -> PutStaffLinkResponse;
     reads list_staff_links(op::ListStaffLinks, ListStaffLinksRequest) -> ListStaffLinksResponse;
     reads list_suspicion_reports(op::ListSuspicionReports, ListSuspicionReportsRequest) -> ListSuspicionReportsResponse;
-    writes receive_list_update(op::ReceiveListUpdate, ReceiveListUpdateRequest) -> ReceiveListUpdateResponse;
-    writes receive_screening_result(op::ReceiveScreeningResult, ReceiveScreeningResultRequest) -> ReceiveScreeningResultResponse;
 }

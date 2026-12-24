@@ -75,6 +75,10 @@ impl RiskModule {
                     ..record
                 };
                 store(tx, request, &verdict, &record, &facts.facts).await?;
+                let movement = request.subject_id.as_str();
+                if verdict.outcome == RiskOutcome::Hold && movement.starts_with("mov_") {
+                    crate::cases::held(tx, movement, &id).await?;
+                }
                 tell(tx, request, &verdict, &record).await?;
                 if reports {
                     report(tx, request, &record).await?;

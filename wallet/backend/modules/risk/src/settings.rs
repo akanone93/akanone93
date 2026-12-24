@@ -10,6 +10,7 @@ use std::sync::Arc;
 use crate::RiskConfirmation;
 use crate::release::RuleVersion;
 use crate::rules::Catalog;
+use crate::screen::{Person, ScreenAnswer};
 
 /// A call to another part that takes time.
 pub type Later<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -49,6 +50,16 @@ pub struct Settings {
     pub urgent_life_seconds: u32,
     /// `risk.surgeFactor`, in tenths.
     pub surge_factor_tenths: u16,
+    /// `risk.screeningDeadline`, in milliseconds.
+    pub screening_deadline_ms: u64,
+    /// Whether `risk.screeningHoldFrom` is `weak`; `close` otherwise.
+    pub hold_weak: bool,
+    /// `risk.nameSimilarity`, in percent.
+    pub name_similarity_percent: u8,
+    /// `risk.screeningListMaxAge`, in seconds.
+    pub list_max_age_seconds: u32,
+    /// `risk.clearanceLife`, in seconds.
+    pub clearance_life_seconds: u32,
 }
 
 impl Settings {
@@ -72,6 +83,11 @@ impl Settings {
             silent_period_seconds: 7 * 86_400,
             urgent_life_seconds: 72 * 3_600,
             surge_factor_tenths: 30,
+            screening_deadline_ms: 3_000,
+            hold_weak: false,
+            name_similarity_percent: 85,
+            list_max_age_seconds: 48 * 3_600,
+            clearance_life_seconds: 365 * 86_400,
         }
     }
 }
@@ -161,4 +177,33 @@ pub trait Ports: Send + Sync {
 
     /// Staff are to be told that far more acts are stopped than usual (`RSK-035`).
     fn surge(&self, _rules: &[String]) {}
+
+    /// Asks the connector `screening` about one subject; nothing without an answer.
+    fn screen<'a>(
+        &'a self,
+        _subject: &'a str,
+        _screening: &'a str,
+    ) -> Later<'a, Option<ScreenAnswer>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// The names and the year of birth of a subject, to be compared and not kept.
+    fn person<'a>(&'a self, _subject: &'a str) -> Later<'a, Option<Person>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// The names of an entry of a list.
+    fn entry_names<'a>(&'a self, _list: &'a str, _entry: &'a str) -> Later<'a, Vec<String>> {
+        Box::pin(core::future::ready(Vec::new()))
+    }
+
+    /// The parties after this one, in one order; nothing where they cannot be listed.
+    fn parties_after<'a>(&'a self, _after: &'a str, _most: i64) -> Later<'a, Option<Vec<String>>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// `party.SetStatus` to `restricted` (`RSK-066`). Whether it is done.
+    fn restrict_party<'a>(&'a self, _party: &'a str) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
 }

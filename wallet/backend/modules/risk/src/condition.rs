@@ -41,6 +41,7 @@ pub(crate) fn kind_of(field: &str) -> Option<Kind> {
         | "covered"
         | "system_outdated"
         | "network_class"
+        | "party_rating"
         | "country"
         | "region" => Kind::Code,
         "watched" | "first_payment" | "related" => Kind::Flag,

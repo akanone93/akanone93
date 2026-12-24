@@ -12,8 +12,8 @@ use kit_db::{Cause, Context};
 use kit_ids::{SeededRandom, SystemClock};
 use kit_testdb::TestDb;
 use risk::{
-    Basis, Catalog, DecideResponse, Later, Observation, Ports, Release, RiskApi, RiskConfirmation,
-    RiskModule, RiskOutcome, RuleVersion, Settings, Signature, op,
+    Basis, Catalog, DecideResponse, Later, Observation, Person, Ports, Release, RiskApi,
+    RiskConfirmation, RiskModule, RiskOutcome, RuleVersion, ScreenAnswer, Settings, Signature, op,
 };
 
 /// A cause, without which the database takes no change.
@@ -36,6 +36,10 @@ pub(crate) struct Around {
     pub(crate) version: Mutex<Option<RuleVersion>>,
     pub(crate) trials: Mutex<Vec<String>>,
     pub(crate) surged: Mutex<Vec<String>>,
+    pub(crate) answer: Mutex<Option<ScreenAnswer>>,
+    pub(crate) person: Mutex<Option<Person>>,
+    pub(crate) entry: Mutex<Vec<String>>,
+    pub(crate) parties: Mutex<Vec<String>>,
 }
 
 impl Ports for Around {
@@ -106,6 +110,31 @@ impl Ports for Around {
 
     fn surge(&self, rules: &[String]) {
         self.surged.lock().unwrap().extend_from_slice(rules);
+    }
+
+    fn screen<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Option<ScreenAnswer>> {
+        let answer = self.answer.lock().unwrap().clone();
+        Box::pin(core::future::ready(answer))
+    }
+
+    fn person<'a>(&'a self, _: &'a str) -> Later<'a, Option<Person>> {
+        let person = self.person.lock().unwrap().clone();
+        Box::pin(core::future::ready(person))
+    }
+
+    fn entry_names<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Vec<String>> {
+        let names = self.entry.lock().unwrap().clone();
+        Box::pin(core::future::ready(names))
+    }
+
+    fn parties_after<'a>(&'a self, after: &'a str, _: i64) -> Later<'a, Option<Vec<String>>> {
+        let parties = self.parties.lock().unwrap();
+        let next = parties
+            .iter()
+            .filter(|p| p.as_str() > after)
+            .cloned()
+            .collect();
+        Box::pin(core::future::ready(Some(next)))
     }
 
     fn score<'a>(&'a self, _: &'a str) -> Option<Later<'a, Option<u32>>> {
@@ -186,6 +215,10 @@ impl World {
             version: Mutex::new(None),
             trials: Mutex::new(Vec::new()),
             surged: Mutex::new(Vec::new()),
+            answer: Mutex::new(None),
+            person: Mutex::new(None),
+            entry: Mutex::new(Vec::new()),
+            parties: Mutex::new(Vec::new()),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),
