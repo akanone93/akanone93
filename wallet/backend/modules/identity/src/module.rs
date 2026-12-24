@@ -52,6 +52,16 @@ pub struct Settings {
     pub payer_code_tries: u8,
     /// `identity.payerCodeLength`.
     pub payer_code_digits: u8,
+    /// `identity.recoveryWait`; `None` when it cannot be read, and then nothing completes.
+    pub recovery_wait_seconds: Option<u32>,
+    /// `identity.recoveryLifetime`.
+    pub recovery_seconds: u32,
+    /// `identity.confirmationLifetime`.
+    pub confirmation_seconds: u32,
+    /// Whether `identity.confirmers` is `staff_and_agent`.
+    pub agents_confirm: bool,
+    /// `identity.agentConfirmationsPerDay`.
+    pub agent_confirmations_a_day: u8,
 }
 
 impl Default for Settings {
@@ -74,7 +84,24 @@ impl Default for Settings {
             payer_code_seconds: 10 * 60,
             payer_code_tries: 3,
             payer_code_digits: 6,
+            recovery_wait_seconds: Some(24 * 3600),
+            recovery_seconds: 14 * 24 * 3600,
+            confirmation_seconds: 30 * 60,
+            agents_confirm: false,
+            agent_confirmations_a_day: 5,
         }
+    }
+}
+
+impl Settings {
+    /// The waiting time, if it can be read: 12 h to 14 d and at most half of the lifetime of a
+    /// recovery (identity.md §9).
+    pub(crate) fn recovery_wait(&self) -> Option<i32> {
+        let lifetime = self.recovery_seconds;
+        let wait = self.recovery_wait_seconds.filter(|wait| {
+            (12 * 3600..=14 * 24 * 3600).contains(wait) && wait.saturating_mul(2) <= lifetime
+        })?;
+        i32::try_from(wait).ok()
     }
 }
 
@@ -320,4 +347,26 @@ pub(crate) const fn unanswered() -> Fault {
     Fault::General(GeneralError::DependencyUnavailable {
         after: Duration::from_secs(30),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    // Verifies: IDN-101.
+    #[test]
+    fn a_waiting_time_that_cannot_be_read_is_none() {
+        let with = |wait| {
+            let settings = Settings {
+                recovery_wait_seconds: wait,
+                ..Settings::default()
+            };
+            settings.recovery_wait()
+        };
+        assert_eq!(with(Some(24 * 3600)), Some(24 * 3600));
+        assert_eq!(with(Some(12 * 3600)), Some(12 * 3600));
+        for wrong in [None, Some(0), Some(12 * 3600 - 1), Some(8 * 24 * 3600)] {
+            assert_eq!(with(wrong), None, "{wrong:?}");
+        }
+    }
 }

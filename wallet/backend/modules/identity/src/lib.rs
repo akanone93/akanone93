@@ -8,11 +8,13 @@
 //! `proto/wallet/v1/identity.proto`.
 
 mod access;
+mod advance;
 mod approval;
 mod codes;
 mod complete;
 mod confirm;
 mod contract;
+mod decide;
 mod devices;
 mod errors;
 mod evidence;
@@ -27,6 +29,8 @@ mod phonenumber;
 mod pinchange;
 mod proof;
 mod queries;
+mod recovery;
+mod recovery_jobs;
 mod redeem;
 mod roles;
 mod secrets;
@@ -69,6 +73,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(86, "0086_identity_approvals"),
     migration!(87, "0087_identity_roles"),
     migration!(88, "0088_identity_codes"),
+    migration!(89, "0089_identity_recovery"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

@@ -7,11 +7,11 @@
 
 use kit_contract::{Code, Hash};
 use kit_db::{At, RowId, Tx};
-use kit_ids::{DeviceId, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, PartyId, SessionId};
 
 use crate::IdentityWay;
 use crate::module::Fault;
-use crate::queries::{SignalRow, TakeSignals};
+use crate::queries::{SignalRow, TakeEndedRecoveries, TakeSignals};
 use crate::secrets::hex;
 use crate::{
     IdentityAccessBlocked, IdentityAccessUnblocked, IdentityActor, IdentityChannel,
@@ -19,6 +19,7 @@ use crate::{
 };
 use crate::{IdentityCoolingOffCause, IdentityCoolingOffStarted, IdentityDeviceRegistered};
 use crate::{IdentityDeviceRemoved, IdentityEvent, IdentityKeyChanged, IdentityKeyKind};
+use crate::{IdentityRecoveryCase, IdentityRecoveryCompleted, IdentityRecoveryStopped};
 use crate::{IdentitySessionEnd, IdentitySessionEnded, IdentitySignInFailed, IdentitySignedIn};
 use proofs::Word;
 
@@ -36,6 +37,33 @@ pub(crate) async fn tell(tx: &mut Tx<'_>) -> Result<(), Fault> {
         if let Some((subject, event)) = event(row)? {
             kit_events::write(tx, subject, &event).await?;
         }
+    }
+    ended_recoveries(tx).await
+}
+
+/// The events of the recoveries that this transaction has ended, whatever ended them.
+async fn ended_recoveries(tx: &mut Tx<'_>) -> Result<(), Fault> {
+    for (approval, person, case, state, reason) in tx.all::<TakeEndedRecoveries>(()).await? {
+        // A recovery that never named a person has nobody to tell.
+        let Some(person) = person else { continue };
+        let approval_id = id(Some(approval), |b| ApprovalId::from_bytes(b).ok())?;
+        let party_id = id(Some(person), |b| PartyId::from_bytes(b).ok())?;
+        let case = IdentityRecoveryCase::of(&case).ok_or_else(Fault::damaged)?;
+        let event = if state == "completed" {
+            IdentityEvent::RecoveryCompleted(IdentityRecoveryCompleted {
+                approval_id,
+                party_id,
+                case,
+            })
+        } else {
+            IdentityEvent::RecoveryStopped(IdentityRecoveryStopped {
+                approval_id,
+                party_id,
+                case,
+                reason_code: code(reason.as_deref())?,
+            })
+        };
+        kit_events::write(tx, approval_id.to_string(), &event).await?;
     }
     Ok(())
 }

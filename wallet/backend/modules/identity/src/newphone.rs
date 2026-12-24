@@ -71,14 +71,41 @@ fn facts(model: &str, phone: &PersonKey, approval: Option<&PersonKey>) -> Result
 }
 
 /// The waiting phone of a sign-in.
-struct Pending {
-    device: DeviceId,
-    public: Vec<u8>,
+pub(crate) struct Pending {
+    pub(crate) device: DeviceId,
+    pub(crate) public: Vec<u8>,
     hardware: Vec<u8>,
     approval: Option<Vec<u8>>,
     labels: [String; 3],
     content: String,
-    face: Option<Vec<u8>>,
+    pub(crate) face: Option<Vec<u8>>,
+}
+
+impl Pending {
+    /// The content `phone_add` of these keys for a recovery, without a person.
+    pub(crate) fn content_for(
+        &self,
+        reference: &dyn core::fmt::Display,
+        until: Instant,
+    ) -> Result<String, Fault> {
+        let phone_key = key(&self.public)?;
+        let approval = self.approval.as_deref().map(key).transpose()?;
+        let facts = facts(&self.labels[1], &phone_key, approval.as_ref())?;
+        let binding = Binding {
+            reference: Reference::read(&reference.to_string()).map_err(|_| Fault::damaged())?,
+            until: proof_instant(until)?,
+        };
+        proofs::content(&facts, &binding, Channel::App)
+            .and_then(|content| content.write())
+            .map_err(|_| WRONG)
+    }
+}
+
+fn proof_instant(at: Instant) -> Result<proofs::Instant, Fault> {
+    u64::try_from(at.unix_millis())
+        .ok()
+        .and_then(|millis| proofs::Instant::from_millis(millis).ok())
+        .ok_or_else(Fault::damaged)
 }
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {
@@ -159,6 +186,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     }
 
     async fn pending(&self, ctx: &mut Context, session: SessionId) -> Result<Pending, Fault> {
+        self.pending_of(ctx, session).await?.ok_or(WRONG)
+    }
+
+    pub(crate) async fn pending_of(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<Option<Pending>, Fault> {
         let id = row(session.to_bytes());
         let found = ctx
             .read_boxed(|rx| {
@@ -167,9 +202,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 )
             })
             .await?;
-        let (device, public, hardware, approval, name, model, system, content, face) =
-            found.ok_or(WRONG)?;
-        Ok(Pending {
+        let Some(found) = found else {
+            return Ok(None);
+        };
+        let (device, public, hardware, approval, name, model, system, content, face) = found;
+        Ok(Some(Pending {
             device: DeviceId::from_bytes(*device.as_bytes()).map_err(|_| Fault::damaged())?,
             public,
             hardware,
@@ -177,7 +214,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             labels: [name, model, system],
             content,
             face,
-        })
+        }))
     }
 
     /// The face check, which counts like a code: for a number without a person it fails in the
@@ -431,7 +468,7 @@ fn too_many(counted: &[(kit_db::RowId,)]) -> Fault {
     }
 }
 
-async fn add_phone(
+pub(crate) async fn add_phone(
     tx: &mut kit_db::Tx<'_>,
     person: kit_db::RowId,
     confirmed: &Confirmed,

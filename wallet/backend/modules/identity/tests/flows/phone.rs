@@ -64,7 +64,7 @@ pub(crate) struct Phone {
 }
 
 /// A trusted phone of a person, written as the module would have left it.
-pub(crate) fn trusted(world: &World) -> Phone {
+pub(crate) fn trusted<P: Send + Sync>(world: &World<P>) -> Phone {
     let (party, device) = (row_id(PARTY), row_id(DEVICE));
     let phone = Phone {
         phone_key: PhoneKey::new(),

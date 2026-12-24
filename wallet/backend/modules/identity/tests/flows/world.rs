@@ -192,21 +192,21 @@ impl PhoneKey {
     }
 }
 
-pub(crate) struct World {
+pub(crate) struct World<P = PinFake> {
     pub(crate) db: TestDb,
     pub(crate) database: Database,
-    pub(crate) sign_in: SignIn<PinFake, Double>,
+    pub(crate) sign_in: SignIn<P, Double>,
     pub(crate) answers: Arc<Answers>,
     pub(crate) clock: Arc<FixedClock>,
     settings: Settings,
 }
 
-fn build(
-    pin: PinFake,
+fn build<P>(
+    pin: P,
     pin_keys: proofs::Keys,
     (answers, clock): (&Arc<Answers>, &Arc<FixedClock>),
     settings: Settings,
-) -> SignIn<PinFake, Double> {
+) -> SignIn<P, Double> {
     let release = Release {
         digest: Word::read("sha256:release-7").unwrap(),
         languages: vec![Word::read("en").unwrap()],
@@ -254,6 +254,13 @@ impl World {
 
     /// The same with this PIN service and the key under which it signs.
     pub(crate) async fn with(pin: PinFake, pin_keys: proofs::Keys) -> Self {
+        Self::over(pin, pin_keys).await
+    }
+}
+
+impl<P> World<P> {
+    /// A world over any double of the PIN service.
+    pub(crate) async fn over(pin: P, pin_keys: proofs::Keys) -> Self {
         let db = TestDb::new(identity::MIGRATIONS).await;
         let database = db.open("identity", kit_testdb::LIMITS);
         // The clock of the program stands at the real time, as the database does.
@@ -274,6 +281,19 @@ impl World {
         }
     }
 
+    /// The same sign-in over this double with these settings.
+    pub(crate) fn rebuilt(mut self, pin: P, pin_keys: proofs::Keys, settings: Settings) -> Self {
+        self.sign_in = build(pin, pin_keys, (&self.answers, &self.clock), settings);
+        self.settings = settings;
+        self
+    }
+
+    pub(crate) fn context(&self) -> Context {
+        kit_testdb::context(&self.database, "stf_1")
+    }
+}
+
+impl World {
     /// The same database and parts with another PIN service.
     pub(crate) fn again(self, pin: PinFake, pin_keys: proofs::Keys) -> Self {
         let sign_in = build(pin, pin_keys, (&self.answers, &self.clock), self.settings);
@@ -291,11 +311,9 @@ impl World {
         self.settings = settings;
         self
     }
+}
 
-    pub(crate) fn context(&self) -> Context {
-        kit_testdb::context(&self.database, "stf_1")
-    }
-
+impl<P: Send + Sync> World<P> {
     pub(crate) fn now(&self) -> Instant {
         self.clock.now()
     }
