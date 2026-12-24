@@ -14,6 +14,7 @@ use kit_ids::{Clock, ConfigVersionId, Random, StaffId};
 use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
+use crate::institution::{Reports, Unreported};
 use crate::queries::{
     AddVersion, InForce, NewRelease, Newest, Origin, Release, Signatures, TouchRelease, Version,
 };
@@ -51,6 +52,7 @@ pub struct Configuration {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) changes: Arc<dyn Changes>,
+    pub(crate) reports: Arc<dyn Reports>,
 }
 
 impl Configuration {
@@ -67,7 +69,15 @@ impl Configuration {
             clock,
             random,
             changes,
+            reports: Arc::new(Unreported),
         }
+    }
+
+    /// Where the items of the checklist come from that other parts work out.
+    #[must_use]
+    pub fn with_reports(mut self, reports: Arc<dyn Reports>) -> Self {
+        self.reports = reports;
+        self
     }
 
     /// The day of the clock, `YYYY-MM-DD`.

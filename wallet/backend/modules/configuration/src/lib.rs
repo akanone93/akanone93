@@ -17,10 +17,13 @@ pub mod capabilities;
 pub mod checks;
 mod contrast;
 pub mod features;
+mod files;
+pub mod institution;
 mod interface;
 pub mod json;
 pub mod keys;
 mod life;
+mod maintenance;
 mod module;
 pub mod pack;
 mod package;
@@ -79,6 +82,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0104_configuration_transfer",
         include_str!("../../../migrations/0104_configuration_transfer.sql"),
     ),
+    Migration::new(
+        105,
+        "0105_configuration_institution",
+        include_str!("../../../migrations/0105_configuration_institution.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -88,6 +96,7 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::ACTIVATION,
     queries::SIGNING,
     queries::TRANSFER,
+    queries::INSTITUTION,
 ];
 
 use kit_contract::Code;

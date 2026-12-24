@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module as [`ConfigApi`]. What a later step builds answers `FeatureDisabled`.
+//! The module as [`ConfigApi`].
 
 use core::future::{Future, ready};
 
@@ -24,19 +24,6 @@ use crate::{
     SubmitResponse, ValidateRequest, ValidateResponse, WatchSnapshotsRequest,
     WatchSnapshotsResponse, WithdrawRequest, WithdrawResponse, op,
 };
-
-const LATER: GeneralError = GeneralError::FeatureDisabled;
-
-/// Operations that are not built yet.
-macro_rules! later {
-    ($context:ty, $error:ty, $value:expr; $($method:ident($op:ident, $request:ident) -> $answer:ident;)+) => {$(
-        fn $method(&self, _: &mut $context, _: &Admitted<op::$op>, _: $request)
-            -> impl Future<Output = Result<$answer, $error>> + Send
-        {
-            ready(Err($value))
-        }
-    )+};
-}
 
 impl ConfigApi for Configuration {
     type Store = DbStore;
@@ -221,14 +208,39 @@ impl ConfigApi for Configuration {
         ready(self.value(&request))
     }
 
-    later! { Context, Refusal<ConfigError>, LATER.into();
-        get_institution(GetInstitution, GetInstitutionRequest) -> GetInstitutionResponse;
+    async fn set_institution_status(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetInstitutionStatus>,
+        request: SetInstitutionStatusRequest,
+    ) -> Result<SetInstitutionStatusResponse, Halt<ConfigError>> {
+        self.set_status(ctx, admitted, request).await
     }
-    later! { <DbStore as Store>::Transaction<'_>, Refusal<ConfigError>, LATER.into();
-        announce_maintenance(AnnounceMaintenance, AnnounceMaintenanceRequest) -> AnnounceMaintenanceResponse;
-        end_maintenance(EndMaintenance, EndMaintenanceRequest) -> EndMaintenanceResponse;
+
+    async fn announce_maintenance(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AnnounceMaintenance>,
+        request: AnnounceMaintenanceRequest,
+    ) -> Result<AnnounceMaintenanceResponse, Refusal<ConfigError>> {
+        self.announce(tx, admitted, request).await
     }
-    later! { Context, Halt<ConfigError>, Halt::from(Refusal::from(LATER));
-        set_institution_status(SetInstitutionStatus, SetInstitutionStatusRequest) -> SetInstitutionStatusResponse;
+
+    async fn end_maintenance(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndMaintenance>,
+        request: EndMaintenanceRequest,
+    ) -> Result<EndMaintenanceResponse, Refusal<ConfigError>> {
+        self.end(tx, admitted, request).await
+    }
+
+    async fn get_institution(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetInstitution>,
+        _: GetInstitutionRequest,
+    ) -> Result<GetInstitutionResponse, Refusal<ConfigError>> {
+        self.get_all(ctx).await
     }
 }

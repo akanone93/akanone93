@@ -166,7 +166,7 @@ impl Configuration {
             .filter(|name| self.reader.feature(name, person, &day))
             .map(|name| code(name))
             .collect::<Result<Vec<_>, _>>()?;
-        let notices: Vec<crate::ConfigNotice> = Vec::new();
+        let notices = self.reader.notices(self.clock.now());
         let minimum = self.reader.min_app_version();
         let version = request.app_version.as_ref().map(kit_contract::Code::as_str);
         let update_required = self.reader.require_app(version).is_err();

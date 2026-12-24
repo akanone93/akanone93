@@ -15,7 +15,7 @@ use kit_ids::{CellId, Instant, StaffChangeId};
 
 use crate::{NOW, SIGNER_1, SIGNER_2};
 
-const INSTITUTION: &str = "ins_00000000000000000000000001";
+const INSTITUTION: &str = "ins_01m8qedc00e008000000000001";
 
 fn pair(seed: u8) -> Ed25519KeyPair {
     Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()

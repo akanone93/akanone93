@@ -114,3 +114,29 @@ kit_db::queries! {
     /// The trial results of the documents of a release.
     read Trials = "queries/trials.sql": (RowId) -> (String, String, Vec<u8>);
 }
+kit_db::queries! {
+    module = "config", list = INSTITUTION;
+    /// Writes the institution once.
+    write NewInstitution = "queries/new_institution.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    /// The institution of the cell.
+    read Institution = "queries/institution.sql":
+        () -> (RowId, String, String, String, String, String, Vec<String>, i64);
+    /// Moves the institution to another state.
+    write Move = "queries/move.sql":
+        (i64, &'a str, &'a str, Option<&'a str>, &'a str, Option<&'a str>) -> (i64);
+    /// The notices that are not ended.
+    read Notices = "queries/notices.sql":
+        () -> (String, Vec<String>, String, String, Vec<String>, String);
+    /// One notice by its ID or the key of its request.
+    read Notice = "queries/notice.sql":
+        (&'a str, &'a str) -> (String, Vec<String>, String, String, Vec<String>, String);
+    /// Writes a notice.
+    write Announce = "queries/announce.sql": (
+        &'a str, &'a [String], &'a str, &'a str, &'a [String], &'a str, &'a str, &'a str, &'a str
+    ) -> ();
+    /// Ends or withdraws a notice.
+    write EndNotice = "queries/end_notice.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
+    /// Takes the alert of a day; nothing if it was given already.
+    write Alert = "queries/alert.sql": (&'a str, &'a str) -> (String);
+}

@@ -14,6 +14,7 @@
 
 use std::sync::Arc;
 
+mod institution;
 mod life;
 mod release;
 mod signing;
@@ -39,7 +40,7 @@ const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
 const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 const CELL: &str = "INSERT INTO config.cell (institution, environment) \
-    VALUES ('ins_00000000000000000000000001', 'test')";
+    VALUES ('ins_01m8qedc00e008000000000001', 'test')";
 const AUTHOR: &str = "stf_01m8qedc00e008000000000019";
 const SIGNER_1: &str = "stf_01m8qedc00e008000000000011";
 const SIGNER_2: &str = "stf_01m8qedc00e008000000000012";

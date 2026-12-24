@@ -12,8 +12,13 @@ use kit_db::{Context, DbError, RowId};
 use kit_ids::{Clock, Instant};
 use kit_money::Currency;
 
+use crate::ConfigInstitutionState;
 use crate::checks::{self, Documents};
-use crate::queries::{ChainIds, Foreign, Newest, Sealed, SealedMembers, Signatures, SwitchedOff};
+use crate::institution::state_of;
+use crate::maintenance::NoticeRow;
+use crate::queries::{
+    ChainIds, Foreign, Institution, Newest, Notices, Sealed, SealedMembers, Signatures, SwitchedOff,
+};
 use crate::sealed::{Release, releases};
 use crate::sign::Trust;
 use crate::values::{Effective, Pack};
@@ -92,6 +97,8 @@ pub struct Reader {
     clock: Arc<dyn Clock>,
     trust: Arc<dyn Trust>,
     off: RwLock<BTreeSet<String>>,
+    pub(crate) notices: RwLock<Vec<NoticeRow>>,
+    pub(crate) institution: RwLock<Option<(ConfigInstitutionState, Vec<String>)>>,
     current: RwLock<Arc<Snapshot>>,
     /// When the newest snapshot was last found to be the one in memory.
     loaded: RwLock<Option<Instant>>,
@@ -227,6 +234,8 @@ impl Reader {
             clock,
             trust,
             off: RwLock::new(BTreeSet::new()),
+            notices: RwLock::new(Vec::new()),
+            institution: RwLock::new(None),
             current: RwLock::new(Arc::new(snapshot)),
             loaded: RwLock::new(None),
         }
@@ -261,6 +270,7 @@ impl Reader {
         let off = ctx.read(async |rx| rx.all::<SwitchedOff>(()).await).await?;
         let off = off.into_iter().map(|(name,)| name).collect();
         *self.off.write().unwrap_or_else(PoisonError::into_inner) = off;
+        self.read_standing(ctx).await?;
         let number = newest(ctx).await?;
         let held = self.snapshot();
         if number <= held.number {
@@ -271,6 +281,23 @@ impl Reader {
             return Ok(false);
         }
         self.take(ctx, &held, number).await
+    }
+
+    /// Notices and the state of the institution act at once, not with a release.
+    async fn read_standing(&self, ctx: &mut Context) -> Result<(), DbError> {
+        let (notices, institution) = ctx
+            .read(async |rx| {
+                let notices = rx.all::<Notices>(()).await?;
+                Ok::<_, DbError>((notices, rx.optional::<Institution>(()).await?))
+            })
+            .await?;
+        let institution = institution.and_then(|row| Some((state_of(&row.5)?, row.6)));
+        *self.notices.write().unwrap_or_else(PoisonError::into_inner) = notices;
+        *self
+            .institution
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = institution;
+        Ok(())
     }
 
     async fn take(
