@@ -170,8 +170,22 @@ pub trait Book: Send + Sync {
         channel: MessageChannel,
         language: &Language,
     ) -> Option<String>;
+    /// The words of a language that stand beside its texts in a release; nothing where the
+    /// release has none for it.
+    fn words(&self, release: &str, language: &Language) -> Option<Words>;
     /// The settings in force.
     fn timing(&self) -> Timing;
+}
+
+/// The words of one language by which a request for a secret is known (MSG-022).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Words {
+    /// What must not be asked for: PIN, password, code.
+    pub secrets: Vec<String>,
+    /// The verbs and phrases that ask.
+    pub asks: Vec<String>,
+    /// The words that turn asking into a warning.
+    pub negations: Vec<String>,
 }
 
 /// Whether the relationship with a party goes on.

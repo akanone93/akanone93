@@ -21,13 +21,13 @@ closes it. No real money moves before the list is empty and the reviews are done
 | risk | One person releases any amount; a rule check became looser; fixed deadlines; screening decisions untested | risk part 3 (ordered) |
 | staff | The right of the signers of settings is not checked | staff part 3 (ordered) |
 | staff | No way for the certificate of the computer; limits count per person, not per network | portal part |
-| configuration | A cleared emergency switch is accepted without a signature; "active in test" is unsigned; a repeated call answers `WLT-0006` | configuration part 4 |
+| configuration | `risk` may not call `config.PutTrial`, so releases with `risk_rules` stay refused; no operation shows pack differences; no program wires `PersonValues`; fee schedules and `minor:XXX` pack units are missing | maintainer (access), pricing-limits |
 | configuration | Ed25519 stands in for the security keys of staff | with staff |
-| messages | The check for requests of secrets knows English only (`MSG-022`); a stop does not reach calls under way | messages part 3 |
 | connectors | Every country's weekend is taken as Saturday and Sunday, holidays are unknown: the business days must come from the calendar of the country pack | connectors part 3 |
 | connectors | A delivery names no target, so any active target of the caller counts (field in `connector.StoreCall`); a changed line of a file comes without its earlier value; no queue and breaker for each target (`CNX-076`); reports, lists and conformance runs not built; the real module does not run the suite | connectors part 3 |
+| messages | The words of each language are not yet delivered with the text packs | configuration and reach |
 | consent | Few tests (`suite::run`, repeats, deadlines, approval) | consent part 2 (ordered) |
-| parties | `party.guardianshipEnding` sends a date, the document says IDs only | parties, next part |
+| parties | `PTY-001` not met: `account.link.nickname` and `message.message.values` are `personal` in `core` | accounts, messages, maintainer |
 
 Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the purpose `permit` of
 `identity.GetEvidence` (`IDN-078`), who may call `consent.SubmitPart`.

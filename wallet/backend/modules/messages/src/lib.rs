@@ -15,6 +15,7 @@ mod deliver;
 mod documents;
 mod effects;
 mod fault;
+mod fold;
 mod gate;
 mod inbox;
 mod intake;
@@ -30,12 +31,13 @@ mod status;
 mod tell;
 mod templates;
 mod texts;
+mod words;
 
 pub use interface::*;
 pub use module::MessageModule;
 pub use ports::{
     Answer, Audience, Book, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
-    Provider, Reach, Rule, Standing, Step, Timing, Waiting,
+    Provider, Reach, Rule, Standing, Step, Timing, Waiting, Words,
 };
 pub use seal::Keys;
 pub use templates::Finding;
@@ -81,6 +83,11 @@ pub const MIGRATIONS: &[Migration] = &[
         125,
         "0125_messages_campaigns",
         include_str!("../../../migrations/0125_messages_campaigns.sql"),
+    ),
+    Migration::new(
+        126,
+        "0126_messages_stop",
+        include_str!("../../../migrations/0126_messages_stop.sql"),
     ),
 ];
 

@@ -16,7 +16,7 @@ use kit_testdb::TestDb;
 use messages::{
     Answer, Audience, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
     MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
-    Step, Timing, Waiting,
+    Step, Timing, Waiting, Words,
 };
 
 pub(crate) struct Texts {
@@ -129,6 +129,35 @@ impl Book for Texts {
         };
         let stored = self.stored.lock().unwrap().get(&at).cloned();
         stored.or_else(|| added.map(str::to_owned))
+    }
+
+    fn words(&self, _: &str, language: &Language) -> Option<Words> {
+        let list = |words: &[&str]| words.iter().map(|w| (*w).to_owned()).collect();
+        let (secrets, asks, negations): (&[&str], &[&str], &[&str]) = match language.as_str() {
+            "en" => (
+                &["pin", "password", "code"],
+                &["send", "reply", "tell"],
+                &["never"],
+            ),
+            "de" => (&["kennwort", "geheimzahl"], &["sende", "schick"], &["nie"]),
+            "fr" => (
+                &["code secret", "mot de passe"],
+                &["envoyez", "donnez"],
+                &["jamais"],
+            ),
+            "ru" => (
+                &["пароль", "пинкод"],
+                &["отправьте", "сообщите"],
+                &["никогда"],
+            ),
+            "zh" => (&["密码", "验证码"], &["发送", "告诉"], &["请勿", "不要"]),
+            _ => return None,
+        };
+        Some(Words {
+            secrets: list(secrets),
+            asks: list(asks),
+            negations: list(negations),
+        })
     }
 
     fn timing(&self) -> Timing {

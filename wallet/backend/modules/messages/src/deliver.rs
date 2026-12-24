@@ -14,6 +14,7 @@ use kit_db::{Cause, Context, RowId};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
 
+use crate::effects::Campaign;
 use crate::fault::Fault;
 use crate::gate::{Own, local_seconds};
 use crate::ports::{Answer, Parcel, Provider, Reach, Rule, Standing};
@@ -224,9 +225,12 @@ impl MessageModule {
         provider: &Arc<dyn Provider>,
         key: String,
     ) -> Result<Option<Result<(Parcel, Option<RowId>), &'static str>>, Fault> {
-        // A campaign that was paused after the claim hands nothing over.
-        if !self.live(ctx, held.id).await? {
-            return Ok(None);
+        // A campaign that was paused after the claim hands nothing over; one that was stopped
+        // records that nothing left.
+        match self.live(ctx, held.id).await? {
+            Campaign::Running => {}
+            Campaign::Paused => return Ok(None),
+            Campaign::Stopped => return Ok(Some(Err("campaign_stopped"))),
         }
         let Some(reach) = self.people.reach(held.party).await else {
             return Ok(None);
@@ -297,6 +301,15 @@ impl MessageModule {
                 Some(Ok(ready)) => ready,
             };
             device = to;
+            // A stop that arrived while the text was made reaches this call too.
+            match self.live(ctx, held.id).await? {
+                Campaign::Running => {}
+                Campaign::Paused => return Ok(None),
+                Campaign::Stopped => {
+                    tried.outcome = "campaign_stopped";
+                    return Ok(Some(tried));
+                }
+            }
             let text = crate::seal::text(&parcel.text);
             tried.hash = self.keys.hash("rendered", &[&text]);
             if held.channel == MessageChannel::Sms {

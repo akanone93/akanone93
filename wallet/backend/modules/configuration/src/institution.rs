@@ -306,7 +306,11 @@ impl Configuration {
     ) -> Result<crate::GetInstitutionResponse, Fault> {
         let institution = self.institution_shown(tx).await?;
         let mut features = Vec::new();
-        for (name, off, by, reason, at) in tx.all::<Switches>(()).await? {
+        for (name, off, by, reason, at, change) in tx.all::<Switches>(()).await? {
+            // A clearing that this program does not believe leaves the feature off.
+            let off = off || self.reader.switched_off(&name);
+            let change =
+                change.and_then(|c| kit_ids::StaffChangeId::from_bytes(*c.as_bytes()).ok());
             features.push(ConfigFeature {
                 on: !off
                     && self.reader.feature(
@@ -319,7 +323,7 @@ impl Configuration {
                 by: kit_ids::StaffId::parse(&by).ok(),
                 reason: Some(PersonalText::new(reason)),
                 at: kit_ids::Instant::parse(&at).ok(),
-                change_id: None,
+                change_id: change,
             });
         }
         let snapshot = self.reader.snapshot();

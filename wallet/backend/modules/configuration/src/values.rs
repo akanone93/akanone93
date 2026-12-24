@@ -3,12 +3,29 @@
 
 //! The order of values: country pack, institution, product, customer (CFG-020 to 023).
 
+use core::future::Future;
+use core::pin::Pin;
 use std::collections::BTreeSet;
+
+use kit_ids::PartyId;
 
 use serde_json::Value;
 
 use crate::keys::known;
 pub use crate::pack::Pack;
+
+/// An answer of the owner of a customer's values.
+pub type Chosen<'a> = Pin<Box<dyn Future<Output = Result<Option<Value>, Unanswered>> + Send + 'a>>;
+
+/// The owner of the values did not answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unanswered;
+
+/// The values that customers chose for themselves, kept by the owner modules.
+pub trait PersonValues: Send + Sync {
+    /// What this person chose for a key, or nothing.
+    fn value<'a>(&'a self, party: PartyId, key: &'a str, product: Option<&'a str>) -> Chosen<'a>;
+}
 
 /// What a value is and what stricter means for it (countries/README §6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +51,8 @@ pub enum Level {
     Institution,
     /// A product.
     Product,
+    /// A customer.
+    Customer,
 }
 
 /// The rule of a key and whether a customer may set it; nothing for an unknown key.
@@ -115,6 +134,8 @@ impl Setting {
 pub struct PackValue {
     /// The value.
     pub value: Setting,
+    /// The unit, as `minor:` and the code of a currency.
+    pub unit: String,
     /// Date from which it applies, `YYYY-MM-DD`; empty where unknown, then it applies.
     pub from: String,
     /// Whether a person has confirmed it, with role and day.

@@ -10,7 +10,6 @@
   "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
   "data": {
     "relationId": "rel_01m8qedc00e008000000000001",
-    "wardId": "pty_01m8qedc00e008000000000002",
-    "endsOn": "2027-03-10"
+    "wardId": "pty_01m8qedc00e008000000000002"
   }
 }

@@ -10,6 +10,7 @@ use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
+use crate::attest::attested;
 use crate::checks::Documents;
 use crate::life::Fault;
 use crate::module::{Configuration, Stop, code, damaged, database, in_force, read, row};
@@ -141,8 +142,12 @@ impl Configuration {
             let whole = request.kinds.is_empty();
             if active && whole && self.reader.trust().cell().environment == "test" {
                 let trials = tx.all::<Trials>((row(wanted),)).await?;
-                let bytes = package::write(&release, &wanted.to_string(), &trials);
-                package = Some(bytes.ok_or_else(|| Fault::Stopped(damaged(())))?);
+                // Without the signed statement of its activation no package leaves.
+                let statement = attested(tx, row(wanted)).await?;
+                if statement.len() >= 2 {
+                    let bytes = package::write(&release, &wanted.to_string(), &trials, &statement);
+                    package = Some(bytes.ok_or_else(|| Fault::Stopped(damaged(())))?);
+                }
             }
             found.extend(
                 release
