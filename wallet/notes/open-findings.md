@@ -1,0 +1,28 @@
+<!--
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+-->
+
+# Open findings, kept for the reviews
+
+The independent reviews are parked until the functions of a group are built (maintainer,
+2026-12-24). Nothing here is dropped: a finding leaves this list only with the commit that
+closes it. No real money moves before the list is empty and the reviews are done.
+
+| Part | Finding | Goes into |
+|---|---|---|
+| every part | Independent review, mutation run, load measurement, `suite::run` on the real module | end of the group |
+| guard | Mandate and destination proofs stored in clear (`GRD-062`); owner notice only recorded; company rules refused; gate W1-09.6; second review | guard, next part |
+| proofs | 29 changes of the code that no test notices | review of proofs |
+| movement | Joint wallet refused for jobs, mandates and second persons; the booking names `movement`, not the customer | wallets and movement, next part |
+| risk | One person releases any amount; a rule check became looser; fixed deadlines; screening decisions untested | risk part 3 (ordered) |
+| staff | The right of the signers of settings is not checked | staff part 3 (ordered) |
+| staff | No way for the certificate of the computer; limits count per person, not per network | portal part |
+| configuration | A cleared emergency switch is accepted without a signature; "active in test" is unsigned; a repeated call answers `WLT-0006` | configuration part 4 |
+| configuration | Ed25519 stands in for the security keys of staff | with staff |
+| messages | The check for requests of secrets knows English only (`MSG-022`); a stop does not reach calls under way | messages part 3 |
+| consent | Few tests (`suite::run`, repeats, deadlines, approval) | consent part 2 (ordered) |
+| parties | `party.guardianshipEnding` sends a date, the document says IDs only | parties, next part |
+
+Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the purpose `permit` of
+`identity.GetEvidence` (`IDN-078`), who may call `consent.SubmitPart`.
