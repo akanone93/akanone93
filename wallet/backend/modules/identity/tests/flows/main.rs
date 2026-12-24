@@ -13,6 +13,7 @@
     reason = "a test may stop at a broken answer; its keys and doubles are its own"
 )]
 
+mod blocking;
 mod codes;
 mod newphone;
 mod phone;

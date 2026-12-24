@@ -117,6 +117,14 @@ kit_db::queries! {
     /// The access of a person as it stands.
     read FindAccess = "queries/find_access.sql":
         (RowId) -> (String, Option<String>, Option<String>, Option<At>, Option<At>);
+    /// Blocks an open access.
+    write CloseAccess = "queries/close_access.sql": (RowId, &'a str, &'a str) -> ();
+    /// Leaves an access only for reading until a date.
+    write ReadOnlyAccess = "queries/read_only_access.sql": (RowId, &'a str, At) -> ();
+    /// Opens a blocked access again.
+    write OpenAccess = "queries/unblock_access.sql": (RowId, &'a str) -> ();
+    /// Trusts blocked phones of a person again.
+    write UnblockPhones = "queries/unblock_phones.sql": (RowId, Vec<RowId>) -> ();
     /// Who a session belongs to.
     read SessionOwner = "queries/session_owner.sql": (RowId) -> (Option<RowId>,);
     /// The position from which a later reading misses nothing.

@@ -7,6 +7,7 @@
 //! table of operations are generated from `docs/modules/identity.md` and
 //! `proto/wallet/v1/identity.proto`.
 
+mod access;
 mod codes;
 mod complete;
 mod confirm;
