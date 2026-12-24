@@ -167,8 +167,8 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ACC-011` | `account.LinkBankAccount` **MUST** link only an account that the core reports for the bank customer already proven for the party, or for which that customer is a holder, after approval. | S, C | High | SPEC |
-| `ACC-012` | If the account is not of that customer, is unknown or closed, then the module **MUST** refuse with `WLT-1752`, giving the same answer and duration for each case (`ARC-062`). | S | High | SPEC |
-| `ACC-013` | When the same account is linked again, also at the same time, the module **MUST** return the existing link. | P, I | Medium | SPEC |
+| `ACC-012` | If the account is not of that customer, is unknown or closed, then the module **MUST** refuse with `WLT-1752`, giving the same answer and duration for each case (`ARC-062`). | S | High | WIP |
+| `ACC-013` | When the same account is linked again, also at the same time, the module **MUST** return the existing link. | P, I | Medium | WIP |
 | `ACC-014` | A bank account that is blocked, dormant or closed **MUST** be shown with that status, the reason class and what to do, and **MUST NOT** be offered as source of a payment. | C, E | High | WIP |
 | `ACC-015` | Entries and reason codes of the core **MUST** be translated by tables of the connector; an unknown code **MUST** be shown as the general text and reported to staff. | C | Medium | SPEC |
 | `ACC-016` | When the customer unlinks a bank account, the module **MUST** remove the link and its index, keep receipts and statements already produced, and **MUST NOT** change the account at the core. | I | Medium | WIP |
@@ -369,7 +369,11 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | The estimate uses the mid rate and is omitted when old | A rate with margin would suggest an offer to exchange | `account.rateMaxAge` |
 | Document verification is public but answers only what the document states | A shop needs no sign-in to detect a forgery | `account.verifyRateLimit` |
 | A failed paid letter is raised to staff for the return of the fee | A return is a reversal with two persons (`MOV-042`) | — |
-| `account.LinkBankAccount` is refused (`WLT-0013`) | The evidence of an approval holds the act and a hash of the content. The content also holds `ref` and `until`, which the module does not get, so it cannot compare the account that was confirmed with the one of the request | Maintainer: hand the confirmed rows to the module with the evidence |
+| `account.LinkBankAccount` asks the port `Approvals` with the approval, the hash of the confirmed content, operation, act, party, key, channel and the account number of the request; only a yes that names this approval and person links. Without the port it is refused (`WLT-0013`) | The end and the reference of the content stand in the kept approval, which the module does not hold | To link: `wallet/proofs` declares the subject `account_bank_link` (its list is empty, so `content` refuses it today) and the composing program wires the port |
+| The approval is checked, and used for this key, before the core is asked | Without an approval of a number nobody learns anything about it | — |
+| A number that the core lists twice, a reference under two entries and an empty reference are refused with `WLT-1752` | An unclear answer names no account | — |
+| A source known as closed is refused also while the core lists it as open and while a link of it exists | `ACC-012` over `ACC-013` | — |
+| A linked bank account has the right `owner`, also for a holder | The list of the core names no kind of holding | The connector gives the kind |
 | A relation that ended is kept for good; a link of a closed source is not made again | A late or repeated event must not bring a right back | — |
 | A status event carries its time, an older one changes nothing, and the last status of every source is kept, linked or not: a new link takes it | Events can come twice, out of order and before the link | — |
 | A page mark holds the last change number that the first page saw: an entry that was pending then keeps its place among the pending ones on later pages, shown with its present state | No entry is repeated or left out because it completed between two pages | — |
