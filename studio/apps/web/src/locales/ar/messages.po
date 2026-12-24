@@ -10150,11 +10150,11 @@ msgstr "كيف تريد أن تبدأ؟"
 msgid "admin.retentionCaption"
 msgstr "المدة التي تُحفظ بها كل فئة بيانات. ينتظر التغيير فترة الإشعار ما لم يُطبّق فورًا."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "المساحة التي تستخدمها قاعدة البيانات ومخزن الكائنات."
+msgstr "المساحة التي تستخدمها قاعدة البيانات. مخزن الكائنات، حيث تُحفظ الملفات المرفوعة، لا يُقاس هنا: تحقّق من حجمه بأدوات مزوّد التخزين لديك."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id

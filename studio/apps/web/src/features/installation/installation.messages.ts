@@ -128,8 +128,9 @@ export function installationMessages(i18n: I18n) {
     }),
     storageCaption: i18n._({
       id: "installation.storageCaption",
-      message: "How much space the database and the object store use.",
-      comment: "Text in the installation administration area.",
+      message:
+        "How much space the database uses. The object store, where uploaded files are kept, is not measured here: check its size with your storage provider's tools.",
+      comment: "Caption of the storage use page.",
     }),
     colArea: i18n._({
       id: "installation.colArea",

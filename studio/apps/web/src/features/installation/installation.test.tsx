@@ -45,9 +45,10 @@ describe("[STU-116] installation administration", () => {
     expect(screen.getByRole("columnheader", { name: "Apps" })).toBeTruthy();
   });
 
-  test("I3 shows the database size", async () => {
+  test("I3 shows the database size and says the object store is not measured", async () => {
     open("/storage", { admin: { installation: { storage: [{ area: "database", bytes: 5n * 1024n * 1024n }] } } });
     await screen.findByText("5.0 MiB");
+    expect(screen.getByText(/The object store, where uploaded files are kept, is not measured/)).toBeTruthy();
   });
 
   test("I4 tells waiting, retrying and discarded jobs apart", async () => {

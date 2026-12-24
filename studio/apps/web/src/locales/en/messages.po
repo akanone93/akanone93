@@ -10150,11 +10150,11 @@ msgstr "How do you want to start?"
 msgid "admin.retentionCaption"
 msgstr "How long each data class is kept. A change waits for its notice period unless applied at once."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "How much space the database and the object store use."
+msgstr "How much space the database uses. The object store, where uploaded files are kept, is not measured here: check its size with your storage provider's tools."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id

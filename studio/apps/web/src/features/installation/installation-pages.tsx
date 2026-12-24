@@ -108,7 +108,7 @@ export function OrganisationsPage(): ReactElement {
   );
 }
 
-/** I3: the space the database uses. */
+/** I3: the space each store the server measures uses; today that is the database alone. */
 export function StoragePage(): ReactElement {
   const m = installationMessages(useLingui().i18n);
   const q = useInstallationQuery("storage", (c) => c.installation.getInstallationStorage({}));
