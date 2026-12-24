@@ -164,6 +164,13 @@ pub trait Archive {
     /// [`Fault::Twice`] for other bytes under a used number.
     fn put(&self, stream: &str, n: u64, bytes: &[u8]) -> Result<(), Fault>;
 
+    /// For how long, in ms, the store itself refuses everybody, its operator too, to remove
+    /// or change what it has taken, or to shorten that time (SAF-025).
+    ///
+    /// # Errors
+    /// [`Fault::Store`].
+    fn keeps_ms(&self) -> Result<u64, Fault>;
+
     /// Entry `n` of a stream, or nothing.
     ///
     /// # Errors
@@ -185,6 +192,11 @@ impl Folder {
 }
 
 impl Archive for Folder {
+    /// A folder holds nothing against its owner.
+    fn keeps_ms(&self) -> Result<u64, Fault> {
+        Ok(0)
+    }
+
     fn put(&self, stream: &str, n: u64, bytes: &[u8]) -> Result<(), Fault> {
         let path = self.path(stream, n)?;
         fs::create_dir_all(self.0.join(stream)).map_err(|_| Fault::Store)?;

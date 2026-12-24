@@ -20,7 +20,39 @@ pub(crate) fn id(prefix: &str, number: u128) -> Result<String, Fault> {
 
 /// The ledger account ID of the key that the ledger stores.
 pub(crate) fn account(uuid: &str) -> Result<String, Fault> {
+    prefixed("lac_", uuid)
+}
+
+/// The ID with this prefix of the key that the cell stores.
+pub(crate) fn prefixed(prefix: &str, uuid: &str) -> Result<String, Fault> {
     let hex: String = uuid.chars().filter(|c| *c != '-').collect();
     let number = u128::from_str_radix(&hex, 16).map_err(|_| Fault::Form)?;
-    id("lac_", number)
+    id(prefix, number)
+}
+
+/// The key that the cell stores for an ID.
+pub(crate) fn uuid(id: &str) -> Result<String, Fault> {
+    let (_, letters) = id.split_once('_').ok_or(Fault::Form)?;
+    let mut number = 0_u128;
+    for letter in letters.bytes() {
+        let digit = LETTERS
+            .iter()
+            .position(|l| *l == letter)
+            .ok_or(Fault::Form)?;
+        let digit = u128::try_from(digit).map_err(|_| Fault::Form)?;
+        number = number
+            .checked_mul(32)
+            .and_then(|n| n.checked_add(digit))
+            .ok_or(Fault::Form)?;
+    }
+    let hex = format!("{number:032x}");
+    let part = |from: usize, to: usize| hex.get(from..to).ok_or(Fault::Form);
+    Ok(format!(
+        "{}-{}-{}-{}-{}",
+        part(0, 8)?,
+        part(8, 12)?,
+        part(12, 16)?,
+        part(16, 20)?,
+        part(20, 32)?
+    ))
 }

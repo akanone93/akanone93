@@ -5,6 +5,7 @@
 //! roots of all chains (SAF-023).
 
 use proofs::{Balance, Cover, Covered, Currency, Hash, Instant, LedgerAccountId, Owner, Word as _};
+use tokio_postgres::Transaction;
 use wallet_verify::roots::{Heads, Signer, Stamp, seal};
 use wallet_verify::{Archive, Fault, start};
 
@@ -18,7 +19,8 @@ const LIFE: u64 = 10_000;
 const PERMITS: &str = "SELECT coalesce(max(p.n), 0) FROM watch.permit p WHERE NOT EXISTS (
     SELECT 1 FROM generate_series(1, p.n) g(n)
     LEFT JOIN watch.permit q ON q.n = g.n
-    WHERE q.n IS NULL OR NOT EXISTS (SELECT 1 FROM watch.journal j WHERE j.movement = q.movement))";
+    WHERE q.n IS NULL OR (NOT EXISTS (SELECT 1 FROM watch.journal j WHERE j.movement = q.movement)
+        AND NOT EXISTS (SELECT 1 FROM watch.hold h WHERE h.movement = q.movement)))";
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     pub(crate) async fn now(&self) -> Result<u64, Fault> {
@@ -27,12 +29,13 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         u64::try_from(row.get::<_, i64>(0)).map_err(|_| Fault::Form)
     }
 
-    /// The signed cover of all accounts, or nothing: no cover while the tap of any database is
-    /// behind, or while a permit is missing.
+    /// The signed cover of all accounts in batches of at most `cover_batch`, all from one state
+    /// of the books and each with its own number, or nothing: no cover while the tap of any
+    /// database is behind or has faulted, or while a permit is missing.
     ///
     /// # Errors
     /// [`Fault::Missing`] when a condition is not met, otherwise the fault of the store or key.
-    pub async fn cover(&self) -> Result<String, Fault> {
+    pub async fn cover(&self) -> Result<Vec<String>, Fault> {
         let now = self.now().await?;
         let mut client = self.db.lock().await;
         let tx = client
@@ -67,23 +70,44 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
                 last_line: number(4)?,
             });
         }
+        let size = self.settings.cover_batch.max(1);
+        let permits = u64::try_from(permits).map_err(|_| Fault::Form)?;
+        let mut batches = Vec::new();
+        let mut rest = accounts.into_iter().peekable();
+        // One batch also without accounts: it says up to which permit the books are.
+        loop {
+            let accounts: Vec<Covered> = rest.by_ref().take(size).collect();
+            batches.push(self.batch(&tx, permits, accounts, now).await?);
+            if rest.peek().is_none() {
+                break;
+            }
+        }
+        tx.commit().await.map_err(db)?;
+        Ok(batches)
+    }
+
+    async fn batch(
+        &self,
+        tx: &Transaction<'_>,
+        permits: u64,
+        accounts: Vec<Covered>,
+        now: u64,
+    ) -> Result<String, Fault> {
         let count = "UPDATE watch.counter SET n = n + 1 WHERE name = 'cover' RETURNING n";
         let n: i64 = tx.query_one(count, &[]).await.map_err(db)?.get(0);
         let n = u64::try_from(n).map_err(|_| Fault::Form)?;
         let body = Cover {
             n,
-            permits: u64::try_from(permits).map_err(|_| Fault::Form)?,
+            permits,
             accounts,
         };
         let at = |ms| Instant::from_millis(ms).map_err(|_| Fault::Form);
         let until = now.checked_add(LIFE).ok_or(Fault::Form)?;
         let id = format!("cover-{}", n.write());
-        let signed =
-            self.outside
-                .stamp
-                .sign(&self.outside.signer, &id, (at(now)?, at(until)?), &body)?;
-        tx.commit().await.map_err(db)?;
-        Ok(signed)
+        let times = (at(now)?, at(until)?);
+        self.outside
+            .stamp
+            .sign(&self.outside.signer, &id, times, &body)
     }
 
     /// Joins the heads of all chains into the next root, has the second place sign it too and

@@ -45,6 +45,7 @@ mod key;
 mod migrate;
 mod order;
 mod pace;
+mod proofs;
 mod query;
 mod repeats;
 mod session;

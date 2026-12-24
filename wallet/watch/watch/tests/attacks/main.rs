@@ -18,15 +18,18 @@
 
 mod money;
 mod parts;
+mod reactions;
 mod support;
+mod verdicts;
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
 use proofs::{
-    Binding, Channel, Instant, Money, MovementType, Object, Payee, PayeeName, Payment, Reference,
-    RowKey, SignedBytes, Step, Value, content,
+    Binding, Channel, Instant, Money, MovementType, Object, Payee, PayeeName, Payment,
+    PhoneSignature, PinProof, PinPurpose, PinWay, Reference, RowKey, SignedBytes, Step, Value,
+    Word as _, content,
 };
-use support::{World, seal, uuid, w};
+use support::{TestKey, World, pin_stamp, seal, uuid, w};
 use wallet_watch::Settings;
 
 pub(crate) const PAYER: &str = "pty_01jv0000000000000000000001";
@@ -39,11 +42,21 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 
 /// What the phone of the payer signs for 500.00 and no charges.
 pub(crate) fn confirmation(minor: u64, quote: u32) -> (String, String) {
+    confirmation_on(minor, quote, Channel::App, PHONE, MovementType::P2pTransfer)
+}
+
+pub(crate) fn confirmation_on(
+    minor: u64,
+    quote: u32,
+    channel: Channel,
+    to: &str,
+    movement: MovementType,
+) -> (String, String) {
     let payment = Payment {
-        movement: MovementType::P2pTransfer,
+        movement,
         step: Step::Order,
         amount: Money::new(minor, w("ETB")).unwrap(),
-        payee: Payee::new(w(PHONE), None).unwrap(),
+        payee: Payee::new(w(to), None).unwrap(),
         name: PayeeName::Confirmed(w("Abebe Bikila")),
         charges: Money::new(0, w("ETB")).unwrap(),
         exchange: None,
@@ -54,34 +67,104 @@ pub(crate) fn confirmation(minor: u64, quote: u32) -> (String, String) {
         reference: Reference::Quote(w(&format!("qte_01jv00000000000000000000{quote:02}"))),
         until: Instant::from_millis(4_000_000_000_000).unwrap(),
     };
-    let content = content(&payment, &binding, Channel::App).unwrap();
+    let content = content(&payment, &binding, channel).unwrap();
     let to = content.row(RowKey::ToAccount).unwrap().write();
     (content.write().unwrap(), to)
 }
 
-pub(crate) struct Phone(EcdsaKeyPair);
+pub(crate) struct Phone(pub(crate) EcdsaKeyPair);
+
+/// How a confirmation is made.
+pub(crate) struct How<'a> {
+    pub(crate) pin: Option<(&'a str, proofs::PinChannel)>,
+    pub(crate) signed: bool,
+    pub(crate) release: &'a str,
+}
+
+impl How<'_> {
+    pub(crate) const FINGER: How<'static> = How {
+        pin: None,
+        signed: true,
+        release: "rel-1",
+    };
+}
 
 impl Phone {
     pub(crate) fn new() -> Self {
         Self(EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap())
     }
 
-    pub(crate) fn sealed(&self, content: &str) -> String {
-        let signed = SignedBytes::new(&w(support::CELL), content.as_bytes(), b"{}");
-        let signature = self
-            .0
-            .sign(&SystemRandom::new(), signed.as_bytes())
-            .unwrap();
-        let mut proof = Object::new();
-        for (name, value) in [
+    pub(crate) fn public(&self) -> Vec<u8> {
+        self.0.public_key().as_ref().to_vec()
+    }
+
+    /// The sealed evidence of §2.2. A PIN proof comes from the key `pin.0` of the PIN service.
+    pub(crate) fn evidence(&self, content: &str, how: &How<'_>) -> String {
+        let shown = proofs::Shown {
+            release: w(how.release),
+            language: w("en"),
+            lines: proofs::Hash::of(b"lines"),
+        }
+        .write()
+        .unwrap();
+        let signed = SignedBytes::new(&w(support::CELL), content.as_bytes(), shown.as_bytes());
+        let thumbprint = proofs::PersonKey::new(&self.public()).unwrap().thumbprint();
+        let mut members = vec![
             ("content", content.to_owned()),
-            ("shown", "{}".to_owned()),
-            ("key", hex(self.0.public_key().as_ref())),
-            ("signature", hex(signature.as_ref())),
-        ] {
+            ("shown", shown),
+            ("challenge", signed.challenge().write()),
+            ("device", "device-1".to_owned()),
+            (
+                "method",
+                if how.pin.is_some() {
+                    "pin"
+                } else {
+                    "signature"
+                }
+                .to_owned(),
+            ),
+        ];
+        if how.signed {
+            let signature: [u8; 64] = self
+                .0
+                .sign(&SystemRandom::new(), signed.as_bytes())
+                .unwrap()
+                .as_ref()
+                .try_into()
+                .unwrap();
+            members.push(("key", thumbprint.write()));
+            members.push(("signature", PhoneSignature::from(signature).write()));
+        }
+        if let Some((kid, channel)) = how.pin {
+            let body = PinProof {
+                subject: w(PAYER),
+                purpose: PinPurpose::Approve,
+                signed_hash: signed.hash(),
+                channel,
+                device: w("device-1"),
+                set_at: Instant::from_millis(1).unwrap(),
+                set_by: PinWay::First,
+            };
+            let times = (
+                Instant::from_millis(1000).unwrap(),
+                Instant::from_millis(301_000).unwrap(),
+            );
+            let key = TestKey::new(kid, if kid == "pin" { 4 } else { 9 });
+            let statement = pin_stamp().sign(&key, "pin-1", times, &body).unwrap();
+            members.push(("pin_proof", statement));
+            if channel == proofs::PinChannel::Ussd {
+                members.push(("to_name", "Abebe Bikila".to_owned()));
+            }
+        }
+        let mut proof = Object::new();
+        for (name, value) in members {
             proof.put(name, Value::Text(value)).unwrap();
         }
         hex(&seal(proof.write().as_bytes()))
+    }
+
+    pub(crate) fn sealed(&self, content: &str) -> String {
+        self.evidence(content, &How::FINGER)
     }
 }
 
@@ -92,7 +175,7 @@ pub(crate) async fn world(settings: Settings) -> (World, Phone) {
     world
         .owner
         .execute(
-            "INSERT INTO watch.person_key VALUES ($1, $2)",
+            "INSERT INTO watch.person_key VALUES ($1, $2, 'approval')",
             &[&PAYER, &phone.0.public_key().as_ref()],
         )
         .await
