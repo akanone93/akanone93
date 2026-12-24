@@ -25,7 +25,9 @@ mod work;
 
 pub use interface::*;
 pub use module::OpsModule;
-pub use peers::{ActFault, ActionCall, Criterion, Down, PeerFault, Peers, Root, Visibility};
+pub use peers::{
+    ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, Visibility,
+};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -67,6 +69,11 @@ pub const MIGRATIONS: &[Migration] = &[
         285,
         "0285_operations_work",
         include_str!("../../../migrations/0285_operations_work.sql"),
+    ),
+    Migration::new(
+        286,
+        "0286_operations_decisions",
+        include_str!("../../../migrations/0286_operations_decisions.sql"),
     ),
 ];
 

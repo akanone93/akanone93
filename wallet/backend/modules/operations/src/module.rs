@@ -298,6 +298,42 @@ macro_rules! operations {
                 self.get(context, admitted, request).await.map_err(refusal)
             }
 
+            async fn decide_item(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::DecideItem>,
+                request: DecideItemRequest,
+            ) -> Result<DecideItemResponse, Halt<OpsError>> {
+                self.decide(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn approve_decision(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ApproveDecision>,
+                request: ApproveDecisionRequest,
+            ) -> Result<ApproveDecisionResponse, Halt<OpsError>> {
+                self.approve_proposal(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn return_item(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReturnItem>,
+                request: ReturnItemRequest,
+            ) -> Result<ReturnItemResponse, Refusal<OpsError>> {
+                self.give_back(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn get_queue_stats(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::GetQueueStats>,
+                request: GetQueueStatsRequest,
+            ) -> Result<GetQueueStatsResponse, Refusal<OpsError>> {
+                self.stats(context, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -305,10 +341,6 @@ macro_rules! operations {
 
 operations! {
     writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse;
-    acts decide_item(op::DecideItem, DecideItemRequest) -> DecideItemResponse;
-    acts approve_decision(op::ApproveDecision, ApproveDecisionRequest) -> ApproveDecisionResponse;
-    writes return_item(op::ReturnItem, ReturnItemRequest) -> ReturnItemResponse;
     reads list_adjustments(op::ListAdjustments, ListAdjustmentsRequest) -> ListAdjustmentsResponse;
     reads get_adjustment(op::GetAdjustment, GetAdjustmentRequest) -> GetAdjustmentResponse;
     acts prepare_adjustment(op::PrepareAdjustment, PrepareAdjustmentRequest) -> PrepareAdjustmentResponse;

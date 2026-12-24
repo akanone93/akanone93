@@ -66,6 +66,23 @@ impl<P> OpsModule<P> {
 }
 
 impl Entry {
+    /// What the module does of itself, on an item.
+    pub(crate) fn of_system<P>(module: &OpsModule<P>, action: &'static str, item: &str) -> Self {
+        Self {
+            id: AuditEntryId::new(&*module.clock, &*module.random).to_string(),
+            actor_kind: "system",
+            actor: "operations".to_owned(),
+            channel: "job".to_owned(),
+            action,
+            role: None,
+            subjects: Vec::new(),
+            party: String::new(),
+            reason: Some(item.to_owned()),
+            result: "ok".to_owned(),
+            restriction: "",
+        }
+    }
+
     pub(crate) fn subject(mut self, id: &(impl ToString + ?Sized)) -> Self {
         self.subjects.push(id.to_string());
         self

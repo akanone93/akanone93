@@ -6,6 +6,6 @@ SELECT i.kind, i.subject_id, i.party_id, i.priority, i.reason_code,
          WHEN i.deadline_at - transaction_timestamp()
               <= (i.deadline_at - i.created_at) * ($2::integer / 100.0) THEN 'amber'
          ELSE 'green' END,
-    i.etag
+    i.etag, i.proposal
 FROM operations.item AS i WHERE i.id = $1
 LIMIT 1

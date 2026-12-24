@@ -22,8 +22,8 @@ use kit_errors::GeneralError;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_testdb::TestDb;
 use operations::{
-    ActFault, ActionCall, Criterion, Down, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault,
-    Peers, Root, Visibility,
+    ActFault, ActionCall, Criterion, DecisionCall, Down, OpsEntry, OpsMatch, OpsModule, OpsSection,
+    PeerFault, Peers, Root, Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -159,6 +159,24 @@ impl Peers for Others {
         })
     }
 
+    fn needs_second(&self, _: &str, decision: &Code) -> bool {
+        decision.as_str() == "release"
+    }
+
+    async fn decide(&self, _: &Principal, call: DecisionCall<'_>) -> Result<(), ActFault> {
+        self.asked.lock().unwrap().push(call.key.to_owned());
+        let mut lost = self.lost.lock().unwrap();
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        Ok(())
+    }
+
+    fn escalate_before_seconds(&self) -> u32 {
+        900
+    }
+
     fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
         3600
     }
@@ -256,7 +274,7 @@ pub(crate) fn twice<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
     let rights = rights.iter().map(|right| Code::parse(right).unwrap());
     let signed = Signed::proven(StaffId::parse(person).unwrap(), rights)
         .with_reason(PersonalText::new("work".to_owned()))
-        .proven_twice(StaffId::parse(THIRD).unwrap())
+        .proven_twice(StaffId::parse("stf_01m8qedc00e008000000000004").unwrap())
         .unwrap();
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();

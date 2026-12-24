@@ -18,7 +18,8 @@ use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
 use crate::peers::Peers;
 use crate::queries::{
-    ClaimFirst, FreeIdle, ItemHolder, ItemOrigin, OpenItems, PutItem, ReadItem, WithdrawItem,
+    ClaimFirst, DecidedBefore, FreeIdle, ItemHolder, ItemOrigin, OpenItems, PutItem, ReadItem,
+    WithdrawItem,
 };
 use crate::{
     ClaimItemResponse, OpsAccessRefused, OpsColour, OpsError, OpsEvent, OpsItem, OpsItemDecided,
@@ -194,11 +195,13 @@ pub(crate) type ItemColumns = (
     Option<i64>,
     String,
     i64,
+    Option<String>,
 );
 
 /// The item as the interface shows it.
 pub(crate) fn item_of(id: &str, row: ItemColumns) -> Result<OpsItem, Fault> {
-    let (kind, subject, party, priority, reason, deadline, word, by, at, colour, etag) = row;
+    let (kind, subject, party, priority, reason, deadline, word, by, at, colour, etag, proposal) =
+        row;
     let instant = |millis| Instant::from_unix_millis(millis).map_err(|_| DAMAGED);
     Ok(OpsItem {
         item_id: Code::parse(id).map_err(|_| DAMAGED)?,
@@ -225,7 +228,9 @@ pub(crate) fn item_of(id: &str, row: ItemColumns) -> Result<OpsItem, Fault> {
             .map(|s| StaffId::parse(&s).map_err(|_| DAMAGED))
             .transpose()?,
         claimed_at: at.map(instant).transpose()?,
-        proposed_decision: None,
+        proposed_decision: proposal
+            .map(|p| Code::parse(&p).map_err(|_| DAMAGED))
+            .transpose()?,
         etag: Code::parse(&etag.to_string()).map_err(|_| DAMAGED)?,
     })
 }
@@ -342,6 +347,19 @@ impl<P: Peers> OpsModule<P> {
                 peers.alert(person, code).await;
                 return Err(Fault::Own(error));
             }
+        }
+        let (of, staff) = (subject.clone(), person.to_string());
+        let before = context
+            .read_boxed(|rx| {
+                let (of, staff) = (of.clone(), staff.clone());
+                Box::pin(async move {
+                    Ok::<_, Fault>(rx.optional::<DecidedBefore>((&of, &staff)).await?)
+                })
+            })
+            .await?;
+        if before.is_some() {
+            refused(context, entry, person, party, "WLT-2511").await?;
+            return Err(Fault::Own(OpsError::OwnDecision));
         }
         let taking = entry.clone().party(None);
         if take(

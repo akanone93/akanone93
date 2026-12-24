@@ -235,7 +235,7 @@ impl<P: Peers> OpsModule<P> {
             // Whether the other holds the right for protected records is not known here.
             self.record_open(tx, principal, to, item.party, false)
                 .await?;
-            self.no_decision(tx, to, &item.subject);
+            self.not_decided_before(tx, to, &item.subject).await?;
             let freed = self.item_row(tx, &item.id).await?;
             self.set_item(tx, &freed, "claimed", Some(&to.to_string()), None)
                 .await?;
@@ -378,12 +378,12 @@ impl<P: Peers> OpsModule<P> {
         let more = rows.len() > PAGE;
         rows.truncate(PAGE);
         let next_cursor = match rows.last() {
-            Some(last) if more => Some(Token::parse(&last.11).map_err(|_| DAMAGED)?),
+            Some(last) if more => Some(Token::parse(&last.12).map_err(|_| DAMAGED)?),
             _ => None,
         };
         let mut items = Vec::new();
-        for (a, b, c, d, e, f, g, h, i, j, k, id) in rows {
-            items.push(item_of(&id, (a, b, c, d, e, f, g, h, i, j, k))?);
+        for (a, b, c, d, e, f, g, h, i, j, k, l, id) in rows {
+            items.push(item_of(&id, (a, b, c, d, e, f, g, h, i, j, k, l))?);
         }
         let parties: Vec<PartyId> = items.iter().filter_map(|i| i.party_id).collect();
         let shut = closed(&*self.peers, context, principal, person, &parties).await?;

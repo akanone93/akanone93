@@ -56,6 +56,23 @@ pub struct ActionCall<'a> {
     pub reason: &'a str,
 }
 
+/// One decision for the owner of a queue.
+#[derive(Debug, Clone, Copy)]
+pub struct DecisionCall<'a> {
+    /// The queue.
+    pub kind: &'a str,
+    /// What is decided.
+    pub subject: &'a str,
+    /// The decision.
+    pub decision: &'a str,
+    /// The signed change, where two persons decide.
+    pub change: Option<&'a str>,
+    /// The same for every repeat of this decision.
+    pub key: &'a str,
+    /// The reason.
+    pub reason: &'a str,
+}
+
 /// `ops.customerViewVisibility`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Visibility {
@@ -211,6 +228,20 @@ pub trait Peers: Send + Sync {
         pass: &Principal,
         person: StaffId,
     ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
+
+    /// Whether this decision of a queue needs a second person.
+    fn needs_second(&self, kind: &str, decision: &Code) -> bool;
+
+    /// Carries out a decision in the module that owns the queue, which checks the pass and
+    /// the signed change itself.
+    fn decide(
+        &self,
+        pass: &Principal,
+        call: DecisionCall<'_>,
+    ) -> impl Future<Output = Result<(), ActFault>> + Send;
+
+    /// `ops.escalateBefore`, in seconds.
+    fn escalate_before_seconds(&self) -> u32;
 
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;

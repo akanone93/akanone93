@@ -32,7 +32,7 @@ kit_db::queries! {
     read ListItems = "queries/list_items.sql":
         (&'a [String], i32, Option<&'a str>, Option<&'a str>) ->
         (String, String, Option<String>, i16, String, i64, String,
-            Option<String>, Option<i64>, String, i64, String);
+            Option<String>, Option<i64>, String, i64, Option<String>, String);
     read ItemRow = "queries/item_row.sql":
         (&'a str, i64) -> (String, String, Option<String>, String, String, Option<String>, i64,
             bool);
@@ -42,6 +42,17 @@ kit_db::queries! {
     write AddLink = "queries/add_link.sql": (&'a str, &'a str) -> ();
     read Comments = "queries/comments.sql": (&'a str) -> (String);
     read Links = "queries/links.sql": (&'a str) -> (String);
+    read DecidedBefore = "queries/decided_before.sql": (&'a str, &'a str) -> (String);
+    write AddDecided = "queries/add_decided.sql": (&'a str, &'a str) -> ();
+    read Proposal = "queries/proposal.sql":
+        (&'a str) -> (Option<String>, Option<String>, Option<String>);
+    write Propose = "queries/propose.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    write FinishItem = "queries/finish_item.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    write ReturnToQueue = "queries/return_item.sql": (&'a str, i64) -> ();
+    take TellOverdue = "queries/tell_overdue.sql": () -> (String, String, String);
+    take EscalateDue = "queries/escalate_due.sql": (i64) -> (String, String, String);
+    read QueueStats = "queries/queue_stats.sql":
+        (&'a [String]) -> (String, i64, i64, i64, i64, i64, i64);
     write WriteAudit = "queries/write_audit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
             Option<&'a str>, &'a str, &'a str) -> ();
@@ -68,6 +79,6 @@ kit_db::queries! {
     read OpenItems = "queries/open_items.sql": (&'a [String]) -> (String, Option<String>);
     read ReadItem = "queries/read_item.sql":
         (&'a str, i32) -> (String, String, Option<String>, i16, String, i64, String,
-            Option<String>, Option<i64>, String, i64);
+            Option<String>, Option<i64>, String, i64, Option<String>);
     read OwnParties = "queries/own_parties.sql": (&'a [String], &'a str, &'a str) -> (String);
 }
