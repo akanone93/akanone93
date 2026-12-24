@@ -40,124 +40,426 @@
   "module": "ledger",
   "operations": [
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.OpenAccount",
-      "purpose": "Life cycle of an account"
+      "purpose": "Life cycle of an account",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.SetAccountStatus",
-      "purpose": "Life cycle of an account"
+      "purpose": "Life cycle of an account",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.CloseAccount",
-      "purpose": "Life cycle of an account"
+      "purpose": "Life cycle of an account",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.Post",
-      "purpose": "One journal, with optional captures of holds"
+      "purpose": "One journal, with optional captures of holds",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.PostAll",
-      "purpose": "Several journals and hold changes in one transaction"
+      "purpose": "Several journals and hold changes in one transaction",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.PlaceHold",
-      "purpose": "Reserve and use funds"
+      "purpose": "Reserve and use funds",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.CaptureHold",
-      "purpose": "Reserve and use funds"
+      "purpose": "Reserve and use funds",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ReleaseHold",
-      "purpose": "Reserve and use funds"
+      "purpose": "Reserve and use funds",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ExtendHold",
-      "purpose": "Reserve and use funds"
+      "purpose": "Reserve and use funds",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetBalance",
-      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetBalances",
-      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetBalanceAt",
-      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ListAccounts",
-      "purpose": "Accounts by code, class, owner, currency and state"
+      "purpose": "Accounts by code, class, owner, currency and state",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ListLines",
-      "purpose": "Entries"
+      "purpose": "Entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetJournal",
-      "purpose": "Entries"
+      "purpose": "Entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.RunProof",
-      "purpose": "Proof on demand and its results"
+      "purpose": "Proof on demand and its results",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetProof",
-      "purpose": "Proof on demand and its results"
+      "purpose": "Proof on demand and its results",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.GetDay",
-      "purpose": "Business days"
+      "purpose": "Business days",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ListDays",
-      "purpose": "Business days"
+      "purpose": "Business days",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "settlement",
+        "lending",
+        "savings",
+        "marketplace",
+        "migration",
+        "ledger"
+      ],
       "operation": "ledger.ExportDay",
-      "purpose": "Business days"
+      "purpose": "Business days",
+      "readers": [
+        "reporting"
+      ]
     }
+  ],
+  "purposes": [
+    "ledger.OpenAccount",
+    "ledger.SetAccountStatus",
+    "ledger.CloseAccount",
+    "ledger.Post",
+    "ledger.PostAll",
+    "ledger.PlaceHold",
+    "ledger.CaptureHold",
+    "ledger.ReleaseHold",
+    "ledger.ExtendHold",
+    "ledger.GetBalance",
+    "ledger.GetBalances",
+    "ledger.GetBalanceAt",
+    "ledger.ListAccounts",
+    "ledger.ListLines",
+    "ledger.GetJournal",
+    "ledger.RunProof",
+    "ledger.GetProof",
+    "ledger.GetDay",
+    "ledger.ListDays",
+    "ledger.ExportDay"
   ]
 }

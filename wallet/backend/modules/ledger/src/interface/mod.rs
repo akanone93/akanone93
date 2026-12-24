@@ -5,312 +5,55 @@
 
 //! The operations of `ledger`.
 
-use kit_contract::{Access, Approval, Assurance, Caller, Operation};
-
 mod events;
+mod operations;
 mod types;
 
 pub use events::*;
 pub use types::*;
 
-/// The declaration of every operation.
-#[rustfmt::skip]
-pub const OPERATIONS: &[Operation] = &[
-    Operation {
-        name: "OpenAccount",
-        full_name: "ledger.OpenAccount",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["open_account"],
-    },
-    Operation {
-        name: "SetAccountStatus",
-        full_name: "ledger.SetAccountStatus",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["set_account_status"],
-    },
-    Operation {
-        name: "CloseAccount",
-        full_name: "ledger.CloseAccount",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["close_account"],
-    },
-    Operation {
-        name: "Post",
-        full_name: "ledger.Post",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["post_journal"],
-    },
-    Operation {
-        name: "PostAll",
-        full_name: "ledger.PostAll",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["post_changes"],
-    },
-    Operation {
-        name: "PlaceHold",
-        full_name: "ledger.PlaceHold",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["place_hold"],
-    },
-    Operation {
-        name: "CaptureHold",
-        full_name: "ledger.CaptureHold",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["capture_hold"],
-    },
-    Operation {
-        name: "ReleaseHold",
-        full_name: "ledger.ReleaseHold",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["release_hold"],
-    },
-    Operation {
-        name: "ExtendHold",
-        full_name: "ledger.ExtendHold",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-        ],
-        permission: "",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["extend_hold"],
-    },
-    Operation {
-        name: "GetBalance",
-        full_name: "ledger.GetBalance",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetBalances",
-        full_name: "ledger.GetBalances",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetBalanceAt",
-        full_name: "ledger.GetBalanceAt",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "ListAccounts",
-        full_name: "ledger.ListAccounts",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "ListLines",
-        full_name: "ledger.ListLines",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetJournal",
-        full_name: "ledger.GetJournal",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "RunProof",
-        full_name: "ledger.RunProof",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.prove",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &["run_proof"],
-    },
-    Operation {
-        name: "GetProof",
-        full_name: "ledger.GetProof",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.prove",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "GetDay",
-        full_name: "ledger.GetDay",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "ListDays",
-        full_name: "ledger.ListDays",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.view",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-    Operation {
-        name: "ExportDay",
-        full_name: "ledger.ExportDay",
-        access: &[
-            Access { caller: Caller::System, only: &[], needs: &[Approval::None] },
-            Access { caller: Caller::Staff, only: &[], needs: &[Approval::Permission] },
-        ],
-        permission: "wallet.ledger.export",
-        right: "",
-        feature: "",
-        assurance: Assurance::Al0,
-        steps: &[],
-    },
-];
-
 kit_contract::interface! {
     /// Keeps accounts, journals, holds and balances, and refuses whatever does not balance. It knows nothing of customers, products or rules.
-    pub trait LedgerApi, LedgerDoor, crate::LedgerError, OPERATIONS {
+    pub trait LedgerApi, LedgerDoor, crate::LedgerError {
         /// Opens an account, or returns the one with the same owner, code and currency.
-        "OpenAccount" fn open_account(OpenAccountRequest) -> OpenAccountResponse;
+        writes OpenAccount(operations::OPEN_ACCOUNT) fn open_account(OpenAccountRequest) -> OpenAccountResponse;
         /// Blocks or unblocks the sides of an account.
-        "SetAccountStatus" fn set_account_status(SetAccountStatusRequest) -> SetAccountStatusResponse;
+        writes SetAccountStatus(operations::SET_ACCOUNT_STATUS) fn set_account_status(SetAccountStatusRequest) -> SetAccountStatusResponse;
         /// Closes an account whose balance is zero and that has no active hold.
-        "CloseAccount" fn close_account(CloseAccountRequest) -> CloseAccountResponse;
+        writes CloseAccount(operations::CLOSE_ACCOUNT) fn close_account(CloseAccountRequest) -> CloseAccountResponse;
         /// Stores one balanced journal with its captures, or nothing.
-        "Post" fn post(PostRequest) -> PostResponse;
+        writes Post(operations::POST) fn post(PostRequest) -> PostResponse;
         /// Stores several journals and changes of holds together, or nothing.
-        "PostAll" fn post_all(PostAllRequest) -> PostAllResponse;
+        writes PostAll(operations::POST_ALL) fn post_all(PostAllRequest) -> PostAllResponse;
         /// Reserves an amount of an account until an end.
-        "PlaceHold" fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
+        writes PlaceHold(operations::PLACE_HOLD) fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
         /// Uses an amount of a hold together with the journal that needs it.
-        "CaptureHold" fn capture_hold(CaptureHoldRequest) -> CaptureHoldResponse;
+        writes CaptureHold(operations::CAPTURE_HOLD) fn capture_hold(CaptureHoldRequest) -> CaptureHoldResponse;
         /// Gives back an amount of a hold, or the whole rest.
-        "ReleaseHold" fn release_hold(ReleaseHoldRequest) -> ReleaseHoldResponse;
+        writes ReleaseHold(operations::RELEASE_HOLD) fn release_hold(ReleaseHoldRequest) -> ReleaseHoldResponse;
         /// Moves the end of an active hold, up to the longest life of a hold.
-        "ExtendHold" fn extend_hold(ExtendHoldRequest) -> ExtendHoldResponse;
+        writes ExtendHold(operations::EXTEND_HOLD) fn extend_hold(ExtendHoldRequest) -> ExtendHoldResponse;
         /// The present balance of one account, from one consistent state.
-        "GetBalance" fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
+        reads GetBalance(operations::GET_BALANCE) fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
         /// The present balances of up to 100 accounts.
-        "GetBalances" fn get_balances(GetBalancesRequest) -> GetBalancesResponse;
+        reads GetBalances(operations::GET_BALANCES) fn get_balances(GetBalancesRequest) -> GetBalancesResponse;
         /// The booked balances of up to 100 accounts at an earlier moment.
-        "GetBalanceAt" fn get_balance_at(GetBalanceAtRequest) -> GetBalanceAtResponse;
+        reads GetBalanceAt(operations::GET_BALANCE_AT) fn get_balance_at(GetBalanceAtRequest) -> GetBalanceAtResponse;
         /// Accounts by code, class, owner, currency and status, in pages.
-        "ListAccounts" fn list_accounts(ListAccountsRequest) -> ListAccountsResponse;
+        reads ListAccounts(operations::LIST_ACCOUNTS) fn list_accounts(ListAccountsRequest) -> ListAccountsResponse;
         /// Lines by account, movement, code and business date, in pages.
-        "ListLines" fn list_lines(ListLinesRequest) -> ListLinesResponse;
+        reads ListLines(operations::LIST_LINES) fn list_lines(ListLinesRequest) -> ListLinesResponse;
         /// One journal with all its lines.
-        "GetJournal" fn get_journal(GetJournalRequest) -> GetJournalResponse;
+        reads GetJournal(operations::GET_JOURNAL) fn get_journal(GetJournalRequest) -> GetJournalResponse;
         /// Starts a proof and returns it, still running.
-        "RunProof" fn run_proof(RunProofRequest) -> RunProofResponse;
+        writes RunProof(operations::RUN_PROOF) fn run_proof(RunProofRequest) -> RunProofResponse;
         /// One proof with its result and differences.
-        "GetProof" fn get_proof(GetProofRequest) -> GetProofResponse;
+        reads GetProof(operations::GET_PROOF) fn get_proof(GetProofRequest) -> GetProofResponse;
         /// One business day with its totals.
-        "GetDay" fn get_day(GetDayRequest) -> GetDayResponse;
+        reads GetDay(operations::GET_DAY) fn get_day(GetDayRequest) -> GetDayResponse;
         /// Business days, in pages.
-        "ListDays" fn list_days(ListDaysRequest) -> ListDaysResponse;
+        reads ListDays(operations::LIST_DAYS) fn list_days(ListDaysRequest) -> ListDaysResponse;
         /// The day export of a closed day; the same day always gives the same answer.
-        "ExportDay" fn export_day(ExportDayRequest) -> ExportDayResponse;
+        reads ExportDay(operations::EXPORT_DAY) fn export_day(ExportDayRequest) -> ExportDayResponse;
     }
 }

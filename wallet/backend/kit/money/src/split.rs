@@ -4,9 +4,10 @@
 //! Splitting a whole into parts without losing a unit.
 
 use crate::MoneyError;
-use crate::rounding::divide_half_even;
 
-/// Splits `units` in proportion to the weights. The sum of the parts is always `units`.
+/// Splits `units` in proportion to the weights. Every part is rounded down, and the units that are
+/// left go one each to the receivers with a weight, beginning with the first. The sum of the parts
+/// is always `units`.
 pub(crate) fn by_weights(units: i64, weights: &[u64]) -> Result<Vec<i128>, MoneyError> {
     let total = sum(weights.iter().map(|weight| i128::from(*weight)))?;
     if total == 0 {
@@ -16,23 +17,29 @@ pub(crate) fn by_weights(units: i64, weights: &[u64]) -> Result<Vec<i128>, Money
     let size = i128::from(units.unsigned_abs());
     let mut parts = weights
         .iter()
-        .map(|weight| divide_half_even(size.checked_mul(i128::from(*weight))?, total))
+        .map(|weight| {
+            size.checked_mul(i128::from(*weight))?
+                .checked_div_euclid(total)
+        })
         .collect::<Option<Vec<i128>>>()
         .ok_or(MoneyError::Overflow)?;
+    // Rounding down takes less than one unit from each receiver with a weight, so there are fewer
+    // units left than such receivers.
     let given = sum(parts.iter().copied())?;
-    let mut difference = size.checked_sub(given).ok_or(MoneyError::Overflow)?;
-    for (part, _) in parts
+    let left = size
+        .checked_sub(given)
+        .and_then(|left| usize::try_from(left).ok())
+        .ok_or(MoneyError::Overflow)?;
+    parts
         .iter_mut()
         .zip(weights)
         .filter(|(_, weight)| **weight > 0)
-    {
-        let corrected = part.checked_add(difference).ok_or(MoneyError::Overflow)?;
-        *part = corrected.max(0);
-        difference = corrected.min(0);
-        if difference == 0 {
-            break;
-        }
-    }
+        .take(left)
+        .try_for_each(|(part, _)| {
+            *part = part.checked_add(1)?;
+            Some(())
+        })
+        .ok_or(MoneyError::Overflow)?;
     if units < 0 {
         parts
             .iter_mut()
@@ -81,19 +88,30 @@ mod tests {
     // Verifies: ARC-051.
     // Example: ARC-051/a.
     #[test]
-    fn the_first_receiver_takes_the_difference() {
+    fn the_first_receivers_take_the_units_that_are_left() {
         assert_eq!(equally(100, 3), [34, 33, 33]);
         assert_eq!(equally(-100, 3), [-34, -33, -33]);
-        assert_eq!(equally(101, 3), [33, 34, 34]);
+        assert_eq!(equally(101, 3), [34, 34, 33]);
     }
 
     // Verifies: ARC-051.
     #[test]
     fn no_part_turns_against_the_amount() {
-        assert_eq!(equally(3, 5), [0, 0, 1, 1, 1]);
-        assert_eq!(equally(-3, 5), [0, 0, -1, -1, -1]);
-        assert_eq!(equally(2, 5), [2, 0, 0, 0, 0]);
+        assert_eq!(equally(3, 5), [1, 1, 1, 0, 0]);
+        assert_eq!(equally(-3, 5), [-1, -1, -1, 0, 0]);
+        assert_eq!(equally(2, 5), [1, 1, 0, 0, 0]);
         assert_eq!(equally(0, 3), [0, 0, 0]);
+    }
+
+    // Verifies: ARC-051.
+    #[test]
+    fn many_receivers_get_nearly_the_same() {
+        for (whole, receivers, more) in [(1_499, 1_000, 499), (75, 50, 25)] {
+            let parts = equally(whole, receivers);
+            let (first, rest) = parts.split_at(more);
+            assert!(first.iter().all(|part| *part == 2));
+            assert!(rest.iter().all(|part| *part == 1));
+        }
     }
 
     // Verifies: ARC-051.
@@ -177,18 +195,19 @@ mod tests {
             prop_assert_eq!(sum(&parts), i128::from(whole));
             prop_assert!(parts.iter().all(|part| *part == 0 || (*part < 0) == (whole < 0)));
 
-            let first = weights.iter().position(|weight| *weight > 0).unwrap();
             let total: i128 = weights.iter().map(|weight| i128::from(*weight)).sum();
-            let only_the_first_differs = parts.get(first) != Some(&0);
-            for (place, (part, weight)) in parts.iter().zip(&weights).enumerate() {
+            let mut more = Vec::new();
+            for (part, weight) in parts.iter().zip(&weights) {
                 prop_assert!(*weight > 0 || *part == 0);
-                if place != first && only_the_first_differs {
-                    // Both products can be near the largest number, so they are not doubled.
-                    let share = i128::from(whole) * i128::from(*weight);
-                    let distance = (share - i128::from(*part) * total).abs();
-                    prop_assert!(distance <= total - distance);
+                let share = i128::from(whole.unsigned_abs()) * i128::from(*weight);
+                let above = i128::from(part.unsigned_abs()) - share / total;
+                prop_assert!(above == 0 || above == 1);
+                if *weight > 0 {
+                    more.push(above);
                 }
             }
+            // The units that are left go to the first receivers, one to each.
+            prop_assert!(more.is_sorted_by(|left, right| left >= right));
         }
     }
 }

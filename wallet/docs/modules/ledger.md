@@ -139,63 +139,63 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-001` | An account **MUST** have one currency, one account code and one normal side, none of which can change after opening. | U, I | High | SPEC |
-| `LED-002` | An account **MUST** be opened only with a code of the active chart of accounts. If the code is unknown, then the ledger **MUST** refuse with `WLT-1011`. | U | Medium | SPEC |
-| `LED-003` | When an account with the same owner reference, code and currency is opened again, the ledger **MUST** return the existing account. | I | Medium | SPEC |
-| `LED-004` | An account with the policy `no_overdraft` **MUST NOT** have an available balance below zero after any journal or hold; with `overdraft` it **MUST NOT** fall below the negative limit. | P, M, I | High | SPEC |
-| `LED-005` | The ledger **MUST** enforce the account status on every line and hold: a blocked side is refused with `WLT-1002`, a closed account with `WLT-1004`. | U, I | High | SPEC |
-| `LED-006` | An account **MUST** be closed only when its booked balance is zero and no hold is active; otherwise the answer is `WLT-1010`. | U, I | High | SPEC |
-| `LED-007` | The ledger **MUST NOT** store a name, phone number, identity number or free text in any table. Descriptions are codes. | S | High | SPEC |
+| `LED-001` | An account **MUST** have one currency, one account code and one normal side, none of which can change after opening. | U, I | High | WIP |
+| `LED-002` | An account **MUST** be opened only with a code of the active chart of accounts. If the code is unknown, then the ledger **MUST** refuse with `WLT-1011`. | U | Medium | WIP |
+| `LED-003` | When an account with the same owner reference, code and currency is opened again, the ledger **MUST** return the existing account. | I | Medium | WIP |
+| `LED-004` | An account with the policy `no_overdraft` **MUST NOT** have an available balance below zero after any journal or hold; with `overdraft` it **MUST NOT** fall below the negative limit. | P, M, I | High | WIP |
+| `LED-005` | The ledger **MUST** enforce the account status on every line and hold: a blocked side is refused with `WLT-1002`, a closed account with `WLT-1004`. | U, I | High | WIP |
+| `LED-006` | An account **MUST** be closed only when its booked balance is zero and no hold is active; otherwise the answer is `WLT-1010`. | U, I | High | WIP |
+| `LED-007` | The ledger **MUST NOT** store a name, phone number, identity number or free text in any table. Descriptions are codes. | S | High | WIP |
 
 ### 5.2 Posting
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-010` | In every journal the sum of debits **MUST** equal the sum of credits for each currency. Otherwise the ledger **MUST** refuse with `WLT-1000` and store nothing. | P, I | High | SPEC |
-| `LED-011` | A journal, its lines, the changed balances and the captured holds **MUST** be stored completely or not at all. | I, F | High | SPEC |
-| `LED-012` | A journal **MUST** have at least two lines, each with an amount above zero in the currency of its account, and at most `ledger.maxLines` lines. | U | Medium | SPEC |
-| `LED-013` | When a journal arrives with a `source_key` that exists, the ledger **MUST** return the stored journal if the content is equal, and refuse with `WLT-0007` if it differs. | P, I | High | SPEC |
-| `LED-014` | When several journals or holds use the same account at the same time, the result **MUST** be the same as if they had been handled one after another. | P, I, F | High | SPEC |
-| `LED-015` | Every line **MUST** carry the next `account_seq` of its account, without a gap or a repeat, and the balance after the line. | P, I | High | SPEC |
-| `LED-016` | The time of posting **MUST** come from the clock of the database, never from a caller. | U | Medium | SPEC |
-| `LED-017` | `business_date` **MUST** be the day that is open when the journal is stored. A journal for a day in `closing` or `closed` **MUST** be refused with `WLT-1008`. | I, F | High | SPEC |
-| `LED-018` | A caller **MAY** give a `value_date` within `ledger.valueDateWindow` before the business date and never after it. | U | Medium | SPEC |
-| `LED-019` | Only the package `ledger` **MUST** be able to insert journals and lines, and nobody **MUST** be able to update or delete them. The database rights **MUST** forbid it, and a trigger **MUST** refuse it as a second barrier. | S, I | High | SPEC |
-| `LED-020` | Every journal **MUST** name the movement and the posting rule with its version. | U | High | SPEC |
-| `LED-021` | A journal that exchanges currencies **MUST** balance in each currency on its own, through the exchange position accounts of both currencies. | P | High | SPEC |
-| `LED-022` | A reversal **MUST** be a new journal with the same accounts and amounts on the opposite sides and a link to the original. A journal **MUST** be reversed at most once; a second attempt is refused with `WLT-1009`. | U, I | High | SPEC |
-| `LED-023` | The ledger **MUST** offer to post several journals and hold changes in one transaction, all or none. | I, F | High | SPEC |
-| `LED-024` | If the available balance is too low, then the ledger **MUST** refuse with `WLT-1003`, name the account, and store nothing. | U, I | High | SPEC |
+| `LED-010` | In every journal the sum of debits **MUST** equal the sum of credits for each currency. Otherwise the ledger **MUST** refuse with `WLT-1000` and store nothing. | P, I | High | WIP |
+| `LED-011` | A journal, its lines, the changed balances and the captured holds **MUST** be stored completely or not at all. | I, F | High | WIP |
+| `LED-012` | A journal **MUST** have at least two lines, each with an amount above zero in the currency of its account, and at most `ledger.maxLines` lines. | U | Medium | WIP |
+| `LED-013` | When a journal arrives with a `source_key` that exists, the ledger **MUST** return the stored journal if the content is equal, and refuse with `WLT-0007` if it differs. | P, I | High | WIP |
+| `LED-014` | When several journals or holds use the same account at the same time, the result **MUST** be the same as if they had been handled one after another. | P, I, F | High | WIP |
+| `LED-015` | Every line **MUST** carry the next `account_seq` of its account, without a gap or a repeat, and the balance after the line. | P, I | High | WIP |
+| `LED-016` | The time of posting **MUST** come from the clock of the database, never from a caller. | U | Medium | WIP |
+| `LED-017` | `business_date` **MUST** be the day that is open when the journal is stored. A journal for a day in `closing` or `closed` **MUST** be refused with `WLT-1008`. | I, F | High | WIP |
+| `LED-018` | A caller **MAY** give a `value_date` within `ledger.valueDateWindow` before the business date and never after it. | U | Medium | WIP |
+| `LED-019` | Only the package `ledger` **MUST** be able to insert journals and lines, and nobody **MUST** be able to update or delete them. The database rights **MUST** forbid it, and a trigger **MUST** refuse it as a second barrier. | S, I | High | WIP |
+| `LED-020` | Every journal **MUST** name the movement and the posting rule with its version. | U | High | WIP |
+| `LED-021` | A journal that exchanges currencies **MUST** balance in each currency on its own, through the exchange position accounts of both currencies. | P | High | WIP |
+| `LED-022` | A reversal **MUST** be a new journal with the same accounts and amounts on the opposite sides and a link to the original. A journal **MUST** be reversed at most once; a second attempt is refused with `WLT-1009`. | U, I | High | WIP |
+| `LED-023` | The ledger **MUST** offer to post several journals and hold changes in one transaction, all or none. | I, F | High | WIP |
+| `LED-024` | If the available balance is too low, then the ledger **MUST** refuse with `WLT-1003`, name the account, and store nothing. | U, I | High | WIP |
 
 ### 5.3 Holds
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-030` | A hold **MUST** lower the available balance at once and leave the booked balance unchanged. | U, I | High | SPEC |
-| `LED-031` | A hold **MUST** allow several captures and releases as long as their sum does not exceed the amount; more is refused with `WLT-1007`. | P, M | High | SPEC |
-| `LED-032` | A capture **MUST** be stored in the same transaction as the journal that uses it. | I, F | High | SPEC |
-| `LED-033` | Every hold **MUST** have an expiry time. When it passes for a hold with the ending `time`, the rest **MUST** become available within 60 s, and `ledger.holdExpired` **MUST** be sent. | I, F | High | SPEC |
-| `LED-034` | If a capture and the expiry of a hold happen at the same time, then exactly one of them **MUST** succeed. | P, F | High | SPEC |
-| `LED-035` | A capture or release of a hold in a final state **MUST** be refused with `WLT-1006`, except a repeat with the same key, which returns the first result. | U, I | Medium | SPEC |
-| `LED-036` | The module that placed a hold **MUST** be able to extend it, with the ending `time` up to `ledger.holdMaxLifetime` from its creation. | U | Medium | SPEC |
-| `LED-037` | A hold with the ending `decision` **MUST NOT** end by time. When its expiry time passes, the amount **MUST** stay held, and `ledger.holdOverdue` **MUST** be sent once for each expiry time; only a capture or release ends it. | P, F | High | SPEC |
+| `LED-030` | A hold **MUST** lower the available balance at once and leave the booked balance unchanged. | U, I | High | WIP |
+| `LED-031` | A hold **MUST** allow several captures and releases as long as their sum does not exceed the amount; more is refused with `WLT-1007`. | P, M | High | WIP |
+| `LED-032` | A capture **MUST** be stored in the same transaction as the journal that uses it. | I, F | High | WIP |
+| `LED-033` | Every hold **MUST** have an expiry time. When it passes for a hold with the ending `time`, the rest **MUST** become available within 60 s, and `ledger.holdExpired` **MUST** be sent. | I, F | High | WIP |
+| `LED-034` | If a capture and the expiry of a hold happen at the same time, then exactly one of them **MUST** succeed. | P, F | High | WIP |
+| `LED-035` | A capture or release of a hold in a final state **MUST** be refused with `WLT-1006`, except a repeat with the same key, which returns the first result. | U, I | Medium | WIP |
+| `LED-036` | The module that placed a hold **MUST** be able to extend it, with the ending `time` up to `ledger.holdMaxLifetime` from its creation. | U | Medium | WIP |
+| `LED-037` | A hold with the ending `decision` **MUST NOT** end by time. When its expiry time passes, the amount **MUST** stay held, and `ledger.holdOverdue` **MUST** be sent once for each expiry time; only a capture or release ends it. | P, F | High | WIP |
 
 ### 5.4 Busy accounts
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-040` | A credit to an account marked `busy` **MUST NOT** wait for other credits to the same account. | L, I | High | SPEC |
-| `LED-041` | Credits to a busy account **MUST** become available for debits within `ledger.rollupInterval`. Until then they count as booked and not as available. | I, F | High | SPEC |
-| `LED-042` | A debit of a busy account **MUST** follow `LED-004` with the rolled-up balance. | P, I | High | SPEC |
-| `LED-043` | Marking or unmarking an account as busy **MUST** be possible while it is used and **MUST NOT** change its balance. | I, F | Medium | SPEC |
+| `LED-040` | A credit to an account marked `busy` **MUST NOT** wait for other credits to the same account. | L, I | High | WIP |
+| `LED-041` | Credits to a busy account **MUST** become available for debits within `ledger.rollupInterval`. Until then they count as booked and not as available. | I, F | High | WIP |
+| `LED-042` | A debit of a busy account **MUST** follow `LED-004` with the rolled-up balance. | P, I | High | WIP |
+| `LED-043` | Marking or unmarking an account as busy **MUST** be possible while it is used and **MUST NOT** change its balance. | I, F | Medium | WIP |
 
 ### 5.5 Reading
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-050` | A balance **MUST** be returned as booked, held, available, currency, last sequence and time of reading, all from one consistent state. | I | Medium | SPEC |
-| `LED-051` | The ledger **MUST** return the booked balance of any account at the end of any closed business day, and at any instant of the last 13 months. | I | Medium | SPEC |
-| `LED-052` | Lines **MUST** be listable by account, by movement, by code and by business date, newest or oldest first, in pages. | I | Low | SPEC |
+| `LED-050` | A balance **MUST** be returned as booked, held, available, currency, last sequence and time of reading, all from one consistent state. | I | Medium | WIP |
+| `LED-051` | The ledger **MUST** return the booked balance of any account at the end of any closed business day, and at any instant of the last 13 months. | I | Medium | WIP |
+| `LED-052` | Lines **MUST** be listable by account, by movement, by code and by business date, newest or oldest first, in pages. | I | Low | WIP |
 
 ### 5.6 Proof
 
@@ -204,7 +204,7 @@ stateDiagram-v2
 | `LED-060` | The proof **MUST** check: every journal balances; all accounts together sum to zero per currency; every balance equals the sum of its lines; every held total equals its active holds; no sequence has a gap; no account breaks its policy; the seal is unbroken. | P, I | High | SPEC |
 | `LED-061` | The proof **MUST** be written independently of the posting code and use only read rights. | S, R | High | SPEC |
 | `LED-062` | A partial proof over new data **MUST** run every `ledger.proofInterval`, and a full proof **MUST** run as part of every day closing. Neither **MUST** raise posting latency above its target. | I, L | High | SPEC |
-| `LED-063` | If a proof finds a difference, then the ledger **MUST** block the accounts concerned, raise an alert of the highest level, keep the evidence, and change nothing else. Only a movement of the type `adjustment`, approved by two people, **MUST** be able to post to an account that a proof has blocked. | I, F | High | SPEC |
+| `LED-063` | If a proof finds a difference, then the ledger **MUST** block the accounts concerned, raise an alert of the highest level, keep the evidence, and change nothing else. Only a movement of the type `adjustment`, approved by two people, **MUST** be able to post to an account that a proof has blocked. | I, F | High | WIP |
 | `LED-064` | `walletctl ledger prove` **MUST** run the full proof on any copy of the database, including a restored backup, and print a signed result. | I | Medium | SPEC |
 
 ### 5.7 Seal
@@ -341,6 +341,12 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 | The seal is made in blocks after posting | A chain over single journals would force all postings into one line | Settings of block size do not exist on purpose; change by decision record |
 | The business day changes at midnight unless configured otherwise | Payments run at all hours; most reports use calendar days | `ledger.dayClosingTime` |
 | Income and expenses of the institution are recorded here in summary accounts | The bank's general ledger stays the official book and receives the day export | — |
+| A hold placed through the interface has the ending `decision` | The interface names no ending, and money must not become free unasked (`LED-037`) | Add the ending to `LedgerHoldPlacement` |
+| Through the interface, a line that waits for the roll-up has `account_seq` 0 and no `balance_after` | Positions start at 1, so 0 cannot be taken for one | Make the field optional |
+| The ledger keeps the first answer of every key of a caller and an operation, and carries out changes for modules only | A repeat must not have a second effect | Change the migration of requests |
+| Opening returns the account of the same owner, code and currency that is not closed; a closed one is never returned and a new one is opened (`LED-003`) | A closed account takes nothing, so an owner would never get another | Change `account_once` of the accounts migration |
+| The rule of a journal is written `<type>:<version>`, the version a whole number from 1; any other form is refused (`LED-020`) | A code allows no `@` | Change the check of the journal and of the posting function |
+| A journal of the kind `adjustment` needs a cause of the class `staff`, which is two signatures of staff, on every account (`LED-063`) | An adjustment moves money without a customer | Change the posting function |
 
 ## 15. Default chart of accounts
 

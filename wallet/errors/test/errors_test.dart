@@ -54,9 +54,21 @@ void anUnknownOutcomeNamesItsMovement(List<Entry> valid) {
   check(error.code == WalletErrorCode.connectorsOutcomeUnknown, 'wrong code');
   final movement = switch (error.retry) {
     WalletRetryReadState(:final movementId) => movementId,
-    WalletRetryNo() || WalletRetryAfter() || WalletRetryNewIntention() => '',
+    WalletRetryReadRecord() ||
+    WalletRetryNo() ||
+    WalletRetryAfter() ||
+    WalletRetryNewIntention() => '',
   };
   check(movement.startsWith('mov_'), 'no movement');
+}
+
+// Verifies: ARC-063.
+void anUnknownOutcomeOutsideAMovementNamesItsRecord(List<Entry> valid) {
+  final record = switch (read(valid, 'unknown outcome of a record').retry) {
+    WalletRetryReadRecord(:final recordId) => recordId,
+    _ => '',
+  };
+  check(record.startsWith('crd_'), 'no record');
 }
 
 // Verifies: ARC-060.
@@ -73,6 +85,7 @@ void main() {
   everyValidAnswerIsReadAndWrittenAgain(valid);
   everyMalformedAnswerIsRefused(refused);
   anUnknownOutcomeNamesItsMovement(valid);
+  anUnknownOutcomeOutsideAMovementNamesItsRecord(valid);
   aCodeOfALaterReleaseIsNotTakenForAKnownOne(valid);
   stdout.writeln('${valid.length} answers read, ${refused.length} refused');
 }

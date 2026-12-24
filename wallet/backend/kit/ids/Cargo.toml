@@ -18,6 +18,8 @@ testing = []
 
 [dependencies]
 jiff = { version = "~1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+kit-class = { path = "../class" }
+kit-money = { path = "../money" }
 uuid = { version = "~1.29", default-features = false, features = ["std", "v4"] }
 
 [dev-dependencies]

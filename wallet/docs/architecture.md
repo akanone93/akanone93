@@ -312,8 +312,8 @@ A card with a fee as an example:
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | WIP |
-| `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | SPEC |
-| `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | SPEC |
+| `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | WIP |
+| `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | WIP |
 | `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | WIP |
 | `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
 | `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | WIP |
@@ -326,7 +326,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-030` | Every operation that changes state **MUST** require an idempotency key and follow [contracts/types.md](contracts/types.md) §6. | C, I | High | SPEC |
+| `ARC-030` | Every operation that changes state **MUST** require an idempotency key and follow [contracts/types.md](contracts/types.md) §6. | C, I | High | WIP |
 | `ARC-031` | Every failure **MUST** be returned as an error of [contracts/errors.md](contracts/errors.md) with its code, reason, retry advice and message key. Internal details **MUST NOT** reach the caller. | C, S | Medium | SPEC |
 | `ARC-032` | Lists **MUST** use cursor pages with a maximum of 100 entries. An operation **MUST NOT** return an unbounded list. | C | Medium | SPEC |
 | `ARC-033` | Every request **MUST** have a deadline, taken from the caller or the setting `api.defaultDeadline`, and passed to every dependency. | I, F | Medium | SPEC |
@@ -338,7 +338,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-040` | Every part **MUST** run in at least two instances without a leader for request handling. Work that must run once **MUST** be protected by a database lock with a fencing number. | F | High | SPEC |
+| `ARC-040` | Every part **MUST** run in at least two instances without a leader for request handling. Work that must run once **MUST** be protected by a database lock with a fencing number. | F | High | WIP |
 | `ARC-041` | A program that receives a stop signal **MUST** refuse new work, finish or hand back running work within `server.shutdownGrace`, and lose nothing. A program that is killed at any moment **MUST** lose nothing either. | F | High | SPEC |
 | `ARC-042` | Configuration of the installation **MUST** be read once at start, validated completely, and refused with a clear message if any value is unknown or invalid. | U | Medium | SPEC |
 | `ARC-043` | `GET /livez` **MUST** report whether the program runs and `GET /readyz` whether it can serve, per dependency, without personal data, and only to the machine it runs on. | I | Low | SPEC |
@@ -371,12 +371,12 @@ A card with a fee as an example:
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ARC-097` | What a person confirms once **MUST** be carried out as one movement, or as one container whose items stand on their own. The declaration of an operation (`ARC-036`) **MUST** name its steps, and the build **MUST** fail when it names two movements that only make sense together. | U, R | High | SPEC |
-| `ARC-098` | Before a module asks another part for something with an effect, it **MUST** store the step in the transaction of its own change: part, operation, key, hash of the content and time of the next question. A repeat **MUST** carry the same key and the same content. | I, F | High | SPEC |
-| `ARC-099` | If no answer arrives, then the step **MUST** stay open. The module **MUST** ask for the result after `flow.checkAfter` and then at growing intervals up to `flow.checkMax`, whether or not an event arrives, and **MUST NOT** treat silence as a failure. | F, P | High | SPEC |
-| `ARC-100` | Every state that waits for another part **MUST** name what ends it, for a movement each of its five final states, and the time after which staff see it. The build **MUST** fail on a waiting state without them. | U | High | SPEC |
+| `ARC-098` | Before a module asks another part for something with an effect, it **MUST** store the step in the transaction of its own change: part, operation, key, hash of the content and time of the next question. A repeat **MUST** carry the same key and the same content. | I, F | High | WIP |
+| `ARC-099` | If no answer arrives, then the step **MUST** stay open. The module **MUST** ask for the result after `flow.checkAfter` and then at growing intervals up to `flow.checkMax`, whether or not an event arrives, and **MUST NOT** treat silence as a failure. | F, P | High | WIP |
+| `ARC-100` | Every state that waits for another part **MUST** name what ends it, for a movement each of its five final states, and the time after which staff see it. The build **MUST** fail on a waiting state without them. | U | High | WIP |
 | `ARC-101` | Where a service is given for money, the module **MUST** have the money reserved first, give or buy the service second, and have the money booked last ([movement](modules/movement.md) §3.1). If the service is refused, then the reservation **MUST** end and nothing **MUST** be booked. | I, F, E | High | SPEC |
 | `ARC-102` | When money has been booked, the module that owns the service **MUST** complete its record. A reason against it that appears later **MUST** lead to a case for staff or to a movement back, never to a record that contradicts the ledger. | F, P | High | SPEC |
-| `ARC-103` | Each business day, every module **MUST** compare its records with the movements they name, in both directions, and report each difference. A record that is still open `flow.staffAfter` after its movement became final **MUST** stand in the list of failed jobs. | I, F | High | SPEC |
+| `ARC-103` | Each business day, every module **MUST** compare its records with the movements they name, in both directions, and report each difference. A record that is still open `flow.staffAfter` after its movement became final **MUST** stand in the list of failed jobs. | I, F | High | WIP |
 | `ARC-104` | While a step is open, the app, the portals and USSD **MUST** show that it is in progress and which amount is reserved, never a success or a failure. Another tap **MUST** lead to the same step. | E, F | High | SPEC |
 
 ## 12. Technology

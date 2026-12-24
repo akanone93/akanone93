@@ -1,0 +1,269 @@
+{
+  "callers": [
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "staff",
+      "only": null
+    },
+    {
+      "module": "watch",
+      "only": "policy and exits in the console"
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "guard",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.RequestPermit",
+      "purpose": "Permit or refusal for one instruction with its evidence",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.GetPermit",
+      "purpose": "Stored answer for an instruction",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "guard.RegisterKey",
+      "purpose": "Approval keys of persons, with enrolment",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "guard.EndKey",
+      "purpose": "Approval keys of persons, with enrolment",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "guard.ReportPinSet",
+      "purpose": "A PIN was set, with way and time",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "guard.ReportPhoneChange",
+      "purpose": "The phone number of a person was changed, with the evidence",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.RegisterMandate",
+      "purpose": "Mandates with their confirmation",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.EndMandate",
+      "purpose": "Mandates with their confirmation",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business"
+      ],
+      "operation": "guard.RegisterCompanyRule",
+      "purpose": "Approval rule of a company with its evidence",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business"
+      ],
+      "operation": "guard.EndCompanyApprover",
+      "purpose": "Take an approver or a technical user out of the register at once",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.RegisterDestination",
+      "purpose": "Payout account, with the evidence of its owner or of staff",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "guard.EndDestination",
+      "purpose": "Ends a payout account at once, also while it waits",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "staff"
+      ],
+      "operation": "guard.ApplyStaffKeys",
+      "purpose": "Entries of the staff key list",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "staff"
+      ],
+      "operation": "guard.ApplyReleases",
+      "purpose": "Approved and ended releases of the plugins, with their signatures",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "watch"
+      ],
+      "operation": "guard.PutCover",
+      "purpose": "Cover statements",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "watch"
+      ],
+      "operation": "guard.PutStop",
+      "purpose": "Stop orders",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "watch"
+      ],
+      "operation": "guard.GetPolicy",
+      "purpose": "Values in force, counters against caps, refusals",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "watch"
+      ],
+      "operation": "guard.GetState",
+      "purpose": "Values in force, counters against caps, refusals",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "watch"
+      ],
+      "operation": "guard.ListRefusals",
+      "purpose": "Values in force, counters against caps, refusals",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "guard.RequestPermit",
+    "guard.GetPermit",
+    "guard.RegisterKey",
+    "guard.EndKey",
+    "guard.ReportPinSet",
+    "guard.ReportPhoneChange",
+    "guard.RegisterMandate",
+    "guard.EndMandate",
+    "guard.RegisterCompanyRule",
+    "guard.EndCompanyApprover",
+    "guard.RegisterDestination",
+    "guard.EndDestination",
+    "guard.ListDestinations",
+    "guard.ApplyStaffKeys",
+    "guard.ApplyReleases",
+    "guard.PutCover",
+    "guard.PutStop",
+    "guard.ProposePolicy",
+    "guard.SignPolicy",
+    "guard.ObjectPolicy",
+    "guard.GetPolicy",
+    "guard.GetState",
+    "guard.ListRefusals"
+  ]
+}

@@ -173,6 +173,33 @@ fn a_high_row_needs_a_review_of_a_separate_session_without_open_findings() {
     assert_eq!(gate(&tree, &results), []);
 }
 
+// Verifies: VER-013
+#[test]
+fn the_reviewing_session_can_stand_under_reviewer() {
+    let mut tree = done("I", "High", "Verifies: LED-001");
+    let results = xml("now", "");
+    tree.files
+        .insert("wallet/notes/w1-01-1.md".into(), complete_note());
+    let record = |sessions: &str| {
+        format!("{{\"commit\":\"c\",{sessions},\"requirements\":[\"LED-001\"],\"findings\":[]}}")
+    };
+    let under = "\"reviewer\":{\"session\":\"other\",\"side\":\"A\"}";
+    tree.files.insert(REVIEW.into(), record(under));
+    assert_eq!(gate(&tree, &results), []);
+    for bad in [
+        "\"reviewer\":{\"session\":\"author\"}",
+        "\"reviewer\":{\"session\":\" \"}",
+        "\"reviewer\":{\"side\":\"A\"}",
+        "\"reviewer\":\"other\"",
+        "\"session\":\"other\",\"reviewer\":{\"session\":\"author\"}",
+        "\"session\":\"author\",\"reviewer\":{\"session\":\"other\"}",
+    ] {
+        tree.files.insert(REVIEW.into(), record(bad));
+        let found = judge(&tree, &results, false);
+        assert!(has(&found, "RC-12", "LED-001"), "{bad}");
+    }
+}
+
 // Verifies: VER-011
 #[test]
 fn strict_refuses_open_rows_and_scenarios_without_a_test() {

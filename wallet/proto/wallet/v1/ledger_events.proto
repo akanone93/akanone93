@@ -32,6 +32,19 @@ message LedgerHoldExpired {
   Money released = 3;
 }
 
+// ledger.holdOverdue: a hold that only a decision ends passed its expiry time
+// and still holds.
+message LedgerHoldOverdue {
+  // The hold. Type: hld_.
+  string hold_id = 1;
+  // Movement of the hold. Type: mov_.
+  string movement_id = 2;
+  // Amount that is still held.
+  Money held = 3;
+  // Expiry time that has passed. Type: instant.
+  string expires_at = 4;
+}
+
 // ledger.accountStatusChanged: a status changed.
 message LedgerAccountStatusChanged {
   // The account. Type: lac_.

@@ -144,6 +144,17 @@ pub(crate) fn query_findings(kind: Kind, sql: &str) -> Vec<&'static str> {
             );
             rule(locks, "locks rows although it is not declared as locking");
         }
+        Kind::Take => {
+            rule(
+                !["update", "delete", "with"].contains(&first) || !changes,
+                "is not a changing statement",
+            );
+            rule(
+                !has(&words, &["for", "update", "skip", "locked"]),
+                "could wait for rows of others",
+            );
+            rule(!has(&words, &["limit"]), "has no limit");
+        }
         Kind::Lock(_) => {
             rule(first != "select", "is not a locking statement");
             rule(!locks, "locks nothing");
@@ -258,6 +269,21 @@ mod tests {
                 "SELECT id FROM a.items ORDER BY id",
                 "locks nothing",
             ),
+            (
+                Kind::Take,
+                "DELETE FROM a.items WHERE id IN (SELECT id FROM a.items LIMIT 9 FOR UPDATE)",
+                "could wait for rows of others",
+            ),
+            (
+                Kind::Take,
+                "SELECT id FROM a.items LIMIT 9 FOR UPDATE SKIP LOCKED",
+                "is not a changing statement",
+            ),
+            (
+                Kind::Take,
+                "DELETE FROM a.items WHERE id IN (SELECT id FROM a.items FOR UPDATE SKIP LOCKED)",
+                "has no limit",
+            ),
         ];
         for (kind, sql, finding) in refused {
             assert!(query_findings(kind, sql).contains(&finding), "{sql}");
@@ -279,6 +305,11 @@ mod tests {
             (
                 Kind::Lock(1),
                 "SELECT id FROM a.items WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE",
+            ),
+            (
+                Kind::Take,
+                "UPDATE a.items SET n = 1 WHERE id IN (
+                    SELECT id FROM a.items LIMIT 9 FOR UPDATE SKIP LOCKED) RETURNING id",
             ),
         ];
         for (kind, sql) in accepted {

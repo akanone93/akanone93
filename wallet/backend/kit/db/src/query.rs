@@ -52,8 +52,11 @@ pub enum Kind {
     /// Adds, changes or removes rows.
     Write,
     /// Locks rows by their keys. The number is the place of the table in the fixed order of
-    /// locks: a transaction locks tables with a lower number first.
+    /// locks of its module: a transaction locks tables with a lower number first.
     Lock(u16),
+    /// Changes at most a fixed number of rows that nobody else holds, and never waits for one.
+    /// Only the first locking query of a transaction can be of this kind.
+    Take,
 }
 
 /// One statement with bound parameters. The text is a constant, so a text that is put together
@@ -228,5 +231,6 @@ macro_rules! queries {
     };
     (@kind read) => { $crate::Kind::Read };
     (@kind write) => { $crate::Kind::Write };
+    (@kind take) => { $crate::Kind::Take };
     (@kind lock $rank:literal) => { $crate::Kind::Lock($rank) };
 }

@@ -1,0 +1,275 @@
+{
+  "callers": [
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": "payer codes for actions without money only"
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "identity",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "onboarding",
+        "agents",
+        "business",
+        "trust",
+        "migration",
+        "identity"
+      ],
+      "operation": "identity.WatchEnded",
+      "purpose": "Stream of ended sessions, persons and keys",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": "`business` only for the sessions of one company",
+      "connectors": [],
+      "modules": [
+        "business",
+        "trust"
+      ],
+      "operation": "identity.ListDevices",
+      "purpose": "Phones and passkeys, sessions, login history",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": "`business` only for the sessions of one company",
+      "connectors": [],
+      "modules": [
+        "business",
+        "trust"
+      ],
+      "operation": "identity.ListSessions",
+      "purpose": "Phones and passkeys, sessions, login history",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": "`business` only for the sessions of one company",
+      "connectors": [],
+      "modules": [
+        "business",
+        "trust"
+      ],
+      "operation": "identity.ListSecurityEvents",
+      "purpose": "Phones and passkeys, sessions, login history",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "trust"
+      ],
+      "operation": "identity.RemoveDevice",
+      "purpose": "Remove a phone; end one session, all others, or those for one company",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "trust"
+      ],
+      "operation": "identity.EndSession",
+      "purpose": "Remove a phone; end one session, all others, or those for one company",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "onboarding",
+        "agents",
+        "business",
+        "trust",
+        "migration",
+        "identity"
+      ],
+      "operation": "identity.VerifyApproval",
+      "purpose": "Check evidence or envelope for one operation, and use the approval",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "identity.GetEvidence",
+      "purpose": "The evidence again, for the permit after a crash",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": "`agents` for the purposes without money",
+      "connectors": [],
+      "modules": [
+        "agents",
+        "movement"
+      ],
+      "operation": "identity.RedeemPayerCode",
+      "purpose": "Turn a code into the approval of one action",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "identity.StartUssdSession",
+      "purpose": "§4.10",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "identity.VerifyUssdPin",
+      "purpose": "§4.10",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "onboarding",
+        "trust"
+      ],
+      "operation": "identity.BlockAccess",
+      "purpose": "Stop all access, where needed with a date for reading. Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "migration",
+        "onboarding"
+      ],
+      "operation": "identity.ExpectPerson",
+      "purpose": "Person who has money before the first PIN",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "onboarding",
+        "agents",
+        "business",
+        "trust",
+        "migration",
+        "identity"
+      ],
+      "operation": "identity.GetSecurityState",
+      "purpose": "Cooling-off, latest security event, change of SIM, state of the PIN, possible methods",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "identity.StartSignIn",
+    "identity.AddProof",
+    "identity.CompleteSignIn",
+    "identity.SendCode",
+    "identity.GetChallenge",
+    "identity.RenewToken",
+    "identity.UnlockSession",
+    "identity.SignOut",
+    "identity.WatchEnded",
+    "identity.SwitchRole",
+    "identity.RegisterDevice",
+    "identity.ReplaceKey",
+    "identity.ListDevices",
+    "identity.ListSessions",
+    "identity.ListSecurityEvents",
+    "identity.RemoveDevice",
+    "identity.EndSession",
+    "identity.SetPin",
+    "identity.ChangePin",
+    "identity.AddPasskey",
+    "identity.RemovePasskey",
+    "identity.PrepareApproval",
+    "identity.ListOpenApprovals",
+    "identity.RequestSecondProof",
+    "identity.GetApproval",
+    "identity.AnswerApproval",
+    "identity.VerifyApproval",
+    "identity.GetEvidence",
+    "identity.CreatePayerCode",
+    "identity.CancelPayerCode",
+    "identity.RedeemPayerCode",
+    "identity.ScanWebCode",
+    "identity.StartUssdSession",
+    "identity.VerifyUssdPin",
+    "identity.ChangePhone",
+    "identity.StartRecovery",
+    "identity.StopRecovery",
+    "identity.GetRecovery",
+    "identity.ConfirmPerson",
+    "identity.DecideRecovery",
+    "identity.CompleteRecovery",
+    "identity.BlockAccess",
+    "identity.UnblockAccess",
+    "identity.ExpectPerson",
+    "identity.SetConfirmer",
+    "identity.ListConfirmers",
+    "identity.GetMonitor",
+    "identity.GetSecurityState"
+  ]
+}

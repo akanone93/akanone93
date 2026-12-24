@@ -1,0 +1,114 @@
+{
+  "operations": [
+    {
+      "acts": [
+        "change:identity_passkey:text"
+      ],
+      "operation": "identity.AddPasskey"
+    },
+    {
+      "acts": [
+        "phone_add",
+        "sign_in",
+        "change:identity_recovery:code"
+      ],
+      "operation": "identity.AnswerApproval"
+    },
+    {
+      "acts": [
+        "change:identity_phone:phone"
+      ],
+      "operation": "identity.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:identity_person:code"
+      ],
+      "operation": "identity.ConfirmPerson"
+    },
+    {
+      "acts": [
+        "payer_code"
+      ],
+      "operation": "identity.CreatePayerCode"
+    },
+    {
+      "acts": [
+        "phone_add"
+      ],
+      "operation": "identity.ReplaceKey"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "movement.ApproveOnlineCard"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.ApproveWithPin"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.DecideApproval"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "movement.PutMandate"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.Submit"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "movement.SubmitContainer"
+    },
+    {
+      "acts": [
+        "change:wallet_invitation:code"
+      ],
+      "operation": "wallet.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:wallet_claim:amount"
+      ],
+      "operation": "wallet.Claim"
+    },
+    {
+      "acts": [
+        "change:wallet_close:account"
+      ],
+      "operation": "wallet.Close"
+    },
+    {
+      "acts": [
+        "change:wallet_open:code"
+      ],
+      "operation": "wallet.Open"
+    },
+    {
+      "acts": [
+        "change:wallet_reactivate:account"
+      ],
+      "operation": "wallet.Reactivate"
+    },
+    {
+      "acts": [
+        "change:wallet_holders:text"
+      ],
+      "operation": "wallet.SetHolders"
+    }
+  ]
+}

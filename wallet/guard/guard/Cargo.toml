@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "wallet-guard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+# Tests need the inside of the crate; `src/tests/mod.rs` takes `tests/findings.rs` in by its path.
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-lc-rs = { version = "~1.20", default-features = false, features = ["aws-lc-sys"] }
+deadpool-postgres = { version = "~0.15", default-features = false, features = ["rt_tokio_1"] }
+proofs = { path = "../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["rt", "sync", "time"] }
+tokio-postgres = { version = "~0.7", default-features = false, features = ["runtime"] }
+
+[dev-dependencies]
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+proptest = { version = "1.12", default-features = false, features = ["std"] }

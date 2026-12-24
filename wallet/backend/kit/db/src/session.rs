@@ -51,7 +51,7 @@ pub(crate) struct Session {
 }
 
 /// A time-out for the server. Zero would mean no limit, so it is never less than 1 ms.
-fn milliseconds(time: Duration) -> String {
+pub(crate) fn milliseconds(time: Duration) -> String {
     time.as_millis().max(1).to_string()
 }
 

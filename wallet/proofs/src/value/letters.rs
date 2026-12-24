@@ -1,75 +1,83 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Which characters a name or a text may hold.
+//! Which names and texts are accepted.
 //!
-//! The contract asks for the Unicode form NFC. The library has no table for normalising, so it
-//! accepts only characters that no neighbour can change: each has the combining class 0, stands
-//! for itself in NFC and never joins the character before it. A text of such characters is always
-//! in NFC. A text that needs a combining mark cannot be judged here and is refused.
-//!
-//! Control characters, line breaks, invisible characters and characters that change the direction
-//! of writing stand in no range.
+//! The contract asks for the Unicode form NFC, so that a name has one stored form and one hash.
+//! The same letter with its marks can be written in several ways; only one of them is accepted.
 
 use core::ops::RangeInclusive;
 
-const PLAIN: &[RangeInclusive<char>] = &[
-    // Latin, without the soft hyphen
-    ' '..='~',
-    '\u{a0}'..='\u{ac}',
-    '\u{ae}'..='\u{2ff}',
-    '\u{1e00}'..='\u{1eff}',
-    '\u{2c60}'..='\u{2c7f}',
-    '\u{a722}'..='\u{a787}',
-    // Greek, Cyrillic, Armenian, Georgian
-    '\u{370}'..='\u{373}',
-    '\u{375}'..='\u{377}',
-    '\u{37a}'..='\u{37d}',
-    '\u{37f}'..='\u{37f}',
-    '\u{384}'..='\u{386}',
-    '\u{388}'..='\u{482}',
-    '\u{48a}'..='\u{52f}',
-    '\u{531}'..='\u{58a}',
-    '\u{10a0}'..='\u{10ff}',
-    // Hebrew, Arabic
-    '\u{5d0}'..='\u{5ea}',
-    '\u{620}'..='\u{64a}',
-    '\u{660}'..='\u{66f}',
-    '\u{671}'..='\u{6d5}',
-    '\u{6ee}'..='\u{6ff}',
-    // N'Ko, Ethiopic, Tifinagh, Vai
-    '\u{7c0}'..='\u{7ea}',
-    '\u{1200}'..='\u{135a}',
-    '\u{1360}'..='\u{1399}',
-    '\u{2d30}'..='\u{2d67}',
-    '\u{2d80}'..='\u{2dde}',
-    '\u{a500}'..='\u{a62b}',
-    '\u{ab01}'..='\u{ab2e}',
-    // Thai without its marks
-    '\u{e01}'..='\u{e30}',
-    '\u{e32}'..='\u{e33}',
-    '\u{e40}'..='\u{e46}',
-    '\u{e50}'..='\u{e59}',
-    // Kana, Han, Hangul
-    '\u{3001}'..='\u{3029}',
-    '\u{3041}'..='\u{3096}',
-    '\u{309b}'..='\u{30ff}',
-    '\u{3400}'..='\u{4dbf}',
-    '\u{4e00}'..='\u{9fff}',
-    '\u{ac00}'..='\u{d7a3}',
-    // Punctuation, signs of currencies, signs like letters
-    '\u{2010}'..='\u{2027}',
-    '\u{2030}'..='\u{205e}',
-    '\u{20a0}'..='\u{20c0}',
-    '\u{2116}'..='\u{2122}',
-];
+use icu_normalizer::ComposingNormalizerBorrowed;
 
-/// Whether a text has at most `most` characters, only plain ones, and at least one that can be
-/// seen.
+use super::alphabet::{MARKS, PLAIN};
+
+/// The most marks behind one letter. No writing of today needs more, and a tower of marks would
+/// cover the lines above it on the screen.
+const MOST_MARKS: usize = 6;
+
+/// Whether a text has at most `most` characters, only those of the list, in the form NFC, with at
+/// least one that can be seen. It does not begin with a mark, which would join whatever stands
+/// before the text.
 pub(crate) fn is_plain(text: &str, most: usize) -> bool {
     text.chars().count() <= most
-        && text
-            .chars()
-            .all(|letter| PLAIN.iter().any(|range| range.contains(&letter)))
+        && text.chars().all(|letter| is_in(PLAIN, letter))
         && text.chars().any(|letter| !letter.is_whitespace())
+        && has_few_marks(text)
+        && ComposingNormalizerBorrowed::new_nfc().is_normalized(text)
+}
+
+/// Whether one of the ranges, which stand in rising order, holds the letter.
+fn is_in(ranges: &[RangeInclusive<char>], letter: char) -> bool {
+    let place = ranges.partition_point(|range| *range.end() < letter);
+    ranges
+        .get(place)
+        .is_some_and(|range| range.contains(&letter))
+}
+
+fn has_few_marks(text: &str) -> bool {
+    // The start counts like a full tower, so that no mark can stand there.
+    let mut marks = MOST_MARKS;
+    text.chars().all(|letter| {
+        marks = if is_in(MARKS, letter) {
+            marks.saturating_add(1)
+        } else {
+            0
+        };
+        marks <= MOST_MARKS
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::string::ToString as _;
+
+    use super::{MARKS, PLAIN, is_in, is_plain};
+
+    // Verifies: PRF-019.
+    #[test]
+    fn the_ranges_stand_in_rising_order() {
+        for ranges in [PLAIN, MARKS] {
+            assert!(ranges.iter().all(|range| range.start() <= range.end()));
+            let pairs = ranges.iter().zip(ranges.iter().skip(1));
+            assert!(
+                pairs
+                    .into_iter()
+                    .all(|(one, next)| one.end() < next.start())
+            );
+        }
+        let marks = MARKS.iter().flat_map(Clone::clone);
+        assert!(marks.into_iter().all(|mark| is_in(PLAIN, mark)));
+    }
+
+    // Verifies: PRF-019. The search agrees with a look at every range.
+    #[test]
+    fn every_character_is_found_or_not() {
+        for letter in '\0'..=char::MAX {
+            let slow = PLAIN.iter().any(|range| range.contains(&letter));
+            assert_eq!(is_in(PLAIN, letter), slow, "{letter:?}");
+            let one = letter.to_string();
+            assert!(slow || !is_plain(&one, 1), "{letter:?}");
+        }
+    }
 }

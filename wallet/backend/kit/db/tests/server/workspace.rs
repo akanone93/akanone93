@@ -43,6 +43,19 @@ fn findings(crates: &[Source]) -> Vec<String> {
                 .filter(|(_, rest)| rest.starts_with(", list ="))
                 .map(|(name, _)| name)
         });
+        // Declared as a type for the shared crates.
+        let types = code.split("module!(").skip(1).filter_map(|rest| {
+            let (_, rest) = rest.split_once("= \"")?;
+            rest.split_once('"').map(|(name, _)| name)
+        });
+        for name in types {
+            let owner = *owners.entry(name).or_insert(folder);
+            if owner != folder {
+                found.push(format!(
+                    "{folder} takes the place of {name}, which {owner} owns"
+                ));
+            }
+        }
         for name in names {
             let owner = *owners.entry(name).or_insert(folder);
             if owner != folder {
@@ -117,6 +130,11 @@ fn a_crate_that_passes_by_the_rules_is_found() {
         source("modules/ledger", "[dependencies]\nkit-db = {}", checked),
         source("modules/movement", "tokio-postgres = \"0.7\"", checked),
         source("modules/cards", "", unchecked),
+        source(
+            "modules/risk",
+            "",
+            "kit_db::module!(pub(crate) Own = \"cards\");",
+        ),
     ];
     assert_eq!(
         findings(&crates),
@@ -124,6 +142,7 @@ fn a_crate_that_passes_by_the_rules_is_found() {
             "modules/movement uses tokio-postgres",
             "modules/movement uses the storage of ledger, which modules/ledger owns",
             "modules/cards never checks the queries of cards",
+            "modules/risk takes the place of cards, which modules/cards owns",
         ]
     );
 }

@@ -1,0 +1,685 @@
+{
+  "callers": [
+    {
+      "module": "wallets",
+      "only": null
+    },
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "pricing-limits",
+      "only": null
+    },
+    {
+      "module": "settlement",
+      "only": null
+    },
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "risk",
+      "only": null
+    },
+    {
+      "module": "messages",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "accounts",
+      "only": null
+    },
+    {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "connectors",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.StoreCall",
+      "purpose": "The two ways to call (§4.2)",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.CallDirect",
+      "purpose": "The two ways to call (§4.2)",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.Enquire",
+      "purpose": "Ask the external system now about an open call",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.CloseCall",
+      "purpose": "End an open call with evidence (`file`, `staff`), or stop waiting (`given_up`)",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.GetCall",
+      "purpose": "Calls with state, class, references and attempts, without content",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.ListCalls",
+      "purpose": "Calls with state, class, references and attempts, without content",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.ListRoutes",
+      "purpose": "Active connectors of a type with availability, next opening, currencies, largest amounts, features, kind of enquiry, usual duration",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.PutTarget",
+      "purpose": "Targets of file deliveries; `PutTarget` returns the public key for the receiver",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.TestTarget",
+      "purpose": "Targets of file deliveries; `PutTarget` returns the public key for the receiver",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.RemoveTarget",
+      "purpose": "Targets of file deliveries; `PutTarget` returns the public key for the receiver",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.GetTarget",
+      "purpose": "Targets of file deliveries; `PutTarget` returns the public key for the receiver",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "connectors"
+      ],
+      "operation": "connector.ReceiveCallback",
+      "purpose": "Message from a callback address; message on a connection held by the gate",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "connector.ReceiveCallback",
+      "purpose": "Message from a callback address; message on a connection held by the gate",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "connectors"
+      ],
+      "operation": "connector.Deliver",
+      "purpose": "Message from a callback address; message on a connection held by the gate",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "connector.Deliver",
+      "purpose": "Message from a callback address; message on a connection held by the gate",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.ListConnectors",
+      "purpose": "Connectors with use, state, reason, breakers, slots, open calls, end of credentials",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.GetHealth",
+      "purpose": "Connectors with use, state, reason, breakers, slots, open calls, end of credentials",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.StartConformance",
+      "purpose": "Run the suite; only in `test`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.GetReport",
+      "purpose": "Read reports and bring them from `test` to `live`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.ListReports",
+      "purpose": "Read reports and bring them from `test` to `live`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "identity",
+        "risk",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "merchants",
+        "support",
+        "insights",
+        "migration",
+        "connectors"
+      ],
+      "operation": "connector.ImportReport",
+      "purpose": "Read reports and bring them from `test` to `live`",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "connector.StoreCall",
+    "connector.CallDirect",
+    "connector.Enquire",
+    "connector.CloseCall",
+    "connector.GetCall",
+    "connector.ListCalls",
+    "connector.ListRoutes",
+    "connector.PutTarget",
+    "connector.TestTarget",
+    "connector.RemoveTarget",
+    "connector.GetTarget",
+    "connector.ReceiveCallback",
+    "connector.Deliver",
+    "connector.ListConnectors",
+    "connector.GetHealth",
+    "connector.ListFiles",
+    "connector.GetFile",
+    "connector.ListOpenItems",
+    "connector.OpenMessage",
+    "connector.AddFile",
+    "connector.DecideOpenItem",
+    "connector.RepeatHandOver",
+    "connector.Pause",
+    "connector.Resume",
+    "connector.RotateCredential",
+    "connector.StartConformance",
+    "connector.GetReport",
+    "connector.ListReports",
+    "connector.ImportReport"
+  ]
+}

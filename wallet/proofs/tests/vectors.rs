@@ -8,10 +8,16 @@
 //!
 //! * `keys.json`: the test keys as hex. They are published ones and protect nothing.
 //! * `canonical.json`: `text` or, for bytes that are no text, `hex`.
-//! * `statements.json`: `parts` joined by points are the statement; `key_…` is the only key the
-//!   receiver knows, with the public bytes of the key `key_public_of` in `keys.json`;
-//!   `register` is the answer of the register of used statements, and `tolerance_ms` says how far
-//!   in the future the receiver accepts a statement.
+//! * `statements.json`: `parts` joined by points are the statement, or `filled` says how many
+//!   letters `A` stand for it. `key_…` is the key that the receiver knows, with the public bytes of
+//!   the key `key_public_of` in `keys.json`. `register` is the answer of the register of used
+//!   statements, and `tolerance_ms` says how far in the future the receiver accepts a statement.
+//!   With `second_parts` a second signature is checked; its key is `second_public_of`, registered
+//!   under its own name and otherwise like the first, but for `second_key_cell` where that is
+//!   given. A good line has the `hash` of the complete
+//!   statement and in `values` what every member says, as `name=value`; the values of a list have
+//!   their place behind the name, as in `aud[0]`.
+//! * `registrations.json`: keys that somebody wants to register, read by `keys.rs`.
 //!
 //! The files about confirmations are described in `confirm_vectors.rs`.
 //!
@@ -22,12 +28,14 @@
 mod support;
 
 use proofs::{
-    Algorithm, Connector, Cover, Draft, Expected, Gate, Instruction, Key, Keys, Kind, Object,
-    Permit, PinProof, Root, Session, Software, StaffSession, Statement, Stop, Tolerance, Usage,
-    UssdInput, Value, Witness,
+    CardAsk, Channel, Closed, Connector, Env, Exit, Gate, Instruction, Kind as _, Match, Object,
+    PersonWay, PinChannel, PinProof, PinPurpose, PinWay, ProofClass, Restriction, Role, SeenResult,
+    ServiceLevel, Session, SignInWay, Stop, UssdInput, UssdInputKind, Value,
 };
-use support::files::{joined, key_row, outcome, read, text};
-use support::{ED25519, OTHER_P256, P256, STRANGER, unhex, w};
+use support::cases::{Case, RightCases};
+use support::files::{key_row, outcome, read, text};
+use support::wrong_cases::wrong_cases;
+use support::{ED25519, OTHER_P256, P256, STRANGER, every_type, unhex};
 
 // Verifies: PRF-002, PRF-003.
 #[test]
@@ -49,113 +57,139 @@ fn canonical_vectors_pass() {
             bad += 1;
         }
     }
-    assert!(good >= 5 && bad >= 20);
+    assert_eq!((good, bad), (9, 40));
 }
 
-/// One line of `statements.json`.
-struct Case {
-    name: String,
-    expect: String,
-    statement: String,
-    issuer: String,
-    audience: String,
-    cell: String,
-    env: String,
-    now: String,
-    tolerance: String,
-    register: Usage,
-    key_kid: String,
-    key_alg: String,
-    key_iss: String,
-    key_cell: String,
-    key_public: String,
+/// The names of all lines and what is expected of them.
+fn outline(cases: &[Case]) -> Vec<(String, String, String)> {
+    let fact = |case: &Case, name| case.fact(name).to_owned();
+    cases
+        .iter()
+        .map(|case| (fact(case, "name"), fact(case, "typ"), fact(case, "expect")))
+        .collect()
 }
 
-impl Case {
-    fn check<T: Kind>(&self) {
-        let mut entry = read("keys.json")
-            .into_iter()
-            .find_map(|mut entry| (text(&mut entry, "kid") == self.key_public).then_some(entry));
-        let public = unhex(&text(
-            entry.as_mut().expect("a key of keys.json"),
-            "public_hex",
-        ));
-        let (kid, alg) = (w(&self.key_kid), w(&self.key_alg));
-        let key = Key::new::<T>(kid, alg, w(&self.key_iss), w(&self.key_cell), &public).unwrap();
-        let cell = w(&self.cell);
-        let expected = Expected {
-            issuer: &self.issuer,
-            audience: &self.audience,
-            cell: &cell,
-            env: w(&self.env),
-            now: w(&self.now),
-            tolerance: Tolerance::from_millis(self.tolerance.parse().unwrap()).unwrap(),
-        };
-        let keys = Keys::new(vec![key]).unwrap();
-        let received = Statement::received(self.statement.clone());
-        let result = received.check::<T>(&expected, &keys, |_| self.register);
-        assert_eq!(
-            outcome(result.as_ref().err().copied()),
-            self.expect,
-            "{}",
-            self.name
-        );
-        if let Ok(checked) = result {
-            let (kid, alg): (_, Algorithm) = (w(&self.key_kid), w(&self.key_alg));
-            let draft = Draft::new(alg, &kid, checked.common(), checked.body()).unwrap();
-            let (signed, _) = self.statement.rsplit_once('.').unwrap();
-            assert_eq!(draft.bytes(), signed.as_bytes(), "{}", self.name);
-        }
+fn statement_cases() -> Vec<Case> {
+    read("statements.json")
+        .into_iter()
+        .map(Case::from_row)
+        .collect()
+}
+
+// Verifies: PRF-001, PRF-002, PRF-014. The file holds every case of the tests in the same order,
+// so no line can be lost.
+#[test]
+fn statement_vectors_pass() {
+    let cases = statement_cases();
+    for case in &cases {
+        case.run();
+    }
+    let mut made = RightCases::default();
+    every_type(&mut made);
+    let right = made.cases.len();
+    made.cases.extend(wrong_cases());
+    assert_eq!(outline(&cases), outline(&made.cases));
+    assert_eq!((right, cases.len()), (80, 225));
+}
+
+/// Whether a good line of the file has each code of an enumeration under this name.
+fn says_every<T: Closed>(cases: &[Case], members: &[&str], prefix: &str) {
+    for value in T::ALL {
+        let code = value.write();
+        let wanted = members
+            .iter()
+            .map(|member| format!("{member}={prefix}{code}"));
+        let wanted: Vec<String> = wanted.collect();
+        let found = cases
+            .iter()
+            .flat_map(Case::values)
+            .any(|said| wanted.contains(said));
+        assert!(found, "no good line says {wanted:?}");
     }
 }
 
-// Verifies: PRF-001, PRF-002, PRF-014.
+fn of_type(cases: &[Case], typ: &str) -> Vec<Case> {
+    let typed = cases.iter().filter(|case| case.fact("typ") == typ);
+    typed.cloned().collect()
+}
+
+// Verifies: PRF-002. Two codes that are exchanged would pay twice in another language, so each
+// one stands in a line that says what it means.
 #[test]
-fn statement_vectors_pass() {
-    for mut row in read("statements.json") {
-        let statement = joined(&mut row, "parts").expect("the parts");
-        let register = match text(&mut row, "register").as_str() {
-            "first" => Usage::First,
-            "repeated" => Usage::Repeated,
-            "unknown" => Usage::Unknown,
-            other => panic!("{other}"),
-        };
-        let typ = text(&mut row, "typ");
-        let mut take = |name| text(&mut row, name);
-        let case = Case {
-            name: take("name"),
-            expect: take("expect"),
-            statement,
-            issuer: take("issuer"),
-            audience: take("audience"),
-            cell: take("cell"),
-            env: take("env"),
-            now: take("now"),
-            tolerance: take("tolerance_ms"),
-            register,
-            key_kid: take("key_kid"),
-            key_alg: take("key_alg"),
-            key_iss: take("key_iss"),
-            key_cell: take("key_cell"),
-            key_public: take("key_public_of"),
-        };
-        row.finish().unwrap();
-        match typ.as_str() {
-            Instruction::TYP => case.check::<Instruction>(),
-            Permit::TYP => case.check::<Permit>(),
-            Gate::TYP => case.check::<Gate>(),
-            Connector::TYP => case.check::<Connector>(),
-            Cover::TYP => case.check::<Cover>(),
-            Stop::TYP => case.check::<Stop>(),
-            Root::TYP => case.check::<Root>(),
-            Witness::TYP => case.check::<Witness>(),
-            Session::TYP => case.check::<Session>(),
-            StaffSession::TYP => case.check::<StaffSession>(),
-            PinProof::TYP => case.check::<PinProof>(),
-            UssdInput::TYP => case.check::<UssdInput>(),
-            Software::TYP => case.check::<Software>(),
-            other => panic!("{other}"),
-        }
+fn every_code_stands_in_a_good_line() {
+    let cases = statement_cases();
+    says_every::<Env>(&cases, &["env"], "");
+    let of = |typ| of_type(&cases, typ);
+    says_every::<Exit>(&of(Instruction::TYP), &["exit"], "");
+    says_every::<ProofClass>(&of(Instruction::TYP), &["class"], "");
+    says_every::<Match>(&of(Connector::TYP), &["match"], "");
+    says_every::<SeenResult>(&of(Connector::TYP), &["result"], "");
+    says_every::<CardAsk>(&of(Connector::TYP), &["asks"], "");
+    says_every::<PersonWay>(&of(Connector::TYP), &["way"], "");
+    says_every::<Restriction>(&of(Stop::TYP), &["action"], "");
+    says_every::<ServiceLevel>(&of(Stop::TYP), &["level"], "");
+    says_every::<Role>(&of(Session::TYP), &["role"], "");
+    says_every::<Channel>(&of(Session::TYP), &["chan"], "");
+    says_every::<SignInWay>(&of(Session::TYP), &["way"], "");
+    says_every::<PinPurpose>(&of(PinProof::TYP), &["purpose"], "");
+    says_every::<PinChannel>(&of(PinProof::TYP), &["channel"], "");
+    says_every::<PinWay>(&of(PinProof::TYP), &["pin_way"], "");
+    says_every::<UssdInputKind>(&of(UssdInput::TYP), &["kind"], "");
+    let says = |typ: &str, line: &str| {
+        let found = of_type(&cases, typ)
+            .iter()
+            .any(|case| case.values().iter().any(|said| said.starts_with(line)));
+        assert!(found, "no good line says {line}");
+    };
+    for kind in [
+        "inbound", "payee", "debit", "outcome", "hold", "card", "person",
+    ] {
+        says(Connector::TYP, &format!("kind={kind}"));
+    }
+    for result in ["answered", "no_answer"] {
+        says(Gate::TYP, &format!("result={result}"));
+    }
+    says(Stop::TYP, "action=lift");
+    for scope in [
+        "cell",
+        "exit:",
+        "connector:",
+        "part:",
+        "module:",
+        "party:",
+        "account:",
+        "key:",
+        "release:",
+    ] {
+        says(Stop::TYP, &format!("scope={scope}"));
+    }
+}
+
+// Verifies: PRF-002. Each refusal of the check stands in the file.
+#[test]
+fn every_refusal_of_a_statement_stands_in_the_file() {
+    let cases = statement_cases();
+    for refusal in [
+        "size",
+        "form",
+        "type",
+        "issuer",
+        "key",
+        "signature",
+        "audience",
+        "cell",
+        "environment",
+        "time",
+        "repeated",
+        "conflict",
+        "unsure",
+        "content",
+        "scope",
+    ] {
+        assert!(
+            cases.iter().any(|case| case.fact("expect") == refusal),
+            "{refusal}"
+        );
     }
 }
 
