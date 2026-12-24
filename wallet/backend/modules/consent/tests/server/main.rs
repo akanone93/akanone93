@@ -10,6 +10,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod deletion;
 mod giving;
 mod later;
 mod privacy;

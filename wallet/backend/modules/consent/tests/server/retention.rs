@@ -11,7 +11,7 @@ use std::time::Duration;
 use consent::{Action, Answer, CATEGORIES, ConsentApi, Holders, Item, RetentionRule, op};
 use kit_contract::testing::{Ask, PERSON};
 use kit_contract::{Admitted, Approval, Caller, Declared};
-use kit_ids::{Clock, Instant};
+use kit_ids::{Clock, Instant, PartyId};
 use serde_json::{Value, json};
 
 use crate::world::{UNKNOWN, World, call, code, request};
@@ -28,6 +28,9 @@ pub(crate) struct Store {
     pub(crate) acted: Mutex<Vec<String>>,
     pub(crate) broken: AtomicBool,
     pub(crate) silent: AtomicBool,
+    /// What was asked of the modules for a deletion, and the module that does not answer.
+    pub(crate) erased: Mutex<Vec<String>>,
+    pub(crate) failing: Mutex<String>,
 }
 
 impl Store {
@@ -38,6 +41,8 @@ impl Store {
             acted: Mutex::default(),
             broken: AtomicBool::new(false),
             silent: AtomicBool::new(false),
+            erased: Mutex::default(),
+            failing: Mutex::default(),
         }
     }
 
@@ -45,6 +50,18 @@ impl Store {
         let subjects = subjects.iter().map(|s| (*s).to_owned()).collect();
         let key = (category.to_owned(), id.to_owned());
         self.items.lock().unwrap().insert(key, (subjects, days));
+    }
+
+    fn note(&self, module: &str, what: &str) -> bool {
+        let done = *self.failing.lock().unwrap() != module;
+        if done {
+            self.erased.lock().unwrap().push(what.to_owned());
+        }
+        done
+    }
+
+    pub(crate) fn asked(&self) -> Vec<String> {
+        std::mem::take(&mut *self.erased.lock().unwrap())
     }
 
     fn acted(&self) -> Vec<String> {
@@ -86,6 +103,26 @@ impl Holders for Store {
             .collect();
         let silent = self.silent.load(Ordering::SeqCst);
         Box::pin(async move { (!silent).then_some(found) })
+    }
+
+    fn delete_party<'a>(
+        &'a self,
+        module: &'a str,
+        _: PartyId,
+        keep: &'a [String],
+    ) -> Answer<'a, bool> {
+        let done = self.note(module, &format!("{module} keep {}", keep.join("+")));
+        Box::pin(async move { done })
+    }
+
+    fn erase_party(&self, _: PartyId) -> Answer<'_, bool> {
+        let done = self.note("parties", "erase");
+        Box::pin(async move { done })
+    }
+
+    fn delete_media(&self, _: PartyId) -> Answer<'_, bool> {
+        let done = self.note("media", "media");
+        Box::pin(async move { done })
     }
 
     fn act<'a>(

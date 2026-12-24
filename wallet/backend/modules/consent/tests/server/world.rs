@@ -29,6 +29,8 @@ pub(crate) const PARTNER: &str = "ptn_01m8qedc00e008000000000001";
 #[derive(Default)]
 pub(crate) struct Facts {
     pub(crate) evidenced: AtomicBool,
+    pub(crate) money_open: AtomicBool,
+    pub(crate) still_open: AtomicBool,
 }
 
 struct World0(Arc<Facts>);
@@ -56,6 +58,12 @@ impl Ports for World0 {
     }
     fn agent_proof(&self, _: PartyId, _: &str, outlet: &str, proof: &str) -> bool {
         outlet == OUTLET && proof == "signed"
+    }
+    fn open_matters(&self, _: PartyId) -> Option<bool> {
+        Some(self.0.money_open.load(Ordering::SeqCst))
+    }
+    fn relationship_closed(&self, _: PartyId) -> Option<bool> {
+        Some(!self.0.still_open.load(Ordering::SeqCst))
     }
     fn identity_checked(&self, party: PartyId) -> bool {
         party.to_string() == PERSON

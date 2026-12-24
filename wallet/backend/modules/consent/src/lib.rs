@@ -6,6 +6,7 @@
 //! Other modules see [`ConsentApi`], its types and [`ConsentError`]. The operations stand in
 //! `docs/modules/consent.md`.
 
+mod deletion;
 mod fault;
 mod give;
 mod hold;
@@ -50,6 +51,11 @@ pub const MIGRATIONS: &[Migration] = &[
         131,
         "0131_consent_retention",
         include_str!("../../../migrations/0131_consent_retention.sql"),
+    ),
+    Migration::new(
+        132,
+        "0132_consent_deletion",
+        include_str!("../../../migrations/0132_consent_deletion.sql"),
     ),
 ];
 

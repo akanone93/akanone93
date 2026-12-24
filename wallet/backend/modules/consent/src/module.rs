@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built answers `FeatureDisabled`: deletion of the account,
-//! the register and incidents.
+//! The operations. One that is not built answers `FeatureDisabled`: the register and
+//! incidents.
 
 #![allow(
     clippy::unused_async_trait_impl,
@@ -284,8 +284,29 @@ impl ConsentApi for ConsentModule {
         self.runs(ctx, admitted, &request).await.map_err(refusal)
     }
 
-    unbuilt!(reads preview_deletion(op::PreviewDeletion, PreviewDeletionRequest) -> PreviewDeletionResponse);
-    unbuilt!(writes confirm_closed(op::ConfirmClosed, ConfirmClosedRequest) -> ConfirmClosedResponse);
+    async fn preview_deletion(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PreviewDeletion>,
+        request: PreviewDeletionRequest,
+    ) -> Result<PreviewDeletionResponse, Refusal<ConsentError>> {
+        self.own(admitted, request.party_id).map_err(refusal)?;
+        let found = self.preview(ctx, request.party_id).await;
+        found.map_err(refusal)
+    }
+
+    async fn confirm_closed(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::ConfirmClosed>,
+        request: ConfirmClosedRequest,
+    ) -> Result<ConfirmClosedResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, ConfirmClosedResponse, {
+            let request = self.closed(tx, request.party_id).await?;
+            ConfirmClosedResponse { request }
+        })
+    }
+
     unbuilt!(reads get_register(op::GetRegister, GetRegisterRequest) -> GetRegisterResponse);
     unbuilt!(writes record_incident(op::RecordIncident, RecordIncidentRequest) -> RecordIncidentResponse);
     unbuilt!(writes update_incident(op::UpdateIncident, UpdateIncidentRequest) -> UpdateIncidentResponse);

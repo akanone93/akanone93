@@ -275,7 +275,11 @@ impl ConsentModule {
     }
 
     /// The event of a withdrawal and, where somebody received data, the notice to them.
-    async fn told_withdrawn(&self, tx: &mut Tx<'_>, record: &ConsentRecord) -> Result<(), Fault> {
+    pub(crate) async fn told_withdrawn(
+        &self,
+        tx: &mut Tx<'_>,
+        record: &ConsentRecord,
+    ) -> Result<(), Fault> {
         let reason = record.end_reason.clone().ok_or(Fault::Damaged("reason"))?;
         let event = ConsentEvent::Withdrawn(ConsentWithdrawn {
             record_id: record.id,

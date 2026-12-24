@@ -63,4 +63,17 @@ kit_db::queries! {
     write Settle = "queries/settle.sql": (&'a str, &'a str, &'a str, &'a [String], &'a str) -> ();
     write CloseRun = "queries/close_run.sql": (&'a str, bool) -> (String);
     read ListRuns = "queries/list_runs.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String);
+    write AddDeletion = "queries/add_deletion.sql": (&'a str, &'a str) -> ();
+    read OpenDeletion = "queries/open_deletion.sql": (&'a str) -> (String);
+    read AccountClosed = "queries/account_closed.sql": (&'a str) -> (bool);
+    write CloseAccountRow = "queries/close_account.sql": (&'a str) -> ();
+    write EndParty = "queries/end_party.sql": (&'a str) -> (String);
+    read Covered = "queries/covered.sql": (&'a str) -> (bool);
+    read Preview = "queries/preview.sql": (&'a str) -> (Option<String>);
+    read KeepList = "queries/keep_list.sql": () -> (String, bool);
+    write TakeDeletions = "queries/take_deletions.sql": (i64, i32) -> (String, String, String);
+    read StepsDone = "queries/steps_done.sql": (&'a str) -> (String, String);
+    write PutStep = "queries/put_step.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    write NoteUnneeded = "queries/note_unneeded.sql": (&'a str) -> (i64);
+    write Certify = "queries/certify.sql": (&'a str, RowId) -> (String);
 }

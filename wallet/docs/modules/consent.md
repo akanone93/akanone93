@@ -276,11 +276,11 @@ The last three are final.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-050` | The app **MUST** offer deletion; the module **MUST** show before confirmation what is deleted at once, what is kept, why and until when. | E | High | SPEC |
-| `CNS-051` | A deletion needs `approve`; the module **MUST** then publish `consent.erasureStarted`, wait in `waiting` until `onboarding` reports the relationship closed, and **MUST NOT** delete while money, a loan, a dispute or a hold exists. | E, F | High | SPEC |
-| `CNS-052` | After closing, the module **MUST** end all consents and ask every module to delete what no law needs, within `consent.requestDeadline`. | I, E | High | SPEC |
-| `CNS-053` | When the last retention period of a party has ended and no hold exists, the module **MUST** call `party.Erase`, ask for deletion of images and messages and record a deletion certificate; while any module has failed, it **MUST** retry, alert staff and issue no certificate. | I, F | High | SPEC |
-| `CNS-054` | The ledger **MUST** keep its entries with the party ID only; the certificate **MUST** list every category kept with its law and end date. | I | High | SPEC |
+| `CNS-050` | The app **MUST** offer deletion; the module **MUST** show before confirmation what is deleted at once, what is kept, why and until when. | E | High | WIP |
+| `CNS-051` | A deletion needs `approve`; the module **MUST** then publish `consent.erasureStarted`, wait in `waiting` until `onboarding` reports the relationship closed, and **MUST NOT** delete while money, a loan, a dispute or a hold exists. | E, F | High | WIP |
+| `CNS-052` | After closing, the module **MUST** end all consents and ask every module to delete what no law needs, within `consent.requestDeadline`. | I, E | High | WIP |
+| `CNS-053` | When the last retention period of a party has ended and no hold exists, the module **MUST** call `party.Erase`, ask for deletion of images and messages and record a deletion certificate; while any module has failed, it **MUST** retry, alert staff and issue no certificate. | I, F | High | WIP |
+| `CNS-054` | The ledger **MUST** keep its entries with the party ID only; the certificate **MUST** list every category kept with its law and end date. | I | High | WIP |
 
 ### 5.6 Retention and holds
 
@@ -451,7 +451,13 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | The composition supplies current texts, age and guardians, identity and agent proofs, the holders of personal data and the delivery outside (`Ports`, `Outside`); an unknown answer refuses | The module reads no other module's data | `ports.rs` |
 | The request deadline counts calendar time (`consent.requestDeadline` is a duration) | It is the earlier date of the two readings | `CNS-040` |
 | A customer's request with a session only stays `received` until staff run it after an identity check | A session alone is no approval | §3.2 |
-| Deletion of the account, holds, retention, register and incidents answer that the feature is off | A later step | §5.5 to §5.8 |
+| A hold on the party, of any category, stops the whole deletion of the account; the retention job holds only the covered category | Deletion cannot be undone | `CNS-051`, `CNS-063` |
+| The report `consent.ConfirmClosed` is taken only if `onboarding` itself says the relationship is closed (`Ports`), whatever module calls | A report of another module must not start a deletion | `deletion.rs` |
+| A deletion that staff record waits for two persons (`consent.DecidePrivacyRequest`); a person's own needs the approval | A deletion needs `approve` | `CNS-051`, §6 |
+| What a law asks for is kept until the closing of the account plus the period of its category, which is never earlier than the end of any item | The longest possible end; nothing is cut short | `CNS-054` |
+| The request of a deletion finishes when every module has deleted what no law needs; the certificate follows after the last period | The request has a deadline of days, the periods of years | `CNS-052`, `CNS-053` |
+| Holding modules are asked through a trait (`Holders`), not through `consent.SubmitPart` | Who may call `SubmitPart` is not settled | Module map |
+| A retention run belongs to one program for five minutes without a sign of life; then another goes on | A stopped run is finished | `consent` settings |
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
 | The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |
 

@@ -4,7 +4,7 @@
 //! What the module asks of the modules that hold data (§16). The composition supplies it. An
 //! answer that is missing is never a yes, and each call can be made again.
 
-use kit_ids::Instant;
+use kit_ids::{Instant, PartyId};
 
 use crate::ports::Answer;
 
@@ -89,6 +89,18 @@ pub trait Holders: Send + Sync {
         after: Option<&'a str>,
         limit: u32,
     ) -> Answer<'a, Option<Vec<Item>>>;
+    /// Deletes what a module holds of a party, but for the categories in `keep`; true only when
+    /// it is done, also when it was before.
+    fn delete_party<'a>(
+        &'a self,
+        module: &'a str,
+        party: PartyId,
+        keep: &'a [String],
+    ) -> Answer<'a, bool>;
+    /// `party.Erase`: destroys the key of the party; true only when it is gone (CNS-053).
+    fn erase_party(&self, party: PartyId) -> Answer<'_, bool>;
+    /// Deletes the images and messages of the party; true only when they are gone.
+    fn delete_media(&self, party: PartyId) -> Answer<'_, bool>;
     /// Carries out the action on one item; true only when it is done, also when it was before.
     fn act<'a>(
         &'a self,

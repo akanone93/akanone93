@@ -79,6 +79,10 @@ pub trait Ports: Send + Sync {
     /// Whether this is the person's own signature or one-time code, taken at this outlet by
     /// the signed-in agent `caller` who belongs to it.
     fn agent_proof(&self, party: PartyId, caller: &str, outlet: &str, proof: &str) -> bool;
+    /// Whether money, a loan or a dispute of this party is open; nothing if it is not known.
+    fn open_matters(&self, party: PartyId) -> Option<bool>;
+    /// Whether `onboarding` has closed the relationship; nothing if it is not known.
+    fn relationship_closed(&self, party: PartyId) -> Option<bool>;
     /// Whether staff have checked the identity of this requester.
     fn identity_checked(&self, party: PartyId) -> bool;
     /// Whether a correction of this request has the evidence that it needs (CNS-048).
