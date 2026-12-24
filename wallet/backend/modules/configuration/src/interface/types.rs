@@ -520,7 +520,7 @@ kit_contract::message! {
         /// Roles affected.
         roles: Vec<kit_contract::Code>,
         /// Approximate number of persons.
-        affected_persons: u64,
+        affected_persons: Option<u64>,
         /// Texts that customers will see.
         text_keys: Vec<kit_contract::Code>,
     }

@@ -8,19 +8,45 @@
 //! of operations are generated from `docs/modules/configuration.md` and
 //! `proto/wallet/v1/configuration.proto`.
 
+mod api;
+mod base64;
+pub mod checks;
+mod contrast;
 mod interface;
+pub mod json;
+mod module;
+mod preview;
+mod queries;
+mod reader;
+mod schema;
+mod secret;
+pub mod values;
 
 pub use interface::*;
+pub use module::Configuration;
+pub use reader::{Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, Snapshot, Stored};
+
+use kit_db::Migration;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    100,
+    "0100_configuration",
+    include_str!("../../../migrations/0100_configuration.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 use kit_contract::Code;
-use kit_errors::codes::configuration::Configuration;
+use kit_errors::codes::configuration::Configuration as Codes;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
 kit_contract::module_errors! {
     /// Why the configuration refuses. Nothing is stored when it does.
-    pub enum ConfigError(Configuration) {
+    pub enum ConfigError(Codes) {
         /// Schema, reference or translation fault, at this path.
         DocumentInvalid { path: Code } = DOCUMENT_INVALID, InvalidArgument, No;
         /// A value is less strict than that of a higher level.

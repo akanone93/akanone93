@@ -823,7 +823,7 @@ message ConfigServiceValidateResponse {
   // Roles affected. Type: code.
   repeated string roles = 5;
   // Approximate number of persons.
-  uint64 affected_persons = 6;
+  optional uint64 affected_persons = 6;
   // Texts that customers will see. Type: code.
   repeated string text_keys = 7;
 }
