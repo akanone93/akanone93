@@ -10468,6 +10468,12 @@ msgstr "Height"
 msgid "preview.height"
 msgstr "Height (logical pixels)"
 
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modeInstitution"
+msgstr "Held by the institution: every read and write goes to your storage delegate, which must be configured under Delegates."
+
 #. Choice
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -10713,6 +10719,12 @@ msgstr "Host project"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.userDataPlux"
 msgstr "Hosted by Plux"
+
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modePlux"
+msgstr "Hosted by Plux: the data is kept by the Plux server, per app and person, and needs nothing from you."
 
 #. Heading of the list of web hosts whose https links open the app.
 #. js-lingui-explicit-id
@@ -14627,6 +14639,12 @@ msgstr "No plugin has unpublished changes."
 msgid "appCanvas.noPluginMatches"
 msgstr "No plugin matches."
 
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsersNone"
+msgstr "No plugin uses device storage, so the choice changes nothing yet."
+
 #. Shown on the heatmap when no plugin references a translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -17170,6 +17188,12 @@ msgstr "Plugins are the building blocks of an app. Add the first one with New pl
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.boxes"
 msgstr "Plugins on the canvas"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsers"
+msgstr "Plugins that use device storage"
 
 #. The count a plural message is shown with on the canvas.
 #. js-lingui-explicit-id
@@ -22437,6 +22461,12 @@ msgstr "Switched off"
 msgid "appCanvas.killed"
 msgstr "Switched off"
 
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningTitle"
+msgstr "Switching moves no data"
+
 #. Heading of the symbolicated path.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -26194,6 +26224,18 @@ msgstr "User claims"
 msgid "gateway.identity.title"
 msgstr "User sign-in"
 
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navUserData"
+msgstr "User-data store"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataTitle"
+msgstr "User-data store"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -26235,6 +26277,12 @@ msgstr "USSD channel"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.exceptionsTitle"
 msgstr "USSD exceptions"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataOff"
+msgstr "USSD is not turned on for this app. Turn it on in the app's settings first."
 
 #. Switch
 #. js-lingui-explicit-id
@@ -26944,6 +26992,12 @@ msgstr "What the canvas shows when you preview these states. Apps never get them
 msgid "clipboard.actionFor"
 msgstr "What to do with {id}"
 
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningBody"
+msgstr "What was stored in one mode is not there in the other. People start afresh, and the old data stays where it is."
+
 #. Label of the event a quick action runs on, e.g. onPressed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/quick-actions.messages.ts
@@ -27009,6 +27063,12 @@ msgstr "When it loads or changes"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colWhere"
 msgstr "Where"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataCaption"
+msgstr "Where an app keeps what plugins store for people on text channels, which have no device storage."
 
 #. Page description.
 #. js-lingui-explicit-id

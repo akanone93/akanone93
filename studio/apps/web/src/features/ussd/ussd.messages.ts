@@ -932,5 +932,45 @@ export function ussdMessages(i18n: I18n) {
     testFailed: i18n._({ id: "ussd.testFailed", message: "The delegate failed the test.", comment: "Result." }),
     retireKey: (name: string) =>
       i18n._({ id: "ussd.retireKey", message: "Retire key {name}?", values: { name }, comment: "Dialog title." }),
+    navUserData: i18n._({ id: "ussd.navUserData", message: "User-data store", comment: "Sidebar entry." }),
+    userDataTitle: i18n._({ id: "ussd.userDataTitle", message: "User-data store", comment: "Page title." }),
+    userDataCaption: i18n._({
+      id: "ussd.userDataCaption",
+      message: "Where an app keeps what plugins store for people on text channels, which have no device storage.",
+      comment: "Page description.",
+    }),
+    modePlux: i18n._({
+      id: "ussd.modePlux",
+      message: "Hosted by Plux: the data is kept by the Plux server, per app and person, and needs nothing from you.",
+      comment: "Explanation of a mode.",
+    }),
+    modeInstitution: i18n._({
+      id: "ussd.modeInstitution",
+      message:
+        "Held by the institution: every read and write goes to your storage delegate, which must be configured under Delegates.",
+      comment: "Explanation of a mode.",
+    }),
+    switchWarningTitle: i18n._({
+      id: "ussd.switchWarningTitle",
+      message: "Switching moves no data",
+      comment: "Warning title.",
+    }),
+    switchWarningBody: i18n._({
+      id: "ussd.switchWarningBody",
+      message:
+        "What was stored in one mode is not there in the other. People start afresh, and the old data stays where it is.",
+      comment: "Warning text.",
+    }),
+    userDataOff: i18n._({
+      id: "ussd.userDataOff",
+      message: "USSD is not turned on for this app. Turn it on in the app's settings first.",
+      comment: "Note.",
+    }),
+    storageUsers: i18n._({ id: "ussd.storageUsers", message: "Plugins that use device storage", comment: "Heading." }),
+    storageUsersNone: i18n._({
+      id: "ussd.storageUsersNone",
+      message: "No plugin uses device storage, so the choice changes nothing yet.",
+      comment: "Note.",
+    }),
   };
 }

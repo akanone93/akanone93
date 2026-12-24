@@ -10468,6 +10468,12 @@ msgstr "الارتفاع"
 msgid "preview.height"
 msgstr "الارتفاع (بكسل منطقي)"
 
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modeInstitution"
+msgstr "لدى المؤسسة: تذهب كل قراءة وكتابة إلى مندوب التخزين لديك، ويجب تهيئته ضمن المندوبين."
+
 #. Choice
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -10713,6 +10719,12 @@ msgstr "مشروع المضيف"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.userDataPlux"
 msgstr "لدى Plux"
+
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modePlux"
+msgstr "مستضاف لدى Plux: يحتفظ خادم Plux بالبيانات لكل تطبيق وشخص، ولا يلزمك شيء."
 
 #. Heading of the list of web hosts whose https links open the app.
 #. js-lingui-explicit-id
@@ -14627,6 +14639,12 @@ msgstr "لا توجد إضافة بها تغييرات غير منشورة."
 msgid "appCanvas.noPluginMatches"
 msgstr "لا توجد إضافة مطابقة."
 
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsersNone"
+msgstr "لا تستخدم أي إضافة تخزين الجهاز، لذا لا يغير الاختيار شيئًا بعد."
+
 #. Shown on the heatmap when no plugin references a translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -17170,6 +17188,12 @@ msgstr "الإضافات هي لبنات بناء التطبيق. أضف أول 
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.boxes"
 msgstr "الإضافات على اللوحة"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsers"
+msgstr "الإضافات التي تستخدم تخزين الجهاز"
 
 #. The count a plural message is shown with on the canvas.
 #. js-lingui-explicit-id
@@ -22437,6 +22461,12 @@ msgstr "الإضافات المعطلة"
 msgid "appCanvas.killed"
 msgstr "مُطفأة"
 
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningTitle"
+msgstr "التبديل لا ينقل أي بيانات"
+
 #. Heading of the symbolicated path.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -26194,6 +26224,18 @@ msgstr "مطالبات المستخدم"
 msgid "gateway.identity.title"
 msgstr "تسجيل دخول المستخدمين"
 
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navUserData"
+msgstr "مخزن بيانات المستخدم"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataTitle"
+msgstr "مخزن بيانات المستخدم"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -26235,6 +26277,12 @@ msgstr "قناة USSD"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.exceptionsTitle"
 msgstr "استثناءات USSD"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataOff"
+msgstr "لم يُفعَّل USSD لهذا التطبيق. فعّله أولاً في إعدادات التطبيق."
 
 #. Switch
 #. js-lingui-explicit-id
@@ -26944,6 +26992,12 @@ msgstr "ما تعرضه اللوحة عند معاينة هاتين الحالت
 msgid "clipboard.actionFor"
 msgstr "ما سيُفعل بـ {id}"
 
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningBody"
+msgstr "ما خُزِّن في أحد الوضعين لا يوجد في الآخر. يبدأ الأشخاص من جديد، وتبقى البيانات القديمة في مكانها."
+
 #. Label of the event a quick action runs on, e.g. onPressed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/quick-actions.messages.ts
@@ -27009,6 +27063,12 @@ msgstr "عند التحميل أو التغيير"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colWhere"
 msgstr "أين"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataCaption"
+msgstr "أين يحفظ التطبيق ما تخزنه الإضافات للأشخاص في القنوات النصية التي لا تخزين فيها على الجهاز."
 
 #. Page description.
 #. js-lingui-explicit-id

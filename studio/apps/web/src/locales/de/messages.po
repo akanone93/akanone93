@@ -10468,6 +10468,12 @@ msgstr "Höhe"
 msgid "preview.height"
 msgstr "Höhe (logische Pixel)"
 
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modeInstitution"
+msgstr "Beim Institut: Jedes Lesen und Schreiben geht an Ihren Speicher-Delegate, der unter Delegates eingerichtet sein muss."
+
 #. Choice
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -10713,6 +10719,12 @@ msgstr "Host-Projekt"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.userDataPlux"
 msgstr "Bei Plux gehostet"
+
+#. Explanation of a mode.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.modePlux"
+msgstr "Von Plux gehostet: Der Plux-Server speichert die Daten je App und Person, Sie müssen nichts bereitstellen."
 
 #. Heading of the list of web hosts whose https links open the app.
 #. js-lingui-explicit-id
@@ -14627,6 +14639,12 @@ msgstr "Kein Plugin hat unveröffentlichte Änderungen."
 msgid "appCanvas.noPluginMatches"
 msgstr "Kein Plugin passt."
 
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsersNone"
+msgstr "Kein Plugin verwendet Gerätespeicher, die Wahl ändert also noch nichts."
+
 #. Shown on the heatmap when no plugin references a translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -17170,6 +17188,12 @@ msgstr "Plugins sind die Bausteine einer App. Füge das erste mit „Neues Plugi
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.boxes"
 msgstr "Plugins auf der Arbeitsfläche"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageUsers"
+msgstr "Plugins, die Gerätespeicher verwenden"
 
 #. The count a plural message is shown with on the canvas.
 #. js-lingui-explicit-id
@@ -22437,6 +22461,12 @@ msgstr "Abgeschaltet"
 msgid "appCanvas.killed"
 msgstr "Abgeschaltet"
 
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningTitle"
+msgstr "Ein Wechsel verschiebt keine Daten"
+
 #. Heading of the symbolicated path.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -26194,6 +26224,18 @@ msgstr "Benutzeransprüche"
 msgid "gateway.identity.title"
 msgstr "Benutzeranmeldung"
 
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navUserData"
+msgstr "Nutzerdatenspeicher"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataTitle"
+msgstr "Nutzerdatenspeicher"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -26235,6 +26277,12 @@ msgstr "USSD-Kanal"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.exceptionsTitle"
 msgstr "USSD-Ausnahmen"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataOff"
+msgstr "USSD ist für diese App nicht aktiviert. Aktivieren Sie es zuerst in den App-Einstellungen."
 
 #. Switch
 #. js-lingui-explicit-id
@@ -26944,6 +26992,12 @@ msgstr "Was die Zeichenfläche zeigt, wenn Sie diese Zustände ansehen. Apps bek
 msgid "clipboard.actionFor"
 msgstr "Was mit {id} geschehen soll"
 
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchWarningBody"
+msgstr "Was in einem Modus gespeichert wurde, fehlt im anderen. Die Personen beginnen neu, und die alten Daten bleiben, wo sie sind."
+
 #. Label of the event a quick action runs on, e.g. onPressed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/quick-actions.messages.ts
@@ -27009,6 +27063,12 @@ msgstr "Beim Laden und Ändern"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colWhere"
 msgstr "Wo"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.userDataCaption"
+msgstr "Wo eine App ablegt, was Plugins für Personen in Textkanälen speichern, die keinen Gerätespeicher haben."
 
 #. Page description.
 #. js-lingui-explicit-id

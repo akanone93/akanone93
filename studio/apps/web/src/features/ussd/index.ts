@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+export { UserDataPage } from "../channels/user-data.tsx";
 export { ConnectionsPage } from "./connections-page.tsx";
 export { ShortCodeDecisionsPage } from "./decisions-page.tsx";
 export { DelegatesPage } from "./delegates-page.tsx";
