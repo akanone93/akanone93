@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-testdb"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-db = { path = "../db" }
+tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread"] }
