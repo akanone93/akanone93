@@ -3,7 +3,7 @@
 
 //! One effect for each key of a caller and an operation.
 
-use kit_contract::{Admitted, Declared};
+use kit_contract::{Admitted, Declared, Wire};
 use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
 
@@ -49,6 +49,34 @@ impl Once {
             "KEY_REUSED" => Err(Fault::General(GeneralError::KeyReused)),
             _ => Err(DAMAGED),
         }
+    }
+
+    /// The key and the mark of a whole request.
+    pub(crate) fn of<P: Peers, O: Declared>(
+        peers: &P,
+        admitted: &Admitted<O>,
+        request: &impl Wire,
+    ) -> Result<Self, Fault> {
+        Self::new(peers, admitted, request.write().to_string().as_bytes())
+    }
+
+    /// The kept answer of a repeat, read into its type.
+    pub(crate) async fn answer<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Option<A>, Fault> {
+        let (_, kept) = self.first(tx).await?;
+        kept.map(|text| {
+            let value = serde_json::from_str(&text).map_err(|_| DAMAGED)?;
+            A::accept(value).map_err(|_| DAMAGED)
+        })
+        .transpose()
+    }
+
+    /// Marks the key where no answer is kept; a repeat passes, other content does not.
+    pub(crate) async fn mark_only(&self, tx: &mut Tx<'_>) -> Result<bool, Fault> {
+        let repeat = self.first(tx).await?.0;
+        if !repeat {
+            self.keep(tx, None).await?;
+        }
+        Ok(repeat)
     }
 
     pub(crate) async fn keep(&self, tx: &mut Tx<'_>, answer: Option<&str>) -> Result<(), Fault> {

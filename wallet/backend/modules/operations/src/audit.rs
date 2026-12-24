@@ -122,7 +122,10 @@ impl<P: Peers> OpsModule<P> {
         // Entries that concern a customer are read only inside a view of that customer.
         let party = match request.party_id {
             Some(party) => {
-                self.require_view(principal, person, party)?;
+                self.require_view(context, person, party).await?;
+                let entry = self.entry(principal, LIST, None).reason("party");
+                self.open_to(context, principal, person, party, &entry)
+                    .await?;
                 Some(party)
             }
             None => None,

@@ -13,11 +13,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::shared::queue::QueueKind;
-use kit_contract::{Admitted, Call, Code, Declared, Masked, Module, Principal, Signed, UuidText};
+use kit_contract::{
+    Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Signed, UuidText,
+};
 use kit_db::Context;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
-use operations::{Criterion, Down, OpsMatch, OpsModule, Peers, Root};
+use operations::{
+    Criterion, Down, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Root, Visibility,
+};
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
 pub(crate) const OTHER: &str = "stf_01m8qedc00e008000000000002";
@@ -69,6 +73,37 @@ impl Peers for Others {
 
     async fn witnessed(&self, _: &Principal, _: u64, _: u64) -> Result<Vec<Root>, Down> {
         self.roots.lock().unwrap().clone().ok_or(Down)
+    }
+
+    async fn section(
+        &self,
+        _: &Principal,
+        _: PartyId,
+        _: OpsSection,
+    ) -> Result<Vec<OpsEntry>, PeerFault> {
+        if *self.down.lock().unwrap() {
+            return Err(PeerFault::Down);
+        }
+        Ok(Vec::new())
+    }
+
+    async fn reveal(&self, _: &Principal, _: PartyId, _: &Code) -> Result<PersonalText, PeerFault> {
+        if *self.down.lock().unwrap() {
+            return Err(PeerFault::Down);
+        }
+        Ok(PersonalText::new("+251900000000".to_owned()))
+    }
+
+    fn view_lifetime_seconds(&self) -> u32 {
+        900
+    }
+
+    fn view_visibility(&self) -> Visibility {
+        Visibility::All
+    }
+
+    fn reveal_hourly_max(&self) -> u32 {
+        2
     }
 
     fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
@@ -164,7 +199,8 @@ pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
 )]
 pub(crate) fn keyed<O: Declared>(person: &str, rights: &[&str], key: UuidText) -> Admitted<O> {
     let rights = rights.iter().map(|right| Code::parse(right).unwrap());
-    let signed = Signed::proven(StaffId::parse(person).unwrap(), rights);
+    let signed = Signed::proven(StaffId::parse(person).unwrap(), rights)
+        .with_reason(PersonalText::new("work".to_owned()));
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
     let asked = Call::new(Principal::staff(cell, signed), deadline)

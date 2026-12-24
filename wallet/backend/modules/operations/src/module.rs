@@ -163,18 +163,58 @@ macro_rules! operations {
                 self.audit_verify(context, admitted, request).await.map_err(refusal)
             }
 
+            async fn open_customer(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::OpenCustomer>,
+                request: OpenCustomerRequest,
+            ) -> Result<OpenCustomerResponse, Halt<OpsError>> {
+                self.open_view(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn get_customer_section(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::GetCustomerSection>,
+                request: GetCustomerSectionRequest,
+            ) -> Result<GetCustomerSectionResponse, Halt<OpsError>> {
+                self.view_section(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn reveal_value(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::RevealValue>,
+                request: RevealValueRequest,
+            ) -> Result<RevealValueResponse, Halt<OpsError>> {
+                self.reveal_one(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn close_customer(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::CloseCustomer>,
+                request: CloseCustomerRequest,
+            ) -> Result<CloseCustomerResponse, Refusal<OpsError>> {
+                self.close_view(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn list_views(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ListViews>,
+                request: ListViewsRequest,
+            ) -> Result<ListViewsResponse, Refusal<OpsError>> {
+                self.own_views(context, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    acts open_customer(op::OpenCustomer, OpenCustomerRequest) -> OpenCustomerResponse;
-    writes close_customer(op::CloseCustomer, CloseCustomerRequest) -> CloseCustomerResponse;
-    acts get_customer_section(op::GetCustomerSection, GetCustomerSectionRequest) -> GetCustomerSectionResponse;
-    acts reveal_value(op::RevealValue, RevealValueRequest) -> RevealValueResponse;
     writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads list_views(op::ListViews, ListViewsRequest) -> ListViewsResponse;
     acts prepare_action(op::PrepareAction, PrepareActionRequest) -> PrepareActionResponse;
     acts reject_action(op::RejectAction, RejectActionRequest) -> RejectActionResponse;
     acts approve_action(op::ApproveAction, ApproveActionRequest) -> ApproveActionResponse;

@@ -7,6 +7,17 @@ use kit_db::RowId;
 
 kit_db::queries! {
     module = "operations", list = ALL;
+    read OpenItemOf = "queries/open_item_of.sql": (&'a str, &'a str) -> (String, String);
+    write OpenView = "queries/open_view.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, &'a str, i64, &'a str, &'a str) -> (i64, i64);
+    read ReadView = "queries/read_view.sql":
+        (RowId, &'a str) -> (String, i64, i64, String, String, String);
+    read LiveView = "queries/live_view.sql": (&'a str, &'a str) -> (String);
+    write CloseView = "queries/close_view.sql": (RowId, &'a str) -> ();
+    write CountReveal = "queries/count_reveal.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str, i32) -> ();
+    read ListViewRows = "queries/list_views.sql":
+        (&'a str, Option<RowId>) -> (String, i64, String, String);
     write WriteAudit = "queries/write_audit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
             Option<&'a str>, &'a str, &'a str) -> ();

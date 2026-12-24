@@ -7,14 +7,34 @@
 use core::future::Future;
 
 use kit_contract::shared::queue::QueueKind;
-use kit_contract::{Code, Principal};
+use kit_contract::{Code, PersonalText, Principal};
 use kit_ids::{Instant, PartyId, StaffId};
 
-use crate::{OpsMatch, OpsSearchKind};
+use crate::{OpsEntry, OpsMatch, OpsSearchKind, OpsSection};
 
 /// Another part did not answer. Nothing is assumed about what it would have said.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Down;
+
+/// Why an owner module did not give what was asked of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PeerFault {
+    /// It did not answer. Nothing is known.
+    Down,
+    /// It refused: the person lacks its right, or its own rules forbid it.
+    Denied,
+}
+
+/// `ops.customerViewVisibility`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Visibility {
+    /// Every view is listed to the customer.
+    All,
+    /// Views in which something was done.
+    ActionsOnly,
+    /// None.
+    None,
+}
 
 /// One exact value to find records by. `Debug` never shows the value.
 #[derive(Clone, Copy)]
@@ -97,6 +117,32 @@ pub trait Peers: Send + Sync {
         from: u64,
         to: u64,
     ) -> impl Future<Output = Result<Vec<Root>, Down>> + Send;
+
+    /// A section of the record, masked by the module that owns it, which checks the pass
+    /// and its own right (`OPS-014`).
+    fn section(
+        &self,
+        pass: &Principal,
+        party: PartyId,
+        section: OpsSection,
+    ) -> impl Future<Output = Result<Vec<OpsEntry>, PeerFault>> + Send;
+
+    /// One full value through `party.Get`, under its limits (`OPS-016`).
+    fn reveal(
+        &self,
+        pass: &Principal,
+        party: PartyId,
+        field: &Code,
+    ) -> impl Future<Output = Result<PersonalText, PeerFault>> + Send;
+
+    /// `ops.customerViewLifetime`, in seconds.
+    fn view_lifetime_seconds(&self) -> u32;
+
+    /// `ops.customerViewVisibility`.
+    fn view_visibility(&self) -> Visibility;
+
+    /// The most full values that one person may ask for in an hour.
+    fn reveal_hourly_max(&self) -> u32;
 
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;

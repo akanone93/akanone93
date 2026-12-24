@@ -10,7 +10,7 @@ use kit_db::DbError;
 use kit_errors::GeneralError;
 
 use crate::OpsError;
-use crate::peers::Down;
+use crate::peers::{Down, PeerFault};
 
 pub(crate) const DAMAGED: Fault = Fault::General(GeneralError::StoppedForSafety);
 
@@ -32,6 +32,15 @@ impl From<Down> for Fault {
     fn from(_: Down) -> Self {
         let after = Duration::from_secs(1);
         Self::General(GeneralError::DependencyUnavailable { after })
+    }
+}
+
+impl From<PeerFault> for Fault {
+    fn from(fault: PeerFault) -> Self {
+        match fault {
+            PeerFault::Down => Down.into(),
+            PeerFault::Denied => Self::General(GeneralError::NotAllowed),
+        }
     }
 }
 
