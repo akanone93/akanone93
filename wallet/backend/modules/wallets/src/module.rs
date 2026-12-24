@@ -48,6 +48,19 @@ pub struct Settings {
     pub safeguard_tolerance_ppm: u8,
     /// `wallet.safeguardInterest`: the part of customers and authority, in parts per million.
     pub safeguard_interest_ppm: u32,
+    /// `wallet.unclaimedAfter`, in years, 1 to 30.
+    pub unclaimed_after_years: u8,
+    /// `wallet.handOver`; nothing is off.
+    pub hand_over: Option<HandOver>,
+}
+
+/// `wallet.handOver`: what goes to the authority.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HandOver {
+    /// The smallest amount, for each currency that has one.
+    pub smallest: Vec<Money>,
+    /// How long an item is kept before it may be handed over, in days.
+    pub wait_days: u16,
 }
 
 /// `wallet.safeguardCounting`: up to which age, 0 to 5 days, money that others owe counts.
@@ -87,6 +100,8 @@ impl Settings {
             },
             safeguard_tolerance_ppm: 0,
             safeguard_interest_ppm: 0,
+            unclaimed_after_years: 5,
+            hand_over: None,
         }
     }
 }

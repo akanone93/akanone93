@@ -375,10 +375,10 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-061` | The module **MUST** publish `wallet.dormancyNear` once at each time of `wallet.dormancyNotice`, and none after an act of the owner. | F, I | Medium | WIP |
 | `WAL-062` | When `wallet.dormantAfter` has passed, the module **MUST** set `dormant`, refuse outgoing money with `WLT-1052` and book incoming money. The state **MUST NOT** cause a charge. | I, F | High | WIP |
 | `WAL-063` | `wallet.Reactivate` **MUST** need a confirmation of the owner and a verified identity that is still valid, and **MUST** act at once. | E, S | High | WIP |
-| `WAL-064` | When `wallet.unclaimedAfter` has passed, the module **MUST** create one item and publish `wallet.unclaimedDue`. The amount in `2600` **MUST** stay assigned to wallet and owner. | I, F | High | SPEC |
-| `WAL-065` | The owner **MUST** be able to claim kept money at any time with a confirmation, in the app and on USSD. If somebody else claims it, then documents and two staff **MUST** prove the right; otherwise `WLT-1061`. | E, S | High | SPEC |
-| `WAL-066` | If reactivation, claim and hand-over of the same money arrive at the same moment, then exactly one **MUST** win. An item **MUST** be paid at most once. | P, F | High | SPEC |
-| `WAL-067` | Where `wallet.handOver` is on, two staff **MUST** sign the list of items for the authority. An item **MUST** become `handed_over` only when the payment is completed, and **MUST** stay claimable. | I, E | High | SPEC |
+| `WAL-064` | When `wallet.unclaimedAfter` has passed, the module **MUST** create one item and publish `wallet.unclaimedDue`. The amount in `2600` **MUST** stay assigned to wallet and owner. | I, F | High | WIP |
+| `WAL-065` | The owner **MUST** be able to claim kept money at any time with a confirmation, in the app and on USSD. If somebody else claims it, then documents and two staff **MUST** prove the right; otherwise `WLT-1061`. | E, S | High | WIP |
+| `WAL-066` | If reactivation, claim and hand-over of the same money arrive at the same moment, then exactly one **MUST** win. An item **MUST** be paid at most once. | P, F | High | WIP |
+| `WAL-067` | Where `wallet.handOver` is on, two staff **MUST** sign the list of items for the authority. An item **MUST** become `handed_over` only when the payment is completed, and **MUST** stay claimable. | I, E | High | WIP |
 
 ### 5.7 Death, closing and service levels
 
@@ -557,6 +557,12 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Own money of a result other than `covered` is reported as zero or below; free own money is zero unless the latest proof made and that of the latest day are `covered` | `WAL-051` | — |
 | Interest counts as owed from the statement items with code `interest`, rounded up, and is never released: no movement pays it on | `WAL-055` stays `SPEC` until a movement type pays interest on | A movement type |
 | `wallet.RunSafeguarding` answers `WLT-0010` while a bank does not answer; the check at the start of the day makes an `incomplete` proof | Unknown is never `covered` | — |
+| Unclaimed money: `movement` (or `settlement`) asks this module to book each step with its movement ID; the module builds the journal of §15.3 itself, in one transaction with the state. The database takes a step only with a journal of exactly this amount and these accounts | §4.5 names no call for it; the dormant wallet refuses every other debit | A movement definition that posts it |
+| `wallet.unclaimedAfter` counts from the day the wallet became dormant; only wallets of persons, with no hold and no block on outgoing money, get an item; one item for a wallet until it is paid or the owner is back | §5.6 names no start; the later one is stricter | §5.6 |
+| While a claim, a list or a payment of an item is under way, `wallet.Reactivate` is refused with `WLT-0006`; after a reactivation the kept money stays claimable and is never handed over | `WAL-066`: exactly one wins | — |
+| A claim of the owner needs the confirmation of the approval, no further identity check; it goes to an open `customer` wallet of the claimant. A receiver outside the wallets is refused | `WAL-065`; an outside account cannot be checked | A check of outside accounts |
+| A claim on handed over money is noted and becomes `claimed` when a journal shows that the authority has paid back | `WAL-067`, §3.3 | — |
+| Items on the way out to the authority show as `kept` until the payment is completed | §3.3 has no state between | §3.3 |
 
 ## 15. Reference tables
 

@@ -293,22 +293,34 @@ impl WalletApi for NativeWallets {
         .map_err(refusal)
     }
 
-    fn claim(
+    async fn claim(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::Claim>,
-        _: ClaimRequest,
-    ) -> impl Future<Output = Result<ClaimResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::Claim>,
+        request: ClaimRequest,
+    ) -> Result<ClaimResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.claiming_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
-    fn decide_claim(
+    async fn decide_claim(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::DecideClaim>,
-        _: DecideClaimRequest,
-    ) -> impl Future<Output = Result<DecideClaimResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::DecideClaim>,
+        request: DecideClaimRequest,
+    ) -> Result<DecideClaimResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.deciding_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn release_estate(
@@ -320,31 +332,43 @@ impl WalletApi for NativeWallets {
         ready(off())
     }
 
-    fn release_hand_over(
+    async fn release_hand_over(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::ReleaseHandOver>,
-        _: ReleaseHandOverRequest,
-    ) -> impl Future<Output = Result<ReleaseHandOverResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::ReleaseHandOver>,
+        request: ReleaseHandOverRequest,
+    ) -> Result<ReleaseHandOverResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.releasing_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
-    fn list_unclaimed(
+    async fn list_unclaimed(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::ListUnclaimed>,
-        _: ListUnclaimedRequest,
-    ) -> impl Future<Output = Result<ListUnclaimedResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: ListUnclaimedRequest,
+    ) -> Result<ListUnclaimedResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.ListUnclaimed", |tx| wallets
+            .unclaimed_list(tx, request))
     }
 
-    fn get_unclaimed(
+    async fn get_unclaimed(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetUnclaimed>,
-        _: GetUnclaimedRequest,
-    ) -> impl Future<Output = Result<GetUnclaimedResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: GetUnclaimedRequest,
+    ) -> Result<GetUnclaimedResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetUnclaimed", |tx| async {
+            let item = wallets.unclaimed_item(tx, &request.item_id).await?;
+            Ok::<_, Fault>(GetUnclaimedResponse { item })
+        })
     }
 
     fn get_estate(

@@ -182,6 +182,12 @@ async fn situation(given: &str) -> World {
         asleep(&world).await;
     }
     day_before(&world);
+    // Both of these situations have a third wallet of the person already.
+    let has_third = [
+        "the wallet is dormant",
+        "the party has all the wallets it may have",
+    ];
+    crate::stage::kept_money(&world, !has_third.contains(&given)).await;
     let bank = world.xaf_bank().await;
     world.renamed(&bank.to_string(), &sample("lac", "0a"));
     let bank = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
@@ -232,7 +238,7 @@ fn day_before(world: &World) {
 }
 
 /// A number with its check digits.
-fn number(nth: u64) -> String {
+pub(crate) fn number(nth: u64) -> String {
     let body = 2_000_000_000 + nth;
     let check = (98 - (body * 100) % 97) % 97;
     format!("{body}{check:02}")
@@ -383,15 +389,7 @@ impl Bench for Database {
 }
 
 /// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 7] = [
-    "Claim",
-    "DecideClaim",
-    "ReleaseEstate",
-    "ReleaseHandOver",
-    "ListUnclaimed",
-    "GetUnclaimed",
-    "GetEstate",
-];
+pub(crate) const LATER: [&str; 2] = ["ReleaseEstate", "GetEstate"];
 
 /// Samples whose figures the situations do not stage; `safeguarding.rs` proves these
 /// operations. Their checks of callers and approvals run as for every operation.
