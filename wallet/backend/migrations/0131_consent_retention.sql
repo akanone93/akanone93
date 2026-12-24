@@ -249,7 +249,7 @@ $$;
 CREATE FUNCTION consent.close_run(p_run uuid, p_blocked boolean) RETURNS text
 LANGUAGE sql SET search_path = pg_catalog, pg_temp AS $$
     UPDATE consent.run AS r SET ended_at = clock_timestamp(), lease_until = NULL,
-        state = CASE WHEN p_blocked THEN 'failed'
+        state = CASE WHEN p_blocked OR NOT consent.rules_complete() THEN 'failed'
             WHEN EXISTS (SELECT FROM consent.run_item AS i WHERE i.run_id = p_run
                 AND i.outcome IN ('pending', 'failed')) THEN 'finished_with_failures'
             ELSE 'finished' END

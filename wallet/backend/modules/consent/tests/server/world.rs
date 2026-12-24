@@ -83,9 +83,11 @@ impl Ports for World0 {
     }
     fn permits(&self) -> Vec<(String, Instant)> {
         // Ends in March 2027; the tests move the clock.
-        Instant::from_unix_millis(1_804_000_000_000)
-            .map(|until| vec![("permit_17".to_owned(), until)])
-            .unwrap_or_default()
+        let until = Instant::from_unix_millis(1_804_000_000_000).ok();
+        until
+            .into_iter()
+            .map(|until| ("permit_17".to_owned(), until))
+            .collect()
     }
     fn processors(&self) -> Vec<Processing> {
         vec![Processing {

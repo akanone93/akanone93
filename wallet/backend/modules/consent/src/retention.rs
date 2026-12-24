@@ -60,8 +60,20 @@ impl ConsentModule {
         if !rules.iter().all(allowed) {
             return Err(GeneralError::InvalidRequest { field: "period" });
         }
+        // A category without a rule in this set has none from now on (CNS-061).
+        let missing = CATEGORIES
+            .iter()
+            .filter(|c| !rules.iter().any(|r| r.category == **c))
+            .map(|c| RetentionRule {
+                category: (*c).to_owned(),
+                period_days: None,
+                start_event: None,
+                action: None,
+                law: None,
+                minimum_days: 0,
+            });
         // At most one rule for each of the eight categories.
-        for rule in rules {
+        for rule in rules.iter().cloned().chain(missing) {
             let days = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
             let params = (
                 rule.category.as_str(),

@@ -291,6 +291,14 @@ async fn an_incomplete_or_short_configuration_deletes_nothing() {
     );
     let alerts = "SELECT count(*) FROM consent.kit_jobs WHERE key LIKE 'retention_incomplete:%'";
     assert_eq!(world.db.ask(alerts), "1");
+    // A category that a new set leaves out has no rule any more.
+    assert!(publish(&world, rules()).await);
+    let without: Vec<_> = rules()
+        .into_iter()
+        .filter(|r| r.category != "logs")
+        .collect();
+    assert!(publish(&world, without).await);
+    assert_eq!(world.db.ask("SELECT consent.rules_complete()"), "f");
     // Verifies: CNS-065.
     let mut short = rules();
     let movements = short
