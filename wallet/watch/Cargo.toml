@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# The watch: tap, second bookkeeping and the checking tool. It shares only `proofs` with the
+# other workspaces and uses no code of a module that it watches (SAF-060).
+
+[workspace]
+resolver = "3"
+members = [
+    "tap",
+    "verify",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "LicenseRef-Wallet-Proprietary"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+unused_must_use = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+float_arithmetic = "deny"
+as_conversions = "deny"
+await_holding_lock = "deny"
+disallowed_methods = "deny"
+disallowed_types = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+overflow-checks = true
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
+panic = "abort"
