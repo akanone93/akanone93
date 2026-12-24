@@ -80,6 +80,19 @@ service GuardService {
       steps: ["report_pin_set"]
     };
   }
+  // Takes the report that the phone number of a person was changed, with the
+  // confirmation of the person or the signatures of two staff. The quiet period starts.
+  rpc ReportPhoneChange(GuardServiceReportPhoneChangeRequest) returns (GuardServiceReportPhoneChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["report_phone_change"]
+    };
+  }
   // Enters a mandate with the confirmation of the payer.
   rpc RegisterMandate(GuardServiceRegisterMandateRequest) returns (GuardServiceRegisterMandateResponse) {
     option (declaration) = {
@@ -314,6 +327,8 @@ enum GuardClass {
   GUARD_CLASS_STAFF = 8;
   // Money that has come in; only for the exit wallet.
   GUARD_CLASS_INBOUND = 9;
+  // A debit without a mandate, where the policy switches the class on.
+  GUARD_CLASS_DEBIT = 10;
 }
 
 // The exits through which money leaves.
@@ -484,6 +499,10 @@ enum GuardCapKind {
   GUARD_CAP_KIND_STAFF_DAY = 11;
   // New approval keys of the cell in an hour.
   GUARD_CAP_KIND_NEW_KEYS_HOUR = 12;
+  // One debit of the class debit.
+  GUARD_CAP_KIND_DEBIT_SINGLE = 13;
+  // One payer with debits of the class debit in 24 h.
+  GUARD_CAP_KIND_DEBIT_DAY = 14;
 }
 
 // The time over which a counter runs.
@@ -614,6 +633,9 @@ message GuardEvidence {
     GuardStaffEvidence staff = 7;
     // Of the class inbound: inbound statement for this money. Type: base64.
     string inbound = 8;
+    // Of the class debit: statement of the network connector for this debit.
+    // Type: base64.
+    string debit = 9;
   }
 }
 
@@ -992,6 +1014,25 @@ message GuardServiceReportPinSetRequest {
 message GuardServiceReportPinSetResponse {
   // End of the quiet period of the person; absent if none runs. Type: instant.
   optional string quiet_until = 1;
+}
+
+// Request of ReportPhoneChange.
+message GuardServiceReportPhoneChangeRequest {
+  // The person whose number was changed. Type: pty_.
+  string party_id = 1;
+  // The evidence of the change.
+  oneof evidence {
+    // The confirmation of the person.
+    GuardConfirmation confirmation = 2;
+    // The signatures of two staff.
+    GuardStaffEvidence staff = 3;
+  }
+}
+
+// Answer of ReportPhoneChange.
+message GuardServiceReportPhoneChangeResponse {
+  // End of the quiet period of the person. Type: instant.
+  string quiet_until = 1;
 }
 
 // Request of RegisterMandate.
