@@ -58,7 +58,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | AnimatedOpacity | layer1 | e2e-a1-habits | 4/4 | 89 | pass | pass |
 | AnimatedPadding | layer1 | e2e-a1-habits | 3/3 | gap | pass | pass |
 | AnimatedPositioned | layer1 | e2e-a1-habits | 8/8 | 107 | pass | pass |
-| AnimatedRotation | layer1 | e2e-a1-habits | 3/5 | gap | pass | pass |
+| AnimatedRotation | layer1 | e2e-a1-habits | 5/5 | gap | pass | pass |
 | AnimatedScale | layer1 | e2e-a1-habits | 5/5 | 80 | pass | pass |
 | AnimatedSize | layer1 | e2e-a1-habits | 3/5 | gap | pass | pass |
 | AnimatedSlide | layer1 | e2e-a1-habits | 3/3 | 63 | pass | pass |
@@ -197,7 +197,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | TextFormField | layer1 | e2e-a2-signup, e2e-b3-bank | 45/49 | gap | pass | pass |
 | Timeline | layer1 | e2e-a1-habits | 0/3 | gap | pass | pass |
 | Tooltip | layer1 | e2e-l-tea | 18/18 | gap | pass | pass |
-| Transform | layer1 | e2e-l-magazine | 9/11 | gap | pass | pass |
+| Transform | layer1 | e2e-l-magazine | 11/11 | gap | pass | pass |
 | VerticalDivider | layer1 | e2e-l-tea | 6/6 | gap | pass | pass |
 | Wrap | layer1 | e2e-a1-shop | 7/9 | gap | pass | pass |
 | AccountCard | layer2 | e2e-b3-bank | 4/5 | gap | gap | built, not run on the device |
@@ -488,5 +488,7 @@ Each needs a change that `AGENTS.md` §3 and §7 reserve for you. Security findi
 | 20 | E-A-f1-03 | STU-063: a page's own data sources have no form; the designer edits the plugin's sources only. | One designer that lists the sources of the plugin and of every page. | The page's Data section opens the same designer for that page. | B: it extends what the draft already does, and shows the source where `params.*` can be read. |
 | 21 | E-A-x5-02 | SCH-030: `emitEvent` runs only inside a component, yet Studio offers it in a page's graph, where it never compiles; no requirement asks for events between pages. | Keep it so, and do not offer the action outside a component. | Add events between pages. | A. |
 | 22 | E-A-L24 | `deploy/compose/README.md` says a device can use `https://10.0.2.2:8080`. A Flutter app cannot: its TLS library does not support the IP limits of the development authority. `adb reverse` with `localhost` works. | Correct the sentence. | A development authority without IP limits. | A: B would weaken a security control. |
+| 23 | E-A-a2-F14-02 | STU-005: a `CountdownTimer` shows 00:00:00 on the canvas, because a design-time screen has no clock. | Show a fixed sample time. | Give the canvas a clock; every drawing then differs. | A. |
+| 24 | E-A-O1-01 | STU-005: a widget that a page timeline drives is drawn without the timeline's value. | Show the first keyframe, as the device's first frame, and the scrubbed moment while the timeline is open. | Show the last keyframe. | A. |
 
 Incompatible changes to call out before 0.0.1: a `GridView` or `SliverGrid` with neither `crossAxisCount` nor `maxCrossAxisExtent` no longer compiles (`PLX-1107`). It could not be drawn on a device before either. A tab or a not-found page that opens a page with a required parameter no longer compiles (`PLX-1203`); it could not open before either.
