@@ -11,7 +11,8 @@ pub(crate) fn holds_card_number(value: &Value) -> bool {
         Value::String(text) => !is_identifier(text) && in_text(text),
         Value::Array(items) => items.iter().any(holds_card_number),
         Value::Object(fields) => fields.values().any(holds_card_number),
-        Value::Null | Value::Bool(_) | Value::Number(_) => false,
+        Value::Number(number) => in_text(&number.to_string()),
+        Value::Null | Value::Bool(_) => false,
     }
 }
 

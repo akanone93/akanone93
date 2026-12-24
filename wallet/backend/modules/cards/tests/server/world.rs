@@ -5,6 +5,7 @@
 
 use core::time::Duration;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
@@ -12,11 +13,16 @@ use cards::ports::{
     Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
     Settings,
 };
-use cards::{CardModule, Parts};
+use cards::{CardModule, OPERATIONS, Parts};
+use kit_contract::testing::Ask;
+use kit_contract::{Approval, Body, Caller, Halted, UuidText};
 use kit_db::Context;
 use kit_ids::{CardId, Clock, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
+use serde_json::{Value, json};
+
+use crate::suite::dispatch;
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
@@ -34,6 +40,10 @@ pub(crate) fn card(n: u32) -> String {
 
 /// What the parts outside do and have seen.
 #[derive(Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of one test"
+)]
 pub(crate) struct Outside {
     pub(crate) down: bool,
     pub(crate) silent_money: bool,
@@ -50,6 +60,8 @@ pub(crate) struct Outside {
     pub(crate) alerts: Vec<String>,
     pub(crate) max_cards: Option<i64>,
     pub(crate) paid_product: bool,
+    /// What the processor gives as the reference of a new card, if not its own.
+    pub(crate) card_ref: Option<String>,
     pub(crate) child: bool,
 }
 
@@ -87,10 +99,11 @@ impl CardProcessor for Fakes {
     fn issue<'a>(&'a self, order: &'a Issue) -> Later<'a, Said<Issued>> {
         let key = order.key.to_string();
         self.get().issued.push(key.clone());
+        let given = self.get().card_ref.clone();
         ready(self.said(Issued {
             connector: "sample".to_owned(),
             // The same key gives the same card.
-            card_ref: key.chars().map(letter).collect(),
+            card_ref: given.unwrap_or_else(|| key.chars().map(letter).collect()),
             last_four: "0001".to_owned(),
             expiry_month: "2029-12".to_owned(),
             scheme: "sample".to_owned(),
@@ -284,6 +297,7 @@ pub(crate) struct World {
     pub(crate) outside: Fakes,
     pub(crate) clock: Arc<FixedClock>,
     pub(crate) module: CardModule,
+    keys: AtomicU32,
 }
 
 impl World {
@@ -294,6 +308,7 @@ impl World {
         outside.get().balance.insert(WALLET.to_owned(), 10_000);
         outside.get().balance.insert(FINE_WALLET.to_owned(), 10_000);
         let clock = Arc::new(FixedClock::new(Instant::from_unix_millis(NOW).unwrap()));
+        let shared: Arc<dyn Clock> = Arc::<FixedClock>::clone(&clock);
         let parts = Parts {
             processor: Arc::new(outside.clone()),
             parties: Arc::new(outside.clone()),
@@ -301,14 +316,17 @@ impl World {
             money: Arc::new(outside.clone()),
             alerts: Arc::new(outside.clone()),
             configuration: Arc::new(outside.clone()),
-            clock: Arc::clone(&clock) as Arc<dyn Clock>,
+            clock: shared,
             random: Arc::new(SeededRandom::new(1)),
         };
+        let module = CardModule::new(parts);
+        let keys = AtomicU32::new(1);
         Self {
             db,
             outside,
             clock,
-            module: CardModule::new(parts),
+            module,
+            keys,
         }
     }
 
@@ -395,4 +413,129 @@ impl World {
             card(n)
         ))
     }
+}
+
+/// The answer of an operation, or the code with which it ends.
+pub(crate) type Answer = Result<Value, String>;
+
+/// Who asks, and what has been shown.
+#[derive(Clone, Copy)]
+pub(crate) enum Who {
+    /// The person of the cards, with an approval.
+    Me,
+    /// The same person with a session only.
+    Session,
+    /// Another person, with an approval.
+    Other,
+    Staff,
+    /// The connector of the processor.
+    Processor,
+    /// A connector that did not issue the cards.
+    Stranger,
+}
+
+impl World {
+    /// A key that no call has used.
+    pub(crate) fn key(&self) -> u32 {
+        self.keys.fetch_add(1, Ordering::Relaxed)
+    }
+
+    pub(crate) async fn send(&self, who: Who, key: u32, name: &str, request: Value) -> Answer {
+        let found = OPERATIONS.iter().find(|o| o.name == name).unwrap();
+        let ask = |caller| Ask::new(found, caller).unwrap();
+        let person = || ask(Caller::Customer).showing(&[Approval::Approve]);
+        let ask = match who {
+            Who::Me => person(),
+            Who::Session => ask(Caller::Customer).showing(&[Approval::Session]),
+            Who::Other => person().another(),
+            Who::Staff => ask(Caller::Staff),
+            Who::Processor => ask(Caller::Connector).from_connector("sample"),
+            Who::Stranger => ask(Caller::Connector).from_connector("another"),
+        };
+        let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
+        let call = ask.call().unwrap().with_key(key);
+        match dispatch(self, &call, name, Body::new(request)).await {
+            Ok(body) => Ok(body.into_value()),
+            Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
+            Err(Halted::Unknown(unknown)) => Err(format!("unknown {}", unknown.code())),
+        }
+    }
+
+    pub(crate) async fn by(&self, who: Who, name: &str, request: Value) -> Answer {
+        self.send(who, self.key(), name, request).await
+    }
+
+    pub(crate) async fn me(&self, name: &str, request: Value) -> Answer {
+        self.by(Who::Me, name, request).await
+    }
+
+    pub(crate) async fn processor(&self, name: &str, request: Value) -> Answer {
+        self.by(Who::Processor, name, request).await
+    }
+
+    /// A payment of this amount at a shop at home with the card of this reference.
+    pub(crate) async fn pay(&self, card_ref: &str, reference: &str, minor: i64) -> Answer {
+        self.processor("HandleAuthorisation", payment(card_ref, reference, minor))
+            .await
+    }
+
+    /// The decision and reason of a payment, as `approve` or `category`.
+    pub(crate) async fn decided(&self, card_ref: &str, reference: &str, minor: i64) -> String {
+        decision(&self.pay(card_ref, reference, minor).await)
+    }
+
+    pub(crate) fn ask(&self, question: &str) -> String {
+        self.db.ask(question)
+    }
+
+    /// How many events of this name were written.
+    pub(crate) fn events(&self, name: &str) -> String {
+        self.ask(&format!(
+            "SELECT count(*) FROM cards.kit_outbox WHERE kind = 'card.{name}.v1'"
+        ))
+    }
+
+    /// Lets this much time pass for the module.
+    pub(crate) fn after(&self, time: Duration) {
+        let later = NOW + i64::try_from(time.as_millis()).unwrap();
+        self.clock.set(Instant::from_unix_millis(later).unwrap());
+    }
+
+    pub(crate) async fn run_due(&self) {
+        self.module.run_due(&mut self.context()).await.unwrap();
+    }
+}
+
+pub(crate) const DAY: Duration = Duration::from_hours(24);
+
+pub(crate) fn decision(answer: &Answer) -> String {
+    match answer {
+        Ok(a) if a["decision"] == "CARD_DECISION_APPROVE" => "approve".to_owned(),
+        Ok(a) => a["reason"].as_str().unwrap().to_owned(),
+        Err(code) => code.clone(),
+    }
+}
+
+pub(crate) fn amount(currency: &str, minor: i64) -> Value {
+    json!({ "currencyCode": currency, "minorUnits": minor.to_string() })
+}
+
+pub(crate) fn payment(card_ref: &str, reference: &str, minor: i64) -> Value {
+    json!({
+        "authorisationRef": reference, "cardRef": card_ref,
+        "kind": "CARD_REQUEST_KIND_PAYMENT", "channel": "CARD_CHANNEL_CHIP",
+        "amount": amount("XAF", minor), "billingAmount": amount("XAF", minor),
+        "merchant": { "merchantRef": "shop-1", "name": "Corner Shop",
+            "category": "grocery", "country": "XA" },
+        "standIn": false, "statement": "c3RhdGVtZW50",
+    })
+}
+
+/// A request for a card of the classic product.
+pub(crate) fn order(form: &str) -> Value {
+    json!({
+        "kind": "CARD_KIND_WALLET", "form": format!("CARD_FORM_{form}"),
+        "productCode": "classic", "designCode": "plain", "fundingRef": WALLET,
+        "nameForm": "full",
+    })
 }

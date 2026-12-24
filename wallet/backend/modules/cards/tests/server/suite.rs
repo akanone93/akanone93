@@ -3,6 +3,8 @@
 
 //! The module by its operations, and the suite of its interface on the real database.
 
+use core::future::ready;
+
 use cards::{CASES, CardApi, CardError, OPERATIONS, op};
 use kit_contract::suite::{Bench, run};
 use kit_contract::{Body, Call, Door, Halted, Operation, enter, leave, unknown_operation};
@@ -63,6 +65,32 @@ macro_rules! doors {
     };
 }
 
+/// One call of one operation by its name, as the request layer would give it.
+pub(crate) async fn dispatch(
+    world: &World,
+    call: &Call,
+    name: &str,
+    request: Body,
+) -> Result<Body, Halted> {
+    doors!(world, call, name, request;
+        acts Request request acts Activate activate acts Freeze freeze acts Unfreeze unfreeze
+        acts Replace replace acts Cancel cancel acts SetControls set_controls
+        acts SetLimits set_limits acts Block block acts Unblock unblock
+        acts HandleAuthorisation handle_authorisation acts HandleReversal handle_reversal
+        acts StartWalletProvisioning start_wallet_provisioning acts RemoveToken remove_token
+        acts AnswerOnlineApproval answer_online_approval acts RaiseDispute raise_dispute
+        acts AddDisputeEvidence add_dispute_evidence acts WithdrawDispute withdraw_dispute
+        acts PrepareTopUp prepare_top_up acts HandleClearing handle_clearing
+        acts HandleOnlineApprovalRequest handle_online_approval_request
+        acts HandleTokenChange handle_token_change
+        acts HandleDisputeChange handle_dispute_change;
+        reads List list reads Get get reads StartPinChange start_pin_change
+        reads StartDetailsView start_details_view reads ListTokens list_tokens
+        reads ListAuthorisations list_authorisations reads ListRecurring list_recurring;
+        writes ReleaseActivation release_activation writes BlockMerchant block_merchant
+        writes HandleStateChange handle_state_change)
+}
+
 /// A refusal inside a transaction.
 struct Done(Halted);
 
@@ -81,24 +109,7 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
-        let world = &self.0;
-        doors!(world, call, name, request;
-            acts Request request acts Activate activate acts Freeze freeze acts Unfreeze unfreeze
-            acts Replace replace acts Cancel cancel acts SetControls set_controls
-            acts SetLimits set_limits acts Block block acts Unblock unblock
-            acts HandleAuthorisation handle_authorisation acts HandleReversal handle_reversal
-            acts StartWalletProvisioning start_wallet_provisioning acts RemoveToken remove_token
-            acts AnswerOnlineApproval answer_online_approval acts RaiseDispute raise_dispute
-            acts AddDisputeEvidence add_dispute_evidence acts WithdrawDispute withdraw_dispute
-            acts PrepareTopUp prepare_top_up acts HandleClearing handle_clearing
-            acts HandleOnlineApprovalRequest handle_online_approval_request
-            acts HandleTokenChange handle_token_change
-            acts HandleDisputeChange handle_dispute_change;
-            reads List list reads Get get reads StartPinChange start_pin_change
-            reads StartDetailsView start_details_view reads ListTokens list_tokens
-            reads ListAuthorisations list_authorisations reads ListRecurring list_recurring;
-            writes ReleaseActivation release_activation writes BlockMerchant block_merchant
-            writes HandleStateChange handle_state_change)
+        dispatch(&self.0, call, name, request).await
     }
 }
 
@@ -132,8 +143,8 @@ impl Bench for Stage {
         Real(world, before)
     }
 
-    async fn effects(&self, door: &Real) -> usize {
-        stored(&door.0).saturating_sub(door.1)
+    fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
+        ready(stored(&door.0).saturating_sub(door.1))
     }
 }
 
@@ -167,12 +178,7 @@ async fn the_module_passes_the_suite_for_what_is_built() {
         .filter(|code| (1912..=1919).any(|n| code.to_string() == format!("WLT-{n}")))
         .copied()
         .collect();
-    let found = run::<_, CardError>(
-        &Stage,
-        table.leak(),
-        &serde_json::to_string(&cases).unwrap(),
-        &later,
-    )
-    .await;
+    let cases = serde_json::to_string(&cases).unwrap();
+    let found = Box::pin(run::<_, CardError>(&Stage, table.leak(), &cases, &later)).await;
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
