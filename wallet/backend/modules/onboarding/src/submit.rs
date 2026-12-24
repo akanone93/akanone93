@@ -95,6 +95,10 @@ impl<P: Ports> OnboardingModule<P> {
             None
         };
         self.advance(ctx, id).await?;
+        // Who only asked for a code has proven nothing and is told nothing of the application.
+        if matches!(request.data, Some(OnboardingStepData::Phone(_))) && step == "phone" {
+            return code_sent(token);
+        }
         self.answer(ctx, &once, &pack, id, step, token).await
     }
 
@@ -162,8 +166,8 @@ impl<P: Ports> OnboardingModule<P> {
                     return Ok::<_, Fault>(Err(OnboardingError::ApplicationEnded));
                 }
                 ended(&app)?;
-                let pictures = matches!(step, "document" | "face");
-                if pictures && remote && level < Assurance::Al2 {
+                let checked = matches!(step, "register" | "document" | "face");
+                if checked && remote && level < Assurance::Al2 {
                     return Err(OnboardingError::RemoteCheckNotPossible.into());
                 }
                 let open = open(tx, pack, app).await?;
@@ -407,6 +411,17 @@ impl<P: Ports> OnboardingModule<P> {
         })
         .await
     }
+}
+
+/// The same answer for every number that was sent a code again (`ONB-013`).
+fn code_sent(token: Option<Token>) -> Result<SubmitStepResponse, Fault> {
+    Ok(SubmitStepResponse {
+        state: OnboardingState::Started,
+        step_status: OnboardingStepStatus::Open,
+        next_step: Some(crate::app::code("phone")?),
+        application_token: token,
+        etag: etag(1)?,
+    })
 }
 
 struct Proof<'a> {

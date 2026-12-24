@@ -49,16 +49,18 @@ impl<P: Ports> OnboardingModule<P> {
         journey: &[OnboardingJourneyStep],
         steps: &[Step],
     ) -> Result<(), Fault> {
-        let id = app.id;
+        // What was judged must still be there when the judgement is stored.
+        let seen = Seen(app.id, app.version);
         let (outcome, screening) = self.outcome(ctx, app, journey, steps).await?;
         match outcome {
             Outcome::Wait => Ok(()),
-            Outcome::Repeat => self.back_to_applicant(ctx, pack, id).await,
-            Outcome::Duplicate => self.close(ctx, id, "duplicate").await,
+            Outcome::Repeat => self.back_to_applicant(ctx, pack, seen).await,
+            Outcome::Duplicate => self.close(ctx, seen, "duplicate").await,
             Outcome::Review { reason, two } => {
-                self.to_review(ctx, pack, id, screening, reason, two).await
+                self.to_review(ctx, pack, seen, screening, reason, two)
+                    .await
             }
-            Outcome::Approve => self.approve(ctx, id).await,
+            Outcome::Approve => self.approve(ctx, seen).await,
         }
     }
 
@@ -96,26 +98,31 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok((Outcome::Wait, None));
         };
         let identity = self.proven(app, steps)?;
-        // Only a register gives a name; a number that was merely typed is not recorded.
-        if let Some(identity) = identity.as_ref().filter(|i| !i.name.is_empty())
-            && self.ports.record_register(party, identity).await.is_none()
-        {
-            return Ok((Outcome::Wait, None));
-        }
         let proof = is_done(steps, "register") || is_done(steps, "document");
         let mut unclear = !proof || latest.iter().any(|v| v.3 == "unclear");
         // Before the proof has passed, nothing tells whether a number is a customer's.
-        if app.kind == OnboardingKind::NewCustomer
-            && !unclear
-            && let Some(identity) = &identity
-        {
+        if !unclear && let Some(identity) = &identity {
             match self.ports.holder_of(&identity.number, party).await {
                 None => return Ok((Outcome::Wait, None)),
-                Some(Some(_)) if of_the_person(steps) => return Ok((Outcome::Duplicate, None)),
+                Some(Some(_))
+                    if app.kind == OnboardingKind::NewCustomer && of_the_person(steps) =>
+                {
+                    return Ok((Outcome::Duplicate, None));
+                }
                 // A number alone proves nobody: staff look, the applicant learns nothing.
                 Some(Some(_)) => unclear = true,
                 Some(None) => {}
             }
+        }
+        // Only a register gives a name; a number that was merely typed is not recorded. A
+        // customer's own record is not touched while there is doubt.
+        let doubtless = app.kind == OnboardingKind::NewCustomer || !unclear;
+        if let Some(identity) = identity
+            .as_ref()
+            .filter(|i| doubtless && !i.name.is_empty())
+            && self.ports.record_register(party, identity).await.is_none()
+        {
+            return Ok((Outcome::Wait, None));
         }
         self.screened(party, unclear).await
     }
@@ -169,12 +176,13 @@ impl<P: Ports> OnboardingModule<P> {
         &self,
         ctx: &mut Context,
         pack: &Pack,
-        id: ApplicationId,
+        seen: Seen,
     ) -> Result<(), Fault> {
+        let id = seen.0;
         let lifetime = pack.settings.application_lifetime;
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move {
-                let Some(mut app) = checking(tx, id).await? else {
+                let Some(mut app) = checking(tx, seen).await? else {
                     return Ok::<_, Fault>(());
                 };
                 let latest = tx.all::<LatestVerifications>((row(id),)).await?;
@@ -196,13 +204,14 @@ impl<P: Ports> OnboardingModule<P> {
     async fn close(
         &self,
         ctx: &mut Context,
-        id: ApplicationId,
+        seen: Seen,
         reason: &'static str,
     ) -> Result<(), Fault> {
+        let id = seen.0;
         let closed = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
-                    let Some(app) = checking(tx, id).await? else {
+                    let Some(app) = checking(tx, seen).await? else {
                         return Ok::<_, Fault>(false);
                     };
                     refuse(tx, app, reason).await?;
@@ -220,16 +229,17 @@ impl<P: Ports> OnboardingModule<P> {
         &self,
         ctx: &mut Context,
         pack: &Pack,
-        id: ApplicationId,
+        seen: Seen,
         screening: Option<&'static str>,
         reason: &'static str,
         two: bool,
     ) -> Result<(), Fault> {
+        let id = seen.0;
         let deadline = pack.settings.review_deadline;
         let moved = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
-                    let Some(mut app) = checking(tx, id).await? else {
+                    let Some(mut app) = checking(tx, seen).await? else {
                         return Ok::<_, Fault>(false);
                     };
                     app.state = OnboardingState::Review;
@@ -279,11 +289,12 @@ impl<P: Ports> OnboardingModule<P> {
         Ok(())
     }
 
-    async fn approve(&self, ctx: &mut Context, id: ApplicationId) -> Result<(), Fault> {
+    async fn approve(&self, ctx: &mut Context, seen: Seen) -> Result<(), Fault> {
+        let id = seen.0;
         let taken = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
-                    let Some(mut app) = checking(tx, id).await? else {
+                    let Some(mut app) = checking(tx, seen).await? else {
                         return Ok::<_, Fault>(false);
                     };
                     app.screening = Some("clear".to_owned());
@@ -431,9 +442,13 @@ fn of_the_person(steps: &[Step]) -> bool {
     is_done(steps, "face") || is_done(steps, "document")
 }
 
-async fn checking(tx: &mut Tx<'_>, id: ApplicationId) -> Result<Option<App>, Fault> {
-    let app = lock_app(tx, id).await?;
-    Ok(app.filter(|a| a.state == OnboardingState::Checking))
+/// An application and the version of it that was judged.
+#[derive(Clone, Copy)]
+struct Seen(ApplicationId, i64);
+
+async fn checking(tx: &mut Tx<'_>, seen: Seen) -> Result<Option<App>, Fault> {
+    let app = lock_app(tx, seen.0).await?;
+    Ok(app.filter(|a| a.state == OnboardingState::Checking && a.version == seen.1))
 }
 
 /// Whether another application holds the identity; the second to ask waits for the first.

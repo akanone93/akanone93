@@ -33,7 +33,8 @@ where
     let same_phone = app.device.is_some() && app.device == device;
     match principal.party() {
         Some(party) => app.party == Some(party) || (app.party.is_none() && same_phone),
-        None => same_phone,
+        // An upgrade belongs to a customer: without a sign-in the phone alone opens nothing.
+        None => app.kind == crate::OnboardingKind::NewCustomer && same_phone,
     }
 }
 

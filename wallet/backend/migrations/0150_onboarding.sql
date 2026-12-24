@@ -90,6 +90,10 @@ BEGIN
         ('review', 'refused'), ('approved', 'completed'), ('approved', 'expired')) THEN
         RAISE EXCEPTION 'this change of state is not drawn' USING ERRCODE = 'WC003';
     END IF;
+    IF OLD.state = 'review' AND ((NEW.state IN ('approved', 'refused') AND NEW.decided_by IS NULL)
+        OR (NEW.state = 'review' AND NEW.two_person <> OLD.two_person)) THEN
+        RAISE EXCEPTION 'a review is ended by a person' USING ERRCODE = 'WC003';
+    END IF;
     IF NEW.kind <> OLD.kind OR NEW.target_level <> OLD.target_level
         OR NEW.journey_code <> OLD.journey_code OR NEW.journey_version <> OLD.journey_version
         OR (OLD.party_id IS NOT NULL AND NEW.party_id IS DISTINCT FROM OLD.party_id

@@ -11,7 +11,7 @@ use onboarding::{
 };
 
 use crate::world::{
-    FIRST_STAFF, MINE, OTHER_STAFF, PHONE, Phone, SECOND_STAFF, THEIRS, World, hex, picture,
+    FIRST_STAFF, MINE, OTHER_STAFF, PHONE, Phone, SECOND_STAFF, THEIRS, World, code, hex, picture,
     refused_with, selfie, text,
 };
 
@@ -474,4 +474,108 @@ async fn a_code_used_twice_at_once_works_once() {
         world.submit(MINE, id, "phone", give()),
     );
     assert!(a.is_ok() != b.is_ok(), "{a:?} {b:?}");
+}
+
+// Verifies: ONB-013.
+#[tokio::test]
+async fn asking_for_a_code_again_tells_nothing_of_the_application() {
+    let world = World::new().await;
+    let id = world.begun(MINE, PHONE).await;
+    world.give_until(MINE, id, NUMBER, "register").await;
+    let again = || Some(text(&serde_json::json!({"phone": {"phone": PHONE}})));
+    let theirs = world.submit(THEIRS, id, "phone", again()).await.unwrap();
+    assert_eq!(theirs.next_step, Some(code("phone")));
+    assert_eq!(theirs.state.code(), "started");
+    assert_eq!(theirs.etag.as_str(), "1");
+}
+
+// Verifies: ONB-034.
+#[tokio::test]
+async fn the_database_ends_a_review_only_with_a_person() {
+    let world = World::new().await;
+    world
+        .fake
+        .state()
+        .answers
+        .insert("face", CheckAnswer::Unclear);
+    let id = world.applied(MINE, PHONE, NUMBER).await;
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'onboarding.SubmitStep', \
+                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+    for change in [
+        "state = 'approved'",
+        "state = 'refused'",
+        "two_person = NOT two_person",
+    ] {
+        let statement = format!(
+            "UPDATE onboarding.application SET {change} WHERE id = '{}'",
+            hex(id)
+        );
+        let role = "SET LOCAL ROLE onboarding_write";
+        let error = world
+            .db
+            .psql("onboarding", &["BEGIN", cause, role, &statement, "COMMIT"])
+            .unwrap_err();
+        assert!(error.contains("ended by a person"), "{error}");
+    }
+}
+
+// Verifies: ONB-025.
+#[tokio::test]
+async fn a_weak_phone_asks_no_register() {
+    let world = World::new().await;
+    let weak = Phone {
+        level: Assurance::Al1,
+        ..MINE
+    };
+    let id = world.begun(MINE, PHONE).await;
+    world.give_until(MINE, id, NUMBER, "register").await;
+    let data = World::data("register", NUMBER);
+    refused_with(
+        world.submit(weak, id, "register", data).await,
+        "RemoteCheckNotPossible",
+    );
+    assert_eq!(world.fake.state().calls.len(), 0);
+}
+
+// Verifies: ONB-030.
+#[tokio::test]
+async fn parts_beyond_the_size_that_was_named_are_not_kept() {
+    let world = World::new().await;
+    let id = world.begun(MINE, PHONE).await;
+    world.give_until(MINE, id, NUMBER, "face").await;
+    let first = text(&serde_json::json!({"file": {
+        "position": 0, "content": "/9j/4A==", "kind": OnboardingDocumentKind::Selfie.write(),
+        "mediaType": "ONBOARDING_MEDIA_TYPE_JPEG", "size": "5", "sha256": "0".repeat(64),
+    }}));
+    world.submit(MINE, id, "face", Some(first)).await.unwrap();
+    let gap = text(&serde_json::json!({"file": {"position": 5, "content": "AAAA"}}));
+    refused_with(
+        world.submit(MINE, id, "face", Some(gap)).await,
+        "ImageNotUsable",
+    );
+    let kept = "SELECT count(*) FROM onboarding.upload_part WHERE content IS NOT NULL";
+    assert_eq!(world.db.ask(kept), "0");
+}
+
+// Verifies: ONB-028.
+#[tokio::test]
+async fn nobody_is_asked_about_an_application_that_has_ended() {
+    let world = World::new().await;
+    world
+        .fake
+        .state()
+        .answers
+        .insert("register", CheckAnswer::Unavailable);
+    let id = world.begun(MINE, PHONE).await;
+    world.give_until(MINE, id, NUMBER, "register").await;
+    let data = World::data("register", NUMBER);
+    world.submit(MINE, id, "register", data).await.unwrap();
+    world.tamper(&format!(
+        "UPDATE onboarding.application SET state = 'abandoned' WHERE id = '{}'",
+        hex(id)
+    ));
+    world.tamper("UPDATE onboarding.verification SET asked_at = asked_at - interval '1 day'");
+    let before = world.fake.state().calls.len();
+    world.sweep().await;
+    assert_eq!(world.fake.state().calls.len(), before);
 }

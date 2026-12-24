@@ -249,8 +249,13 @@ impl<P: Ports> OnboardingModule<P> {
 
     async fn told(&self, ctx: &mut Context, party: PartyId, pin: bool) -> Result<(), Fault> {
         let holder = party.to_string();
+        let event = if pin {
+            "identity.pinChanged"
+        } else {
+            "identity.deviceRegistered"
+        };
         let found = ctx
-            .transaction_boxed(Cause::event("identity.pinChanged"), |tx| {
+            .transaction_boxed(Cause::event(event), |tx| {
                 let holder = holder.as_str();
                 Box::pin(async move {
                     let open = tx
