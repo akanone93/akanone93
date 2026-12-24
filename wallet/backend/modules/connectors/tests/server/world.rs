@@ -7,9 +7,11 @@ use core::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use connectors::{
-    Alarm, CallOwner, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
-    ConnectorHandleResultRequest, ConnectorModule, ConnectorUse, Description, HealthAnswer,
-    HealthWord, OperationKind, OperationSpec, Owner, Ports, Program, Registration, Settings, Trust,
+    Alarm, CallOwner, CallbackHandler, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
+    ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse, ConnectorHandleLinesRequest,
+    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorModule, ConnectorUse,
+    Description, FileHandler, HealthAnswer, HealthWord, Lines, OperationKind, OperationSpec, Owner,
+    Ports, Program, Receiver, Registration, Settings, Trust,
 };
 use kit_db::Context;
 use kit_ids::{Clock, Instant, SeededRandom};
@@ -44,6 +46,57 @@ pub(crate) struct Book {
     pub(crate) results: Mutex<Vec<ConnectorHandleResultRequest>>,
     /// Whether the owner fails to store what is handed over.
     pub(crate) failing: Mutex<bool>,
+    /// Every callback that was handed over.
+    pub(crate) callbacks: Mutex<Vec<ConnectorHandleCallbackRequest>>,
+    /// The decision for one that is waited for.
+    pub(crate) decision: Mutex<Option<ConnectorInboundAnswer>>,
+    /// Every part of a file that was stored.
+    pub(crate) lines: Mutex<Vec<ConnectorHandleLinesRequest>>,
+    /// How many further parts are stored before the owner fails.
+    pub(crate) takes: Mutex<Option<usize>>,
+    /// How long the owner takes for it, in milliseconds.
+    pub(crate) thinking: Mutex<u64>,
+}
+
+impl CallbackHandler for Book {
+    type Callback = ConnectorHandleCallbackRequest;
+    type Decision = ConnectorHandleCallbackResponse;
+    type Failure = ();
+
+    fn handle_callback(
+        &self,
+        callback: Self::Callback,
+    ) -> impl Future<Output = Result<Self::Decision, ()>> + Send {
+        let failing = *self.failing.lock().unwrap();
+        let thinking = *self.thinking.lock().unwrap();
+        let answer = self.decision.lock().unwrap().clone();
+        if !failing {
+            self.callbacks.lock().unwrap().push(callback);
+        }
+        async move {
+            tokio::time::sleep(core::time::Duration::from_millis(thinking)).await;
+            if failing {
+                Err(())
+            } else {
+                Ok(ConnectorHandleCallbackResponse { answer })
+            }
+        }
+    }
+}
+
+impl FileHandler for Book {
+    type Lines = ConnectorHandleLinesRequest;
+    type Failure = ();
+
+    fn handle_lines(&self, lines: Self::Lines) -> impl Future<Output = Result<(), ()>> + Send {
+        let mut takes = self.takes.lock().unwrap();
+        let stored = *takes != Some(0);
+        if stored {
+            *takes = takes.map(|n| n - 1);
+            self.lines.lock().unwrap().push(lines);
+        }
+        core::future::ready(if stored { Ok(()) } else { Err(()) })
+    }
 }
 
 impl CallOwner for Book {
@@ -113,6 +166,14 @@ impl Ports for Around {
         Some(self.book.clone())
     }
 
+    fn receiver(&self, _: &str) -> Option<Arc<dyn Receiver>> {
+        Some(self.book.clone())
+    }
+
+    fn lines(&self, _: &str) -> Option<Arc<dyn Lines>> {
+        Some(self.book.clone())
+    }
+
     fn trust(&self) -> Arc<Trust> {
         Arc::new(trust())
     }
@@ -162,6 +223,31 @@ pub(crate) fn operation(name: &str, kind: OperationKind) -> OperationSpec {
     }
 }
 
+pub(crate) const SENDER: &str = "192.0.2.10";
+
+fn rules() -> connectors::Rules {
+    let callback = |name: &str, owner: &str, result: bool| connectors::CallbackSpec {
+        name: name.to_owned(),
+        owner: owner.to_owned(),
+        result,
+    };
+    connectors::Rules {
+        sender_addresses: vec![SENDER.to_owned()],
+        callbacks: vec![
+            callback("PaymentFinished", "movement", true),
+            callback("PaymentReceived", "movement", false),
+            callback("AuthorisationRequested", "cards", false),
+        ],
+        files: vec![connectors::FileSpec {
+            kind: "account_statement".to_owned(),
+            owner: "settlement".to_owned(),
+            due_minute: 30,
+            business_days: true,
+        }],
+        ..connectors::Rules::default()
+    }
+}
+
 pub(crate) fn registration(connector: &str) -> Registration {
     Registration {
         connector_id: connector.to_owned(),
@@ -177,6 +263,7 @@ pub(crate) fn registration(connector: &str) -> Registration {
             operation("SendNotice", OperationKind::Effect),
             operation("LookUpBill", OperationKind::Reading),
         ],
+        rules: rules(),
     }
 }
 
@@ -236,17 +323,30 @@ impl World {
 
     /// Registers a connector as active and lets three good health checks open it.
     pub(crate) async fn open(&self, connector: &str) {
+        self.open_with(&registration(connector)).await;
+    }
+
+    pub(crate) async fn open_with(&self, registration: &Registration) {
         let mut ctx = self.context();
-        let registration = registration(connector);
+        let connector = registration.connector_id.as_str();
         for r#use in [ConnectorUse::Prepared, ConnectorUse::Active] {
             self.module
-                .register(&mut ctx, &registration, r#use)
+                .register(&mut ctx, registration, r#use)
                 .await
                 .unwrap();
         }
         for _ in 0..3 {
             self.module.check(&mut ctx, connector).await.unwrap();
         }
+    }
+
+    /// A statement of somebody with the rights of the module, to set up or to attack.
+    pub(crate) fn by_hand(&self, statement: &str) -> Result<String, String> {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'connector.Test', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE connector_write";
+        self.db
+            .psql("connector", &["BEGIN", cause, role, statement, "COMMIT"])
     }
 
     pub(crate) fn health(&self, connector: &str) -> String {

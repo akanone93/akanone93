@@ -30,7 +30,7 @@ pub(crate) fn key(n: u8) -> String {
     format!("00000000-0000-4000-9000-0000000000{n:02}")
 }
 
-fn base64(text: &str) -> String {
+pub(crate) fn base64(text: &str) -> String {
     const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in text.as_bytes().chunks(3) {

@@ -57,7 +57,10 @@ pub(crate) fn judged(
     };
     if size > limit
         || longer(&reply.external_ref, 64)
-        || longer(&reply.external_code, 35)
+        || reply
+            .external_code
+            .as_deref()
+            .is_some_and(|c| !crate::foreign::plain_code(c))
         || longer(&reply.statement, 8192)
     {
         return unreadable;

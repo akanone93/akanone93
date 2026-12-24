@@ -4,14 +4,10 @@
 //! The verdict on a movement (SAF-010, SAF-014, proofs §13). What has no definition here, or
 //! no proof that this build can check, is never proven.
 
-use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use proofs::{
-    ActCode, Connector, Content, Expected, Hash, InboundSeen, Object, RegisterEntry, RowKey,
-    RowValue, Seen, SignedBytes, Statement, Tolerance, Word as _,
-};
+use proofs::Hash;
 use tokio_postgres::Transaction;
 use wallet_verify::roots::Signer;
-use wallet_verify::{Archive, Fault, text};
+use wallet_verify::{Archive, Fault};
 
 use crate::books::Found;
 use crate::{Watch, db};
@@ -26,22 +22,26 @@ pub trait Unseal {
     fn open(&self, sealed: &[u8]) -> Result<Vec<u8>, Fault>;
 }
 
-struct Movement {
-    kind: String,
-    party: String,
-    source: String,
-    destination: String,
-    destination_party: String,
-    currency: String,
-    amount: u64,
-    total: u64,
-    created_ms: u64,
+/// A movement as the books of the watch have it.
+pub(crate) struct Movement {
+    pub(crate) kind: String,
+    pub(crate) party: String,
+    pub(crate) source: String,
+    pub(crate) destination: String,
+    pub(crate) destination_party: String,
+    pub(crate) currency: String,
+    pub(crate) amount: u64,
+    pub(crate) total: u64,
+    pub(crate) created_ms: u64,
+    /// When the watch first saw it.
+    pub(crate) arrived_ms: u64,
 }
 
 const LOAD: &str = "SELECT type, party, source::text, destination::text, destination_party, currency, \
-                    amount, total, created_ms FROM watch.movement WHERE id = $1::text::uuid";
+                    amount, total, created_ms, (extract(epoch FROM arrived_at) * 1000)::bigint \
+                    FROM watch.movement WHERE id = $1::text::uuid";
 
-async fn load(tx: &Transaction<'_>, id: &str) -> Result<Option<Movement>, Fault> {
+pub(crate) async fn load(tx: &Transaction<'_>, id: &str) -> Result<Option<Movement>, Fault> {
     let Some(row) = tx.query_opt(LOAD, &[&id]).await.map_err(db)? else {
         return Ok(None);
     };
@@ -56,17 +56,18 @@ async fn load(tx: &Transaction<'_>, id: &str) -> Result<Option<Movement>, Fault>
         amount: number(6)?,
         total: number(7)?,
         created_ms: number(8)?,
+        arrived_ms: number(9)?,
     }))
 }
 
-async fn booked(tx: &Transaction<'_>, id: &str) -> Result<bool, Fault> {
+pub(crate) async fn booked(tx: &Transaction<'_>, id: &str) -> Result<bool, Fault> {
     let sql = "SELECT 1 FROM watch.journal WHERE movement = $1::text::uuid LIMIT 1";
     Ok(tx.query_opt(sql, &[&id]).await.map_err(db)?.is_some())
 }
 
 /// Do the lines equal those that the type gives for these amounts, on accounts of these owners
 /// (checks 4 and 5)? Charges go only to accounts that belong to nobody.
-async fn fit(tx: &Transaction<'_>, id: &str, m: &Movement) -> Result<bool, Fault> {
+pub(crate) async fn fit(tx: &Transaction<'_>, id: &str, m: &Movement) -> Result<bool, Fault> {
     let inbound = m.kind == "bank_transfer_in";
     // Inbound money comes out of one account of the institution, which belongs to nobody.
     let sql = "WITH l AS (SELECT l.account::text AS account, l.side, l.amount, l.currency, a.owner \
@@ -98,7 +99,7 @@ async fn fit(tx: &Transaction<'_>, id: &str, m: &Movement) -> Result<bool, Fault
 }
 
 /// Whether `name` is one by which the destination is known.
-async fn names(tx: &Transaction<'_>, m: &Movement, name: &str) -> Result<bool, Fault> {
+pub(crate) async fn names(tx: &Transaction<'_>, m: &Movement, name: &str) -> Result<bool, Fault> {
     let sql = "SELECT 1 FROM watch.account_name WHERE hash = $1 AND account = $2::text::uuid";
     let hash = Hash::of(name.as_bytes());
     let found = tx
@@ -108,7 +109,7 @@ async fn names(tx: &Transaction<'_>, m: &Movement, name: &str) -> Result<bool, F
 }
 
 /// The reference is entered for this movement, or it already stands for this one (check 3).
-async fn once(tx: &Transaction<'_>, reference: &str, id: &str) -> Result<bool, Fault> {
+pub(crate) async fn once(tx: &Transaction<'_>, reference: &str, id: &str) -> Result<bool, Fault> {
     let insert =
         "INSERT INTO watch.used_reference VALUES ($1, $2::text::uuid) ON CONFLICT DO NOTHING";
     tx.execute(insert, &[&reference, &id]).await.map_err(db)?;
@@ -121,95 +122,61 @@ async fn once(tx: &Transaction<'_>, reference: &str, id: &str) -> Result<bool, F
         .is_some())
 }
 
-fn hex(text: &str) -> Option<Vec<u8>> {
-    let pairs = text.as_bytes().chunks(2);
-    pairs
-        .map(|p| {
-            u8::from_str_radix(core::str::from_utf8(p).ok().filter(|p| p.len() == 2)?, 16).ok()
-        })
-        .collect()
+/// An outside payment: the payer is debited the total, and every credit goes to an account of
+/// nobody, the amount to the clearing account that the movement names.
+async fn fit_exit(tx: &Transaction<'_>, id: &str, m: &Movement) -> Result<bool, Fault> {
+    let sql = "WITH l AS (SELECT l.account::text AS account, l.side, l.amount, l.currency, a.owner \
+                 FROM watch.line l JOIN watch.journal j ON j.id = l.journal \
+                 LEFT JOIN watch.account a ON a.id = l.account WHERE j.movement = $1::text::uuid) \
+               SELECT coalesce(bool_and(l.currency = $2 AND ( \
+                        (l.side = 'debit' AND l.amount = $3 AND l.account = $4 AND l.owner = $5) \
+                     OR (l.side = 'credit' AND l.owner IS NULL \
+                             AND (l.account <> $6 OR l.amount = $7)))), false) \
+                  AND count(*) FILTER (WHERE l.side = 'debit') = 1 \
+                  AND count(*) FILTER (WHERE l.side = 'credit' AND l.account = $6) = 1 \
+                  AND coalesce(sum(l.amount) FILTER (WHERE l.side = 'credit'), 0) = $3 \
+               FROM l";
+    let total = i64::try_from(m.total).map_err(|_| Fault::Form)?;
+    let amount = i64::try_from(m.amount).map_err(|_| Fault::Form)?;
+    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 7] = [
+        &id,
+        &m.currency,
+        &total,
+        &m.source,
+        &m.party,
+        &m.destination,
+        &amount,
+    ];
+    Ok(tx.query_one(sql, &values).await.map_err(db)?.get(0))
 }
 
-/// What a person signed, checked against the movement (checks 1 and 2).
-struct Signed {
-    to: String,
-    reference: String,
-}
-
-/// Verifies the signature of the approval key over exactly the shown content, and that the
-/// content says what the movement does. A signature of the key after a PIN needs the proof of
-/// the PIN service too, which this build does not take: it is not accepted alone.
-fn signed(plain: &[u8], m: &Movement, keys: &[Vec<u8>], cell: &proofs::CellId) -> Option<Signed> {
-    let mut proof = Object::read(plain, 32 * 1024).ok()?;
-    let content = text(&mut proof, "content").ok()?;
-    let shown = text(&mut proof, "shown").ok()?;
-    let key = hex(&text(&mut proof, "key").ok()?)?;
-    let signature = hex(&text(&mut proof, "signature").ok()?)?;
-    proof.finish().ok()?;
-    let bytes = SignedBytes::new(cell, content.as_bytes(), shown.as_bytes());
-    keys.contains(&key).then_some(())?;
-    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &key)
-        .verify(bytes.as_bytes(), &signature)
-        .ok()?;
-    let content = Content::read(content.as_bytes()).ok()?;
-    let act = match m.kind.as_str() {
-        "p2p_transfer" => ActCode::PaymentSend,
-        "own_transfer" => ActCode::PaymentOwn,
-        _ => return None,
-    };
-    let money = |key, wanted: u64| match content.row(key) {
-        Some(RowValue::Amount(money)) => {
-            money.minor_units() == wanted && money.currency().write() == m.currency
-        }
-        _ => false,
-    };
-    let charges = m.total.checked_sub(m.amount)?;
-    let fits = content.act() == act
-        && content.for_party().is_none()
-        && money(RowKey::Amount, m.amount)
-        && money(RowKey::Total, m.total)
-        && (content.row(RowKey::Charges).is_none() && charges == 0
-            || money(RowKey::Charges, charges))
-        && m.created_ms < content.binding().until.as_millis();
-    fits.then_some(())?;
-    Some(Signed {
-        to: content.row(RowKey::ToAccount)?.write(),
-        reference: format!("confirmation/{}", content.binding().reference.write()),
-    })
-}
+/// The types that leave the institution and have a definition here.
+pub(crate) const EXITS: [&str; 3] = ["bank_transfer_out", "account_transfer", "instant_out"];
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
-    async fn by_person(
+    async fn rule(
         &self,
         tx: &Transaction<'_>,
         id: &str,
         m: &Movement,
     ) -> Result<&'static str, Fault> {
-        let sql = "SELECT sealed FROM watch.proof WHERE movement = $1::text::uuid";
-        let Some(row) = tx.query_opt(sql, &[&id]).await.map_err(db)? else {
-            return Ok("waiting");
-        };
-        let sql = "SELECT public FROM watch.person_key WHERE party = $1";
-        let keys = tx.query(sql, &[&m.party]).await.map_err(db)?;
-        let keys: Vec<Vec<u8>> = keys.iter().map(|k| k.get(0)).collect();
-        let plain = self.outside.unseal.open(row.get(0));
-        let cell = &self.outside.stamp.cell;
-        let Some(signed) = plain.ok().and_then(|p| signed(&p, m, &keys, cell)) else {
-            return Ok("false");
-        };
-        // A destination that the watch knows as no account cannot be checked; one that names
-        // another account is a lie.
-        if !names(tx, m, &signed.to).await? {
-            let known = "SELECT 1 FROM watch.account_name WHERE hash = $1";
-            let hash = Hash::of(signed.to.as_bytes());
-            let other = tx
-                .query_opt(known, &[&hash.as_bytes().as_slice()])
-                .await
-                .map_err(db)?;
-            return Ok(if other.is_some() { "false" } else { "unproven" });
-        }
-        let first = once(tx, &signed.reference, id).await?;
-        Ok(if first { "proven" } else { "false" })
+        Ok(match m.kind.as_str() {
+            "p2p_transfer" | "own_transfer" | "bank_transfer_in" if !fit(tx, id, m).await? => {
+                "false"
+            }
+            "p2p_transfer" | "own_transfer" => self.by_person(tx, id, m, None).await?,
+            // Proven by the statement of the connector, which comes on its own way.
+            "bank_transfer_in" => "waiting",
+            "reversal" => self.reversal(tx, id, m).await?,
+            kind if EXITS.contains(&kind) => {
+                if fit_exit(tx, id, m).await? {
+                    self.exit(tx, id, m).await?
+                } else {
+                    "false"
+                }
+            }
+            _ => "unproven",
+        })
     }
 
     /// Judges one movement again. `waiting`: its proof is not here yet.
@@ -227,134 +194,36 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         if !booked(tx, id).await? {
             return Ok(());
         }
-        let verdict = match m.kind.as_str() {
-            "p2p_transfer" | "own_transfer" | "bank_transfer_in" if !fit(tx, id, &m).await? => {
-                "false"
-            }
-            "p2p_transfer" | "own_transfer" => self.by_person(tx, id, &m).await?,
-            // Proven by the statement of the connector, which comes on its own way.
-            "bank_transfer_in" => "waiting",
-            _ => "unproven",
-        };
+        let verdict = self.rule(tx, id, &m).await?;
         let update = "UPDATE watch.movement SET verdict = $2 WHERE id = $1::text::uuid \
-                      AND verdict <> $2 AND NOT ($2 = 'waiting') AND verdict <> 'false' AND (verdict <> 'proven' OR $2 = 'false')";
+                      AND verdict <> $2 AND NOT ($2 = 'waiting') AND verdict <> 'false' \
+                      AND (verdict <> 'proven' OR $2 = 'false')";
         tx.execute(update, &[&id, &verdict]).await.map_err(db)?;
         if verdict == "false" || verdict == "unproven" {
-            stop_accounts(tx, id, "not_proven", found).await?;
+            let kind = if verdict == "false" {
+                "false_movement"
+            } else {
+                "unproven_movement"
+            };
+            stop_accounts(tx, id, kind, found).await?;
         }
         Ok(())
     }
 
-    /// Connector, outside reference and content of a genuine statement about inbound money.
-    fn heard(
-        &self,
-        statement: String,
-        now: proofs::Instant,
-    ) -> Result<(String, String, InboundSeen), Fault> {
-        let (stamp, keys) = &self.outside.connectors;
-        let expected = Expected {
-            issuer: stamp.issuer.as_str(),
-            audience: stamp.audience.as_str(),
-            cell: &stamp.cell,
-            env: stamp.env,
-            now,
-            tolerance: Tolerance::default(),
-        };
-        let checked = Statement::received(statement)
-            .check::<Connector>(&expected, keys, RegisterEntry::entered)
-            .map_err(|_| Fault::Signature)?;
-        let body = checked.body();
-        let Seen::Inbound(seen) = &body.seen else {
-            return Err(Fault::Form);
-        };
-        Ok((
-            body.connector.as_str().into(),
-            body.external_ref.as_str().into(),
-            seen.clone(),
-        ))
-    }
-
-    /// Takes the statement of a connector program about money that came in (checks 1 to 3,
-    /// SAF-017). It counts for the movement only if the original message says the same.
-    ///
-    /// # Errors
-    /// [`Fault::Signature`] for a statement that is not genuine.
-    pub async fn inbound(
-        &self,
-        movement: &str,
-        statement: String,
-        now: proofs::Instant,
-    ) -> Result<(), Fault> {
-        let (connector, external, seen) = self.heard(statement, now)?;
-        let (connector, external) = (connector.as_str(), external.as_str());
-        let mut client = self.db.lock().await;
-        let tx = client.transaction().await.map_err(db)?;
-        let mut found = Found::new();
-        let m = load(&tx, movement).await?.ok_or(Fault::Missing)?;
-        if !booked(&tx, movement).await? {
-            return Err(Fault::Missing);
-        }
-        let amount = seen.amount.minor_units();
-        let original = "SELECT 1 FROM watch.original WHERE connector = $1 AND external_ref = $2 \
-                        AND amount = $3 AND currency = $4 AND to_hash = $5";
-        let (signed_amount, to) = (
-            i64::try_from(amount).map_err(|_| Fault::Form)?,
-            Hash::of(seen.to.as_str().as_bytes()),
-        );
-        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 5] = [
-            &connector,
-            &external,
-            &signed_amount,
-            &seen.currency.write(),
-            &to.as_bytes().as_slice(),
-        ];
-        if tx.query_opt(original, &values).await.map_err(db)?.is_none() {
-            found.insert(("original_differs", format!("connector:{connector}")));
-        }
-        let reference = format!("inbound/{connector}/{external}");
-        let good = found.is_empty()
-            && m.kind == "bank_transfer_in"
-            && amount == m.amount
-            && seen.currency.write() == m.currency
-            && names(&tx, &m, seen.to.as_str()).await?
-            && fit(&tx, movement, &m).await?
-            && once(&tx, &reference, movement).await?;
-        let update =
-            "UPDATE watch.movement SET verdict = $2, connector = $3 WHERE id = $1::text::uuid";
-        let verdict = if good { "proven" } else { "false" };
-        tx.execute(update, &[&movement, &verdict, &connector])
-            .await
-            .map_err(db)?;
-        if !good {
-            stop_accounts(&tx, movement, "not_proven", &mut found).await?;
-        }
-        Self::note(&tx, &found).await?;
-        tx.commit().await.map_err(db)?;
-        drop(client);
-        self.react(found).await
-    }
-
-    /// The second delivery of the bank or network names money that came in (SAF-015).
+    /// Inbound money that no bank or network has confirmed, and that arrived before `before_ms`,
+    /// the start of the business day after its own, is a finding (watch §4.3).
     ///
     /// # Errors
     /// [`Fault::Store`].
-    pub async fn bank_confirms(
-        &self,
-        connector: &str,
-        external_ref: &str,
-        amount: u64,
-    ) -> Result<bool, Fault> {
-        let sql = "UPDATE watch.movement SET confirmed = true WHERE amount = $2 AND id = \
-                   (SELECT movement FROM watch.used_reference WHERE reference = $1)";
-        let reference = format!("inbound/{connector}/{external_ref}");
-        let amount = i64::try_from(amount).map_err(|_| Fault::Form)?;
-        let done = self
-            .db
-            .lock()
-            .await
-            .execute(sql, &[&reference, &amount])
-            .await;
-        Ok(done.map_err(db)? == 1)
+    pub async fn overdue_inbound(&self, before_ms: u64) -> Result<(), Fault> {
+        let sql = "SELECT 'connector:' || connector || '/' || id::text FROM watch.movement \
+                   WHERE connector IS NOT NULL AND NOT confirmed \
+                   AND arrived_at < to_timestamp($1::bigint / 1000.0)";
+        let before = i64::try_from(before_ms).map_err(|_| Fault::Form)?;
+        let rows = self.db.lock().await.query(sql, &[&before]).await;
+        let found = rows.map_err(db)?;
+        let found = found.iter().map(|r| ("inbound_unconfirmed", r.get(0)));
+        self.react(found.collect()).await
     }
 
     /// What has waited longer than a proof may take is unproven (SAF-014).
@@ -375,7 +244,14 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             .map_err(db)?;
         let mut found = Found::new();
         for row in rows {
-            stop_accounts(&tx, row.get(0), "not_proven", &mut found).await?;
+            let id: &str = row.get(0);
+            // A completed movement whose proof was never handed over is a finding of its own.
+            let none = "SELECT 1 FROM watch.journal j WHERE j.movement = $1::text::uuid AND NOT EXISTS \
+                        (SELECT 1 FROM watch.proof p WHERE p.movement = j.movement) LIMIT 1";
+            if tx.query_opt(none, &[&id]).await.map_err(db)?.is_some() {
+                found.insert(("proof_missing", format!("movement:{id}")));
+            }
+            stop_accounts(&tx, id, "unproven_movement", &mut found).await?;
         }
         Self::note(&tx, &found).await?;
         tx.commit().await.map_err(db)?;
@@ -385,12 +261,14 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
 }
 
 /// Marks the accounts of a movement to be stopped.
-async fn stop_accounts(
+pub(crate) async fn stop_accounts(
     tx: &Transaction<'_>,
     id: &str,
     kind: &'static str,
     found: &mut Found,
 ) -> Result<(), Fault> {
+    // The movement itself, so that reactions can count movements and staff are called.
+    found.insert((kind, format!("movement:{id}")));
     let sql = "SELECT DISTINCT l.account::text FROM watch.line l JOIN watch.journal j ON j.id = l.journal \
                JOIN watch.account a ON a.id = l.account WHERE j.movement = $1::text::uuid AND a.owner IS NOT NULL";
     for row in tx.query(sql, &[&id]).await.map_err(db)? {

@@ -19,7 +19,7 @@ use crate::fault::{Fault, halt};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Exchange;
-use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
+use crate::queries::{ActiveTarget, AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
 use crate::send::{attempt_row, later_by, millis, parsed};
@@ -51,7 +51,7 @@ enum Taken {
     Again(RowId),
 }
 
-fn caller(module: Option<Module>) -> Result<Module, Fault> {
+pub(crate) fn caller(module: Option<Module>) -> Result<Module, Fault> {
     module.ok_or(Fault::General(GeneralError::NotAllowed))
 }
 
@@ -173,6 +173,7 @@ impl ConnectorModule {
             direct: false,
             send_before: Some(millis(request.send_before)),
         };
+        Self::delivers(tx, &asked).await?;
         let id = match self.take(tx, &asked).await? {
             Taken::New(id, ..) | Taken::Again(id) => id,
         };
@@ -181,6 +182,18 @@ impl ConnectorModule {
             .await?
             .and_then(|row| row.0);
         read_json(&text.ok_or(Fault::Damaged)?)
+    }
+
+    /// A delivery is taken only while the caller has a tested target on this connector; the
+    /// gate sends to registered addresses only (`CNX-076`).
+    async fn delivers(tx: &mut Tx<'_>, asked: &Asking) -> Result<(), Fault> {
+        if !asked.operation.starts_with("Deliver") {
+            return Ok(());
+        }
+        let key = (asked.connector.as_str(), asked.owner.name());
+        let active = tx.optional::<ActiveTarget>(key).await?;
+        active.ok_or(ConnectorError::TargetNotActive)?;
+        Ok(())
     }
 
     /// One call with its attempts, for who owns it or for staff.
@@ -223,6 +236,14 @@ impl ConnectorModule {
         let found = ctx
             .read_boxed(|rx| Box::pin(async move { read_facts(rx, connector, operation).await }));
         let found = found.await.map_err(halt)?;
+        if request
+            .content_parts
+            .iter()
+            .any(|p| crate::foreign::personal(p.reveal_for(&Passing).as_str()))
+            && self.is_assistant(ctx, connector).await.map_err(halt)?
+        {
+            return Err(ConnectorError::ContentNotRedacted.into());
+        }
         let timeout = Duration::from_millis(found.timeout_ms().map_err(halt)?).min(left);
         let mut exchange = Exchange {
             connector_id: asked.connector.clone(),
@@ -241,7 +262,7 @@ impl ConnectorModule {
             covered(&found, &asked).map_err(halt)?;
             open_for(Work::Reading, &found).map_err(halt)?;
             let _slot = self
-                .queued(&exchange.connector_id, timeout)
+                .queued(&exchange.connector_id, found.recovered(), timeout)
                 .await
                 .map_err(halt)?;
             if !self.counted(ctx, &exchange).await.map_err(halt)? {
@@ -250,7 +271,7 @@ impl ConnectorModule {
             return self.read_outside(ctx, &found, exchange, timeout).await;
         }
         let _slot = self
-            .queued(&exchange.connector_id, timeout)
+            .queued(&exchange.connector_id, found.recovered(), timeout)
             .await
             .map_err(halt)?;
         if !self.counted(ctx, &exchange).await.map_err(halt)? {
@@ -357,7 +378,7 @@ impl ConnectorModule {
         done.await
     }
 
-    fn unknown(call: RowId, movement: Option<&str>) -> Halt<ConnectorError> {
+    pub(crate) fn unknown(call: RowId, movement: Option<&str>) -> Halt<ConnectorError> {
         let movement = movement.and_then(|m| MovementId::parse(m).ok());
         let record = || {
             let id = ConsentId::from_bytes(*call.as_bytes()).ok()?.to_string();
@@ -380,6 +401,7 @@ impl ConnectorModule {
         mut exchange: Exchange,
         timeout: Duration,
     ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
+        let of = (exchange.connector_id.clone(), exchange.operation.clone());
         let program = self.ports().program(&exchange.connector_id);
         let program = program.ok_or(ConnectorError::ConnectorClosed { next_opening: None })?;
         for number in 1..=2 {
@@ -394,7 +416,9 @@ impl ConnectorModule {
             added.await.map_err(halt)?;
             let sent = program.send(exchange.clone());
             let reply = tokio::time::timeout(timeout, sent).await.ok().flatten();
-            let verdict = self.read_answered(ctx, id, number, reply.as_ref()).await;
+            let verdict = self
+                .read_answered(ctx, (&of.0, &of.1), id, number, reply.as_ref())
+                .await;
             let (class, detail) = verdict.map_err(halt)?;
             match class {
                 Class::Done => {

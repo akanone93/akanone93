@@ -3,10 +3,11 @@
 
 //! Records, stop orders, roots and the cover as a rule.
 
+use proofs::Word as _;
 use proofs::{Instant, Object, Value};
 use wallet_verify::roots::{Public, verify};
 use wallet_verify::{Entry, Fault, start};
-use wallet_watch::{By, Network, Settings, StaffKeys, StaffSigned};
+use wallet_watch::{By, Mark, Network, Settings, StaffKeys, StaffSigned};
 
 use crate::support::{self, TestKey, World, stamp, uuid, w};
 use crate::{PAYEE, available, journal, world};
@@ -78,11 +79,40 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
         Err(Fault::Form),
         "a part tells only for itself"
     );
+    let now = u64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis(),
+    )
+    .unwrap();
+    let mark = async |seq: u64, hash: proofs::Hash, at: u64, signer: &str| {
+        let content = format!(
+            "mark engine i1 {seq} {} {at} {}",
+            hash.write(),
+            support::CELL
+        );
+        let signature = support::signature(signer, content.as_bytes());
+        let mark = Mark {
+            part: "engine",
+            instance: "i1",
+            seq,
+            hash,
+            at,
+            signature: &signature,
+        };
+        world.watch.mark(&mark, &support::Signed).await
+    };
+    let head = second.hash().unwrap();
+    assert_eq!(mark(2, head, now, "guard/i1").await, Err(Fault::Signature));
     assert_eq!(
-        world
-            .watch
-            .mark("engine", "i1", 3, third.hash().unwrap())
-            .await,
+        mark(2, head, now - 60_000, "engine/i1").await,
+        Err(Fault::Missing)
+    );
+    assert_eq!(mark(2, head, now, "engine/i1").await, Ok(()));
+    assert_eq!(mark(2, head, now, "engine/i1").await, Err(Fault::Twice));
+    assert_eq!(
+        mark(3, third.hash().unwrap(), now + 1, "engine/i1").await,
         Err(Fault::Broken)
     );
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
@@ -92,6 +122,12 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
         kinds.contains("silent_part") && kinds.contains("chain_broken"),
         "{kinds}"
     );
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    world
+        .watch
+        .stop("part:engine", "silent_part", By::Staff("stf_a"))
+        .await
+        .unwrap();
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     let cut = Cut(std::sync::Mutex::default());
     assert_eq!(world.watch.enforce(&cut).await.unwrap(), ["engine"]);
@@ -181,13 +217,13 @@ async fn orders_are_numbered_signed_for_one_cell_and_lifted_by_nobody_alone() {
             .map(|s| (s.body().n, s.body().until.is_some()))
     };
     assert_eq!(
-        read(&orders[0], &own.cell).ok(),
+        read(&orders[0].statement, &own.cell).ok(),
         Some((1, true)),
         "a stop by software ends by itself"
     );
-    assert_eq!(read(&orders[1], &own.cell).ok(), Some((2, false)));
-    assert!(read(&orders[0], &elsewhere).is_err());
-    let unsigned = orders[0].rsplit_once('.').unwrap().0;
+    assert_eq!(read(&orders[1].statement, &own.cell).ok(), Some((2, false)));
+    assert!(read(&orders[0].statement, &elsewhere).is_err());
+    let unsigned = orders[0].statement.rsplit_once('.').unwrap().0;
     assert!(read(&format!("{unsigned}.{}", "A".repeat(86)), &own.cell).is_err());
 
     let content = format!("lift 1 {} {}", party(1), support::CELL);

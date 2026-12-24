@@ -4,6 +4,8 @@ SELECT jsonb_build_object('use', r.use, 'state', h.state, 'program', r.program,
     'purposes', o.purposes, 'per_minute', o.per_minute, 'amounts', o.amounts,
     'timeout_ms', o.timeout_ms, 'not_found_after_ms', o.not_found_after_ms,
     'kept_for_ms', o.kept_for_ms,
+    'recovered', (SELECT connector.ms(max(p.since)) FROM connector.breaker AS p
+        WHERE p.connector_id = r.connector_id AND p.state = 'passing'),
     'stopped', EXISTS (SELECT 1 FROM connector.stop AS s
         WHERE s.scope IN ('cell', 'part:connector', 'connector:' || r.connector_id)
             AND (s.until IS NULL OR s.until > transaction_timestamp())),

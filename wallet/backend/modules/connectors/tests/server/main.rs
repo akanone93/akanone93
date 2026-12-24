@@ -12,11 +12,34 @@
     reason = "a test may stop at a broken answer"
 )]
 
+/// One changing operation in a transaction of its own, as the request layer runs it.
+macro_rules! change {
+    ($world:expr, $op:ty, $method:ident, $caller:expr, $request:expr) => {{
+        use connectors::ConnectorApi as _;
+        let caller: kit_contract::Admitted<$op> = $caller;
+        let request = $request;
+        let mut ctx = $world.context();
+        let done = ctx.transaction_boxed(kit_db::Cause::operation("connector.Test"), |tx| {
+            let (caller, module, request) = (&caller, &$world.module, request.clone());
+            Box::pin(
+                async move { Ok::<_, kit_db::DbError>(module.$method(tx, caller, request).await) },
+            )
+        });
+        done.await.unwrap()
+    }};
+}
+
+mod callbacks;
 mod calls;
+mod credentials;
+mod files;
+mod foreign;
+mod leftovers;
 mod money;
 mod outcomes;
 mod protection;
 mod registry;
+mod several;
 mod signer;
 mod sim;
 mod world;
