@@ -4178,11 +4178,11 @@ msgstr "العودة إلى اللوحة"
 msgid "library.back"
 msgstr "العودة إلى المكتبة"
 
-#. Text in the installation administration area.
+#. Caption of the job queues page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobsCaption"
-msgstr "العمل في الخلفية حسب الطابور والحالة."
+msgstr "العمل في الخلفية حسب الطابور والحالة. المهمة التي تُعاد محاولتها قد فشلت وستُنفَّذ مرة أخرى. المهمة المهملة فشلت في محاولتها الأخيرة ولن تُنفَّذ مرة أخرى."
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -7620,6 +7620,12 @@ msgstr "هل تريد تجاهل التغييرات غير المطبَّقة؟"
 msgid "rustEditor.discardTitle"
 msgstr "هل تريد تجاهل تغييراتك على المصدر؟"
 
+#. State of background jobs that failed for good and will not run again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobDiscarded"
+msgstr "مهملة"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -10594,11 +10600,11 @@ msgstr "كيف تريد أن تبدأ؟"
 msgid "admin.retentionCaption"
 msgstr "المدة التي تُحفظ بها كل فئة بيانات. ينتظر التغيير فترة الإشعار ما لم يُطبّق فورًا."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "المساحة التي تستخدمها قاعدة البيانات ومخزن الكائنات."
+msgstr "المساحة التي تستخدمها قاعدة البيانات. مخزن الكائنات، حيث تُحفظ الملفات المرفوعة، لا يُقاس هنا: تحقّق من حجمه بأدوات مزوّد التخزين لديك."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id
@@ -19054,6 +19060,12 @@ msgstr "الاحتفاظ"
 msgid "ussd.retired"
 msgstr "متقاعد"
 
+#. State of background jobs that failed and will be tried again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobRetrying"
+msgstr "إعادة المحاولة بعد فشل"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -26385,6 +26397,12 @@ msgstr "الفروق المرئية"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.stepWaitFor"
 msgstr "انتظار"
+
+#. State of background jobs that have not run yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobWaiting"
+msgstr "في الانتظار"
 
 #. Short code state.
 #. js-lingui-explicit-id

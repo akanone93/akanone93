@@ -319,6 +319,8 @@ export interface ExperimentsFixture {
   }[];
   calls?: string[];
   failing?: boolean;
+  /** Creating, updating and deleting a flag are refused with this server reason, its code first. */
+  refuseFlag?: string;
 }
 
 /** The functions of the Functions area (STU-110): versions, aliases, metrics, logs and stored-test results. */
@@ -507,6 +509,8 @@ export interface UpstreamData {
   createdDocuments?: string[];
   /** PutDocument answers with these codes, one per call and in order, before it stores anything again. */
   putFailures?: Code[];
+  /** PutDocument of a new document is refused with this server reason, its code first. */
+  putRefusal?: string;
   /**
    * Creating organisations, apps and plugins (STU-015). The created ones are listed afterwards and, for an
    * organisation, join the user's memberships. With this set, ListOrganizations returns only the user's memberships.
@@ -1301,10 +1305,7 @@ export function createUpstream(state: UpstreamData) {
       putDocument: (req) => {
         requireSession(req.session);
         requireStepSession(req);
-        const failure = state.putFailures?.shift();
-        if (failure !== undefined) {
-          throw new ConnectError("put failed", failure);
-        }
+        refusePut(state);
         state.security?.putDocuments?.push({
           path: req.path,
           content: new TextDecoder().decode(req.content),
@@ -1392,6 +1393,16 @@ export function createUpstream(state: UpstreamData) {
 }
 
 /** Throws the refusal `UpstreamData.patchRefusal` describes when it covers `path`. */
+function refusePut(state: UpstreamData): void {
+  const failure = state.putFailures?.shift();
+  if (failure !== undefined) {
+    throw new ConnectError("put failed", failure);
+  }
+  if (state.putRefusal !== undefined) {
+    throw new ConnectError(state.putRefusal, Code.AlreadyExists);
+  }
+}
+
 function refusePatch(refusal: UpstreamData["patchRefusal"], path: string): void {
   if (refusal !== undefined && (refusal.paths === undefined || refusal.paths.includes(path))) {
     throw new ConnectError(refusal.message, Code.PermissionDenied);
@@ -2093,9 +2104,15 @@ function experimentsServices(
     description: f.description ?? "",
     segments: f.segments ?? [],
   });
+  const refuseFlag = () => {
+    if (data.refuseFlag !== undefined) {
+      throw new ConnectError(data.refuseFlag, Code.InvalidArgument);
+    }
+  };
   service(FlagService, {
     listFlags: () => ({ flags: (data.flags ?? []).map(flag) }),
     createFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`createFlag:${req.key}:${req.spec?.defaultJson}`);
       const segments = req.spec?.segments ?? [];
       if (segments.length > 0) {
@@ -2108,6 +2125,7 @@ function experimentsServices(
       return {};
     },
     updateFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`updateFlag:${req.key}:${req.spec?.defaultJson}`);
       const segments = req.spec?.segments ?? [];
       if (segments.length > 0) {
@@ -2119,6 +2137,7 @@ function experimentsServices(
       return {};
     },
     deleteFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`deleteFlag:${req.key}`);
       data.flags = (data.flags ?? []).filter((f) => f.key !== req.key);
       return {};

@@ -128,8 +128,9 @@ export function installationMessages(i18n: I18n) {
     }),
     storageCaption: i18n._({
       id: "installation.storageCaption",
-      message: "How much space the database and the object store use.",
-      comment: "Text in the installation administration area.",
+      message:
+        "How much space the database uses. The object store, where uploaded files are kept, is not measured here: check its size with your storage provider's tools.",
+      comment: "Caption of the storage use page.",
     }),
     colArea: i18n._({
       id: "installation.colArea",
@@ -148,8 +149,24 @@ export function installationMessages(i18n: I18n) {
     }),
     jobsCaption: i18n._({
       id: "installation.jobsCaption",
-      message: "Background work by queue and state.",
-      comment: "Text in the installation administration area.",
+      message:
+        "Background work by queue and state. A retrying job has failed and will be tried again. A discarded job failed on its last attempt and will not run again.",
+      comment: "Caption of the job queues page.",
+    }),
+    jobWaiting: i18n._({
+      id: "installation.jobWaiting",
+      message: "Waiting",
+      comment: "State of background jobs that have not run yet.",
+    }),
+    jobRetrying: i18n._({
+      id: "installation.jobRetrying",
+      message: "Retrying after a failure",
+      comment: "State of background jobs that failed and will be tried again.",
+    }),
+    jobDiscarded: i18n._({
+      id: "installation.jobDiscarded",
+      message: "Discarded",
+      comment: "State of background jobs that failed for good and will not run again.",
     }),
     colQueue: i18n._({
       id: "installation.colQueue",

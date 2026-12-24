@@ -896,6 +896,13 @@ function ownIcon(node: PaintNode, r: Rect, theme: PaintTheme, icons: IconContext
   return mark === undefined ? undefined : { name: mark.name, set: "material", size: 18, color: mark.color };
 }
 
+/** `painted` with its clip under the turn of the widget's box `r`: a rotated widget clips its children rotated. */
+function turnedClip(painted: Painted, r: Rect): Painted {
+  return painted.clip === undefined || r.turn === undefined
+    ? painted
+    : { ...painted, clip: { ...painted.clip, turn: r.turn } };
+}
+
 /** Walks a screen's widgets in paint order and records how each is drawn. */
 class TreePainter {
   readonly out = new Map<string, NodePaint>();
@@ -946,7 +953,7 @@ class TreePainter {
 
   visit(node: PaintNode, opacity: number, clips: readonly PaintClip[], icons: IconContext): void {
     const r = this.rects.get(node.id);
-    const painted: Painted = r === undefined ? {} : paintOf(node, r, this.theme, this.rects);
+    const painted: Painted = r === undefined ? {} : turnedClip(paintOf(node, r, this.theme, this.rects), r);
     if (r !== undefined) {
       const icon = ownIcon(node, r, this.theme, icons);
       const parts = painted.parts ?? (this.partOwners.has(node.id) ? layer2Parts(this.theme) : undefined);

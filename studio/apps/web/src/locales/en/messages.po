@@ -4178,11 +4178,11 @@ msgstr "Back to the canvas"
 msgid "library.back"
 msgstr "Back to the library"
 
-#. Text in the installation administration area.
+#. Caption of the job queues page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobsCaption"
-msgstr "Background work by queue and state."
+msgstr "Background work by queue and state. A retrying job has failed and will be tried again. A discarded job failed on its last attempt and will not run again."
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -7620,6 +7620,12 @@ msgstr "Discard the unapplied changes?"
 msgid "rustEditor.discardTitle"
 msgstr "Discard your changes to the source?"
 
+#. State of background jobs that failed for good and will not run again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobDiscarded"
+msgstr "Discarded"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -10594,11 +10600,11 @@ msgstr "How do you want to start?"
 msgid "admin.retentionCaption"
 msgstr "How long each data class is kept. A change waits for its notice period unless applied at once."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "How much space the database and the object store use."
+msgstr "How much space the database uses. The object store, where uploaded files are kept, is not measured here: check its size with your storage provider's tools."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id
@@ -19054,6 +19060,12 @@ msgstr "Retention"
 msgid "ussd.retired"
 msgstr "Retired"
 
+#. State of background jobs that failed and will be tried again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobRetrying"
+msgstr "Retrying after a failure"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -26385,6 +26397,12 @@ msgstr "Visual diffs"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.stepWaitFor"
 msgstr "Wait for"
+
+#. State of background jobs that have not run yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobWaiting"
+msgstr "Waiting"
 
 #. Short code state.
 #. js-lingui-explicit-id

@@ -159,6 +159,50 @@ func TestQueueDepthsAreReadable(t *testing.T) {
 	}
 }
 
+// Verifies: STU-116.
+// Jobs that wait, jobs that failed and will be retried, and jobs that were
+// given up on are counted apart.
+func TestStateCountsTellFailingJobsFromWaitingOnes(t *testing.T) {
+	t.Parallel()
+	db := storagetest.Open(t)
+	ctx := context.Background()
+	if err := jobs.Migrate(ctx, db.Pool()); err != nil {
+		t.Fatal(err)
+	}
+	c, err := jobs.New(jobs.Options{Pool: db.Pool()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"waiting", "retryable", "retryable too", "discarded"} {
+		if err := db.InTx(ctx, storage.Tenant{}, func(ctx context.Context, tx pgx.Tx) error {
+			_, err := c.InsertTx(ctx, tx, echoArgs{Text: text}, nil)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, sql := range []string{
+		`UPDATE river_job SET state = 'retryable' WHERE args->>'text' LIKE 'retryable%'`,
+		`UPDATE river_job SET state = 'discarded', finalized_at = now() WHERE args->>'text' = 'discarded'`, //nolint:misspell // finalized_at is River's column
+	} {
+		if _, err := db.Pool().Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := c.StateCounts(ctx)
+	if err != nil {
+		t.Fatalf("StateCounts: %v", err)
+	}
+	want := []jobs.StateCount{
+		{Queue: jobs.QueueMaintenance, State: "discarded", Count: 1},
+		{Queue: jobs.QueueMaintenance, State: "retrying", Count: 2},
+		{Queue: jobs.QueueMaintenance, State: "waiting", Count: 1},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("counts = %+v; want %+v", got, want)
+	}
+}
+
 func TestNewNeedsAPool(t *testing.T) {
 	t.Parallel()
 	if _, err := jobs.New(jobs.Options{}); err == nil {

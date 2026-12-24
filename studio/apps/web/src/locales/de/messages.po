@@ -4178,11 +4178,11 @@ msgstr "Zurück zur Arbeitsfläche"
 msgid "library.back"
 msgstr "Zurück zur Bibliothek"
 
-#. Text in the installation administration area.
+#. Caption of the job queues page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobsCaption"
-msgstr "Hintergrundarbeit nach Warteschlange und Zustand."
+msgstr "Hintergrundarbeit nach Warteschlange und Zustand. Ein Auftrag im erneuten Versuch ist fehlgeschlagen und wird noch einmal ausgeführt. Ein verworfener Auftrag ist beim letzten Versuch fehlgeschlagen und läuft nicht mehr."
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -7620,6 +7620,12 @@ msgstr "Nicht übernommene Änderungen verwerfen?"
 msgid "rustEditor.discardTitle"
 msgstr "Ihre Änderungen am Quellcode verwerfen?"
 
+#. State of background jobs that failed for good and will not run again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobDiscarded"
+msgstr "Verworfen"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -10594,11 +10600,11 @@ msgstr "Wie möchten Sie beginnen?"
 msgid "admin.retentionCaption"
 msgstr "Wie lange jede Datenklasse aufbewahrt wird. Eine Änderung wartet auf ihre Frist, sofern sie nicht sofort gilt."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "Wie viel Platz Datenbank und Objektspeicher belegen."
+msgstr "Wie viel Speicher die Datenbank belegt. Der Objektspeicher, in dem hochgeladene Dateien liegen, wird hier nicht gemessen: Prüfen Sie seine Größe mit den Werkzeugen Ihres Speicheranbieters."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id
@@ -19054,6 +19060,12 @@ msgstr "Aufbewahrung"
 msgid "ussd.retired"
 msgstr "Außer Betrieb"
 
+#. State of background jobs that failed and will be tried again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobRetrying"
+msgstr "Erneuter Versuch nach Fehler"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -26385,6 +26397,12 @@ msgstr "Visuelle Unterschiede"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.stepWaitFor"
 msgstr "Warten auf"
+
+#. State of background jobs that have not run yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobWaiting"
+msgstr "Wartend"
 
 #. Short code state.
 #. js-lingui-explicit-id

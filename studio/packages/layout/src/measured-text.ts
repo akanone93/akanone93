@@ -11,12 +11,13 @@
  */
 
 import type { BoxConstraints } from "./flutter/constraints.ts";
-import { type Affine, isPaintTransformer } from "./flutter/matrix.ts";
+import type { Affine } from "./flutter/matrix.ts";
 import type { RenderObject } from "./flutter/object.ts";
 import { RenderParagraph, TextOverflow } from "./flutter/paragraph.ts";
 import { RenderConstrainedBox } from "./flutter/proxy-box.ts";
 import type { RenderBox } from "./flutter/render-box.ts";
 import { plainText } from "./flutter/text-style.ts";
+import { childTransform, PaintSpace } from "./paint-space.ts";
 
 /** How a text was measured: its text scale times the paint transforms' (`zoom`, none when 1), and the lines it was cut at, when it was limited. */
 export interface TextMeasure {
@@ -94,20 +95,23 @@ function measureOf(node: RenderObject, zoom: number): TextMeasure | undefined {
  * The measures of the texts under `view` that are not drawn as their style alone says — laid out at a text scale other
  * than 1, under a scale, or longer than the lines they are limited to — by id: a named paragraph's own, and for a
  * paragraph without a name (a button's label on a plain screen, a Cupertino field's line) its nearest named owner's.
+ * A scale that a rotation carries is not among them: the canvas draws the text under the whole turn (`placedRects`).
  */
 export function measuredTexts(view: RenderObject): ReadonlyMap<string, TextMeasure> {
   const own = new Map<string, TextMeasure>();
   const owned = new Map<string, TextMeasure>();
-  const visit = (node: RenderObject, owner: string | null, zoom: number): void => {
+  const visit = (node: RenderObject, owner: string | null, zoom: number, space: PaintSpace): void => {
     const id = node.debugId ?? owner;
     const measure = measureOf(node, zoom);
     if (id !== null && measure !== undefined) {
       (node.debugId !== null && node instanceof RenderParagraph ? own : owned).set(id, measure);
     }
-    node.visitChildren((child) =>
-      visit(child, id, isPaintTransformer(node) ? zoom * zoomOf(node.paintTransformOf(child)) : zoom),
-    );
+    node.visitChildren((child) => {
+      const local = childTransform(node, child);
+      const inner = space.child(local);
+      visit(child, id, space.turnsInto(inner) ? zoom : zoom * zoomOf(local), inner);
+    });
   };
-  visit(view, null, 1);
+  visit(view, null, 1, PaintSpace.canvas);
   return new Map([...owned, ...own]);
 }

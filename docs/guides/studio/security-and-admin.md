@@ -144,7 +144,11 @@ support:
 - **You don't have access**: ask an administrator for the permission.
 
 Installation administrators also have **Installation**: health, organisations, storage use, job
-queues, backups, trusted CI issuers and the audit chain.
+queues, backups, trusted CI issuers and the audit chain. **Storage use** shows the size of the
+database only; the object store is not measured, so check it with your storage provider's tools.
+**Job queues** counts per queue the jobs
+**Waiting**, **Retrying after a failure** and **Discarded** (failed on the last attempt; the server
+log says why).
 
 ## Notifications and your profile
 

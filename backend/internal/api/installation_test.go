@@ -22,7 +22,7 @@ func (fakeInstallation) Health(context.Context) []api.HealthResult {
 }
 func (fakeInstallation) DatabaseBytes(context.Context) (int64, error) { return 4096, nil }
 func (fakeInstallation) Jobs(context.Context) ([]api.JobDepth, error) {
-	return []api.JobDepth{{Queue: "publish", Count: 3}}, nil
+	return []api.JobDepth{{Queue: "publish", State: "retrying", Count: 3}}, nil
 }
 
 func (fakeInstallation) Issuers() []api.TrustedIssuer {
@@ -51,7 +51,7 @@ func TestInstallationServiceReportsToAnAdministrator_STU_116(t *testing.T) {
 		t.Errorf("storage = %+v", storage)
 	}
 	jobs := must(svc.ListInstallationJobs(ctx, connect.NewRequest(&pluxv1.ListInstallationJobsRequest{})))(t)
-	if got := jobs.GetJobs(); len(got) != 1 || got[0].GetQueue() != "publish" || got[0].GetCount() != 3 {
+	if got := jobs.GetJobs(); len(got) != 1 || got[0].GetQueue() != "publish" || got[0].GetState() != "retrying" || got[0].GetCount() != 3 {
 		t.Errorf("jobs = %+v", jobs)
 	}
 	issuers := must(svc.ListTrustedIssuers(ctx, connect.NewRequest(&pluxv1.ListTrustedIssuersRequest{})))(t)

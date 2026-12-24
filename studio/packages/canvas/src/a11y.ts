@@ -12,6 +12,7 @@
  * style write however large the scene.
  */
 
+import { makeRect, turnBounds } from "./geometry.ts";
 import type { ItemSpec, SceneOp } from "./protocol.ts";
 import { moveSpec, TEXT_HEIGHT_FACTOR } from "./scene.ts";
 
@@ -86,10 +87,18 @@ function boxOf(spec: ItemSpec): { x: number; y: number; w: number; h: number } {
       const y = Math.min(...ys);
       return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
     }
-    case "text":
-      return { x: spec.x, y: spec.y, w: spec.w, h: spec.size * TEXT_HEIGHT_FACTOR };
-    default:
+    case "frame":
       return { x: spec.x, y: spec.y, w: spec.w, h: spec.h };
+    default: {
+      const { x, y, w, turn } = spec;
+      const h = spec.kind === "text" ? spec.size * TEXT_HEIGHT_FACTOR : spec.h;
+      if (turn === undefined) {
+        return { x, y, w, h };
+      }
+      // A turned widget is read out where it is seen (STU-005).
+      const { l, t, r, b } = turnBounds(makeRect(x, y, x + w, y + h), turn);
+      return { x: l, y: t, w: r - l, h: b - t };
+    }
   }
 }
 
