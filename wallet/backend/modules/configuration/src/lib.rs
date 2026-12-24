@@ -10,8 +10,10 @@
 
 mod api;
 mod base64;
+pub mod calendar;
 pub mod checks;
 mod contrast;
+pub mod features;
 mod interface;
 pub mod json;
 pub mod keys;
