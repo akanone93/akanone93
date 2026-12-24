@@ -97,6 +97,8 @@ export interface RectSpec {
   };
   readonly imageFit?: ImageFitSpec;
   readonly clips?: readonly ClipSpec[];
+  /** The turn the box is drawn under, when its widget is rotated or mirrored; not under its clips'. */
+  readonly turn?: TurnSpec;
   readonly z: number;
 }
 
@@ -127,6 +129,12 @@ export interface SidesSpec {
   readonly left?: { readonly color: ColorRgba; readonly width: number };
 }
 
+/**
+ * How a rotated or mirrored widget is turned (STU-005): six numbers that map (x, y) to (a·x + c·y + tx,
+ * b·x + d·y + ty). What is under a turn keeps its upright world coordinates; the turn says where they are seen.
+ */
+export type TurnSpec = readonly [a: number, b: number, c: number, d: number, tx: number, ty: number];
+
 /** A shape an item is clipped to, in world units. */
 export interface ClipSpec {
   readonly x: number;
@@ -135,6 +143,8 @@ export interface ClipSpec {
   readonly h: number;
   readonly radii?: readonly [number, number, number, number];
   readonly oval?: boolean;
+  /** The turn of the widget that clips; upright when absent, whatever the clipped item's own turn. */
+  readonly turn?: TurnSpec;
 }
 
 /** A text run laid out as one paragraph of width `w`. */
@@ -176,6 +186,8 @@ export interface TextSpec {
   /** The opacity and the clips of the widget's ancestors on a screen (STU-005). */
   readonly opacity?: number;
   readonly clips?: readonly ClipSpec[];
+  /** The turn the text is drawn under, as a box's. */
+  readonly turn?: TurnSpec;
   readonly z: number;
 }
 

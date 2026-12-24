@@ -10,7 +10,7 @@
  * allocates nothing.
  */
 
-import { copyRect, intersects, makeRect, type Rect, setRect } from "./geometry.ts";
+import { copyRect, intersects, makeRect, moveTurn, type Rect, setRect, turnBounds } from "./geometry.ts";
 import type {
   ClipSpec,
   GradientSpec,
@@ -21,6 +21,7 @@ import type {
   Point,
   SceneOp,
   StrokeStyle,
+  TurnSpec,
 } from "./protocol.ts";
 import { MIN_ZOOM } from "./viewport.ts";
 
@@ -201,8 +202,18 @@ export function piecesOf(item: SceneItem): Rect[] {
   return pieces;
 }
 
-/** The world bounds of `spec`, including stroke and shadow, written into `out`. */
+/** The turn `spec` is drawn under, if any. */
+export function turnOf(spec: ItemSpec): TurnSpec | undefined {
+  return spec.kind === "rect" || spec.kind === "text" ? spec.turn : undefined;
+}
+
+/** The world bounds of `spec`, including stroke and shadow, written into `out`; of a turned item, where it is seen. */
 export function boundsOf(spec: ItemSpec, out: Rect): Rect {
+  return turnBounds(uprightBoundsOf(spec, out), turnOf(spec));
+}
+
+/** `boundsOf` before the item's turn: the upright rectangle it is drawn as under it. */
+export function uprightBoundsOf(spec: ItemSpec, out: Rect): Rect {
   switch (spec.kind) {
     case "link":
       return linkBounds(spec, out);
@@ -273,6 +284,10 @@ function sameBoxStyle(a: ItemSpec, b: ItemSpec): boolean {
     return false;
   }
   if (a.kind === "frame" && b.kind === "frame" && (a.shadow || b.shadow || a.name !== b.name)) {
+    return false;
+  }
+  // A turned box's edges are not where its coordinates say: what it covered and covers is damaged whole.
+  if (turnOf(a) !== undefined || turnOf(b) !== undefined) {
     return false;
   }
   // A shadow reaches past the moved edge's strip: the old and new bounds are damaged whole.
@@ -356,7 +371,14 @@ function area(rect: Rect): number {
 
 /** Clip rectangles moved by `dx`, `dy`; none stays none. */
 function movedClips(clips: readonly ClipSpec[] | undefined, dx: number, dy: number): { clips?: readonly ClipSpec[] } {
-  return clips === undefined ? {} : { clips: clips.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })) };
+  return clips === undefined
+    ? {}
+    : { clips: clips.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy, ...movedTurn(c.turn, dx, dy) })) };
+}
+
+/** The turn of what moved by `dx`, `dy`; none stays none. */
+function movedTurn(turn: TurnSpec | undefined, dx: number, dy: number): { turn?: TurnSpec } {
+  return turn === undefined ? {} : { turn: moveTurn(turn, dx, dy) };
 }
 
 /** A gradient's world points moved by `dx`, `dy`. */
@@ -366,7 +388,7 @@ function movedGradient(g: GradientSpec | undefined, dx: number, dy: number): { g
     : { gradient: { ...g, from: [g.from[0] + dx, g.from[1] + dy], to: [g.to[0] + dx, g.to[1] + dy] } };
 }
 
-/** `spec` moved by `dx`, `dy`, with the world points it paints by (its ancestors' clips, its gradient). */
+/** `spec` moved by `dx`, `dy`, with the world points it paints by (its ancestors' clips, its gradient, its turn). */
 export function moveSpec(spec: ItemSpec, dx: number, dy: number): ItemSpec {
   if (spec.kind === "rect") {
     return {
@@ -375,10 +397,17 @@ export function moveSpec(spec: ItemSpec, dx: number, dy: number): ItemSpec {
       y: spec.y + dy,
       ...movedClips(spec.clips, dx, dy),
       ...movedGradient(spec.gradient, dx, dy),
+      ...movedTurn(spec.turn, dx, dy),
     };
   }
   if (spec.kind === "text") {
-    return { ...spec, x: spec.x + dx, y: spec.y + dy, ...movedClips(spec.clips, dx, dy) };
+    return {
+      ...spec,
+      x: spec.x + dx,
+      y: spec.y + dy,
+      ...movedClips(spec.clips, dx, dy),
+      ...movedTurn(spec.turn, dx, dy),
+    };
   }
   if (spec.kind !== "link") {
     return { ...spec, x: spec.x + dx, y: spec.y + dy };
