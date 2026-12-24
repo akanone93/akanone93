@@ -41,3 +41,23 @@ screen) or a text shown instead, and add or remove its alternative.
 success or failure branch. Choose one of the plugin's templates, then fill its parameters; leave
 **to** empty to send to the person's own number. A parameter cannot read a sensitive value. The
 plugin must declare the `sms` capability (`sms.anyRecipient` for another number).
+
+## Play the app as USSD
+
+**USSD simulator** in the canvas's action bar (or the command palette) opens a phone beside the
+canvas. You need `ussd.simulate`. It plays the **saved** draft with its mock data: no API is called,
+every PIN is accepted and nothing you type is stored.
+
+1. Choose the **Operator**, whose screen limits then apply, and the person's **Language**. Both are
+   optional; changing one begins the session again.
+2. Enter the code and press **Dial**. Digits after the code answer the first screens: `*847*1*2#`.
+3. Type a **Reply** and press Enter. **Back** and **Main menu** send the keys that the screen names,
+   **Restart** dials again, **Hang up** ends, and Escape closes the panel.
+
+Under the phone stand the characters the screen uses of those the operator allows, its page, the
+elements **Not shown on USSD** with the reason (press one to select it on the canvas), and the
+actions of the step. A step that asks for a PIN says that USSD cannot hide what is typed. A draft
+that does not compile lists its errors instead. A session ends by itself after the app's session
+lifetime.
+
+The same session runs from a terminal with [`plux ussd simulate`](../ussd-simulator.md).
