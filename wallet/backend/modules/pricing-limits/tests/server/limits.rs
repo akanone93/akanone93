@@ -118,8 +118,8 @@ fn movements_at_the_same_moment_never_exceed_a_limit_together() {
                 prop_assert!(sum <= day.min(wallet));
                 prop_assert!(i64::try_from(accepted.len()).unwrap() <= count);
                 for place in 0..3 {
-                    let received: i64 = accepted.iter().filter(|(_, to)| *to == place).map(|(amount, _)| amount).sum();
-                    prop_assert!(received <= 700);
+                    let held: i64 = accepted.iter().filter(|(_, to)| *to == place).map(|(amount, _)| amount).sum();
+                    prop_assert!(held <= 700);
                 }
                 let of = |limit: &str| db.ask(&format!("SELECT coalesce(sum(reserved), 0) FROM pricing.counters WHERE limit_code = '{limit}'"));
                 prop_assert_eq!(of("day"), sum.to_string());

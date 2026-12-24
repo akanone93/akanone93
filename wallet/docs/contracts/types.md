@@ -12,7 +12,7 @@ Every interface of the wallet system uses these types and rules. The definitions
 | `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals. The codes that ISO 4217 has given away (`XPD`, `XPF`, `XPT`) are not used | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
 
 - The number of decimals of a currency comes from the ISO 4217 table shipped with the release, never from the caller.
-- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The parts of a split are rounded down, and the units that are left go one each to the receivers in the fixed order of the split, beginning with the first. So the parts always add up to the whole, and no part is wrong by more than one unit.
+- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The parts of a split are rounded down, and the units that are left go one each to the receivers in the fixed order of the split, beginning with the first. So the parts always add up to the whole, and no part is wrong by more than one unit. The exception is exchange: the rate for the customer and the amount received are rounded down, so that changing forth and back never gives a gain.
 - A calculation that keeps fractions between days (interest, profit share) stores them as a decimal with 12 places in its own module and posts only whole minor units.
 
 ## 2. Identifiers

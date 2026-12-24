@@ -9,11 +9,12 @@ use kit_ids::Instant;
 use kit_money::{Money, MoneyError};
 
 use crate::Code;
-use crate::claim::{Claim, CounterKey, LimitRequest, Personal};
+use crate::claim::{Claim, CounterKey};
 use crate::error::PricingError;
 use crate::judge::{CounterState, Verdict, judge};
 use crate::limit::Measure;
 use crate::limit_rules::{LimitRules, ReferenceRates};
+use crate::request::{LimitRequest, Personal};
 
 /// Counters that start empty and are filled by movements in the order of their time.
 #[derive(Debug, Clone, Default)]

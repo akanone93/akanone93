@@ -96,16 +96,28 @@ impl LimitRules {
     }
 
     /// The group for own limits with this name.
+    #[expect(
+        dead_code,
+        reason = "own limits and exceptions of one customer are not stored yet"
+    )]
     pub(crate) fn own_group(&self, code: &Code) -> Option<&Group> {
         self.set.own_groups.iter().find(|group| group.code == *code)
     }
 
     /// The limit of the institution or a product with this name.
+    #[expect(
+        dead_code,
+        reason = "own limits and exceptions of one customer are not stored yet"
+    )]
     pub(crate) fn own_limit(&self, code: &Code) -> Option<&Limit> {
         self.set.limits.iter().find(|limit| limit.code == *code)
     }
 
     /// Refuses a maximum for one customer that is above what a pack allows this customer.
+    #[expect(
+        dead_code,
+        reason = "own limits and exceptions of one customer are not stored yet"
+    )]
     pub(crate) fn check_exception(
         &self,
         limit: &Limit,

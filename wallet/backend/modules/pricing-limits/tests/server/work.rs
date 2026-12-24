@@ -21,7 +21,11 @@ pub(crate) fn module(time: &str) -> PricingLimits {
 }
 
 pub(crate) fn movement_id(number: u8) -> MovementId {
-    MovementId::from_bytes([number; 16]).unwrap()
+    let mut bytes = [number; 16];
+    // Version 7 and the variant of the standard.
+    bytes[6] = 0x70;
+    bytes[8] = 0x80;
+    MovementId::from_bytes(bytes).unwrap()
 }
 
 /// Reserves a movement in one transaction.

@@ -9,10 +9,11 @@ use kit_ids::Instant;
 use kit_money::{Money, MoneyError};
 
 use crate::Code;
-use crate::claim::{Check, Claim, LimitRequest};
+use crate::claim::{Check, Claim};
 use crate::error::{LimitRefusal, PricingError, PricingRefusal, Reached};
 use crate::limit::{Effect, Measure, Owner, Scope, Side};
 use crate::period::Period;
+use crate::request::LimitRequest;
 
 /// What a counter holds at one moment.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

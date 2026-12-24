@@ -3,7 +3,8 @@
 --
 -- Counters of limits and what movements have taken from them. The module names the maximum with
 -- each entry; the database adds up, and refuses an entry that does not fit. The role of the
--- module can neither write a counter nor change an entry.
+-- module can neither write a counter nor change an entry. A right on single columns is not
+-- allowed, so triggers hold the columns that only the owner of the tables may set.
 
 SELECT kit.add_module('pricing');
 
@@ -47,12 +48,6 @@ CREATE TABLE pricing.counters (
         (scope_value, limit_code, scope, measure, currency, period, period_end)
 );
 SELECT kit.keep('pricing.counters', 'state');
-REVOKE INSERT, UPDATE ON pricing.counters FROM pricing_write;
-GRANT INSERT (limit_code, scope, scope_value, measure, currency, period, period_end)
-    ON pricing.counters TO pricing_write;
--- Locking a row needs the right to change a column. The cause is set by the database anyway.
-GRANT UPDATE (cause_id) ON pricing.counters TO pricing_write;
-
 CREATE TABLE pricing.reservations (
     movement_id uuid PRIMARY KEY,
     movement_type text NOT NULL CHECK (length(movement_type) BETWEEN 1 AND 64),
@@ -66,11 +61,6 @@ CREATE TABLE pricing.reservations (
     cause_id uuid NOT NULL
 );
 SELECT kit.keep('pricing.reservations', 'state');
-REVOKE INSERT, UPDATE ON pricing.reservations FROM pricing_write;
-GRANT INSERT (movement_id, movement_type, sent, sent_currency, received, received_currency, at)
-    ON pricing.reservations TO pricing_write;
-GRANT UPDATE (state) ON pricing.reservations TO pricing_write;
-
 CREATE TABLE pricing.entries (
     movement_id uuid NOT NULL REFERENCES pricing.reservations,
     counter_id uuid NOT NULL REFERENCES pricing.counters,
@@ -86,6 +76,51 @@ CREATE TABLE pricing.entries (
 );
 CREATE INDEX entries_by_counter ON pricing.entries (counter_id, at);
 SELECT kit.keep('pricing.entries', 'history');
+
+-- Only the functions of the owner count. The role of the module opens empty counters and open
+-- reservations; of a reservation it changes the state alone, and of a counter nothing.
+CREATE FUNCTION pricing.guard_counter() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF current_user = 'wallet_owner' THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.used = 0 AND NEW.reserved = 0 AND NEW.counted_from = '-infinity' THEN
+            RETURN NEW;
+        END IF;
+    -- A generated column has no value yet before the update.
+    ELSIF to_jsonb(NEW) - 'cause_id' - 'window_ms' = to_jsonb(OLD) - 'cause_id' - 'window_ms' THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'a counter is changed by its entries only'
+        USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+CREATE TRIGGER columns_guarded BEFORE INSERT OR UPDATE ON pricing.counters
+    FOR EACH ROW EXECUTE FUNCTION pricing.guard_counter();
+ALTER TABLE pricing.counters ENABLE ALWAYS TRIGGER columns_guarded;
+
+CREATE FUNCTION pricing.guard_reservation() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF current_user = 'wallet_owner' THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state = 'reserved' THEN
+            RETURN NEW;
+        END IF;
+    ELSIF to_jsonb(NEW) - 'cause_id' - 'state' = to_jsonb(OLD) - 'cause_id' - 'state' THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'of a reservation only the state changes'
+        USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+CREATE TRIGGER columns_guarded BEFORE INSERT OR UPDATE ON pricing.reservations
+    FOR EACH ROW EXECUTE FUNCTION pricing.guard_reservation();
+ALTER TABLE pricing.reservations ENABLE ALWAYS TRIGGER columns_guarded;
 
 -- What has left a rolling period between two moments, by the movements that still count.
 CREATE FUNCTION pricing.gone(counter uuid, after_at timestamptz, until_at timestamptz)

@@ -108,35 +108,35 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-010` | Commission **MUST** be calculated when the movement completes and booked in the same transaction, one line per receiver. | I | High | SPEC |
+| `PRL-010` | Commission **MUST** be calculated when the movement completes and booked in the same transaction, one line per receiver. | I | High | WIP |
 | `PRL-011` | The shares of all receivers plus withholding tax **MUST** equal the total commission for every amount. | P | High | WIP |
-| `PRL-012` | If a movement is reversed, then its commission **MUST** be taken back as the plan states. If the receiver's balance is too low, the rest is deducted from later commission. | I, P | High | SPEC |
-| `PRL-013` | The plan **MUST** be able to exclude movements that look split to earn more commission: several movements of the same pair within a period count as one for the band. | U, I | High | SPEC |
+| `PRL-012` | If a movement is reversed, then its commission **MUST** be taken back as the plan states. If the receiver's balance is too low, the rest is deducted from later commission. | I, P | High | WIP |
+| `PRL-013` | The plan **MUST** be able to exclude movements that look split to earn more commission: several movements of the same pair within a period count as one for the band. | U, I | High | WIP |
 
 ### 5.3 Exchange
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRL-020` | A rate given in a quote **MUST** stay fixed until the quote expires and **MUST** show the rate, the margin or fee in money, and the amount received. | U, E | High | WIP |
-| `PRL-021` | If the newest rate of a pair is older than `pricing.rateMaxAge`, or differs from the previous one by more than `pricing.rateMaxJump`, then quotes in this pair **MUST** be refused with `WLT-1205` until staff confirm or a normal rate arrives. | F, U | High | SPEC |
+| `PRL-021` | If the newest rate of a pair is older than `pricing.rateMaxAge`, or differs from the previous one by more than `pricing.rateMaxJump`, then quotes in this pair **MUST** be refused with `WLT-1205` until staff confirm or a normal rate arrives. | F, U | High | WIP |
 | `PRL-022` | An inverse rate **MUST** be calculated from the same mid rate, so that changing money forth and back never gives a gain. | P | High | WIP |
-| `PRL-023` | The open position per currency **MUST** be shown to staff and **MUST** raise an alert above `pricing.positionLimit`. | I | Medium | SPEC |
+| `PRL-023` | The open position per currency **MUST** be shown to staff and **MUST** raise an alert above `pricing.positionLimit`. | I | Medium | WIP |
 
 ### 5.4 Limits
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-030` | Every limit whose conditions match **MUST** be applied; the strictest decides. | U, P | High | SPEC |
-| `PRL-031` | A limit of the institution, a product or a customer **MUST NOT** be less strict than the country pack. A configuration that tries it **MUST** be refused. | U | High | SPEC |
-| `PRL-032` | The amount **MUST** be reserved in every counter when the movement is authorised, and **MUST** be confirmed or given back in the same transaction as the final state. | I, F | High | SPEC |
-| `PRL-033` | When many movements of one person run at the same time, the sum of accepted movements **MUST NOT** exceed any limit. | P, I | High | SPEC |
-| `PRL-034` | Limits on the balance **MUST** be checked for the receiver before money is credited. The sender learns only that the receiver cannot receive this amount. | I, S | High | SPEC |
-| `PRL-035` | A movement in another currency **MUST** count with the reference rate of the business day. | U | Medium | SPEC |
-| `PRL-036` | A returned or reversed movement **MUST** free the counter of its period if that period is still running, unless the limit says otherwise. | U | Medium | SPEC |
-| `PRL-037` | If a limit refuses, then the answer **MUST** name the limit, the amount still possible, and the time from which more is possible. | C, E | Medium | SPEC |
-| `PRL-038` | The reduced limits for a new device, after recovery, for USSD, for the assurance level `AL1` and for a young account **MUST** be ordinary limits with conditions, not special code. | U | High | SPEC |
+| `PRL-030` | Every limit whose conditions match **MUST** be applied; the strictest decides. | U, P | High | WIP |
+| `PRL-031` | A limit of the institution, a product or a customer **MUST NOT** be less strict than the country pack. A configuration that tries it **MUST** be refused. | U | High | WIP |
+| `PRL-032` | The amount **MUST** be reserved in every counter when the movement is authorised, and **MUST** be confirmed or given back in the same transaction as the final state. | I, F | High | WIP |
+| `PRL-033` | When many movements of one person run at the same time, the sum of accepted movements **MUST NOT** exceed any limit. | P, I | High | WIP |
+| `PRL-034` | Limits on the balance **MUST** be checked for the receiver before money is credited. The sender learns only that the receiver cannot receive this amount. | I, S | High | WIP |
+| `PRL-035` | A movement in another currency **MUST** count with the reference rate of the business day. | U | Medium | WIP |
+| `PRL-036` | A returned or reversed movement **MUST** free the counter of its period if that period is still running, unless the limit says otherwise. | U | Medium | WIP |
+| `PRL-037` | If a limit refuses, then the answer **MUST** name the limit, the amount still possible, and the time from which more is possible. | C, E | Medium | WIP |
+| `PRL-038` | The reduced limits for a new device, after recovery, for USSD, for the assurance level `AL1` and for a young account **MUST** be ordinary limits with conditions, not special code. | U | High | WIP |
 | `PRL-039` | A principal **MUST** be able to ask what is still possible, for each group of movements and period. | C | Low | SPEC |
-| `PRL-054` | A limit **MUST** be able to hold for hours of the day at the place of the customer (`limits.windows`), and where the pack allows it the customer **MUST** be able to choose the hours. A wider choice **MUST** act only after `devices.limitRaiseDelayMinimum`. | U, P | High | SPEC |
+| `PRL-054` | A limit **MUST** be able to hold for hours of the day at the place of the customer (`limits.windows`), and where the pack allows it the customer **MUST** be able to choose the hours. A wider choice **MUST** act only after `devices.limitRaiseDelayMinimum`. | U, P | High | WIP |
 
 ### 5.5 Own limits of customers
 
@@ -246,3 +246,4 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | The delay for raising own limits is 4 hours by default | The EU payment rules approved in December 2026 use this value; it protects customers under pressure from a fraudster | `pricing.limitRaiseDelay` |
 | Rules use the life cycle of configuration | One way to draft, approve, date and undo every rule | [ADR W-0008](../adr/w-0008-structured-rules.md) |
 | A quote does not reserve a limit | Otherwise open quotes would block other payments | — |
+| A counter is changed only by the functions of its owner: triggers refuse every other change, because a module role cannot have rights on single columns | The rule that protects money stands in the database | a change of the kit |

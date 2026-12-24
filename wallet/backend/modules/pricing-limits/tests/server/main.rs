@@ -16,6 +16,7 @@ mod harness;
 mod limits;
 mod limits_database;
 mod queries;
+mod races;
 #[path = "../rules/support.rs"]
 #[allow(dead_code, reason = "the tests without a database use the rest")]
 mod support;

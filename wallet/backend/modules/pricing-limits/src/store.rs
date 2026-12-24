@@ -25,6 +25,7 @@ pub const MIGRATIONS: &[Migration] = &[Migration::new(
 /// version that `config` reports; this module never keeps a version of its own.
 #[derive(Clone)]
 pub struct PricingLimits {
+    #[expect(dead_code, reason = "no stored operation asks for the time yet")]
     clock: Arc<dyn Clock>,
 }
 

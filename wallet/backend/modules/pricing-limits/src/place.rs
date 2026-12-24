@@ -287,6 +287,10 @@ impl Packs {
 
     /// The hours that a raise of the customer has to wait at least: the longer of the values of
     /// the own place and the home country.
+    #[expect(
+        dead_code,
+        reason = "own limits and exceptions of one customer are not stored yet"
+    )]
     pub(crate) fn raise_delay_hours(&self, customer: &Code) -> Result<u16, Finding> {
         let home = self.rules(&self.home)?.raise_delay_hours;
         Ok(self.rules(customer)?.raise_delay_hours.max(home))

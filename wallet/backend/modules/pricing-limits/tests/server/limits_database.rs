@@ -42,7 +42,9 @@ async fn the_role_of_the_module_cannot_get_around_a_counter() {
     let first = reserve(&mut context, &rules, &request, movement_id(1), None).await;
     assert_eq!(first, Ok(Reserved::Yes));
     let no_right = [
-        "UPDATE pricing.counters SET used = 0",
+        "UPDATE pricing.counters SET used = 1",
+        "UPDATE pricing.counters SET counted_from = now()",
+        "UPDATE pricing.counters SET limit_code = 'other'",
         "UPDATE pricing.counters SET reserved = 0",
         "UPDATE pricing.entries SET amount = 0",
         "DELETE FROM pricing.entries",

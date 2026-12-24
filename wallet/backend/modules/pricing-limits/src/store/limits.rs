@@ -11,7 +11,7 @@ use kit_money::{Currency, Money};
 
 use super::{PricingLimits, broken, row, stored_instant};
 use crate::Code;
-use crate::claim::{Claim, CounterKey, LimitRequest, Personal};
+use crate::claim::{Claim, CounterKey};
 use crate::error::PricingError;
 use crate::judge::{CounterState, Verdict, judge};
 use crate::limit::{Effect, Measure, Scope};
@@ -20,6 +20,7 @@ use crate::queries::{
     AddEntries, AddReservation, CountersOfMovement, FindCounters, FindReservation, KeyColumns,
     LockCounters, OpenCounters, ReadCounters, SettleReservation,
 };
+use crate::request::{LimitRequest, Personal};
 
 /// The code of the register for "no currency".
 const NO_CURRENCY: &str = "XXX";
@@ -248,7 +249,7 @@ impl PricingLimits {
         request: &LimitRequest,
         receiver_balance: Option<Money>,
     ) -> Result<Verdict, PricingError> {
-        let claims = self.claims(tx, rules, rates, request).await?;
+        let claims = Self::claims(rules, rates, request)?;
         let ids = find_ids(tx, &claims).await?;
         let balance = balance_for(&claims, rates, receiver_balance)?;
         let states = read_states(tx, &claims, &ids, request.at, balance).await?;
@@ -256,9 +257,7 @@ impl PricingLimits {
         judge(request, &judged)
     }
 
-    async fn claims(
-        &self,
-        _tx: &mut Tx<'_>,
+    fn claims(
         rules: &LimitRules,
         rates: &ReferenceRates,
         request: &LimitRequest,
@@ -278,7 +277,7 @@ impl PricingLimits {
         rates: &ReferenceRates,
         request: LimitRequest,
     ) -> Result<LockedLimits, PricingError> {
-        let claims = self.claims(tx, rules, rates, &request).await?;
+        let claims = Self::claims(rules, rates, &request)?;
         let keys: Vec<&CounterKey> = claims
             .iter()
             .filter_map(|claim| claim.counter.as_ref())

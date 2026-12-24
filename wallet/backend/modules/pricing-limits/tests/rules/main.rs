@@ -15,5 +15,6 @@ mod commission;
 mod exchange;
 mod fees;
 mod limits;
+mod nights;
 mod price;
 mod support;

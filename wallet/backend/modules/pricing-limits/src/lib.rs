@@ -28,6 +28,7 @@ mod period;
 mod place;
 mod queries;
 mod region;
+mod request;
 mod store;
 mod tariff;
 
@@ -35,7 +36,6 @@ pub use book::CounterBook;
 pub use calculate::{
     FreeMovements, LineKind, Price, PriceLine, PriceRequest, Refund, WaivedCharge, give_back, price,
 };
-pub use claim::{LimitRequest, LimitSide, OwnValue, Personal};
 pub use code::Code;
 pub use commission::{
     CheckedCommission, Commission, CommissionBase, CommissionLine, CommissionPlan,
@@ -60,5 +60,6 @@ pub use place::{
 };
 pub use queries::QUERIES;
 pub use region::Allowed;
+pub use request::{LimitRequest, LimitSide, OwnValue, Personal};
 pub use store::{LimitReached, LockedLimits, MIGRATIONS, PricingLimits, Reserved};
 pub use tariff::{Band, BandValue, Tariff, TariffKind};
