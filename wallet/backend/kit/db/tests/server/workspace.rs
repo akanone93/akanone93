@@ -7,7 +7,15 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-const GROUPS: [&str; 6] = ["kit", "tools", "modules", "parts", "connectors", "fakes"];
+const GROUPS: [&str; 7] = [
+    "kit",
+    "tools",
+    "modules",
+    "parts",
+    "connectors",
+    "fakes",
+    "tests",
+];
 const LIBRARIES: [&str; 3] = ["tokio-postgres", "deadpool-postgres", "postgres-protocol"];
 
 /// One crate: its folder, its manifest and all its code.
@@ -29,6 +37,11 @@ fn findings(crates: &[Source]) -> Vec<String> {
     {
         if folder != "kit/db" {
             for library in LIBRARIES {
+                // The test of the first payment opens the database of the PIN service,
+                // which is of the other workspace and has its own.
+                if folder == "tests/payment" && library == "tokio-postgres" {
+                    continue;
+                }
                 if manifest
                     .lines()
                     .any(|line| line.trim_start().starts_with(library))
@@ -130,6 +143,8 @@ fn a_crate_that_passes_by_the_rules_is_found() {
         source("modules/ledger", "[dependencies]\nkit-db = {}", checked),
         source("modules/movement", "tokio-postgres = \"0.7\"", checked),
         source("modules/cards", "", unchecked),
+        source("tests/payment", "tokio-postgres = \"0.7\"", ""),
+        source("tests/payment", "deadpool-postgres = \"0.15\"", ""),
         source(
             "modules/risk",
             "",
@@ -142,6 +157,7 @@ fn a_crate_that_passes_by_the_rules_is_found() {
             "modules/movement uses tokio-postgres",
             "modules/movement uses the storage of ledger, which modules/ledger owns",
             "modules/cards never checks the queries of cards",
+            "tests/payment uses deadpool-postgres",
             "modules/risk takes the place of cards, which modules/cards owns",
         ]
     );
