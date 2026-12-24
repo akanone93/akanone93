@@ -62,6 +62,15 @@ type DraftWritten struct {
 // itself a change set. A session displaced from one of the locks is refused
 // whole: a change set is never preserved in part (SRV-041).
 func (s *Service) ApplyChangeSet(ctx context.Context, p auth.Principal, appID string, tag Tag, drafts []ChangeSetDraft) ([]DraftWritten, error) {
+	return s.ApplyChangeSetThen(ctx, p, appID, tag, drafts, nil)
+}
+
+// ApplyChangeSetThen is ApplyChangeSet with a function that runs in the same
+// transaction after the writes: what it stores and the drafts change
+// together, and its error leaves every draft as it was. nil runs nothing.
+func (s *Service) ApplyChangeSetThen(ctx context.Context, p auth.Principal, appID string, tag Tag, drafts []ChangeSetDraft,
+	then func(context.Context, pgx.Tx) error,
+) ([]DraftWritten, error) {
 	if err := tag.check(); err != nil {
 		return nil, err
 	}
@@ -79,7 +88,10 @@ func (s *Service) ApplyChangeSet(ctx context.Context, p auth.Principal, appID st
 			}
 			out = append(out, DraftWritten{PluginID: part.PluginID, Written: w})
 		}
-		return nil
+		if then == nil {
+			return nil
+		}
+		return then(ctx, tx)
 	})
 	if err != nil {
 		return nil, err

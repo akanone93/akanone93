@@ -39,6 +39,12 @@ type Metrics struct {
 	functionReplays  prometheus.Counter
 	functionPrepares *prometheus.CounterVec
 
+	aiRequests       *prometheus.CounterVec
+	aiRequestSeconds *prometheus.HistogramVec
+	aiCallSeconds    *prometheus.HistogramVec
+	aiTokens         *prometheus.CounterVec
+	aiRepairs        prometheus.Counter
+
 	dpopRejections     *prometheus.CounterVec
 	attestationResults *prometheus.CounterVec
 
@@ -117,6 +123,7 @@ func NewMetrics() *Metrics {
 		Buckets: []float64{0.5, 1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 300, 600},
 	}, []string{"app"})
 	m.newFunctionMetrics()
+	m.newAIMetrics()
 	r.MustRegister(m.dpopRejections, m.attestationResults, m.controlPropagation)
 	r.MustRegister(m.rpcRequests, m.rpcDuration, m.manifestRequests, m.deltaBytes,
 		m.deltaGeneration, m.publishJobs, m.publishDuration, m.jobsQueueDepth,
@@ -150,6 +157,55 @@ func (m *Metrics) newFunctionMetrics() {
 		Help: "Function invocations answered with the stored result of an idempotency key.",
 	})
 	m.registry.MustRegister(m.functionRequests, m.functionSeconds, m.functionReplays, m.functionPrepares)
+}
+
+// newAIMetrics creates and registers the metrics of the requests to AI
+// models. No label names a provider or a model: an administrator chooses those
+// names, and they may name an organisation.
+func (m *Metrics) newAIMetrics() {
+	m.aiRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "plux_ai_requests_total",
+		Help: "AI requests that ended, by task and result: ready, cancelled or the lower-case reason of the error.",
+	}, []string{"task", "result"})
+	m.aiRequestSeconds = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "plux_ai_request_seconds",
+		Help:    "Time from a person's AI request to its end, waiting included, by task.",
+		Buckets: []float64{1, 2.5, 5, 10, 20, 30, 60, 120, 300, 600, 1500},
+	}, []string{"task"})
+	m.aiCallSeconds = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "plux_ai_call_seconds",
+		Help:    "Time of one call to an AI provider until its answer was complete, by result: ok or failed.",
+		Buckets: []float64{0.5, 1, 2.5, 5, 10, 20, 30, 60, 120, 300, 600},
+	}, []string{"result"})
+	m.aiTokens = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "plux_ai_tokens_total",
+		Help: "Tokens of AI calls by direction: input, output, and cached, the part of the input the provider had kept.",
+	}, []string{"direction"})
+	m.aiRepairs = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "plux_ai_repairs_total",
+		Help: "Answers of AI models that were sent back for a repair.",
+	})
+	m.registry.MustRegister(m.aiRequests, m.aiRequestSeconds, m.aiCallSeconds, m.aiTokens, m.aiRepairs)
+}
+
+// AIRequest records an AI request that ended; result is "ready",
+// "cancelled" or the lower-case reason of the error.
+func (m *Metrics) AIRequest(task, result string, took time.Duration, repairs int) {
+	m.aiRequests.WithLabelValues(task, result).Inc()
+	m.aiRequestSeconds.WithLabelValues(task).Observe(took.Seconds())
+	m.aiRepairs.Add(float64(repairs))
+}
+
+// AICall records one call to an AI provider with the tokens it took.
+func (m *Metrics) AICall(ok bool, took time.Duration, input, cached, output int) {
+	result := "ok"
+	if !ok {
+		result = "failed"
+	}
+	m.aiCallSeconds.WithLabelValues(result).Observe(took.Seconds())
+	m.aiTokens.WithLabelValues("input").Add(float64(input))
+	m.aiTokens.WithLabelValues("cached").Add(float64(cached))
+	m.aiTokens.WithLabelValues("output").Add(float64(output))
 }
 
 // Handler serves the metrics endpoint.

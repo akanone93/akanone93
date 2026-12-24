@@ -369,7 +369,7 @@ func (r *run) progress(p Progress) {
 	if r.hooks.Progress == nil {
 		return
 	}
-	p.Applied, p.Project = r.applied, r.editor.Project()
+	p.Applied, p.Project, p.Touched = r.applied, r.editor.Project(), r.editor.Touched()
 	r.hooks.Progress(p)
 }
 

@@ -8,6 +8,855 @@ info:
     name: AGPL-3.0-only
     identifier: AGPL-3.0-only
 paths:
+  /plux.v1.AiProviderService/CreateAiModel:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: CreateAiModel
+      description: |-
+        CreateAiModel adds a model of a provider and tests it. The first model
+         of a scope does every task until another choice is made.
+      operationId: plux.v1.AiProviderService.CreateAiModel
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CreateAiModelRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CreateAiModelResponse'
+  /plux.v1.AiProviderService/CreateAiProvider:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: CreateAiProvider
+      description: |-
+        CreateAiProvider adds a provider. The credential is stored sealed and
+         never returned.
+      operationId: plux.v1.AiProviderService.CreateAiProvider
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CreateAiProviderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CreateAiProviderResponse'
+  /plux.v1.AiProviderService/DeleteAiModel:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: DeleteAiModel
+      description: DeleteAiModel removes a model.
+      operationId: plux.v1.AiProviderService.DeleteAiModel
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.DeleteAiModelRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.DeleteAiModelResponse'
+  /plux.v1.AiProviderService/DeleteAiProvider:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: DeleteAiProvider
+      description: DeleteAiProvider removes a provider with its models.
+      operationId: plux.v1.AiProviderService.DeleteAiProvider
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.DeleteAiProviderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.DeleteAiProviderResponse'
+  /plux.v1.AiProviderService/GetAiPolicy:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: GetAiPolicy
+      description: GetAiPolicy returns what the organisation allows, to everybody in it.
+      operationId: plux.v1.AiProviderService.GetAiPolicy
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetAiPolicyRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetAiPolicyResponse'
+  /plux.v1.AiProviderService/ListAiProviders:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: ListAiProviders
+      description: |-
+        ListAiProviders lists the providers with their models: an
+         organisation's own and those the installation offers it.
+      operationId: plux.v1.AiProviderService.ListAiProviders
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListAiProvidersRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListAiProvidersResponse'
+  /plux.v1.AiProviderService/SetAiPolicy:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: SetAiPolicy
+      description: SetAiPolicy changes what the organisation allows (AI-040).
+      operationId: plux.v1.AiProviderService.SetAiPolicy
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SetAiPolicyRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SetAiPolicyResponse'
+  /plux.v1.AiProviderService/SetAiTaskModel:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: SetAiTaskModel
+      description: |-
+        SetAiTaskModel says which model does a task and which one takes over
+         when its provider is not available. An empty model removes the choice.
+      operationId: plux.v1.AiProviderService.SetAiTaskModel
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SetAiTaskModelRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SetAiTaskModelResponse'
+  /plux.v1.AiProviderService/TestAiModel:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: TestAiModel
+      description: |-
+        TestAiModel asks a model a few small questions to learn what it can do
+         (ADR-0017). It runs in the background; the model carries the result.
+      operationId: plux.v1.AiProviderService.TestAiModel
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.TestAiModelRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.TestAiModelResponse'
+  /plux.v1.AiProviderService/UpdateAiModel:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: UpdateAiModel
+      description: UpdateAiModel changes a model's name and the size of its context window.
+      operationId: plux.v1.AiProviderService.UpdateAiModel
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.UpdateAiModelRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.UpdateAiModelResponse'
+  /plux.v1.AiProviderService/UpdateAiProvider:
+    post:
+      tags:
+        - plux.v1.AiProviderService
+      summary: UpdateAiProvider
+      description: |-
+        UpdateAiProvider changes a provider. An empty credential keeps the
+         stored one. Another address or credential makes its models untested.
+      operationId: plux.v1.AiProviderService.UpdateAiProvider
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.UpdateAiProviderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.UpdateAiProviderResponse'
+  /plux.v1.AiService/ApplyProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: ApplyProposal
+      description: |-
+        ApplyProposal writes the accepted changes to the drafts as one step that
+         can be undone, under the locks of the drafts as every edit. PLX-9011
+         when the proposal was decided or has expired, PLX-9012 when nothing of
+         it fits the draft any more.
+      operationId: plux.v1.AiService.ApplyProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ApplyProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ApplyProposalResponse'
+  /plux.v1.AiService/CancelProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: CancelProposal
+      description: CancelProposal stops a request that has not finished.
+      operationId: plux.v1.AiService.CancelProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CancelProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CancelProposalResponse'
+  /plux.v1.AiService/GetAiAvailability:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: GetAiAvailability
+      description: |-
+        GetAiAvailability says which tasks the caller can use on an app, and why
+         not the others. Everybody who can read the app may ask.
+      operationId: plux.v1.AiService.GetAiAvailability
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetAiAvailabilityRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetAiAvailabilityResponse'
+  /plux.v1.AiService/GetAiUsage:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: GetAiUsage
+      description: |-
+        GetAiUsage reports what was used, by person, task and model. Without
+         ai.manage a person sees their own use.
+      operationId: plux.v1.AiService.GetAiUsage
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetAiUsageRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetAiUsageResponse'
+  /plux.v1.AiService/GetProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: GetProposal
+      description: GetProposal returns a proposal with its changes.
+      operationId: plux.v1.AiService.GetProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetProposalResponse'
+  /plux.v1.AiService/ListProposals:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: ListProposals
+      description: |-
+        ListProposals lists the caller's proposals of an app, newest first,
+         without their changes.
+      operationId: plux.v1.AiService.ListProposals
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListProposalsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListProposalsResponse'
+  /plux.v1.AiService/PreviewProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: PreviewProposal
+      description: |-
+        PreviewProposal returns the documents as they would be with the named
+         changes accepted now, and the changes that no longer fit the draft.
+      operationId: plux.v1.AiService.PreviewProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.PreviewProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.PreviewProposalResponse'
+  /plux.v1.AiService/RefineProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: RefineProposal
+      description: |-
+        RefineProposal asks for a change of a proposal ("make the header
+         smaller"). The new proposal replaces it.
+      operationId: plux.v1.AiService.RefineProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RefineProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RefineProposalResponse'
+  /plux.v1.AiService/RejectProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: RejectProposal
+      description: RejectProposal closes a proposal without writing anything.
+      operationId: plux.v1.AiService.RejectProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RejectProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RejectProposalResponse'
+  /plux.v1.AiService/StartProposal:
+    post:
+      tags:
+        - plux.v1.AiService
+      summary: StartProposal
+      description: |-
+        StartProposal queues a request. PLX-9006 when the organisation does not
+         allow AI, PLX-9005 when no model does the task, PLX-9007 when a quota is
+         used up, PLX-9008 when the prompt looks as if it held a credential.
+      operationId: plux.v1.AiService.StartProposal
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.StartProposalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.StartProposalResponse'
+  /plux.v1.AiService/WatchProposal: {}
   /plux.v1.AnalyticsService/CancelRetentionChange:
     post:
       tags:
@@ -17074,6 +17923,536 @@ components:
           title: rollout
       title: AdvanceRolloutResponse
       additionalProperties: false
+    plux.v1.AiChange:
+      type: object
+      properties:
+        id:
+          type: integer
+          title: id
+          format: int32
+        group:
+          type: integer
+          title: group
+          format: int32
+          description: group joins changes that need each other; they are accepted together.
+        op:
+          type: string
+          title: op
+          description: |-
+            op is createDocument, insertNode, replaceNode, moveNode, deleteNode,
+             setValue, unsetValue, upsertEntry or removeEntry.
+        file:
+          type: string
+          title: file
+          description: file is the document's path in the project layout.
+        target:
+          type: string
+          title: target
+          description: |-
+            target is the entity that changes; for insertNode and moveNode the new
+             parent, and node the node.
+        node:
+          type: string
+          title: node
+        slot:
+          type: string
+          title: slot
+          description: slot is the slot of the parent; empty for its children.
+        index:
+          type: integer
+          title: index
+          format: int32
+          description: index is the position in the result; -1 for a slot of one node.
+        path:
+          type: string
+          title: path
+          description: |-
+            path is a JSON Pointer inside the target, and name the entry of the list
+             it names.
+        name:
+          type: string
+          title: name
+        before:
+          type: string
+          title: before
+          format: byte
+          description: before and after are JSON; empty for nothing.
+        after:
+          type: string
+          title: after
+          format: byte
+        security:
+          type: array
+          items:
+            type: string
+          title: security
+          description: |-
+            security says why the change needs a decision of its own (AI-042).
+             "Accept all" leaves such changes out.
+        accepted:
+          type: boolean
+          title: accepted
+          description: accepted is true when the change was accepted.
+      title: AiChange
+      additionalProperties: false
+      description: AiChange is one change a person accepts or rejects.
+    plux.v1.AiConflict:
+      type: object
+      properties:
+        change:
+          type: integer
+          title: change
+          format: int32
+        reason:
+          type: string
+          title: reason
+      title: AiConflict
+      additionalProperties: false
+      description: AiConflict is a change that no longer fits the draft.
+    plux.v1.AiDocument:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+        content:
+          type: string
+          title: content
+          format: byte
+          description: content is empty when the document is removed.
+      title: AiDocument
+      additionalProperties: false
+      description: AiDocument is a document as it would be with a proposal.
+    plux.v1.AiModel:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        providerId:
+          type: string
+          title: provider_id
+        model:
+          type: string
+          title: model
+          description: model is the provider's name for it, name the one people see.
+        name:
+          type: string
+          title: name
+        contextTokens:
+          type: integer
+          title: context_tokens
+          format: int32
+          description: |-
+            context_tokens is the size of its context window; 0 while nobody has
+             said it.
+        test:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiModelTest'
+          title: test
+        testCode:
+          type: string
+          title: test_code
+          description: test_code and test_message say why a test failed.
+        testMessage:
+          type: string
+          title: test_message
+        testedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: tested_at
+        format:
+          type: string
+          title: format
+          description: |-
+            format is how firmly the model keeps to a JSON form: strict, schema,
+             json or text.
+        images:
+          type: boolean
+          title: images
+        reportsUsage:
+          type: boolean
+          title: reports_usage
+          description: |-
+            reports_usage is false when the provider reports no token counts, which
+             are then estimated.
+      title: AiModel
+      additionalProperties: false
+      description: AiModel is a model of a provider.
+    plux.v1.AiModelTest:
+      type: string
+      title: AiModelTest
+      enum:
+        - AI_MODEL_TEST_UNSPECIFIED
+        - AI_MODEL_TEST_UNTESTED
+        - AI_MODEL_TEST_TESTING
+        - AI_MODEL_TEST_PASSED
+        - AI_MODEL_TEST_FAILED
+      description: AiModelTest is how far the test of a model is.
+    plux.v1.AiProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        appId:
+          type: string
+          title: app_id
+        pluginId:
+          type: string
+          title: plugin_id
+          description: plugin_id is empty when the request is about the app's own documents.
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+        prompt:
+          type: string
+          title: prompt
+        document:
+          type: string
+          title: document
+          description: document and node_ids are what the person had open and selected.
+        nodeIds:
+          type: array
+          items:
+            type: string
+          title: node_ids
+        follows:
+          type: string
+          title: follows
+          description: follows is the proposal this one refines.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposalStatus'
+          title: status
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Actor'
+          title: actor
+        provider:
+          type: string
+          title: provider
+          description: |-
+            provider and model answered; local is true when they run inside the
+             installation.
+        model:
+          type: string
+          title: model
+        local:
+          type: boolean
+          title: local
+        promptVersion:
+          type: string
+          title: prompt_version
+        usage:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiUsage'
+          title: usage
+        usageEstimated:
+          type: boolean
+          title: usage_estimated
+          description: usage_estimated is true when the provider reported no numbers.
+        summary:
+          type: string
+          title: summary
+          description: summary is the model's account of what it did.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiChange'
+          title: changes
+          description: changes are empty in lists.
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.Diagnostic'
+          title: warnings
+          description: warnings are findings of the compiler that are no errors.
+        errorCode:
+          type: string
+          title: error_code
+          description: |-
+            error_code and error_message say why a request failed, and errors what
+             was left to repair.
+        errorMessage:
+          type: string
+          title: error_message
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.Diagnostic'
+          title: errors
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        finishedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: finished_at
+        decidedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: decided_at
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: AiProposal
+      additionalProperties: false
+      description: AiProposal is a request and what the model proposed.
+    plux.v1.AiProposalStatus:
+      type: string
+      title: AiProposalStatus
+      enum:
+        - AI_PROPOSAL_STATUS_UNSPECIFIED
+        - AI_PROPOSAL_STATUS_QUEUED
+        - AI_PROPOSAL_STATUS_RUNNING
+        - AI_PROPOSAL_STATUS_READY
+        - AI_PROPOSAL_STATUS_FAILED
+        - AI_PROPOSAL_STATUS_CANCELLED
+        - AI_PROPOSAL_STATUS_APPLIED
+        - AI_PROPOSAL_STATUS_REJECTED
+        - AI_PROPOSAL_STATUS_REPLACED
+        - AI_PROPOSAL_STATUS_EXPIRED
+      description: AiProposalStatus is where a request is in its life.
+    plux.v1.AiProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        key:
+          type: string
+          title: key
+        name:
+          type: string
+          title: name
+        baseUrl:
+          type: string
+          title: base_url
+          description: base_url is the API's base, such as https://api.example.com/v1.
+        credentialHint:
+          type: string
+          title: credential_hint
+          description: |-
+            credential_hint shows the last characters of the credential; empty
+             without one.
+        enabled:
+          type: boolean
+          title: enabled
+        installation:
+          type: boolean
+          title: installation
+          description: installation is true for a provider of the installation.
+        local:
+          type: boolean
+          title: local
+          description: |-
+            local is true for a model server inside the installation: an
+             installation provider whose host is in egress.ai.privateHosts.
+        offeredToAll:
+          type: boolean
+          title: offered_to_all
+          description: |-
+            offered_to_all and offered_to say which organisations may use an
+             installation provider; only an installation administrator sees them.
+        offeredTo:
+          type: array
+          items:
+            type: string
+          title: offered_to
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiModel'
+          title: models
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        updatedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: updated_at
+      title: AiProvider
+      additionalProperties: false
+      description: |-
+        AiProvider is a service that speaks the OpenAI-compatible chat completions
+         API.
+    plux.v1.AiProviderSpec:
+      type: object
+      properties:
+        name:
+          type: string
+          title: name
+        baseUrl:
+          type: string
+          title: base_url
+        credential:
+          type: string
+          title: credential
+          description: credential is sent as a bearer token. It is never returned.
+        clearCredential:
+          type: boolean
+          title: clear_credential
+          description: clear_credential removes the stored credential.
+        enabled:
+          type: boolean
+          title: enabled
+        offeredToAll:
+          type: boolean
+          title: offered_to_all
+        offeredTo:
+          type: array
+          items:
+            type: string
+          title: offered_to
+      title: AiProviderSpec
+      additionalProperties: false
+      description: AiProviderSpec is what an administrator says about a provider.
+    plux.v1.AiProviders:
+      type: string
+      title: AiProviders
+      enum:
+        - AI_PROVIDERS_UNSPECIFIED
+        - AI_PROVIDERS_OFF
+        - AI_PROVIDERS_LOCAL
+        - AI_PROVIDERS_ANY
+      description: AiProviders says which providers an organisation allows (AI-040).
+    plux.v1.AiStage:
+      type: string
+      title: AiStage
+      enum:
+        - AI_STAGE_UNSPECIFIED
+        - AI_STAGE_THINKING
+        - AI_STAGE_READING
+        - AI_STAGE_WRITING
+        - AI_STAGE_CHECKING
+        - AI_STAGE_REPAIRING
+      description: AiStage is what a running request is doing.
+    plux.v1.AiTask:
+      type: string
+      title: AiTask
+      enum:
+        - AI_TASK_UNSPECIFIED
+        - AI_TASK_PAGE
+        - AI_TASK_EDIT
+        - AI_TASK_GRAPH
+        - AI_TASK_MOCK
+      description: AiTask is what a person asks for.
+    plux.v1.AiTaskAvailability:
+      type: object
+      properties:
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+        available:
+          type: boolean
+          title: available
+        code:
+          type: string
+          title: code
+          description: |-
+            code and reason say why not: a permission, the organisation's choice, or
+             what the model lacks.
+        reason:
+          type: string
+          title: reason
+        provider:
+          type: string
+          title: provider
+          description: provider and model would answer.
+        model:
+          type: string
+          title: model
+        local:
+          type: boolean
+          title: local
+        images:
+          type: boolean
+          title: images
+          description: images is true when the model reads images (AI-011).
+      title: AiTaskAvailability
+      additionalProperties: false
+      description: AiTaskAvailability says whether a person can use a task.
+    plux.v1.AiTaskModel:
+      type: object
+      properties:
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+          description: task is unspecified for every task without a choice of its own.
+        modelId:
+          type: string
+          title: model_id
+        fallbackModelId:
+          type: string
+          title: fallback_model_id
+        installation:
+          type: boolean
+          title: installation
+          description: |-
+            installation is true for the installation's choice, which an
+             organisation's own wins over.
+      title: AiTaskModel
+      additionalProperties: false
+      description: AiTaskModel is the choice of a model for a task.
+    plux.v1.AiUsage:
+      type: object
+      properties:
+        requests:
+          type: string
+          title: requests
+          format: int64
+        calls:
+          type: string
+          title: calls
+          format: int64
+          description: calls counts the calls to the provider.
+        inputTokens:
+          type: string
+          title: input_tokens
+          format: int64
+        outputTokens:
+          type: string
+          title: output_tokens
+          format: int64
+        cachedTokens:
+          type: string
+          title: cached_tokens
+          format: int64
+          description: cached_tokens are the input tokens the provider read from its cache.
+      title: AiUsage
+      additionalProperties: false
+      description: AiUsage is what requests consumed.
+    plux.v1.AiUsageRow:
+      type: object
+      properties:
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Actor'
+          title: actor
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+        provider:
+          type: string
+          title: provider
+        model:
+          type: string
+          title: model
+        usage:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiUsage'
+          title: usage
+      title: AiUsageRow
+      additionalProperties: false
+      description: AiUsageRow is what one person used for one task with one model.
     plux.v1.AlertRule:
       type: object
       properties:
@@ -17404,6 +18783,56 @@ components:
             $ref: '#/components/schemas/plux.v1.Diagnostic'
           title: diagnostics
       title: ApplyChangeSetResponse
+      additionalProperties: false
+    plux.v1.ApplyProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        changes:
+          type: array
+          items:
+            type: integer
+            format: int32
+          title: changes
+          description: |-
+            changes names the accepted changes. Changes of one group are accepted
+             together. Empty accepts every change that is not security-relevant.
+        sessionId:
+          type: string
+          title: session_id
+          description: |-
+            session_id holds the editing locks of the drafts, as in
+             ApplyChangeSetRequest.
+        editorSessionId:
+          type: string
+          title: editor_session_id
+          description: editor_session_id and step_id tag the write, so that Studio can undo it.
+        stepId:
+          type: string
+          title: step_id
+      title: ApplyProposalRequest
+      additionalProperties: false
+    plux.v1.ApplyProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+        drafts:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ChangeSetDraftResult'
+          title: drafts
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiConflict'
+          title: conflicts
+          description: conflicts were left out.
+      title: ApplyProposalResponse
       additionalProperties: false
     plux.v1.ApprovalDecision:
       type: object
@@ -18283,6 +19712,23 @@ components:
     plux.v1.CancelPhoneSignInResponse:
       type: object
       title: CancelPhoneSignInResponse
+      additionalProperties: false
+    plux.v1.CancelProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+      title: CancelProposalRequest
+      additionalProperties: false
+    plux.v1.CancelProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+      title: CancelProposalResponse
       additionalProperties: false
     plux.v1.CancelPublishJobRequest:
       type: object
@@ -19552,6 +20998,61 @@ components:
           description: secret is returned exactly once and stored only as a hash.
       title: CreateAccessTokenResponse
       additionalProperties: false
+    plux.v1.CreateAiModelRequest:
+      type: object
+      properties:
+        providerId:
+          type: string
+          title: provider_id
+        model:
+          type: string
+          title: model
+        name:
+          type: string
+          title: name
+          description: name defaults to model.
+        contextTokens:
+          type: integer
+          title: context_tokens
+          format: int32
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: CreateAiModelRequest
+      additionalProperties: false
+    plux.v1.CreateAiModelResponse:
+      type: object
+      properties:
+        model:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiModel'
+          title: model
+      title: CreateAiModelResponse
+      additionalProperties: false
+    plux.v1.CreateAiProviderRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          title: key
+        spec:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProviderSpec'
+          title: spec
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: CreateAiProviderRequest
+      additionalProperties: false
+    plux.v1.CreateAiProviderResponse:
+      type: object
+      properties:
+        provider:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProvider'
+          title: provider
+      title: CreateAiProviderResponse
+      additionalProperties: false
     plux.v1.CreateAlertRuleRequest:
       type: object
       properties:
@@ -20603,6 +22104,36 @@ components:
             - $ref: '#/components/schemas/plux.v1.ApprovalRequest'
           title: approval
       title: DecideApprovalResponse
+      additionalProperties: false
+    plux.v1.DeleteAiModelRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: DeleteAiModelRequest
+      additionalProperties: false
+    plux.v1.DeleteAiModelResponse:
+      type: object
+      title: DeleteAiModelResponse
+      additionalProperties: false
+    plux.v1.DeleteAiProviderRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: DeleteAiProviderRequest
+      additionalProperties: false
+    plux.v1.DeleteAiProviderResponse:
+      type: object
+      title: DeleteAiProviderResponse
       additionalProperties: false
     plux.v1.DeleteAlertRuleRequest:
       type: object
@@ -24605,6 +26136,81 @@ components:
           title: job
       title: GenerateProjectResponse
       additionalProperties: false
+    plux.v1.GetAiAvailabilityRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+      title: GetAiAvailabilityRequest
+      additionalProperties: false
+    plux.v1.GetAiAvailabilityResponse:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiTaskAvailability'
+          title: tasks
+        limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.LimitUsage'
+          title: limits
+          description: limits are the person's quotas and what is used of them.
+      title: GetAiAvailabilityResponse
+      additionalProperties: false
+    plux.v1.GetAiPolicyRequest:
+      type: object
+      title: GetAiPolicyRequest
+      additionalProperties: false
+    plux.v1.GetAiPolicyResponse:
+      type: object
+      properties:
+        providers:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProviders'
+          title: providers
+        enabled:
+          type: boolean
+          title: enabled
+          description: enabled is false when the installation does not permit AI (ai.enabled).
+      title: GetAiPolicyResponse
+      additionalProperties: false
+    plux.v1.GetAiUsageRequest:
+      type: object
+      properties:
+        from:
+          type: string
+          title: from
+          description: |-
+            from and to are days as YYYY-MM-DD, in UTC. An empty to is today, an
+             empty from the first day of its month.
+        to:
+          type: string
+          title: to
+      title: GetAiUsageRequest
+      additionalProperties: false
+    plux.v1.GetAiUsageResponse:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiUsageRow'
+          title: rows
+        total:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiUsage'
+          title: total
+        limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.LimitUsage'
+          title: limits
+          description: limits are the organisation's monthly quota and the caller's own.
+      title: GetAiUsageResponse
+      additionalProperties: false
     plux.v1.GetAppRequest:
       type: object
       properties:
@@ -25905,6 +27511,23 @@ components:
             - $ref: '#/components/schemas/plux.v1.ProjectJob'
           title: job
       title: GetProjectJobResponse
+      additionalProperties: false
+    plux.v1.GetProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+      title: GetProposalRequest
+      additionalProperties: false
+    plux.v1.GetProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+      title: GetProposalResponse
       additionalProperties: false
     plux.v1.GetPublishJobRequest:
       type: object
@@ -28054,6 +29677,29 @@ components:
           title: page
       title: ListAccessTokensResponse
       additionalProperties: false
+    plux.v1.ListAiProvidersRequest:
+      type: object
+      properties:
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: ListAiProvidersRequest
+      additionalProperties: false
+    plux.v1.ListAiProvidersResponse:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiProvider'
+          title: providers
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiTaskModel'
+          title: tasks
+      title: ListAiProvidersResponse
+      additionalProperties: false
     plux.v1.ListAlertRulesRequest:
       type: object
       properties:
@@ -29488,6 +31134,32 @@ components:
             $ref: '#/components/schemas/plux.v1.PolicyRecord'
           title: policies
       title: ListPoliciesResponse
+      additionalProperties: false
+    plux.v1.ListProposalsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Page'
+          title: page
+      title: ListProposalsRequest
+      additionalProperties: false
+    plux.v1.ListProposalsResponse:
+      type: object
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposals
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PageResult'
+          title: page
+      title: ListProposalsResponse
       additionalProperties: false
     plux.v1.ListPublishJobsRequest:
       type: object
@@ -31629,6 +33301,42 @@ components:
              mutes (F16, STU-013); approval and security types are refused.
       title: Preferences
       additionalProperties: false
+    plux.v1.PreviewProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        changes:
+          type: array
+          items:
+            type: integer
+            format: int32
+          title: changes
+          description: changes names the changes to preview; empty means all.
+      title: PreviewProposalRequest
+      additionalProperties: false
+    plux.v1.PreviewProposalResponse:
+      type: object
+      properties:
+        before:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiDocument'
+          title: before
+          description: before and after hold the documents the changes touch.
+        after:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiDocument'
+          title: after
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiConflict'
+          title: conflicts
+      title: PreviewProposalResponse
+      additionalProperties: false
     plux.v1.PreviewSwitches:
       type: object
       properties:
@@ -32367,6 +34075,26 @@ components:
       title: ReconstructionSignature
       additionalProperties: false
       description: ReconstructionSignature is one signature over the manifest.
+    plux.v1.RefineProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        prompt:
+          type: string
+          title: prompt
+      title: RefineProposalRequest
+      additionalProperties: false
+    plux.v1.RefineProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+      title: RefineProposalResponse
+      additionalProperties: false
     plux.v1.RefreezeReleaseRequestRequest:
       type: object
       properties:
@@ -32596,6 +34324,23 @@ components:
     plux.v1.RegisterPushTokenResponse:
       type: object
       title: RegisterPushTokenResponse
+      additionalProperties: false
+    plux.v1.RejectProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+      title: RejectProposalRequest
+      additionalProperties: false
+    plux.v1.RejectProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+      title: RejectProposalResponse
       additionalProperties: false
     plux.v1.Release:
       type: object
@@ -34526,6 +36271,53 @@ components:
       description: |-
         SessionInfo is one session or token of a person, as an administrator
          sees it (GOV-005). The secret is never part of it.
+    plux.v1.SetAiPolicyRequest:
+      type: object
+      properties:
+        providers:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProviders'
+          title: providers
+      title: SetAiPolicyRequest
+      additionalProperties: false
+    plux.v1.SetAiPolicyResponse:
+      type: object
+      properties:
+        providers:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProviders'
+          title: providers
+      title: SetAiPolicyResponse
+      additionalProperties: false
+    plux.v1.SetAiTaskModelRequest:
+      type: object
+      properties:
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+        modelId:
+          type: string
+          title: model_id
+          description: model_id is empty to remove the choice.
+        fallbackModelId:
+          type: string
+          title: fallback_model_id
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: SetAiTaskModelRequest
+      additionalProperties: false
+    plux.v1.SetAiTaskModelResponse:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiTaskModel'
+          title: tasks
+      title: SetAiTaskModelResponse
+      additionalProperties: false
     plux.v1.SetAliasRequest:
       type: object
       properties:
@@ -35629,6 +37421,45 @@ components:
           title: challenge
       title: StartPasswordLoginResponse
       additionalProperties: false
+    plux.v1.StartProposalRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        pluginId:
+          type: string
+          title: plugin_id
+          description: plugin_id is empty to work on the app's own documents.
+        task:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiTask'
+          title: task
+        prompt:
+          type: string
+          title: prompt
+        document:
+          type: string
+          title: document
+          description: |-
+            document is the path of the document the request is about; empty for a
+             new one. node_ids are what is selected in it.
+        nodeIds:
+          type: array
+          items:
+            type: string
+          title: node_ids
+      title: StartProposalRequest
+      additionalProperties: false
+    plux.v1.StartProposalResponse:
+      type: object
+      properties:
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+      title: StartProposalResponse
+      additionalProperties: false
     plux.v1.StartSamlLoginRequest:
       type: object
       properties:
@@ -36021,6 +37852,26 @@ components:
           title: description
       title: TemplateParameter
       additionalProperties: false
+    plux.v1.TestAiModelRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: TestAiModelRequest
+      additionalProperties: false
+    plux.v1.TestAiModelResponse:
+      type: object
+      properties:
+        model:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiModel'
+          title: model
+      title: TestAiModelResponse
+      additionalProperties: false
     plux.v1.TestNotificationChannelRequest:
       type: object
       properties:
@@ -36241,6 +38092,57 @@ components:
     plux.v1.UnsubscribeResponse:
       type: object
       title: UnsubscribeResponse
+      additionalProperties: false
+    plux.v1.UpdateAiModelRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+        contextTokens:
+          type: integer
+          title: context_tokens
+          format: int32
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: UpdateAiModelRequest
+      additionalProperties: false
+    plux.v1.UpdateAiModelResponse:
+      type: object
+      properties:
+        model:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiModel'
+          title: model
+      title: UpdateAiModelResponse
+      additionalProperties: false
+    plux.v1.UpdateAiProviderRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        spec:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProviderSpec'
+          title: spec
+        installationWide:
+          type: boolean
+          title: installation_wide
+      title: UpdateAiProviderRequest
+      additionalProperties: false
+    plux.v1.UpdateAiProviderResponse:
+      type: object
+      properties:
+        provider:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProvider'
+          title: provider
+      title: UpdateAiProviderResponse
       additionalProperties: false
     plux.v1.UpdateAlertRuleRequest:
       type: object
@@ -37323,6 +39225,60 @@ components:
              holds an older one refetches.
       title: WatchPermissionsResponse
       additionalProperties: false
+    plux.v1.WatchProposalRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+      title: WatchProposalRequest
+      additionalProperties: false
+    plux.v1.WatchProposalResponse:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposalStatus'
+          title: status
+        stage:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiStage'
+          title: stage
+        items:
+          type: array
+          items:
+            type: string
+          title: items
+          description: items are what the model asked about, while it reads.
+        attempt:
+          type: integer
+          title: attempt
+          format: int32
+          description: attempt and findings are set while the model repairs its answer.
+        findings:
+          type: integer
+          title: findings
+          format: int32
+        applied:
+          type: integer
+          title: applied
+          format: int32
+          description: applied counts the operations that arrived so far.
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.AiDocument'
+          title: documents
+          description: |-
+            documents are those that changed since the last message, as they are so
+             far. They are provisional: nothing of them is in the draft (AI-006).
+        proposal:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AiProposal'
+          title: proposal
+          description: proposal is set in the last message.
+      title: WatchProposalResponse
+      additionalProperties: false
     plux.v1.WatchPublishRequest:
       type: object
       properties:
@@ -37383,6 +39339,27 @@ components:
       description: WorkloadIdentity binds CI workloads to an organisation (SRV-064).
 security: []
 tags:
+  - name: plux.v1.DocumentService
+    description: |-
+      DocumentService reads and writes the documents of a draft: pages, action
+       graphs, themes, translations and the rest of the document model. Writes
+       use optimistic concurrency and accept JSON Patch (SRV-030); every accepted
+       write appends a snapshot (SRV-031); writing requires the editing lock
+       (SRV-040). Content travels as canonical JSON bytes, never as protobuf
+       structures, so a document's hash is a property of the bytes (SCH-003).
+  - name: plux.v1.AiService
+    description: |-
+      AiService asks a model to change an app and keeps what it proposes until a
+       person has accepted or rejected it (AI-005, ADR-0135). A request needs
+       ai.use on the app and the permission of the edit itself; people see their
+       own proposals only. A model is called for people who are authoring only: a
+       token of a CI job is refused (AI-044).
+  - name: plux.v1.AiProviderService
+    description: |-
+      AiProviderService manages the providers, the models, which model does
+       which task and what the organisation allows (AI-001, AI-040). An
+       organisation's calls need ai.manage; a call that sets installation_wide
+       needs an installation administrator. Both need a fresh step-up.
   - name: plux.v1.AnalyticsService
     description: |-
       AnalyticsService queries the rollups of runtime events, manages how long
@@ -37480,14 +39457,6 @@ tags:
        (DEV-003, PLX-9203). Creating a session, getting a pairing token,
        pushing patches and sending commands need `devsession.create`; watching,
        listing devices and exporting a trace need `devsession.observe`.
-  - name: plux.v1.DocumentService
-    description: |-
-      DocumentService reads and writes the documents of a draft: pages, action
-       graphs, themes, translations and the rest of the document model. Writes
-       use optimistic concurrency and accept JSON Patch (SRV-030); every accepted
-       write appends a snapshot (SRV-031); writing requires the editing lock
-       (SRV-040). Content travels as canonical JSON bytes, never as protobuf
-       structures, so a document's hash is a property of the bytes (SCH-003).
   - name: plux.v1.DataSubjectService
     description: |-
       DataSubjectService serves data subject requests (SEC-162): the export and

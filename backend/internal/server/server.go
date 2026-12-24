@@ -125,21 +125,17 @@ func New(d Deps) (*Server, error) {
 			return nil, err
 		}
 	}
-	if s.cfg.Has(config.RoleWorker) && s.jobs != nil {
+	if (s.cfg.Has(config.RoleWorker) || s.cfg.Has(config.RoleAI)) && s.jobs != nil {
 		s.components = append(s.components, jobComponent{client: s.jobs})
 	}
-	if s.cfg.Has(config.RoleEgress) {
-		if err := s.buildEgress(); err != nil {
-			return nil, err
+	for _, r := range []struct {
+		role  config.Role
+		build func() error
+	}{{config.RoleEgress, s.buildEgress}, {config.RoleFnRunner, s.buildFnRunner}, {config.RoleBuilder, s.buildBuilder}} {
+		if !s.cfg.Has(r.role) {
+			continue
 		}
-	}
-	if s.cfg.Has(config.RoleFnRunner) {
-		if err := s.buildFnRunner(); err != nil {
-			return nil, err
-		}
-	}
-	if s.cfg.Has(config.RoleBuilder) {
-		if err := s.buildBuilder(); err != nil {
+		if err := r.build(); err != nil {
 			return nil, err
 		}
 	}
@@ -406,7 +402,7 @@ func (s *Server) shutdown(ctx context.Context) error {
 	return err
 }
 
-// jobComponent runs the worker role's queues.
+// jobComponent runs the queues of the worker and ai roles.
 type jobComponent struct{ client *jobs.Client }
 
 // Name identifies the component.

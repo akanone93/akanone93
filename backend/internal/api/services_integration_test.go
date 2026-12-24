@@ -19,6 +19,8 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"github.com/nightCode42/plux3/backend/edition"
+	"github.com/nightCode42/plux3/backend/internal/ai/proposal"
+	"github.com/nightCode42/plux3/backend/internal/ai/setup"
 	"github.com/nightCode42/plux3/backend/internal/analytics"
 	"github.com/nightCode42/plux3/backend/internal/api"
 	"github.com/nightCode42/plux3/backend/internal/approval"
@@ -183,6 +185,11 @@ type world struct {
 	functionAdmin  pluxv1connect.FunctionAdminServiceClient
 	languageServer pluxv1connect.LanguageServerServiceClient
 	fn             *functionFakes
+	// ai and aiProviders are the clients of AI generation, aiFakes its
+	// services with the model behind them.
+	ai          pluxv1connect.AiServiceClient
+	aiProviders pluxv1connect.AiProviderServiceClient
+	aiFakes     *aiFakes
 	// fnrt is the api role's side of server functions: the invoker behind
 	// FunctionService, the host service the runner calls and the fakes
 	// that stand in for the runner, the SCA verifier and the clock.
@@ -449,6 +456,17 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ai := newAIFakes(t, setup.Options{
+		DB: db, Audit: log, IDs: gen, Crypter: backend,
+		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, org, "", "")
+		},
+	}, proposal.Options{
+		DB: db, Audit: log, IDs: gen, Drafts: docs, People: authService, Logs: shared, Notifier: shared,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, org, app, "")
+		},
+	})
 	gitService, err := gitsync.New(gitsync.Options{DB: db, Audit: log, Documents: docs, Secrets: tenancyService, IDs: gen})
 	if err != nil {
 		t.Fatal(err)
@@ -499,6 +517,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Auth: authService, Authenticator: authService, Tenancy: tenancyService, Documents: docs, Releases: releases, Devices: devices, Events: events, Replays: replays, Analytics: analyticsService,
 		Idempotency: store, Pages: pages, Limiter: limiter, Limits: set, SecurityConfig: secConfig, AuditCheckpoints: cfg.Checkpoints,
 		Translations: localisation.New(docs, gen, set),
+		Proposals:    ai.proposals, AISetup: ai.setup,
 		StudioStream: studioEventsService, Searches: searchService, GitExports: gitService, UserPreferences: preferencesService,
 		Goldens:  golden.New(golden.Options{DB: db, Audit: log, Objects: files, IDs: gen, Limits: set}),
 		TestRuns: testrun.New(testrun.Options{DB: db, IDs: gen, Limits: set}),
@@ -553,6 +572,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 			return pluxv1connect.NewPreferencesServiceHandler(h.Preferences(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewGitExportServiceHandler(h.GitExport(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewAiServiceHandler(h.AI(), opts) },
+		func() (string, http.Handler) {
+			return pluxv1connect.NewAiProviderServiceHandler(h.AIProviders(), opts)
+		},
 		func() (string, http.Handler) { return pluxv1connect.NewOrgServiceHandler(h.Org(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewGovernanceServiceHandler(h.Governance(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
@@ -669,6 +692,9 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		functions:      functions,
 		functionAdmin:  pluxv1connect.NewFunctionAdminServiceClient(srv.Client(), srv.URL),
 		languageServer: pluxv1connect.NewLanguageServerServiceClient(srv.Client(), srv.URL),
+		ai:             pluxv1connect.NewAiServiceClient(srv.Client(), srv.URL),
+		aiProviders:    pluxv1connect.NewAiProviderServiceClient(srv.Client(), srv.URL),
+		aiFakes:        ai,
 		fn:             fn,
 		fnrt:           fnrt,
 		db:             db,
@@ -744,6 +770,12 @@ func (w *world) signIn(t *testing.T, email string) caller {
 // recordStepUp stamps the caller's session as having stepped up now.
 func (w *world) recordStepUp(t *testing.T, c caller) {
 	t.Helper()
+	w.recordStepUpAt(t, c, time.Now())
+}
+
+// recordStepUpAt stamps the caller's session as having stepped up at a time.
+func (w *world) recordStepUpAt(t *testing.T, c caller, at time.Time) {
+	t.Helper()
 	ctx := context.Background()
 	_, secret, _ := strings.Cut(c.cookie, "=")
 	id, err := w.auth.AuthenticateSession(ctx, secret)
@@ -755,7 +787,7 @@ func (w *world) recordStepUp(t *testing.T, c caller) {
 		t.Fatal(err)
 	}
 	err = w.db.InTx(ctx, storage.Tenant{}, func(ctx context.Context, tx pgx.Tx) error {
-		_, err := dbgen.New(tx).SetSessionStepUp(ctx, dbgen.SetSessionStepUpParams{ID: sessionID, At: storage.Timestamp(time.Now())})
+		_, err := dbgen.New(tx).SetSessionStepUp(ctx, dbgen.SetSessionStepUpParams{ID: sessionID, At: storage.Timestamp(at)})
 		return err
 	})
 	if err != nil {

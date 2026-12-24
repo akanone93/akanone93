@@ -15,6 +15,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/nightCode42/plux3/backend/edition"
+	"github.com/nightCode42/plux3/backend/internal/ai/proposal"
+	"github.com/nightCode42/plux3/backend/internal/ai/setup"
 	"github.com/nightCode42/plux3/backend/internal/analytics"
 	"github.com/nightCode42/plux3/backend/internal/approval"
 	"github.com/nightCode42/plux3/backend/internal/archive"
@@ -107,9 +109,13 @@ type Handlers struct {
 	// GitExports serves GitExportService (GOV-011); nil leaves it
 	// unmounted.
 	GitExports *gitsync.Service
-	Releases   *release.Service
-	Devices    *device.Service
-	Events     *telemetry.Service
+	// Proposals and AISetup serve AiService and AiProviderService (AI-001 to
+	// AI-006); nil leaves them unmounted.
+	Proposals *proposal.Service
+	AISetup   *setup.Service
+	Releases  *release.Service
+	Devices   *device.Service
+	Events    *telemetry.Service
 	// Replays serves ReplayService (ANL-050); nil leaves it unmounted.
 	Replays *replay.Service
 	// Analytics serves AnalyticsService (ANL-010, ANL-011); nil leaves it

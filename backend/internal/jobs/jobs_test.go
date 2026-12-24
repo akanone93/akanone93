@@ -250,3 +250,75 @@ func TestPeriodicJobsRunOnStart(t *testing.T) {
 		t.Errorf("ran %v", got)
 	}
 }
+
+// Verifies: AI-001, SRV-024.
+// The ai role serves its own queue and nothing of the worker's, and it leaves
+// the schedules to the worker.
+func TestTheAIRoleServesItsOwnQueue_AI_001(t *testing.T) {
+	t.Parallel()
+	db := storagetest.Open(t)
+	ctx := context.Background()
+	if err := jobs.Migrate(ctx, db.Pool()); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+	w := &echoWorker{done: make(chan struct{}, 4)}
+	workers := jobs.NewWorkers()
+	jobs.AddWorker(workers, w)
+	c, err := jobs.New(jobs.Options{
+		Pool: db.Pool(), Workers: workers, RunAI: true,
+		Periodic: []*river.PeriodicJob{jobs.Every(time.Hour, echoArgs{Text: "tick"})},
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := db.InTx(ctx, storage.Tenant{Scope: storage.ScopeInstallation}, func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := c.InsertTx(ctx, tx, echoArgs{Text: "publish"}, &river.InsertOpts{Queue: jobs.QueuePublish}); err != nil {
+			return err
+		}
+		_, err := c.InsertTx(ctx, tx, echoArgs{Text: "ask"}, &river.InsertOpts{Queue: jobs.QueueAI})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(ctx); err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	select {
+	case <-w.done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the job of the ai role did not run")
+	}
+	stop, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := c.Stop(stop); err != nil {
+		t.Errorf("Stop: %v", err)
+	}
+	if got := w.texts(); len(got) != 1 || got[0] != "ask" {
+		t.Errorf("ran %v", got)
+	}
+	if depths, err := c.QueueDepths(ctx); err != nil || depths[jobs.QueuePublish] != 1 {
+		t.Errorf("the publish job waits for a worker: %v, %v", depths, err)
+	}
+}
+
+// Verifies: SRV-021.
+// Processes that start together on a new database wait for the one that
+// migrates the queue's schema, and find nothing left to do.
+func TestMigrateUnderConcurrency_SRV_021(t *testing.T) {
+	t.Parallel()
+	url := storagetest.SchemaURL(t)
+	errs := make(chan error, 4)
+	for range cap(errs) {
+		db, err := storage.Open(context.Background(), storage.Options{URL: url})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(db.Close)
+		go func() { errs <- jobs.Migrate(context.Background(), db.Pool()) }()
+	}
+	for range cap(errs) {
+		if err := <-errs; err != nil {
+			t.Errorf("a process that starts beside others: %v", err)
+		}
+	}
+}

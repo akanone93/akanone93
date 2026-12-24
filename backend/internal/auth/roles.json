@@ -14,6 +14,8 @@
       "description": "May do everything except manage members and keys.",
       "permissions": [
         "a11y.waive",
+        "ai.manage",
+        "ai.use",
         "analytics.manage",
         "app.manage",
         "app.read",
@@ -73,6 +75,7 @@
       "title": "Developer",
       "description": "May edit plugins, deploy functions outside production and publish.",
       "permissions": [
+        "ai.use",
         "app.read",
         "devsession.create",
         "devsession.observe",
@@ -90,6 +93,7 @@
       "title": "Designer",
       "description": "May edit plugins, pages and translations; may not publish.",
       "permissions": [
+        "ai.use",
         "app.read",
         "function.read",
         "organization.read",
@@ -104,6 +108,7 @@
       "title": "Translator",
       "description": "May read and edit translations, and nothing else.",
       "permissions": [
+        "ai.use",
         "app.read",
         "organization.read",
         "plugin.read",

@@ -60,6 +60,40 @@ func (q *Queries) AddAIAnswer(ctx context.Context, arg AddAIAnswerParams) error 
 	return err
 }
 
+const addAIProposalCall = `-- name: AddAIProposalCall :exec
+UPDATE ai_proposals
+   SET provider = $2, model = $3, local = $4, calls = calls + 1, input_tokens = input_tokens + $5,
+       output_tokens = output_tokens + $6, cached_tokens = cached_tokens + $7, estimated = estimated OR $8::boolean
+ WHERE id = $1
+`
+
+type AddAIProposalCallParams struct {
+	ID           pgtype.UUID
+	Provider     string
+	Model        string
+	Local        bool
+	InputTokens  int64
+	OutputTokens int64
+	CachedTokens int64
+	Guessed      bool
+}
+
+// Counts a call while the request runs, so that a request that is cancelled
+// or changes its process still says who answered and what it took.
+func (q *Queries) AddAIProposalCall(ctx context.Context, arg AddAIProposalCallParams) error {
+	_, err := q.db.Exec(ctx, addAIProposalCall,
+		arg.ID,
+		arg.Provider,
+		arg.Model,
+		arg.Local,
+		arg.InputTokens,
+		arg.OutputTokens,
+		arg.CachedTokens,
+		arg.Guessed,
+	)
+	return err
+}
+
 const addAIUsage = `-- name: AddAIUsage :exec
 INSERT INTO ai_usage (organization_id, day, user_id, task, provider, model, requests, calls, input_tokens, output_tokens, cached_tokens)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -101,17 +135,54 @@ func (q *Queries) AddAIUsage(ctx context.Context, arg AddAIUsageParams) error {
 	return err
 }
 
-const cancelAIProposal = `-- name: CancelAIProposal :execrows
+const cancelAIProposal = `-- name: CancelAIProposal :one
 UPDATE ai_proposals SET status = 'cancelled', lease_until = NULL, finished_at = now()
  WHERE id = $1 AND status IN ('queued', 'running')
+RETURNING id, organization_id, app_id, plugin_id, user_id, task, prompt, document, nodes, follows, status, attempts, lease_until, draft, provider, model, local, prompt_version, calls, repairs, input_tokens, output_tokens, cached_tokens, estimated, summary, changes, warnings, error_code, error_message, diagnostics, accepted, created_at, started_at, finished_at, decided_at, expires_at
 `
 
-func (q *Queries) CancelAIProposal(ctx context.Context, id pgtype.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, cancelAIProposal, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) CancelAIProposal(ctx context.Context, id pgtype.UUID) (AiProposal, error) {
+	row := q.db.QueryRow(ctx, cancelAIProposal, id)
+	var i AiProposal
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AppID,
+		&i.PluginID,
+		&i.UserID,
+		&i.Task,
+		&i.Prompt,
+		&i.Document,
+		&i.Nodes,
+		&i.Follows,
+		&i.Status,
+		&i.Attempts,
+		&i.LeaseUntil,
+		&i.Draft,
+		&i.Provider,
+		&i.Model,
+		&i.Local,
+		&i.PromptVersion,
+		&i.Calls,
+		&i.Repairs,
+		&i.InputTokens,
+		&i.OutputTokens,
+		&i.CachedTokens,
+		&i.Estimated,
+		&i.Summary,
+		&i.Changes,
+		&i.Warnings,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.Diagnostics,
+		&i.Accepted,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DecidedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
 }
 
 const claimAIProposal = `-- name: ClaimAIProposal :one
@@ -410,8 +481,8 @@ func (q *Queries) CreateAIProvider(ctx context.Context, arg CreateAIProviderPara
 	return i, err
 }
 
-const decideAIProposal = `-- name: DecideAIProposal :exec
-UPDATE ai_proposals SET status = $2, accepted = $3, decided_at = now() WHERE id = $1
+const decideAIProposal = `-- name: DecideAIProposal :one
+UPDATE ai_proposals SET status = $2, accepted = $3, decided_at = now() WHERE id = $1 RETURNING id, organization_id, app_id, plugin_id, user_id, task, prompt, document, nodes, follows, status, attempts, lease_until, draft, provider, model, local, prompt_version, calls, repairs, input_tokens, output_tokens, cached_tokens, estimated, summary, changes, warnings, error_code, error_message, diagnostics, accepted, created_at, started_at, finished_at, decided_at, expires_at
 `
 
 type DecideAIProposalParams struct {
@@ -420,9 +491,48 @@ type DecideAIProposalParams struct {
 	Accepted []int32
 }
 
-func (q *Queries) DecideAIProposal(ctx context.Context, arg DecideAIProposalParams) error {
-	_, err := q.db.Exec(ctx, decideAIProposal, arg.ID, arg.Status, arg.Accepted)
-	return err
+func (q *Queries) DecideAIProposal(ctx context.Context, arg DecideAIProposalParams) (AiProposal, error) {
+	row := q.db.QueryRow(ctx, decideAIProposal, arg.ID, arg.Status, arg.Accepted)
+	var i AiProposal
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AppID,
+		&i.PluginID,
+		&i.UserID,
+		&i.Task,
+		&i.Prompt,
+		&i.Document,
+		&i.Nodes,
+		&i.Follows,
+		&i.Status,
+		&i.Attempts,
+		&i.LeaseUntil,
+		&i.Draft,
+		&i.Provider,
+		&i.Model,
+		&i.Local,
+		&i.PromptVersion,
+		&i.Calls,
+		&i.Repairs,
+		&i.InputTokens,
+		&i.OutputTokens,
+		&i.CachedTokens,
+		&i.Estimated,
+		&i.Summary,
+		&i.Changes,
+		&i.Warnings,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.Diagnostics,
+		&i.Accepted,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DecidedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
 }
 
 const deleteAIAnswers = `-- name: DeleteAIAnswers :exec
@@ -520,29 +630,20 @@ func (q *Queries) FinishAIModelTest(ctx context.Context, arg FinishAIModelTestPa
 	return err
 }
 
-const finishAIProposal = `-- name: FinishAIProposal :execrows
+const finishAIProposal = `-- name: FinishAIProposal :one
 UPDATE ai_proposals
-   SET status = $3, lease_until = NULL, finished_at = now(),
-       provider = $4, model = $5, local = $6, prompt_version = $7, calls = $8, repairs = $9,
-       input_tokens = $10, output_tokens = $11, cached_tokens = $12, estimated = $13,
-       summary = $14, changes = $15, warnings = $16, error_code = $17, error_message = $18, diagnostics = $19
+   SET status = $3, lease_until = NULL, finished_at = now(), prompt_version = $4, repairs = $5,
+       summary = $6, changes = $7, warnings = $8, error_code = $9, error_message = $10, diagnostics = $11
  WHERE id = $1 AND status = 'running' AND attempts = $2
+RETURNING id, organization_id, app_id, plugin_id, user_id, task, prompt, document, nodes, follows, status, attempts, lease_until, draft, provider, model, local, prompt_version, calls, repairs, input_tokens, output_tokens, cached_tokens, estimated, summary, changes, warnings, error_code, error_message, diagnostics, accepted, created_at, started_at, finished_at, decided_at, expires_at
 `
 
 type FinishAIProposalParams struct {
 	ID            pgtype.UUID
 	Attempts      int32
 	Status        string
-	Provider      string
-	Model         string
-	Local         bool
 	PromptVersion string
-	Calls         int32
 	Repairs       int32
-	InputTokens   int64
-	OutputTokens  int64
-	CachedTokens  int64
-	Estimated     bool
 	Summary       string
 	Changes       []byte
 	Warnings      []byte
@@ -551,21 +652,13 @@ type FinishAIProposalParams struct {
 	Diagnostics   []byte
 }
 
-func (q *Queries) FinishAIProposal(ctx context.Context, arg FinishAIProposalParams) (int64, error) {
-	result, err := q.db.Exec(ctx, finishAIProposal,
+func (q *Queries) FinishAIProposal(ctx context.Context, arg FinishAIProposalParams) (AiProposal, error) {
+	row := q.db.QueryRow(ctx, finishAIProposal,
 		arg.ID,
 		arg.Attempts,
 		arg.Status,
-		arg.Provider,
-		arg.Model,
-		arg.Local,
 		arg.PromptVersion,
-		arg.Calls,
 		arg.Repairs,
-		arg.InputTokens,
-		arg.OutputTokens,
-		arg.CachedTokens,
-		arg.Estimated,
 		arg.Summary,
 		arg.Changes,
 		arg.Warnings,
@@ -573,10 +666,46 @@ func (q *Queries) FinishAIProposal(ctx context.Context, arg FinishAIProposalPara
 		arg.ErrorMessage,
 		arg.Diagnostics,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var i AiProposal
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AppID,
+		&i.PluginID,
+		&i.UserID,
+		&i.Task,
+		&i.Prompt,
+		&i.Document,
+		&i.Nodes,
+		&i.Follows,
+		&i.Status,
+		&i.Attempts,
+		&i.LeaseUntil,
+		&i.Draft,
+		&i.Provider,
+		&i.Model,
+		&i.Local,
+		&i.PromptVersion,
+		&i.Calls,
+		&i.Repairs,
+		&i.InputTokens,
+		&i.OutputTokens,
+		&i.CachedTokens,
+		&i.Estimated,
+		&i.Summary,
+		&i.Changes,
+		&i.Warnings,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.Diagnostics,
+		&i.Accepted,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DecidedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
 }
 
 const getAIModel = `-- name: GetAIModel :one
@@ -733,6 +862,19 @@ func (q *Queries) GetAIProvider(ctx context.Context, id pgtype.UUID) (AiProvider
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const isUserActive = `-- name: IsUserActive :one
+SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL)::boolean
+`
+
+// A request runs after its person has gone: a disabled account asks for
+// nothing any more.
+func (q *Queries) IsUserActive(ctx context.Context, id pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isUserActive, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const listAIAnswers = `-- name: ListAIAnswers :many
@@ -1228,6 +1370,49 @@ func (q *Queries) StartAIModelTest(ctx context.Context, id pgtype.UUID) (AiModel
 		&i.TestedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const totalAIUsage = `-- name: TotalAIUsage :one
+SELECT COALESCE(sum(requests), 0)::bigint AS requests, COALESCE(sum(calls), 0)::bigint AS calls,
+       COALESCE(sum(input_tokens), 0)::bigint AS input_tokens, COALESCE(sum(output_tokens), 0)::bigint AS output_tokens,
+       COALESCE(sum(cached_tokens), 0)::bigint AS cached_tokens
+  FROM ai_usage
+ WHERE organization_id = $1 AND day >= $2 AND day <= $3
+   AND ($4::uuid IS NULL OR user_id = $4)
+`
+
+type TotalAIUsageParams struct {
+	OrganizationID pgtype.UUID
+	FromDay        pgtype.Date
+	ToDay          pgtype.Date
+	UserID         pgtype.UUID
+}
+
+type TotalAIUsageRow struct {
+	Requests     int64
+	Calls        int64
+	InputTokens  int64
+	OutputTokens int64
+	CachedTokens int64
+}
+
+// What was used between two days, of one person or of everybody.
+func (q *Queries) TotalAIUsage(ctx context.Context, arg TotalAIUsageParams) (TotalAIUsageRow, error) {
+	row := q.db.QueryRow(ctx, totalAIUsage,
+		arg.OrganizationID,
+		arg.FromDay,
+		arg.ToDay,
+		arg.UserID,
+	)
+	var i TotalAIUsageRow
+	err := row.Scan(
+		&i.Requests,
+		&i.Calls,
+		&i.InputTokens,
+		&i.OutputTokens,
+		&i.CachedTokens,
 	)
 	return i, err
 }

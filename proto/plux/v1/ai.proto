@@ -1,0 +1,573 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.v1;
+
+import "google/protobuf/timestamp.proto";
+import "plux/v1/common.proto";
+import "plux/v1/document.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
+
+// AiService asks a model to change an app and keeps what it proposes until a
+// person has accepted or rejected it (AI-005, ADR-0135). A request needs
+// ai.use on the app and the permission of the edit itself; people see their
+// own proposals only. A model is called for people who are authoring only: a
+// token of a CI job is refused (AI-044).
+service AiService {
+  // GetAiAvailability says which tasks the caller can use on an app, and why
+  // not the others. Everybody who can read the app may ask.
+  rpc GetAiAvailability(GetAiAvailabilityRequest) returns (GetAiAvailabilityResponse) {}
+  // StartProposal queues a request. PLX-9006 when the organisation does not
+  // allow AI, PLX-9005 when no model does the task, PLX-9007 when a quota is
+  // used up, PLX-9008 when the prompt looks as if it held a credential.
+  rpc StartProposal(StartProposalRequest) returns (StartProposalResponse) {}
+  // WatchProposal streams how far a request is and ends with the finished
+  // proposal. Losing the connection loses nothing: watch again.
+  rpc WatchProposal(WatchProposalRequest) returns (stream WatchProposalResponse) {}
+  // CancelProposal stops a request that has not finished.
+  rpc CancelProposal(CancelProposalRequest) returns (CancelProposalResponse) {}
+  // RefineProposal asks for a change of a proposal ("make the header
+  // smaller"). The new proposal replaces it.
+  rpc RefineProposal(RefineProposalRequest) returns (RefineProposalResponse) {}
+  // GetProposal returns a proposal with its changes.
+  rpc GetProposal(GetProposalRequest) returns (GetProposalResponse) {}
+  // ListProposals lists the caller's proposals of an app, newest first,
+  // without their changes.
+  rpc ListProposals(ListProposalsRequest) returns (ListProposalsResponse) {}
+  // PreviewProposal returns the documents as they would be with the named
+  // changes accepted now, and the changes that no longer fit the draft.
+  rpc PreviewProposal(PreviewProposalRequest) returns (PreviewProposalResponse) {}
+  // ApplyProposal writes the accepted changes to the drafts as one step that
+  // can be undone, under the locks of the drafts as every edit. PLX-9011
+  // when the proposal was decided or has expired, PLX-9012 when nothing of
+  // it fits the draft any more.
+  rpc ApplyProposal(ApplyProposalRequest) returns (ApplyProposalResponse) {}
+  // RejectProposal closes a proposal without writing anything.
+  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse) {}
+  // GetAiUsage reports what was used, by person, task and model. Without
+  // ai.manage a person sees their own use.
+  rpc GetAiUsage(GetAiUsageRequest) returns (GetAiUsageResponse) {}
+}
+
+// AiProviderService manages the providers, the models, which model does
+// which task and what the organisation allows (AI-001, AI-040). An
+// organisation's calls need ai.manage; a call that sets installation_wide
+// needs an installation administrator. Both need a fresh step-up.
+service AiProviderService {
+  // ListAiProviders lists the providers with their models: an
+  // organisation's own and those the installation offers it.
+  rpc ListAiProviders(ListAiProvidersRequest) returns (ListAiProvidersResponse) {}
+  // CreateAiProvider adds a provider. The credential is stored sealed and
+  // never returned.
+  rpc CreateAiProvider(CreateAiProviderRequest) returns (CreateAiProviderResponse) {}
+  // UpdateAiProvider changes a provider. An empty credential keeps the
+  // stored one. Another address or credential makes its models untested.
+  rpc UpdateAiProvider(UpdateAiProviderRequest) returns (UpdateAiProviderResponse) {}
+  // DeleteAiProvider removes a provider with its models.
+  rpc DeleteAiProvider(DeleteAiProviderRequest) returns (DeleteAiProviderResponse) {}
+  // CreateAiModel adds a model of a provider and tests it. The first model
+  // of a scope does every task until another choice is made.
+  rpc CreateAiModel(CreateAiModelRequest) returns (CreateAiModelResponse) {}
+  // UpdateAiModel changes a model's name and the size of its context window.
+  rpc UpdateAiModel(UpdateAiModelRequest) returns (UpdateAiModelResponse) {}
+  // DeleteAiModel removes a model.
+  rpc DeleteAiModel(DeleteAiModelRequest) returns (DeleteAiModelResponse) {}
+  // TestAiModel asks a model a few small questions to learn what it can do
+  // (ADR-0017). It runs in the background; the model carries the result.
+  rpc TestAiModel(TestAiModelRequest) returns (TestAiModelResponse) {}
+  // SetAiTaskModel says which model does a task and which one takes over
+  // when its provider is not available. An empty model removes the choice.
+  rpc SetAiTaskModel(SetAiTaskModelRequest) returns (SetAiTaskModelResponse) {}
+  // GetAiPolicy returns what the organisation allows, to everybody in it.
+  rpc GetAiPolicy(GetAiPolicyRequest) returns (GetAiPolicyResponse) {}
+  // SetAiPolicy changes what the organisation allows (AI-040).
+  rpc SetAiPolicy(SetAiPolicyRequest) returns (SetAiPolicyResponse) {}
+}
+
+// AiTask is what a person asks for.
+enum AiTask {
+  // Unspecified names, for SetAiTaskModel, every task without a choice of
+  // its own.
+  AI_TASK_UNSPECIFIED = 0;
+  // PAGE makes a new page.
+  AI_TASK_PAGE = 1;
+  // EDIT changes the open document or what is selected in it.
+  AI_TASK_EDIT = 2;
+  // GRAPH makes or changes an action graph.
+  AI_TASK_GRAPH = 3;
+  // MOCK fills in the mock data of data sources and parameters.
+  AI_TASK_MOCK = 4;
+}
+
+// AiProposalStatus is where a request is in its life.
+enum AiProposalStatus {
+  AI_PROPOSAL_STATUS_UNSPECIFIED = 0;
+  AI_PROPOSAL_STATUS_QUEUED = 1;
+  AI_PROPOSAL_STATUS_RUNNING = 2;
+  // READY: the changes wait for a decision.
+  AI_PROPOSAL_STATUS_READY = 3;
+  AI_PROPOSAL_STATUS_FAILED = 4;
+  AI_PROPOSAL_STATUS_CANCELLED = 5;
+  // APPLIED: a person accepted some or all changes.
+  AI_PROPOSAL_STATUS_APPLIED = 6;
+  AI_PROPOSAL_STATUS_REJECTED = 7;
+  // REPLACED: a refined proposal took its place.
+  AI_PROPOSAL_STATUS_REPLACED = 8;
+  // EXPIRED: its time is up; it is about to be deleted (AI-043).
+  AI_PROPOSAL_STATUS_EXPIRED = 9;
+}
+
+// AiStage is what a running request is doing.
+enum AiStage {
+  AI_STAGE_UNSPECIFIED = 0;
+  // THINKING: the model was asked and has not answered yet.
+  AI_STAGE_THINKING = 1;
+  // READING: the model asked for the details of some items.
+  AI_STAGE_READING = 2;
+  // WRITING: changes are arriving.
+  AI_STAGE_WRITING = 3;
+  // CHECKING: the answer is complete and the compiler checks it.
+  AI_STAGE_CHECKING = 4;
+  // REPAIRING: the model was told what is wrong.
+  AI_STAGE_REPAIRING = 5;
+}
+
+// AiProviders says which providers an organisation allows (AI-040).
+enum AiProviders {
+  AI_PROVIDERS_UNSPECIFIED = 0;
+  // OFF: no AI at all.
+  AI_PROVIDERS_OFF = 1;
+  // LOCAL: only models that run inside the installation.
+  AI_PROVIDERS_LOCAL = 2;
+  AI_PROVIDERS_ANY = 3;
+}
+
+// AiModelTest is how far the test of a model is.
+enum AiModelTest {
+  AI_MODEL_TEST_UNSPECIFIED = 0;
+  AI_MODEL_TEST_UNTESTED = 1;
+  AI_MODEL_TEST_TESTING = 2;
+  AI_MODEL_TEST_PASSED = 3;
+  AI_MODEL_TEST_FAILED = 4;
+}
+
+// AiUsage is what requests consumed.
+message AiUsage {
+  int64 requests = 1;
+  // calls counts the calls to the provider.
+  int64 calls = 2;
+  int64 input_tokens = 3;
+  int64 output_tokens = 4;
+  // cached_tokens are the input tokens the provider read from its cache.
+  int64 cached_tokens = 5;
+}
+
+// AiChange is one change a person accepts or rejects.
+message AiChange {
+  int32 id = 1;
+  // group joins changes that need each other; they are accepted together.
+  int32 group = 2;
+  // op is createDocument, insertNode, replaceNode, moveNode, deleteNode,
+  // setValue, unsetValue, upsertEntry or removeEntry.
+  string op = 3;
+  // file is the document's path in the project layout.
+  string file = 4;
+  // target is the entity that changes; for insertNode and moveNode the new
+  // parent, and node the node.
+  string target = 5;
+  string node = 6;
+  // slot is the slot of the parent; empty for its children.
+  string slot = 7;
+  // index is the position in the result; -1 for a slot of one node.
+  int32 index = 8;
+  // path is a JSON Pointer inside the target, and name the entry of the list
+  // it names.
+  string path = 9;
+  string name = 10;
+  // before and after are JSON; empty for nothing.
+  bytes before = 11;
+  bytes after = 12;
+  // security says why the change needs a decision of its own (AI-042).
+  // "Accept all" leaves such changes out.
+  repeated string security = 13;
+  // accepted is true when the change was accepted.
+  bool accepted = 14;
+}
+
+// AiProposal is a request and what the model proposed.
+message AiProposal {
+  string id = 1;
+  string app_id = 2;
+  // plugin_id is empty when the request is about the app's own documents.
+  string plugin_id = 3;
+  AiTask task = 4;
+  string prompt = 5;
+  // document and node_ids are what the person had open and selected.
+  string document = 6;
+  repeated string node_ids = 7;
+  // follows is the proposal this one refines.
+  string follows = 8;
+  AiProposalStatus status = 9;
+  Actor actor = 10;
+  // provider and model answered; local is true when they run inside the
+  // installation.
+  string provider = 11;
+  string model = 12;
+  bool local = 13;
+  string prompt_version = 14;
+  AiUsage usage = 15;
+  // usage_estimated is true when the provider reported no numbers.
+  bool usage_estimated = 16;
+  // summary is the model's account of what it did.
+  string summary = 17;
+  // changes are empty in lists.
+  repeated AiChange changes = 18;
+  // warnings are findings of the compiler that are no errors.
+  repeated Diagnostic warnings = 19;
+  // error_code and error_message say why a request failed, and errors what
+  // was left to repair.
+  string error_code = 20;
+  string error_message = 21;
+  repeated Diagnostic errors = 22;
+  google.protobuf.Timestamp created_at = 23;
+  google.protobuf.Timestamp finished_at = 24;
+  google.protobuf.Timestamp decided_at = 25;
+  google.protobuf.Timestamp expires_at = 26;
+}
+
+// AiDocument is a document as it would be with a proposal.
+message AiDocument {
+  string path = 1;
+  // content is empty when the document is removed.
+  bytes content = 2;
+}
+
+message GetAiAvailabilityRequest {
+  string app_id = 1;
+}
+
+// AiTaskAvailability says whether a person can use a task.
+message AiTaskAvailability {
+  AiTask task = 1;
+  bool available = 2;
+  // code and reason say why not: a permission, the organisation's choice, or
+  // what the model lacks.
+  string code = 3;
+  string reason = 4;
+  // provider and model would answer.
+  string provider = 5;
+  string model = 6;
+  bool local = 7;
+  // images is true when the model reads images (AI-011).
+  bool images = 8;
+}
+
+message GetAiAvailabilityResponse {
+  repeated AiTaskAvailability tasks = 1;
+  // limits are the person's quotas and what is used of them.
+  repeated LimitUsage limits = 2;
+}
+
+message StartProposalRequest {
+  string app_id = 1;
+  // plugin_id is empty to work on the app's own documents.
+  string plugin_id = 2;
+  AiTask task = 3;
+  string prompt = 4;
+  // document is the path of the document the request is about; empty for a
+  // new one. node_ids are what is selected in it.
+  string document = 5;
+  repeated string node_ids = 6;
+}
+message StartProposalResponse {
+  AiProposal proposal = 1;
+}
+
+message WatchProposalRequest {
+  string id = 1;
+}
+message WatchProposalResponse {
+  AiProposalStatus status = 1;
+  AiStage stage = 2;
+  // items are what the model asked about, while it reads.
+  repeated string items = 3;
+  // attempt and findings are set while the model repairs its answer.
+  int32 attempt = 4;
+  int32 findings = 5;
+  // applied counts the operations that arrived so far.
+  int32 applied = 6;
+  // documents are those that changed since the last message, as they are so
+  // far. They are provisional: nothing of them is in the draft (AI-006).
+  repeated AiDocument documents = 7;
+  // proposal is set in the last message.
+  AiProposal proposal = 8;
+}
+
+message CancelProposalRequest {
+  string id = 1;
+}
+message CancelProposalResponse {
+  AiProposal proposal = 1;
+}
+
+message RefineProposalRequest {
+  string id = 1;
+  string prompt = 2;
+}
+message RefineProposalResponse {
+  AiProposal proposal = 1;
+}
+
+message GetProposalRequest {
+  string id = 1;
+}
+message GetProposalResponse {
+  AiProposal proposal = 1;
+}
+
+message ListProposalsRequest {
+  string app_id = 1;
+  Page page = 2;
+}
+message ListProposalsResponse {
+  repeated AiProposal proposals = 1;
+  PageResult page = 2;
+}
+
+message PreviewProposalRequest {
+  string id = 1;
+  // changes names the changes to preview; empty means all.
+  repeated int32 changes = 2;
+}
+
+// AiConflict is a change that no longer fits the draft.
+message AiConflict {
+  int32 change = 1;
+  string reason = 2;
+}
+
+message PreviewProposalResponse {
+  // before and after hold the documents the changes touch.
+  repeated AiDocument before = 1;
+  repeated AiDocument after = 2;
+  repeated AiConflict conflicts = 3;
+}
+
+message ApplyProposalRequest {
+  string id = 1;
+  // changes names the accepted changes. Changes of one group are accepted
+  // together. Empty accepts every change that is not security-relevant.
+  repeated int32 changes = 2;
+  // session_id holds the editing locks of the drafts, as in
+  // ApplyChangeSetRequest.
+  string session_id = 3;
+  // editor_session_id and step_id tag the write, so that Studio can undo it.
+  string editor_session_id = 4;
+  string step_id = 5;
+}
+message ApplyProposalResponse {
+  AiProposal proposal = 1;
+  repeated ChangeSetDraftResult drafts = 2;
+  // conflicts were left out.
+  repeated AiConflict conflicts = 3;
+}
+
+message RejectProposalRequest {
+  string id = 1;
+}
+message RejectProposalResponse {
+  AiProposal proposal = 1;
+}
+
+message GetAiUsageRequest {
+  // from and to are days as YYYY-MM-DD, in UTC. An empty to is today, an
+  // empty from the first day of its month.
+  string from = 1;
+  string to = 2;
+}
+
+// AiUsageRow is what one person used for one task with one model.
+message AiUsageRow {
+  Actor actor = 1;
+  AiTask task = 2;
+  string provider = 3;
+  string model = 4;
+  AiUsage usage = 5;
+}
+
+message GetAiUsageResponse {
+  repeated AiUsageRow rows = 1;
+  AiUsage total = 2;
+  // limits are the organisation's monthly quota and the caller's own.
+  repeated LimitUsage limits = 3;
+}
+
+// AiModel is a model of a provider.
+message AiModel {
+  string id = 1;
+  string provider_id = 2;
+  // model is the provider's name for it, name the one people see.
+  string model = 3;
+  string name = 4;
+  // context_tokens is the size of its context window; 0 while nobody has
+  // said it.
+  int32 context_tokens = 5;
+  AiModelTest test = 6;
+  // test_code and test_message say why a test failed.
+  string test_code = 7;
+  string test_message = 8;
+  google.protobuf.Timestamp tested_at = 9;
+  // format is how firmly the model keeps to a JSON form: strict, schema,
+  // json or text.
+  string format = 10;
+  bool images = 11;
+  // reports_usage is false when the provider reports no token counts, which
+  // are then estimated.
+  bool reports_usage = 12;
+}
+
+// AiProvider is a service that speaks the OpenAI-compatible chat completions
+// API.
+message AiProvider {
+  string id = 1;
+  string key = 2;
+  string name = 3;
+  // base_url is the API's base, such as https://api.example.com/v1.
+  string base_url = 4;
+  // credential_hint shows the last characters of the credential; empty
+  // without one.
+  string credential_hint = 5;
+  bool enabled = 6;
+  // installation is true for a provider of the installation.
+  bool installation = 7;
+  // local is true for a model server inside the installation: an
+  // installation provider whose host is in egress.ai.privateHosts.
+  bool local = 8;
+  // offered_to_all and offered_to say which organisations may use an
+  // installation provider; only an installation administrator sees them.
+  bool offered_to_all = 9;
+  repeated string offered_to = 10;
+  repeated AiModel models = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// AiTaskModel is the choice of a model for a task.
+message AiTaskModel {
+  // task is unspecified for every task without a choice of its own.
+  AiTask task = 1;
+  string model_id = 2;
+  string fallback_model_id = 3;
+  // installation is true for the installation's choice, which an
+  // organisation's own wins over.
+  bool installation = 4;
+}
+
+// AiProviderSpec is what an administrator says about a provider.
+message AiProviderSpec {
+  string name = 1;
+  string base_url = 2;
+  // credential is sent as a bearer token. It is never returned.
+  string credential = 3;
+  // clear_credential removes the stored credential.
+  bool clear_credential = 4;
+  bool enabled = 5;
+  bool offered_to_all = 6;
+  repeated string offered_to = 7;
+}
+
+message ListAiProvidersRequest {
+  bool installation_wide = 1;
+}
+message ListAiProvidersResponse {
+  repeated AiProvider providers = 1;
+  repeated AiTaskModel tasks = 2;
+}
+
+message CreateAiProviderRequest {
+  string key = 1;
+  AiProviderSpec spec = 2;
+  bool installation_wide = 3;
+}
+message CreateAiProviderResponse {
+  AiProvider provider = 1;
+}
+
+message UpdateAiProviderRequest {
+  string id = 1;
+  AiProviderSpec spec = 2;
+  bool installation_wide = 3;
+}
+message UpdateAiProviderResponse {
+  AiProvider provider = 1;
+}
+
+message DeleteAiProviderRequest {
+  string id = 1;
+  bool installation_wide = 2;
+}
+message DeleteAiProviderResponse {}
+
+message CreateAiModelRequest {
+  string provider_id = 1;
+  string model = 2;
+  // name defaults to model.
+  string name = 3;
+  int32 context_tokens = 4;
+  bool installation_wide = 5;
+}
+message CreateAiModelResponse {
+  AiModel model = 1;
+}
+
+message UpdateAiModelRequest {
+  string id = 1;
+  string name = 2;
+  int32 context_tokens = 3;
+  bool installation_wide = 4;
+}
+message UpdateAiModelResponse {
+  AiModel model = 1;
+}
+
+message DeleteAiModelRequest {
+  string id = 1;
+  bool installation_wide = 2;
+}
+message DeleteAiModelResponse {}
+
+message TestAiModelRequest {
+  string id = 1;
+  bool installation_wide = 2;
+}
+message TestAiModelResponse {
+  AiModel model = 1;
+}
+
+message SetAiTaskModelRequest {
+  AiTask task = 1;
+  // model_id is empty to remove the choice.
+  string model_id = 2;
+  string fallback_model_id = 3;
+  bool installation_wide = 4;
+}
+message SetAiTaskModelResponse {
+  repeated AiTaskModel tasks = 1;
+}
+
+message GetAiPolicyRequest {}
+message GetAiPolicyResponse {
+  AiProviders providers = 1;
+  // enabled is false when the installation does not permit AI (ai.enabled).
+  bool enabled = 2;
+}
+
+message SetAiPolicyRequest {
+  AiProviders providers = 1;
+}
+message SetAiPolicyResponse {
+  AiProviders providers = 1;
+}

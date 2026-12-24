@@ -18,11 +18,11 @@ import (
 )
 
 // permissionConstants reads the Permission constants the package declares in
-// rbac.go and rbac_p9.go.
+// rbac.go, rbac_p9.go and rbac_p12.go.
 func permissionConstants(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, file := range []string{"rbac.go", "rbac_p9.go"} {
+	for _, file := range []string{"rbac.go", "rbac_p9.go", "rbac_p12.go"} {
 		f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -75,8 +75,8 @@ func TestCatalogueEqualsTheConstants_GOV_002(t *testing.T) {
 func TestCatalogueEntries_GOV_002(t *testing.T) {
 	t.Parallel()
 	cat := auth.Catalogue()
-	if len(cat) != 56 {
-		t.Errorf("the catalogue has %d permissions, want 56 (24 existing, 26 of P9, 2 of P10, 4 of P11)", len(cat))
+	if len(cat) != 58 {
+		t.Errorf("the catalogue has %d permissions, want 58 (24 existing, 26 of P9, 2 of P10, 4 of P11, 2 of P12)", len(cat))
 	}
 	for i, e := range cat {
 		if e.Description == "" || !strings.HasSuffix(e.Description, ".") {
@@ -155,6 +155,8 @@ func TestStepUpOfExistingPermissionsIsUnchanged_GOV_002(t *testing.T) {
 // P11 adds the two library permissions, which the Admin holds (ADR-0098),
 // analytics.manage, which the Admin holds (ANL-020), and gateway.manage,
 // which the Admin holds (ADR-0108).
+// P12 adds ai.manage, which the Admin holds, and ai.use, which everybody who
+// edits something holds (AI-040, plan §4.2).
 func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 	t.Parallel()
 	held := map[auth.Role][]auth.Permission{
@@ -166,13 +168,15 @@ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 			auth.TrashManage, auth.A11yWaive, auth.GoldensApprove, auth.TranslationsApprove, auth.TranslationsEdit,
 			auth.RestrictionsManage, auth.DevSessionCreate, auth.DevSessionObserve,
 			auth.LibraryManage, auth.LibraryPublish, auth.AnalyticsManage, auth.GatewayManage,
+			auth.AIManage, auth.AIUse,
 		},
 		auth.RoleDeveloper: {
 			auth.AppRead, auth.FunctionDeploy, auth.FunctionRead, auth.OrganizationRead, auth.PluginEdit,
 			auth.PluginRead, auth.ReleasePublish, auth.TranslationsEdit, auth.DevSessionCreate, auth.DevSessionObserve,
+			auth.AIUse,
 		},
 		auth.RoleViewer:     {auth.AppRead, auth.DevSessionObserve, auth.FunctionRead, auth.OrganizationRead, auth.PluginRead},
-		auth.RoleTranslator: {auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit},
+		auth.RoleTranslator: {auth.AIUse, auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit},
 	}
 	for role, want := range held {
 		got := auth.RolePermissions(role)

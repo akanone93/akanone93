@@ -18,6 +18,15 @@ The catalogue is grouped as area, feature, action (`GOV-002`). A restriction pol
 |---|---|---|---|---|---|---|
 | `a11y.waive` | `waive` | Waive an accessibility finding with a recorded reason. | high | yes | app |  |
 
+### Area `ai`
+
+#### Feature `ai`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ai.manage` | `manage` | Manage the AI providers and models of the organisation and what it allows. | high | yes | organization |  |
+| `ai.use` | `use` | Ask a model to change an app; accepting a change still needs the permission of the edit. | medium |  | app |  |
+
 ### Area `alerts`
 
 #### Feature `alerts`
@@ -393,6 +402,8 @@ A role holds exactly the permissions marked below; there is no inheritance.
 | Permission | owner | admin | release-manager | developer | designer | translator | reviewer | compliance-officer | auditor | viewer |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `a11y.waive` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ai.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ai.use` | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
 | `alerts.manage` | ✓ |  |  |  |  |  |  |  |  |  |
 | `analytics.manage` | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |
 | `analytics.read` | ✓ |  | ✓ |  |  |  |  | ✓ | ✓ |  |

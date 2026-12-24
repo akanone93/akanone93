@@ -9,9 +9,9 @@
 // queued, or neither. Retries, backoff, uniqueness keys and job state
 // are rows an operator can read with psql.
 //
-// Jobs run only in the worker role. The api role builds a client that
-// can enqueue but does not start, so a handler can queue work without
-// ever executing it (ADR-0006).
+// Jobs run in the worker role, and those of the queue "ai" in the ai role.
+// The api role builds a client that can enqueue but does not start, so a
+// handler can queue work without ever executing it (ADR-0006).
 package jobs
 
 import (
@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -57,7 +58,15 @@ const (
 	// QueueRender runs the visual-diff render jobs of release requests; a
 	// long render must not hold up a publish (O-9).
 	QueueRender = "render"
+	// QueueAI asks models on behalf of people who are authoring (AI-001).
+	// Only the ai role serves it: it alone has a way to a model.
+	QueueAI = "ai"
 )
+
+// aiWorkers is how many AI requests one process of the ai role runs at once.
+// They mostly wait for a model; the limits per organisation and person are
+// the service's (AI-041).
+const aiWorkers = 32
 
 // queues are the queues a worker serves, with how many jobs each runs at
 // once.
@@ -98,7 +107,7 @@ func (w *Workers) Len() int {
 	return w.n
 }
 
-// Client enqueues and, in the worker role, runs jobs.
+// Client enqueues and, in the worker and ai roles, runs jobs.
 type Client struct {
 	river *river.Client[pgx.Tx]
 	pool  *pgxpool.Pool
@@ -115,8 +124,13 @@ type Options struct {
 	Workers *Workers
 	// Run starts the queues; only the worker role sets it.
 	Run bool
-	// Periodic are jobs enqueued on a schedule, such as the maintenance
-	// sweep. River's leader election makes one worker enqueue each, however
+	// RunAI starts the queue of the ai role; only that role sets it. A
+	// process that runs nothing else stays out of the leader election: the
+	// leader schedules and rescues the jobs of every queue, which is the
+	// worker role's duty.
+	RunAI bool
+	// Periodic are jobs the worker role enqueues on a schedule, such as the
+	// maintenance sweep. River's leader election makes one worker enqueue each, however
 	// many replicas run.
 	Periodic []*river.PeriodicJob
 	// Log receives job events.
@@ -131,14 +145,21 @@ func New(opts Options) (*Client, error) {
 	// Queues are configured only when there is something to run: River
 	// refuses a client that serves queues with no registered job type,
 	// and a worker process with none is a valid, idle process.
-	run := opts.Run && opts.Workers.Len() > 0
+	run := (opts.Run || opts.RunAI) && opts.Workers.Len() > 0
 	cfg := &river.Config{Logger: opts.Log}
 	if run {
-		cfg.Queues = queues
+		cfg.Queues = map[string]river.QueueConfig{}
+		if opts.Run {
+			maps.Copy(cfg.Queues, queues)
+			cfg.PeriodicJobs = opts.Periodic
+		}
+		if opts.RunAI {
+			cfg.Queues[QueueAI] = river.QueueConfig{MaxWorkers: aiWorkers}
+		}
+		cfg.LeaderElectionDisabled = !opts.Run
 		cfg.Workers = opts.Workers.river
 		cfg.FetchCooldown = 100 * time.Millisecond
 		cfg.JobTimeout = JobTimeout
-		cfg.PeriodicJobs = opts.Periodic
 	}
 	c, err := river.NewClient(riverpgxv5.New(opts.Pool), cfg)
 	if err != nil {
@@ -147,12 +168,28 @@ func New(opts Options) (*Client, error) {
 	return &Client{river: c, pool: opts.Pool, running: run}, nil
 }
 
-// Migrate applies River's own schema. It runs with the server's
-// migrations, under the same start-up path (SRV-021).
+// migrationLock is the class of the advisory lock River's schema is migrated
+// under; the schema's name is the other half of the key. It never changes, so
+// that every process of every version takes the same lock.
+const migrationLock int32 = 0x52495652 // "RIVR"
+
+// Migrate applies River's own schema. It runs with the server's migrations,
+// under the same start-up path, and like them it is safe to call from every
+// process at once: River takes no lock of its own, so this does (SRV-021).
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	m, err := rivermigrate.New(riverpgxv5.New(pool), nil)
 	if err != nil {
 		return fmt.Errorf("jobs: %w", err)
+	}
+	// A connection beside the pool holds the lock: processes that wait take
+	// none that the one that migrates needs. Closing it gives the lock up.
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
+	if err != nil {
+		return fmt.Errorf("jobs: connect to migrate: %w", err)
+	}
+	defer func() { _ = conn.Close(context.WithoutCancel(ctx)) }()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1::int, hashtext(current_schema()))`, migrationLock); err != nil {
+		return fmt.Errorf("jobs: take the migration lock: %w", err)
 	}
 	if _, err := m.Migrate(ctx, rivermigrate.DirectionUp, nil); err != nil {
 		return fmt.Errorf("jobs: migrate: %w", err)

@@ -196,6 +196,9 @@ type Services struct {
 	// StudioEvents is the resumable Studio events stream (STU-075); nil
 	// where the shared cache keeps no logs or carries no notices.
 	StudioEvents *studioevents.Service
+	// AI holds the services of AI generation (AI-001 to AI-006); nil where
+	// the shared cache keeps no logs or carries no notices.
+	AI *AIParts
 	// Preferences keeps each user's Studio preferences per organisation
 	// (STU-014, STU-058).
 	Preferences *preferences.Service
@@ -242,6 +245,9 @@ type WorkDeps struct {
 	// on the builder role (FN-033, FN-034); the api role is given one where
 	// builder.address is set. It never holds a signer.
 	Editor function.Editor
+	// ModelTransport is the way to the host of an AI provider, through the
+	// egress role; only the ai role is given one (AI-001, ADR-0134).
+	ModelTransport func(host string) http.RoundTripper
 	// FunctionKey is the key reference that signs the statements of
 	// function builds (signing.keys.functionArtifact).
 	FunctionKey string
@@ -722,6 +728,9 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		if svc.StudioEvents, err = studioevents.NewService(studioevents.Options{Logs: logs, Notifier: notices}); err != nil {
 			return fmt.Errorf("server: %w", err)
 		}
+	}
+	if svc.AI, err = k.buildAI(svc); err != nil {
+		return err
 	}
 	svc.Preferences, err = preferences.NewService(preferences.Options{DB: k.db, Tenancy: svc.Tenancy})
 	if err != nil {
@@ -1341,6 +1350,14 @@ func authoringRegistrations(svc *Services, h *api.Handlers, opts connect.Handler
 			return pluxv1connect.NewPreferencesServiceHandler(h.Preferences(), opts)
 		})
 	}
+	if svc.AI != nil {
+		h.Proposals, h.AISetup, h.Authenticator = svc.AI.Proposals, svc.AI.Setup, svc.Auth
+		registrations = append(registrations,
+			func() (string, http.Handler) { return pluxv1connect.NewAiServiceHandler(h.AI(), opts) },
+			func() (string, http.Handler) {
+				return pluxv1connect.NewAiProviderServiceHandler(h.AIProviders(), opts)
+			})
+	}
 	if svc.GitExport != nil {
 		h.GitExports = svc.GitExport
 		registrations = append(registrations, func() (string, http.Handler) {
@@ -1499,8 +1516,8 @@ func (s *Server) RegisterGateway(svc *Services) error {
 }
 
 // Maintenance is the periodic sweep of the worker role: it purges the
-// trash past its retention (GOV-031) and draft history past its own
-// (SRV-031), forgets idempotency keys older
+// trash past its retention (GOV-031), draft history (SRV-031) and AI
+// proposals (AI-043) past their own, forgets idempotency keys older
 // than a day (SRV-005) and deletes expired credentials.
 type Maintenance struct{}
 
@@ -1577,6 +1594,11 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	}
 	if _, err := w.svc.Documents.RequeueSVGs(ctx, org); err != nil {
 		return err //nolint:wrapcheck // a domain error
+	}
+	if w.svc.AI != nil {
+		if _, err := w.svc.AI.Proposals.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // names its own failures
+		}
 	}
 	n, err := w.svc.Documents.PurgeSnapshots(ctx, org)
 	t.snapshots += n

@@ -473,3 +473,35 @@ func validID(s string) bool {
 	_, err := uuid7.Parse(s)
 	return err == nil
 }
+
+// Verifies: AI-006.
+// Touched names each document an operation changed, once and only since it
+// was asked last, so that a watcher is sent what is new.
+func TestTouchedNamesWhatChangedSinceTheLastTime_AI_006(t *testing.T) {
+	t.Parallel()
+	f := load(t, "starter")
+	if got := f.editor.Touched(); len(got) != 0 {
+		t.Errorf("before any operation: %q", got)
+	}
+	page := func(key string) string {
+		return `{"op":"createDocument","plugin":"welcome","document":{"kind":"page","key":"` + key + `","route":"` + key + `","pageKind":"screen","title":"New","root":{"type":"Column"}}}`
+	}
+	if problems := f.apply(t, `[`+page("two")+`,`+page("one")+`]`); len(problems) != 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	got := f.editor.Touched()
+	for _, want := range []string{"plugins/welcome/pages/one.page.json", "plugins/welcome/pages/two.page.json"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("changed %q, without %s", got, want)
+		}
+	}
+	if !slices.IsSorted(got) || len(slices.Compact(slices.Clone(got))) != len(got) {
+		t.Errorf("changed %q, want each once and in order", got)
+	}
+	if problems := f.apply(t, `[{"op":"deleteNode","node":"nobody"}]`); len(problems) != 1 {
+		t.Fatalf("an operation on nothing: %v", problems)
+	}
+	if got := f.editor.Touched(); len(got) != 0 {
+		t.Errorf("after an operation that failed: %q", got)
+	}
+}

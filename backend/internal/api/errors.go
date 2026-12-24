@@ -230,6 +230,23 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.SocketTicketInvalid:             connect.CodeUnauthenticated,
 	plxerr.DevSessionDeviceLimit:           connect.CodeResourceExhausted,
 
+	// AI generation (AI-001 to AI-044). What a request to a model failed of
+	// is also kept in its proposal.
+	plxerr.AIOutputInvalid:         connect.CodeFailedPrecondition,
+	plxerr.AIProviderUnreachable:   connect.CodeUnavailable,
+	plxerr.AICredentialRefused:     connect.CodeFailedPrecondition,
+	plxerr.AIProviderRateLimited:   connect.CodeUnavailable,
+	plxerr.AIModelNotConfigured:    connect.CodeFailedPrecondition,
+	plxerr.AINotAllowed:            connect.CodePermissionDenied,
+	plxerr.AIQuotaExceeded:         connect.CodeResourceExhausted,
+	plxerr.AISecretInText:          connect.CodeInvalidArgument,
+	plxerr.AIContextTooLarge:       connect.CodeInvalidArgument,
+	plxerr.AIModelAbilityMissing:   connect.CodeFailedPrecondition,
+	plxerr.AIProposalClosed:        connect.CodeFailedPrecondition,
+	plxerr.AIChangeConflict:        connect.CodeAborted,
+	plxerr.AIOperationNotAllowed:   connect.CodeFailedPrecondition,
+	plxerr.AIProviderAnswerInvalid: connect.CodeUnavailable,
+
 	// The caller named something twice, or something that is not there.
 	plxerr.DuplicateKey:        connect.CodeAlreadyExists,
 	plxerr.DuplicateID:         connect.CodeInvalidArgument,

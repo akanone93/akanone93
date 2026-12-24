@@ -12,6 +12,28 @@
       "readOnly": false
     },
     {
+      "name": "ai.manage",
+      "description": "Manage the AI providers and models of the organisation and what it allows.",
+      "area": "ai",
+      "feature": "ai",
+      "action": "manage",
+      "risk": "high",
+      "stepUp": true,
+      "scope": "organization",
+      "readOnly": false
+    },
+    {
+      "name": "ai.use",
+      "description": "Ask a model to change an app; accepting a change still needs the permission of the edit.",
+      "area": "ai",
+      "feature": "ai",
+      "action": "use",
+      "risk": "medium",
+      "stepUp": false,
+      "scope": "app",
+      "readOnly": false
+    },
+    {
       "name": "alerts.manage",
       "description": "Create, change and delete alert rules and their routes.",
       "area": "alerts",

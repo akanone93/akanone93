@@ -526,6 +526,48 @@ var matrix = map[string]entry{
 	})},
 	"PreferencesService/GetOnboarding": {kind: self, build: anyone(&pluxv1.GetOnboardingRequest{})},
 
+	// AiService. Asking also needs the permission of the edit, which every
+	// role that holds it holds beside ai.use; a translator holds ai.use for
+	// the translations only. A person's requests are theirs alone, so the
+	// calls that name one are made with one nobody has.
+	"AiService/GetAiAvailability": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetAiAvailabilityRequest{AppId: f.app}
+	})),
+	"AiService/StartProposal": atPerm(auth.PluginEdit, func(t *testing.T, f *matrixFixture) proto.Message {
+		f.allowAI(t)
+		return &pluxv1.StartProposalRequest{AppId: f.app, PluginId: f.plugin, Task: pluxv1.AiTask_AI_TASK_PAGE, Prompt: "the matrix"}
+	}),
+	"AiService/WatchProposal": {kind: needs, perm: auth.AIUse, call: func(_ *testing.T, f *matrixFixture, c caller) error {
+		return drain(f.w.ai.WatchProposal(context.Background(), req(c, &pluxv1.WatchProposalRequest{Id: unknownID})))
+	}},
+	"AiService/CancelProposal": atPerm(auth.AIUse, anyone(&pluxv1.CancelProposalRequest{Id: unknownID})),
+	"AiService/RefineProposal": atPerm(auth.AIUse, anyone(&pluxv1.RefineProposalRequest{Id: unknownID, Prompt: "the matrix"})),
+	"AiService/GetProposal":    atPerm(auth.AIUse, anyone(&pluxv1.GetProposalRequest{Id: unknownID})),
+	"AiService/ListProposals": atPerm(auth.AIUse, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListProposalsRequest{AppId: f.app}
+	})),
+	"AiService/PreviewProposal": atPerm(auth.AIUse, anyone(&pluxv1.PreviewProposalRequest{Id: unknownID})),
+	"AiService/ApplyProposal":   atPerm(auth.AIUse, anyone(&pluxv1.ApplyProposalRequest{Id: unknownID, SessionId: "tab-1"})),
+	"AiService/RejectProposal":  atPerm(auth.AIUse, anyone(&pluxv1.RejectProposalRequest{Id: unknownID})),
+	"AiService/GetAiUsage":      {kind: self, build: anyone(&pluxv1.GetAiUsageRequest{})},
+
+	// AiProviderService
+	"AiProviderService/ListAiProviders": atPerm(auth.AIManage, anyone(&pluxv1.ListAiProvidersRequest{})),
+	"AiProviderService/CreateAiProvider": atPerm(auth.AIManage, func(_ *testing.T, f *matrixFixture) proto.Message {
+		return &pluxv1.CreateAiProviderRequest{Key: f.name(), Spec: &pluxv1.AiProviderSpec{Name: "Matrix", BaseUrl: "https://ai.example/v1"}}
+	}),
+	"AiProviderService/UpdateAiProvider": atPerm(auth.AIManage, anyone(&pluxv1.UpdateAiProviderRequest{
+		Id: unknownID, Spec: &pluxv1.AiProviderSpec{Name: "Matrix", BaseUrl: "https://ai.example/v1"},
+	})),
+	"AiProviderService/DeleteAiProvider": atPerm(auth.AIManage, anyone(&pluxv1.DeleteAiProviderRequest{Id: unknownID})),
+	"AiProviderService/CreateAiModel":    atPerm(auth.AIManage, anyone(&pluxv1.CreateAiModelRequest{ProviderId: unknownID, Model: "matrix"})),
+	"AiProviderService/UpdateAiModel":    atPerm(auth.AIManage, anyone(&pluxv1.UpdateAiModelRequest{Id: unknownID, Name: "Matrix"})),
+	"AiProviderService/DeleteAiModel":    atPerm(auth.AIManage, anyone(&pluxv1.DeleteAiModelRequest{Id: unknownID})),
+	"AiProviderService/TestAiModel":      atPerm(auth.AIManage, anyone(&pluxv1.TestAiModelRequest{Id: unknownID})),
+	"AiProviderService/SetAiTaskModel":   atPerm(auth.AIManage, anyone(&pluxv1.SetAiTaskModelRequest{ModelId: unknownID})),
+	"AiProviderService/GetAiPolicy":      {kind: self, build: anyone(&pluxv1.GetAiPolicyRequest{})},
+	"AiProviderService/SetAiPolicy":      atPerm(auth.AIManage, anyone(&pluxv1.SetAiPolicyRequest{Providers: pluxv1.AiProviders_AI_PROVIDERS_ANY})),
+
 	// GitExportService
 	"GitExportService/GetSettings": atPerm(auth.GitExport, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.GetSettingsRequest{AppId: f.app}
@@ -1112,6 +1154,20 @@ var variants = map[string]entry{
 			KillSwitch: &pluxv1.KillSwitchEntry{Scope: pluxv1.KillSwitchScope_KILL_SWITCH_SCOPE_PLUGIN, Target: "loans"},
 		}
 	})),
+	// The AI providers of the installation are its administrator's.
+	"AiProviderService/ListAiProviders (installation)": {kind: installation, build: anyone(&pluxv1.ListAiProvidersRequest{InstallationWide: true})},
+	"AiProviderService/CreateAiProvider (installation)": {kind: installation, build: fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.CreateAiProviderRequest{Key: f.name(), Spec: &pluxv1.AiProviderSpec{Name: "Matrix", BaseUrl: "https://ai.example/v1"}, InstallationWide: true}
+	})},
+	"AiProviderService/UpdateAiProvider (installation)": {kind: installation, build: anyone(&pluxv1.UpdateAiProviderRequest{
+		Id: unknownID, Spec: &pluxv1.AiProviderSpec{Name: "Matrix", BaseUrl: "https://ai.example/v1"}, InstallationWide: true,
+	})},
+	"AiProviderService/DeleteAiProvider (installation)": {kind: installation, build: anyone(&pluxv1.DeleteAiProviderRequest{Id: unknownID, InstallationWide: true})},
+	"AiProviderService/CreateAiModel (installation)":    {kind: installation, build: anyone(&pluxv1.CreateAiModelRequest{ProviderId: unknownID, Model: "matrix", InstallationWide: true})},
+	"AiProviderService/UpdateAiModel (installation)":    {kind: installation, build: anyone(&pluxv1.UpdateAiModelRequest{Id: unknownID, Name: "Matrix", InstallationWide: true})},
+	"AiProviderService/DeleteAiModel (installation)":    {kind: installation, build: anyone(&pluxv1.DeleteAiModelRequest{Id: unknownID, InstallationWide: true})},
+	"AiProviderService/TestAiModel (installation)":      {kind: installation, build: anyone(&pluxv1.TestAiModelRequest{Id: unknownID, InstallationWide: true})},
+	"AiProviderService/SetAiTaskModel (installation)":   {kind: installation, build: anyone(&pluxv1.SetAiTaskModelRequest{ModelId: unknownID, InstallationWide: true})},
 	// Taking a lock another session holds is a separate permission.
 	"PluginService/AcquireLock (force)": atPerm(auth.PluginLockOverride, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.AcquireLockRequest{AppId: f.app, PluginId: f.plugin, Session: "tab-3", Force: true}

@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.39.1
+**Version:** 1.39.2
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-24
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -1894,24 +1894,24 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | SPEC |
+| `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | WIP |
 | `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and an open-weight model hosted by any OpenAI-compatible provider — while allowing operators to configure any paid provider. In this specification a model is **free** when its weights are open and it can be self-hosted at no licence cost; a host may charge for running it (ADR-0133). | SPEC |
-| `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | SPEC |
-| `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | SPEC |
-| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: design tokens, available components and templates, state and data-source schemas, translation keys and functions, so that output uses the organisation's design system. The first request **MUST** carry an index of every widget, action and organisation item and the structure rules of the answer, and the server **MUST** then add the full details of exactly the items the model asks for, so that the conversation fits the model's context window (ADR-0017). | SPEC |
-| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change; Studio draws the visual diff on Plux Canvas, before and after, with the changed nodes marked (ADR-0135). Accepting **MUST** need the same permission and lock as the edit itself. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | SPEC |
-| `AI-006` | P12 | SHOULD | Generated trees **SHOULD** stream progressively onto the canvas while the model responds. | SPEC |
-| `AI-010` | P12 | MUST | Capabilities **MUST** include: prompt → page; prompt → plugin (several pages with navigation); prompt → app skeleton; edit the current selection by instruction ("turn this into a card list with avatars"); prompt → action graph; generate mock data from schemas. | SPEC |
+| `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | WIP |
+| `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | WIP |
+| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: design tokens, available components and templates, state and data-source schemas, translation keys and functions, so that output uses the organisation's design system. The first request **MUST** carry an index of every widget, action and organisation item and the structure rules of the answer, and the server **MUST** then add the full details of exactly the items the model asks for, so that the conversation fits the model's context window (ADR-0017). | WIP |
+| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change; Studio draws the visual diff on Plux Canvas, before and after, with the changed nodes marked (ADR-0135). Accepting **MUST** need the same permission and lock as the edit itself. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | WIP |
+| `AI-006` | P12 | SHOULD | Generated trees **SHOULD** stream progressively onto the canvas while the model responds. | WIP |
+| `AI-010` | P12 | MUST | Capabilities **MUST** include: prompt → page; prompt → plugin (several pages with navigation); prompt → app skeleton; edit the current selection by instruction ("turn this into a card list with avatars"); prompt → action graph; generate mock data from schemas. | WIP |
 | `AI-011` | P12 | SHOULD | Screenshot or sketch → page **SHOULD** be supported with vision-capable models. | SPEC |
 | `AI-020` | P12 | MUST | AI **MUST** be able to scaffold a Plux Function from a description, including unit tests, which are compiled and tested before being offered (`FN-030`). | SPEC |
 | `AI-030` | P12 | MUST | AI **MUST** offer translation suggestions honouring the organisation's glossary and do-not-translate list (`I18N-013`), and accessibility fix suggestions for diagnostics. | SPEC |
-| `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | SPEC |
-| `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | SPEC |
-| `AI-042` | P12 | MUST | A proposal **MUST NOT** change an app's security profile, security settings, approved capabilities, environments, telemetry, push configuration or native catalogue. A change that adds a plugin capability, a network host or a function grant, alters a guard or a required assurance level, or removes a `sensitive` mark **MUST** be marked as security-relevant and accepted individually (ADR-0135). | SPEC |
-| `AI-043` | P12 | MUST | The prompt and the proposal of an AI request **MUST** be deleted after a configurable time (30 days by default); the conversation with the provider and uploaded images **MUST** be deleted when the request ends. None of them **MUST** ever be logged. | SPEC |
-| `AI-044` | P12 | MUST | AI **MUST** serve development only: a model is called only for a person who is authoring, through Studio or the CLI. The runtime, device endpoints, gateway, function invocation, publishing, approval and release **MUST NOT** call a model or depend on one. Every AI capability **MUST** therefore be available under every security profile, within what the organisation allows (`AI-040`). | SPEC |
+| `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | WIP |
+| `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | WIP |
+| `AI-042` | P12 | MUST | A proposal **MUST NOT** change an app's security profile, security settings, approved capabilities, environments, telemetry, push configuration or native catalogue. A change that adds a plugin capability, a network host or a function grant, alters a guard or a required assurance level, or removes a `sensitive` mark **MUST** be marked as security-relevant and accepted individually (ADR-0135). | WIP |
+| `AI-043` | P12 | MUST | The prompt and the proposal of an AI request **MUST** be deleted after a configurable time (30 days by default); the conversation with the provider and uploaded images **MUST** be deleted when the request ends. None of them **MUST** ever be logged. | WIP |
+| `AI-044` | P12 | MUST | AI **MUST** serve development only: a model is called only for a person who is authoring, through Studio or the CLI. The runtime, device endpoints, gateway, function invocation, publishing, approval and release **MUST NOT** call a model or depend on one. Every AI capability **MUST** therefore be available under every security profile, within what the organisation allows (`AI-040`). | WIP |
 | `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free model as `AI-007` defines it; in CI, a hosted API of that model may stand in for a self-hosted copy (ADR-0133). Results are tracked over time. | SPEC |
-| `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | SPEC |
+| `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | WIP |
 | `AI-060` | P12 | SHOULD | *Parked (§5.5).* Plux **SHOULD** expose a Model Context Protocol (MCP) server so that external AI agents can read apps and propose changes through the same validated, reviewable path. | SPEC |
 
 ---
@@ -2812,6 +2812,11 @@ Every error and diagnostic has a stable code `PLX-NNNN` (`DX-003`). Codes are gr
 | `plux_function_module_cache_total` | counter | result (`hit`, `miss`, `refused`) |
 | `plux_egress_tunnels_total` | counter | result |
 | `plux_egress_bytes_total` | counter | direction |
+| `plux_ai_requests_total` | counter | task, result (`ready`, `cancelled` or the error's reason; `ai` role) |
+| `plux_ai_request_seconds` | histogram | task (`ai` role, from the start of the work to the proposal) |
+| `plux_ai_call_seconds` | histogram | result (`ai` role, one call to a model) |
+| `plux_ai_tokens_total` | counter | direction |
+| `plux_ai_repairs_total` | counter | — (answers sent back to the model with diagnostics, `AI-003`) |
 | `plux_approvals_pending` | gauge | app, environment |
 | `plux_rollout_health_gate_trips_total` | counter | app, gate |
 | `plux_control_propagation_seconds` | histogram | app |
@@ -3180,10 +3185,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.39.1 |
+| Version | 1.39.2 |
 | Status | Draft (living document) |
 | Date | 2026-12-24 |
-| Supersedes | 1.39.0 |
+| Supersedes | 1.39.1 |
+| 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |
 | 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |
 | 1.39.0 | 2026-12-24 | P12 plan decisions (maintainer, 2026-12-24; P12 decision record §3; ADR-0017, ADR-0133 to ADR-0136): `AI-004` names the index and the details on request instead of a selection by relevance; `AI-005` says how the visual diff is drawn and that accepting needs the permission and lock of the edit; `AI-042` (new) bounds security-relevant changes, `AI-043` (new) what is stored and for how long, `AI-044` (new) limits AI to development and offers it under every security profile; `AI-060` (MCP) is parked (§4.3, §5.5). `SRV-001`, §6.3 and §6.7 name the `ai` role; Appendix F allocates `PLX-9001` to `9099`; Appendix H drops one fixed provider and model and adds the way out and the retention. |
 | 1.38.0 | 2026-12-23 | `AI-007` defines a free AI model as one with open weights that can be self-hosted at no licence cost, and `AI-050` measures on such a model, for which a hosted API may stand in in CI (maintainer, 2026-10-29, P12 decision record OQ-1; ADR-0133). §5.1, §34.1 and §34.3 follow; §32 lists ADR-0017 with its final title and ADR-0133 to ADR-0136. |

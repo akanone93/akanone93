@@ -213,7 +213,7 @@ func TestTranslationPermissions_I18N_008(t *testing.T) {
 			t.Errorf("the viewer holds %s", p)
 		}
 	}
-	want := []auth.Permission{auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit}
+	want := []auth.Permission{auth.AIUse, auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit}
 	got := auth.RolePermissions(auth.RoleTranslator)
 	slices.Sort(got)
 	if !slices.Equal(got, want) {

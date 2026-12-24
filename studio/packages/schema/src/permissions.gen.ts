@@ -6,6 +6,8 @@
 /** Every permission name in the server's catalogue (GOV-002). */
 export type PermissionName =
   | "a11y.waive"
+  | "ai.manage"
+  | "ai.use"
   | "alerts.manage"
   | "analytics.manage"
   | "analytics.read"
@@ -91,6 +93,28 @@ export const permissions = [
     action: "waive",
     risk: "high",
     stepUp: true,
+    scope: "app",
+    readOnly: false,
+  },
+  {
+    name: "ai.manage",
+    description: "Manage the AI providers and models of the organisation and what it allows.",
+    area: "ai",
+    feature: "ai",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "organization",
+    readOnly: false,
+  },
+  {
+    name: "ai.use",
+    description: "Ask a model to change an app; accepting a change still needs the permission of the edit.",
+    area: "ai",
+    feature: "ai",
+    action: "use",
+    risk: "medium",
+    stepUp: false,
     scope: "app",
     readOnly: false,
   },
@@ -731,6 +755,8 @@ export const roles = [
     description: "May do everything, including managing members, roles, identity providers, keys and the licence.",
     permissions: [
       "a11y.waive",
+      "ai.manage",
+      "ai.use",
       "alerts.manage",
       "analytics.manage",
       "analytics.read",
@@ -794,6 +820,8 @@ export const roles = [
     description: "May do everything except manage members and keys.",
     permissions: [
       "a11y.waive",
+      "ai.manage",
+      "ai.use",
       "analytics.manage",
       "app.manage",
       "app.read",
@@ -853,6 +881,7 @@ export const roles = [
     title: "Developer",
     description: "May edit plugins, deploy functions outside production and publish.",
     permissions: [
+      "ai.use",
       "app.read",
       "devsession.create",
       "devsession.observe",
@@ -870,6 +899,7 @@ export const roles = [
     title: "Designer",
     description: "May edit plugins, pages and translations; may not publish.",
     permissions: [
+      "ai.use",
       "app.read",
       "function.read",
       "organization.read",
@@ -883,7 +913,7 @@ export const roles = [
     name: "translator",
     title: "Translator",
     description: "May read and edit translations, and nothing else.",
-    permissions: ["app.read", "organization.read", "plugin.read", "translations.edit"],
+    permissions: ["ai.use", "app.read", "organization.read", "plugin.read", "translations.edit"],
   },
   {
     name: "reviewer",

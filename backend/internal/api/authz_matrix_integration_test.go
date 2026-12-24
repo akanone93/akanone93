@@ -108,6 +108,8 @@ type matrixFixture struct {
 	// entries share, made on first use to spare the rate limit.
 	rule  *pluxv1.AlertRule
 	group string
+	// aiAllowed is true once AI has been set up (allowAI).
+	aiAllowed bool
 }
 
 func (f *matrixFixture) owner() caller { return f.callers[auth.RoleOwner] }
