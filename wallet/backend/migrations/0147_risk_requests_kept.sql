@@ -216,3 +216,29 @@ END;
 $$;
 CREATE TRIGGER ended AFTER UPDATE ON risk.case_file
     FOR EACH ROW WHEN (NEW.state = 'decided') EXECUTE FUNCTION risk.end_of_case();
+
+-- A change with steps outside the database holds its key before its first effect, so that one
+-- key never carries two contents, also in two calls at the same moment.
+CREATE TABLE risk.started (
+    cause_id uuid NOT NULL,
+    caller text NOT NULL, operation text NOT NULL, key uuid NOT NULL,
+    content bytea NOT NULL CHECK (octet_length(content) = 32),
+    PRIMARY KEY (caller, operation, key)
+);
+SELECT kit.keep('risk.started', 'history');
+REVOKE INSERT ON risk.started FROM risk_write;
+
+CREATE FUNCTION risk.start_key(p_caller text, p_operation text, p_key uuid, p_content text)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    hash bytea := sha256(convert_to(p_content, 'UTF8'));
+BEGIN
+    PERFORM pg_advisory_xact_lock(7371, hashtext(p_caller || ' ' || p_operation || ' ' || p_key));
+    INSERT INTO risk.started (caller, operation, key, content)
+        VALUES (p_caller, p_operation, p_key, hash) ON CONFLICT DO NOTHING;
+    RETURN EXISTS (SELECT 1 FROM risk.started AS s WHERE s.caller = p_caller
+        AND s.operation = p_operation AND s.key = p_key AND s.content = hash);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION risk.start_key(text, text, uuid, text) TO risk_write;

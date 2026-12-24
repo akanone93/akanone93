@@ -3,6 +3,8 @@
 
 //! An amount kept at a receiver: every condition, a limited time, and freed once.
 
+use std::sync::atomic::Ordering;
+
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Declared, Halt, UuidText};
 use risk::{RiskApi, RiskError, op};
@@ -166,6 +168,36 @@ async fn an_amount_is_prolonged_by_two_and_freed_once() {
     assert_eq!(world.keep(4_000).await, "done");
     assert!(world.keep_with(9, 4_000).await.contains("AMOUNT_NOT_KEPT"));
     assert_eq!(world.calls().len(), 3);
+}
+
+// Verifies: RSK-098, RSK-099.
+#[tokio::test]
+async fn a_key_carries_one_content_also_before_its_answer() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    // The other part gives no answer: the first call has no answer yet, but has its key.
+    world.around.mute.store(true, Ordering::SeqCst);
+    assert_ne!(world.keep_with(1, 4_000).await, "done");
+    world.around.mute.store(false, Ordering::SeqCst);
+    let other = world.keep_with(1, 3_000).await;
+    assert!(other.contains("KEY_REUSED"), "{other}");
+    assert_eq!(world.keep_with(1, 4_000).await, "done");
+    world.report_case().await;
+    let two = || by::<op::ReleaseAmount>(ANNA, Some(BORIS), 3);
+    world.around.mute.store(true, Ordering::SeqCst);
+    assert_ne!(world.change(two(), "PROLONG", 24).await, "done");
+    world.around.mute.store(false, Ordering::SeqCst);
+    let mut free = world.body("FREE", 0);
+    free["caseId"] = world.case_of("customer_report").0.into();
+    let freed = world.send(two(), free).await;
+    assert!(freed.contains("KEY_REUSED"), "{freed}");
+    assert_eq!(world.db.ask("SELECT state FROM risk.kept"), "kept");
+    world.denied(
+        "INSERT INTO risk.started (caller, operation, key, content)
+         VALUES ('c', 'o', gen_random_uuid(), sha256('x'))",
+        "42501",
+        "permission denied",
+    );
 }
 
 /// What the module's own role would write to prolong by hand.

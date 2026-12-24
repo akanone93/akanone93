@@ -237,6 +237,10 @@ impl RiskModule {
             reference_data,
         };
         let text = kit_contract::Wire::write(&response).to_string();
+        ctx.transaction_boxed(Cause::operation("risk.StartTrial"), |tx| {
+            Box::pin(once.start(tx))
+        })
+        .await?;
         if !self.ports.put_trial(hash.as_bytes(), "trial", &text).await {
             let after = core::time::Duration::from_secs(5);
             return Err(Fault::General(GeneralError::DependencyUnavailable {

@@ -85,6 +85,7 @@ kit_db::queries! {
     read Unrestricted = "queries/unrestricted.sql": (i64) -> (String);
     write Restricted = "queries/restricted.sql": (&'a str) -> ();
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    write StartKey = "queries/start_key.sql": (&'a str, &'a str, RowId, &'a str) -> (bool);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     write LockSubjects = "queries/lock_subjects.sql": (&'a [String]) -> (i32);
     write AddDecision = "queries/add_decision.sql": (RowId, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a [String], Option<i64>, Option<&'a str>, Option<&'a str>, &'a [String], bool) -> ();

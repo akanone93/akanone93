@@ -5,6 +5,7 @@
 
 use core::time::Duration;
 use kit_ids::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::testing::Ask;
@@ -50,10 +51,18 @@ pub(crate) struct Around {
     pub(crate) receiver: Mutex<Option<String>>,
     /// Every call to restrict or free, in order.
     pub(crate) restrictions: Mutex<Vec<String>>,
+    /// Whether the part that restricts gives no answer.
+    pub(crate) mute: AtomicBool,
     /// Whether the file store takes nothing.
     pub(crate) no_files: Mutex<bool>,
     /// Whether every proof of a person is taken, for the samples.
     pub(crate) lenient: Mutex<bool>,
+}
+
+impl Around {
+    fn answers(&self) -> bool {
+        !self.mute.load(Ordering::SeqCst)
+    }
 }
 
 impl Ports for Around {
@@ -187,12 +196,12 @@ impl Ports for Around {
     ) -> Later<'a, Option<i64>> {
         let mut made = self.restrictions.lock().unwrap();
         made.push(format!("restrict {amount}"));
-        Box::pin(core::future::ready(Some(amount)))
+        Box::pin(core::future::ready(self.answers().then_some(amount)))
     }
 
     fn free_amount<'a>(&'a self, _: &'a str) -> Later<'a, bool> {
         self.restrictions.lock().unwrap().push("free".to_owned());
-        Box::pin(core::future::ready(true))
+        Box::pin(core::future::ready(self.answers()))
     }
 
     fn screen<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Option<ScreenAnswer>> {
@@ -314,6 +323,7 @@ impl World {
             reporter: Mutex::new(None),
             receiver: Mutex::new(None),
             restrictions: Mutex::new(Vec::new()),
+            mute: AtomicBool::new(false),
             no_files: Mutex::new(false),
             lenient: Mutex::new(false),
         });

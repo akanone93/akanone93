@@ -197,10 +197,13 @@ impl RiskModule {
         }
         let currency = request.amount.currency();
         let (wanted, id, limits) = self.wanted(&request).await?;
-        let wanted = &wanted;
+        let (wanted, held) = (&wanted, &once);
         let (asked, ends, done) = ctx
             .transaction_boxed(Cause::operation("risk.KeepAmount"), |tx| {
-                Box::pin(record(tx, wanted, id, limits))
+                Box::pin(async move {
+                    held.start(tx).await?;
+                    record(tx, wanted, id, limits).await
+                })
             })
             .await?;
         let (found, ends) = if done {
@@ -330,7 +333,7 @@ impl RiskModule {
         if let Some(first) = first_answer(ctx, &once, "risk.ReleaseAmount").await? {
             return Ok(first);
         }
-        let response = self.change_kept(ctx, admitted, &request).await?;
+        let response = self.change_kept(ctx, admitted, &request, &once).await?;
         let (once, response) = (&once, &response);
         ctx.transaction_boxed(Cause::operation("risk.ReleaseAmount"), |tx| {
             Box::pin(async move {
@@ -350,6 +353,7 @@ impl RiskModule {
         ctx: &mut Context,
         admitted: &Admitted<op::ReleaseAmount>,
         request: &ReleaseAmountRequest,
+        once: &Once,
     ) -> Result<ReleaseAmountResponse, Fault> {
         let module = admitted.principal().calling_module();
         let trust = module.map(kit_contract::Module::name) == Some("trust");
@@ -373,6 +377,10 @@ impl RiskModule {
         };
         if request.change == RiskKeepChange::Free {
             if held.state != "free" {
+                ctx.transaction_boxed(Cause::operation("risk.FreeAsked"), |tx| {
+                    Box::pin(once.start(tx))
+                })
+                .await?;
                 self.free(ctx, id).await?;
             }
             return Ok(answer(true, None));
@@ -380,7 +388,7 @@ impl RiskModule {
         let signers = signers.ok_or(Fault::General(GeneralError::NotAllowed))?;
         let until = request.ends_at.ok_or(Fault::invalid("ends_at"))?;
         let reason = request.reason_code.as_str();
-        self.prolong(ctx, id, &held, &signers, (until, reason))
+        self.prolong(ctx, id, &held, &signers, (until, reason), once)
             .await?;
         Ok(answer(false, Some(until)))
     }
@@ -393,11 +401,13 @@ impl RiskModule {
         held: &Held,
         signers: &Signers,
         (until, reason): (Instant, &str),
+        once: &Once,
     ) -> Result<(), Fault> {
         let now = self.clock.now().unix_millis();
         let latest = now.saturating_add(i64::from(MOST_SECONDS).saturating_mul(1_000));
         ctx.transaction_boxed(Cause::operation("risk.ProlongAmount"), |tx| {
             Box::pin(async move {
+                once.start(tx).await?;
                 tx.lock::<LockKept>(&[id]).await?;
                 // Read again under the lock: another call may have been first.
                 let found = tx.optional::<KeptByRestriction>((id,)).await?;
