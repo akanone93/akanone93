@@ -1,0 +1,1361 @@
+[
+ {
+  "name": "the view",
+  "operation": "List",
+  "request": {},
+  "answer": {
+   "accounts": [
+    {
+     "currency": "XAF",
+     "id": "wal_01m8qedc00e008000000000001",
+     "kind": "ACCOUNT_KIND_WALLET",
+     "onStart": true,
+     "payable": true,
+     "reading": {
+      "asOf": "2026-12-01T09:15:04.120Z",
+      "available": {
+       "currencyCode": "XAF",
+       "minorUnits": "9900"
+      },
+      "booked": {
+       "currencyCode": "XAF",
+       "minorUnits": "10000"
+      }
+     },
+     "right": "ACCOUNT_RIGHT_OWNER",
+     "status": "ACCOUNT_STATUS_ACTIVE"
+    }
+   ],
+   "asOf": "2026-12-01T09:15:04.120Z",
+   "totals": [
+    {
+     "currencyCode": "XAF",
+     "minorUnits": "9900"
+    }
+   ]
+  },
+  "varies": [
+   "asOf"
+  ]
+ },
+ {
+  "name": "one account",
+  "operation": "Get",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "onStart": true,
+    "payable": true,
+    "reading": {
+     "asOf": "2026-12-01T09:15:04.120Z",
+     "available": {
+      "currencyCode": "XAF",
+      "minorUnits": "9900"
+     },
+     "booked": {
+      "currencyCode": "XAF",
+      "minorUnits": "10000"
+     }
+    },
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "the history",
+  "operation": "ListEntries",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "asOf": "2026-12-01T09:15:04.120Z",
+   "entries": [
+    {
+     "accountId": "wal_01m8qedc00e008000000000001",
+     "amount": {
+      "currencyCode": "XAF",
+      "minorUnits": "5000"
+     },
+     "bookedAt": "2026-12-01T09:15:04.120Z",
+     "category": "other",
+     "createdAt": "2026-12-01T09:15:04.120Z",
+     "direction": "ACCOUNT_DIRECTION_OUT",
+     "id": "01a230e2-de38-7000-8000-000000000003",
+     "movementId": "mov_01m8qedc00e008000000000002",
+     "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+     "type": "p2p_transfer"
+    },
+    {
+     "accountId": "wal_01m8qedc00e008000000000001",
+     "amount": {
+      "currencyCode": "XAF",
+      "minorUnits": "5000"
+     },
+     "bookedAt": "2026-12-01T09:15:04.120Z",
+     "category": "other",
+     "createdAt": "2026-12-01T09:15:04.120Z",
+     "direction": "ACCOUNT_DIRECTION_OUT",
+     "id": "0193a9d6-e000-7000-8000-000000000002",
+     "movementId": "mov_01m8qedc00e008000000000001",
+     "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+     "type": "p2p_transfer"
+    }
+   ]
+  },
+  "varies": [
+   "asOf",
+   "entries.*.id",
+   "entries.*.movementId"
+  ]
+ },
+ {
+  "name": "the account of another person",
+  "operation": "ListEntries",
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  },
+  "foreign": true
+ },
+ {
+  "name": "older history is being prepared",
+  "operation": "ListEntries",
+  "given": "the older period is not ready",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "toDate": "2024-01-31"
+  },
+  "refusal": {
+   "code": "WLT-1759"
+  }
+ },
+ {
+  "name": "one entry",
+  "operation": "GetEntry",
+  "request": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002"
+  },
+  "answer": {
+   "entry": {
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "amount": {
+     "currencyCode": "XAF",
+     "minorUnits": "5000"
+    },
+    "bookedAt": "2026-12-01T09:15:04.120Z",
+    "category": "other",
+    "createdAt": "2026-12-01T09:15:04.120Z",
+    "direction": "ACCOUNT_DIRECTION_OUT",
+    "id": "0193a9d6-e000-7000-8000-000000000002",
+    "movementId": "mov_01m8qedc00e008000000000001",
+    "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+    "type": "p2p_transfer"
+   },
+   "movementReference": "K7QM-4T2X-9PW",
+   "timeline": [
+    {
+     "reachedAt": "2026-12-01T09:15:04.120Z",
+     "state": "completed"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a search",
+  "operation": "Search",
+  "request": {
+   "query": "test"
+  },
+  "answer": {
+   "asOf": "2026-12-01T09:15:04.120Z"
+  },
+  "varies": [
+   "asOf"
+  ]
+ },
+ {
+  "name": "a receipt",
+  "operation": "GetReceipt",
+  "request": {
+   "movementId": "mov_01m8qedc00e008000000000001",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "answer": {
+   "document": {
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "format": "ACCOUNT_FORMAT_PDF",
+    "id": "rpt_01m8re5qhre00800000000000m",
+    "kind": "ACCOUNT_DOCUMENT_KIND_RECEIPT",
+    "language": "en",
+    "movementId": "mov_01m8qedc00e008000000000001",
+    "shortCode": "000000000P",
+    "state": "ACCOUNT_DOCUMENT_STATE_READY"
+   },
+   "part": {
+    "content": "eyJhbW91bnQiOjUwMDAsImJvb2tlZF9hdCI6MTc5NjExNjUwNDEyMCwiY3VycmVuY3kiOiJYQUYiLCJmZWUiOjEwMCwiaXNzdWVkX2F0IjoxNzk2MTE2NTA0MTIwLCJtb3ZlbWVudCI6Im1vdl8wMW04cWVkYzAwZTAwODAwMDAwMDAwMDAwMSIsIm5ldHdvcmtfcmVmIjpudWxsLCJwYXJ0aWVzIjpbIkHigKLigKLigKIgQuKAouKAouKAoiJdLCJyZWZlcmVuY2UiOiJLN1FNLTRUMlgtOVBXIiwic2hvcnRfY29kZSI6IjAwMDAwMDAwMFAiLCJzdGF0ZSI6ImNvbXBsZXRlZCIsInRheCI6MTl9",
+    "format": "ACCOUNT_FORMAT_PDF",
+    "sha256": "bbb81fd961a867ea67eec69f83fb52770de1ae1dc58aa47031298aa2f4d52405",
+    "size": "276"
+   }
+  },
+  "varies": [
+   "document.id",
+   "document.shortCode",
+   "part.content",
+   "part.sha256",
+   "part.size"
+  ]
+ },
+ {
+  "name": "no receipt yet",
+  "operation": "GetReceipt",
+  "given": "the payment is pending",
+  "request": {
+   "movementId": "mov_01m8qedc00e008000000000002",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "refusal": {
+   "code": "WLT-1755"
+  }
+ },
+ {
+  "name": "a genuine receipt",
+  "operation": "VerifyDocument",
+  "given": "a receipt was issued",
+  "request": {
+   "token": "AAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "answer": {
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "5000"
+   },
+   "bookedAt": "2026-12-01T09:15:04.120Z",
+   "fee": {
+    "currencyCode": "XAF",
+    "minorUnits": "100"
+   },
+   "kind": "ACCOUNT_DOCUMENT_KIND_RECEIPT",
+   "maskedParties": [
+    "A\u2022\u2022\u2022 B\u2022\u2022\u2022"
+   ],
+   "movementReference": "K7QM-4T2X-9PW",
+   "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+   "tax": {
+    "currencyCode": "XAF",
+    "minorUnits": "19"
+   },
+   "verdict": "ACCOUNT_VERDICT_GENUINE"
+  }
+ },
+ {
+  "name": "a statement is asked for",
+  "operation": "RequestStatement",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "fromDate": "2026-11-01",
+   "toDate": "2026-11-30",
+   "language": "en",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "answer": {
+   "document": {
+    "id": "rpt_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_DOCUMENT_KIND_STATEMENT",
+    "state": "ACCOUNT_DOCUMENT_STATE_PRODUCING",
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "fromDate": "2026-11-01",
+    "toDate": "2026-11-30",
+    "language": "en",
+    "format": "ACCOUNT_FORMAT_PDF"
+   }
+  },
+  "varies": [
+   "document.id"
+  ]
+ },
+ {
+  "name": "the same statement again",
+  "operation": "RequestStatement",
+  "given": "the statement is being produced",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "fromDate": "2026-11-01",
+   "toDate": "2026-11-30",
+   "language": "en",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "answer": {
+   "document": {
+    "id": "rpt_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_DOCUMENT_KIND_STATEMENT",
+    "state": "ACCOUNT_DOCUMENT_STATE_PRODUCING",
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "fromDate": "2026-11-01",
+    "toDate": "2026-11-30",
+    "language": "en",
+    "format": "ACCOUNT_FORMAT_PDF"
+   }
+  },
+  "varies": [
+   "document.id"
+  ]
+ },
+ {
+  "name": "a period that is too long",
+  "operation": "RequestStatement",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "fromDate": "2024-01-01",
+   "toDate": "2026-11-30",
+   "language": "en",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "refusal": {
+   "code": "WLT-1756"
+  }
+ },
+ {
+  "name": "a viewer asks for a statement",
+  "operation": "RequestStatement",
+  "given": "the person may only view the account",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "fromDate": "2026-11-01",
+   "toDate": "2026-11-30",
+   "language": "en",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "refusal": {
+   "code": "WLT-1754"
+  }
+ },
+ {
+  "name": "a statement is fetched",
+  "operation": "GetStatement",
+  "given": "a statement is ready",
+  "request": {
+   "documentId": "rpt_01m8qedc00e008000000000001",
+   "position": 0
+  },
+  "answer": {
+   "document": {
+    "id": "rpt_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_DOCUMENT_KIND_STATEMENT",
+    "state": "ACCOUNT_DOCUMENT_STATE_READY",
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "fromDate": "2026-11-01",
+    "toDate": "2026-11-30",
+    "language": "en",
+    "format": "ACCOUNT_FORMAT_PDF"
+   },
+   "part": {
+    "content": "AAAA",
+    "format": "ACCOUNT_FORMAT_PDF",
+    "size": "3",
+    "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+   }
+  }
+ },
+ {
+  "name": "a statement that could not be made",
+  "operation": "GetStatement",
+  "given": "production has failed",
+  "request": {
+   "documentId": "rpt_01m8qedc00e008000000000001"
+  },
+  "refusal": {
+   "code": "WLT-1758"
+  }
+ },
+ {
+  "name": "a letter is prepared",
+  "operation": "PrepareDocument",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "kind": "ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF",
+   "language": "en"
+  },
+  "answer": {
+   "document": {
+    "id": "rpt_01m8qedc00e008000000000003",
+    "kind": "ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF",
+    "state": "ACCOUNT_DOCUMENT_STATE_AWAITING_PAYMENT",
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "language": "en",
+    "format": "ACCOUNT_FORMAT_PDF"
+   },
+   "quoteId": "qte_01m8qedc00e008000000000001",
+   "fee": {
+    "currencyCode": "XAF",
+    "minorUnits": "500"
+   },
+   "quoteExpiresAt": "2026-12-01T09:20:04.120Z"
+  },
+  "varies": [
+   "document.id",
+   "quoteExpiresAt",
+   "quoteId"
+  ]
+ },
+ {
+  "name": "a letter asked again",
+  "operation": "PrepareDocument",
+  "given": "the letter is prepared",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "kind": "ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF",
+   "language": "en"
+  },
+  "answer": {
+   "document": {
+    "id": "rpt_01m8qedc00e008000000000003",
+    "kind": "ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF",
+    "state": "ACCOUNT_DOCUMENT_STATE_AWAITING_PAYMENT",
+    "accountId": "wal_01m8qedc00e008000000000001",
+    "language": "en",
+    "format": "ACCOUNT_FORMAT_PDF"
+   },
+   "quoteId": "qte_01m8qedc00e008000000000001",
+   "fee": {
+    "currencyCode": "XAF",
+    "minorUnits": "500"
+   },
+   "quoteExpiresAt": "2026-12-01T09:20:04.120Z"
+  },
+  "varies": [
+   "document.id",
+   "quoteExpiresAt",
+   "quoteId"
+  ]
+ },
+ {
+  "name": "no balance for a certificate",
+  "operation": "PrepareDocument",
+  "given": "no balance was ever read",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "kind": "ACCOUNT_DOCUMENT_KIND_BALANCE_CERTIFICATE",
+   "language": "en"
+  },
+  "refusal": {
+   "code": "WLT-1750"
+  }
+ },
+ {
+  "name": "a bank account is linked",
+  "operation": "LinkBankAccount",
+  "request": {
+   "accountNumber": "000000004821"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "acc_01m8re5qhre00800000000000m",
+    "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
+    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "position": 1,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  },
+  "varies": [
+   "account.id",
+   "account.position"
+  ]
+ },
+ {
+  "name": "the same bank account again",
+  "operation": "LinkBankAccount",
+  "given": "the account is linked",
+  "request": {
+   "accountNumber": "000000004821"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "acc_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
+    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "position": 1,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  },
+  "varies": [
+   "account.id"
+  ]
+ },
+ {
+  "name": "an account of somebody else",
+  "operation": "LinkBankAccount",
+  "request": {
+   "accountNumber": "000000000000"
+  },
+  "refusal": {
+   "code": "WLT-1752"
+  }
+ },
+ {
+  "name": "a bank account is removed",
+  "operation": "UnlinkBankAccount",
+  "given": "a bank account is linked",
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "acc_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
+    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "onStart": true,
+    "position": 1,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_REMOVED"
+   }
+  }
+ },
+ {
+  "name": "a removed account again",
+  "operation": "UnlinkBankAccount",
+  "given": "the link is removed",
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "acc_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
+    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "onStart": true,
+    "position": 1,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_REMOVED"
+   }
+  }
+ },
+ {
+  "name": "an own name",
+  "operation": "SetNickname",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "nickname": "Daily"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "nickname": "Daily",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "the same name again",
+  "operation": "SetNickname",
+  "given": "the name is set",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "nickname": "Daily"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "nickname": "Daily",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "an account is hidden",
+  "operation": "SetHidden",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "hidden": true
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "hidden": true,
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "hidden again",
+  "operation": "SetHidden",
+  "given": "the account is hidden",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "hidden": true
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "hidden": true,
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "an order",
+  "operation": "SetOrder",
+  "given": "a bank account is linked",
+  "request": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001",
+    "acc_01m8qedc00e008000000000001"
+   ],
+   "onStartIds": [
+    "wal_01m8qedc00e008000000000001"
+   ]
+  },
+  "answer": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001",
+    "acc_01m8qedc00e008000000000001"
+   ]
+  }
+ },
+ {
+  "name": "the same order again",
+  "operation": "SetOrder",
+  "given": "the order is set",
+  "request": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001",
+    "acc_01m8qedc00e008000000000001"
+   ],
+   "onStartIds": [
+    "wal_01m8qedc00e008000000000001"
+   ]
+  },
+  "answer": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001",
+    "acc_01m8qedc00e008000000000001"
+   ]
+  }
+ },
+ {
+  "name": "a note",
+  "operation": "SetNote",
+  "request": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002",
+   "note": "rent"
+  },
+  "answer": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002"
+  }
+ },
+ {
+  "name": "the same note again",
+  "operation": "SetNote",
+  "given": "the note is set",
+  "request": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002",
+   "note": "rent"
+  },
+  "answer": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002"
+  }
+ },
+ {
+  "name": "the preferences",
+  "operation": "GetPreferences",
+  "given": "preferences are set",
+  "request": {},
+  "answer": {
+   "preferences": {
+    "amountsHidden": true,
+    "quickActions": [
+     "send"
+    ],
+    "startSections": [
+     "accounts"
+    ]
+   }
+  }
+ },
+ {
+  "name": "preferences are changed",
+  "operation": "SetPreferences",
+  "request": {
+   "preferences": {
+    "amountsHidden": true,
+    "startSections": [
+     "accounts"
+    ],
+    "quickActions": [
+     "send"
+    ]
+   }
+  },
+  "answer": {
+   "preferences": {
+    "amountsHidden": true,
+    "quickActions": [
+     "send"
+    ],
+    "startSections": [
+     "accounts"
+    ]
+   }
+  }
+ },
+ {
+  "name": "the same preferences again",
+  "operation": "SetPreferences",
+  "given": "preferences are set",
+  "request": {
+   "preferences": {
+    "amountsHidden": true,
+    "startSections": [
+     "accounts"
+    ],
+    "quickActions": [
+     "send"
+    ]
+   }
+  },
+  "answer": {
+   "preferences": {
+    "amountsHidden": true,
+    "quickActions": [
+     "send"
+    ],
+    "startSections": [
+     "accounts"
+    ]
+   }
+  }
+ },
+ {
+  "name": "details to receive money",
+  "operation": "Share",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "number": "582930471655",
+   "holderName": "Test Person",
+   "receiveCode": "WR:DEMO:582930471655"
+  }
+ },
+ {
+  "name": "a top-up is quoted",
+  "operation": "PrepareTopUp",
+  "given": "a bank account is linked",
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000001",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_WALLET",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   }
+  },
+  "answer": {
+   "quoteId": "qte_01m8qedc00e008000000000001",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "fee": {
+    "currencyCode": "XAF"
+   },
+   "total": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "expiresAt": "2026-12-01T09:20:04.120Z"
+  },
+  "varies": [
+   "expiresAt",
+   "quoteId"
+  ]
+ },
+ {
+  "name": "the top-up quoted again",
+  "operation": "PrepareTopUp",
+  "given": "a bank account is linked",
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000001",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_WALLET",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   }
+  },
+  "answer": {
+   "quoteId": "qte_01m8qedc00e008000000000001",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "fee": {
+    "currencyCode": "XAF"
+   },
+   "total": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "expiresAt": "2026-12-01T09:20:04.120Z"
+  },
+  "varies": [
+   "expiresAt",
+   "quoteId"
+  ]
+ },
+ {
+  "name": "the bank balance is too old",
+  "operation": "PrepareTopUp",
+  "given": "the reading of the bank account is older than allowed",
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000001",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_WALLET",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   }
+  },
+  "refusal": {
+   "code": "WLT-1751"
+  }
+ },
+ {
+  "name": "the source is limited",
+  "operation": "PrepareTopUp",
+  "given": "the bank account is dormant",
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000001",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_WALLET",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   }
+  },
+  "refusal": {
+   "code": "WLT-1753"
+  }
+ },
+ {
+  "name": "a batch is taken over",
+  "operation": "ImportEntries",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "sourceSystem": "earlier",
+   "entries": [
+    {
+     "sourceRef": "line_1",
+     "direction": "ACCOUNT_DIRECTION_IN",
+     "amount": {
+      "currencyCode": "XAF",
+      "minorUnits": "100"
+     },
+     "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+     "type": "p2p_transfer",
+     "bookedAt": "2026-12-01T09:15:04.120Z"
+    }
+   ]
+  },
+  "answer": {
+   "stored": 1
+  }
+ },
+ {
+  "name": "a repeated batch",
+  "operation": "ImportEntries",
+  "given": "the batch was taken over",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "sourceSystem": "earlier",
+   "entries": [
+    {
+     "sourceRef": "line_1",
+     "direction": "ACCOUNT_DIRECTION_IN",
+     "amount": {
+      "currencyCode": "XAF",
+      "minorUnits": "100"
+     },
+     "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+     "type": "p2p_transfer",
+     "bookedAt": "2026-12-01T09:15:04.120Z"
+    }
+   ]
+  },
+  "answer": {
+   "repeatedEntries": 1
+  }
+ },
+ {
+  "name": "an index is built again",
+  "operation": "RebuildIndex",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "asOf": "2026-12-01T09:15:04.120Z"
+  },
+  "varies": [
+   "asOf"
+  ]
+ },
+ {
+  "name": "built again once more",
+  "operation": "RebuildIndex",
+  "given": "the index was built",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "asOf": "2026-12-01T09:15:04.120Z"
+  },
+  "varies": [
+   "asOf"
+  ]
+ },
+ {
+  "name": "Get of another person",
+  "operation": "Get",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "GetReceipt of another person",
+  "operation": "GetReceipt",
+  "foreign": true,
+  "request": {
+   "movementId": "mov_01m8qedc00e008000000000009",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "UnlinkBankAccount of another person",
+  "operation": "UnlinkBankAccount",
+  "foreign": true,
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "SetNickname of another person",
+  "operation": "SetNickname",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009",
+   "nickname": "Daily"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "SetHidden of another person",
+  "operation": "SetHidden",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009",
+   "hidden": true
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "SetOrder of another person",
+  "operation": "SetOrder",
+  "foreign": true,
+  "request": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000009"
+   ],
+   "onStartIds": []
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "ListDocuments of another person",
+  "operation": "ListDocuments",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "another bank account is removed",
+  "operation": "UnlinkBankAccount",
+  "given": "two bank accounts are linked",
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000002"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "acc_01m8qedc00e008000000000002",
+    "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
+    "maskedNumber": "\u2022\u2022\u2022\u2022 9999",
+    "onStart": true,
+    "position": 2,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_REMOVED"
+   }
+  }
+ },
+ {
+  "name": "another own name",
+  "operation": "SetNickname",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "nickname": "Rent"
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "nickname": "Rent",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "shown again",
+  "operation": "SetHidden",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "hidden": false
+  },
+  "answer": {
+   "account": {
+    "currency": "XAF",
+    "id": "wal_01m8qedc00e008000000000001",
+    "kind": "ACCOUNT_KIND_WALLET",
+    "notPayableReason": "WLT-1750",
+    "onStart": true,
+    "right": "ACCOUNT_RIGHT_OWNER",
+    "status": "ACCOUNT_STATUS_ACTIVE"
+   }
+  }
+ },
+ {
+  "name": "another order",
+  "operation": "SetOrder",
+  "request": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001"
+   ],
+   "onStartIds": []
+  },
+  "answer": {
+   "accountIds": [
+    "wal_01m8qedc00e008000000000001"
+   ]
+  }
+ },
+ {
+  "name": "another note",
+  "operation": "SetNote",
+  "request": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002",
+   "note": "food"
+  },
+  "answer": {
+   "entryId": "0193a9d6-e000-7000-8000-000000000002"
+  }
+ },
+ {
+  "name": "other preferences",
+  "operation": "SetPreferences",
+  "request": {
+   "preferences": {
+    "amountsHidden": false,
+    "widgetAmounts": true
+   }
+  },
+  "answer": {
+   "preferences": {
+    "widgetAmounts": true
+   }
+  }
+ },
+ {
+  "name": "built again with a reason",
+  "operation": "RebuildIndex",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "reasonCode": "repair"
+  },
+  "answer": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "asOf": "2026-12-01T09:15:04.120Z"
+  }
+ },
+ {
+  "name": "documents of an account",
+  "operation": "ListDocuments",
+  "given": "a receipt was issued",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "documents": [
+    {
+     "accountId": "wal_01m8qedc00e008000000000001",
+     "format": "ACCOUNT_FORMAT_PDF",
+     "id": "rpt_01m8re5qhre008000000000000",
+     "kind": "ACCOUNT_DOCUMENT_KIND_RECEIPT",
+     "language": "en",
+     "movementId": "mov_01m8qedc00e008000000000001",
+     "shortCode": "0000000002",
+     "state": "ACCOUNT_DOCUMENT_STATE_READY"
+    }
+   ]
+  },
+  "varies": [
+   "documents.*.id",
+   "documents.*.shortCode"
+  ]
+ },
+ {
+  "name": "accounts that can be linked",
+  "operation": "ListBankAccounts",
+  "request": {},
+  "answer": {
+   "accounts": [
+    {
+     "currency": "XAF",
+     "maskedNumber": "\u2022\u2022\u2022\u2022 4821"
+    },
+    {
+     "currency": "XAF",
+     "maskedNumber": "\u2022\u2022\u2022\u2022 9999"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a mini statement",
+  "operation": "RequestMiniStatement",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "documentId": "rpt_01m8qedc00e008000000000001"
+  }
+ },
+ {
+  "name": "a mini statement of another account",
+  "operation": "RequestMiniStatement",
+  "given": "a bank account is linked",
+  "request": {
+   "accountId": "acc_01m8qedc00e008000000000001"
+  },
+  "answer": {
+   "documentId": "rpt_01m8qedc00e008000000000002"
+  }
+ },
+ {
+  "name": "too many mini statements",
+  "operation": "RequestMiniStatement",
+  "given": "three were sent today",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001"
+  },
+  "refusal": {
+   "code": "WLT-1757"
+  }
+ },
+ {
+  "name": "RequestStatement of another person",
+  "operation": "RequestStatement",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009",
+   "fromDate": "2026-11-01",
+   "toDate": "2026-11-30",
+   "language": "en",
+   "format": "ACCOUNT_FORMAT_PDF"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "GetStatement of another person",
+  "operation": "GetStatement",
+  "foreign": true,
+  "request": {
+   "documentId": "rpt_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "PrepareDocument of another person",
+  "operation": "PrepareDocument",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009",
+   "kind": "ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF",
+   "language": "en"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "Share of another person",
+  "operation": "Share",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "PrepareTopUp of another person",
+  "operation": "PrepareTopUp",
+  "foreign": true,
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000009",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_WALLET",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "100"
+   }
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "RequestMiniStatement of another person",
+  "operation": "RequestMiniStatement",
+  "foreign": true,
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000009"
+  },
+  "refusal": {
+   "code": "WLT-0004"
+  }
+ },
+ {
+  "name": "a top-up to the bank",
+  "operation": "PrepareTopUp",
+  "given": "a bank account is linked",
+  "request": {
+   "walletId": "wal_01m8qedc00e008000000000001",
+   "bankAccountId": "acc_01m8qedc00e008000000000001",
+   "direction": "ACCOUNT_TOP_UP_DIRECTION_TO_BANK",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   }
+  },
+  "answer": {
+   "quoteId": "qte_01m8qedc00e008000000000001",
+   "amount": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "fee": {
+    "currencyCode": "XAF"
+   },
+   "total": {
+    "currencyCode": "XAF",
+    "minorUnits": "20000"
+   },
+   "expiresAt": "2026-12-01T09:20:04.120Z"
+  },
+  "varies": [
+   "expiresAt",
+   "quoteId"
+  ]
+ },
+ {
+  "name": "another batch",
+  "operation": "ImportEntries",
+  "request": {
+   "accountId": "wal_01m8qedc00e008000000000001",
+   "sourceSystem": "earlier",
+   "entries": [
+    {
+     "sourceRef": "line_7",
+     "direction": "ACCOUNT_DIRECTION_OUT",
+     "amount": {
+      "currencyCode": "XAF",
+      "minorUnits": "7"
+     },
+     "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
+     "type": "p2p_transfer",
+     "bookedAt": "2026-12-01T09:15:04.120Z"
+    }
+   ]
+  },
+  "answer": {
+   "stored": 1
+  }
+ }
+]

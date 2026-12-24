@@ -2,6 +2,12 @@
   "operations": [
     {
       "acts": [
+        "change:account_bank_link:account"
+      ],
+      "operation": "account.LinkBankAccount"
+    },
+    {
+      "acts": [
         "document"
       ],
       "operation": "consent.Give"

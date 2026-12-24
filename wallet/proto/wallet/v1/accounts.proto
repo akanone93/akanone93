@@ -1,0 +1,1055 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// One view of everything a party holds, its history, receipts and statements.
+// The amounts shown are readings and never the authoritative balance. Every text
+// field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Shows accounts and history and makes documents. No answer holds a sentence for
+// a customer, and no operation moves money.
+service AccountService {
+  // Every link of the principal, grouped by kind, with readings, in pages.
+  rpc List(AccountServiceListRequest) returns (AccountServiceListResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One account with its holds.
+  rpc Get(AccountServiceGetRequest) returns (AccountServiceGetResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The history of an account, pending first, in pages.
+  rpc ListEntries(AccountServiceListEntriesRequest) returns (AccountServiceListEntriesResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One entry with the timeline of its movement.
+  rpc GetEntry(AccountServiceGetEntryRequest) returns (AccountServiceGetEntryResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Entries by words of payee names and own notes.
+  rpc Search(AccountServiceSearchRequest) returns (AccountServiceSearchResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One part of the receipt of a completed payment.
+  rpc GetReceipt(AccountServiceGetReceiptRequest) returns (AccountServiceGetReceiptResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether a receipt or letter is genuine and what state it has now.
+  rpc VerifyDocument(AccountServiceVerifyDocumentRequest) returns (AccountServiceVerifyDocumentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks for a statement of a period.
+  rpc RequestStatement(AccountServiceRequestStatementRequest) returns (AccountServiceRequestStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.documents"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_statement"]
+    };
+  }
+  // State of a statement and one part of its file.
+  rpc GetStatement(AccountServiceGetStatementRequest) returns (AccountServiceGetStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.documents"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Quote for a paid letter.
+  rpc PrepareDocument(AccountServicePrepareDocumentRequest) returns (AccountServicePrepareDocumentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["prepare_document"]
+    };
+  }
+  // Links a bank account that the core reports for the person.
+  rpc LinkBankAccount(AccountServiceLinkBankAccountRequest) returns (AccountServiceLinkBankAccountResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["link_bank_account"]
+      act: ["change:account_bank_link:account"]
+    };
+  }
+  // Removes the link of a bank account.
+  rpc UnlinkBankAccount(AccountServiceUnlinkBankAccountRequest) returns (AccountServiceUnlinkBankAccountResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["unlink_bank_account"]
+    };
+  }
+  // Own name of an account.
+  rpc SetNickname(AccountServiceSetNicknameRequest) returns (AccountServiceSetNicknameResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_nickname"]
+    };
+  }
+  // Hides or shows an account.
+  rpc SetHidden(AccountServiceSetHiddenRequest) returns (AccountServiceSetHiddenResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_hidden"]
+    };
+  }
+  // Order of the accounts and which stand on the start page.
+  rpc SetOrder(AccountServiceSetOrderRequest) returns (AccountServiceSetOrderResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_order"]
+    };
+  }
+  // Own note on an entry.
+  rpc SetNote(AccountServiceSetNoteRequest) returns (AccountServiceSetNoteResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["set_note"]
+    };
+  }
+  // Start page, hidden amounts and widgets.
+  rpc GetPreferences(AccountServiceGetPreferencesRequest) returns (AccountServiceGetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Changes start page, hidden amounts and widgets.
+  rpc SetPreferences(AccountServiceSetPreferencesRequest) returns (AccountServiceSetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_preferences"]
+    };
+  }
+  // Details for receiving money.
+  rpc Share(AccountServiceShareRequest) returns (AccountServiceShareResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Quote for moving money between a wallet and a bank account.
+  rpc PrepareTopUp(AccountServicePrepareTopUpRequest) returns (AccountServicePrepareTopUpResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["prepare_top_up"]
+    };
+  }
+  // Asks for a mini statement by SMS.
+  rpc RequestMiniStatement(AccountServiceRequestMiniStatementRequest) returns (AccountServiceRequestMiniStatementResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_mini_statement"]
+    };
+  }
+
+  // Statements and letters of an account.
+  rpc ListDocuments(AccountServiceListDocumentsRequest) returns (AccountServiceListDocumentsResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+
+  // Bank accounts that can be linked, masked.
+  rpc ListBankAccounts(AccountServiceListBankAccountsRequest) returns (AccountServiceListBankAccountsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+
+  // Takes over a batch of history of an earlier system.
+  rpc ImportEntries(AccountServiceImportEntriesRequest) returns (AccountServiceImportEntriesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["import_entries"]
+    };
+  }
+  // Builds the history index of one link again from its sources.
+  rpc RebuildIndex(AccountServiceRebuildIndexRequest) returns (AccountServiceRebuildIndexResponse) {
+    option (declaration) = {
+      permission: ["wallet.account.reindex"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["rebuild_index"]
+    };
+  }
+}
+
+// The kinds of things that are linked.
+enum AccountKind {
+  // Not given; refused.
+  ACCOUNT_KIND_UNSPECIFIED = 0;
+  // A wallet.
+  ACCOUNT_KIND_WALLET = 1;
+  // A bank account.
+  ACCOUNT_KIND_BANK_ACCOUNT = 2;
+  // A card.
+  ACCOUNT_KIND_CARD = 3;
+  // A loan.
+  ACCOUNT_KIND_LOAN = 4;
+  // A savings product.
+  ACCOUNT_KIND_SAVINGS = 5;
+  // A savings group.
+  ACCOUNT_KIND_GROUP = 6;
+}
+
+// The right on a link.
+enum AccountRight {
+  // Not given; refused.
+  ACCOUNT_RIGHT_UNSPECIFIED = 0;
+  // Owner.
+  ACCOUNT_RIGHT_OWNER = 1;
+  // Holder beside the owner.
+  ACCOUNT_RIGHT_JOINT_HOLDER = 2;
+  // Guardian of a ward.
+  ACCOUNT_RIGHT_GUARDIAN = 3;
+  // May only read.
+  ACCOUNT_RIGHT_VIEWER = 4;
+}
+
+// The status of a link.
+enum AccountStatus {
+  // Not given; refused.
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  // Usable.
+  ACCOUNT_STATUS_ACTIVE = 1;
+  // The source is blocked, dormant, closed or frozen.
+  ACCOUNT_STATUS_LIMITED = 2;
+  // Removed for good.
+  ACCOUNT_STATUS_REMOVED = 3;
+}
+
+// The direction of an entry.
+enum AccountDirection {
+  // Not given; refused.
+  ACCOUNT_DIRECTION_UNSPECIFIED = 0;
+  // Money in.
+  ACCOUNT_DIRECTION_IN = 1;
+  // Money out.
+  ACCOUNT_DIRECTION_OUT = 2;
+}
+
+// The state of an entry.
+enum AccountEntryState {
+  // Not given; refused.
+  ACCOUNT_ENTRY_STATE_UNSPECIFIED = 0;
+  // Not final.
+  ACCOUNT_ENTRY_STATE_PENDING = 1;
+  // Done.
+  ACCOUNT_ENTRY_STATE_COMPLETED = 2;
+  // Failed.
+  ACCOUNT_ENTRY_STATE_FAILED = 3;
+  // Sent back.
+  ACCOUNT_ENTRY_STATE_RETURNED = 4;
+  // Reversed.
+  ACCOUNT_ENTRY_STATE_REVERSED = 5;
+  // Refunded.
+  ACCOUNT_ENTRY_STATE_REFUNDED = 6;
+}
+
+// The kinds of documents.
+enum AccountDocumentKind {
+  // Not given; refused.
+  ACCOUNT_DOCUMENT_KIND_UNSPECIFIED = 0;
+  // A statement.
+  ACCOUNT_DOCUMENT_KIND_STATEMENT = 1;
+  // A receipt.
+  ACCOUNT_DOCUMENT_KIND_RECEIPT = 2;
+  // A proof of an account.
+  ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF = 3;
+  // A certificate of a balance.
+  ACCOUNT_DOCUMENT_KIND_BALANCE_CERTIFICATE = 4;
+}
+
+// The state of a document.
+enum AccountDocumentState {
+  // Not given; refused.
+  ACCOUNT_DOCUMENT_STATE_UNSPECIFIED = 0;
+  // The fee is not reserved.
+  ACCOUNT_DOCUMENT_STATE_AWAITING_PAYMENT = 1;
+  // Being produced.
+  ACCOUNT_DOCUMENT_STATE_PRODUCING = 2;
+  // Can be fetched.
+  ACCOUNT_DOCUMENT_STATE_READY = 3;
+  // Not produced.
+  ACCOUNT_DOCUMENT_STATE_FAILED = 4;
+  // Not wanted or not paid.
+  ACCOUNT_DOCUMENT_STATE_CANCELLED = 5;
+  // The file is deleted.
+  ACCOUNT_DOCUMENT_STATE_EXPIRED = 6;
+}
+
+// The format of a file.
+enum AccountFormat {
+  // Not given; refused.
+  ACCOUNT_FORMAT_UNSPECIFIED = 0;
+  // A PDF document.
+  ACCOUNT_FORMAT_PDF = 1;
+  // Values separated by commas.
+  ACCOUNT_FORMAT_CSV = 2;
+  // A picture.
+  ACCOUNT_FORMAT_PICTURE = 3;
+}
+
+// The direction of a top-up.
+enum AccountTopUpDirection {
+  // Not given; refused.
+  ACCOUNT_TOP_UP_DIRECTION_UNSPECIFIED = 0;
+  // From the bank account to the wallet.
+  ACCOUNT_TOP_UP_DIRECTION_TO_WALLET = 1;
+  // From the wallet to the bank account.
+  ACCOUNT_TOP_UP_DIRECTION_TO_BANK = 2;
+}
+
+// The answer of a verification.
+enum AccountVerdict {
+  // Not given; refused.
+  ACCOUNT_VERDICT_UNSPECIFIED = 0;
+  // The document was issued by this institution.
+  ACCOUNT_VERDICT_GENUINE = 1;
+  // No such document.
+  ACCOUNT_VERDICT_UNKNOWN = 2;
+}
+
+// The amounts of an account as the source gave them; absent amounts were never read.
+message AccountReading {
+  // Available.
+  optional Money available = 1;
+  // Booked.
+  optional Money booked = 2;
+  // Time at which the source gave them. Type: instant.
+  optional string as_of = 3;
+  // The source could not be read and this is the last reading.
+  bool stale = 4;
+}
+
+// One thing that a party sees.
+message Account {
+  // The link: acc_ of a bank account, otherwise the ID of the thing. Type: entity.
+  string id = 1;
+  // Kind.
+  AccountKind kind = 2;
+  // Right of the principal.
+  AccountRight right = 3;
+  // Currency. Type: currency.
+  string currency = 4;
+  // Status.
+  AccountStatus status = 5;
+  // Own name. Type: personal.
+  optional string nickname = 6;
+  // Masked number. Type: personal.
+  optional string masked_number = 7;
+  // What the customer may know about a limit. Type: code.
+  optional string reason_class = 8;
+  // What helps. Type: code.
+  optional string next_step = 9;
+  // Hidden from start page and total.
+  bool hidden = 10;
+  // Shown on the start page.
+  bool on_start = 11;
+  // Place in the order.
+  uint32 position = 12;
+  // Amounts of wallets and bank accounts.
+  optional AccountReading reading = 13;
+  // A payment can start from it.
+  bool payable = 14;
+  // Why it cannot. Type: code.
+  optional string not_payable_reason = 15;
+}
+
+// Money that is held.
+message AccountHold {
+  // Amount.
+  Money amount = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+  // Ends. Type: instant.
+  optional string ends_at = 3;
+}
+
+// The estimated total in the main currency.
+message AccountEstimate {
+  // Estimated total.
+  Money total = 1;
+  // Mid rates used, at most 100.
+  repeated Rate rates = 2;
+  // Time of the rates. Type: instant.
+  string as_of = 3;
+}
+
+// One item of the history of an account.
+message AccountEntry {
+  // The entry. Type: uuid.
+  string id = 1;
+  // The link. Type: entity.
+  string account_id = 2;
+  // Movement. Type: mov_.
+  optional string movement_id = 3;
+  // Direction.
+  AccountDirection direction = 4;
+  // Amount.
+  Money amount = 5;
+  // Fee.
+  optional Money fee = 6;
+  // Tax.
+  optional Money tax = 7;
+  // State.
+  AccountEntryState state = 8;
+  // Movement type. Type: code.
+  string type = 9;
+  // Category. Type: code.
+  string category = 10;
+  // Party or external key of the other side. Type: entity.
+  optional string counterparty_ref = 11;
+  // Name of the other side. Type: personal.
+  optional string counterparty_name = 12;
+  // Read only, from an earlier system.
+  bool taken_over = 13;
+  // Name of that system. Type: code.
+  optional string taken_over_from = 14;
+  // Booked. Type: instant.
+  optional string booked_at = 15;
+  // Made. Type: instant.
+  string created_at = 16;
+}
+
+// One step of a movement.
+message AccountTimelineStep {
+  // State. Type: code.
+  string state = 1;
+  // Reached. Type: instant.
+  string reached_at = 2;
+}
+
+// A statement, receipt or letter.
+message AccountDocument {
+  // The document. Type: rpt_.
+  string id = 1;
+  // Kind.
+  AccountDocumentKind kind = 2;
+  // State.
+  AccountDocumentState state = 3;
+  // The link. Type: entity.
+  optional string account_id = 4;
+  // Movement of a receipt. Type: mov_.
+  optional string movement_id = 5;
+  // First day. Type: business date.
+  optional string from_date = 6;
+  // Last day. Type: business date.
+  optional string to_date = 7;
+  // Language. Type: language.
+  string language = 8;
+  // Format.
+  AccountFormat format = 9;
+  // Code for verification. Type: token.
+  optional string short_code = 10;
+  // The file is deleted then. Type: instant.
+  optional string expires_at = 11;
+}
+
+// One part of a file of at most 1 MiB; the first part also names media format, whole size and SHA-256.
+message AccountFilePart {
+  // Position, from 0.
+  uint32 position = 1;
+  // Content of this part. Type: base64.
+  string content = 2;
+  // Format; first part only.
+  optional AccountFormat format = 3;
+  // Size of the whole file in bytes; first part only.
+  optional uint64 size = 4;
+  // SHA-256 of the whole file; first part only. Type: hash.
+  optional string sha256 = 5;
+}
+
+// Start page, hidden amounts and widgets.
+message AccountPreferences {
+  // Amounts are masked everywhere.
+  bool amounts_hidden = 1;
+  // Sections of the start page in their order. Type: code.
+  repeated string start_sections = 2;
+  // Quick actions in their order. Type: code.
+  repeated string quick_actions = 3;
+  // A widget may show amounts.
+  bool widget_amounts = 4;
+}
+
+// One entry of an earlier system.
+message AccountImportedEntry {
+  // Reference in that system, unique for the link. Type: token.
+  string source_ref = 1;
+  // Direction.
+  AccountDirection direction = 2;
+  // Amount.
+  Money amount = 3;
+  // Fee.
+  optional Money fee = 4;
+  // Tax.
+  optional Money tax = 5;
+  // State.
+  AccountEntryState state = 6;
+  // Movement type. Type: code.
+  string type = 7;
+  // Booked. Type: instant.
+  string booked_at = 8;
+  // Party or external key. Type: entity.
+  optional string counterparty_ref = 9;
+}
+
+// Request of List.
+message AccountServiceListRequest {
+  // Also the hidden accounts.
+  bool include_hidden = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of List.
+message AccountServiceListResponse {
+  // Accounts in the order chosen, grouped by kind.
+  repeated Account accounts = 1;
+  // Totals for each currency of owned and jointly held wallets and bank accounts.
+  repeated Money totals = 2;
+  // Estimate; absent if a rate is missing or old.
+  optional AccountEstimate estimate = 3;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 4;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 5;
+}
+
+// Request of Get.
+message AccountServiceGetRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+}
+
+// Answer of Get.
+message AccountServiceGetResponse {
+  // The account.
+  Account account = 1;
+  // Active holds, at most 1,000.
+  repeated AccountHold holds = 2;
+}
+
+// Request of ListEntries.
+message AccountServiceListEntriesRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Movement type. Type: code.
+  optional string type = 2;
+  // Other side. Type: entity.
+  optional string counterparty_ref = 3;
+  // Smallest amount.
+  optional Money min_amount = 4;
+  // Largest amount.
+  optional Money max_amount = 5;
+  // First day. Type: business date.
+  optional string from_date = 6;
+  // Last day. Type: business date.
+  optional string to_date = 7;
+  // Direction.
+  optional AccountDirection direction = 8;
+  // State.
+  optional AccountEntryState state = 9;
+  // Category. Type: code.
+  optional string category = 10;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 11;
+  // Token of the answer before. Type: token.
+  optional string page_token = 12;
+}
+
+// Answer of ListEntries.
+message AccountServiceListEntriesResponse {
+  // Entries.
+  repeated AccountEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetEntry.
+message AccountServiceGetEntryRequest {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+}
+
+// Answer of GetEntry.
+message AccountServiceGetEntryResponse {
+  // The entry.
+  AccountEntry entry = 1;
+  // Steps of the movement in their order.
+  repeated AccountTimelineStep timeline = 2;
+  // Reference of the movement. Type: movement reference.
+  optional string movement_reference = 3;
+  // The movement that returns or reverses it, or is returned by it. Type: mov_.
+  optional string related_movement_id = 4;
+  // Own note. Type: personal.
+  optional string note = 5;
+}
+
+// Request of Search.
+message AccountServiceSearchRequest {
+  // Words. Type: personal.
+  string query = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of Search.
+message AccountServiceSearchResponse {
+  // Entries.
+  repeated AccountEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetReceipt.
+message AccountServiceGetReceiptRequest {
+  // The payment. Type: mov_.
+  string movement_id = 1;
+  // Format.
+  AccountFormat format = 2;
+  // Language; the own one if absent. Type: language.
+  optional string language = 3;
+  // Part asked for, from 0.
+  uint32 position = 4;
+}
+
+// Answer of GetReceipt.
+message AccountServiceGetReceiptResponse {
+  // The receipt.
+  AccountDocument document = 1;
+  // The part.
+  AccountFilePart part = 2;
+}
+
+// Request of VerifyDocument.
+message AccountServiceVerifyDocumentRequest {
+  // Token of the code in the picture. Type: token.
+  optional string token = 1;
+  // Short code. Type: token.
+  optional string short_code = 2;
+}
+
+// Answer of VerifyDocument.
+message AccountServiceVerifyDocumentResponse {
+  // Genuine or unknown.
+  AccountVerdict verdict = 1;
+  // Kind.
+  optional AccountDocumentKind kind = 2;
+  // Present state of the payment.
+  optional AccountEntryState state = 3;
+  // Reference. Type: movement reference.
+  optional string movement_reference = 4;
+  // Amount.
+  optional Money amount = 5;
+  // Fee.
+  optional Money fee = 6;
+  // Tax.
+  optional Money tax = 7;
+  // Time of the payment. Type: instant.
+  optional string booked_at = 8;
+  // Parties as masked on the document. Type: personal.
+  repeated string masked_parties = 9;
+  // Masked number on a letter. Type: personal.
+  optional string masked_number = 10;
+  // First day. Type: business date.
+  optional string from_date = 11;
+  // Last day. Type: business date.
+  optional string to_date = 12;
+  // Balance of a certificate.
+  optional Money balance = 13;
+}
+
+// Request of RequestStatement.
+message AccountServiceRequestStatementRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // First day. Type: business date.
+  string from_date = 2;
+  // Last day. Type: business date.
+  string to_date = 3;
+  // Language. Type: language.
+  string language = 4;
+  // PDF or CSV.
+  AccountFormat format = 5;
+  // Password of a PDF, never stored. Type: personal.
+  optional string password = 6;
+  // Written reason of staff. Type: code.
+  optional string reason_code = 7;
+}
+
+// Answer of RequestStatement.
+message AccountServiceRequestStatementResponse {
+  // The document.
+  AccountDocument document = 1;
+}
+
+// Request of GetStatement.
+message AccountServiceGetStatementRequest {
+  // The document. Type: rpt_.
+  string document_id = 1;
+  // Part asked for, from 0; absent for the state alone.
+  optional uint32 position = 2;
+  // Written reason of staff. Type: code.
+  optional string reason_code = 3;
+}
+
+// Answer of GetStatement.
+message AccountServiceGetStatementResponse {
+  // The document.
+  AccountDocument document = 1;
+  // The part, when ready and asked for.
+  optional AccountFilePart part = 2;
+}
+
+// Request of PrepareDocument.
+message AccountServicePrepareDocumentRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Kind of letter.
+  AccountDocumentKind kind = 2;
+  // Language. Type: language.
+  string language = 3;
+}
+
+// Answer of PrepareDocument.
+message AccountServicePrepareDocumentResponse {
+  // The document.
+  AccountDocument document = 1;
+  // Quote of the fee; absent if free. Type: qte_.
+  optional string quote_id = 2;
+  // Fee.
+  optional Money fee = 3;
+  // The quote ends. Type: instant.
+  optional string quote_expires_at = 4;
+}
+
+// Request of LinkBankAccount.
+message AccountServiceLinkBankAccountRequest {
+  // Number of the account. Type: personal.
+  string account_number = 1;
+}
+
+// Answer of LinkBankAccount.
+message AccountServiceLinkBankAccountResponse {
+  // The account.
+  Account account = 1;
+}
+
+// Request of UnlinkBankAccount.
+message AccountServiceUnlinkBankAccountRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+}
+
+// Answer of UnlinkBankAccount.
+message AccountServiceUnlinkBankAccountResponse {
+  // The account.
+  Account account = 1;
+}
+
+// Request of SetNickname.
+message AccountServiceSetNicknameRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Up to 30 characters; absent removes it. Type: personal.
+  optional string nickname = 2;
+}
+
+// Answer of SetNickname.
+message AccountServiceSetNicknameResponse {
+  // The account.
+  Account account = 1;
+}
+
+// Request of SetHidden.
+message AccountServiceSetHiddenRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Hidden.
+  bool hidden = 2;
+}
+
+// Answer of SetHidden.
+message AccountServiceSetHiddenResponse {
+  // The account.
+  Account account = 1;
+}
+
+// Request of SetOrder.
+message AccountServiceSetOrderRequest {
+  // Accounts in their order. Type: entity.
+  repeated string account_ids = 1;
+  // Those shown on the start page. Type: entity.
+  repeated string on_start_ids = 2;
+}
+
+// Answer of SetOrder.
+message AccountServiceSetOrderResponse {
+  // Accounts in their order. Type: entity.
+  repeated string account_ids = 1;
+}
+
+// Request of SetNote.
+message AccountServiceSetNoteRequest {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // Note; absent removes it. Type: personal.
+  optional string note = 2;
+}
+
+// Answer of SetNote.
+message AccountServiceSetNoteResponse {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+}
+
+// Request of GetPreferences.
+message AccountServiceGetPreferencesRequest {}
+
+// Answer of GetPreferences.
+message AccountServiceGetPreferencesResponse {
+  // The preferences.
+  AccountPreferences preferences = 1;
+}
+
+// Request of SetPreferences.
+message AccountServiceSetPreferencesRequest {
+  // The preferences.
+  AccountPreferences preferences = 1;
+}
+
+// Answer of SetPreferences.
+message AccountServiceSetPreferencesResponse {
+  // The preferences.
+  AccountPreferences preferences = 1;
+}
+
+// Request of Share.
+message AccountServiceShareRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Amount asked for.
+  optional Money amount = 2;
+}
+
+// Answer of Share.
+message AccountServiceShareResponse {
+  // Number of the account. Type: personal.
+  string number = 1;
+  // Name of the holder. Type: personal.
+  string holder_name = 2;
+  // Receive code. Type: personal.
+  string receive_code = 3;
+}
+
+// Request of PrepareTopUp.
+message AccountServicePrepareTopUpRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // The bank account. Type: acc_.
+  string bank_account_id = 2;
+  // Direction.
+  AccountTopUpDirection direction = 3;
+  // Amount.
+  Money amount = 4;
+}
+
+// Answer of PrepareTopUp.
+message AccountServicePrepareTopUpResponse {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Fee.
+  Money fee = 3;
+  // What is taken in all.
+  Money total = 4;
+  // The quote ends. Type: instant.
+  string expires_at = 5;
+}
+
+// Request of ImportEntries.
+message AccountServiceImportEntriesRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // The earlier system. Type: code.
+  string source_system = 2;
+  // At most 1000 entries.
+  repeated AccountImportedEntry entries = 3;
+}
+
+// Answer of ImportEntries.
+message AccountServiceImportEntriesResponse {
+  // Entries stored.
+  uint32 stored = 1;
+  // Entries that were there already.
+  uint32 repeated_entries = 2;
+}
+
+// Request of RebuildIndex.
+message AccountServiceRebuildIndexRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Written reason of staff. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of RebuildIndex.
+message AccountServiceRebuildIndexResponse {
+  // The account. Type: entity.
+  string account_id = 1;
+  // Time to which the index is complete. Type: instant.
+  string as_of = 2;
+}
+
+// Request of RequestMiniStatement.
+message AccountServiceRequestMiniStatementRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+}
+
+// Answer of RequestMiniStatement.
+message AccountServiceRequestMiniStatementResponse {
+  // The document. Type: rpt_.
+  string document_id = 1;
+}
+
+// Request of ListDocuments.
+message AccountServiceListDocumentsRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListDocuments.
+message AccountServiceListDocumentsResponse {
+  // Documents, newest first.
+  repeated AccountDocument documents = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+}
+
+// One bank account that can be linked.
+message AccountBankAccount {
+  // Number, masked. Type: masked.
+  string masked_number = 1;
+  // Currency. Type: currency.
+  string currency = 2;
+  // A link exists already.
+  bool linked = 3;
+}
+
+// Request of ListBankAccounts.
+message AccountServiceListBankAccountsRequest {}
+
+// Answer of ListBankAccounts.
+message AccountServiceListBankAccountsResponse {
+  // Accounts.
+  repeated AccountBankAccount accounts = 1;
+}

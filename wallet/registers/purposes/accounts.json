@@ -1,0 +1,81 @@
+{
+  "callers": [
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "accounts",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "migration"
+      ],
+      "operation": "account.ImportEntries",
+      "purpose": "Take over the history of an earlier system, in batches with a key",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "support",
+        "insights",
+        "migration",
+        "accounts"
+      ],
+      "operation": "account.RebuildIndex",
+      "purpose": "Build the history index of one link again from its sources",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "account.List",
+    "account.Get",
+    "account.ListEntries",
+    "account.GetEntry",
+    "account.Search",
+    "account.GetReceipt",
+    "account.VerifyDocument",
+    "account.RequestStatement",
+    "account.GetStatement",
+    "account.RequestMiniStatement",
+    "account.ListDocuments",
+    "account.ListBankAccounts",
+    "account.PrepareDocument",
+    "account.LinkBankAccount",
+    "account.UnlinkBankAccount",
+    "account.SetNickname",
+    "account.SetHidden",
+    "account.SetOrder",
+    "account.SetNote",
+    "account.GetPreferences",
+    "account.SetPreferences",
+    "account.Share",
+    "account.PrepareTopUp",
+    "account.ImportEntries",
+    "account.RebuildIndex"
+  ]
+}
