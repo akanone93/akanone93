@@ -8,19 +8,20 @@
 mod support;
 
 use proofs::{
-    Common, Connector, Draft, Exit, Expected, Instruction, Kind, Permit, Refusal, Seen, Stop,
-    Usage, Word as _,
+    Common, Connector, Draft, Exit, Expected, Instruction, Keys, Kind, Permit, Refusal, Seen, Stop,
+    Word as _,
 };
 use support::{
-    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, P256, PERMIT_ID, Visitor, accept, audience_of,
-    common, common_of, every_type, expected, instruction, permit, right, w,
+    AUDIENCE, CELL, ED25519, ENDS, ISSUER, Judged, MADE, P256, PERMIT_ID, Register, Visitor,
+    accept, audience_of, common, common_of, every_type, expected, instruction, needs_two, permit,
+    right, w,
 };
 
 struct RoundTrip(usize);
 
 impl Visitor for RoundTrip {
-    fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T) {
-        for key in [&P256, &ED25519] {
+    fn visit<T: Judged>(&mut self, name: &str, jti: &str, body: T) {
+        for (key, other) in [(&P256, &ED25519), (&ED25519, &P256)] {
             let common = common_of(jti, &body);
             let made = key.make(&common, &body);
             assert_eq!(format!("{made:?}"), "Statement(..)");
@@ -29,8 +30,10 @@ impl Visitor for RoundTrip {
                 audience: audience_of::<T>(),
                 ..expected(&cell)
             };
-            let checked = made
-                .check::<T>(&expected, &key.keys::<T>(), |_| Usage::First)
+            let second = needs_two::<T>().then(|| other.make(&common, &body));
+            let keys = [key, other].map(|key| key.entry::<T>(ISSUER, CELL)).into();
+            let keys = Keys::new(keys).unwrap();
+            let checked = T::judge(made, second.as_ref(), &expected, &keys, Register::First)
                 .unwrap_or_else(|refusal| panic!("{name}: {refusal}"));
             assert!(
                 *checked.common() == common && *checked.body() == body,
@@ -46,7 +49,7 @@ impl Visitor for RoundTrip {
 fn every_type_comes_back_with_both_methods() {
     let mut visitor = RoundTrip(0);
     every_type(&mut visitor);
-    assert_eq!(visitor.0, 2 * 33);
+    assert_eq!(visitor.0, 2 * 66);
 }
 
 // Verifies: PRF-001.
@@ -144,28 +147,31 @@ fn what_every_receiver_would_refuse_is_not_made() {
     assert_eq!(draft(&itr, &later), Some(Refusal::Content));
 }
 
-struct Members;
+struct Members(usize);
 
 impl Visitor for Members {
-    fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T) {
+    fn visit<T: Judged>(&mut self, name: &str, jti: &str, body: T) {
         let day = common_of(jti, &body);
         let short = Common {
             exp: w("2026-12-22T09:20:04.120Z"),
             ..day.clone()
         };
-        let refusal = draft(&short, &body);
-        match name {
-            "connector, payee" => assert_eq!(refusal, Some(Refusal::Time)),
-            "instruction" | "instruction for cash" => assert_eq!(refusal, Some(Refusal::Content)),
-            _ => assert_eq!(refusal, None, "{name}"),
-        }
+        let wanted = match name {
+            _ if name.starts_with("connector, payee") => Some(Refusal::Time),
+            _ if name.starts_with("instruction") => Some(Refusal::Content),
+            _ => None,
+        };
+        assert_eq!(draft(&short, &body), wanted, "{name}");
+        self.0 = self.0.saturating_add(usize::from(wanted.is_some()));
     }
 }
 
 // Verifies: PRF-001.
 #[test]
 fn a_payee_statement_lives_a_day_and_an_instruction_until_not_after() {
-    every_type(&mut Members);
+    let mut members = Members(0);
+    every_type(&mut members);
+    assert_eq!(members.0, 4 + 11);
 }
 
 // Verifies: PRF-001.
@@ -185,7 +191,7 @@ fn members_that_do_not_fit_each_other_are_refused_by_the_receiver() {
         ("cell", "", Some(Refusal::Content)),
         ("exit:bank", r#","level":"safe""#, Some(Refusal::Content)),
         ("exit:bank", "", None),
-        ("exit:moon", "", Some(Refusal::Content)),
+        ("exit:moon", "", Some(Refusal::Scope)),
     ] {
         let text = P256.sign_raw(&P256.header("wallet-stop"), &body(scope, level));
         assert_eq!(
@@ -217,4 +223,46 @@ fn a_connector_statement_of_an_unknown_kind_is_refused() {
             "{kind}"
         );
     }
+}
+
+/// The most days that a statement of a type may live: the time after which its key is exchanged.
+struct Longest;
+
+impl Visitor for Longest {
+    fn visit<T: Judged>(&mut self, name: &str, jti: &str, body: T) {
+        if body.life().is_some() || T::TYP == Instruction::TYP {
+            return;
+        }
+        let days: u64 = match T::TYP {
+            "wallet-software" => 1,
+            "wallet-root" => 366,
+            "wallet-witness" => 732,
+            "wallet-staff-keys" => 1830,
+            _ => 90,
+        };
+        let right = common_of(jti, &body);
+        let after = |millis: u64| {
+            let end = right
+                .iat
+                .as_millis()
+                .saturating_add(days.saturating_mul(86_400_000));
+            Common {
+                exp: proofs::Instant::from_millis(end.saturating_add(millis)).unwrap(),
+                ..right.clone()
+            }
+        };
+        assert_eq!(draft(&after(0), &body), None, "{name}");
+        assert_eq!(draft(&after(1), &body), Some(Refusal::Time), "{name}");
+    }
+}
+
+// Verifies: PRF-001. An end in the year 9999 would outlive every key.
+#[test]
+fn no_statement_outlives_its_key() {
+    every_type(&mut Longest);
+    let keys = P256.keys::<Permit>();
+    let payload = support::unbase64url(right(&P256).split('.').nth(1).unwrap());
+    let forever = payload.replace(ENDS, "9999-12-31T23:59:59.999Z");
+    let text = P256.sign_raw(&P256.header(Permit::TYP), &forever);
+    assert_eq!(accept::<Permit>(&text, &keys).err(), Some(Refusal::Time));
 }

@@ -5,12 +5,13 @@
 
 use proofs::{
     Act, Approved, Binding, CellId, Channel, Checked, Enrolled, Evidence, Hash, Known, Method,
-    PersonKey, PinChannel, PinProof, PinPurpose, Refusal, Release, Releases, Shown, SignedBytes,
-    Statement, Text, Usage, content,
+    PersonKey, PinChannel, PinProof, Refusal, Release, Releases, Shown, SignedBytes, Statement,
+    Text, content,
 };
 
+use super::permitted::checked;
 use super::person::{PERSON, pin_proof};
-use super::{CELL, ED25519, MADE, OTHER_P256, P256, TestKey, common_of, expected, unhex, w};
+use super::{CELL, MADE, OTHER_P256, P256, TestKey, common_of, unhex, w};
 
 pub const RELEASE: &str = "sha256:release-7";
 
@@ -45,13 +46,7 @@ pub fn releases() -> Releases {
 
 /// A statement of the PIN service that a receiver has checked.
 pub fn checked_pin(proof: &PinProof) -> Statement<Checked<PinProof>> {
-    let cell = w(CELL);
-    ED25519
-        .make(&common_of("pin-1", proof), proof)
-        .check(&expected(&cell), &ED25519.keys::<PinProof>(), |_| {
-            Usage::First
-        })
-        .unwrap()
+    checked(&common_of("pin-1", proof), proof)
 }
 
 /// One confirmation, whose parts a test can change before it is checked.
@@ -129,9 +124,9 @@ impl Sample {
             device: &self.device,
             method,
         };
-        evidence
-            .verify(facts, binding, known)?
-            .use_once(Usage::First)
+        let unspent = evidence.verify(facts, binding, known)?;
+        let usage = unspent.entry().entered();
+        unspent.use_once(usage)
     }
 }
 
@@ -170,11 +165,3 @@ impl Receiver {
         }
     }
 }
-
-/// Every purpose of a PIN.
-pub const PURPOSES: [PinPurpose; 4] = [
-    PinPurpose::Approve,
-    PinPurpose::Change,
-    PinPurpose::SignIn,
-    PinPurpose::View,
-];

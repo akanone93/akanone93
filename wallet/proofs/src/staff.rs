@@ -6,7 +6,7 @@
 use alloc::string::String;
 use core::fmt;
 
-use crate::members::Members as _;
+use crate::members::{INSIDE, Members as _};
 use crate::words::{Amount, Currency, Hash, Text};
 use crate::{Instant, Object, Refusal};
 
@@ -84,7 +84,7 @@ impl StaffContent {
     pub fn write(&self) -> Result<String, Refusal> {
         self.fits()?;
         let mut object = Object::new();
-        self.put(&mut object)?;
+        self.put(&mut object, INSIDE)?;
         let text = object.write();
         if text.len() > MAX_BYTES {
             return Err(Refusal::Size);
@@ -98,7 +98,7 @@ impl StaffContent {
     /// As [`StaffContent::write`], and [`Refusal::Form`].
     pub fn read(bytes: &[u8]) -> Result<Self, Refusal> {
         let mut object = Object::read(bytes, MAX_BYTES)?;
-        let content = Self::take(&mut object)?;
+        let content = Self::take(&mut object, INSIDE)?;
         object.finish()?;
         content.fits()?;
         Ok(content)

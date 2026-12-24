@@ -4,13 +4,11 @@
 //! A request to an external system with its instruction and its permit.
 
 use proofs::{
-    Amount, Asked, Checked, Common, Currency, Expected, Hash, Instruction, Keys, Kind, Outgoing,
-    Permit, Statement, Text, Usage, Word as _,
+    Amount, Asked, Checked, Common, Currency, Expected, Hash, Instruction, Key, Keys, Outgoing,
+    Permit, Statement, Text,
 };
 
-use super::{CELL, ED25519, ISSUER, expected, w};
-
-pub const INSTRUCTION_ID: &str = "itr_01jv0000000000000000000000";
+use super::{CELL, ED25519, Judged, Register, expected, unhex, w};
 
 /// The request as a connector program would have it.
 #[derive(Clone, PartialEq, Eq)]
@@ -61,19 +59,31 @@ pub fn permit_for(instruction: &Instruction, statement: Hash) -> Permit {
 
 /// Makes a statement and checks it as a receiver that expects exactly this. Ed25519 gives the same
 /// signature each time, so the hash of the complete statement stays the same.
-pub fn checked_by<T: Kind>(
+pub fn checked_by<T: Judged>(
     expected: &Expected<'_>,
     common: &Common,
     body: &T,
 ) -> Statement<Checked<T>> {
-    let keys = Keys::new(vec![ED25519.entry::<T>(ISSUER, &expected.cell.write())]).unwrap();
-    ED25519
-        .make(common, body)
-        .check(expected, &keys, |_| Usage::First)
-        .unwrap()
+    let key = Key::new::<T>(
+        w(ED25519.kid),
+        ED25519.alg,
+        common.iss.clone(),
+        expected.cell.clone(),
+        expected.env,
+        &unhex(ED25519.public),
+    );
+    let keys = Keys::new(vec![key.unwrap()]).unwrap();
+    T::judge(
+        ED25519.make(common, body),
+        None,
+        expected,
+        &keys,
+        Register::First,
+    )
+    .unwrap()
 }
 
-pub fn checked<T: Kind>(common: &Common, body: &T) -> Statement<Checked<T>> {
+pub fn checked<T: Judged>(common: &Common, body: &T) -> Statement<Checked<T>> {
     let cell = w(CELL);
     checked_by(&expected(&cell), common, body)
 }
