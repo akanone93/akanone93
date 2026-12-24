@@ -111,10 +111,11 @@ $$;
 
 -- Locks the wallets of a payment until it ends and checks each (WAL-023, WAL-031, WAL-041,
 -- WAL-043). Outcomes: done, not_found, pending, restricted (with the class), approval.
--- p_approvers are the persons whose confirmation the caller has checked.
+-- p_approvers are the persons whose confirmation the caller has checked. p_holders is false only
+-- for a reversal, which takes back what was booked and that no holder confirms.
 CREATE FUNCTION wallet.check_use(
     p_wallets uuid[], p_outgoing boolean[], p_incoming boolean[], p_approvers text[],
-    OUT outcome text, OUT reason_class text)
+    p_holders boolean, OUT outcome text, OUT reason_class text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     one record;
@@ -153,7 +154,7 @@ BEGIN
             reason_class := 'guardian_missing';
             RETURN;
         END IF;
-        IF one.outs AND w.purpose = 'joint' THEN
+        IF p_holders AND one.outs AND w.purpose = 'joint' THEN
             SELECT count(*), count(*) FILTER (WHERE h.party_id = ANY (p_approvers))
                 INTO named, confirmed FROM wallet.holder AS h
                 WHERE h.wallet_id = w.id AND h.state = 'active'
@@ -262,7 +263,7 @@ GRANT EXECUTE ON FUNCTION
         text[], text[], text[]),
     wallet.set_account(uuid, uuid), wallet.answer(uuid, text, boolean, interval),
     wallet.sweep_pending(interval, integer),
-    wallet.check_use(uuid[], boolean[], boolean[], text[]),
+    wallet.check_use(uuid[], boolean[], boolean[], text[], boolean),
     wallet.note_hold(uuid, uuid, text),
     wallet.restrict(uuid, uuid, text, text, text, text, text, timestamptz, date, text, integer),
     wallet.lift(uuid, text, text, text, text), wallet.set_signing(uuid, text, text, text[])

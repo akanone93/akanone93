@@ -21,7 +21,7 @@ kit_db::queries! {
         (i64, i32) -> (RowId, Option<RowId>, String);
     /// Locks the wallets of a payment and checks them.
     write CheckUse = "queries/check_use.sql":
-        (&'a [RowId], &'a [bool], &'a [bool], &'a [String]) -> (String, Option<String>);
+        (&'a [RowId], &'a [bool], &'a [bool], &'a [String], bool) -> (String, Option<String>);
     /// Ties a hold of the ledger to its wallet.
     write NoteHold = "queries/note_hold.sql": (RowId, RowId, &'a str) -> (Option<String>);
     /// Sets a restriction.
@@ -47,6 +47,14 @@ kit_db::queries! {
     read Content = "queries/content.sql": (&'a [u8]) -> (Vec<u8>);
     /// Whether a person holds a wallet.
     read IsHolder = "queries/is_holder.sql": (RowId, &'a str) -> (String);
+    /// Which of these accounts belong to which wallet.
+    read WalletsOfAccounts = "queries/wallets_of_accounts.sql":
+        (&'a [RowId]) -> (RowId, Option<RowId>);
+    /// Whether a change with this key of this module is still running.
+    write ProbeRequest = "queries/probe_request.sql": (RowId, &'a str) -> (String);
+    /// The stored answers under a key of a module.
+    read StoredAnswers = "queries/stored_answers.sql":
+        (RowId, &'a str) -> (String, Option<Vec<u8>>);
     /// The sides of the restrictions that act now.
     read Sides = "queries/sides.sql": (RowId) -> (String);
 }

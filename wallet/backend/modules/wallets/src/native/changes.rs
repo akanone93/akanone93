@@ -7,15 +7,15 @@ use core::future::Future;
 
 use kit_contract::Wire;
 use kit_db::Tx;
-use kit_errors::{RecordId, ToRead};
+use kit_errors::{GeneralError, RecordId, ToRead};
 use kit_ids::{PartyId, WalletId};
 use ledger::{Intent, LedgerPosting, ListAccountsRequest, StoredJournal};
 
 use super::NativeProvider;
 use crate::provider::{
-    CaptureHoldRequest, PlaceHoldRequest, PlaceHoldResponse, PostRequest, ProviderApprover,
-    ProviderBalance, ProviderHoldFor, ProviderLine, ProviderPlace, ProviderPosting,
-    ProviderRelease, ReleaseHoldRequest, ReleaseHoldResponse,
+    CaptureHoldRequest, PlaceHoldRequest, PlaceHoldResponse, PostRequest, ProviderBalance,
+    ProviderHoldFor, ProviderLine, ProviderPlace, ProviderPosting, ProviderRelease,
+    ReleaseHoldRequest, ReleaseHoldResponse, ReverseRequest,
 };
 use crate::{Fault, Line, Place};
 
@@ -30,14 +30,11 @@ pub(super) trait Change: Wire + Send + Sync {
         provider: &NativeProvider,
         tx: &mut Tx<'_>,
         intent: &Intent,
+        confirmed: &[PartyId],
     ) -> impl Future<Output = Result<Self::Answer, Fault>> + Send;
 
     /// What the caller reads if nobody knows the outcome.
     fn to_read(&self) -> Option<ToRead>;
-}
-
-fn parties(approved: &[ProviderApprover]) -> Vec<PartyId> {
-    approved.iter().map(|one| one.party_id).collect()
 }
 
 impl NativeProvider {
@@ -113,24 +110,29 @@ impl NativeProvider {
     }
 }
 
-/// The rule of a posting of the provider is its type: the request names no other.
+/// The request names no rule: it is the first version of the rule of its type.
+fn rule_of(kind: &kit_contract::Code) -> Result<kit_contract::Code, Fault> {
+    let rule = format!("{}:1", kind.as_str());
+    kit_contract::Code::parse(&rule).map_err(|_| Fault::invalid("type"))
+}
+
 fn posting(
     movement_id: kit_ids::MovementId,
     kind: &kit_contract::Code,
     intent: &Intent,
     value_date: Option<kit_ids::BusinessDate>,
-) -> LedgerPosting {
-    LedgerPosting {
+) -> Result<LedgerPosting, Fault> {
+    Ok(LedgerPosting {
         source_key: intent.key.clone(),
         movement_id,
-        rule: kind.clone(),
+        rule: rule_of(kind)?,
         kind: kind.clone(),
         reverses: None,
         business_date: None,
         value_date,
         lines: Vec::new(),
         captures: Vec::new(),
-    }
+    })
 }
 
 impl Change for PlaceHoldRequest {
@@ -141,6 +143,7 @@ impl Change for PlaceHoldRequest {
         provider: &NativeProvider,
         tx: &mut Tx<'_>,
         intent: &Intent,
+        confirmed: &[PartyId],
     ) -> Result<PlaceHoldResponse, Fault> {
         // Prolonging and holds for a restriction are not offered yet.
         if self.hold_id.is_some() {
@@ -159,7 +162,7 @@ impl Change for PlaceHoldRequest {
                 movement,
                 self.reason_code,
                 self.expires_at,
-                &parties(&self.approved_by),
+                confirmed,
             )
             .await?;
         let balance = provider.wallets.balance(tx, self.wallet_id).await?;
@@ -185,9 +188,10 @@ impl Change for CaptureHoldRequest {
         provider: &NativeProvider,
         tx: &mut Tx<'_>,
         intent: &Intent,
+        _: &[PartyId],
     ) -> Result<ProviderPosting, Fault> {
         let lines = provider.lines(tx, &self.lines).await?;
-        let new = posting(self.movement_id, &self.r#type, intent, None);
+        let new = posting(self.movement_id, &self.r#type, intent, None)?;
         let journal = provider
             .wallets
             .capture_hold(tx, intent, self.hold_id, new, &lines, self.release_rest)
@@ -208,6 +212,7 @@ impl Change for ReleaseHoldRequest {
         provider: &NativeProvider,
         tx: &mut Tx<'_>,
         intent: &Intent,
+        _: &[PartyId],
     ) -> Result<ReleaseHoldResponse, Fault> {
         let amount = match self.part {
             ProviderRelease::Amount(amount) => Some(amount),
@@ -238,6 +243,7 @@ impl Change for PostRequest {
         provider: &NativeProvider,
         tx: &mut Tx<'_>,
         intent: &Intent,
+        confirmed: &[PartyId],
     ) -> Result<ProviderPosting, Fault> {
         let lines = provider.lines(tx, &self.lines).await?;
         let new = posting(
@@ -245,16 +251,40 @@ impl Change for PostRequest {
             &self.r#type,
             intent,
             Some(self.value_date),
-        );
-        let approved = parties(&self.approved_by);
+        )?;
         let journal = provider
             .wallets
-            .post(tx, intent, new, &lines, &approved)
+            .post(tx, intent, new, &lines, confirmed)
             .await?;
         provider.posted(tx, &journal, &lines).await
     }
 
     fn to_read(&self) -> Option<ToRead> {
         Some(self.movement_id.into())
+    }
+}
+
+/// Only a whole posting is taken back: the ledger knows no part of a reversal. The reason is
+/// part of the content under the key and is kept by the caller.
+impl Change for ReverseRequest {
+    type Answer = ProviderPosting;
+
+    async fn carry(
+        &self,
+        provider: &NativeProvider,
+        tx: &mut Tx<'_>,
+        intent: &Intent,
+        _: &[PartyId],
+    ) -> Result<ProviderPosting, Fault> {
+        if !self.lines.is_empty() {
+            return Err(Fault::General(GeneralError::FeatureDisabled));
+        }
+        let wallets = &provider.wallets;
+        let (journal, lines) = wallets.reverse(tx, intent, self.posting_id).await?;
+        provider.posted(tx, &journal, &lines).await
+    }
+
+    fn to_read(&self) -> Option<ToRead> {
+        RecordId::parse(&self.posting_id.to_string()).map(ToRead::from)
     }
 }

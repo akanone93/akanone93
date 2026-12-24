@@ -6,15 +6,17 @@
 
 use kit_contract::Code;
 use kit_db::{RowId, Tx};
-use kit_ids::{HoldId, Instant, LedgerAccountId, MovementId, PartyId, WalletId};
+use kit_ids::{HoldId, Instant, JournalId, LedgerAccountId, MovementId, PartyId, WalletId};
 use kit_money::Money;
 use ledger::{
-    CaptureHoldRequest, GetBalanceRequest, HoldEnding, HoldPlacement, Intent, LedgerHoldCapture,
-    LedgerHoldRelease, LedgerPosting, LedgerPostingLine, LedgerSide, PostRequest,
-    ReleaseHoldRequest, StoredJournal,
+    CaptureHoldRequest, GetBalanceRequest, GetJournalRequest, HoldEnding, HoldPlacement, Intent,
+    LedgerHoldCapture, LedgerHoldRelease, LedgerPosting, LedgerPostingLine, LedgerSide,
+    PostRequest, ReleaseHoldRequest, StoredJournal,
 };
 
-use crate::queries::{AccountsOfWallets, CheckUse, FindHold, IsHolder, NoteHold};
+use crate::queries::{
+    AccountsOfWallets, CheckUse, FindHold, IsHolder, NoteHold, WalletsOfAccounts,
+};
 use crate::{Fault, WalletError, WalletHoldReason, WalletSides, Wallets};
 
 /// Where one line of a posting stands.
@@ -110,7 +112,7 @@ impl Wallets {
             out: true,
             into: false,
         };
-        self.check(tx, &[debit], approved_by).await?;
+        self.check(tx, &[debit], approved_by, true).await?;
         let account_id = LedgerAccountId::from_bytes(*row.account.as_bytes())
             .map_err(|_| Fault::Damaged("account"))?;
         let placement = HoldPlacement {
@@ -140,7 +142,7 @@ impl Wallets {
         approved_by: &[PartyId],
     ) -> Result<StoredJournal, Fault> {
         let resolved = self.resolve(tx, lines, None).await?;
-        self.check(tx, &resolved.uses, approved_by).await?;
+        self.check(tx, &resolved.uses, approved_by, true).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
         posting.source_key = intent.key.clone();
@@ -165,7 +167,7 @@ impl Wallets {
         let payer = self.wallet_of(tx, hold).await?;
         let resolved = self.resolve(tx, lines, Some(payer)).await?;
         let amount = paid_by(lines, payer)?;
-        self.check(tx, &resolved.uses, &[]).await?;
+        self.check(tx, &resolved.uses, &[], true).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
         posting.source_key = intent.key.clone();
@@ -196,6 +198,65 @@ impl Wallets {
         };
         self.ledger.release_hold(tx, intent, &request).await?;
         Ok(())
+    }
+
+    /// Books the mirror of a whole journal that moved money of a wallet. Every wallet is
+    /// checked as for a posting; no holder is asked. The ledger reverses a journal at most once.
+    ///
+    /// # Errors
+    /// `NotFound` for a journal of no wallet, the refusals of a wallet and those of the ledger.
+    pub async fn reverse(
+        &self,
+        tx: &mut Tx<'_>,
+        intent: &Intent,
+        journal_id: JournalId,
+    ) -> Result<(StoredJournal, Vec<Line>), Fault> {
+        let request = GetJournalRequest { journal_id };
+        let original = self.ledger.get_journal(&mut *tx, &request).await?;
+        let accounts: Vec<RowId> = original
+            .lines
+            .iter()
+            .map(|line| RowId::new(line.account_id.to_bytes()))
+            .collect();
+        let found = tx.all::<WalletsOfAccounts>((&accounts,)).await?;
+        if found.is_empty() {
+            return Err(Fault::not_found());
+        }
+        let mut lines = Vec::with_capacity(original.lines.len());
+        for line in &original.lines {
+            let account = Some(RowId::new(line.account_id.to_bytes()));
+            let place = match found.iter().find(|(_, of)| *of == account) {
+                Some((wallet, _)) => Place::Wallet(
+                    WalletId::from_bytes(*wallet.as_bytes()).map_err(|_| Fault::Damaged("id"))?,
+                ),
+                None => Place::Account(line.account_id),
+            };
+            let side = match line.side {
+                LedgerSide::Debit => LedgerSide::Credit,
+                LedgerSide::Credit => LedgerSide::Debit,
+            };
+            lines.push(Line {
+                place,
+                side,
+                amount: line.amount,
+            });
+        }
+        let resolved = self.resolve(tx, &lines, None).await?;
+        self.check(tx, &resolved.uses, &[], false).await?;
+        let kind = Code::parse("reversal").map_err(|_| Fault::Damaged("code"))?;
+        let posting = LedgerPosting {
+            source_key: intent.key.clone(),
+            movement_id: original.movement_id,
+            rule: Code::parse("reversal:1").map_err(|_| Fault::Damaged("code"))?,
+            kind,
+            reverses: Some(journal_id),
+            business_date: None,
+            value_date: None,
+            lines: resolved.lines,
+            captures: Vec::new(),
+        };
+        let journal = self.ledger.post(tx, &PostRequest { posting }).await?;
+        Ok((journal, lines))
     }
 
     /// Booked, held and available amount and blocked sides, from one transaction (`WAL-021`).
@@ -244,6 +305,7 @@ impl Wallets {
         tx: &mut Tx<'_>,
         uses: &[Use],
         approved_by: &[PartyId],
+        holders: bool,
     ) -> Result<(), Fault> {
         if uses.is_empty() {
             return Ok(());
@@ -253,7 +315,7 @@ impl Wallets {
         let into: Vec<bool> = uses.iter().map(|one| one.into).collect();
         let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
         let answer = tx
-            .optional::<CheckUse>((&wallets, &out, &into, &approvers))
+            .optional::<CheckUse>((&wallets, &out, &into, &approvers, holders))
             .await?;
         match answer {
             Some((word, _)) if word == "done" => Ok(()),

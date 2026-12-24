@@ -42,6 +42,7 @@ macro_rules! migration {
 pub const MIGRATIONS: &[Migration] = &[
     migration!(60, "0060_wallet"),
     migration!(61, "0061_wallet_functions"),
+    migration!(62, "0062_wallet_requests"),
 ];
 
 /// Every query, for the check against the migrated database.

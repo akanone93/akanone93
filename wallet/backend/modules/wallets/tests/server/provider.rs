@@ -4,16 +4,26 @@
 //! The wallets as provider of balances: repeats and refusals.
 
 use core::future::{Future, ready};
+use core::pin::pin;
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use kit_contract::testing::admitted;
-use kit_contract::{Caller, CommitWith, DbStore, Halt, Store};
+use ledger::LedgerSide;
+use tokio::sync::Notify;
+
+use kit_contract::{
+    Admitted, Approved, Call, CommitWith, DbStore, Declared, Halt, Hash, Module, Principal, Store,
+    Strength, UuidText,
+};
 use kit_errors::Failure;
-use kit_ids::{Instant, PartyId, WalletId};
-use wallets::provider::{PlaceHoldRequest, PlaceHoldResponse, ProviderHoldFor, WalletProvider, op};
+use kit_ids::{ApprovalId, BusinessDate, CellId, Instant, PartyId, WalletId};
+use wallets::provider::{
+    GetPostingRequest, PlaceHoldRequest, PlaceHoldResponse, PostRequest, ProviderEntriesRequest,
+    ProviderHoldFor, ProviderLine, ProviderPlace, ProviderPosting, ProviderResult, ReverseRequest,
+    WalletProvider, op,
+};
 use wallets::{
-    NativeProvider, Restriction, WalletHoldReason, WalletRestrictionSide, WalletRestrictionSource,
-    WalletSigning,
+    NativeProvider, Restriction, WalletEntrySide, WalletHoldReason, WalletRestrictionSide,
+    WalletRestrictionSource, WalletSigning,
 };
 
 use crate::world::{World, code, key, money};
@@ -72,7 +82,9 @@ async fn ask(
     count: &Count,
 ) -> Result<PlaceHoldResponse, Halt<wallets::WalletError>> {
     let provider = NativeProvider::new(world.wallets.clone(), world.database.clone());
-    let admitted = admitted::<op::PlaceHold>(Caller::System).unwrap();
+    // The confirmation that the calling module hands on is that of the first approver.
+    let person = request.approved_by.first().map(|one| one.party_id);
+    let admitted = handed_on::<op::PlaceHold>(person, key(1));
     let mut context = world.context();
     provider
         .place_hold(&mut context, &admitted, request, count)
@@ -135,4 +147,287 @@ async fn a_repeat_gives_the_stored_answer_and_approves_nothing_new() {
     changed.amount = money(50);
     assert!(ask(&world, changed, &count).await.is_err());
     assert_eq!(world.available(wallet).await, 60);
+}
+
+/// An admitted call of `movement` under this key, with the confirmation of a person or none.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test stands in for the request layer"
+)]
+fn handed_on<O: Declared>(person: Option<PartyId>, nth: UuidText) -> Admitted<O> {
+    let cell = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
+    let module = Module::Movement;
+    let purpose = module.purposes().first().unwrap();
+    let mut principal = Principal::module(cell, module, purpose).unwrap();
+    if let Some(person) = person {
+        let approval = ApprovalId::parse("apr_01m8qedc00e008000000000001").unwrap();
+        let act = code("transfer");
+        let content = Hash::parse(&"1".repeat(64)).unwrap();
+        let approved = Approved::proven(approval, Strength::Approve, act, content);
+        principal = principal.handing_on(person, approved);
+    }
+    let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
+    Admitted::check(&Call::new(principal, deadline).with_key(nth)).unwrap()
+}
+
+/// Holds the answer of a change back until the test lets it go.
+struct Held {
+    reached: Notify,
+    go: Notify,
+}
+
+impl CommitWith<DbStore, ProviderPosting> for Held {
+    async fn commit(
+        &self,
+        _: &mut <DbStore as Store>::Transaction<'_>,
+        _: &ProviderPosting,
+    ) -> Result<(), Failure> {
+        self.reached.notify_one();
+        self.go.notified().await;
+        Ok(())
+    }
+}
+
+/// A change of the caller that adds nothing.
+struct Nothing;
+
+impl<A: Sync> CommitWith<DbStore, A> for Nothing {
+    fn commit(
+        &self,
+        _: &mut <DbStore as Store>::Transaction<'_>,
+        _: &A,
+    ) -> impl Future<Output = Result<(), Failure>> + Send {
+        ready(Ok(()))
+    }
+}
+
+fn provider(world: &World) -> NativeProvider {
+    NativeProvider::new(world.wallets.clone(), world.database.clone())
+}
+
+fn transfer(world: &World, from: ProviderPlace, to: ProviderPlace, units: i64) -> PostRequest {
+    let line = |place, side| ProviderLine {
+        place,
+        side,
+        amount: money(units),
+    };
+    PostRequest {
+        movement_id: world.movement(),
+        r#type: code("transfer"),
+        lines: vec![line(from, LedgerSide::Debit), line(to, LedgerSide::Credit)],
+        value_date: BusinessDate::parse("2026-03-10").unwrap(),
+        approved_by: Vec::new(),
+    }
+}
+
+async fn post(world: &World, nth: u32, request: PostRequest) -> ProviderPosting {
+    let admitted = handed_on::<op::Post>(None, key(nth));
+    provider(world)
+        .post(&mut world.context(), &admitted, request, &Nothing)
+        .await
+        .unwrap()
+}
+
+async fn reverse(
+    world: &World,
+    nth: u32,
+    posting: &ProviderPosting,
+) -> Result<ProviderPosting, Halt<wallets::WalletError>> {
+    let admitted = handed_on::<op::Reverse>(None, key(nth));
+    let request = ReverseRequest {
+        posting_id: posting.posting_id,
+        lines: Vec::new(),
+        reason_code: code("returned"),
+    };
+    let mut context = world.context();
+    provider(world)
+        .reverse(&mut context, &admitted, request, &Nothing)
+        .await
+}
+
+async fn became(world: &World, nth: u32) -> Result<ProviderResult, String> {
+    let admitted = handed_on::<op::GetPosting>(None, key(99));
+    let request = GetPostingRequest { key: key(nth) };
+    let answer = provider(world)
+        .get_posting(&mut world.context(), &admitted, request)
+        .await;
+    answer
+        .map(|answer| answer.result)
+        .map_err(|refusal| format!("{refusal:?}"))
+}
+
+async fn funded(world: &World) -> (WalletId, WalletId, ProviderPlace) {
+    let first = world.open(&world.main(1, world.party())).await.unwrap();
+    let second = world.open(&world.main(2, world.party())).await.unwrap();
+    let bank = ProviderPlace::Account(wallets::provider::ProviderAccount {
+        account_code: code("1000"),
+        owner_ref: None,
+    });
+    world.bank().await;
+    (first.wallet_id, second.wallet_id, bank)
+}
+
+// Verifies: WAL-020, WAL-030.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_posting_is_taken_back_once_and_not_from_a_blocked_wallet() {
+    let world = World::new().await;
+    let (first, second, bank) = funded(&world).await;
+    let funding = transfer(&world, bank, ProviderPlace::Wallet(first), 100);
+    post(&world, 1, funding).await;
+    let paid = transfer(
+        &world,
+        ProviderPlace::Wallet(first),
+        ProviderPlace::Wallet(second),
+        30,
+    );
+    let paid = post(&world, 2, paid).await;
+
+    // A block of the receiver stops the way back.
+    let blocked = block(second);
+    world
+        .run(async |w, tx| w.restrict(tx, &blocked).await)
+        .await
+        .unwrap();
+    assert!(reverse(&world, 3, &paid).await.is_err());
+    assert_eq!(world.available(first).await, 70);
+    let lifted = world
+        .run(async |w, tx| {
+            let source = WalletRestrictionSource::Dormancy;
+            w.lift(tx, &blocked.id, source, "dormancy", None).await
+        })
+        .await;
+    lifted.unwrap();
+
+    let undone = reverse(&world, 3, &paid).await.unwrap();
+    assert_eq!(world.available(first).await, 100);
+    assert_eq!(world.available(second).await, 0);
+    assert_eq!(reverse(&world, 3, &paid).await.unwrap(), undone);
+    assert!(reverse(&world, 4, &paid).await.is_err());
+    assert_eq!(world.available(first).await, 100);
+}
+
+// Verifies: WAL-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_became_of_a_key_is_told_and_never_guessed_while_it_runs() {
+    let world = World::new().await;
+    let (first, _, bank) = funded(&world).await;
+    assert_eq!(became(&world, 5).await, Ok(ProviderResult::NotKnown(true)));
+
+    let held = Held {
+        reached: Notify::new(),
+        go: Notify::new(),
+    };
+    let request = transfer(&world, bank, ProviderPlace::Wallet(first), 100);
+    let (provider_of_first, mut context) = (provider(&world), world.context());
+    let admitted = handed_on::<op::Post>(None, key(5));
+    let mut running = pin!(provider_of_first.post(&mut context, &admitted, request, &held));
+    tokio::select! {
+        _ = &mut running => panic!("the change did not wait"),
+        () = held.reached.notified() => {}
+    }
+    let asked = became(&world, 5).await;
+    assert!(asked.is_err(), "{asked:?}");
+    held.go.notify_one();
+    let done = running.await.unwrap();
+    assert_eq!(became(&world, 5).await, Ok(ProviderResult::Posted(done)));
+    // Asking has left nothing behind that would stand in the way of another key.
+    assert_eq!(became(&world, 6).await, Ok(ProviderResult::NotKnown(true)));
+    let admitted = handed_on::<op::PlaceHold>(None, key(6));
+    let small = hold(&world, first, 10, &[]);
+    provider(&world)
+        .place_hold(&mut world.context(), &admitted, small, &Nothing)
+        .await
+        .unwrap();
+}
+
+// Verifies: WAL-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn entries_are_listed_once_newest_first() {
+    let world = World::new().await;
+    let (first, second, bank) = funded(&world).await;
+    let funding = transfer(&world, bank, ProviderPlace::Wallet(first), 100);
+    post(&world, 1, funding).await;
+    let paid = transfer(
+        &world,
+        ProviderPlace::Wallet(first),
+        ProviderPlace::Wallet(second),
+        30,
+    );
+    post(&world, 2, paid).await;
+
+    let admitted = handed_on::<op::ListEntries>(None, key(7));
+    let mut request = ProviderEntriesRequest {
+        wallet_id: first,
+        from_date: None,
+        to_date: None,
+        page_size: Some(1),
+        page_token: None,
+    };
+    let mut seen = Vec::new();
+    loop {
+        let page = provider(&world)
+            .list_entries(&mut world.context(), &admitted, request.clone())
+            .await
+            .unwrap();
+        seen.extend(
+            page.entries
+                .iter()
+                .map(|one| (one.side, one.amount, one.booked_after)),
+        );
+        request.page_token = page.next_page_token;
+        if request.page_token.is_none() {
+            break;
+        }
+    }
+    assert_eq!(
+        seen,
+        [
+            (WalletEntrySide::Outgoing, money(30), money(70)),
+            (WalletEntrySide::Incoming, money(100), money(100)),
+        ]
+    );
+    // A range of days is refused, not cut short.
+    request.from_date = BusinessDate::parse("2026-03-01").ok();
+    let ranged = provider(&world)
+        .list_entries(&mut world.context(), &admitted, request)
+        .await;
+    assert!(ranged.is_err());
+}
+
+// Verifies: WAL-041.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_confirmation_counts_only_from_the_evidence_of_the_call() {
+    let world = World::new().await;
+    let (owner, other) = (world.party(), world.party());
+    let proposed = wallets::Proposed {
+        party_id: other,
+        right: wallets::WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(1, owner, proposed, WalletSigning::AnyOne);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    world.bank().await;
+    let bank = ProviderPlace::Account(wallets::provider::ProviderAccount {
+        account_code: code("1000"),
+        owner_ref: None,
+    });
+    post(
+        &world,
+        1,
+        transfer(&world, bank, ProviderPlace::Wallet(wallet), 100),
+    )
+    .await;
+
+    // The request names the owner; the call carries no confirmation.
+    let admitted = handed_on::<op::PlaceHold>(None, key(2));
+    let named = hold(&world, wallet, 10, &[owner]);
+    let refused = provider(&world)
+        .place_hold(&mut world.context(), &admitted, named, &Nothing)
+        .await;
+    assert!(refused.is_err());
+    assert_eq!(world.available(wallet).await, 100);
 }

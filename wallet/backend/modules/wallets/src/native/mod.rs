@@ -8,11 +8,12 @@
 
 mod changes;
 mod once;
+mod reading;
 
 use core::future::{Future, ready};
 
 use kit_contract::{Admitted, CommitWith, DbStore, Halt, Refusal, Refused};
-use kit_db::{Cause, Context, Database};
+use kit_db::{Cause, Context, Database, IdempotencyKey};
 use kit_errors::GeneralError;
 
 use crate::provider::{
@@ -78,10 +79,7 @@ impl WalletProvider for NativeProvider {
         let read = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { self.wallets.balance(tx, wallet).await.map_err(stop) })
         });
-        let balance = read.await.map_err(|stopped: Stop| match stopped {
-            Stop::Refused(refused) => Refusal::Passed(*refused),
-            Stop::Database(error) => Refusal::Passed(Refused::from(passed(error))),
-        })?;
+        let balance = read.await.map_err(refusal)?;
         Ok(ProviderBalanceResponse {
             booked: balance.booked,
             held: balance.held,
@@ -92,13 +90,18 @@ impl WalletProvider for NativeProvider {
         })
     }
 
-    fn list_entries(
+    async fn list_entries(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::ListEntries>,
-        _: ProviderEntriesRequest,
-    ) -> impl Future<Output = Result<ProviderEntriesResponse, Refusal<WalletError>>> + Send {
-        ready(Err(absent().into()))
+        request: ProviderEntriesRequest,
+    ) -> Result<ProviderEntriesResponse, Refusal<WalletError>> {
+        let cause = Cause::operation("wallet.ListEntries");
+        let request = &request;
+        let read = ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move { self.wallets.entries(tx, request).await.map_err(stop) })
+        });
+        read.await.map_err(refusal)
     }
 
     async fn place_hold<W: CommitWith<DbStore, PlaceHoldResponse>>(
@@ -145,22 +148,40 @@ impl WalletProvider for NativeProvider {
         self.change(ctx, admitted, cause, request, with).await
     }
 
-    fn reverse<W: CommitWith<DbStore, ProviderPosting>>(
+    async fn reverse<W: CommitWith<DbStore, ProviderPosting>>(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::Reverse>,
-        _: ReverseRequest,
-        _: &W,
-    ) -> impl Future<Output = Result<ProviderPosting, Halt<WalletError>>> + Send {
-        ready(Err(Halt::Passed(absent().into())))
+        ctx: &mut Context,
+        admitted: &Admitted<op::Reverse>,
+        request: ReverseRequest,
+        with: &W,
+    ) -> Result<ProviderPosting, Halt<WalletError>> {
+        let cause = Cause::operation("wallet.Reverse");
+        self.change(ctx, admitted, cause, request, with).await
     }
 
-    fn get_posting(
+    async fn get_posting(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::GetPosting>,
-        _: GetPostingRequest,
-    ) -> impl Future<Output = Result<GetPostingResponse, Refusal<WalletError>>> + Send {
-        ready(Err(absent().into()))
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetPosting>,
+        request: GetPostingRequest,
+    ) -> Result<GetPostingResponse, Refusal<WalletError>> {
+        let module = admitted.principal().calling_module();
+        let module = module.ok_or(GeneralError::NotAllowed)?.name();
+        let key = IdempotencyKey::parse(request.key.as_str())
+            .map_err(|_| GeneralError::InvalidRequest { field: "key" })?;
+        let key = &key;
+        let cause = Cause::operation("wallet.GetPosting");
+        let read = ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move { self.wallets.outcome(tx, key, module).await.map_err(stop) })
+        });
+        let result = read.await.map_err(refusal)?;
+        Ok(GetPostingResponse { result })
+    }
+}
+
+fn refusal(stopped: Stop) -> Refusal<WalletError> {
+    match stopped {
+        Stop::Refused(refused) => Refusal::Passed(*refused),
+        Stop::Database(error) => Refusal::Passed(Refused::from(passed(error))),
     }
 }

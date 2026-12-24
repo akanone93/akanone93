@@ -9,9 +9,10 @@
 
 use core::fmt::Write as _;
 
-use kit_contract::{Admitted, CommitWith, DbStore, Declared, Halt, Refused, Wire};
+use kit_contract::{Admitted, CommitWith, DbStore, Declared, Evidence, Halt, Refused, Wire};
 use kit_db::{Cause, Context, Digest, IdempotencyKey, Intention, Principal, Request};
 use kit_errors::{Failure, GeneralError, UnknownCode, Unresolved};
+use kit_ids::PartyId;
 use ledger::{Intent, ModuleName};
 
 use super::NativeProvider;
@@ -113,11 +114,20 @@ impl NativeProvider {
         W: CommitWith<DbStore, C::Answer>,
     {
         let (mut own, key, intent) = self.prepared(ctx, admitted, &request).await?;
+        // Who has confirmed comes from the evidence of the call, never from the request.
+        let confirmed: Vec<PartyId> = match admitted.evidence() {
+            Evidence::HandedOn(person, _) => vec![*person],
+            _ => Vec::new(),
+        };
+        let confirmed = &confirmed;
         let intention = Intention::new(WalletModule, key).kept_for_ever();
         let (request, intent) = (&request, &intent);
         let done = own.once_boxed(intention, cause, |tx| {
             Box::pin(async move {
-                let answer = request.carry(self, tx, intent).await.map_err(stop)?;
+                let answer = request
+                    .carry(self, tx, intent, confirmed)
+                    .await
+                    .map_err(stop)?;
                 let taken = with.commit(tx, &answer).await;
                 taken.map_err(|failure| Stop::Refused(Box::new(failure.into())))?;
                 Ok::<_, Stop>(Stored(answer))

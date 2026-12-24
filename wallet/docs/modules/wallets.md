@@ -529,8 +529,12 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Only an act of the owner keeps a wallet awake | Salaries and interest also reach a forgotten wallet | Country pack |
 | Money that others owe counts as cover only up to an age | An old claim is a risk of the institution, not of its customers | `wallet.safeguardCounting` |
 | The stored answer of a change of the provider stands under the calling module and the content of the provider's request; a refusal is not stored | A resumed movement finds its answer, and a repeat of a refused change passes every check again | Decision record |
-| In `native` mode the ledger rule of a posting of the provider is its movement type | §4.1 names no rule | A field in §4.1 |
-| `OpenWallet`, `CloseWallet`, `ListEntries`, `Reverse`, `GetPosting`, prolonging a hold and a hold for a restriction are refused until they are built | Nothing is half done | Build them |
+| In `native` mode the ledger rule of a posting of the provider is version 1 of its movement type, of a reversal `reversal:1` | §4.1 names no rule | A field in §4.1 |
+| `OpenWallet`, `CloseWallet`, prolonging a hold and a hold for a restriction are refused until they are built | Nothing is half done | Build them |
+| `approved_by` of the provider counts the one person whose confirmation the call of the module hands on; the text of the request counts for nothing | A module must not be able to state a confirmation; a joint wallet with `signing` `all` can so not be debited through the provider | Evidence of several persons in the kit |
+| `Reverse` takes back a whole journal that moved money of a wallet; named `lines` are refused. No holder is asked; state and blocks of every wallet are checked | The ledger reverses a journal whole and once | A partial reversal in the ledger |
+| `GetPosting` answers `WLT-0010` while a change with the key may be running | `not_known` must be certain | Decision record |
+| `ListEntries` takes one day (`from_date` = `to_date`) or none; other ranges are refused | The ledger lists by one day; a cut or filtered page would hide entries | A range in `ledger.ListLines` |
 
 ## 15. Reference tables
 
