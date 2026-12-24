@@ -608,12 +608,12 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|---|---|---|
 | `IDN-020` | The module **MUST NOT** offer, accept or store a password, a security question, or a PIN sent by message. | S, R | High | SPEC |
 | `IDN-021` | Both keys of a phone **MUST** be made in its secure hardware and never leave it. When its fingers or faces change, the approval key **MUST** become unusable (`WLT-1360`). | S, E | High | SPEC |
-| `IDN-022` | A code by SMS **MUST** serve one purpose, end after `identity.smsCodeLifetime`, be void after `identity.smsCodeTries` wrong entries (`WLT-1361`) and count only as `number`. | S, E | High | SPEC |
+| `IDN-022` | A code by SMS **MUST** serve one purpose, end after `identity.smsCodeLifetime`, be void after `identity.smsCodeTries` wrong entries (`WLT-1361`) and count only as `number`. | S, E | High | WIP |
 | `IDN-023` | Before a code by SMS is sent or counted, and before a recovery goes on, `sim_status` **MUST** be asked. If SIM or operator changed within `identity.simChangeWindow`, or if there is no answer and `identity.simCheckMissing` is `stronger`, then `number` **MUST** be refused with `WLT-1362`. | S, E, F | High | SPEC |
 | `IDN-024` | A face check **MUST** run only with the consent `biometric_check` and against the reference of the registration. Only the signed result **MUST** be kept, never an image. | S, E | High | SPEC |
 | `IDN-025` | A passkey **MUST** be added only with an approval, belong to the web origin of the institution, check its owner at each use and only open a session of the portal (`WLT-1364`). | C, S | High | SPEC |
-| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | SPEC |
-| `IDN-027` | Every key **MUST** be handed to the guard with its enrolment and **MUST NOT** count for a confirmation before the guard has entered it (`WLT-2660`). If the guard refuses, then the phone **MUST** be removed and the watch told. | I, S, F | High | SPEC |
+| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
+| `IDN-027` | Every key **MUST** be handed to the guard with its enrolment and **MUST NOT** count for a confirmation before the guard has entered it (`WLT-2660`). If the guard refuses, then the phone **MUST** be removed and the watch told. | I, S, F | High | WIP |
 | `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID or a mark "confirmed" in it **MUST NOT** replace a key, a proof or a confirmation. | S, C | High | SPEC |
 | `IDN-029` | For a person who has a PIN or is `expected`, the PIN service **MUST** sign over a content of the act `phone_add` only together with the other proofs of a set of §4.6, checked by itself. | S, M | High | WIP |
 
@@ -623,7 +623,7 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|---|---|---|
 | `IDN-030` | `identity.CompleteSignIn` on a trusted phone **MUST** answer within 500 ms at p95 and 1 s at p99 under RL-1 of [quality](../quality.md), the decision of `risk` included. | E, L | High | SPEC |
 | `IDN-031` | If the phone is not trusted, then the module **MUST** issue no token and answer `WLT-1376` with the kinds of proof still missing. The PIN **MUST** be asked last, so that a stranger can neither try PINs nor lock the PIN of a person whose number is known. | S, E, M | High | SPEC |
-| `IDN-032` | If a sign-in on a new phone is interrupted, then its proofs **MUST** stay good on this phone until `identity.signInLifetime` is over, and no longer. | F, E | High | SPEC |
+| `IDN-032` | If a sign-in on a new phone is interrupted, then its proofs **MUST** stay good on this phone until `identity.signInLifetime` is over, and no longer. | F, E | High | WIP |
 | `IDN-033` | When a phone becomes trusted or a recovery starts, the person **MUST** be told at every known address and on every other trusted phone. For `identity.objectionLifetime` the answer "This was not me" **MUST** work without a PIN, from every registered phone, also a replaced one, on USSD, and through branch, agent and help line, and block access at once. | E, S, F | High | SPEC |
 | `IDN-034` | When a further phone becomes trusted, a recovery completes or a change of SIM is seen, the cooling-off of `identity.coolingOff` **MUST** start for the person on all channels. The first phone of a new customer **MUST NOT** start it. | I, E | High | SPEC |
 | `IDN-035` | Where `identity.mode` is `external`, the app **MUST** use the authorisation code flow of OpenID Connect with PKCE in the browser of the system, and the module **MUST** check state, issuer, audience, nonce, signature and times. PIN, keys, approvals, sessions and recovery stay here in both modes. | C, S, E | High | SPEC |
@@ -640,11 +640,11 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|---|---|---|
 | `IDN-050` | The token **MUST** be exactly the statement `wallet-session` with a life of 5 min, and **MUST** be refused without a pass signed by the key in `cnf`. | U, C, S | High | SPEC |
 | `IDN-051` | Every part **MUST** know a new key for tokens `identity.keyOverlap` before its first use, and accept the old one until its last token has ended. After a break-in the old one **MUST** end at once: everybody signs in again. | C, F | High | SPEC |
-| `IDN-054` | Every part that serves persons **MUST** refuse what `identity.WatchEnded` names within 5 s after the end. If the stream breaks, then it **MUST** go on and fetch what it missed. | S, I, F | High | SPEC |
-| `IDN-055` | After `identity.sessionIdle` in the background or without a request, the app **MUST** cover its content, and requests **MUST** be refused with `WLT-1381` until finger, face or PIN is given. A session **MUST NOT** last longer than `identity.sessionLifetime`. | E, S | High | SPEC |
-| `IDN-056` | While access is `blocked` or `closed`, sign-in, renewal, approvals and payer codes **MUST** be refused on every channel with `WLT-1430`; entering the state **MUST** end all sessions and open approvals. While it is `read_only`, trusted phones **MUST** still sign in and read, and nothing else. | I, S, E | High | SPEC |
-| `IDN-057` | `identity.RenewToken` **MUST** need a new signature of the key in `cnf`, an `active` session and open access. No value that renews a session without this key **MUST** exist. | S, P | High | SPEC |
-| `IDN-058` | A session **MUST** become `active` only in the transaction that stores the evidence of its sign-in. The evidence **MUST** reach the watch within 1 s, which stops a session without it within 5 s. | S, I, F | High | SPEC |
+| `IDN-054` | Every part that serves persons **MUST** refuse what `identity.WatchEnded` names within 5 s after the end. If the stream breaks, then it **MUST** go on and fetch what it missed. | S, I, F | High | WIP |
+| `IDN-055` | After `identity.sessionIdle` in the background or without a request, the app **MUST** cover its content, and requests **MUST** be refused with `WLT-1381` until finger, face or PIN is given. A session **MUST NOT** last longer than `identity.sessionLifetime`. | E, S | High | WIP |
+| `IDN-056` | While access is `blocked` or `closed`, sign-in, renewal, approvals and payer codes **MUST** be refused on every channel with `WLT-1430`; entering the state **MUST** end all sessions and open approvals. While it is `read_only`, trusted phones **MUST** still sign in and read, and nothing else. | I, S, E | High | WIP |
+| `IDN-057` | `identity.RenewToken` **MUST** need a new signature of the key in `cnf`, an `active` session and open access. No value that renews a session without this key **MUST** exist. | S, P | High | WIP |
+| `IDN-058` | A session **MUST** become `active` only in the transaction that stores the evidence of its sign-in. The evidence **MUST** reach the watch within 1 s, which stops a session without it within 5 s. | S, I, F | High | WIP |
 | `IDN-059` | The key service **MUST** sign at most `identity.tokenRate` tokens per minute. At the rate, renewals **MUST** go before new sign-ins, and the watch **MUST** be told. | S, L | High | SPEC |
 | `IDN-060` | `identity.SwitchRole` **MUST** ask `party.CheckRight` for the chosen outlet, shop, company or child, then open a new session on the evidence of the same sign-in and end the one before. | S, I, E | High | SPEC |
 | `IDN-061` | Every person **MUST** act with the own sign-in, also for an outlet, shop or company. A shared one **MUST NOT** exist. | S, R | High | SPEC |
@@ -977,6 +977,10 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | What this person signs there is not specified | proofs §4 |
 | A lift of the whole cell leaves the service level that it names | Otherwise a lift to `safe` would open the cell completely | guard module |
 | For an unknown person, a waiting time and a lock the service carries out the Argon2id work of a comparison | The time of the answer must not say which it is | ADR |
+| The database lets no phone become trusted without a phone key that has its hardware proof and enrolment, also after a registration | A module that skips the check must not get a trusted phone | Migration of the module |
+| A block or a closing ends every session of the person, a refused key removes its phone, and both happen in the transaction of the change; `read_only` keeps the sessions | `IDN-056`, `IDN-027`: nothing may stay open between two steps | Migration of the module |
+| The event `identity.keyChanged` names the thumbprint as 64 hexadecimal characters | The interface types it as a hash | Type word in `identity_events.proto` |
+| `RenewToken` and `SignOut` have no sample of a second request; the test of the fake expects exactly these two findings of the suite | Their requests are empty, so no other content exists | Let the suite of `kit/contract` pass over empty requests |
 
 ## 15. Signals to risk and the watch
 

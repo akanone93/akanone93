@@ -12,9 +12,18 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+suite = ["kit-contract/suite"]
+
 [dependencies]
+kit-contract = { path = "../../kit/contract" }
+kit-db = { path = "../../kit/db" }
+kit-money = { path = "../../kit/money" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 
 [dev-dependencies]
+identity = { path = ".", features = ["suite"] }
+kit-testdb = { path = "../../kit/testdb" }
 pin = { path = "../pin" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread"] }
