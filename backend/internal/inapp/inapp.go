@@ -29,6 +29,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/push"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
@@ -67,9 +68,10 @@ type Users interface {
 }
 
 // Notifier tells the devices of a person, in the transaction that made the
-// request, that something waits in the app. It is told nothing else.
+// request, that something waits in the app. It is told nothing else;
+// push.Service is it.
 type Notifier interface {
-	NotifyApproval(ctx context.Context, tx pgx.Tx, organizationID, appID, environmentID string, devices []string) error
+	NotifyApproval(ctx context.Context, tx pgx.Tx, job push.ApprovalJob) error
 }
 
 // IDs generates identifiers.
@@ -346,38 +348,10 @@ func (s *Service) notify(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, a Act
 	for i, r := range rows {
 		devices[i] = storage.ID(r)
 	}
-	if err := s.o.Notifier.NotifyApproval(ctx, tx, a.OrganizationID, a.AppID, a.EnvironmentID, devices); err != nil {
+	if err := s.o.Notifier.NotifyApproval(ctx, tx, push.ApprovalJob{
+		OrganizationID: a.OrganizationID, AppID: a.AppID, EnvironmentID: a.EnvironmentID, DeviceIDs: devices, Until: now.Add(life),
+	}); err != nil {
 		return fmt.Errorf("inapp: notify the person: %w", err)
 	}
 	return nil
-}
-
-// Sweep deletes what an organisation's requests and devices no longer need: the
-// requests that ended, and who was signed in where after linkLife. It returns how
-// many rows it deleted.
-func (s *Service) Sweep(ctx context.Context, organization string) (int64, error) {
-	now, total := s.o.Now(), int64(0)
-	err := s.inOrg(ctx, organization, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
-		n, err := q.PurgeInAppApprovals(ctx, dbgen.PurgeInAppApprovalsParams{OrganizationID: storage.MustUUID(organization), Now: storage.Timestamp(now)})
-		if err != nil {
-			return fmt.Errorf("inapp: delete the requests that ended: %w", err)
-		}
-		total += n
-		apps, err := q.ListInAppApps(ctx, storage.MustUUID(organization))
-		if err != nil {
-			return fmt.Errorf("inapp: list the apps that ask: %w", err)
-		}
-		before := storage.Timestamp(now.Add(-linkLife))
-		for _, app := range apps {
-			if n, err = q.PurgeDeviceEndUsers(ctx, dbgen.PurgeDeviceEndUsersParams{AppID: app, Before: before}); err != nil {
-				return fmt.Errorf("inapp: forget who was signed in: %w", err)
-			}
-			total += n
-			if err := q.PurgeInAppApps(ctx, dbgen.PurgeInAppAppsParams{AppID: app, Before: before}); err != nil {
-				return fmt.Errorf("inapp: forget the apps that ask no more: %w", err)
-			}
-		}
-		return nil
-	})
-	return total, err
 }

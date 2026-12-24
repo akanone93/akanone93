@@ -51,13 +51,16 @@ func overLimit(which, message string) error {
 // The action counts against the day's limit from here on. When it did not happen
 // after all, the caller says so with Withdraw.
 func (i *Identity) Approve(ctx context.Context, t textrt.Transaction, secret string) (textrt.Approval, error) {
-	a := Action{Subject: Subject{DataSource: t.DataSource, Operation: t.Operation}, SummaryHash: delegate.SummaryHash(t.Summary)}
+	a := Action{
+		Subject:     Subject{DataSource: t.DataSource, Operation: t.Operation},
+		SummaryHash: delegate.SummaryHash(t.Summary), Summary: t.Summary, asked: &inAppAnswer{},
+	}
 	out, err := i.approve(ctx, a, t, secret)
 	if err != nil {
 		if e := i.record(ctx, EventActionRefused, a.name()+": "+codeOf(err)); e != nil {
 			return textrt.Approval{}, e
 		}
-		return textrt.Approval{}, err
+		return textrt.Approval{}, a.asked.explain(err)
 	}
 	return out, nil
 }

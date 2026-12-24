@@ -87,7 +87,7 @@ func TestMaintenanceSweep(t *testing.T) {
 	}
 }
 
-// Verifies: SEC-020, SEC-022, SEC-024.
+// Verifies: SEC-020, SEC-022, SEC-024, USSD-028.
 // The api role is built with the trust that authenticates devices, bound
 // to the public base URL and sharing its nonce key across replicas; a
 // process without the api role has none, and the API refuses to be
@@ -127,6 +127,15 @@ func TestBuildServicesDeviceTrust(t *testing.T) {
 	}
 	if svc.DeviceTrust != nil {
 		t.Error("the worker role was given device trust")
+	}
+	// Who signs in on a device is told by the exchange to what keeps the approvals
+	// of actions in the app; the worker serves no devices and only deletes them
+	// (USSD-028).
+	if first.InApp == nil || first.Gateway.Exchange.SignedIn == nil {
+		t.Error("the api role keeps no approvals in the app")
+	}
+	if svc.InApp != nil || svc.InAppSweeper == nil {
+		t.Error("the worker role keeps approvals, or never deletes them")
 	}
 	srv, err := New(Deps{Config: cfg, Log: discard(), DB: db})
 	if err != nil {

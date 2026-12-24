@@ -77,6 +77,16 @@ service ScaService {
   // transaction summary, which the device shows the user before signing
   // (SEC-027, SEC-028).
   rpc CreateTransactionChallenge(CreateTransactionChallengeRequest) returns (CreateTransactionChallengeResponse) {}
+  // GetAppApproval returns the action that the person signed in on this device
+  // started on a text channel, such as USSD, and has to approve here (USSD-028).
+  // The device needs AL2 and an enrolled SCA key.
+  rpc GetAppApproval(GetAppApprovalRequest) returns (GetAppApprovalResponse) {}
+  // AnswerAppApproval approves or declines that action. An action is answered
+  // once; a signature that does not verify ends it as well (USSD-028).
+  rpc AnswerAppApproval(AnswerAppApprovalRequest) returns (AnswerAppApprovalResponse) {}
+  // EndAppApprovals makes the server forget who is signed in on this device. A
+  // runtime calls it when the person signs out (USSD-028).
+  rpc EndAppApprovals(EndAppApprovalsRequest) returns (EndAppApprovalsResponse) {}
 }
 
 message CreateTransactionChallengeRequest {
@@ -120,6 +130,60 @@ message CreateTransactionChallengeResponse {
   // beside the device's own summary (DAT-093).
   repeated DisplayedValue displayed = 5;
 }
+
+message GetAppApprovalRequest {
+  string device_id = 1;
+  // user_token is the Plux user token that TokenService.ExchangeUserToken
+  // returned for the audience `plux:approval`, or empty when the device has none.
+  string user_token = 2;
+}
+message GetAppApprovalResponse {
+  // asked says whether the app asks for such approvals at all. When it does not,
+  // the device has nothing more to do.
+  bool asked = 1;
+  // user_token_required says that the device has to exchange its user's token for
+  // the audience `plux:approval` and ask again. It is the same whether or not an
+  // action waits.
+  bool user_token_required = 2;
+  // approval is the action that waits, if there is one.
+  AppApproval approval = 3;
+}
+
+// AppApproval is an action that waits for the person in the registered app
+// (USSD-028).
+message AppApproval {
+  string approval_id = 1;
+  // data_source and operation name the transaction, as for
+  // CreateTransactionChallenge.
+  string data_source = 2;
+  string operation = 3;
+  // challenge is random and single-use. The SCA key signs it followed by
+  // transaction_summary_jcs, as for a transaction (SEC-027).
+  bytes challenge = 4;
+  // transaction_summary_jcs is the RFC 8785 canonical JSON of what the person
+  // was shown on the text channel, and what the device shows them.
+  bytes transaction_summary_jcs = 5;
+  // expires_at is when the action stops waiting.
+  google.protobuf.Timestamp expires_at = 6;
+}
+
+message AnswerAppApprovalRequest {
+  string device_id = 1;
+  // user_token is the token of GetAppApprovalRequest.
+  string user_token = 2;
+  string approval_id = 3;
+  // approve is false to decline.
+  bool approve = 4;
+  // signature is the SCA key's ES256 signature, r followed by s, over the
+  // challenge followed by the summary; empty to decline.
+  bytes signature = 5;
+}
+message AnswerAppApprovalResponse {}
+
+message EndAppApprovalsRequest {
+  string device_id = 1;
+}
+message EndAppApprovalsResponse {}
 
 // DisplayedValue is a server-held value of a transaction that the user
 // sees before confirming it, such as the payee (DAT-093).

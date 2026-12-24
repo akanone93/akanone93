@@ -43,6 +43,15 @@ const (
 	// ScaServiceCreateTransactionChallengeProcedure is the fully-qualified name of the ScaService's
 	// CreateTransactionChallenge RPC.
 	ScaServiceCreateTransactionChallengeProcedure = "/plux.v1.ScaService/CreateTransactionChallenge"
+	// ScaServiceGetAppApprovalProcedure is the fully-qualified name of the ScaService's GetAppApproval
+	// RPC.
+	ScaServiceGetAppApprovalProcedure = "/plux.v1.ScaService/GetAppApproval"
+	// ScaServiceAnswerAppApprovalProcedure is the fully-qualified name of the ScaService's
+	// AnswerAppApproval RPC.
+	ScaServiceAnswerAppApprovalProcedure = "/plux.v1.ScaService/AnswerAppApproval"
+	// ScaServiceEndAppApprovalsProcedure is the fully-qualified name of the ScaService's
+	// EndAppApprovals RPC.
+	ScaServiceEndAppApprovalsProcedure = "/plux.v1.ScaService/EndAppApprovals"
 )
 
 // GatewayServiceClient is a client for the plux.v1.GatewayService service.
@@ -129,6 +138,16 @@ type ScaServiceClient interface {
 	// transaction summary, which the device shows the user before signing
 	// (SEC-027, SEC-028).
 	CreateTransactionChallenge(context.Context, *connect.Request[pluxv1.CreateTransactionChallengeRequest]) (*connect.Response[pluxv1.CreateTransactionChallengeResponse], error)
+	// GetAppApproval returns the action that the person signed in on this device
+	// started on a text channel, such as USSD, and has to approve here (USSD-028).
+	// The device needs AL2 and an enrolled SCA key.
+	GetAppApproval(context.Context, *connect.Request[pluxv1.GetAppApprovalRequest]) (*connect.Response[pluxv1.GetAppApprovalResponse], error)
+	// AnswerAppApproval approves or declines that action. An action is answered
+	// once; a signature that does not verify ends it as well (USSD-028).
+	AnswerAppApproval(context.Context, *connect.Request[pluxv1.AnswerAppApprovalRequest]) (*connect.Response[pluxv1.AnswerAppApprovalResponse], error)
+	// EndAppApprovals makes the server forget who is signed in on this device. A
+	// runtime calls it when the person signs out (USSD-028).
+	EndAppApprovals(context.Context, *connect.Request[pluxv1.EndAppApprovalsRequest]) (*connect.Response[pluxv1.EndAppApprovalsResponse], error)
 }
 
 // NewScaServiceClient constructs a client for the plux.v1.ScaService service. By default, it uses
@@ -148,17 +167,53 @@ func NewScaServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(scaServiceMethods.ByName("CreateTransactionChallenge")),
 			connect.WithClientOptions(opts...),
 		),
+		getAppApproval: connect.NewClient[pluxv1.GetAppApprovalRequest, pluxv1.GetAppApprovalResponse](
+			httpClient,
+			baseURL+ScaServiceGetAppApprovalProcedure,
+			connect.WithSchema(scaServiceMethods.ByName("GetAppApproval")),
+			connect.WithClientOptions(opts...),
+		),
+		answerAppApproval: connect.NewClient[pluxv1.AnswerAppApprovalRequest, pluxv1.AnswerAppApprovalResponse](
+			httpClient,
+			baseURL+ScaServiceAnswerAppApprovalProcedure,
+			connect.WithSchema(scaServiceMethods.ByName("AnswerAppApproval")),
+			connect.WithClientOptions(opts...),
+		),
+		endAppApprovals: connect.NewClient[pluxv1.EndAppApprovalsRequest, pluxv1.EndAppApprovalsResponse](
+			httpClient,
+			baseURL+ScaServiceEndAppApprovalsProcedure,
+			connect.WithSchema(scaServiceMethods.ByName("EndAppApprovals")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // scaServiceClient implements ScaServiceClient.
 type scaServiceClient struct {
 	createTransactionChallenge *connect.Client[pluxv1.CreateTransactionChallengeRequest, pluxv1.CreateTransactionChallengeResponse]
+	getAppApproval             *connect.Client[pluxv1.GetAppApprovalRequest, pluxv1.GetAppApprovalResponse]
+	answerAppApproval          *connect.Client[pluxv1.AnswerAppApprovalRequest, pluxv1.AnswerAppApprovalResponse]
+	endAppApprovals            *connect.Client[pluxv1.EndAppApprovalsRequest, pluxv1.EndAppApprovalsResponse]
 }
 
 // CreateTransactionChallenge calls plux.v1.ScaService.CreateTransactionChallenge.
 func (c *scaServiceClient) CreateTransactionChallenge(ctx context.Context, req *connect.Request[pluxv1.CreateTransactionChallengeRequest]) (*connect.Response[pluxv1.CreateTransactionChallengeResponse], error) {
 	return c.createTransactionChallenge.CallUnary(ctx, req)
+}
+
+// GetAppApproval calls plux.v1.ScaService.GetAppApproval.
+func (c *scaServiceClient) GetAppApproval(ctx context.Context, req *connect.Request[pluxv1.GetAppApprovalRequest]) (*connect.Response[pluxv1.GetAppApprovalResponse], error) {
+	return c.getAppApproval.CallUnary(ctx, req)
+}
+
+// AnswerAppApproval calls plux.v1.ScaService.AnswerAppApproval.
+func (c *scaServiceClient) AnswerAppApproval(ctx context.Context, req *connect.Request[pluxv1.AnswerAppApprovalRequest]) (*connect.Response[pluxv1.AnswerAppApprovalResponse], error) {
+	return c.answerAppApproval.CallUnary(ctx, req)
+}
+
+// EndAppApprovals calls plux.v1.ScaService.EndAppApprovals.
+func (c *scaServiceClient) EndAppApprovals(ctx context.Context, req *connect.Request[pluxv1.EndAppApprovalsRequest]) (*connect.Response[pluxv1.EndAppApprovalsResponse], error) {
+	return c.endAppApprovals.CallUnary(ctx, req)
 }
 
 // ScaServiceHandler is an implementation of the plux.v1.ScaService service.
@@ -167,6 +222,16 @@ type ScaServiceHandler interface {
 	// transaction summary, which the device shows the user before signing
 	// (SEC-027, SEC-028).
 	CreateTransactionChallenge(context.Context, *connect.Request[pluxv1.CreateTransactionChallengeRequest]) (*connect.Response[pluxv1.CreateTransactionChallengeResponse], error)
+	// GetAppApproval returns the action that the person signed in on this device
+	// started on a text channel, such as USSD, and has to approve here (USSD-028).
+	// The device needs AL2 and an enrolled SCA key.
+	GetAppApproval(context.Context, *connect.Request[pluxv1.GetAppApprovalRequest]) (*connect.Response[pluxv1.GetAppApprovalResponse], error)
+	// AnswerAppApproval approves or declines that action. An action is answered
+	// once; a signature that does not verify ends it as well (USSD-028).
+	AnswerAppApproval(context.Context, *connect.Request[pluxv1.AnswerAppApprovalRequest]) (*connect.Response[pluxv1.AnswerAppApprovalResponse], error)
+	// EndAppApprovals makes the server forget who is signed in on this device. A
+	// runtime calls it when the person signs out (USSD-028).
+	EndAppApprovals(context.Context, *connect.Request[pluxv1.EndAppApprovalsRequest]) (*connect.Response[pluxv1.EndAppApprovalsResponse], error)
 }
 
 // NewScaServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -182,10 +247,34 @@ func NewScaServiceHandler(svc ScaServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(scaServiceMethods.ByName("CreateTransactionChallenge")),
 		connect.WithHandlerOptions(opts...),
 	)
+	scaServiceGetAppApprovalHandler := connect.NewUnaryHandler(
+		ScaServiceGetAppApprovalProcedure,
+		svc.GetAppApproval,
+		connect.WithSchema(scaServiceMethods.ByName("GetAppApproval")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scaServiceAnswerAppApprovalHandler := connect.NewUnaryHandler(
+		ScaServiceAnswerAppApprovalProcedure,
+		svc.AnswerAppApproval,
+		connect.WithSchema(scaServiceMethods.ByName("AnswerAppApproval")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scaServiceEndAppApprovalsHandler := connect.NewUnaryHandler(
+		ScaServiceEndAppApprovalsProcedure,
+		svc.EndAppApprovals,
+		connect.WithSchema(scaServiceMethods.ByName("EndAppApprovals")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.v1.ScaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ScaServiceCreateTransactionChallengeProcedure:
 			scaServiceCreateTransactionChallengeHandler.ServeHTTP(w, r)
+		case ScaServiceGetAppApprovalProcedure:
+			scaServiceGetAppApprovalHandler.ServeHTTP(w, r)
+		case ScaServiceAnswerAppApprovalProcedure:
+			scaServiceAnswerAppApprovalHandler.ServeHTTP(w, r)
+		case ScaServiceEndAppApprovalsProcedure:
+			scaServiceEndAppApprovalsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -197,4 +286,16 @@ type UnimplementedScaServiceHandler struct{}
 
 func (UnimplementedScaServiceHandler) CreateTransactionChallenge(context.Context, *connect.Request[pluxv1.CreateTransactionChallengeRequest]) (*connect.Response[pluxv1.CreateTransactionChallengeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ScaService.CreateTransactionChallenge is not implemented"))
+}
+
+func (UnimplementedScaServiceHandler) GetAppApproval(context.Context, *connect.Request[pluxv1.GetAppApprovalRequest]) (*connect.Response[pluxv1.GetAppApprovalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ScaService.GetAppApproval is not implemented"))
+}
+
+func (UnimplementedScaServiceHandler) AnswerAppApproval(context.Context, *connect.Request[pluxv1.AnswerAppApprovalRequest]) (*connect.Response[pluxv1.AnswerAppApprovalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ScaService.AnswerAppApproval is not implemented"))
+}
+
+func (UnimplementedScaServiceHandler) EndAppApprovals(context.Context, *connect.Request[pluxv1.EndAppApprovalsRequest]) (*connect.Response[pluxv1.EndAppApprovalsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ScaService.EndAppApprovals is not implemented"))
 }

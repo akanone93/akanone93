@@ -21,6 +21,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/governancetest"
 	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/push"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/seccfg"
@@ -65,11 +66,11 @@ func (w *world) Verify(_ context.Context, token string, b gateway.BoundTo) (gate
 func tokenOf(deviceID, person string) string { return deviceID + "/" + person }
 
 // NotifyApproval remembers whom it was asked to notify.
-func (w *world) NotifyApproval(_ context.Context, tx pgx.Tx, organizationID, appID, environmentID string, devices []string) error {
-	if tx == nil || organizationID != w.Org || appID != w.App || environmentID != w.env {
-		return errors.New("a notification for another app")
+func (w *world) NotifyApproval(_ context.Context, tx pgx.Tx, job push.ApprovalJob) error {
+	if tx == nil || job.OrganizationID != w.Org || job.AppID != w.App || job.EnvironmentID != w.env || !job.Until.Equal(w.Now.Add(5*time.Minute)) {
+		return errors.New("a notification for another app or another time")
 	}
-	w.sent = append(w.sent, slices.Clone(devices))
+	w.sent = append(w.sent, slices.Clone(job.DeviceIDs))
 	return nil
 }
 

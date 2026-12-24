@@ -73,7 +73,9 @@ message ExchangeUserTokenRequest {
   // subject_token_type is the RFC 8693 token type URN of subject_token.
   string subject_token_type = 2;
   // audience is what the new token is for (RFC 8693 `audience`): a gateway
-  // upstream, or `function:<name>` for a server function (SEC-026).
+  // upstream, `function:<name>` for a server function (SEC-026), or
+  // `plux:approval` to see and answer what waits for the person in the app
+  // (USSD-028).
   string audience = 3;
 }
 message ExchangeUserTokenResponse {

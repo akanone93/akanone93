@@ -354,11 +354,11 @@ func TestExpiry_USSD_028(t *testing.T) {
 		t.Error("an approval that ended was used")
 	}
 	w.move(5 * time.Minute)
-	if n, err := w.svc.Sweep(t.Context(), w.Org); err != nil || n != 1 {
+	if n, err := (inapp.Sweeper{DB: w.DB, Now: w.Clock}).Sweep(t.Context(), w.Org); err != nil || n != 1 {
 		t.Errorf("the sweep deleted %d requests: %v", n, err)
 	}
 	w.move(91 * 24 * time.Hour)
-	if n, err := w.svc.Sweep(t.Context(), w.Org); err != nil || n != 1 {
+	if n, err := (inapp.Sweeper{DB: w.DB, Now: w.Clock}).Sweep(t.Context(), w.Org); err != nil || n != 1 {
 		t.Errorf("the sweep forgot %d devices: %v", n, err)
 	}
 	if n := w.count(`SELECT count(*) FROM inapp_approval_apps`); n != 0 {

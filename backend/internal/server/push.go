@@ -45,7 +45,7 @@ func buildPush(cfg *config.Config, db *storage.DB, set limits.Set, crypter signi
 		client = work.PushHTTP
 	}
 	svc, err := push.New(push.Options{
-		DB: db, Crypter: crypter, Secrets: ten, Jobs: pushQueue{work.Queue}, Enabled: cfg.Push.Enabled,
+		DB: db, Crypter: crypter, Secrets: ten, Jobs: pushQueue{work.Queue}, Approvals: pushQueue{work.Queue}, Enabled: cfg.Push.Enabled,
 		HTTP: client, Endpoints: work.PushEndpoints, Limits: set, Log: work.Log,
 	})
 	if err != nil {

@@ -842,6 +842,129 @@ func (x *BusinessError) GetParams() []byte {
 	return nil
 }
 
+type RequestApprovalRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Session   *Session               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Upstream  string                 `protobuf:"bytes,2,opt,name=upstream,proto3" json:"upstream,omitempty"`
+	Operation string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	// summary is the canonical JSON (RFC 8785) of what the person is shown.
+	Summary []byte `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	// user_id is the institution's identifier of the person. A session that has
+	// their token names them with it; a user_id that says otherwise is refused.
+	UserId        string `protobuf:"bytes,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestApprovalRequest) Reset() {
+	*x = RequestApprovalRequest{}
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestApprovalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestApprovalRequest) ProtoMessage() {}
+
+func (x *RequestApprovalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestApprovalRequest.ProtoReflect.Descriptor instead.
+func (*RequestApprovalRequest) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RequestApprovalRequest) GetSession() *Session {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *RequestApprovalRequest) GetUpstream() string {
+	if x != nil {
+		return x.Upstream
+	}
+	return ""
+}
+
+func (x *RequestApprovalRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *RequestApprovalRequest) GetSummary() []byte {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+func (x *RequestApprovalRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type RequestApprovalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Approved      bool                   `protobuf:"varint,1,opt,name=approved,proto3" json:"approved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestApprovalResponse) Reset() {
+	*x = RequestApprovalResponse{}
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestApprovalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestApprovalResponse) ProtoMessage() {}
+
+func (x *RequestApprovalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_gateway_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestApprovalResponse.ProtoReflect.Descriptor instead.
+func (*RequestApprovalResponse) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RequestApprovalResponse) GetApproved() bool {
+	if x != nil {
+		return x.Approved
+	}
+	return false
+}
+
 var File_plux_internal_runtime_v1_gateway_proto protoreflect.FileDescriptor
 
 const file_plux_internal_runtime_v1_gateway_proto_rawDesc = "" +
@@ -914,13 +1037,22 @@ const file_plux_internal_runtime_v1_gateway_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1f\n" +
 	"\vmessage_key\x18\x02 \x01(\tR\n" +
 	"messageKey\x12\x16\n" +
-	"\x06params\x18\x03 \x01(\fR\x06params2\xb4\x03\n" +
+	"\x06params\x18\x03 \x01(\fR\x06params\"\xc2\x01\n" +
+	"\x16RequestApprovalRequest\x12;\n" +
+	"\asession\x18\x01 \x01(\v2!.plux.internal.runtime.v1.SessionR\asession\x12\x1a\n" +
+	"\bupstream\x18\x02 \x01(\tR\bupstream\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12\x18\n" +
+	"\asummary\x18\x04 \x01(\fR\asummary\x12\x17\n" +
+	"\auser_id\x18\x05 \x01(\tR\x06userId\"5\n" +
+	"\x17RequestApprovalResponse\x12\x1a\n" +
+	"\bapproved\x18\x01 \x01(\bR\bapproved2\xae\x04\n" +
 	"\x15RuntimeGatewayService\x12W\n" +
 	"\x04Call\x12%.plux.internal.runtime.v1.CallRequest\x1a&.plux.internal.runtime.v1.CallResponse\"\x00\x12x\n" +
 	"\x0fCreateChallenge\x120.plux.internal.runtime.v1.CreateChallengeRequest\x1a1.plux.internal.runtime.v1.CreateChallengeResponse\"\x00\x12]\n" +
 	"\x06Invoke\x12'.plux.internal.runtime.v1.InvokeRequest\x1a(.plux.internal.runtime.v1.InvokeResponse\"\x00\x12i\n" +
 	"\n" +
-	"ReadConfig\x12+.plux.internal.runtime.v1.ReadConfigRequest\x1a,.plux.internal.runtime.v1.ReadConfigResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
+	"ReadConfig\x12+.plux.internal.runtime.v1.ReadConfigRequest\x1a,.plux.internal.runtime.v1.ReadConfigResponse\"\x00\x12x\n" +
+	"\x0fRequestApproval\x120.plux.internal.runtime.v1.RequestApprovalRequest\x1a1.plux.internal.runtime.v1.RequestApprovalResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
 
 var (
 	file_plux_internal_runtime_v1_gateway_proto_rawDescOnce sync.Once
@@ -934,7 +1066,7 @@ func file_plux_internal_runtime_v1_gateway_proto_rawDescGZIP() []byte {
 	return file_plux_internal_runtime_v1_gateway_proto_rawDescData
 }
 
-var file_plux_internal_runtime_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_plux_internal_runtime_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_plux_internal_runtime_v1_gateway_proto_goTypes = []any{
 	(*Session)(nil),                 // 0: plux.internal.runtime.v1.Session
 	(*CallRequest)(nil),             // 1: plux.internal.runtime.v1.CallRequest
@@ -947,33 +1079,38 @@ var file_plux_internal_runtime_v1_gateway_proto_goTypes = []any{
 	(*ReadConfigRequest)(nil),       // 8: plux.internal.runtime.v1.ReadConfigRequest
 	(*ReadConfigResponse)(nil),      // 9: plux.internal.runtime.v1.ReadConfigResponse
 	(*BusinessError)(nil),           // 10: plux.internal.runtime.v1.BusinessError
-	nil,                             // 11: plux.internal.runtime.v1.CallRequest.HeadersEntry
-	nil,                             // 12: plux.internal.runtime.v1.CallResponse.HeadersEntry
-	(*timestamppb.Timestamp)(nil),   // 13: google.protobuf.Timestamp
+	(*RequestApprovalRequest)(nil),  // 11: plux.internal.runtime.v1.RequestApprovalRequest
+	(*RequestApprovalResponse)(nil), // 12: plux.internal.runtime.v1.RequestApprovalResponse
+	nil,                             // 13: plux.internal.runtime.v1.CallRequest.HeadersEntry
+	nil,                             // 14: plux.internal.runtime.v1.CallResponse.HeadersEntry
+	(*timestamppb.Timestamp)(nil),   // 15: google.protobuf.Timestamp
 }
 var file_plux_internal_runtime_v1_gateway_proto_depIdxs = []int32{
 	0,  // 0: plux.internal.runtime.v1.CallRequest.session:type_name -> plux.internal.runtime.v1.Session
-	11, // 1: plux.internal.runtime.v1.CallRequest.headers:type_name -> plux.internal.runtime.v1.CallRequest.HeadersEntry
+	13, // 1: plux.internal.runtime.v1.CallRequest.headers:type_name -> plux.internal.runtime.v1.CallRequest.HeadersEntry
 	2,  // 2: plux.internal.runtime.v1.CallRequest.approval:type_name -> plux.internal.runtime.v1.Approval
-	12, // 3: plux.internal.runtime.v1.CallResponse.headers:type_name -> plux.internal.runtime.v1.CallResponse.HeadersEntry
+	14, // 3: plux.internal.runtime.v1.CallResponse.headers:type_name -> plux.internal.runtime.v1.CallResponse.HeadersEntry
 	0,  // 4: plux.internal.runtime.v1.CreateChallengeRequest.session:type_name -> plux.internal.runtime.v1.Session
-	13, // 5: plux.internal.runtime.v1.CreateChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	15, // 5: plux.internal.runtime.v1.CreateChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 6: plux.internal.runtime.v1.InvokeRequest.session:type_name -> plux.internal.runtime.v1.Session
 	10, // 7: plux.internal.runtime.v1.InvokeResponse.business_error:type_name -> plux.internal.runtime.v1.BusinessError
 	0,  // 8: plux.internal.runtime.v1.ReadConfigRequest.session:type_name -> plux.internal.runtime.v1.Session
-	1,  // 9: plux.internal.runtime.v1.RuntimeGatewayService.Call:input_type -> plux.internal.runtime.v1.CallRequest
-	4,  // 10: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:input_type -> plux.internal.runtime.v1.CreateChallengeRequest
-	6,  // 11: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:input_type -> plux.internal.runtime.v1.InvokeRequest
-	8,  // 12: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:input_type -> plux.internal.runtime.v1.ReadConfigRequest
-	3,  // 13: plux.internal.runtime.v1.RuntimeGatewayService.Call:output_type -> plux.internal.runtime.v1.CallResponse
-	5,  // 14: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:output_type -> plux.internal.runtime.v1.CreateChallengeResponse
-	7,  // 15: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:output_type -> plux.internal.runtime.v1.InvokeResponse
-	9,  // 16: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:output_type -> plux.internal.runtime.v1.ReadConfigResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	0,  // 9: plux.internal.runtime.v1.RequestApprovalRequest.session:type_name -> plux.internal.runtime.v1.Session
+	1,  // 10: plux.internal.runtime.v1.RuntimeGatewayService.Call:input_type -> plux.internal.runtime.v1.CallRequest
+	4,  // 11: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:input_type -> plux.internal.runtime.v1.CreateChallengeRequest
+	6,  // 12: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:input_type -> plux.internal.runtime.v1.InvokeRequest
+	8,  // 13: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:input_type -> plux.internal.runtime.v1.ReadConfigRequest
+	11, // 14: plux.internal.runtime.v1.RuntimeGatewayService.RequestApproval:input_type -> plux.internal.runtime.v1.RequestApprovalRequest
+	3,  // 15: plux.internal.runtime.v1.RuntimeGatewayService.Call:output_type -> plux.internal.runtime.v1.CallResponse
+	5,  // 16: plux.internal.runtime.v1.RuntimeGatewayService.CreateChallenge:output_type -> plux.internal.runtime.v1.CreateChallengeResponse
+	7,  // 17: plux.internal.runtime.v1.RuntimeGatewayService.Invoke:output_type -> plux.internal.runtime.v1.InvokeResponse
+	9,  // 18: plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig:output_type -> plux.internal.runtime.v1.ReadConfigResponse
+	12, // 19: plux.internal.runtime.v1.RuntimeGatewayService.RequestApproval:output_type -> plux.internal.runtime.v1.RequestApprovalResponse
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_plux_internal_runtime_v1_gateway_proto_init() }
@@ -991,7 +1128,7 @@ func file_plux_internal_runtime_v1_gateway_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_internal_runtime_v1_gateway_proto_rawDesc), len(file_plux_internal_runtime_v1_gateway_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

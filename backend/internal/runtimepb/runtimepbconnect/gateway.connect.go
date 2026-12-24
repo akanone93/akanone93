@@ -48,6 +48,9 @@ const (
 	// RuntimeGatewayServiceReadConfigProcedure is the fully-qualified name of the
 	// RuntimeGatewayService's ReadConfig RPC.
 	RuntimeGatewayServiceReadConfigProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/ReadConfig"
+	// RuntimeGatewayServiceRequestApprovalProcedure is the fully-qualified name of the
+	// RuntimeGatewayService's RequestApproval RPC.
+	RuntimeGatewayServiceRequestApprovalProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/RequestApproval"
 )
 
 // RuntimeGatewayServiceClient is a client for the plux.internal.runtime.v1.RuntimeGatewayService
@@ -66,6 +69,10 @@ type RuntimeGatewayServiceClient interface {
 	// a sensitive or a server-bound value does not exist here, and neither that
 	// nor an unknown key is told apart (PLX-6068).
 	ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error)
+	// RequestApproval says whether the person has approved a transaction in the
+	// registered app, and uses the approval up. When they have not, the transaction
+	// waits for them there from now on (USSD-028). Only the api role answers it.
+	RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error)
 }
 
 // NewRuntimeGatewayServiceClient constructs a client for the
@@ -104,6 +111,12 @@ func NewRuntimeGatewayServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(runtimeGatewayServiceMethods.ByName("ReadConfig")),
 			connect.WithClientOptions(opts...),
 		),
+		requestApproval: connect.NewClient[runtimepb.RequestApprovalRequest, runtimepb.RequestApprovalResponse](
+			httpClient,
+			baseURL+RuntimeGatewayServiceRequestApprovalProcedure,
+			connect.WithSchema(runtimeGatewayServiceMethods.ByName("RequestApproval")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -113,6 +126,7 @@ type runtimeGatewayServiceClient struct {
 	createChallenge *connect.Client[runtimepb.CreateChallengeRequest, runtimepb.CreateChallengeResponse]
 	invoke          *connect.Client[runtimepb.InvokeRequest, runtimepb.InvokeResponse]
 	readConfig      *connect.Client[runtimepb.ReadConfigRequest, runtimepb.ReadConfigResponse]
+	requestApproval *connect.Client[runtimepb.RequestApprovalRequest, runtimepb.RequestApprovalResponse]
 }
 
 // Call calls plux.internal.runtime.v1.RuntimeGatewayService.Call.
@@ -135,6 +149,11 @@ func (c *runtimeGatewayServiceClient) ReadConfig(ctx context.Context, req *conne
 	return c.readConfig.CallUnary(ctx, req)
 }
 
+// RequestApproval calls plux.internal.runtime.v1.RuntimeGatewayService.RequestApproval.
+func (c *runtimeGatewayServiceClient) RequestApproval(ctx context.Context, req *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error) {
+	return c.requestApproval.CallUnary(ctx, req)
+}
+
 // RuntimeGatewayServiceHandler is an implementation of the
 // plux.internal.runtime.v1.RuntimeGatewayService service.
 type RuntimeGatewayServiceHandler interface {
@@ -151,6 +170,10 @@ type RuntimeGatewayServiceHandler interface {
 	// a sensitive or a server-bound value does not exist here, and neither that
 	// nor an unknown key is told apart (PLX-6068).
 	ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error)
+	// RequestApproval says whether the person has approved a transaction in the
+	// registered app, and uses the approval up. When they have not, the transaction
+	// waits for them there from now on (USSD-028). Only the api role answers it.
+	RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error)
 }
 
 // NewRuntimeGatewayServiceHandler builds an HTTP handler from the service implementation. It
@@ -184,6 +207,12 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 		connect.WithSchema(runtimeGatewayServiceMethods.ByName("ReadConfig")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runtimeGatewayServiceRequestApprovalHandler := connect.NewUnaryHandler(
+		RuntimeGatewayServiceRequestApprovalProcedure,
+		svc.RequestApproval,
+		connect.WithSchema(runtimeGatewayServiceMethods.ByName("RequestApproval")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.internal.runtime.v1.RuntimeGatewayService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RuntimeGatewayServiceCallProcedure:
@@ -194,6 +223,8 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 			runtimeGatewayServiceInvokeHandler.ServeHTTP(w, r)
 		case RuntimeGatewayServiceReadConfigProcedure:
 			runtimeGatewayServiceReadConfigHandler.ServeHTTP(w, r)
+		case RuntimeGatewayServiceRequestApprovalProcedure:
+			runtimeGatewayServiceRequestApprovalHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -217,4 +248,8 @@ func (UnimplementedRuntimeGatewayServiceHandler) Invoke(context.Context, *connec
 
 func (UnimplementedRuntimeGatewayServiceHandler) ReadConfig(context.Context, *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.ReadConfig is not implemented"))
+}
+
+func (UnimplementedRuntimeGatewayServiceHandler) RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.RequestApproval is not implemented"))
 }

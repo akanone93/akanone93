@@ -139,6 +139,56 @@ func (q *Queries) InAppUse(ctx context.Context, arg InAppUseParams) (InAppUseRow
 	return i, err
 }
 
+const listApprovalPushTokens = `-- name: ListApprovalPushTokens :many
+SELECT t.device_id, t.organization_id, t.app_id, t.environment_id, t.provider, t.ciphertext, t.wrapped_key, t.key_id, t.updated_at, d.locale
+  FROM device_push_tokens t
+  JOIN devices d ON d.id = t.device_id
+ WHERE t.environment_id = $1 AND t.device_id = ANY ($2::uuid[]) AND d.revoked_at IS NULL
+ ORDER BY t.device_id
+`
+
+type ListApprovalPushTokensParams struct {
+	EnvironmentID pgtype.UUID
+	Devices       []pgtype.UUID
+}
+
+type ListApprovalPushTokensRow struct {
+	DevicePushToken DevicePushToken
+	Locale          string
+}
+
+// The push tokens of the devices to notify, with the language of each.
+func (q *Queries) ListApprovalPushTokens(ctx context.Context, arg ListApprovalPushTokensParams) ([]ListApprovalPushTokensRow, error) {
+	rows, err := q.db.Query(ctx, listApprovalPushTokens, arg.EnvironmentID, arg.Devices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListApprovalPushTokensRow{}
+	for rows.Next() {
+		var i ListApprovalPushTokensRow
+		if err := rows.Scan(
+			&i.DevicePushToken.DeviceID,
+			&i.DevicePushToken.OrganizationID,
+			&i.DevicePushToken.AppID,
+			&i.DevicePushToken.EnvironmentID,
+			&i.DevicePushToken.Provider,
+			&i.DevicePushToken.Ciphertext,
+			&i.DevicePushToken.WrappedKey,
+			&i.DevicePushToken.KeyID,
+			&i.DevicePushToken.UpdatedAt,
+			&i.Locale,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listInAppApps = `-- name: ListInAppApps :many
 SELECT DISTINCT app_id FROM inapp_approval_apps WHERE organization_id = $1 ORDER BY app_id
 `

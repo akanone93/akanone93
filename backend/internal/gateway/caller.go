@@ -106,6 +106,15 @@ func TextCaller(s TextSession) (Caller, error) {
 // the caller. It names no device for a text session.
 func (c Caller) Identity() device.Identity { return c.id }
 
+// Runtime is the server runtime that speaks for a text session, or "" for a
+// device.
+func (c Caller) Runtime() string {
+	if c.text == nil {
+		return ""
+	}
+	return c.text.RuntimeID
+}
+
 // Subject names the caller where calls are counted and challenges are bound:
 // the device, or the runtime and its session. The two forms never meet, because
 // a device's identifier has no colon.

@@ -13,6 +13,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -388,5 +389,51 @@ func TestAPNsSenderClassifiesAnswers_SYN_060(t *testing.T) {
 	}
 	if sender.token != "" {
 		t.Errorf("the provider token survived ExpiredProviderToken")
+	}
+}
+
+// Verifies: USSD-028.
+// A message with a text is an alert that ends when it is of no more use, still
+// without a sound or a badge.
+func TestAlertMessages_USSD_028(t *testing.T) {
+	t.Parallel()
+	until := time.Unix(1_800_000_300, 0)
+	m := Message{AppID: "app-1", Marker: ApprovalMarker, Text: &Text{Title: "T", Body: "B"}, Until: until}
+	want := map[string]string{"apns-push-type": "alert", "apns-priority": "10", "apns-expiration": "1800000300"}
+	if got := apnsHeaders(m); !maps.Equal(got, want) {
+		t.Errorf("the headers are %v", got)
+	}
+	raw, err := fcmBody("t", m, until.Add(-5*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const fcm = `{"message":{"token":"t","data":{"app":"app-1","plux":"approval"},"notification":{"title":"T","body":"B"},` +
+		`"android":{"priority":"high","ttl":"300s"},` +
+		`"apns":{"headers":{"apns-expiration":"1800000300","apns-priority":"10","apns-push-type":"alert"},"payload":{"aps":{}}}}}`
+	if string(raw) != fcm {
+		t.Errorf("the FCM message is %s", raw)
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body string
+	var headers http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body, headers = string(b), r.Header.Clone()
+	}))
+	t.Cleanup(srv.Close)
+	sender := &apnsSender{creds: APNsCredentials{Topic: "com.example.app", KeyID: "K", TeamID: "T"}, key: key, client: srv.Client(), endpoint: srv.URL, now: time.Now}
+	if err := sender.Send(t.Context(), "device-token", m); err != nil {
+		t.Fatal(err)
+	}
+	if body != `{"aps":{"alert":{"title":"T","body":"B"}},"plux":"approval","app":"app-1"}` {
+		t.Errorf("the APNs message is %s", body)
+	}
+	for name, value := range want {
+		if headers.Get(name) != value {
+			t.Errorf("%s is %q", name, headers.Get(name))
+		}
 	}
 }

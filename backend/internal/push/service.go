@@ -82,6 +82,9 @@ type Options struct {
 	// Jobs enqueues the follow-up pages and the first one; nil sends
 	// nothing.
 	Jobs Enqueuer
+	// Approvals enqueues the notifications of actions that wait in the app
+	// (USSD-028); nil sends none.
+	Approvals ApprovalEnqueuer
 	// Enabled turns silent push on. It is off by default (Q22): a server
 	// that has not enabled it stores no token and sends no message.
 	Enabled bool
@@ -269,7 +272,7 @@ func (s *Service) Send(ctx context.Context, job SendJob) error {
 	var dead []pgtype.UUID
 	unreached := 0
 	for _, row := range rows {
-		err := s.sendOne(ctx, job, row)
+		err := s.sendOne(ctx, job, row, Message{AppID: job.AppID})
 		switch {
 		case err == nil:
 		case errors.Is(err, ErrTokenInvalid):
@@ -320,7 +323,7 @@ func (s *Service) page(ctx context.Context, job SendJob) ([]dbgen.DevicePushToke
 }
 
 // sendOne opens a token and sends the message through its provider.
-func (s *Service) sendOne(ctx context.Context, job SendJob, row dbgen.DevicePushToken) error {
+func (s *Service) sendOne(ctx context.Context, job SendJob, row dbgen.DevicePushToken, m Message) error {
 	sender, ok, err := s.senderFor(ctx, job, Provider(row.Provider))
 	if err != nil || !ok {
 		return err
@@ -329,7 +332,7 @@ func (s *Service) sendOne(ctx context.Context, job SendJob, row dbgen.DevicePush
 	if err != nil {
 		return fmt.Errorf("%w: open a token: %w", ErrRejected, err)
 	}
-	if err := sender.Send(ctx, string(raw), Message{AppID: job.AppID}); err != nil {
+	if err := sender.Send(ctx, string(raw), m); err != nil {
 		return fmt.Errorf("push: send: %w", err)
 	}
 	return nil

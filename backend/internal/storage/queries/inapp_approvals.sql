@@ -103,3 +103,11 @@ DELETE FROM device_end_users WHERE app_id = $1 AND proven_until < sqlc.arg(befor
 DELETE FROM inapp_approval_apps x
  WHERE x.app_id = $1 AND x.asked_at < sqlc.arg(before)::timestamptz
    AND NOT EXISTS (SELECT 1 FROM device_end_users u WHERE u.app_id = x.app_id AND u.environment_id = x.environment_id);
+
+-- name: ListApprovalPushTokens :many
+-- The push tokens of the devices to notify, with the language of each.
+SELECT sqlc.embed(t), d.locale
+  FROM device_push_tokens t
+  JOIN devices d ON d.id = t.device_id
+ WHERE t.environment_id = sqlc.arg(environment_id) AND t.device_id = ANY (sqlc.arg(devices)::uuid[]) AND d.revoked_at IS NULL
+ ORDER BY t.device_id;
