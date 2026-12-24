@@ -112,7 +112,8 @@ async fn staff_are_reminded_at_each_point_of_a_deadline() {
     assert_eq!(alerts(&world, "new_request"), "1");
     let day = 86_400;
     for (days, due) in [(14, "0"), (16, "1"), (25, "2"), (31, "3")] {
-        jobs_at(&world, Duration::from_secs(days * day), Arc::new(Silent)).await;
+        let later = Duration::from_secs(u64::saturating_mul(days, day));
+        jobs_at(&world, later, Arc::new(Silent)).await;
         assert_eq!(alerts(&world, "request_due"), due, "day {days}");
     }
 }
