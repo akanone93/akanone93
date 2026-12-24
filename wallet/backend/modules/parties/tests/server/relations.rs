@@ -12,7 +12,7 @@ use parties::{PartyApi, PartyEvent, op};
 use crate::reading::{json, read, with_phone};
 use crate::world::{World, admitted, system, write};
 
-fn advance(world: &World, by: Duration) {
+pub(crate) fn advance(world: &World, by: Duration) {
     let now = world.clock.now().unix_millis();
     let later = now + i64::try_from(by.as_millis()).unwrap();
     world.clock.set(Instant::from_unix_millis(later).unwrap());

@@ -203,6 +203,29 @@ kit_db::queries! {
     /// Keeps the report of a death by a nominee.
     write ReportByNominee = "queries/report_death_by_nominee.sql":
         (RowId, RowId, &'a [u8]) -> (String);
+    /// Replaces the holdings of an organisation.
+    write SetHoldings = "queries/set_holdings.sql": (
+        RowId, &'a [RowId], &'a [String], &'a [i32], &'a [Vec<u8>], i32, i32
+    ) -> (String);
+    /// The beneficial owners of an organisation.
+    read ReadOwners = "queries/read_owners.sql":
+        (RowId, i32) -> (RowId, i32, String, String, String);
+    /// Records order and share of a nominee.
+    write PutNomineeRow = "queries/put_nominee.sql":
+        (RowId, i32, i32, Option<&'a [u8]>) -> (String);
+    /// Records an identity document.
+    write AddDocumentRow = "queries/add_document.sql": (
+        RowId, RowId, &'a str, &'a [u8], &'a [u8], &'a str, Option<&'a [u8]>,
+        Option<&'a [u8]>, &'a str, Option<&'a str>, Option<&'a [u8]>, &'a str
+    ) -> (String);
+    /// The documents of a party that are not replaced.
+    read ReadDocuments = "queries/read_documents.sql": (RowId) -> (
+        RowId, String, Vec<u8>, String, Option<Vec<u8>>, Option<Vec<u8>>, String,
+        Option<String>, Option<Vec<u8>>, String
+    );
+    /// The documents whose notice is due.
+    write AdvanceDocuments = "queries/advance_documents.sql":
+        (&'a str) -> (RowId, String, String);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.

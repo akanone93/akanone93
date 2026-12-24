@@ -12,6 +12,7 @@
 
 mod changes;
 mod merge;
+mod organisations;
 mod phones;
 mod reading;
 mod register;

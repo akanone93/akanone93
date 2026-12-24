@@ -17,6 +17,7 @@ mod lookup;
 mod merge;
 mod module;
 mod normal;
+mod organisations;
 mod phones;
 mod queries;
 mod reading;
@@ -66,6 +67,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(94, "0094_party_reading"),
     migration!(95, "0095_party_changes"),
     migration!(96, "0096_party_relations"),
+    migration!(97, "0097_party_organisations"),
 ];
 
 /// Every query, for the check against the migrated database.

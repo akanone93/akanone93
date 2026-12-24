@@ -307,6 +307,12 @@ impl Parties {
         if wanted.contains_key("identity_number") {
             data.identity_numbers = self.numbers(tx, &opened).await?;
         }
+        if wanted.contains_key("documents") {
+            data.documents = self.documents(tx, &opened).await?;
+        }
+        if opened.head.kind == PartyKind::Organisation && wanted.contains_key("beneficial_owners") {
+            data.beneficial_owners = self.owners(tx, opened.party).await?;
+        }
         if opened.head.kind == PartyKind::Organisation {
             data.organisation = self.organisation(tx, &opened, wanted).await?;
         }

@@ -58,7 +58,10 @@ impl Parties {
             .await?;
         let moved = self.advance_phones(ctx).await?;
         ctx.transaction_boxed(Cause::job("party.Relations"), |tx| {
-            Box::pin(async move { self.advance_relations(tx).await })
+            Box::pin(async move {
+                self.advance_relations(tx).await?;
+                self.advance_documents(tx).await
+            })
         })
         .await?;
         Ok(if moved || wrapped == usize::from(BATCH) {

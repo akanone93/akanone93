@@ -170,6 +170,42 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    async fn add_document(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AddDocument>,
+        request: AddDocumentRequest,
+    ) -> Result<AddDocumentResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.add_document_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn set_ownership(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetOwnership>,
+        request: SetOwnershipRequest,
+    ) -> Result<SetOwnershipResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.set_ownership_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn put_nominee(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PutNominee>,
+        request: PutNomineeRequest,
+    ) -> Result<PutNomineeResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.put_nominee_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
     async fn create(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -402,9 +438,6 @@ impl PartyApi for Parties {
     }
 
     later_writes! {
-        add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
-        set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership;
-        put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee;
         cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;
         put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount;
         put_note(PutNoteRequest) -> PutNoteResponse = PutNote;
