@@ -363,12 +363,12 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-020` | A verified phone number **MUST** belong to at most one party that is not `closed` or `erased` in an institution, also when two requests arrive at the same time. | I, P | High | SPEC |
-| `PTY-021` | If a person proves possession of a number verified for another party, then the module **MUST** open a number claim, answer `WLT-1307`, and give neither person any new access. | I, S, E | High | SPEC |
-| `PTY-022` | While a number claim is open, the module **MUST** leave the number with the holder, publish `party.numberClaimed` so that the holder is informed by other channels, and wait `party.claimHolderPeriod` for a confirmation by sign-in. | I, E | High | SPEC |
-| `PTY-023` | The number **MUST** pass to the claimant only when the holder did not confirm it, the claimant passed the identity check and a member of staff decided it with a reason; the holder's contact then becomes `replaced` and `party.phoneChanged` is published for both. | I, E | High | SPEC |
-| `PTY-024` | A change of number **MUST** need an approval by the customer, or staff with a new identity check where the old number is lost, and a proof of the new number (`WLT-1319` without it); `party.phoneChangeStarted` **MUST** be published so that the old number is told. | S, E | High | SPEC |
-| `PTY-025` | A change of number **MUST** take effect only after the period `identity.coolingOff`, during which the old number stays the verified phone and the customer or a security event can cancel it; a second request meanwhile **MUST** be refused with `WLT-1308`. | I, F | High | SPEC |
+| `PTY-020` | A verified phone number **MUST** belong to at most one party that is not `closed` or `erased` in an institution, also when two requests arrive at the same time. | I, P | High | WIP |
+| `PTY-021` | If a person proves possession of a number verified for another party, then the module **MUST** open a number claim, answer `WLT-1307`, and give neither person any new access. | I, S, E | High | WIP |
+| `PTY-022` | While a number claim is open, the module **MUST** leave the number with the holder, publish `party.numberClaimed` so that the holder is informed by other channels, and wait `party.claimHolderPeriod` for a confirmation by sign-in. | I, E | High | WIP |
+| `PTY-023` | The number **MUST** pass to the claimant only when the holder did not confirm it, the claimant passed the identity check and a member of staff decided it with a reason; the holder's contact then becomes `replaced` and `party.phoneChanged` is published for both. | I, E | High | WIP |
+| `PTY-024` | A change of number **MUST** need an approval by the customer, or staff with a new identity check where the old number is lost, and a proof of the new number (`WLT-1319` without it); `party.phoneChangeStarted` **MUST** be published so that the old number is told. | S, E | High | WIP |
+| `PTY-025` | A change of number **MUST** take effect only after the period `identity.coolingOff`, during which the old number stays the verified phone and the customer or a security event can cancel it; a second request meanwhile **MUST** be refused with `WLT-1308`. | I, F | High | WIP |
 
 ### 5.4 Duplicates and merging
 

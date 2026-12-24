@@ -3,9 +3,12 @@
 
 //! The module, its settings and why it does not do something.
 
+use core::future::{Future, ready};
+use core::pin::Pin;
 use core::time::Duration;
 use std::sync::Arc;
 
+use kit_contract::Token;
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, PartyId, Random};
@@ -23,6 +26,12 @@ pub struct Settings {
     pub key_timeout: Duration,
     /// `party.searchMaxResults`, 1 to 100.
     pub search_max_results: u8,
+    /// `identity.coolingOff`: the waiting time of a change of number.
+    pub cooling_off: Duration,
+    /// `party.claimHolderPeriod`.
+    pub claim_holder_period: Duration,
+    /// `party.claimCheckLifetime`.
+    pub claim_check_lifetime: Duration,
 }
 
 impl Default for Settings {
@@ -31,6 +40,9 @@ impl Default for Settings {
             data_key_cache: Duration::from_secs(300),
             key_timeout: Duration::from_secs(2),
             search_max_results: 20,
+            cooling_off: Duration::from_hours(24),
+            claim_holder_period: Duration::from_hours(14 * 24),
+            claim_check_lifetime: Duration::from_hours(30 * 24),
         }
     }
 }
@@ -73,6 +85,31 @@ pub trait Outbox: Send + Sync {
     ) -> Work<'t, (), DbError>;
 }
 
+/// Whether a proof shows that a person possesses a number. The module cannot tell by itself.
+pub trait PhoneProofs: Send + Sync {
+    /// Whether the proof is good for this party and this number.
+    fn proves<'a>(
+        &'a self,
+        party: PartyId,
+        number: &'a str,
+        proof: &'a Token,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+}
+
+/// Without a way to check proofs, none is good.
+struct NoProofs;
+
+impl PhoneProofs for NoProofs {
+    fn proves<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'a str,
+        _: &'a Token,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(ready(false))
+    }
+}
+
 /// The parties. It keeps nothing in memory but opened keys for a short time.
 #[derive(Clone)]
 pub struct Parties {
@@ -81,6 +118,7 @@ pub struct Parties {
     pub(crate) sealer: Arc<Sealer>,
     pub(crate) settings: Settings,
     outbox: Arc<dyn Outbox>,
+    pub(crate) proofs: Arc<dyn PhoneProofs>,
 }
 
 pub(crate) const fn row(party: PartyId) -> RowId {
@@ -116,7 +154,15 @@ impl Parties {
             sealer,
             settings,
             outbox,
+            proofs: Arc::new(NoProofs),
         }
+    }
+
+    /// Parties that accept the proofs of a number that this check accepts.
+    #[must_use]
+    pub fn with_proofs(mut self, proofs: Arc<dyn PhoneProofs>) -> Self {
+        self.proofs = proofs;
+        self
     }
 
     /// Drops the opened keys of a party. Every replica calls it on `party.erased`.

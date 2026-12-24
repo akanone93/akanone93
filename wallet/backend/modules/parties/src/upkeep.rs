@@ -57,7 +57,8 @@ impl Parties {
                 Box::pin(async move { self.rewrap_keys(tx, BATCH).await })
             })
             .await?;
-        Ok(if wrapped == usize::from(BATCH) {
+        let moved = self.advance_phones(ctx).await?;
+        Ok(if moved || wrapped == usize::from(BATCH) {
             Step::Busy
         } else {
             Step::Idle

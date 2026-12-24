@@ -185,6 +185,61 @@ impl PartyApi for Parties {
         self.check_right_in(ctx, &request).await.map_err(refusal)
     }
 
+    async fn change_phone(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ChangePhone>,
+        request: ChangePhoneRequest,
+    ) -> Result<ChangePhoneResponse, Refusal<PartyError>> {
+        self.change_phone_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn cancel_phone_change(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CancelPhoneChange>,
+        request: CancelPhoneChangeRequest,
+    ) -> Result<CancelPhoneChangeResponse, Refusal<PartyError>> {
+        self.cancel_phone_change_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn claim_number(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ClaimNumber>,
+        request: ClaimNumberRequest,
+    ) -> Result<ClaimNumberResponse, Refusal<PartyError>> {
+        self.claim_number_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn confirm_number(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ConfirmNumber>,
+        request: ConfirmNumberRequest,
+    ) -> Result<ConfirmNumberResponse, Refusal<PartyError>> {
+        self.confirm_number_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn decide_number_claim(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DecideNumberClaim>,
+        request: DecideNumberClaimRequest,
+    ) -> Result<DecideNumberClaimResponse, Refusal<PartyError>> {
+        self.decide_number_claim_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
     later_reads! {
         get(GetRequest) -> GetResponse = Get;
         get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked;
@@ -200,11 +255,6 @@ impl PartyApi for Parties {
     later_writes! {
         update(UpdateRequest) -> UpdateResponse = Update;
         add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
-        change_phone(ChangePhoneRequest) -> ChangePhoneResponse = ChangePhone;
-        cancel_phone_change(CancelPhoneChangeRequest) -> CancelPhoneChangeResponse = CancelPhoneChange;
-        claim_number(ClaimNumberRequest) -> ClaimNumberResponse = ClaimNumber;
-        confirm_number(ConfirmNumberRequest) -> ConfirmNumberResponse = ConfirmNumber;
-        decide_number_claim(DecideNumberClaimRequest) -> DecideNumberClaimResponse = DecideNumberClaim;
         add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation;
         accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation;
         end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation;
