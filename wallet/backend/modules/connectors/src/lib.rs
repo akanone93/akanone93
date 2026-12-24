@@ -8,15 +8,45 @@
 //! of a call, callback or file implements. Trait, types and the table of operations are generated
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
+mod fault;
 mod interface;
+mod module;
+mod outside;
 mod owners;
+mod queries;
+mod registry;
+mod statements;
+mod tell;
 
 pub use interface::*;
+pub use module::ConnectorModule;
+pub use outside::{
+    Alarm, Description, Exchange, HealthAnswer, HealthWord, Inquiry, Later, Owner, Ports, Program,
+    Reply, Settings,
+};
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
+pub use registry::{OperationKind, OperationSpec, Registration};
+pub use statements::Trust;
 
 use kit_contract::Code;
+use kit_db::Migration;
 use kit_errors::codes::connectors::Connectors;
 use kit_ids::Instant;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "connector"
+);
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    180,
+    "0180_connector",
+    include_str!("../../../migrations/0180_connector.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
