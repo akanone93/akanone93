@@ -216,11 +216,8 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
         return Err("can never match");
     }
     let outcome = outcome(object.get("outcome").ok_or("no outcome")?, catalog)?;
-    let types = object.get("types").and_then(Value::as_array);
-    if outcome.decision == RiskOutcome::Refuse
-        && types.is_none_or(Vec::is_empty)
-        && kinds.iter().any(|k| refuses_all(&when, k))
-    {
+    // Naming types narrows a rule; it never allows it to refuse everything of them.
+    if outcome.decision == RiskOutcome::Refuse && kinds.iter().any(|k| refuses_all(&when, k)) {
         return Err("refuses every act of a kind");
     }
     let priority = object.get("priority").and_then(Value::as_u64);
@@ -260,14 +257,17 @@ fn is_kind(code: &str) -> bool {
     RiskDecisionKind::of(code).is_some()
 }
 
-/// Whether the rule matches every act of the kind: the condition holds for every value
-/// that any of its tests tells apart. A condition with too many such values to try is taken
-/// as one that does.
+/// Whether the rule matches every act of the kind: the condition holds when only the kind
+/// is known, or for every value that any of its tests tells apart. A condition with too many
+/// such values to try is taken as one that does.
 fn refuses_all(when: &Cond, kind: &str) -> bool {
     let mut probes = when.probes();
     probes.remove("kind");
     let mut all = Facts::default();
     all.text("kind", kind);
+    if when.eval(&all) == Some(true) {
+        return true;
+    }
     let count = probes
         .values()
         .try_fold(1_usize, |n, values| n.checked_mul(values.len()));

@@ -16,15 +16,16 @@ use crate::fault::Fault;
 use crate::name::{Normal, normal, similarity};
 use crate::once::{Once, row, uuid};
 use crate::queries::{
-    AddDue, AddRescreen, AddScreening, AdvanceRescreen, Cleared, CloseScreeningCase, DueDone,
-    DueParties, FindScreening, HeldOnlyScreening, ListOf, Lists, LockCaseOf, MovementOpen,
-    OpenCaseRow, OpenRescreen, Restricted, SetList, SetScreening, Unrestricted,
+    AddDue, AddRescreen, AddScreening, AdvanceRescreen, CaseOf, Cleared, CloseScreeningCase,
+    DecideSystem, DueDone, DueParties, FindScreening, HeldOnlyScreening, ListOf, Lists, LockCaseOf,
+    MovementOpen, OpenRescreen, Restricted, ScreeningMoved, ScreeningSeen, SetList, SetScreening,
+    Unrestricted,
 };
 use crate::{
     ReceiveListUpdateRequest, ReceiveListUpdateResponse, ReceiveScreeningResultRequest,
-    ReceiveScreeningResultResponse, RiskEvent, RiskHit, RiskMatchAttribute, RiskModule,
-    RiskMovementCause, RiskMovementReleased, RiskScreeningCause, RiskScreeningResult,
-    ScreenRequest, ScreenResponse, op,
+    ReceiveScreeningResultResponse, RiskCaseResult, RiskEvent, RiskHit, RiskMatchAttribute,
+    RiskModule, RiskMovementCause, RiskMovementReleased, RiskScreeningCause, RiskScreeningResult,
+    ScreenRequest, ScreenResponse, Settings, op,
 };
 
 /// What is read of a person to compare names. It is never stored.
@@ -184,20 +185,17 @@ impl RiskModule {
             Class::Close
         };
         let threshold = i32::from(settings.name_similarity_percent).saturating_mul(10_000);
+        let hits = || material.hits.iter().map(|(hit, _)| hit);
+        let listed: Vec<String> = hits().map(|h| h.list.as_str().to_owned()).collect();
+        let entries: Vec<String> = hits().map(|h| h.entry.as_str().to_owned()).collect();
+        let prints: Vec<String> = hits().map(|h| h.entry_fingerprint.to_string()).collect();
+        // All remembered false matches of the hits, in one statement.
+        let params = (subject, &*listed, &*entries, &*prints, &*fingerprint);
+        let cleared = tx.all::<Cleared>(params).await?;
         let (mut all, mut holding) = (Vec::new(), false);
-        for (hit, entry) in &material.hits {
+        for (place, (hit, entry)) in (1_i64..).zip(&material.hits) {
             let class = class(hit, &names, entry, threshold);
-            let print = hit.entry_fingerprint.to_string();
-            let params = (
-                subject,
-                hit.list.as_str(),
-                hit.entry.as_str(),
-                &*print,
-                &*fingerprint,
-            );
-            // One row for each hit of a provider that names a handful.
-            let cleared = tx.optional::<Cleared>(params).await?.is_some_and(|r| r.0);
-            holding |= class >= lowest && !cleared;
+            holding |= class >= lowest && !cleared.iter().any(|c| c.0 == place);
             all.push((hit.clone(), class));
         }
         Ok(Judged {
@@ -222,6 +220,8 @@ impl RiskModule {
         let answer = tokio::time::timeout(limit, self.ports.screen(subject, &name)).await;
         let material = self.material(subject, answer.ok().flatten()).await;
         let (material, kept) = (&material, &*name);
+        let settings = self.ports.settings();
+        let settings = &*settings;
         let clear = ctx
             .transaction_boxed(Cause::operation("risk.Screen"), |tx| {
                 Box::pin(async move {
@@ -239,8 +239,15 @@ impl RiskModule {
                     tx.run::<AddScreening>(params).await?;
                     if !judged.clear {
                         let party = subject.starts_with("pty_").then_some(subject);
-                        tx.run::<OpenCaseRow>((review, "screening", kept, party, 86_400))
-                            .await?;
+                        let new = crate::cases::New {
+                            id: review,
+                            kind: "screening",
+                            subject: kept,
+                            party,
+                            parties: &[],
+                            seconds: settings.cases.deadline("screening"),
+                        };
+                        crate::cases::open(tx, settings, new).await?;
                     }
                     Ok::<_, Fault>(judged.clear)
                 })
@@ -320,6 +327,7 @@ impl RiskModule {
         let published = request.published_at;
         let age = i64::from(self.ports.settings().list_max_age_seconds).saturating_mul(1_000);
         let now = self.clock.now().unix_millis();
+        let skew = i64::from(self.ports.settings().clock_skew_seconds).saturating_mul(1_000);
         let stored = tx.optional::<ListOf>((list,)).await?;
         let same = stored
             .as_ref()
@@ -327,7 +335,7 @@ impl RiskModule {
         if !same {
             let old = stored.is_some_and(|(_, at)| at.0 >= published);
             let outside = published.unix_millis() < now.saturating_sub(age)
-                || published.unix_millis() > now.saturating_add(300_000);
+                || published.unix_millis() > now.saturating_add(skew);
             if old || outside {
                 return Err(Fault::invalid("published_at"));
             }
@@ -353,35 +361,54 @@ impl RiskModule {
             return Ok(first);
         }
         let id = row(request.screening_id.as_str()).ok_or(Fault::invalid("screening_id"))?;
-        // The case first, as a decision on it does.
-        tx.lock::<LockCaseOf>(&[id]).await?;
-        let found = tx.lock::<FindScreening>(&[id]).await?.into_iter().next();
-        let (subject, movement, state) = found.ok_or(Fault::General(GeneralError::NotFound))?;
-        if state == "unclear" || state == "requested" {
-            let versions = request
-                .list_versions
-                .iter()
-                .map(|v| v.as_str().to_owned())
-                .collect();
+        let seen = tx.optional::<ScreeningSeen>((id,)).await?;
+        let seen = seen.ok_or(Fault::General(GeneralError::NotFound))?;
+        if seen.2 == "unclear" || seen.2 == "requested" {
+            // The person and the entries are read before any row is locked.
             let answer = ScreenAnswer {
-                list_versions: versions,
+                list_versions: request
+                    .list_versions
+                    .iter()
+                    .map(|v| v.as_str().to_owned())
+                    .collect(),
                 hits: request.hits.clone(),
             };
-            let material = self.material(&subject, Some(answer)).await;
-            let judged = self.judged(tx, &subject, &material).await?;
-            let next = if judged.clear { "clear" } else { "unclear" };
-            tx.run::<SetScreening>((id, next, &judged.versions, &judged.hits))
-                .await?;
-            if judged.clear {
-                tx.run::<CloseScreeningCase>((&uuid(id),)).await?;
-                if let Some(movement) = movement {
-                    release(tx, &movement, &uuid(id)).await?;
-                }
-            }
+            let material = self.material(&seen.0, Some(answer)).await;
+            self.late(tx, id, &seen, &material).await?;
         }
         let response = ReceiveScreeningResultResponse {};
         once.keep(tx, &response).await?;
         Ok(response)
+    }
+
+    /// Takes a late answer in, if nothing changed since the person was read.
+    async fn late(
+        &self,
+        tx: &mut Tx<'_>,
+        id: RowId,
+        seen: &(String, Option<String>, String),
+        material: &Material,
+    ) -> Result<(), Fault> {
+        // The case first, as a decision on it does.
+        tx.lock::<LockCaseOf>(&[id]).await?;
+        let found = tx.lock::<FindScreening>(&[id]).await?.into_iter().next();
+        let moved = tx.optional::<ScreeningMoved>((id, &seen.0)).await?;
+        if found.as_ref() != Some(seen) || moved.is_none_or(|r| r.0) {
+            return Err(Fault::General(GeneralError::ChangedMeanwhile));
+        }
+        let (subject, movement, _) = seen;
+        let judged = self.judged(tx, subject, material).await?;
+        let next = if judged.clear { "clear" } else { "unclear" };
+        tx.run::<SetScreening>((id, next, &judged.versions, &judged.hits))
+            .await?;
+        if judged.clear {
+            tx.run::<CloseScreeningCase>((&uuid(id),)).await?;
+            if let Some(movement) = movement {
+                let settings = self.ports.settings();
+                release(tx, &settings, movement, &uuid(id)).await?;
+            }
+        }
+        Ok(())
     }
 
     /// Queues a party for screening, for example after a change of its name.
@@ -463,23 +490,37 @@ impl RiskModule {
     }
 }
 
-/// Releases a movement where only its screening held it.
-async fn release(tx: &mut Tx<'_>, movement: &str, screening: &str) -> Result<(), Fault> {
-    let open = tx
-        .optional::<MovementOpen>((movement,))
-        .await?
-        .is_some_and(|r| r.0);
-    let only = tx
-        .optional::<HeldOnlyScreening>((movement,))
-        .await?
-        .is_some_and(|r| r.0);
-    if open || !only {
+/// Releases a movement where only its screening held it, and ends its case.
+async fn release(
+    tx: &mut Tx<'_>,
+    settings: &Settings,
+    movement: &str,
+    screening: &str,
+) -> Result<(), Fault> {
+    let open = tx.optional::<MovementOpen>((movement,)).await?;
+    let only = tx.optional::<HeldOnlyScreening>((movement,)).await?;
+    if open.is_none_or(|r| r.0) || !only.is_some_and(|r| r.0) {
         return Ok(());
     }
-    let case = crate::cases::held(tx, movement, screening).await?;
+    // A case that staff or time have decided stays as they decided it.
+    let found = tx.optional::<CaseOf>((movement, "held_movement")).await?;
+    let id = match found {
+        Some((id, _)) => crate::cases::case_id(id)?,
+        None => crate::cases::held(tx, settings, movement, screening).await?,
+    };
+    // The row was locked before the screening; a decided case is not touched.
+    let row = RowId::new(id.to_bytes());
+    let decided = tx
+        .run::<DecideSystem>((row, "release", "late_screening"))
+        .await?;
+    if decided == 0 {
+        return Ok(());
+    }
+    let result = Some(RiskCaseResult::Release);
+    crate::cases::closed(tx, row, "held_movement", movement, result).await?;
     let event = RiskEvent::MovementReleased(RiskMovementReleased {
         movement_id: kit_ids::MovementId::parse(movement).map_err(|_| Fault::Damaged)?,
-        case_id: case,
+        case_id: id,
         cause: RiskMovementCause::LateScreening,
     });
     kit_events::write(tx, movement, &event).await?;

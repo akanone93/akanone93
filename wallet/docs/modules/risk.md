@@ -795,7 +795,10 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A payment to an external account or another country needs a clear screening of this movement and payee; a script without a transliteration counts as alike; every known list must be fresh and searched in its current version | `RSK-062`: what cannot be compared is never clean | — |
 | `risk.GetSuspicionReport` and the rating are not built; `risk.AssignCase` only claims for oneself | Not built yet | — |
 | A trial with less than 30 days of history uses the reference data and is refused without them | `RSK-030` | — |
-| A key that was answered with "no decision" is spent: every repeat gets `WLT-1700` | A late answer must never be read as a yes | — |
+| A key that was answered with "no decision" may be asked again: nothing of the missing decision is kept, and a decision that was stored after all is the first answer of the key | `RSK-005`; a fault is never read as a yes | — |
+| A rule "refuses every act of a kind" also if it names types, and if its condition holds when only the kind is known | A type is a kind of act of its own; unknown facts must not refuse everything | — |
+| The amount and the parties of a held movement come from the stored decision; without a readable amount or `risk.releaseLimit` two persons release it; the lower of the limit at the hold and now counts | `RSK-093` in the database | — |
+| A release covers the reasons known when the movement was held, never an unclear screening | `RSK-094` | — |
 | The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
 
 ## 15. Fields

@@ -27,7 +27,6 @@ pub(crate) type EntryRow = (
 
 kit_db::queries! {
     module = "risk", list = ALL;
-    write ExpireKey = "queries/expire_key.sql": (&'a str, &'a str, RowId) -> (i32);
     write AddReport = "queries/add_report.sql": (RowId, &'a str) -> ();
     read OpenReports = "queries/open_reports.sql": (i64) -> (RowId, String);
     write ReportAccepted = "queries/report_accepted.sql": (RowId) -> ();
@@ -68,21 +67,27 @@ kit_db::queries! {
     read ScreeningHits = "queries/screening_hits.sql": (RowId) -> (String, Option<String>, String);
     read MovementOpen = "queries/movement_open.sql": (&'a str) -> (bool);
     read HeldOnlyScreening = "queries/held_only_screening.sql": (&'a str) -> (bool);
-    read Cleared = "queries/cleared.sql": (&'a str, &'a str, &'a str, &'a str, &'a str) -> (bool);
-    write AddClearance = "queries/add_clearance.sql": (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str, i64) -> ();
-    write OpenCaseRow = "queries/open_case.sql": (RowId, &'a str, &'a str, Option<&'a str>, i64) -> ();
+    read Cleared = "queries/cleared.sql": (&'a str, &'a [String], &'a [String], &'a [String], &'a str) -> (i64);
+    write AddClearance = "queries/add_clearance.sql": (&'a str, &'a [String], &'a [String], &'a [String], &'a str, &'a str, &'a str, i64) -> ();
+    write OpenCaseRow = "queries/open_case.sql": (RowId, &'a str, &'a str, Option<&'a str>, i64, Option<i64>, &'a [String]) -> ();
     read CaseOf = "queries/case_of.sql": (&'a str, &'a str) -> (RowId, At);
     lock(40) LockCaseOf = "queries/lock_case_of.sql": (&'a [RowId]) -> (RowId);
     lock(40) LockCase = "queries/lock_case.sql": (&'a [RowId]) -> (String, String, Option<String>, String, Option<String>, Option<String>, Option<String>, i32, At, Option<String>, bool, Option<String>, Vec<String>);
-    write SetCase = "queries/set_case.sql": (RowId, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a [String], Option<&'a str>, bool, &'a [String]) -> ();
+    read CaseMore = "queries/case_more.sql": (RowId) -> (Vec<String>, Option<i64>, Option<i64>, Option<String>, bool);
+    write SetCase = "queries/set_case.sql": (RowId, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a [String], Option<&'a str>, bool, &'a [String], Option<i64>) -> ();
     write CloseScreeningCase = "queries/close_screening_case.sql": (&'a str) -> ();
-    write Prohibit = "queries/prohibit.sql": (&'a str) -> ();
+    write Prohibit = "queries/prohibit.sql": (&'a str, i32) -> ();
+    read Conflict = "queries/conflict.sql": (&'a [String], &'a [String]) -> (bool, bool);
+    read ScreeningSeen = "queries/screening_seen.sql": (RowId) -> (String, Option<String>, String);
+    read ScreeningMoved = "queries/screening_moved.sql": (RowId, &'a str) -> (bool);
+    read Released = "queries/released.sql": (&'a str, Option<i64>, Option<&'a str>) -> (Vec<String>);
+    write DecideSystem = "queries/decide_system.sql": (RowId, &'a str, &'a str) -> ();
     read Unrestricted = "queries/unrestricted.sql": (i64) -> (String);
     write Restricted = "queries/restricted.sql": (&'a str) -> ();
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     write LockSubjects = "queries/lock_subjects.sql": (&'a [String]) -> (i32);
-    write AddDecision = "queries/add_decision.sql": (RowId, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a [String]) -> ();
+    write AddDecision = "queries/add_decision.sql": (RowId, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a [String], Option<i64>, Option<&'a str>, Option<&'a str>, &'a [String], bool) -> ();
     read FindDecision = "queries/find_decision.sql": (RowId) -> (String);
     read Protections = "queries/protections.sql": (&'a [String]) -> (String, bool, Option<String>, Option<i64>, Vec<String>, String, i64);
     write SetProtectionRow = "queries/set_protection.sql": (&'a str, bool, Option<&'a str>, Option<i64>, &'a [String], &'a str, i64) -> ();

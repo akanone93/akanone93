@@ -9,6 +9,7 @@
 mod cases;
 mod condition;
 mod decide;
+mod decide_case;
 mod events;
 mod facts;
 mod fault;
@@ -36,7 +37,9 @@ pub use packs::Packs;
 pub use release::{Basis, Release, RuleVersion, Signature};
 pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use screen::{Person, ScreenAnswer};
-pub use settings::{Later, Ports, Settings};
+pub use settings::{
+    CaseTimes, Factor, Keeping, Later, Monitoring, Ports, RatingSettings, Settings,
+};
 pub use signals::Observation;
 
 use kit_db::Migration;
@@ -73,6 +76,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0143_risk_screening",
         include_str!("../../../migrations/0143_risk_screening.sql"),
     ),
+    Migration::new(
+        144,
+        "0144_risk_faults",
+        include_str!("../../../migrations/0144_risk_faults.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -85,7 +93,7 @@ kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
     pub enum RiskError(Codes) {
         /// No decision within `risk.decisionDeadline`.
-        DecisionNotAvailable = DECISION_NOT_AVAILABLE, Unavailable, NewIntention;
+        DecisionNotAvailable = DECISION_NOT_AVAILABLE, Unavailable, After(core::time::Duration::from_secs(1));
         /// A check of `RSK-020` failed; rule and condition are named.
         RuleSetInvalid = RULE_SET_INVALID, InvalidArgument, No;
         /// Trial result or silent run is missing; the earliest time is named.

@@ -20,7 +20,6 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, halt, refusal};
-use crate::once::Once;
 use crate::queries::Fold;
 use crate::release::InForce;
 use crate::settings::Ports;
@@ -118,7 +117,8 @@ impl RiskModule {
         done.await.map_err(refusal)
     }
 
-    /// Answers within the deadline or not at all (`RSK-001`, `RSK-002`).
+    /// Answers within the deadline or not at all (`RSK-001`, `RSK-002`). Nothing is kept
+    /// of "no decision", so the same key may be asked again.
     async fn in_time(
         &self,
         ctx: &mut Context,
@@ -126,38 +126,16 @@ impl RiskModule {
         request: DecideRequest,
     ) -> Result<DecideResponse, Halt<RiskError>> {
         let limit = Duration::from_millis(self.ports.settings().decision_deadline_ms);
-        let again = request.clone();
         let answer = tokio::time::timeout(limit, self.decide_act(ctx, admitted, request)).await;
         let late = Fault::Own(RiskError::DecisionNotAvailable);
-        let fault = match answer.unwrap_or(Err(late)) {
-            Ok(answer) => return Ok(answer),
-            Err(fault @ Fault::General(_)) => return Err(halt(fault)),
-            Err(fault) => fault,
-        };
-        self.missed.fetch_add(1, Ordering::Relaxed);
-        if !again.preview {
-            self.expire(ctx, admitted, &again, limit).await;
+        match answer.unwrap_or(Err(late)) {
+            Ok(answer) => Ok(answer),
+            Err(fault @ Fault::General(_)) => Err(halt(fault)),
+            Err(fault) => {
+                self.missed.fetch_add(1, Ordering::Relaxed);
+                Err(halt(fault))
+            }
         }
-        Err(halt(fault))
-    }
-
-    /// The answer was "no decision", so no repeat of the key may ever read one.
-    async fn expire(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::Decide>,
-        request: &DecideRequest,
-        limit: Duration,
-    ) {
-        let Ok(once) = Once::of(admitted, request) else {
-            return;
-        };
-        let once = &once;
-        let spent = ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
-            Box::pin(async move { once.expire(tx).await })
-        });
-        // Where the database cannot be reached, the decision was not committed either.
-        let _ = tokio::time::timeout(limit.saturating_mul(4), spent).await;
     }
 }
 
