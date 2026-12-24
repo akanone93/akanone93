@@ -1217,6 +1217,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "payment"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "identity",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "parties",
+ "pin",
+ "pricing-limits",
+ "proofs",
+ "rustls",
+ "tokio",
+ "tokio-postgres",
+ "wallet-pin",
+ "wallets",
+ "zeroize",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1969,6 +1997,19 @@ dependencies = [
  "getrandom 0.4.4",
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "wallet-pin"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "deadpool-postgres",
+ "proofs",
+ "subtle",
+ "tokio",
+ "tokio-postgres",
+ "zeroize",
 ]
 
 [[package]]
