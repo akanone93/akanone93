@@ -64,9 +64,14 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     library::render(&map, &purposes, &acts, &mut files)?;
     let mut declared = acts::Declared::default();
     for interface in &interfaces {
-        let file = format!("docs/modules/{}.md", interface.module);
+        let home = document::home(&interface.module);
+        let holder = home.map_or(interface.module.as_str(), |home| home.module);
+        let file = format!("docs/modules/{holder}.md");
         let text = output::load(&root.join(&file))?;
-        let document = document::read(&interface.module, &file, &text, &map)?;
+        let document = match home {
+            Some(home) => home.read(&file, &text, &map)?,
+            None => document::read(&interface.module, &file, &text, &map)?,
+        };
         agree::check(root, &document, interface)?;
         registers::render(&document, &mut files)?;
         render::render(&document, interface, &mut files)?;
