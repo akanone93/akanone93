@@ -100,23 +100,8 @@ impl RiskModule {
 
 async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     match e.kind {
-        "identity.signInFailed" => {
-            for key in [e.some("partyId"), e.some("deviceId")]
-                .into_iter()
-                .flatten()
-            {
-                observe(tx, e.act(e.id, "sign_in_failures", key, "")).await?;
-            }
-        }
-        "identity.signedIn" | "identity.deviceRegistered" => {
-            let (party, device) = (e.text("partyId")?, e.text("deviceId")?);
-            observe(tx, e.act(e.id, "device_parties", device, party)).await?;
-            let name = format!("device:{device}");
-            observe(tx, e.mark(party, &name, "", true)).await?;
-            let first = e.data.get("first").and_then(Value::as_bool) == Some(true);
-            if e.kind == "identity.deviceRegistered" && !first {
-                observe(tx, e.mark(party, "security", "new_device", false)).await?;
-            }
+        "identity.signInFailed" | "identity.signedIn" | "identity.deviceRegistered" => {
+            sign_in(tx, e).await?;
         }
         // A name may have changed: screened again (`RSK-060`).
         "party.changed" => {
@@ -164,6 +149,28 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
             observe(tx, Observation::TakenBack { source }).await?;
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// Failed and good sign-ins, and new devices.
+async fn sign_in(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
+    if e.kind == "identity.signInFailed" {
+        for key in [e.some("partyId"), e.some("deviceId")]
+            .into_iter()
+            .flatten()
+        {
+            observe(tx, e.act(e.id, "sign_in_failures", key, "")).await?;
+        }
+        return Ok(());
+    }
+    let (party, device) = (e.text("partyId")?, e.text("deviceId")?);
+    observe(tx, e.act(e.id, "device_parties", device, party)).await?;
+    let name = format!("device:{device}");
+    observe(tx, e.mark(party, &name, "", true)).await?;
+    let first = e.data.get("first").and_then(Value::as_bool) == Some(true);
+    if e.kind == "identity.deviceRegistered" && !first {
+        observe(tx, e.mark(party, "security", "new_device", false)).await?;
     }
     Ok(())
 }

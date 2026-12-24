@@ -42,7 +42,7 @@ kit_db::queries! {
     read TrialOf = "queries/trial_of.sql": (&'a str) -> (String);
     write AddTrial = "queries/add_trial.sql": (&'a str, &'a str) -> ();
     read History = "queries/history.sql": () -> (bool);
-    read TrialActs = "queries/trial_acts.sql": (At, RowId, i64) -> (RowId, String, bool, At);
+    read TrialActs = "queries/trial_acts.sql": (RowId, i64) -> (RowId, String, bool);
     write StartRun = "queries/start_run.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
     read RunOf = "queries/run_of.sql": (RowId) -> (String, String, At, bool);
     write EndRun = "queries/end_run.sql": (RowId) -> ();
@@ -85,6 +85,7 @@ kit_db::queries! {
     read Unrestricted = "queries/unrestricted.sql": (i64) -> (String);
     write Restricted = "queries/restricted.sql": (&'a str) -> ();
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    write StartKey = "queries/start_key.sql": (&'a str, &'a str, RowId, &'a str) -> (bool);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     write LockSubjects = "queries/lock_subjects.sql": (&'a [String]) -> (i32);
     write AddDecision = "queries/add_decision.sql": (RowId, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a [String], Option<i64>, Option<&'a str>, Option<&'a str>, &'a [String], bool) -> ();
@@ -162,8 +163,10 @@ kit_db::queries! {
     read Keepable = "queries/keepable.sql": (&'a str, &'a str, &'a str, i32, &'a str, i64, &'a str) -> (i64);
     write AddKept = "queries/add_kept.sql": (&'a str, RowId, &'a str, &'a str, &'a str, i64, &'a str, i32) -> (At);
     write SetKept = "queries/set_kept.sql": (RowId, i64) -> ();
-    write FreeDueNow = "queries/free_due_now.sql": (RowId, Option<RowId>) -> ();
+    write FreeDueNow = "queries/free_due_now.sql": (RowId,) -> ();
     write SetFree = "queries/set_free.sql": (RowId) -> ();
-    write Prolong = "queries/prolong.sql": (RowId, At, RowId, &'a str, &'a str) -> ();
+    write Prolong = "queries/prolong.sql": (RowId, At) -> ();
+    write AddProlongation = "queries/add_prolongation.sql": (RowId, At, RowId, &'a str, &'a str, &'a str) -> ();
+    lock(60) LockKept = "queries/lock_kept.sql": (&'a [RowId]) -> (RowId);
     read ToFree = "queries/to_free.sql": (i64) -> (RowId);
 }

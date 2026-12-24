@@ -4,13 +4,14 @@
 //! The order of `risk.md` §4.2: own protection, block entries, rules; the strictest wins.
 
 use kit_contract::{Code, UuidText};
-use kit_db::{At, Tx};
+use kit_db::Tx;
 use kit_ids::Instant;
 
 use crate::facts::{Act, Gathered, moves_money};
 use crate::fault::Fault;
 use crate::once::uuid;
-use crate::queries::{EntriesInEffect, Protections, Released, Standing, WarningAnswers};
+use crate::own::protection;
+use crate::queries::{EntriesInEffect, Released, Standing, WarningAnswers};
 use crate::release::InForce;
 use crate::rules::RuleSet;
 use crate::{
@@ -33,8 +34,8 @@ pub(crate) struct Verdict {
 }
 
 /// One reason against the act.
-struct Against {
-    outcome: RiskOutcome,
+pub(crate) struct Against {
+    pub(crate) outcome: RiskOutcome,
     priority: u32,
     reason: String,
     approval: Option<String>,
@@ -43,7 +44,7 @@ struct Against {
 }
 
 /// A fixed reason of the steps 1 to 4, which comes before every rule.
-fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
+pub(crate) fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
     Against {
         outcome,
         priority: 1_001,
@@ -52,85 +53,6 @@ fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
         warning: None,
         second_person: outcome == RiskOutcome::Challenge,
     }
-}
-
-const BY_INSTITUTION: &[&str] = &[
-    "fee",
-    "interest",
-    "reversal",
-    "adjustment",
-    "dormancy_transfer",
-];
-
-/// Whether an own stop of the person stops this act (§4.2 step 1).
-fn stoppable(request: &DecideRequest) -> bool {
-    let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-    let institution =
-        request.started_by == Some(RiskStartedBy::Institution) && BY_INSTITUTION.contains(&kind);
-    let repayment = request.started_by == Some(RiskStartedBy::Mandate) && kind == "loan_repayment";
-    match request.kind {
-        RiskDecisionKind::NewPayee
-        | RiskDecisionKind::PhoneChange
-        | RiskDecisionKind::CardOnline => true,
-        RiskDecisionKind::LimitChange => request
-            .action
-            .as_ref()
-            .is_none_or(|a| a.as_str() != "lift_stop"),
-        other => moves_money(other) && !institution && !repayment,
-    }
-}
-
-/// Step 1. Returns whether a stop of the person is active.
-async fn protection(
-    tx: &mut Tx<'_>,
-    settings: &Settings,
-    request: &DecideRequest,
-    act: &Act,
-    found: &Gathered,
-    against: &mut Vec<Against>,
-    not_before: &mut Option<Instant>,
-) -> Result<bool, Fault> {
-    let persons = act.subjects();
-    let rows = tx.all::<Protections>((&persons,)).await?;
-    let stoppable = stoppable(request);
-    let mut stopped = false;
-    for (party, stop, trusted, above, also, choice, wait) in rows {
-        if stop && stoppable {
-            stopped = true;
-            against.push(fixed(RiskOutcome::Refuse, "OWN_STOP"));
-        }
-        let protected = [&act.party, &act.owner]
-            .iter()
-            .any(|p| p.as_deref() == Some(&*party));
-        if !protected || !moves_money(request.kind) || !stoppable {
-            continue;
-        }
-        let first = found.first_payment != Some(false) && act.payee.is_some();
-        let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-        let abroad = request
-            .destination_country
-            .as_ref()
-            .is_some_and(|c| c.as_str() != settings.home_country);
-        let has = |word: &str| also.iter().any(|a| a == word);
-        let met = (above.is_none() && also.is_empty())
-            || above
-                .zip(request.amount)
-                .is_some_and(|(a, m)| m.minor_units() > a)
-            || (has("first_payment") && first)
-            || (has("cash_out") && kind == "cash_out")
-            || (has("abroad") && abroad);
-        if met && trusted.is_some_and(|t| !act.approvers.contains(&t)) {
-            against.push(fixed(RiskOutcome::Challenge, "SECOND_PERSON"));
-        }
-        if first && choice == "off" {
-            against.push(fixed(RiskOutcome::Refuse, "NEW_PAYEES_OFF"));
-        } else if first && choice == "wait" {
-            let wait = core::time::Duration::from_secs(wait.unsigned_abs());
-            let until = At(found.now).later(wait).0;
-            *not_before = Some(not_before.map_or(until, |n| n.max(until)));
-        }
-    }
-    Ok(stopped)
 }
 
 /// Steps 3 and 4: a prohibited rating or a confirmed match, an unclear screening, and the
@@ -411,6 +333,50 @@ async fn released(
     Ok(covered)
 }
 
+/// The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
+fn strictest(request: &DecideRequest, against: &[Against]) -> (RiskOutcome, String) {
+    let worst = against
+        .iter()
+        .max_by_key(|a| (offered(request, a.outcome), a.priority));
+    let outcome = worst.map_or(RiskOutcome::Allow, |a| offered(request, a.outcome));
+    let reason = worst.map_or_else(|| "NONE".to_owned(), |a| a.reason.clone());
+    (outcome, reason)
+}
+
+/// A score alone never refuses an application: a person decides (`RSK-052`).
+fn score_only(
+    set: &InForce,
+    request: &DecideRequest,
+    found: &mut Gathered,
+    allows: &[Allow],
+    against: &[Against],
+    outcome: RiskOutcome,
+) -> Result<bool, Fault> {
+    let onboarding = request.kind == RiskDecisionKind::Onboarding;
+    if !onboarding || outcome != RiskOutcome::Refuse || !found.facts.0.contains_key("score") {
+        return Ok(false);
+    }
+    let mut without = Vec::new();
+    let score = found.facts.0.remove("score");
+    rules(&set.rules, request, found, allows, &mut without)?;
+    found.facts.0.extend(score.map(|s| ("score".to_owned(), s)));
+    let fixed = against
+        .iter()
+        .any(|a| a.priority > 1_000 && a.outcome == outcome);
+    Ok(!fixed && !without.iter().any(|a| a.outcome == RiskOutcome::Refuse))
+}
+
+/// The neutral class that the asking module may show.
+const fn class_of(outcome: RiskOutcome, stopped: bool) -> RiskCustomerClass {
+    match outcome {
+        RiskOutcome::Allow => RiskCustomerClass::None,
+        RiskOutcome::Challenge => RiskCustomerClass::Confirm,
+        RiskOutcome::Hold => RiskCustomerClass::Review,
+        RiskOutcome::Refuse if stopped => RiskCustomerClass::OwnStop,
+        RiskOutcome::Refuse => RiskCustomerClass::Stopped,
+    }
+}
+
 pub(crate) async fn judge(
     tx: &mut Tx<'_>,
     settings: &Settings,
@@ -446,26 +412,10 @@ pub(crate) async fn judge(
     against.retain(|a| {
         offered(request, a.outcome) != RiskOutcome::Hold || !covered.contains(&a.reason)
     });
-    // The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
-    let worst = against
-        .iter()
-        .max_by_key(|a| (offered(request, a.outcome), a.priority));
-    let mut outcome = worst.map_or(RiskOutcome::Allow, |a| offered(request, a.outcome));
-    let mut reason = worst.map_or_else(|| "NONE".to_owned(), |a| a.reason.clone());
-    // A score alone never refuses an application: a person decides (`RSK-052`).
-    let onboarding = request.kind == RiskDecisionKind::Onboarding;
-    if onboarding && outcome == RiskOutcome::Refuse && found.facts.0.contains_key("score") {
-        let mut without = Vec::new();
-        let score = found.facts.0.remove("score");
-        rules(&set.rules, request, found, &allows, &mut without)?;
-        found.facts.0.extend(score.map(|s| ("score".to_owned(), s)));
-        let fixed = against
-            .iter()
-            .any(|a| a.priority > 1_000 && a.outcome == outcome);
-        if !fixed && !without.iter().any(|a| a.outcome == RiskOutcome::Refuse) {
-            outcome = RiskOutcome::Hold;
-            "SCORE_ONLY".clone_into(&mut reason);
-        }
+    let (mut outcome, mut reason) = strictest(request, &against);
+    if score_only(set, request, found, &allows, &against, outcome)? {
+        outcome = RiskOutcome::Hold;
+        "SCORE_ONLY".clone_into(&mut reason);
     }
     let mut challenge = None;
     if outcome == RiskOutcome::Challenge {
@@ -474,19 +424,12 @@ pub(crate) async fn judge(
             outcome = RiskOutcome::Allow;
         }
     }
-    let class = match outcome {
-        RiskOutcome::Allow => RiskCustomerClass::None,
-        RiskOutcome::Challenge => RiskCustomerClass::Confirm,
-        RiskOutcome::Hold => RiskCustomerClass::Review,
-        RiskOutcome::Refuse if stopped => RiskCustomerClass::OwnStop,
-        RiskOutcome::Refuse => RiskCustomerClass::Stopped,
-    };
     Ok(Verdict {
         outcome,
         reason,
         challenge,
         not_before,
-        class,
+        class: class_of(outcome, stopped),
         matches,
         silent,
         held,

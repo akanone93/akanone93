@@ -19,8 +19,22 @@ use crate::{
     AddEvidenceRequest, AddEvidenceResponse, LinkCasesRequest, LinkCasesResponse,
     ListStaffLinksRequest, ListStaffLinksResponse, OpenCaseRequest, OpenCaseResponse,
     PutStaffLinkRequest, PutStaffLinkResponse, ReturnCaseRequest, ReturnCaseResponse, RiskCaseKind,
-    RiskError, RiskFilePart, RiskModule, RiskStaffLink, op,
+    RiskError, RiskFilePart, RiskModule, RiskStaffLink, Settings, op,
 };
+
+/// A fraud case, or the report of a customer for `trust` or the staff.
+fn may_open(admitted: &Admitted<op::OpenCase>, kind: RiskCaseKind) -> Result<(), Fault> {
+    let principal = admitted.principal();
+    let module = principal.calling_module().map(kit_contract::Module::name);
+    let allowed = match kind {
+        RiskCaseKind::Fraud => true,
+        RiskCaseKind::CustomerReport => {
+            module == Some("trust") || principal.caller() == Caller::Staff
+        }
+        _ => false,
+    };
+    allowed.then_some(()).ok_or(Fault::invalid("kind"))
+}
 
 impl RiskModule {
     /// Keeps a file of a case where it is of an allowed type and size and the store takes
@@ -34,6 +48,9 @@ impl RiskModule {
             "pdf",
             "jpeg",
             "png",
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
         ];
         let kind = file.media_type.as_ref().map(kit_contract::Code::as_str);
         let limit = self.ports.settings().cases.file_max;
@@ -62,19 +79,9 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
+        may_open(admitted, request.kind)?;
         let principal = admitted.principal();
-        let module = principal.calling_module().map(kit_contract::Module::name);
         let kind = request.kind.code();
-        let allowed = match request.kind {
-            RiskCaseKind::Fraud => true,
-            RiskCaseKind::CustomerReport => {
-                module == Some("trust") || principal.caller() == Caller::Staff
-            }
-            _ => false,
-        };
-        if !allowed {
-            return Err(Fault::invalid("kind"));
-        }
         let parties: Vec<String> = request.party_ids.iter().map(ToString::to_string).collect();
         let by = match principal.staff_id() {
             Some(person) => {
@@ -89,19 +96,7 @@ impl RiskModule {
         };
         let settings = self.ports.settings();
         let subject = request.subject_id.as_str();
-        let now = self.clock.now().unix_millis();
-        let usual = settings.cases.deadline("fraud");
-        let given = request
-            .due_at
-            .map(|d| d.unix_millis().saturating_sub(now) / 1_000);
-        // The deadline of a report of a customer is the one `trust` gives.
-        let seconds = match (request.kind, given) {
-            (RiskCaseKind::CustomerReport, Some(s)) if s > 0 => s,
-            (RiskCaseKind::CustomerReport, _) | (_, Some(..=0)) => {
-                return Err(Fault::invalid("due_at"));
-            }
-            (_, given) => given.map_or(usual, |s| s.min(usual)),
-        };
+        let seconds = self.open_seconds(&settings, &request)?;
         let id = CaseId::new(&*self.clock, &*self.random);
         let new = New {
             id: RowId::new(id.to_bytes()),
@@ -117,24 +112,50 @@ impl RiskModule {
             tx.run::<AddLink>((row_id, old, "follows")).await?;
         }
         let by = by.unwrap_or_else(|| case.to_string());
+        self.attach(tx, case, &by, &request).await?;
+        let response = OpenCaseResponse { case_id: case };
+        once.keep(tx, &response).await?;
+        Ok(response)
+    }
+
+    /// The time until the deadline: of a report of a customer the one `trust` gives.
+    fn open_seconds(&self, settings: &Settings, request: &OpenCaseRequest) -> Result<i64, Fault> {
+        let now = self.clock.now().unix_millis();
+        let usual = settings.cases.deadline("fraud");
+        let given = request
+            .due_at
+            .map(|d| d.unix_millis().saturating_sub(now) / 1_000);
+        match (request.kind, given) {
+            (RiskCaseKind::CustomerReport, Some(s)) if s > 0 => Ok(s),
+            (RiskCaseKind::CustomerReport, _) | (_, Some(..=0)) => Err(Fault::invalid("due_at")),
+            (_, given) => Ok(given.map_or(usual, |s| s.min(usual))),
+        }
+    }
+
+    /// The movements, the text and the file that come with a new case.
+    async fn attach(
+        &self,
+        tx: &mut Tx<'_>,
+        case: CaseId,
+        by: &str,
+        request: &OpenCaseRequest,
+    ) -> Result<(), Fault> {
+        let row = RowId::new(case.to_bytes());
         for movement in &request.movement_ids {
             let movement = movement.to_string();
-            tx.run::<AddEvidenceRow>((row_id, "movement", &movement, &by))
+            tx.run::<AddEvidenceRow>((row, "movement", &movement, by))
                 .await?;
         }
         if let Some(text) = &request.text {
             let note = self.text_ref(&case.to_string(), text).await?;
-            tx.run::<AddEvidenceRow>((row_id, "note", &note, &by))
-                .await?;
+            tx.run::<AddEvidenceRow>((row, "note", &note, by)).await?;
         }
         if let Some(file) = &request.file {
             let kept = self.file_ref(&case.to_string(), file).await?;
-            tx.run::<AddEvidenceRow>((row_id, "document", &kept, &by))
+            tx.run::<AddEvidenceRow>((row, "document", &kept, by))
                 .await?;
         }
-        let response = OpenCaseResponse { case_id: case };
-        once.keep(tx, &response).await?;
-        Ok(response)
+        Ok(())
     }
 
     /// `risk.ReturnCase`, by the team leader, who sees no restricted case here.
@@ -148,15 +169,9 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let id = RowId::new(request.case_id.to_bytes());
-        let (person, _) = staff(admitted)?;
-        let missing = Fault::General(GeneralError::NotFound);
-        let found = cases::lock_row(tx, id).await?;
-        let mut case = found.filter(|c| !restricted(&c.kind)).ok_or(missing)?;
-        if conflict(tx, core::slice::from_ref(&person), &case.parties)
-            .await?
-            .0
-        {
+        // The leader does not take back the case of a relation (`RSK-092`).
+        let mut case = cases::lock(tx, admitted, request.case_id, true).await?;
+        if restricted(&case.kind) {
             return Err(Fault::General(GeneralError::NotFound));
         }
         if request.etag.as_str() != case.revision.to_string() || case.state != "assigned" {
@@ -186,21 +201,14 @@ impl RiskModule {
         if request.case_id == request.other_case_id {
             return Err(Fault::invalid("other_case_id"));
         }
-        let (person, _) = staff(admitted)?;
         let mut ids = [request.case_id, request.other_case_id];
         // One order, so that two links never wait for each other.
         ids.sort_unstable_by_key(|c| c.to_bytes());
         for id in ids {
-            let found = cases::lock_row(tx, RowId::new(id.to_bytes())).await?;
-            let found = found.filter(|c| !restricted(&c.kind));
-            let case = found.ok_or(Fault::General(GeneralError::NotFound))?;
-            let (own, related) =
-                conflict(tx, core::slice::from_ref(&person), &case.parties).await?;
-            if own {
+            // Linking takes the right of the kind of each case, as every other work does.
+            let case = cases::lock(tx, admitted, id, false).await?;
+            if restricted(&case.kind) {
                 return Err(Fault::General(GeneralError::NotFound));
-            }
-            if related {
-                return Err(Fault::Own(RiskError::ConflictOfInterest));
             }
         }
         let params = (

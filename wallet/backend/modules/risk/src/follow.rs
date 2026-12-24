@@ -23,7 +23,8 @@ impl RiskModule {
     ) -> Result<(), Fault> {
         let settings = self.ports.settings();
         let suspicion = case.kind == "aml" && case.result.as_deref() == Some("suspicion");
-        if suspicion {
+        let matched = case.kind == "screening" && case.result.as_deref() == Some("match");
+        if suspicion || matched {
             report::prepare(tx, case, settings.cases.report).await?;
         }
         let party = case.party.as_deref().filter(|p| p.starts_with("pty_"));

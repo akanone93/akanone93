@@ -225,3 +225,31 @@ async fn a_trial_comes_before_the_silent_run_which_changes_no_answer() {
     world.module.keep_up(&mut ctx).await.unwrap();
     assert_eq!(*world.around.surged.lock().unwrap(), ["large"]);
 }
+
+// Verifies: RSK-030.
+#[tokio::test]
+async fn a_trial_reads_every_stored_act_once_page_by_page() {
+    let world = World::new(&[]).await;
+    *world.around.version.lock().unwrap() = Some(RuleVersion {
+        rules: format!("[{}]", hold_large("large")),
+        mandatory: "[]".to_owned(),
+        checked: true,
+    });
+    world.around.settings.lock().unwrap().upkeep_batch = 2;
+    // The times of the database are more precise than those of the module.
+    world.tamper(
+        "INSERT INTO risk.decision (id, kind, subject, decision, reason_code, record, facts, at)
+         SELECT gen_random_uuid(), 'payment', 'mov_' || n, 'allow', 'NONE', '{}',
+         '{\"kind\":\"payment\",\"type\":\"transfer\",\"amount\":20000}',
+         CASE WHEN n = 0 THEN now() - interval '31 days'
+         ELSE now() - n * interval '1 hour' END
+         FROM generate_series(0, 5) AS n",
+    );
+    let trial = admitted::<op::TrialRules>(Caller::Staff, 6, &[Approval::Permission]);
+    let asked: TrialRulesRequest = request::<<op::TrialRules as Declared>::Request>();
+    let mut ctx = world.context();
+    let found = world.module.trial_rules(&mut ctx, &trial, asked).await;
+    let found = found.unwrap();
+    assert!(!found.reference_data);
+    assert_eq!(found.rules[0].affected, 5);
+}

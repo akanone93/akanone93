@@ -149,8 +149,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.state <> 'prepared' OR NEW.approved_by IS NOT NULL OR NOT EXISTS (
-            SELECT 1 FROM risk.case_file AS c WHERE c.id = NEW.case_id AND c.kind = 'aml'
-                AND c.state = 'decided' AND c.result = 'suspicion') THEN
+            SELECT 1 FROM risk.case_file AS c WHERE c.id = NEW.case_id
+                AND c.state = 'decided' AND (c.kind, c.result) IN
+                    (('aml', 'suspicion'), ('screening', 'match'))) THEN
             RAISE EXCEPTION 'a report begins prepared' USING ERRCODE = 'WC003';
         END IF;
         NEW.created_at := transaction_timestamp();

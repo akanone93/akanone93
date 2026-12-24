@@ -203,6 +203,12 @@ fn given(facts: &mut Facts, settings: &Settings, request: &DecideRequest, now: I
             facts.text(field, value);
         }
     }
+    numbers(facts, request);
+    hints(facts, settings, request, now);
+    facts.text("sim_class", sim_class(settings, request, now));
+}
+
+fn numbers(facts: &mut Facts, request: &DecideRequest) {
     let numbers = [
         ("amount", request.amount.map(Money::minor_units)),
         (
@@ -223,8 +229,6 @@ fn given(facts: &mut Facts, settings: &Settings, request: &DecideRequest, now: I
             facts.number(field, value);
         }
     }
-    hints(facts, settings, request, now);
-    facts.text("sim_class", sim_class(settings, request, now));
 }
 
 /// What the phone reports can only make a decision stricter: only a fresh `yes` is a fact

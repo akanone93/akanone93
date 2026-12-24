@@ -109,7 +109,7 @@ impl RiskModule {
             })
             .await?;
         for (party, cause) in due {
-            self.one(ctx, &party, &cause, None).await?;
+            self.one(ctx, &party, &cause).await?;
             let party = &*party;
             ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
                 Box::pin(async move {
@@ -124,7 +124,7 @@ impl RiskModule {
                 return Ok(());
             };
             for party in &parties {
-                self.one(ctx, party, "list_update", None).await?;
+                self.one(ctx, party, "list_update").await?;
             }
             let done = parties.is_empty();
             let next = parties.last().cloned().unwrap_or(position);

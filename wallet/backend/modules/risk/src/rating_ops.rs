@@ -167,19 +167,8 @@ impl RiskModule {
                 .demand(&[Approval::FourEyes, Approval::Reason])
                 .map_err(Fault::General)?;
             let second = second.ok_or(Fault::Own(crate::RiskError::ConflictOfInterest))?;
-            let raiser = before.raised_by.as_ref();
-            if raiser == Some(&person) || raiser == Some(&second) {
-                return Err(Fault::Own(crate::RiskError::ConflictOfInterest));
-            }
-            let lift = two(&mut after, &before, request.action, wanted)?;
-            if before.state == "awaiting_acceptance" {
-                accept_case(tx, &party, &person, &second, &after).await?;
-            }
-            Signed {
-                first: person,
-                second: Some(second),
-                lift,
-            }
+            let persons = (person, second);
+            by_two(tx, &party, &mut after, &before, &request, persons).await?
         };
         let signers = change.second.as_deref().map(|s| (&*change.first, s));
         let settings = self.ports.settings();
@@ -224,6 +213,31 @@ fn raise(
         first: person.to_owned(),
         second: None,
         lift: false,
+    })
+}
+
+/// Accept, refuse or lower, by two persons of whom neither raised the rating.
+async fn by_two(
+    tx: &mut Tx<'_>,
+    party: &str,
+    after: &mut Stored,
+    before: &Stored,
+    request: &SetRatingRequest,
+    (first, second): (String, String),
+) -> Result<Signed, Fault> {
+    let raiser = before.raised_by.as_ref();
+    if raiser == Some(&first) || raiser == Some(&second) {
+        return Err(Fault::Own(crate::RiskError::ConflictOfInterest));
+    }
+    let wanted = request.rating.map(RiskRating::code);
+    let lift = two(after, before, request.action, wanted)?;
+    if before.state == "awaiting_acceptance" {
+        accept_case(tx, party, &first, &second, after).await?;
+    }
+    Ok(Signed {
+        first,
+        second: Some(second),
+        lift,
     })
 }
 

@@ -194,34 +194,35 @@ impl RiskModule {
     }
 }
 
-/// Carries out one step; returns who decided, where the case is now decided.
-fn step(
-    admitted: &Admitted<op::DecideCase>,
+/// The second person approves what the first proposed, and changes nothing of it.
+fn approve(case: &Case, person: String) -> Result<Option<String>, Fault> {
+    if case.state != "proposed" {
+        return Err(Fault::General(GeneralError::ChangedMeanwhile));
+    }
+    if case.proposed_by.as_deref() == Some(&*person) {
+        return Err(Fault::Own(RiskError::ConflictOfInterest));
+    }
+    Ok(Some(person))
+}
+
+fn send_back(case: &mut Case) -> Result<Option<String>, Fault> {
+    if case.state != "proposed" {
+        return Err(Fault::General(GeneralError::ChangedMeanwhile));
+    }
+    "assigned".clone_into(&mut case.state);
+    case.proposed_by = None;
+    case.result = None;
+    Ok(None)
+}
+
+/// Takes what the person who claimed the case says of it into the case.
+fn propose(
     request: &DecideCaseRequest,
     case: &mut Case,
     measures: &[String],
-) -> Result<Option<String>, Fault> {
-    let (person, second) = staff(admitted)?;
-    if request.step == RiskDecideStep::Approve {
-        // The second person approves what the first proposed, and changes nothing of it.
-        if case.state != "proposed" {
-            return Err(Fault::General(GeneralError::ChangedMeanwhile));
-        }
-        if case.proposed_by.as_deref() == Some(&*person) {
-            return Err(Fault::Own(RiskError::ConflictOfInterest));
-        }
-        return Ok(Some(person));
-    }
-    if request.step == RiskDecideStep::SendBack {
-        if case.state != "proposed" {
-            return Err(Fault::General(GeneralError::ChangedMeanwhile));
-        }
-        "assigned".clone_into(&mut case.state);
-        case.proposed_by = None;
-        case.result = None;
-        return Ok(None);
-    }
-    if case.assigned_to.as_deref() != Some(&*person) {
+    person: &str,
+) -> Result<(), Fault> {
+    if case.assigned_to.as_deref() != Some(person) {
         return Err(Fault::Own(RiskError::CaseNotAssigned));
     }
     if case.state != "assigned" && case.state != "waiting" {
@@ -241,13 +242,33 @@ fn step(
     // RSK-082 and RSK-086: reasoning, evidence and the chosen way.
     let reasoned = case.note.is_some() && !case.evidence.is_empty();
     let way = result != RiskCaseResult::Suspicion || case.way.is_some();
-    if (case.kind == "aml" && !reasoned) || !way {
+    // A match brings a report of suspicion, which carries its reasoning (RSK-066).
+    let unexplained = result == RiskCaseResult::Match && case.note.is_none();
+    if (case.kind == "aml" && !reasoned) || !way || unexplained {
         return Err(Fault::Own(RiskError::ReasoningMissing));
     }
     let report = measures.iter().any(|m| m == "suspicion_report");
     if report && result != RiskCaseResult::Suspicion {
         return Err(Fault::invalid("measures"));
     }
+    Ok(())
+}
+
+/// Carries out one step; returns who decided, where the case is now decided.
+fn step(
+    admitted: &Admitted<op::DecideCase>,
+    request: &DecideCaseRequest,
+    case: &mut Case,
+    measures: &[String],
+) -> Result<Option<String>, Fault> {
+    let (person, second) = staff(admitted)?;
+    if request.step == RiskDecideStep::Approve {
+        return approve(case, person);
+    }
+    if request.step == RiskDecideStep::SendBack {
+        return send_back(case);
+    }
+    propose(request, case, measures, &person)?;
     if request.step == RiskDecideStep::Propose {
         "proposed".clone_into(&mut case.state);
         case.proposed_by = Some(person);
