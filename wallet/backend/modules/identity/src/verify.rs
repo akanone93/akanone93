@@ -27,6 +27,8 @@ const CONFIRMATIONS: usize = 3;
 /// Why a confirmation was not taken. The reason of a failed check goes to the watch only.
 pub(crate) enum Stop {
     Wrong(&'static str),
+    /// Every proof is good, but the access is not open: said only then (`IDN-056`).
+    Blocked,
     Fault(Fault),
 }
 
@@ -48,6 +50,8 @@ pub(crate) struct Claim {
 
 /// What is stored already: the answer of this same request, or an approval that waits.
 enum Known {
+    /// The access is not open: nothing is stored or answered, only the proofs are checked.
+    Shut,
     Answered(VerifyApprovalResponse),
     Open(Option<RowId>),
 }
@@ -203,6 +207,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         match self.verify(ctx, deadline, module, &request).await {
             Ok(Outcome::Used(response)) => Ok(response),
             Ok(Outcome::More(kinds)) => Err(IdentityError::MoreProofNeeded { kinds }.into()),
+            Err(Stop::Blocked) => {
+                let noted = self.note_refusal(ctx, party, &operation, "access").await;
+                noted.map_err(|fault| Halt::from(fault.refusal()))?;
+                Err(IdentityError::AccessBlocked.into())
+            }
             Err(Stop::Wrong(reason)) => {
                 let noted = self.note_refusal(ctx, party, &operation, reason).await;
                 noted.map_err(|fault| Halt::from(fault.refusal()))?;
@@ -253,7 +262,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await?;
         match access.map(|(state, ..)| state) {
             Some(state) if state == "open" => {}
-            Some(_) => return Err(Stop::Fault(IdentityError::AccessBlocked.into())),
+            Some(_) => return Ok(Known::Shut),
             None => return Err(Stop::Wrong("access")),
         }
         let known = standing_of(found.as_ref(), claim, request.approval_id)?;
@@ -277,9 +286,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         request: &VerifyApprovalRequest,
     ) -> Result<Outcome, Stop> {
         let claim = claim_of(module, request)?;
-        let known = match self.known(ctx, request, &claim).await? {
+        let (known, shut) = match self.known(ctx, request, &claim).await? {
             Known::Answered(stored) => return Ok(Outcome::Used(stored)),
-            Known::Open(known) => known,
+            Known::Open(known) => (known, false),
+            Known::Shut => (None, true),
         };
         let answering = claim.operation == "identity.AnswerApproval";
         let now = self.proof_time()?;
@@ -292,6 +302,14 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let mut proofs = Vec::new();
         for confirmation in &request.confirmations {
             proofs.push(self.proof(ctx, deadline, &claim, confirmation).await?);
+        }
+        if shut {
+            let none = proofs.is_empty();
+            return Err(if none {
+                Stop::Wrong("confirmation")
+            } else {
+                Stop::Blocked
+            });
         }
         if answering {
             let id = known.ok_or(Stop::Wrong("approval"))?;
@@ -364,7 +382,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     let done: Result<Outcome, Stop> = async {
                         let access = tx.lock::<LockAccessAlone>(&[person]).await?;
                         if access.first().is_none_or(|(state,)| state != "open") {
-                            return Err(Stop::Wrong("access"));
+                            return Err(Stop::Blocked);
                         }
                         let found = tx.optional::<FindApproval>((reference,)).await?;
                         let id = match standing_of(found.as_ref(), claim, request.approval_id)? {

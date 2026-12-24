@@ -137,7 +137,6 @@ fn event(row: SignalRow) -> Result<Option<(String, IdentityEvent)>, Fault> {
         },
     };
     let subject = match &event {
-        IdentityEvent::PinChanged(_) => party_id.to_string(),
         IdentityEvent::SignedIn(_)
         | IdentityEvent::SignInFailed(_)
         | IdentityEvent::SessionEnded(_) => session_id()?.to_string(),

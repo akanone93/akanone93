@@ -5,58 +5,18 @@
 //! check, not during a cooling-off and not more often than the country pack allows
 //! (`IDN-075`, `IDN-076`).
 
-use kit_contract::{Admitted, Halt, PersonalText, Principal, Strength, Token};
-use kit_db::{At, Cause, Context, RowId};
+use kit_contract::{Admitted, Halt, Strength, Token};
+use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
 
 use crate::codes::digits;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
-use crate::queries::{AddCode, LockPhoneCode, LockSession, NotePhoneChange, TryCode, VoidCode};
-use crate::secrets::{new_code, same};
+use crate::queries::{LockPhoneCode, LockSession, NotePhoneChange, TryCode};
+use crate::secrets::same;
 use crate::session::{Asking, Need};
-use crate::{ChangePhoneRequest, ChangePhoneResponse, IdentityError, SendCodeResponse, op};
-
-const PURPOSE: &str = "phone_change";
+use crate::{ChangePhoneRequest, ChangePhoneResponse, IdentityError, op};
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {
-    /// `identity.SendCode` for a new number, from a session.
-    pub(crate) async fn phone_code(
-        &self,
-        ctx: &mut Context,
-        principal: &Principal,
-        phone: Option<PersonalText>,
-    ) -> Result<SendCodeResponse, Fault> {
-        let asking = Asking::of(principal)?;
-        let phone = phone.ok_or(Fault::invalid("new_phone"))?;
-        self.standing(ctx, &asking, (Need::Use, "identity.SendCode"))
-            .await?;
-        self.open_access(ctx, asking.party).await?;
-        self.not_cooling(ctx, asking.party).await?;
-        let number = self.secrets.hash("number", &[digits(&phone).as_bytes()]);
-        let limit = self.settings.number_attempts;
-        self.count(ctx, "number", &number, limit).await?;
-        self.sim_allows(&phone).await?;
-        let code = new_code(&*self.random);
-        let id = row(asking.session.to_bytes());
-        let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
-        let tries = i16::from(self.settings.code_tries);
-        let seconds = i32::try_from(self.settings.code_seconds).unwrap_or(0);
-        let At(expires_at) = ctx
-            .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
-                Box::pin(async move {
-                    tx.lock::<LockSession>(&[id]).await?;
-                    tx.run::<VoidCode>((id, PURPOSE)).await?;
-                    let values = (id, PURPOSE, &number[..], &hash[..], tries, seconds);
-                    let added = tx.optional::<AddCode>(values).await?;
-                    Ok::<_, Fault>(added.ok_or_else(Fault::damaged)?.0)
-                })
-            })
-            .await?;
-        let sent = self.outside.send_code(&phone, &code).await;
-        sent.ok_or_else(unanswered)?;
-        Ok(SendCodeResponse { expires_at })
-    }
-
     /// `identity.ChangePhone`.
     ///
     /// # Errors
