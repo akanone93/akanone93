@@ -19,8 +19,8 @@ fn put(world: &World, date: &str, version: u32, opening: i64, closing: i64) -> S
         .db
         .psql("engine", &["BEGIN", cause, role, &offered, "COMMIT"])
         .unwrap();
-    let word = answer.split("word=").nth(1).unwrap();
-    word.split_whitespace().next().unwrap().to_owned()
+    let said = answer.split("word=").nth(1).unwrap();
+    said.split_whitespace().next().unwrap().to_owned()
 }
 
 // Verifies: WAL-054.
