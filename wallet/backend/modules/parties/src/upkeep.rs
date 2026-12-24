@@ -11,7 +11,7 @@ use kit_db::{Cause, Context};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::module::{party_of, row};
-use crate::queries::{ErasedAmong, StateOf};
+use crate::queries::{ErasedAmong, StateOf, Survivor};
 use crate::{CheckRightRequest, CheckRightResponse, Fault, Parties, PartyError};
 
 /// The pause between two rounds that found nothing. A replica keeps an opened key of an
@@ -96,6 +96,7 @@ impl Parties {
         let id = row(request.party_id);
         ctx.transaction_boxed(Cause::operation("party.CheckRight"), |tx| {
             Box::pin(async move {
+                let id = tx.optional::<Survivor>((id,)).await?.map_or(id, |(id,)| id);
                 match tx.optional::<StateOf>((id,)).await? {
                     None => Err(PartyError::PartyNotFound.into()),
                     Some(_) => Err(PartyError::NoRightToAct.into()),

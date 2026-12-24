@@ -13,6 +13,7 @@ mod contacts;
 mod interface;
 pub mod keys;
 mod lookup;
+mod merge;
 mod module;
 mod normal;
 mod phones;
@@ -56,6 +57,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(90, "0090_party"),
     migration!(91, "0091_party_functions"),
     migration!(92, "0092_party_phones"),
+    migration!(93, "0093_party_merge"),
 ];
 
 /// Every query, for the check against the migrated database.

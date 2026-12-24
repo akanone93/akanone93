@@ -71,6 +71,27 @@ kit_db::queries! {
     write CompleteChange = "queries/complete_change.sql": (RowId, RowId, &'a [u8]) -> (String);
     /// A change whose waiting time has passed.
     read DueChange = "queries/due_change.sql": () -> (RowId, RowId, Vec<u8>);
+    /// Opens a case for each person who may be the same.
+    write DetectDuplicates = "queries/detect_duplicates.sql": (RowId) -> (String);
+    /// Ends or returns a duplicate case.
+    write DecideDuplicate = "queries/decide_duplicate.sql":
+        (RowId, RowId, bool, &'a str, &'a str) -> (String);
+    /// Proposes a merge or finds it ready.
+    write MergeStep = "queries/merge_step.sql": (RowId, RowId, &'a str) -> (String);
+    /// Moves what belongs to the alias.
+    write MergeExecute = "queries/merge_execute.sql": (
+        RowId, RowId, &'a str, &'a str, &'a [RowId], &'a [RowId], &'a [Vec<u8>],
+        &'a [String], &'a [Vec<u8>]
+    ) -> (String);
+    /// Records a death.
+    write RecordDeath = "queries/record_death.sql":
+        (RowId, &'a str, &'a [u8]) -> (String, String);
+    /// The surviving party of an ID.
+    read Survivor = "queries/survivor.sql": (RowId) -> (RowId);
+    /// The contacts that a merge moves.
+    read MovableContacts = "queries/movable_contacts.sql": (RowId) -> (RowId, Vec<u8>);
+    /// The numbers of registers that a merge moves.
+    read MovableNumbers = "queries/movable_numbers.sql": (RowId, RowId) -> (String, Vec<u8>);
     /// Records a reading of personal data.
     write LogReading = "queries/log_reading.sql":
         (&'a [RowId], &'a str, &'a str, Option<&'a str>, &'a str, &'a [String]) -> (Option<String>);
