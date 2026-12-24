@@ -1422,6 +1422,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "ledger",
+ "serde_json",
  "thiserror",
  "tokio",
  "wallets",

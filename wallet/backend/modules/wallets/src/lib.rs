@@ -11,6 +11,7 @@
 mod interface;
 mod module;
 mod money;
+mod native;
 mod number;
 mod opening;
 pub mod provider;
@@ -20,6 +21,7 @@ mod restrictions;
 pub use interface::*;
 pub use module::{Fault, Outbox, Settings, Wallets};
 pub use money::{Balance, Line, Place};
+pub use native::NativeProvider;
 pub use number::is_wallet_number;
 pub use opening::{Evidence, Opened, Opening, Proposed};
 pub use restrictions::{Restriction, TwoStaff};

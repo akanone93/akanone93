@@ -24,8 +24,6 @@ kit_db::queries! {
         (&'a [RowId], &'a [bool], &'a [bool], &'a [String]) -> (String, Option<String>);
     /// Ties a hold of the ledger to its wallet.
     write NoteHold = "queries/note_hold.sql": (RowId, RowId, &'a str) -> (Option<String>);
-    /// Notes a change that the ledger has carried out.
-    write NoteCarried = "queries/note_carried.sql": (&'a str, &'a str, &'a str) -> (Option<String>);
     /// Sets a restriction.
     write Restrict = "queries/restrict.sql": (
         RowId, RowId, &'a str, &'a str, &'a str, &'a str, Option<&'a str>, Option<i64>,
@@ -45,8 +43,8 @@ kit_db::queries! {
     read AccountsOfWallets = "queries/accounts_of_wallets.sql": (&'a [RowId]) -> (Option<RowId>);
     /// The wallet of a hold.
     read FindHold = "queries/find_hold.sql": (RowId) -> (RowId);
-    /// Whether a change was carried out before.
-    read Carried = "queries/carried.sql": (&'a str, &'a str, &'a str) -> (String);
+    /// The hash of the content of a request to the provider.
+    read Content = "queries/content.sql": (&'a [u8]) -> (Vec<u8>);
     /// Whether a person holds a wallet.
     read IsHolder = "queries/is_holder.sql": (RowId, &'a str) -> (String);
     /// The sides of the restrictions that act now.

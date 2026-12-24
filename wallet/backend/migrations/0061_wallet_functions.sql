@@ -175,12 +175,6 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
         ON CONFLICT (hold_id) DO NOTHING;
 $$;
 
-CREATE FUNCTION wallet.note_carried(p_operation text, p_module text, p_key text) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    INSERT INTO wallet.carried (operation, module, key) VALUES (p_operation, p_module, p_key)
-        ON CONFLICT DO NOTHING;
-$$;
-
 -- Outcomes: done, not_found, review (the date is missing or too far ahead) (WAL-030, WAL-034).
 CREATE FUNCTION wallet.restrict(
     p_id uuid, p_wallet uuid, p_source text, p_side text, p_code text, p_class text,
@@ -269,7 +263,7 @@ GRANT EXECUTE ON FUNCTION
     wallet.set_account(uuid, uuid), wallet.answer(uuid, text, boolean, interval),
     wallet.sweep_pending(interval, integer),
     wallet.check_use(uuid[], boolean[], boolean[], text[]),
-    wallet.note_hold(uuid, uuid, text), wallet.note_carried(text, text, text),
+    wallet.note_hold(uuid, uuid, text),
     wallet.restrict(uuid, uuid, text, text, text, text, text, timestamptz, date, text, integer),
     wallet.lift(uuid, text, text, text, text), wallet.set_signing(uuid, text, text, text[])
     TO wallet_write;

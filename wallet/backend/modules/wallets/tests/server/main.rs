@@ -12,4 +12,5 @@
 
 mod money;
 mod opening;
+mod provider;
 mod world;

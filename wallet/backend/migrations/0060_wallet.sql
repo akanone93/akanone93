@@ -106,17 +106,6 @@ CREATE TABLE wallet.hold (
 CREATE INDEX hold_by_wallet ON wallet.hold (wallet_id);
 SELECT kit.keep('wallet.hold', 'history');
 
--- The keys of changes that the ledger has carried out: a repeat is not checked again, so that
--- it never answers "refused" for what was done.
-CREATE TABLE wallet.carried (
-    operation text NOT NULL CHECK (operation IN ('hold', 'post')),
-    module text NOT NULL,
-    key text NOT NULL,
-    cause_id uuid NOT NULL,
-    PRIMARY KEY (operation, module, key)
-);
-SELECT kit.keep('wallet.carried', 'history');
-
 -- The owner, the currency and the number never change (WAL-010), whoever writes.
 CREATE FUNCTION wallet.keep_owner() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
@@ -151,5 +140,4 @@ CREATE CONSTRAINT TRIGGER wallet_need_account AFTER INSERT ON wallet.wallet
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION wallet.need_account();
 ALTER TABLE wallet.wallet ENABLE ALWAYS TRIGGER wallet_need_account;
 
-REVOKE INSERT, UPDATE, DELETE ON wallet.wallet, wallet.holder, wallet.restriction, wallet.hold,
-    wallet.carried FROM wallet_write;
+REVOKE INSERT, UPDATE, DELETE ON wallet.wallet, wallet.holder, wallet.restriction, wallet.hold FROM wallet_write;

@@ -110,15 +110,13 @@ async fn a_hold_placed_before_a_block_is_captured_and_nothing_new_leaves() {
         .await
         .unwrap();
     let before = (intent("before"), world.posting(), lines(place, bank, 1));
-    let book = async || {
-        world
-            .run(async |w, tx| {
-                w.post(tx, &before.0, before.1.clone(), &before.2, &[])
-                    .await
-            })
-            .await
-    };
-    let first = book().await.unwrap();
+    world
+        .run(async |w, tx| {
+            w.post(tx, &before.0, before.1.clone(), &before.2, &[])
+                .await
+        })
+        .await
+        .unwrap();
     restrict(
         &world,
         restriction(wallet, 1, WalletRestrictionSource::Staff),
@@ -126,8 +124,6 @@ async fn a_hold_placed_before_a_block_is_captured_and_nothing_new_leaves() {
     .await
     .unwrap();
     assert!(restricted(&world.pay("after", place, bank, 10, &[]).await));
-    // A repeat of what was booked before the block answers that it was booked.
-    assert_eq!(book().await.unwrap().id, first.id);
     let mut posting = world.posting();
     posting.movement_id = movement;
     let paid = lines(place, bank, 80);

@@ -14,9 +14,7 @@ use ledger::{
     ReleaseHoldRequest, StoredJournal,
 };
 
-use crate::queries::{
-    AccountsOfWallets, Carried, CheckUse, FindHold, IsHolder, NoteCarried, NoteHold,
-};
+use crate::queries::{AccountsOfWallets, CheckUse, FindHold, IsHolder, NoteHold};
 use crate::{Fault, WalletError, WalletHoldReason, WalletSides, Wallets};
 
 /// Where one line of a posting stands.
@@ -112,8 +110,7 @@ impl Wallets {
             out: true,
             into: false,
         };
-        self.check(tx, "hold", intent, &[debit], approved_by)
-            .await?;
+        self.check(tx, &[debit], approved_by).await?;
         let account_id = LedgerAccountId::from_bytes(*row.account.as_bytes())
             .map_err(|_| Fault::Damaged("account"))?;
         let placement = HoldPlacement {
@@ -127,7 +124,6 @@ impl Wallets {
         let id = placed.hold.id;
         tx.optional::<NoteHold>((RowId::new(id.to_bytes()), row.id, reason.code()))
             .await?;
-        self.carried(tx, "hold", intent).await?;
         Ok(id)
     }
 
@@ -144,13 +140,11 @@ impl Wallets {
         approved_by: &[PartyId],
     ) -> Result<StoredJournal, Fault> {
         let resolved = self.resolve(tx, lines, None).await?;
-        self.check(tx, "post", intent, &resolved.uses, approved_by)
-            .await?;
+        self.check(tx, &resolved.uses, approved_by).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
         posting.source_key = intent.key.clone();
         let journal = self.ledger.post(tx, &PostRequest { posting }).await?;
-        self.carried(tx, "post", intent).await?;
         Ok(journal)
     }
 
@@ -171,7 +165,7 @@ impl Wallets {
         let payer = self.wallet_of(tx, hold).await?;
         let resolved = self.resolve(tx, lines, Some(payer)).await?;
         let amount = paid_by(lines, payer)?;
-        self.check(tx, "post", intent, &resolved.uses, &[]).await?;
+        self.check(tx, &resolved.uses, &[]).await?;
         posting.lines = resolved.lines;
         posting.captures = Vec::new();
         posting.source_key = intent.key.clone();
@@ -182,7 +176,6 @@ impl Wallets {
         };
         let request = CaptureHoldRequest { capture, posting };
         let (_, journal) = self.ledger.capture_hold(tx, &request).await?;
-        self.carried(tx, "post", intent).await?;
         Ok(journal)
     }
 
@@ -244,18 +237,15 @@ impl Wallets {
         self.balance(tx, wallet).await
     }
 
-    /// Locks and checks the wallets, except for a repeat of a change that was carried out: the
-    /// ledger answers that one with what it did, or refuses other content.
+    /// Locks and checks the wallets. Nothing passes without this: a repeat of a change is
+    /// answered by the stored answer of its key before it comes here.
     async fn check(
         &self,
         tx: &mut Tx<'_>,
-        operation: &str,
-        intent: &Intent,
         uses: &[Use],
         approved_by: &[PartyId],
     ) -> Result<(), Fault> {
-        let key = (operation, intent.module.as_str(), intent.key.as_str());
-        if uses.is_empty() || tx.optional::<Carried>(key).await?.is_some() {
+        if uses.is_empty() {
             return Ok(());
         }
         let wallets: Vec<RowId> = uses.iter().map(|one| one.wallet).collect();
@@ -272,18 +262,7 @@ impl Wallets {
         }
     }
 
-    async fn carried(
-        &self,
-        tx: &mut Tx<'_>,
-        operation: &str,
-        intent: &Intent,
-    ) -> Result<(), Fault> {
-        let key = (operation, intent.module.as_str(), intent.key.as_str());
-        tx.optional::<NoteCarried>(key).await?;
-        Ok(())
-    }
-
-    async fn wallet_of(&self, tx: &mut Tx<'_>, hold: HoldId) -> Result<WalletId, Fault> {
+    pub(crate) async fn wallet_of(&self, tx: &mut Tx<'_>, hold: HoldId) -> Result<WalletId, Fault> {
         let found = tx
             .optional::<FindHold>((RowId::new(hold.to_bytes()),))
             .await?;
