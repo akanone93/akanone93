@@ -505,6 +505,9 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | Nothing is reserved while a movement waits for the second person; all checks run again, and the ledger refuses what is no longer there | No money is held that the person has not yet been allowed to send | A hold with the approval |
 | `Get`, `GetByReference` and `List` answer a customer only; a receiver sees a movement once it is completed; staff are off | A refusal tells of the payer's money; staff need the proofs of `MOV-095` | Build the views |
 | A submission that fails after the movement is stored is answered as unknown, with the movement to read | It may still be carried out by the job | — |
+| The program that joins the modules reads the owner of a wallet with `party.GetMasked` at every check and keeps nothing: only a party in the state `active` pays or is paid, so a restricted one is not paid either, and after a restart the job goes on with what it finds | `MOV-013` asks for the state of parties; a kept name would leave a restarted program unable to finish | Let a restricted party receive where its restriction allows it |
+| `Directory` of that program has database connections of its own | The engine asks it from inside its transaction; one shared pool runs dry under load with every connection waiting for another | Hand the facts to the engine before its transaction |
+| A movement that was stored before the payer's access was blocked or their phone removed is still carried out by the job | The payer had confirmed it and the PIN service had said yes before it was stored; the engine is not told of a later block | Let the engine ask `identity` again before the job books |
 
 ## 15. Movement types
 
