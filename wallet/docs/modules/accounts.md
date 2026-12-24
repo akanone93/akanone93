@@ -151,15 +151,15 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ACC-001` | `account.List` **MUST** return every link of the principal grouped by kind, with name, masked number, currency, right and status, in the order chosen by the customer. | C, E | Medium | SPEC |
-| `ACC-002` | The module **MUST NOT** store an authoritative balance; amounts of wallets and bank accounts **MUST** be read from `wallets` or the connector at the time of reading, with a cache of at most `account.balanceCache`. | I | High | SPEC |
-| `ACC-003` | Every amount returned **MUST** carry the time at which the source gave it. | U, C | High | SPEC |
-| `ACC-004` | If a source cannot be reached within its time-out, then the module **MUST** return the last reading marked `stale` with its age, and **MUST** return the other accounts normally. | F, E | High | SPEC |
+| `ACC-001` | `account.List` **MUST** return every link of the principal grouped by kind, with name, masked number, currency, right and status, in the order chosen by the customer. | C, E | Medium | WIP |
+| `ACC-002` | The module **MUST NOT** store an authoritative balance; amounts of wallets and bank accounts **MUST** be read from `wallets` or the connector at the time of reading, with a cache of at most `account.balanceCache`. | I | High | WIP |
+| `ACC-003` | Every amount returned **MUST** carry the time at which the source gave it. | U, C | High | WIP |
+| `ACC-004` | If a source cannot be reached within its time-out, then the module **MUST** return the last reading marked `stale` with its age, and **MUST** return the other accounts normally. | F, E | High | WIP |
 | `ACC-005` | While a value is older than `account.staleAfter`, the module **MUST** mark the account `payable: false` with `WLT-1751`, and the page **MUST** disable paying from it with the explanation. | F, E | High | SPEC |
-| `ACC-006` | If no reading has ever been made, then the module **MUST** show the account without an amount and never as zero. | F | High | SPEC |
-| `ACC-007` | Available and booked amounts **MUST** be returned separately, with a list of holds giving amount, reason and end. | I, E | High | SPEC |
-| `ACC-008` | Totals **MUST** be given per currency over wallets and bank accounts that the principal owns or holds jointly; cards, loans, savings and viewed accounts are not included. | U, P | High | SPEC |
-| `ACC-009` | Where several currencies exist, the estimated total in the main currency **MUST** be marked as an estimate and carry the mid rate and its time from `fx_rates.GetRates`; if a rate is missing or older than `account.rateMaxAge`, the estimate is omitted. | U, F | Medium | SPEC |
+| `ACC-006` | If no reading has ever been made, then the module **MUST** show the account without an amount and never as zero. | F | High | WIP |
+| `ACC-007` | Available and booked amounts **MUST** be returned separately, with a list of holds giving amount, reason and end. | I, E | High | WIP |
+| `ACC-008` | Totals **MUST** be given per currency over wallets and bank accounts that the principal owns or holds jointly; cards, loans, savings and viewed accounts are not included. | U, P | High | WIP |
+| `ACC-009` | Where several currencies exist, the estimated total in the main currency **MUST** be marked as an estimate and carry the mid rate and its time from `fx_rates.GetRates`; if a rate is missing or older than `account.rateMaxAge`, the estimate is omitted. | U, F | Medium | WIP |
 | `ACC-010` | Each amount **MUST** be formatted with the decimals of its currency. | U | Medium | SPEC |
 
 ### 5.2 Linking and status
@@ -169,45 +169,45 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `ACC-011` | `account.LinkBankAccount` **MUST** link only an account that the core reports for the bank customer already proven for the party, or for which that customer is a holder, after approval. | S, C | High | SPEC |
 | `ACC-012` | If the account is not of that customer, is unknown or closed, then the module **MUST** refuse with `WLT-1752`, giving the same answer and duration for each case (`ARC-062`). | S | High | SPEC |
 | `ACC-013` | When the same account is linked again, also at the same time, the module **MUST** return the existing link. | P, I | Medium | SPEC |
-| `ACC-014` | A bank account that is blocked, dormant or closed **MUST** be shown with that status, the reason class and what to do, and **MUST NOT** be offered as source of a payment. | C, E | High | SPEC |
+| `ACC-014` | A bank account that is blocked, dormant or closed **MUST** be shown with that status, the reason class and what to do, and **MUST NOT** be offered as source of a payment. | C, E | High | WIP |
 | `ACC-015` | Entries and reason codes of the core **MUST** be translated by tables of the connector; an unknown code **MUST** be shown as the general text and reported to staff. | C | Medium | SPEC |
-| `ACC-016` | When the customer unlinks a bank account, the module **MUST** remove the link and its index, keep receipts and statements already produced, and **MUST NOT** change the account at the core. | I | Medium | SPEC |
+| `ACC-016` | When the customer unlinks a bank account, the module **MUST** remove the link and its index, keep receipts and statements already produced, and **MUST NOT** change the account at the core. | I | Medium | WIP |
 
 ### 5.3 Rights and privacy of view
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ACC-020` | Every operation **MUST** check the right of the principal on the link: owner and joint holder see all; a guardian sees the ward's accounts; a viewer only reads the accounts granted. | S | High | SPEC |
-| `ACC-021` | If a principal asks for an account or entry without a right to it, then the module **MUST** answer `WLT-0004`. | S | High | SPEC |
-| `ACC-022` | When a relation ends (`party.relationEnded`), the module **MUST** remove the links that rested on it within 5 s. | I, S | High | SPEC |
-| `ACC-023` | A viewer **MUST NOT** see own notes of others, share details or order letters. | S | High | SPEC |
+| `ACC-020` | Every operation **MUST** check the right of the principal on the link: owner and joint holder see all; a guardian sees the ward's accounts; a viewer only reads the accounts granted. | S | High | WIP |
+| `ACC-021` | If a principal asks for an account or entry without a right to it, then the module **MUST** answer `WLT-0004`. | S | High | WIP |
+| `ACC-022` | When a relation ends (`party.relationEnded`), the module **MUST** remove the links that rested on it within 5 s. | I, S | High | WIP |
+| `ACC-023` | A viewer **MUST NOT** see own notes of others, share details or order letters. | S | High | WIP |
 | `ACC-024` | When amounts are hidden, every page of every plugin, including widgets and notices, **MUST** show masked amounts until the customer shows them again. | E | Medium | SPEC |
-| `ACC-025` | A hidden account **MUST** be left out of the start page and total but stay reachable in the list of hidden accounts. | E | Low | SPEC |
+| `ACC-025` | A hidden account **MUST** be left out of the start page and total but stay reachable in the list of hidden accounts. | E | Low | WIP |
 
 ### 5.4 History and search
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ACC-030` | The history of an account **MUST** be built from movements and core entries, and an item known by both **MUST** appear once, matched by movement reference or network reference. | P, I | High | SPEC |
-| `ACC-031` | If an event or core entry is delivered again or out of order, then the module **MUST** not create a second entry nor replace a final state by an earlier one. | P, C | High | SPEC |
-| `ACC-032` | Pending items **MUST** be listed first; completed ones follow ordered by booking time and ID, so that pages with a cursor give no gap and no repeat while new items arrive. | P | Medium | SPEC |
-| `ACC-033` | `account.ListEntries` **MUST** filter by type, counterparty, amount range, period, direction, state and category, and combine filters. | U, I | Medium | SPEC |
-| `ACC-034` | `account.Search` **MUST** find entries by words of payee names and own notes of the principal only, without plain text of names in `core`. | S, I | High | SPEC |
+| `ACC-030` | The history of an account **MUST** be built from movements and core entries, and an item known by both **MUST** appear once, matched by movement reference or network reference. | P, I | High | WIP |
+| `ACC-031` | If an event or core entry is delivered again or out of order, then the module **MUST** not create a second entry nor replace a final state by an earlier one. | P, C | High | WIP |
+| `ACC-032` | Pending items **MUST** be listed first; completed ones follow ordered by booking time and ID, so that pages with a cursor give no gap and no repeat while new items arrive. | P | Medium | WIP |
+| `ACC-033` | `account.ListEntries` **MUST** filter by type, counterparty, amount range, period, direction, state and category, and combine filters. | U, I | Medium | WIP |
+| `ACC-034` | `account.Search` **MUST** find entries by words of payee names and own notes of the principal only, without plain text of names in `core`. | S, I | High | WIP |
 | `ACC-035` | At least `account.historyOnline` months **MUST** be listed directly; older periods **MUST** be produced on request, with a progress state, within `account.olderWait`. | I, E | Medium | SPEC |
-| `ACC-036` | If the index lacks entries or lags more than `account.indexLag`, then the answer **MUST** state the time up to which it is complete (`as_of`), and the module **MUST** repair it from the sources. | F, I | High | SPEC |
-| `ACC-037` | `account.GetEntry` **MUST** return the details of the movement with its timeline, and for a returned or reversed payment the link to the other movement. | C | Medium | SPEC |
-| `ACC-038` | Entries taken over from an earlier system **MUST** be read only and marked with the name of that system. They **MUST NOT** be linked to a movement, counted for limits, summed with new entries in a statement of the new system, or offered for a dispute as a movement; a repeated batch **MUST NOT** create a second entry. | I, P | High | SPEC |
+| `ACC-036` | If the index lacks entries or lags more than `account.indexLag`, then the answer **MUST** state the time up to which it is complete (`as_of`), and the module **MUST** repair it from the sources. | F, I | High | WIP |
+| `ACC-037` | `account.GetEntry` **MUST** return the details of the movement with its timeline, and for a returned or reversed payment the link to the other movement. | C | Medium | WIP |
+| `ACC-038` | Entries taken over from an earlier system **MUST** be read only and marked with the name of that system. They **MUST NOT** be linked to a movement, counted for limits, summed with new entries in a statement of the new system, or offered for a dispute as a movement; a repeated batch **MUST NOT** create a second entry. | I, P | High | WIP |
 
 ### 5.5 Receipts and verification
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ACC-040` | Every completed payment **MUST** have a receipt with reference, times, amounts, fee, tax, masked parties, network reference and state, as picture and PDF. | E | Medium | SPEC |
-| `ACC-041` | If a receipt is asked for a movement that is not `completed`, then the module **MUST** refuse with `WLT-1755` and show the state only. | S, E | High | SPEC |
+| `ACC-041` | If a receipt is asked for a movement that is not `completed`, then the module **MUST** refuse with `WLT-1755` and show the state only. | S, E | High | WIP |
 | `ACC-042` | A receipt and a letter **MUST** carry a QR code with a random token of at least 128 bits and a short code, and no personal data in the address. | S | High | SPEC |
-| `ACC-043` | `account.VerifyDocument` **MUST** answer genuine or unknown, the present state including reversed or returned, and no field that is not on the document. | S, E | High | SPEC |
+| `ACC-043` | `account.VerifyDocument` **MUST** answer genuine or unknown, the present state including reversed or returned, and no field that is not on the document. | S, E | High | WIP |
 | `ACC-044` | If more than `account.verifyRateLimit` verifications per minute come from one address, or a token does not exist, then the module **MUST** answer `WLT-0009` or "unknown" without revealing anything else. | S, L | High | SPEC |
-| `ACC-045` | When the state of a payment changes after a receipt was issued, verification **MUST** show the new state within 5 s. | I, E | High | SPEC |
+| `ACC-045` | When the state of a payment changes after a receipt was issued, verification **MUST** show the new state within 5 s. | I, E | High | WIP |
 
 ### 5.6 Statements and letters
 
@@ -369,3 +369,14 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | The estimate uses the mid rate and is omitted when old | A rate with margin would suggest an offer to exchange | `account.rateMaxAge` |
 | Document verification is public but answers only what the document states | A shop needs no sign-in to detect a forgery | `account.verifyRateLimit` |
 | A failed paid letter is raised to staff for the return of the fee | A return is a reversal with two persons (`MOV-042`) | — |
+| `account.LinkBankAccount` is refused (`WLT-0013`) | The evidence of an approval holds the act and a hash of the content. The content also holds `ref` and `until`, which the module does not get, so it cannot compare the account that was confirmed with the one of the request | Maintainer: hand the confirmed rows to the module with the evidence |
+| A relation that ended is kept for good; a link of a closed source is not made again | A late or repeated event must not bring a right back | — |
+| A status event carries its time, an older one changes nothing, and a new link takes the status of its source | Events can come twice and out of order | — |
+| A new link knows nothing until the first list builds its index from the sources | Items from before the link would be missing while the answer claims to be complete | — |
+| History taken over has its own references and publishes no `account.entryAdded` | Old history must not hide a live entry or be told as a new payment | — |
+| One account is read from its source each time; only the list uses `account.balanceCache` | Holds are not stored | Store holds |
+| The time of the list is that of the oldest amount in a total | A total must not look newer than its parts (`ACC-003`) | — |
+| Staff get no nickname, note or payee name, and no list or search over a person | No operation names the customer for a list; own words are for the customer | Change the requests of `List` and `Search` |
+| A receipt is made only where amount and currency of the movement are those of the own entry | Another module is not believed over the history | — |
+| Documents of a removed link are kept and still verify, but are not listed | A right that ended must not give access | — |
+| Verification is limited for the cell, not per address | A request names no address | Give the module the address |

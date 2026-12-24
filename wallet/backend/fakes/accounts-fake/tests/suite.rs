@@ -7,9 +7,9 @@
 
 use core::future::{Future, ready};
 
-use kit_contract::suite::Bench;
 use accounts::AccountDoor;
 use accounts_fake::AccountFake;
+use kit_contract::suite::Bench;
 
 struct Fake;
 

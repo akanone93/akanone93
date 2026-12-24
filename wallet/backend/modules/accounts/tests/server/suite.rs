@@ -14,7 +14,10 @@ use kit_ids::Instant;
 
 use crate::world::*;
 
-const LATER: [&str; 6] = [
+/// Operations of a later step, and the one that is refused until an approval can be compared
+/// with its request.
+const LATER: [&str; 7] = [
+    "LinkBankAccount",
     "RequestStatement",
     "GetStatement",
     "PrepareDocument",
@@ -22,15 +25,6 @@ const LATER: [&str; 6] = [
     "PrepareTopUp",
     "RequestMiniStatement",
 ];
-
-/// A refusal ends the transaction without a change.
-struct Failed(Halted);
-
-impl From<kit_db::DbError> for Failed {
-    fn from(error: kit_db::DbError) -> Self {
-        panic!("the database failed: {error:?}")
-    }
-}
 
 macro_rules! reads {
     ($self:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
@@ -51,15 +45,15 @@ macro_rules! writes {
         let mut context = $self.0.context();
         let module = &$self.0.module;
         let answer = context
-            .transaction_boxed::<_, Failed, _>(Cause::operation("account.Test"), |tx| {
+            .transaction_boxed::<_, Stopped, _>(Cause::operation("account.Test"), |tx| {
                 let (admitted, request) = (&admitted, request.clone());
                 Box::pin(async move {
                     let answer = module.$method(tx, admitted, request).await;
-                    answer.map_err(|refused| Failed(Halted::from(refused)))
+                    answer.map_err(|refused| Stopped(Halted::from(refused)))
                 })
             })
             .await;
-        Ok(leave(&answer.map_err(|failed| failed.0)?))
+        Ok(leave(&answer.map_err(|stopped| stopped.0)?))
     }};
 }
 
@@ -74,6 +68,15 @@ macro_rules! acts {
             .await;
         Ok(leave(&answer.map_err(Halted::from)?))
     }};
+}
+
+/// A refusal ends the transaction without a change.
+struct Stopped(Halted);
+
+impl From<kit_db::DbError> for Stopped {
+    fn from(error: kit_db::DbError) -> Self {
+        panic!("the database failed: {error:?}")
+    }
 }
 
 struct Real(World, &'static [Operation], usize);
@@ -92,7 +95,6 @@ impl Door for Real {
             "Search" => reads!(self, call, request, Search, search),
             "GetReceipt" => reads!(self, call, request, GetReceipt, get_receipt),
             "VerifyDocument" => reads!(self, call, request, VerifyDocument, verify_document),
-            "LinkBankAccount" => acts!(self, call, request, LinkBankAccount, link_bank_account),
             "UnlinkBankAccount" => {
                 writes!(self, call, request, UnlinkBankAccount, unlink_bank_account)
             }
@@ -127,44 +129,13 @@ async fn unlink(world: &World) {
     let request = UnlinkBankAccountRequest {
         account_id: entity(BANK),
     };
-    let mut context = world.context();
-    let module = &world.module;
-    context
-        .transaction_boxed::<_, kit_db::DbError, _>(Cause::operation("account.Test"), |tx| {
-            let (admitted, request) = (&admitted, request.clone());
-            Box::pin(async move {
-                module
-                    .unlink_bank_account(tx, admitted, request)
-                    .await
-                    .unwrap();
-                Ok(())
-            })
-        })
-        .await
-        .unwrap();
+    change!(world, unlink_bank_account, admitted, request).unwrap();
 }
 
 async fn import(world: &World) {
-    let operation = <op::ImportEntries as kit_contract::Declared>::OPERATION;
-    let call = kit_contract::testing::Ask::new(operation, kit_contract::Caller::System);
-    let call = call.unwrap().call().unwrap();
-    let key = kit_contract::UuidText::parse("01890a5d-ac96-774b-bcce-b302099a8077").unwrap();
-    let admitted: kit_contract::Admitted<op::ImportEntries> =
-        kit_contract::Admitted::check(&call.with_key(key)).unwrap();
+    let admitted = keyed_call::<op::ImportEntries>(kit_contract::Caller::System, 77);
     let request = kit_contract::suite::request::<op::ImportEntries>(CASES, "a batch is taken over");
-    let request = request.unwrap();
-    let mut context = world.context();
-    let module = &world.module;
-    context
-        .transaction_boxed::<_, kit_db::DbError, _>(Cause::operation("account.Test"), |tx| {
-            let (admitted, request) = (&admitted, request.clone());
-            Box::pin(async move {
-                module.import_entries(tx, admitted, request).await.unwrap();
-                Ok(())
-            })
-        })
-        .await
-        .unwrap();
+    change!(world, import_entries, admitted, request.unwrap()).unwrap();
 }
 
 async fn prefer(world: &World) {
@@ -177,18 +148,7 @@ async fn prefer(world: &World) {
             widget_amounts: false,
         },
     };
-    let mut context = world.context();
-    let module = &world.module;
-    context
-        .transaction_boxed::<_, kit_db::DbError, _>(Cause::operation("account.Test"), |tx| {
-            let (admitted, request) = (&admitted, request.clone());
-            Box::pin(async move {
-                module.set_preferences(tx, admitted, request).await.unwrap();
-                Ok(())
-            })
-        })
-        .await
-        .unwrap();
+    change!(world, set_preferences, admitted, request).unwrap();
 }
 
 async fn stage(given: &str) -> World {
@@ -216,10 +176,10 @@ async fn stage(given: &str) -> World {
     world.bank_core();
     let linked = ["linked", "removed", "order is set"];
     if linked.iter().any(|word| given.contains(word)) {
-        world.bank(1).await;
+        world.bank(1);
     }
     if given == "two bank accounts are linked" {
-        world.bank(2).await;
+        world.bank(2);
     }
     if given == "the link is removed" {
         unlink(&world).await;
@@ -249,10 +209,9 @@ async fn stage(given: &str) -> World {
     world.seen(WALLET, &[item("line_2", Some(2), state)]).await;
     {
         let mut fakes = world.fakes.state();
-        fakes
-            .movements
-            .insert(MOVEMENT.to_owned(), movement(AccountEntryState::Completed));
-        fakes.movements.insert(second, movement(state));
+        let first = movement(1, AccountEntryState::Completed);
+        fakes.movements.insert(MOVEMENT.to_owned(), first);
+        fakes.movements.insert(second, movement(2, state));
     }
     if given == "a receipt was issued" {
         world.random.0.store(0, Ordering::SeqCst);
@@ -307,7 +266,9 @@ async fn the_module_passes_the_suite_for_what_is_built() {
         .collect();
     let cases = serde_json::to_string(&cases).unwrap();
     // Errors that only an operation of a later step gives.
-    let later = ["1750", "1751", "1753", "1754", "1756", "1757", "1758"];
+    let later = [
+        "1750", "1751", "1752", "1753", "1754", "1756", "1757", "1758",
+    ];
     let elsewhere: Vec<_> = <AccountError as kit_contract::ContractError>::codes()
         .into_iter()
         .filter(|code| later.iter().any(|end| code.to_string().ends_with(end)))

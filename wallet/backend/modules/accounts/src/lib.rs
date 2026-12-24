@@ -6,8 +6,10 @@
 //! Other modules see [`AccountApi`], its types and [`AccountError`]. The operations stand in
 //! `docs/modules/accounts.md`.
 
+mod choices;
 mod fault;
 mod history;
+mod index;
 mod interface;
 mod links;
 mod module;
@@ -16,6 +18,7 @@ mod receipt;
 mod seal;
 mod sources;
 mod store;
+mod totals;
 mod view;
 
 pub use interface::*;
