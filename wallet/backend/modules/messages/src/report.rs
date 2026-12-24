@@ -68,6 +68,7 @@ impl MessageModule {
             let channel = CHANNELS.into_iter().find(|c| c.code() == channel);
             let channel = channel.ok_or(Fault::Damaged("channel"))?;
             tell::ended(tx, message, channel, &word).await?;
+            self.watch_campaign(tx, id).await?;
         }
         Ok(ReportDeliveryResponse {})
     }

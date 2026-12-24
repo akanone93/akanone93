@@ -7,19 +7,17 @@
 
 use core::time::Duration;
 use std::sync::Arc;
+use tokio::sync::Mutex;
 
 use kit_contract::{Code, Language, PersonalText};
-use kit_db::{Cause, Context, RowId, Tx};
+use kit_db::{Cause, Context, RowId};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
-use kit_money::Money;
 
 use crate::fault::Fault;
-use crate::gate::{Own, local_seconds, standing};
+use crate::gate::{Own, local_seconds};
 use crate::ports::{Answer, Parcel, Provider, Reach, Rule, Standing};
-use crate::queries::{
-    Claim, Claimed, DomainOk, Expire, Outcome, PushFailed, PutFact, Spend, TakeOffer,
-};
+use crate::queries::{Claim, Claimed, Expire, Outcome, TakeOffer};
 use crate::texts::Order;
 use crate::{MessageChannel, MessageModule, MessageTopic, tell};
 
@@ -169,21 +167,6 @@ impl MessageModule {
         Ok(true)
     }
 
-    pub(crate) async fn domain_ok(
-        &self,
-        ctx: &mut Context,
-        provider: &Arc<dyn Provider>,
-    ) -> Result<bool, Fault> {
-        let name = provider.name().to_owned();
-        let found = ctx
-            .read_boxed(|tx| {
-                let name = &name;
-                Box::pin(async move { Ok::<_, Fault>(tx.optional::<DomainOk>((name,)).await?) })
-            })
-            .await?;
-        Ok(found == Some((true,)))
-    }
-
     /// Why nothing is handed over now.
     fn barred(&self, held: &Held, rule: &Rule, reach: &Reach, own: &Own) -> Option<&'static str> {
         let serious = matches!(held.topic, MessageTopic::Security | MessageTopic::Money);
@@ -241,6 +224,10 @@ impl MessageModule {
         provider: &Arc<dyn Provider>,
         key: String,
     ) -> Result<Option<Result<(Parcel, Option<RowId>), &'static str>>, Fault> {
+        // A campaign that was paused after the claim hands nothing over.
+        if !self.live(ctx, held.id).await? {
+            return Ok(None);
+        }
         let Some(reach) = self.people.reach(held.party).await else {
             return Ok(None);
         };
@@ -277,23 +264,6 @@ impl MessageModule {
             device = Some(*id);
         }
         Ok(Some(Ok((parcel, device))))
-    }
-
-    async fn remember(
-        &self,
-        ctx: &mut Context,
-        party: PartyId,
-        reach: &Reach,
-    ) -> Result<(), Fault> {
-        let id = RowId::new(party.to_bytes());
-        let (standing, sms, email) = (standing(reach.standing), reach.sms, reach.email);
-        ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
-            Box::pin(async move {
-                tx.run::<PutFact>((id, standing, sms, email)).await?;
-                Ok::<_, Fault>(())
-            })
-        })
-        .await
     }
 
     async fn attempt(&self, ctx: &mut Context, held: &Held) -> Result<Option<Tried>, Fault> {
@@ -347,17 +317,6 @@ impl MessageModule {
         Ok(Some(tried))
     }
 
-    async fn push_failed(&self, ctx: &mut Context, device: RowId) -> Result<(), Fault> {
-        let limit = i32::try_from(self.book.timing().push_failures).unwrap_or(1);
-        ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
-            Box::pin(async move {
-                tx.optional::<PushFailed>((device, limit)).await?;
-                Ok::<_, Fault>(())
-            })
-        })
-        .await
-    }
-
     async fn text_of(
         &self,
         held: &Held,
@@ -376,22 +335,6 @@ impl MessageModule {
             code: None,
         };
         Ok(self.compose(&order).await.ok())
-    }
-
-    /// Counts the cost of an SMS and tells staff at 80 and 100 percent of the budget.
-    async fn count_cost(&self, tx: &mut Tx<'_>, parts: u32) -> Result<(), Fault> {
-        let timing = self.book.timing();
-        let Some(price) = timing.sms_part_cost.filter(|_| parts > 0) else {
-            return Ok(());
-        };
-        let cost = price.minor_units().saturating_mul(i64::from(parts));
-        let budget = timing.sms_budget.map(Money::minor_units);
-        let level = tx.optional::<Spend>((cost, budget)).await?;
-        if let Some((level @ (80 | 100),)) = level {
-            let what = format!("{}:{level}", self.clock.now().unix_millis());
-            crate::intake::alert(tx, "budget", &what, "sms_budget").await?;
-        }
-        Ok(())
     }
 
     async fn note(&self, ctx: &mut Context, held: &Held, tried: &Tried) -> Result<(), Fault> {
@@ -422,6 +365,7 @@ impl MessageModule {
                     tell::sent(tx, held.message, held.party, held.key.clone(), what).await?;
                 }
                 tell::ended(tx, held.message, held.channel, &word).await?;
+                self.watch_campaign(tx, held.id).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -437,9 +381,17 @@ impl MessageModule {
         trouble: impl Fn(&kit_contract::Refusal<crate::MessageError>) + Send + Sync,
     ) {
         let (module, context, trouble) = (&self, &context, &trouble);
+        let checked = Mutex::new(None);
+        let checked = &checked;
         repeat_until(stopping, PAUSE, || {
             let mut ctx = context();
             async move {
+                if let Err(fault) = module.daily(&mut ctx, checked).await {
+                    trouble(&fault);
+                }
+                if let Err(fault) = module.work_campaigns(&mut ctx).await {
+                    trouble(&fault);
+                }
                 for _ in 0..PAGE {
                     match module.deliver_next(&mut ctx).await {
                         Ok(true) => {}

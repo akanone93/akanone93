@@ -47,6 +47,7 @@ impl MessageModule {
             happened: now.unix_millis(),
             values: &request.values,
             documents: &[],
+            campaign: None,
         };
         // A repeat gets its first answer, whatever has changed since.
         let row = RowId::new(party.to_bytes());

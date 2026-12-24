@@ -18,6 +18,9 @@ BEGIN
     FROM message.delivery o JOIN message.message m ON m.id = o.message_id
     WHERE o.state = 'queued' AND o.due_at <= transaction_timestamp()
         AND o.expires_at > transaction_timestamp()
+        -- Nothing of a campaign that is paused, stopped or not released goes out.
+        AND (m.campaign_id IS NULL OR EXISTS (SELECT FROM message.campaign c
+            WHERE c.id = m.campaign_id AND c.state IN ('trial', 'running')))
         -- In the order of the events of one person and subject, on each channel.
         AND NOT EXISTS (
             SELECT FROM message.message e JOIN message.delivery w ON w.message_id = e.id
@@ -26,7 +29,8 @@ BEGIN
                 AND w.state = 'queued' AND NOT w.resend
                 AND w.expires_at > transaction_timestamp()
                 AND (NOT w.fallback OR w.called OR w.due_at <= transaction_timestamp()))
-    ORDER BY array_position(ARRAY['security', 'money', 'service', 'offers'], m.topic),
+    -- Bulk gives way to everything else.
+    ORDER BY m.campaign_id IS NOT NULL, array_position(ARRAY['security', 'money', 'service', 'offers'], m.topic),
         o.due_at, m.happened, m.id
     LIMIT 1 FOR UPDATE OF o SKIP LOCKED;
     IF NOT FOUND THEN

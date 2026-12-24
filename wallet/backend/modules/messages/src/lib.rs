@@ -7,10 +7,13 @@
 //! `docs/modules/messages.md`.
 
 mod again;
+mod bulk;
+mod campaigns;
 mod code;
 mod content;
 mod deliver;
 mod documents;
+mod effects;
 mod fault;
 mod gate;
 mod inbox;
@@ -73,6 +76,11 @@ pub const MIGRATIONS: &[Migration] = &[
         124,
         "0124_messages_inbox",
         include_str!("../../../migrations/0124_messages_inbox.sql"),
+    ),
+    Migration::new(
+        125,
+        "0125_messages_campaigns",
+        include_str!("../../../migrations/0125_messages_campaigns.sql"),
     ),
 ];
 

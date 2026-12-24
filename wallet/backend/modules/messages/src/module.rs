@@ -13,6 +13,9 @@ use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
+
+use crate::inbox::{TOP, cursor, next_page};
+use crate::{Audience, MessageCampaignState};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -44,6 +47,7 @@ pub struct MessageModule {
     /// Connections for counts that a refusal must not take back.
     pub(crate) counter: Option<Mutex<Context>>,
     pub(crate) documents: Option<Arc<dyn Documents>>,
+    pub(crate) audience: Option<Arc<dyn Audience>>,
 }
 
 impl core::fmt::Debug for MessageModule {
@@ -72,7 +76,15 @@ impl MessageModule {
             random,
             counter: None,
             documents: None,
+            audience: None,
         }
+    }
+
+    /// With the audience of campaigns; without it a draft is never estimated.
+    #[must_use]
+    pub fn with_audience(mut self, audience: Arc<dyn Audience>) -> Self {
+        self.audience = Some(audience);
+        self
     }
 
     /// With the files of documents; without them a document is `WLT-2257`.
@@ -269,6 +281,99 @@ macro_rules! operations {
                 Ok(self.confirmed(tx, admitted, &request).await?)
             }
 
+            async fn prepare_campaign(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PrepareCampaign>,
+                request: PrepareCampaignRequest,
+            ) -> Result<PrepareCampaignResponse, Refusal<MessageError>> {
+                let campaign = self.prepare_bulk(tx, admitted, &request).await?;
+                Ok(PrepareCampaignResponse { campaign })
+            }
+
+            async fn start_trial(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                _: &Admitted<op::StartTrial>,
+                request: StartTrialRequest,
+            ) -> Result<StartTrialResponse, Refusal<MessageError>> {
+                let campaign = self.try_bulk(tx, &request.campaign_id).await?;
+                Ok(StartTrialResponse { campaign })
+            }
+
+            async fn approve_campaign(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ApproveCampaign>,
+                request: ApproveCampaignRequest,
+            ) -> Result<ApproveCampaignResponse, Refusal<MessageError>> {
+                let campaign = self.release_bulk(tx, admitted, &request).await?;
+                Ok(ApproveCampaignResponse { campaign })
+            }
+
+            async fn pause_campaign(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                _: &Admitted<op::PauseCampaign>,
+                request: PauseCampaignRequest,
+            ) -> Result<PauseCampaignResponse, Refusal<MessageError>> {
+                let campaign = self.control_bulk(tx, &request.campaign_id, MessageCampaignState::Paused, None).await?;
+                Ok(PauseCampaignResponse { campaign })
+            }
+
+            async fn resume_campaign(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                _: &Admitted<op::ResumeCampaign>,
+                request: ResumeCampaignRequest,
+            ) -> Result<ResumeCampaignResponse, Refusal<MessageError>> {
+                let campaign = self
+                    .control_bulk(tx, &request.campaign_id, MessageCampaignState::Running, Some(&request.etag)).await?;
+                Ok(ResumeCampaignResponse { campaign })
+            }
+
+            async fn stop_campaign(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                _: &Admitted<op::StopCampaign>,
+                request: StopCampaignRequest,
+            ) -> Result<StopCampaignResponse, Refusal<MessageError>> {
+                let campaign = self.control_bulk(tx, &request.campaign_id, MessageCampaignState::Stopped, None).await?;
+                Ok(StopCampaignResponse { campaign })
+            }
+
+            async fn get_campaign(
+                &self,
+                ctx: &mut Context,
+                _: &Admitted<op::GetCampaign>,
+                request: GetCampaignRequest,
+            ) -> Result<GetCampaignResponse, Refusal<MessageError>> {
+                let (found, _) = self
+                    .campaigns(ctx, Some(&request.campaign_id), None, TOP, 1)
+                    .await?;
+                let campaign = found.into_iter().next();
+                let campaign = campaign.ok_or(Refusal::from(GeneralError::NotFound))?;
+                Ok(GetCampaignResponse { campaign })
+            }
+
+            async fn list_campaigns(
+                &self,
+                ctx: &mut Context,
+                _: &Admitted<op::ListCampaigns>,
+                request: ListCampaignsRequest,
+            ) -> Result<ListCampaignsResponse, Refusal<MessageError>> {
+                let size = request.page_size.unwrap_or(30).clamp(1, 100);
+                let below = cursor(request.page_token.as_ref())?;
+                let (campaigns, last) = self
+                    .campaigns(ctx, None, request.state, below, size)
+                    .await?;
+                Ok(ListCampaignsResponse {
+                    campaigns,
+                    next_page_token: last.map(next_page).transpose()?,
+                    as_of: self.clock.now(),
+                })
+            }
+
             async fn send_again(
                 &self,
                 tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -283,12 +388,4 @@ macro_rules! operations {
 
 operations! {
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
-    writes prepare_campaign(op::PrepareCampaign, PrepareCampaignRequest) -> PrepareCampaignResponse;
-    writes start_trial(op::StartTrial, StartTrialRequest) -> StartTrialResponse;
-    writes approve_campaign(op::ApproveCampaign, ApproveCampaignRequest) -> ApproveCampaignResponse;
-    writes pause_campaign(op::PauseCampaign, PauseCampaignRequest) -> PauseCampaignResponse;
-    writes resume_campaign(op::ResumeCampaign, ResumeCampaignRequest) -> ResumeCampaignResponse;
-    writes stop_campaign(op::StopCampaign, StopCampaignRequest) -> StopCampaignResponse;
-    reads list_campaigns(op::ListCampaigns, ListCampaignsRequest) -> ListCampaignsResponse;
-    reads get_campaign(op::GetCampaign, GetCampaignRequest) -> GetCampaignResponse;
 }

@@ -63,6 +63,8 @@ pub(crate) struct Wish<'a> {
     pub(crate) values: &'a [MessageValue],
     /// The documents of the message, as they are stored now.
     pub(crate) documents: &'a [(Token, FileFacts)],
+    /// The campaign of a bulk message and the release that was approved.
+    pub(crate) campaign: Option<(RowId, &'a str)>,
 }
 
 /// A message that is ready to be stored.
@@ -190,6 +192,7 @@ impl MessageModule {
                     happened: happening.at.unix_millis(),
                     values: &happening.values,
                     documents: &[],
+                    campaign: None,
                 };
                 match self.make(ctx, &rule, wish).await? {
                     Made::Message(id) => made.push(id),
@@ -255,7 +258,9 @@ impl MessageModule {
         steps.retain(|(step, _)| {
             step.channel != MessageChannel::Voice || !self.of(step.channel).is_empty()
         });
-        let release = self.book.release();
+        let release = wish
+            .campaign
+            .map_or_else(|| self.book.release(), |(_, release)| release.to_owned());
         let mut channels: Vec<_> = steps.iter().map(|(step, _)| step.channel).collect();
         if channels.is_empty() {
             channels.push(MessageChannel::Inbox);
@@ -350,6 +355,7 @@ impl MessageModule {
             &*sealed,
             wish.happened,
             seconds(self.book.timing().expiry(rule.topic)),
+            wish.campaign.map(|(campaign, _)| campaign),
         );
         if tx.run::<InsertMessage>(params).await? == 0 {
             return self.same(tx, wish, party, key).await;

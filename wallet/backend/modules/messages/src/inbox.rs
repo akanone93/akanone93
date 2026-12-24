@@ -61,11 +61,7 @@ fn letter_of(row: LetterRow) -> Result<MessageLetter, Fault> {
 }
 
 pub(crate) fn digest(bytes: &[u8]) -> Result<Hash, Fault> {
-    let hex: String = bytes
-        .iter()
-        .flat_map(|byte| [byte >> 4, byte & 15])
-        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
-        .collect();
+    let hex = crate::content::hex(bytes);
     Hash::parse(&hex).map_err(|_| Fault::Damaged("hash"))
 }
 

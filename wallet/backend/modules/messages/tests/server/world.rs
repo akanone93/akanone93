@@ -14,9 +14,9 @@ use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
-    Answer, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory, MessageChannel,
-    MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing, Step, Timing,
-    Waiting,
+    Answer, Audience, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
+    MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
+    Step, Timing, Waiting,
 };
 
 pub(crate) struct Texts {
@@ -273,12 +273,25 @@ impl Documents for Files {
     }
 }
 
+/// The audience: everybody listed, for the one known criterion.
+#[derive(Default)]
+pub(crate) struct Listed(pub(crate) Mutex<Vec<PartyId>>);
+
+impl Audience for Listed {
+    fn select<'a>(&'a self, criteria: &'a [(String, String)]) -> Waiting<'a, Option<Vec<PartyId>>> {
+        let known = criteria.iter().all(|(name, _)| name == "segment");
+        let all = self.0.lock().unwrap().clone();
+        Box::pin(async move { known.then_some(all) })
+    }
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) book: Arc<Texts>,
     pub(crate) people: Arc<Persons>,
     pub(crate) module: Arc<MessageModule>,
     pub(crate) files: Arc<Files>,
+    pub(crate) audience: Arc<Listed>,
     /// `push-1`, `sms-1` and `sms-2`.
     pub(crate) providers: Vec<Arc<Line>>,
     pub(crate) mail: Arc<Line>,
@@ -308,6 +321,7 @@ impl World {
         .into();
         let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
         let files = Arc::new(Files::default());
+        let audience = Arc::new(Listed::default());
         let module = Arc::new(
             MessageModule::new(
                 book.clone(),
@@ -322,6 +336,7 @@ impl World {
                 clock.clone(),
                 random.clone(),
             )
+            .with_audience(audience.clone())
             .with_documents(files.clone())
             .with_counter(db.context("message", "stf_1")),
         );
@@ -331,6 +346,7 @@ impl World {
             people,
             module,
             files,
+            audience,
             providers,
             mail,
             clock,

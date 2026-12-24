@@ -28,6 +28,7 @@ CREATE TABLE message.message (
     created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     expires_at timestamptz NOT NULL,
     read_at timestamptz,
+    campaign_id uuid,
     -- The content is removed: erasure or the end of retention.
     removed_at timestamptz,
     cause_id uuid NOT NULL,
@@ -91,10 +92,12 @@ BEGIN
             RAISE EXCEPTION 'a message begins created' USING ERRCODE = 'WC003';
         END IF;
     ELSIF (NEW.id, NEW.origin, NEW.content, NEW.party_id, NEW.template_key, NEW.subject,
-           NEW.topic, NEW.language, NEW.release, NEW.happened, NEW.created_at, NEW.expires_at)
+           NEW.topic, NEW.language, NEW.release, NEW.happened, NEW.created_at, NEW.expires_at,
+           NEW.campaign_id)
         IS DISTINCT FROM
           (OLD.id, OLD.origin, OLD.content, OLD.party_id, OLD.template_key, OLD.subject,
-           OLD.topic, OLD.language, OLD.release, OLD.happened, OLD.created_at, OLD.expires_at)
+           OLD.topic, OLD.language, OLD.release, OLD.happened, OLD.created_at, OLD.expires_at,
+           OLD.campaign_id)
         OR (NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (
             ('created', 'queued'), ('queued', 'sent'), ('queued', 'failed'),
             ('queued', 'expired'), ('sent', 'delivered'), ('sent', 'failed'),

@@ -55,12 +55,30 @@ pub(crate) type StatusDelivery = (
     Option<At>,
 );
 
+/// A campaign as stored.
+pub(crate) type CampaignRow = (
+    RowId,
+    String,
+    String,
+    i64,
+    i64,
+    String,
+    i32,
+    Option<At>,
+    String,
+    String,
+    Option<String>,
+    i64,
+);
+/// Campaign, trial or not, sent, delivered, failed, skipped.
+pub(crate) type TallyRow = (RowId, bool, i64, i64, i64, i64);
+
 kit_db::queries! {
     module = "message", list = ALL;
     read FindMessage = "queries/find_message.sql": (&'a str, RowId, &'a str) -> (RowId, Vec<u8>);
     write InsertMessage = "queries/insert_message.sql":
         (RowId, &'a str, &'a [u8], RowId, &'a str, &'a str, &'a str, &'a str, bool, &'a str,
-         &'a str, &'a [u8], i64, i64) -> ();
+         &'a str, &'a [u8], i64, i64, Option<RowId>) -> ();
     write InsertDelivery = "queries/insert_delivery.sql": (RowId, &'a str, bool, i64, i64, i32) -> ();
     write FailMessage = "queries/fail_message.sql": (RowId) -> ();
     write QueueMessage = "queries/queue_message.sql": (RowId) -> ();
@@ -119,6 +137,23 @@ kit_db::queries! {
     read StatusDeliveries = "queries/status_deliveries.sql": (&'a [RowId])
         -> (RowId, String, i32, Option<String>, Option<String>, String, Option<String>,
             Option<At>, Option<At>);
+    write InsertCampaign = "queries/insert_campaign.sql":
+        (RowId, &'a str, &'a str, &'a str, i32, Option<At>, i64, &'a str, &'a str) -> ();
+    read DraftCampaign = "queries/draft_campaign.sql": () -> (RowId, String);
+    read Campaigns = "queries/campaigns.sql": (Option<RowId>, RowId, Option<&'a str>, i64)
+        -> (RowId, String, String, i64, i64, String, i32, Option<At>, String, String,
+            Option<String>, i64);
+    read Tallies = "queries/tallies.sql": (&'a [RowId]) -> (RowId, bool, i64, i64, i64, i64);
+    read Live = "queries/live.sql": (RowId) -> (bool);
+    write CampaignAudience = "queries/campaign_audience.sql": (RowId, &'a [RowId]) -> (bool);
+    write CampaignTrial = "queries/campaign_trial.sql": (RowId) -> (bool);
+    write CampaignApprove = "queries/campaign_approve.sql":
+        (RowId, &'a str, &'a str, i64) -> (String);
+    write CampaignControl = "queries/campaign_control.sql":
+        (RowId, &'a str, Option<i64>) -> (String);
+    write CampaignTake = "queries/campaign_take.sql": (bool) -> (RowId, RowId, String, String);
+    write CampaignMade = "queries/campaign_made.sql": (RowId, RowId, Option<RowId>) -> (bool);
+    write CampaignHealth = "queries/campaign_health.sql": (RowId, i32) -> (bool);
     write EndCode = "queries/end_code.sql": (&'a str, &'a str) -> ();
     write InsertWithheld = "queries/insert_withheld.sql": (&'a str, RowId, &'a str, &'a str) -> ();
     lock(1) LockMessage = "queries/lock_message.sql": (&'a [RowId]) -> (RowId, String, bool);

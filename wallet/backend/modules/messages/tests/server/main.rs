@@ -9,6 +9,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod bulk;
 mod codes;
 mod delivery;
 mod inbox;

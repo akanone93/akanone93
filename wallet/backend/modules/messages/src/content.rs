@@ -277,3 +277,12 @@ pub(crate) fn sms_parts(text: &str) -> u32 {
     };
     u32::try_from(parts).unwrap_or(u32::MAX)
 }
+
+/// Bytes as lower case hex.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .flat_map(|byte| [byte >> 4, byte & 15])
+        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
+        .collect()
+}
