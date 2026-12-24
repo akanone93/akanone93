@@ -95,9 +95,25 @@ func (k Keys) byID(ctx context.Context, organization, app, id string, purpose te
 // NumberHash returns the pseudonym of a number, made with the app's first key
 // as the server runtimes make it (USSD-038).
 func (k Keys) NumberHash(ctx context.Context, organization, app, number string) (string, error) {
-	var out string
-	err := k.each(ctx, organization, app, func(_ string, channel []byte) error {
-		if out != "" {
+	var out []byte
+	err := k.DB.InTx(ctx, storage.Tenant{OrganizationID: organization}, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		out, err = NumberHash(ctx, dbgen.New(tx), k.Crypter, app, number)
+		return err
+	})
+	if err == nil && out == nil {
+		err = noKey()
+	}
+	return hex.EncodeToString(out), err //nolint:wrapcheck // wrapped by NumberHash
+}
+
+// NumberHash returns the pseudonym of a number in a transaction of the app's
+// organisation. It is nil when the app has no key, and so has sent nothing to
+// anybody.
+func NumberHash(ctx context.Context, q *dbgen.Queries, crypter signing.Crypter, app, number string) ([]byte, error) {
+	var out []byte
+	if err := runtimes.OpenChannelKeys(ctx, q, crypter, app, func(_ string, channel []byte) error {
+		if out != nil {
 			return nil
 		}
 		key, err := textkeys.Derive(channel, textkeys.NumberHash)
@@ -107,13 +123,12 @@ func (k Keys) NumberHash(ctx context.Context, organization, app, number string) 
 		defer clear(key)
 		m := hmac.New(sha256.New, key)
 		_, _ = m.Write([]byte(number))
-		out = hex.EncodeToString(m.Sum(nil))
+		out = m.Sum(nil)
 		return nil
-	})
-	if err == nil && out == "" {
-		err = noKey()
+	}); err != nil {
+		return nil, fmt.Errorf("keyring: %w", err)
 	}
-	return out, err
+	return out, nil
 }
 
 func (k Keys) each(ctx context.Context, organization, app string, use func(id string, key []byte) error) error {

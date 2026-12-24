@@ -189,6 +189,20 @@ SELECT jsonb_build_object('id', id, 'moment', moment, 'releaseSequence', release
 -- name: DsrEraseReconstructions :execrows
 DELETE FROM reconstructions WHERE organization_id = $1 AND device_id = $2;
 
+-- name: DsrExportSmsMessages :many
+-- What was sent to a number. The text and the number are sealed while a
+-- message waits and gone afterwards, so a document has neither.
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', plugin, 'template', template, 'channel', channel,
+                          'state', state, 'reason', reason, 'segments', segments, 'providerId', provider_id, 'attempts', attempts,
+                          'createdAt', created_at, 'updatedAt', updated_at, 'expiresAt', expires_at)::jsonb AS document
+  FROM sms_messages
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseSmsMessages :execrows
+DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+
 -- name: DsrExportSessionReplays :many
 SELECT jsonb_build_object('id', id, 'appId', app_id, 'environmentId', environment_id, 'startedAt', started_at,
                           'durationMs', duration_ms, 'eventCount', event_count, 'bytes', bytes,
