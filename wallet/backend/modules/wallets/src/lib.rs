@@ -9,12 +9,47 @@
 //! `proto/wallet/v1/wallets.proto`.
 
 mod interface;
+mod module;
+mod money;
+mod native;
+mod number;
+mod opening;
 pub mod provider;
+mod queries;
+mod restrictions;
 
 pub use interface::*;
+pub use module::{Fault, Outbox, Settings, Wallets};
+pub use money::{Balance, Line, Place};
+pub use native::NativeProvider;
+pub use number::is_wallet_number;
+pub use opening::{Evidence, Opened, Opening, Proposed};
+pub use restrictions::{Restriction, TwoStaff};
+
+use kit_db::Migration;
+
+macro_rules! migration {
+    ($number:literal, $name:literal) => {
+        Migration::new(
+            $number,
+            $name,
+            include_str!(concat!("../../../migrations/", $name, ".sql")),
+        )
+    };
+}
+
+/// The migrations of the module; those of the ledger come before.
+pub const MIGRATIONS: &[Migration] = &[
+    migration!(60, "0060_wallet"),
+    migration!(61, "0061_wallet_functions"),
+    migration!(62, "0062_wallet_requests"),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 use kit_contract::Code;
-use kit_errors::codes::wallets::Wallets;
+use kit_errors::codes::wallets::Wallets as Codes;
 use kit_money::Money;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
@@ -25,7 +60,7 @@ pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 kit_contract::module_errors! {
     /// Why the wallets refuse. Nothing is stored when they do.
-    pub enum WalletError(Wallets) passes ledger::LedgerError {
+    pub enum WalletError(Codes) passes ledger::LedgerError {
         /// The party has as many wallets as it may have.
         WalletLimitReached = WALLET_LIMIT_REACHED, FailedPrecondition, No;
         /// The side is blocked. The class is what the customer may know.

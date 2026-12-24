@@ -1,0 +1,152 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module, its settings and why it does not do something.
+
+use std::sync::Arc;
+
+use kit_db::{DbError, RowId, Tx, Work};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+use kit_money::Currency;
+use ledger::Ledger;
+
+use crate::queries::Find;
+use crate::{WalletError, WalletEvent};
+
+/// The settings of wallets.md §9 that the built operations use.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// `wallet.maxPerParty`.
+    pub max_per_party: u8,
+    /// `wallet.pendingMax`, in seconds.
+    pub pending_max_seconds: u32,
+    /// `wallet.restrictionReview`, in days.
+    pub review_days: u16,
+    /// Digits of a number in the form `own`, 10 to 16.
+    pub number_digits: u8,
+    /// The currencies in which wallets are offered.
+    pub currencies: Vec<Currency>,
+}
+
+impl Settings {
+    /// The defaults of the document for these currencies.
+    #[must_use]
+    pub const fn new(currencies: Vec<Currency>) -> Self {
+        Self {
+            max_per_party: 5,
+            pending_max_seconds: 72 * 3600,
+            review_days: 90,
+            number_digits: 12,
+            currencies,
+        }
+    }
+}
+
+/// Why wallets did not do what was asked. A transaction that met a fault of the database is
+/// not completed.
+#[derive(Debug, thiserror::Error)]
+pub enum Fault {
+    /// Wallets refuse, with a code of their own.
+    #[error("{0}")]
+    Refused(#[from] WalletError),
+    /// The ledger did not do it.
+    #[error("{0}")]
+    Ledger(#[from] ledger::Fault),
+    /// The request is refused with a general code.
+    #[error("{0}")]
+    General(GeneralError),
+    /// The database did not do the work.
+    #[error("the database did not do the work")]
+    Database(#[from] DbError),
+    /// A stored value does not have the form that this program writes.
+    #[error("the stored value {0} does not have its form")]
+    Damaged(&'static str),
+}
+
+impl Fault {
+    pub(crate) const fn invalid(field: &'static str) -> Self {
+        Self::General(GeneralError::InvalidRequest { field })
+    }
+
+    pub(crate) const fn not_found() -> Self {
+        Self::General(GeneralError::NotFound)
+    }
+}
+
+/// A wallet as it stands in the database.
+pub(crate) struct Row {
+    pub(crate) id: RowId,
+    pub(crate) kind: String,
+    pub(crate) purpose: String,
+    pub(crate) owner: String,
+    pub(crate) currency: String,
+    pub(crate) account: RowId,
+}
+
+/// Writes an event of the module into the transaction of its change.
+pub trait Outbox: Send + Sync {
+    /// Stores the event about the wallet.
+    fn write<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        wallet: String,
+        event: WalletEvent,
+    ) -> Work<'t, (), DbError>;
+}
+
+/// The wallets. It keeps nothing in memory.
+#[derive(Clone)]
+pub struct Wallets {
+    pub(crate) ledger: Ledger,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) settings: Arc<Settings>,
+    outbox: Arc<dyn Outbox>,
+}
+
+impl Wallets {
+    /// Wallets whose balances stand in this ledger (`native` mode).
+    #[must_use]
+    pub fn new(
+        ledger: Ledger,
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        settings: Arc<Settings>,
+        outbox: Arc<dyn Outbox>,
+    ) -> Self {
+        Self {
+            ledger,
+            clock,
+            random,
+            settings,
+            outbox,
+        }
+    }
+
+    pub(crate) async fn find(&self, tx: &mut Tx<'_>, id: RowId) -> Result<Row, Fault> {
+        let found = tx.optional::<Find>((&[id],)).await?;
+        let Some((id, kind, purpose, owner, currency, _, _, _, account)) = found else {
+            return Err(Fault::not_found());
+        };
+        let account = account.ok_or(Fault::Damaged("account"))?;
+        Ok(Row {
+            id,
+            kind,
+            purpose,
+            owner,
+            currency,
+            account,
+        })
+    }
+
+    pub(crate) async fn tell(
+        &self,
+        tx: &mut Tx<'_>,
+        subject: impl std::fmt::Display,
+        event: WalletEvent,
+    ) -> Result<(), Fault> {
+        self.outbox.write(tx, subject.to_string(), event).await?;
+        Ok(())
+    }
+}
