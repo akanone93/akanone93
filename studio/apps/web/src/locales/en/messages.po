@@ -1828,11 +1828,23 @@ msgstr "A path starts with a slash and has parts of letters, digits, dots, under
 msgid "gateway.op.hint"
 msgstr "A path under an operation follows its rules. A path no operation covers follows the rules of the upstream."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rulePin"
+msgstr "A PIN is asked only within the window the security setting ussdPushPinWindowSeconds allows after an action the person started."
+
 #. Under a host event that a step of a plugin sends.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.used"
 msgstr "A plugin sends this event, so its name stays and it cannot be removed."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleConsent"
+msgstr "A push goes only to a person who has agreed to pushes."
 
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
@@ -3967,6 +3979,12 @@ msgstr "Ask an administrator to invite you to an organisation."
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.consent"
 msgstr "Ask for telemetry consent"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usePinInPush"
+msgstr "Ask for the PIN inside a push"
 
 #. Choice of a caching policy (networkFirst).
 #. js-lingui-explicit-id
@@ -6119,6 +6137,12 @@ msgstr "Confirm"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.confirm"
 msgstr "Confirm"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useConfirmation"
+msgstr "Confirm an action the person has just started"
 
 #. Button for installation administrators.
 #. js-lingui-explicit-id
@@ -9028,6 +9052,12 @@ msgstr "Every page already answers {example} on the hosts below. A path gives a 
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.appIntro"
 msgstr "Every plugin of the app can use these types."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleAudit"
+msgstr "Every push is audited."
 
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
@@ -15419,6 +15449,12 @@ msgstr "Nothing in the library matches. Save a selection as a template or extrac
 msgid "clipboard.reportIntro"
 msgstr "Nothing is added silently. Choose what happens to each missing item; nothing is pasted until you confirm."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleQuiet"
+msgstr "Nothing is pushed during quiet hours."
+
 #. The JSON tab of the inspector when no widget is selected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -15760,6 +15796,12 @@ msgstr "One font family list per script, with fallbacks, so no text shows missin
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.indexesHelp"
 msgstr "One index per line; separate the fields with commas."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleLimit"
+msgstr "One number receives at most {count} pushes a day from an app (the installation's default)."
 
 #. Help under the type an operation takes.
 #. js-lingui-explicit-id
@@ -17681,6 +17723,12 @@ msgstr "Promote"
 msgid "releases.promote"
 msgstr "Promote release"
 
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useServerPrompt"
+msgstr "Prompts started by the app's server"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -17836,6 +17884,12 @@ msgstr "Publish…"
 msgid "history.reasonPublish"
 msgstr "Published"
 
+#. Sidebar entry: network-initiated USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navPush"
+msgstr "Push"
+
 #. Label of the switch that adds push notification support to the native project.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -17937,6 +17991,18 @@ msgstr "Queued. Rendering waits for earlier jobs and is rate-limited."
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.title"
 msgstr "Quick actions"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietStart"
+msgstr "Quiet hours begin"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietEnd"
+msgstr "Quiet hours end"
 
 #. Label of the radius of every corner.
 #. js-lingui-explicit-id
@@ -18267,6 +18333,12 @@ msgstr "Registered"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.devicesCaption"
 msgstr "Registered devices of this environment."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.registeredName"
+msgstr "Registered name, shown first on every pushed screen"
 
 #. Names the metrics that failed the health gate.
 #. js-lingui-explicit-id
@@ -19808,6 +19880,12 @@ msgstr "Routes"
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.row"
 msgstr "Row"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushRulesTitle"
+msgstr "Rules in force"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -22610,6 +22688,12 @@ msgstr "Switched off"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.killed"
 msgstr "Switched off"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.approvalNote"
+msgstr "Switching a use on, or changing the name or quiet hours while one is on, waits for another person's approval. Save again after it is given. Switching off applies at once."
 
 #. Warning title.
 #. js-lingui-explicit-id
@@ -25546,6 +25630,12 @@ msgstr "Time"
 msgid "admin.colTime"
 msgstr "Time"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.timeZone"
+msgstr "Time zone (IANA name)"
+
 #. Label of the route timeline a custom transition plays.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -26494,6 +26584,12 @@ msgstr "USSD only"
 msgid "channels.ussdOnly"
 msgstr "USSD only (no Flutter app)"
 
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushTitle"
+msgstr "USSD push"
+
 #. Dialog text.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -27129,6 +27225,12 @@ msgstr "Welcome to {name}"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.routesTitle"
 msgstr "What {code} opens"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushCaption"
+msgstr "What an app may start on a person's phone. Every use is off until someone else approves it."
 
 #. First line of the App navigation form.
 #. js-lingui-explicit-id

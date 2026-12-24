@@ -6,6 +6,7 @@ export { ConnectionsPage } from "./connections-page.tsx";
 export { ShortCodeDecisionsPage } from "./decisions-page.tsx";
 export { DelegatesPage } from "./delegates-page.tsx";
 export { ExceptionsPage } from "./exceptions-page.tsx";
+export { PushPage } from "./push-page.tsx";
 export { RoutesPage } from "./routes-page.tsx";
 export { RuntimesPage } from "./runtimes-page.tsx";
 export { SessionsPage } from "./sessions-page.tsx";

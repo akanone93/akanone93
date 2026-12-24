@@ -1828,11 +1828,23 @@ msgstr "Ein Pfad beginnt mit einem Schrägstrich. Seine Teile bestehen aus Buchs
 msgid "gateway.op.hint"
 msgstr "Ein Pfad unter einer Operation folgt deren Regeln. Ein Pfad ohne Operation folgt den Regeln des Upstreams."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rulePin"
+msgstr "Eine PIN wird nur innerhalb des Zeitfensters der Sicherheitseinstellung ussdPushPinWindowSeconds nach einer von der Person begonnenen Aktion abgefragt."
+
 #. Under a host event that a step of a plugin sends.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.used"
 msgstr "Ein Plugin sendet dieses Ereignis, daher bleibt sein Name und es kann nicht entfernt werden."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleConsent"
+msgstr "Ein Push geht nur an Personen, die Push-Nachrichten zugestimmt haben."
 
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
@@ -3967,6 +3979,12 @@ msgstr "Bitten Sie eine Administratorin oder einen Administrator, Sie in eine Or
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.consent"
 msgstr "Telemetrie-Einwilligung erfragen"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usePinInPush"
+msgstr "PIN innerhalb eines Push abfragen"
 
 #. Choice of a caching policy (networkFirst).
 #. js-lingui-explicit-id
@@ -6119,6 +6137,12 @@ msgstr "Bestätigen"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.confirm"
 msgstr "Bestätigen"
+
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useConfirmation"
+msgstr "Eine gerade begonnene Aktion der Person bestätigen"
 
 #. Button for installation administrators.
 #. js-lingui-explicit-id
@@ -9028,6 +9052,12 @@ msgstr "Jede Seite antwortet auf den Hosts unten bereits auf {example}. Ein Pfad
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.appIntro"
 msgstr "Jedes Plugin der App kann diese Typen verwenden."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleAudit"
+msgstr "Jeder Push wird protokolliert."
 
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
@@ -15419,6 +15449,12 @@ msgstr "Nichts in der Bibliothek passt. Speichere eine Auswahl als Vorlage oder 
 msgid "clipboard.reportIntro"
 msgstr "Nichts wird stillschweigend hinzugefügt. Wählen Sie, was mit jedem fehlenden Element geschieht; erst nach Ihrer Bestätigung wird eingefügt."
 
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleQuiet"
+msgstr "Während der Ruhezeit wird nichts gepusht."
+
 #. The JSON tab of the inspector when no widget is selected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -15760,6 +15796,12 @@ msgstr "Pro Schrift eine Liste von Schriftfamilien mit Ersatzschriften, damit ke
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.indexesHelp"
 msgstr "Ein Index pro Zeile; Felder durch Kommas trennen."
+
+#. Rule.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ruleLimit"
+msgstr "Eine Nummer erhält höchstens {count} Push-Nachrichten pro Tag von einer App (Standard der Installation)."
 
 #. Help under the type an operation takes.
 #. js-lingui-explicit-id
@@ -17681,6 +17723,12 @@ msgstr "Übertragen"
 msgid "releases.promote"
 msgstr "Release übertragen"
 
+#. Switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useServerPrompt"
+msgstr "Vom Server der App gestartete Abfragen"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -17836,6 +17884,12 @@ msgstr "Veröffentlichen…"
 msgid "history.reasonPublish"
 msgstr "Veröffentlicht"
 
+#. Sidebar entry: network-initiated USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navPush"
+msgstr "Push"
+
 #. Label of the switch that adds push notification support to the native project.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -17937,6 +17991,18 @@ msgstr "In der Warteschlange. Das Rendern wartet auf frühere Aufträge und ist 
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.title"
 msgstr "Schnellaktionen"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietStart"
+msgstr "Beginn der Ruhezeit"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.quietEnd"
+msgstr "Ende der Ruhezeit"
 
 #. Label of the radius of every corner.
 #. js-lingui-explicit-id
@@ -18267,6 +18333,12 @@ msgstr "Registriert"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.devicesCaption"
 msgstr "Registrierte Geräte dieser Umgebung."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.registeredName"
+msgstr "Registrierter Name, zuerst auf jedem gepushten Bildschirm"
 
 #. Names the metrics that failed the health gate.
 #. js-lingui-explicit-id
@@ -19808,6 +19880,12 @@ msgstr "Routen"
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.row"
 msgstr "Zeile"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushRulesTitle"
+msgstr "Geltende Regeln"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -22610,6 +22688,12 @@ msgstr "Abgeschaltet"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.killed"
 msgstr "Abgeschaltet"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.approvalNote"
+msgstr "Das Einschalten einer Verwendung sowie das Ändern von Name oder Ruhezeit bei aktiver Verwendung warten auf die Genehmigung einer anderen Person. Speichern Sie danach erneut. Ausschalten wirkt sofort."
 
 #. Warning title.
 #. js-lingui-explicit-id
@@ -25546,6 +25630,12 @@ msgstr "Zeit"
 msgid "admin.colTime"
 msgstr "Zeit"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.timeZone"
+msgstr "Zeitzone (IANA-Name)"
+
 #. Label of the route timeline a custom transition plays.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -26494,6 +26584,12 @@ msgstr "Nur USSD"
 msgid "channels.ussdOnly"
 msgstr "Nur USSD (keine Flutter-App)"
 
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushTitle"
+msgstr "USSD-Push"
+
 #. Dialog text.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -27129,6 +27225,12 @@ msgstr "Willkommen bei {name}"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.routesTitle"
 msgstr "Was {code} öffnet"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pushCaption"
+msgstr "Was eine App auf dem Telefon einer Person starten darf. Jede Verwendung ist aus, bis eine andere Person sie genehmigt."
 
 #. First line of the App navigation form.
 #. js-lingui-explicit-id

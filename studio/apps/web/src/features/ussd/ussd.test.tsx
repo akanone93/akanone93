@@ -315,3 +315,18 @@ describe("text sessions", () => {
     expect(sent).toEqual([{ remove: "n1" }, { allow: "+251900000000", label: "QA", ttl: 86_400 }]);
   });
 });
+
+describe("push", () => {
+  // Verifies: STU-143.
+  test("switches each use on its own, shows the rules and waits for approval [STU-143]", async () => {
+    const sent: unknown[] = [];
+    open("/push", { permissions: ["ussd.view", "ussd.push.manage"], ussd: { sent, pushApproval: "apr9" } });
+    const prompt = await screen.findByRole("checkbox", { name: "Prompts started by the app's server" }, slow);
+    expect(screen.getByText(/at most \d+ pushes a day/)).toBeTruthy();
+    expect(screen.getByText("A push goes only to a person who has agreed to pushes.")).toBeTruthy();
+    fireEvent.click(prompt);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Open the approval request");
+    expect(sent).toEqual([{ version: 2, uses: [false, true, false], name: "Shop", start: "21:00" }]);
+  });
+});

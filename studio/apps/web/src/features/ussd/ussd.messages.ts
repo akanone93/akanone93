@@ -1034,5 +1034,58 @@ export function ussdMessages(i18n: I18n) {
       message: "Test numbers and their sessions need the permission to debug USSD.",
       comment: "Note.",
     }),
+    navPush: i18n._({ id: "ussd.navPush", message: "Push", comment: "Sidebar entry: network-initiated USSD." }),
+    pushTitle: i18n._({ id: "ussd.pushTitle", message: "USSD push", comment: "Page title." }),
+    pushCaption: i18n._({
+      id: "ussd.pushCaption",
+      message: "What an app may start on a person's phone. Every use is off until someone else approves it.",
+      comment: "Page description.",
+    }),
+    useConfirmation: i18n._({
+      id: "ussd.useConfirmation",
+      message: "Confirm an action the person has just started",
+      comment: "Switch.",
+    }),
+    useServerPrompt: i18n._({
+      id: "ussd.useServerPrompt",
+      message: "Prompts started by the app's server",
+      comment: "Switch.",
+    }),
+    usePinInPush: i18n._({ id: "ussd.usePinInPush", message: "Ask for the PIN inside a push", comment: "Switch." }),
+    registeredName: i18n._({
+      id: "ussd.registeredName",
+      message: "Registered name, shown first on every pushed screen",
+      comment: "Field.",
+    }),
+    quietStart: i18n._({ id: "ussd.quietStart", message: "Quiet hours begin", comment: "Field." }),
+    quietEnd: i18n._({ id: "ussd.quietEnd", message: "Quiet hours end", comment: "Field." }),
+    timeZone: i18n._({ id: "ussd.timeZone", message: "Time zone (IANA name)", comment: "Field." }),
+    pushRulesTitle: i18n._({ id: "ussd.pushRulesTitle", message: "Rules in force", comment: "Heading." }),
+    ruleConsent: i18n._({
+      id: "ussd.ruleConsent",
+      message: "A push goes only to a person who has agreed to pushes.",
+      comment: "Rule.",
+    }),
+    ruleQuiet: i18n._({ id: "ussd.ruleQuiet", message: "Nothing is pushed during quiet hours.", comment: "Rule." }),
+    rulePin: i18n._({
+      id: "ussd.rulePin",
+      message:
+        "A PIN is asked only within the window the security setting ussdPushPinWindowSeconds allows after an action the person started.",
+      comment: "Rule.",
+    }),
+    ruleAudit: i18n._({ id: "ussd.ruleAudit", message: "Every push is audited.", comment: "Rule." }),
+    approvalNote: i18n._({
+      id: "ussd.approvalNote",
+      message:
+        "Switching a use on, or changing the name or quiet hours while one is on, waits for another person's approval. Save again after it is given. Switching off applies at once.",
+      comment: "Note.",
+    }),
+    ruleLimit: (count: string) =>
+      i18n._({
+        id: "ussd.ruleLimit",
+        message: "One number receives at most {count} pushes a day from an app (the installation's default).",
+        values: { count },
+        comment: "Rule.",
+      }),
   };
 }

@@ -19,6 +19,7 @@ import {
   UssdDelegateSchema,
   UssdExceptionSchema,
   UssdIdentityService,
+  UssdPushService,
   UssdService,
 } from "@plux/api";
 
@@ -47,6 +48,8 @@ export interface UssdFixture {
   usage?: { day: string; sessions: number }[];
   events?: string[];
   testNumbers?: { id: string; label: string }[];
+  /** SetUssdPushSettings waits for this approval request. */
+  pushApproval?: string;
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -158,6 +161,25 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
       version: 1n,
     }),
   );
+  service(UssdPushService, {
+    getUssdPushSettings: () => ({
+      settings: {
+        registeredName: "Shop",
+        quietHours: { start: "21:00", end: "07:00", timeZone: "Africa/Addis_Ababa" },
+        version: 2n,
+      },
+    }),
+    setUssdPushSettings: (req) => {
+      const s = req.settings;
+      fx.sent?.push({
+        version: Number(req.expectedVersion),
+        uses: [s?.confirmation, s?.serverPrompt, s?.pinInPush],
+        name: s?.registeredName,
+        start: s?.quietHours?.start,
+      });
+      return { pendingApproval: fx.pushApproval ?? "" };
+    },
+  });
   service(UssdAdapterService, {
     listUssdAdapters: () => ({ adapters }),
     listGatewayProfiles: () => ({
