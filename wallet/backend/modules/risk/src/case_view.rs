@@ -17,7 +17,7 @@ use crate::queries::{EvidenceOf, LinksOf, ListCaseRows, ViewCase, ViewMore};
 use crate::{
     GetCaseRequest, GetCaseResponse, ListCasesRequest, ListCasesResponse, RiskCase, RiskCaseKind,
     RiskCaseLink, RiskCaseRelation, RiskCaseResult, RiskCaseState, RiskCaseSummary, RiskEvidence,
-    RiskEvidenceKind, RiskMeasure, RiskModule, op,
+    RiskEvidenceKind, RiskFilePart, RiskMeasure, RiskModule, op,
 };
 
 const VISIBLE: [&str; 5] = [
@@ -132,35 +132,8 @@ impl RiskModule {
         let (c, more, evidence, links) = found.ok_or(Fault::General(GeneralError::NotFound))?;
         let (parties, decided_by, paused, raised, result, measures, note) =
             more.ok_or(Fault::Damaged)?;
-        let file = match (&request.file_id, request.position) {
-            (Some(file), position) => {
-                let reference = file.as_str();
-                // Only a file of this case is read.
-                let owned = evidence.iter().any(|e| e.1 == reference);
-                let missing = Fault::General(GeneralError::NotFound);
-                if !owned {
-                    return Err(missing);
-                }
-                let part = self.ports.read_file(reference, position.unwrap_or(0)).await;
-                Some(part.ok_or(missing)?)
-            }
-            _ => None,
-        };
+        let file = self.file_part(&request, &evidence).await?;
         let summary = summary(&(id, c.0, c.1, c.2, c.3, c.4, c.6, c.7))?;
-        let evidence = evidence.into_iter().map(|(kind, reference, by, at)| {
-            Ok(RiskEvidence {
-                kind: RiskEvidenceKind::of(&kind).ok_or(Fault::Damaged)?,
-                reference: Code::parse(&reference).map_err(|_| Fault::Damaged)?,
-                added_by: EntityRef::parse(&by).map_err(|_| Fault::Damaged)?,
-                added_at: at.0,
-            })
-        });
-        let links = links.into_iter().map(|(other, relation)| {
-            Ok(RiskCaseLink {
-                case_id: CaseId::from_bytes(*other.as_bytes()).map_err(|_| Fault::Damaged)?,
-                relation: RiskCaseRelation::of(&relation).ok_or(Fault::Damaged)?,
-            })
-        });
         let case = RiskCase {
             summary,
             party_ids: parties
@@ -171,8 +144,8 @@ impl RiskModule {
             decided_by: staff_id(decided_by.as_deref())?,
             paused_since: paused.map(|p| p.0),
             raised_at: raised.map(|r| r.0),
-            evidence: evidence.collect::<Result<_, Fault>>()?,
-            links: links.collect::<Result<_, Fault>>()?,
+            evidence: evidence_shown(evidence)?,
+            links: links_shown(links)?,
             result: result.as_deref().and_then(RiskCaseResult::of),
             measures: measures.iter().filter_map(|m| RiskMeasure::of(m)).collect(),
             note_ref: note
@@ -184,4 +157,49 @@ impl RiskModule {
         };
         Ok(GetCaseResponse { case, file })
     }
+
+    /// One part of a file, if it is a file of this case.
+    async fn file_part(
+        &self,
+        request: &GetCaseRequest,
+        evidence: &[EvidenceRow],
+    ) -> Result<Option<RiskFilePart>, Fault> {
+        let Some(file) = &request.file_id else {
+            return Ok(None);
+        };
+        let reference = file.as_str();
+        let missing = Fault::General(GeneralError::NotFound);
+        // Only a file of this case is read.
+        if !evidence.iter().any(|e| e.1 == reference) {
+            return Err(missing);
+        }
+        let position = request.position.unwrap_or(0);
+        let part = self.ports.read_file(reference, position).await;
+        Ok(Some(part.ok_or(missing)?))
+    }
+}
+
+/// Kind, reference, who added it and when.
+type EvidenceRow = (String, String, String, At);
+
+fn evidence_shown(rows: Vec<EvidenceRow>) -> Result<Vec<RiskEvidence>, Fault> {
+    let shown = rows.into_iter().map(|(kind, reference, by, at)| {
+        Ok(RiskEvidence {
+            kind: RiskEvidenceKind::of(&kind).ok_or(Fault::Damaged)?,
+            reference: Code::parse(&reference).map_err(|_| Fault::Damaged)?,
+            added_by: EntityRef::parse(&by).map_err(|_| Fault::Damaged)?,
+            added_at: at.0,
+        })
+    });
+    shown.collect()
+}
+
+fn links_shown(rows: Vec<(RowId, String)>) -> Result<Vec<RiskCaseLink>, Fault> {
+    let shown = rows.into_iter().map(|(other, relation)| {
+        Ok(RiskCaseLink {
+            case_id: CaseId::from_bytes(*other.as_bytes()).map_err(|_| Fault::Damaged)?,
+            relation: RiskCaseRelation::of(&relation).ok_or(Fault::Damaged)?,
+        })
+    });
+    shown.collect()
 }

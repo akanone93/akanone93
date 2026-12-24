@@ -191,6 +191,26 @@ impl RiskModule {
         if module.map(kit_contract::Module::name) != Some("trust") {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
+        let currency = request.amount.currency();
+        let (wanted, id, limits) = self.wanted(&request).await?;
+        let wanted = &wanted;
+        let (asked, ends, done) = ctx
+            .transaction_boxed(Cause::operation("risk.KeepAmount"), |tx| {
+                Box::pin(record(tx, wanted, id, limits))
+            })
+            .await?;
+        if done {
+            return kept(id, currency, asked, ends.0);
+        }
+        let found = self.place(ctx, id, &wanted.wallet, asked, ends.0).await?;
+        kept(id, currency, found, ends.0)
+    }
+
+    /// Every condition of `RSK-098` that does not need the database.
+    async fn wanted(
+        &self,
+        request: &KeepAmountRequest,
+    ) -> Result<(Wanted, RowId, (i32, i32, i64)), Fault> {
         let settings = self.ports.settings();
         let currency = request.amount.currency();
         let amount = request.amount.minor_units();
@@ -226,19 +246,23 @@ impl RiskModule {
             currency: currency.code().to_owned(),
             amount,
         };
-        let wanted = &wanted;
-        let (asked, ends, done) = ctx
-            .transaction_boxed(Cause::operation("risk.KeepAmount"), |tx| {
-                Box::pin(record(tx, wanted, id, limits))
-            })
-            .await?;
-        if done {
-            return kept(id, currency, asked, ends.0);
-        }
+        Ok((wanted, id, limits))
+    }
+
+    /// Asks the other part to restrict; returns what it restricted. What it cannot keep
+    /// within what was asked is freed again.
+    async fn place(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+        wallet: &str,
+        asked: i64,
+        ends: Instant,
+    ) -> Result<i64, Fault> {
         let restriction = uuid(id);
         let found = self
             .ports
-            .restrict_amount(&restriction, &wanted.wallet, asked, ends.0)
+            .restrict_amount(&restriction, wallet, asked, ends)
             .await;
         let found = found.ok_or_else(away)?;
         if found <= 0 || found > asked {
@@ -254,7 +278,7 @@ impl RiskModule {
             self.free(ctx, id).await?;
             return Err(REFUSED);
         }
-        kept(id, currency, found, ends.0)
+        Ok(found)
     }
 
     /// Frees one amount: noted as due first, so that the job repeats what fails here.

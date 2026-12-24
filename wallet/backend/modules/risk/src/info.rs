@@ -82,19 +82,7 @@ impl RiskModule {
         }
         items.sort_unstable_by_key(|a| a.code());
         items.dedup();
-        let allowance = i32::try_from(self.ports.settings().cases.information);
-        let allowance = allowance.unwrap_or(i32::MAX).min(2_592_000);
-        let left = tx.optional::<LeftToWait>((case.id, allowance)).await?;
-        let left = left.ok_or(Fault::Damaged)?.0;
-        let now = self.clock.now().unix_millis();
-        let latest = now.saturating_add(left.saturating_mul(1_000));
-        let until = request
-            .answer_by
-            .map_or(latest, |a| a.unix_millis().min(latest));
-        if until <= now {
-            return Err(Fault::invalid("answer_by"));
-        }
-        let until = Instant::from_unix_millis(until).map_err(|_| Fault::Damaged)?;
+        let (until, allowance) = self.waits_until(tx, case.id, request.answer_by).await?;
         let id = CaseId::new(&*self.clock, &*self.random);
         let id = RowId::new(id.to_bytes());
         let movement = (case.kind == "held_movement").then_some(&*case.subject);
@@ -113,6 +101,28 @@ impl RiskModule {
         let response = RequestInformationResponse { request_id: shown };
         once.keep(tx, &response).await?;
         Ok(response)
+    }
+
+    /// The date of an answer, within what is left of `risk.informationTime`, and the whole
+    /// of that time in seconds.
+    async fn waits_until(
+        &self,
+        tx: &mut Tx<'_>,
+        case: RowId,
+        wanted: Option<Instant>,
+    ) -> Result<(Instant, i32), Fault> {
+        let allowance = i32::try_from(self.ports.settings().cases.information);
+        let allowance = allowance.unwrap_or(i32::MAX).min(2_592_000);
+        let left = tx.optional::<LeftToWait>((case, allowance)).await?;
+        let left = left.ok_or(Fault::Damaged)?.0;
+        let now = self.clock.now().unix_millis();
+        let latest = now.saturating_add(left.saturating_mul(1_000));
+        let until = wanted.map_or(latest, |a| a.unix_millis().min(latest));
+        if until <= now {
+            return Err(Fault::invalid("answer_by"));
+        }
+        let until = Instant::from_unix_millis(until).map_err(|_| Fault::Damaged)?;
+        Ok((until, allowance))
     }
 
     pub(crate) async fn close_request(
