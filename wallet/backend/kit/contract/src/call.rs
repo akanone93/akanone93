@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use kit_ids::{CellId, DeviceId, Instant, PartyId, StaffId};
 
-use crate::evidence::Signed;
+use crate::evidence::{KeptApproval, Signed, distinct_of_one_content};
 use crate::{
     ActingFor, Approved, Assurance, Caller, Channel, Evidence, Hash, Module, Session, UuidText,
 };
@@ -44,6 +44,7 @@ enum Who {
         module: Module,
         purpose: &'static str,
         evidence: Evidence,
+        kept: Vec<KeptApproval>,
     },
     Connector(String),
     Public,
@@ -109,6 +110,7 @@ impl Principal {
                 module,
                 purpose,
                 evidence: Evidence::Nothing,
+                kept: Vec::new(),
             },
         })
     }
@@ -121,6 +123,30 @@ impl Principal {
             *evidence = Evidence::HandedOn(person, approved);
         }
         self
+    }
+
+    /// The same module with the confirmations that it has kept of several persons to one
+    /// content. Nothing for who is no module, for none, and for a person or an approval that
+    /// stands twice or for two contents. The receiving part decides whom it believes.
+    #[must_use]
+    pub fn with_kept(mut self, confirmations: Vec<KeptApproval>) -> Option<Self> {
+        let Who::Module { kept, .. } = &mut self.who else {
+            return None;
+        };
+        if !distinct_of_one_content(&confirmations) {
+            return None;
+        }
+        *kept = confirmations;
+        Some(self)
+    }
+
+    /// The confirmations that a calling module has kept and hands on; empty for all others.
+    #[must_use]
+    pub fn kept(&self) -> &[KeptApproval] {
+        match &self.who {
+            Who::Module { kept, .. } => kept,
+            Who::Person { .. } | Who::Staff(_) | Who::Connector(_) | Who::Public => &[],
+        }
     }
 
     /// Anybody, without a sign-in.

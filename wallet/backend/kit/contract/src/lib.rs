@@ -52,7 +52,7 @@ pub use caller::{Caller, Channel};
 pub use door::unknown_operation;
 pub use door::{Body, Door, enter, leave};
 pub use event::EventSet;
-pub use evidence::{ActingFor, Approved, Evidence, Session, Signed, Strength};
+pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};
 pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};

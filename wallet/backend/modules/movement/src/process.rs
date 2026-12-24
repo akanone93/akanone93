@@ -7,7 +7,7 @@
 //! rolls all of it back and is then recorded on its own, so that a refused movement leaves
 //! nothing behind.
 
-use kit_contract::Approved as Approval;
+use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
 use kit_ids::{Instant, MovementId};
 use pricing_limits::{PricingError, PricingRefusal, Reserved};
@@ -18,9 +18,7 @@ use crate::definitions::{Definition, definition};
 use crate::engine::{Fault, row};
 use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
-use crate::queries::{
-    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Need, Open, Step, Use,
-};
+use crate::queries::{Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Open, Step, Use};
 use crate::quote::{act, limit_request};
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
@@ -34,6 +32,7 @@ pub(crate) fn reason(fault: &Fault) -> Option<String> {
     use wallets::Fault as Wallet;
     match fault {
         Fault::Refused(error) => Some(registered(error)),
+        Fault::Ended(code) => Some(code.to_string()),
         Fault::Wallet(Wallet::Refused(error)) => Some(registered(error)),
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Some(registered(error)),
         Fault::Wallet(Wallet::General(kit_errors::GeneralError::NotFound)) => {
@@ -86,6 +85,8 @@ impl Engine {
         cause: Cause,
         approved: Option<&Approval>,
     ) -> Result<(), Fault> {
+        // Read before anything is checked, so that what ended before now counts.
+        let heard = self.learn_ends(ctx).await?;
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx
@@ -105,6 +106,9 @@ impl Engine {
         let open = [MovementState::Received, MovementState::AwaitingApproval];
         if !open.iter().any(|state| state.code() == found.10) {
             return Ok(());
+        }
+        if !heard {
+            return Err(Fault::EndsUnknown);
         }
         let (class, hash) = match mandate {
             Some(mandate) => (ProofClass::Mandate, *mandate.2.as_bytes()),
@@ -178,19 +182,29 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         id: MovementId,
-    ) -> Result<Option<Stored>, Fault> {
+    ) -> Result<Option<(Stored, Vec<KeptApproval>)>, Fault> {
         use MovementState::{AwaitingApproval, Checking, Received};
         let Some(begun) = begins(tx, id).await? else {
             return Ok(None);
         };
         let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
         let Some((rule, until)) = self.second_needed(tx, begun, &stored).await? else {
-            return Ok(Some(stored));
+            // What all holders have confirmed ends with its content.
+            let ended = begun == AwaitingApproval
+                && matches!(self.need(tx, &stored).await?,
+                    Some((_, until, named)) if !named.is_empty() && self.now() >= until);
+            if ended {
+                self.ended(tx, id, MovementState::Expired, None).await?;
+                return Ok(None);
+            }
+            let kept = self.confirmations(tx, &stored).await?;
+            return Ok(Some((stored, kept)));
         };
         self.point()?;
         step(tx, id, (Received, Checking), None, self.now()).await?;
         self.point()?;
         let (.., to) = self.standing(tx, &stored).await?;
+        self.live(tx, id).await?;
         self.approved(tx, &stored, &to).await?;
         self.point()?;
         step(tx, id, (Checking, AwaitingApproval), None, self.now()).await?;
@@ -211,8 +225,7 @@ impl Engine {
         if begun != MovementState::Received {
             return Ok(None);
         }
-        let quote = stored.movement.quote_id.ok_or(Fault::Damaged("quote"))?;
-        let need = tx.optional::<Need>((row(quote.to_bytes()),)).await?;
+        let need = self.need(tx, stored).await?;
         Ok(need.map(|(rule, until, _)| (rule, until)))
     }
 
@@ -233,6 +246,8 @@ impl Engine {
         step(tx, id, (begun, Checking), None, now).await?;
         self.point()?;
         let (_, rules, from, to) = self.standing(tx, &stored).await?;
+        self.live(tx, id).await?;
+        self.holders_agree(tx, &stored, &from).await?;
         let plus = self.approved(tx, &stored, &to).await?;
         self.point()?;
         self.limits(tx, &rules, &stored, (&from, &to), plus).await?;

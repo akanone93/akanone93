@@ -14,8 +14,8 @@ use kit_ids::{Instant, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use ledger::LedgerEvent;
 use movement::{
-    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
-    WalletFacts,
+    Configuration, Directory, EndedNote, Ends, EndsPage, Gone, MandateGuard, NoAnswer, PinCheck,
+    Rules, Screened, Screening, SealedPin, WalletFacts,
 };
 use pricing_limits as pricing;
 
@@ -53,6 +53,10 @@ pub(crate) struct Outside {
     /// Whether the guard does not answer, and the mandates that it has ended.
     pub(crate) guard_down: AtomicBool,
     pub(crate) guard_ended: Mutex<Vec<MandateId>>,
+    /// The stream of ends, whether it does not answer, and what it was last asked for.
+    pub(crate) ends: Mutex<Vec<EndedNote>>,
+    pub(crate) deaf: AtomicBool,
+    pub(crate) asked_after: Mutex<Vec<Option<String>>>,
     /// Second persons: the owner and who may decide for them.
     pub(crate) guardians: Mutex<BTreeSet<(PartyId, PartyId)>>,
 }
@@ -87,6 +91,33 @@ impl Directory for Outside {
     ) -> Work<'t, bool, DbError> {
         let may = self.guardians.lock().unwrap().contains(&(owner, person));
         Box::pin(async move { Ok(may) })
+    }
+}
+
+impl Outside {
+    /// Notes that something has ended at this moment.
+    pub(crate) fn end_of(&self, gone: Gone) {
+        let now = kit_ids::Clock::now(&kit_ids::SystemClock).unix_millis();
+        let at = Instant::from_unix_millis(now).unwrap();
+        self.ends.lock().unwrap().push(EndedNote { gone, at });
+    }
+}
+
+impl Ends for Outside {
+    fn since<'a>(&'a self, after: Option<&'a str>) -> Work<'a, EndsPage, NoAnswer> {
+        self.asked_after
+            .lock()
+            .unwrap()
+            .push(after.map(str::to_owned));
+        let all = self.ends.lock().unwrap();
+        let from = after.map_or(0, |text| text.parse::<usize>().unwrap());
+        let page = EndsPage {
+            ended: all[from.min(all.len())..].to_vec(),
+            position: all.len().to_string(),
+            more: false,
+        };
+        let deaf = self.deaf.load(Ordering::SeqCst);
+        Box::pin(async move { if deaf { Err(NoAnswer) } else { Ok(page) } })
     }
 }
 

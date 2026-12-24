@@ -7,7 +7,7 @@
 //! confirmed. An approval ends at the `until` of that content.
 
 use kit_contract::{Admitted, Approval, EntityRef};
-use kit_db::{Cause, Context, Digest, Tx};
+use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant, MovementId, PartyId, QuoteId};
 use kit_money::Money;
@@ -17,7 +17,7 @@ use crate::engine::{Customer, Fault, row};
 use crate::events_out::publish_ended;
 use crate::ports::{SealedPin, WalletFacts};
 use crate::process::step;
-use crate::queries::{Decide, FindKey, FindQuote, HashOf, LockMovement, Need, Overdue};
+use crate::queries::{Decide, FindKey, FindQuote, HashOf, LockMovement, Overdue};
 use crate::quote::act;
 use crate::stored::{Stored, load};
 use crate::submit::{bytes, key_of, proof};
@@ -44,6 +44,8 @@ struct Decision {
     movement: MovementId,
     me: PartyId,
     device: String,
+    session: RowId,
+    phone_key: String,
     /// The approval of the call; nothing for a decline.
     approval: Option<(ApprovalId, [u8; 32], String)>,
 }
@@ -210,14 +212,19 @@ impl Engine {
         let ids = [row(decision.movement.to_bytes())];
         tx.lock::<LockMovement>(&ids).await?;
         let stored = load(tx, decision.movement).await?.ok_or_else(unknown)?;
-        let quote = stored.movement.quote_id.ok_or_else(unknown)?;
-        let need = tx.optional::<Need>((row(quote.to_bytes()),)).await?;
-        let (rule, until, _) = need.ok_or_else(unknown)?;
-        let may = self
-            .parts
-            .directory
-            .may_decide(tx, stored.party, &rule, decision.me)
-            .await?;
+        let need = self.need(tx, &stored).await?;
+        let (rule, until, named) = need.ok_or_else(unknown)?;
+        let may = if named.is_empty() {
+            let directory = &self.parts.directory;
+            directory
+                .may_decide(tx, stored.party, &rule, decision.me)
+                .await?
+        } else {
+            // Named with the quote, and still a holder.
+            let from = self.parts.directory.wallet(tx, stored.source).await?;
+            named.contains(&decision.me)
+                && from.is_some_and(|from| from.holders.contains(&decision.me))
+        };
         // The initiator is told that they must differ; a stranger learns nothing.
         if decision.me == stored.party {
             return Err(MovementError::ApprovalInvalid.into());
@@ -265,6 +272,8 @@ impl Engine {
             word,
             hash,
             now,
+            decision.session,
+            decision.phone_key.as_str(),
         );
         let outcome = tx.optional::<Decide>(asked).await?;
         match outcome.as_ref().map(|(outcome,)| outcome.as_str()) {
@@ -281,7 +290,7 @@ impl Engine {
     }
 
     /// Ends a movement that waits for the second person, with its event.
-    async fn ended(
+    pub(crate) async fn ended(
         &self,
         tx: &mut Tx<'_>,
         id: MovementId,
@@ -352,6 +361,8 @@ fn decision(
         movement,
         me: customer.party,
         device: customer.device.to_string(),
+        session: row(customer.session.to_bytes()),
+        phone_key: customer.phone_key,
         approval,
     })
 }
