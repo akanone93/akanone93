@@ -7,6 +7,8 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod content;
+pub mod definitions;
 mod interface;
 
 pub use interface::*;
@@ -15,6 +17,13 @@ use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
 use kit_ids::{Instant, MovementReference};
 use kit_money::Money;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[kit_db::Migration] = &[kit_db::Migration::new(
+    70,
+    "0070_movement",
+    include_str!("../../../migrations/0070_movement.sql"),
+)];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
