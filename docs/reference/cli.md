@@ -200,6 +200,11 @@ same bytes.
 | `plux analytics query\|retention\|export\|files\|alerts\|errors` | Queries the rollups, shows and changes retention, and manages exports and alerts. |
 | `plux dsr export\|erase\|status\|map` | Runs data subject requests, and maps where personal data is stored. |
 | `plux audit reconstruct\|reconstructions` | Reconstructs what a user saw as a signed, read-only release. |
+| `plux ai page [--plugin key] [--detach] <prompt>` | Asks a model for a new page, tells the progress on standard error and shows the proposal with its numbered changes (`AI-005`). A prompt of `-` is read from standard input. Nothing is in the draft until `accept`. A request that fails exits 1; an interrupt leaves it running. |
+| `plux ai refine <proposal> <prompt>`, `list`, `show <proposal>`, `cancel <proposal>` | Asks for a change of a proposal, lists your own, shows one (`--json`: with the values before and after), stops a request that is still running. |
+| `plux ai accept <proposal> [--changes numbers \| --skip-security]`, `reject <proposal>` | Writes the changes to the draft as one step, or closes the proposal. Changes that touch security are accepted by number only (`AI-042`): without either flag, a proposal that has some is a usage error that lists them. |
+| `plux ai status`, `usage [--from day] [--to day]` | What you can use in an app, why not the rest, and what is left of your limits; what was used, by person, task and model (`AI-041`). |
+| `plux ai provider list\|add\|set\|remove`, `plux ai model add\|set\|test\|use\|remove`, `plux ai policy [off\|local\|any]` | Sets up the providers, their models, the model of each task and what the organisation allows ([setup guide](../guides/ai-setup.md)). `--installation` works on the installation's providers; a credential comes from standard input with `--credential-stdin`. |
 | `plux search [--kind kinds] <query>` | Searches apps, plugins, pages, components, templates, translation keys and functions. |
 | `plux git export configure\|status\|run` | Pushes an app's source to a Git repository after each publish. |
 | `plux git import <dir\|url>` | Reads an app's source from a Git repository. |

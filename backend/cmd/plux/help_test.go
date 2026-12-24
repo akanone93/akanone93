@@ -53,6 +53,8 @@ func TestNestedGroupsAnswerHelp(t *testing.T) {
 	t.Setenv("PLUX_SERVER", "http://127.0.0.1:1")
 	for _, args := range [][]string{
 		{"git", "export"},
+		{"ai", "provider"},
+		{"ai", "model"},
 		{"security", "config"},
 		{"analytics", "alerts"},
 		{"analytics", "errors"},

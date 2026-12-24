@@ -21,8 +21,8 @@ Nothing is sent anywhere until all four are on:
 | Switch | Who | Where |
 |---|---|---|
 | The installation permits AI | operator | `ai.enabled` |
-| A provider with a model that passed its test | installation or organisation administrator | `AiProviderService` |
-| The organisation's policy: `off`, `local` or `any` | organisation administrator | `SetAiPolicy`; `off` until somebody chooses |
+| A provider with a model that passed its test | installation or organisation administrator | `plux ai provider`, `plux ai model` |
+| The organisation's policy: `off`, `local` or `any` | organisation administrator | `plux ai policy`; `off` until somebody chooses |
 | The person may use AI | whoever grants roles | permission `ai.use`, and the permission of the edit itself |
 
 ## 2. Run the role
@@ -89,25 +89,56 @@ this list. The policy `local` means exactly these.
 ## 4. Connect a provider and a model
 
 Any server that speaks the OpenAI-compatible chat completions API works (`AI-001`). Studio has
-no page for this yet; until it does, the calls of `AiProviderService`
-([API](../reference/api.md)) do it. They need `ai.manage`, or an installation administrator
-when they set `installation_wide`, and always a fresh confirmation with the second factor.
+no page for this yet; the CLI does it, after `plux login`. You need the permission `ai.manage`,
+or to be an installation administrator for `--installation`, and you confirm with your second
+factor in the browser.
 
-1. **`CreateAiProvider`** with a key, a name, the base URL (`http://ollama:11434/v1`,
-   `https://api.example.com/v1`) and, where the provider wants one, a credential. The
-   credential is stored encrypted and never returned; you only see its last characters. An
-   installation provider also says which organisations it is offered to.
-2. **`CreateAiModel`** with the name the provider uses, and the size of the context window if
-   you know it. Leave it empty rather than guess.
-3. **Wait for the test.** The role asks the model a few small questions and stores what it can
-   do: how firmly it keeps to a JSON form, whether it reads images, whether it reports tokens.
-   `ListAiProviders` shows the result, and a failed test says why. Only a tested model is used.
-4. **`SetAiTaskModel`**, if you want to: another model per task, and a second one that takes
-   over while the first cannot be reached. Without a choice, the first model does everything.
-5. **`SetAiPolicy`** to `local` or `any`.
+**A model of your own.** Only the installation can add one, because it is reached inside your
+network:
 
-A provider that is moved to another host needs its credential again, so that the old one is not
-sent to a stranger. Its models are tested anew.
+```bash
+plux ai provider add ollama --url http://ollama:11434/v1 --installation --offer all
+```
+
+```bash
+plux ai model add ollama <model> --context 32768 --installation
+```
+
+**A hosted model.** An organisation can add its own. The credential comes from standard input, so
+that it stays out of the process list and the shell's history; it is stored encrypted and never
+shown again:
+
+```bash
+plux ai provider add hosted --url https://api.example.com/v1 --credential-stdin < credential.txt
+```
+
+```bash
+plux ai model add hosted <model>
+```
+
+Adding a model tests it: the role asks a few small questions and stores what it can do, how firmly
+it keeps to a JSON form, whether it reads images, whether it reports tokens. Only a model that
+passed is used, and a failed test says why. Leave `--context` out rather than guess.
+
+**Allow it**, for each organisation; `local` permits only models inside the installation:
+
+```bash
+plux ai policy local
+```
+
+**See what works**, in the directory of a project:
+
+```bash
+plux ai status
+```
+
+```bash
+plux ai page "A list of loans with a search field"
+```
+
+The first model does every task. `plux ai model use` chooses another one per task, and a second one
+that takes over while the first cannot be reached. A provider that is moved to another host needs
+its credential again, so that the old one is not sent to a stranger; its models are tested anew.
 
 **Which model?** Two kinds cost no licence (`AI-007`): an open-weight model on your own machine,
 where no text leaves the installation, and an open-weight model at a hosted provider. This guide
@@ -141,7 +172,7 @@ for an organisation; a limit cannot be raised above its default ([registry](../r
 | `ai.tokensPerMonthPerOrganization` | 100,000,000 |
 | `ai.concurrentPerUser`, `ai.concurrentPerOrganization` | 2, 10 |
 
-`GetAiUsage` reports what was used, by person, task and model. A hosted provider bills by its own
+`plux ai usage` shows what was used, by person, task and model. A hosted provider bills by its own
 count, so set a spending limit there too.
 
 ## 7. When it does not work
