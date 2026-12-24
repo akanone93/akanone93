@@ -30,6 +30,7 @@ queries! {
     read UsedOnce = "queries/used_once.sql": (&'a str,) -> (i64,);
     read ListAuthorisationsOf = "queries/list_authorisations.sql": (&'a str, &'a str, i64) -> (String,);
     read OpenAuthorisations = "queries/open_authorisations.sql": (&'a str,) -> (String,);
+    read DueHolds = "queries/due_holds.sql": (i64,) -> (String,);
     write InsertReversal = "queries/insert_reversal.sql": (&'a str, &'a str, &'a str, i64, bool) -> ();
     read UnsentReversals = "queries/unsent_reversals.sql": () -> (String, String, Option<String>, i64, String);
     write ReversalSent = "queries/reversal_sent.sql": (&'a str, &'a str) -> ();

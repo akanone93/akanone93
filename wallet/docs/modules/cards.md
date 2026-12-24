@@ -556,7 +556,8 @@ Card search and detail with block and release, authorisations and debts, process
 | A freeze by the processor is a block of the issuer | The holder cannot lift it | `CRD-029` |
 | An activation attempt counts before the processor is asked, also without an answer | Guesses at once or lost answers gain nothing | `CRD-021` |
 | Cash, by kind or by channel, needs the cash switch; abroad is every other country than that of the institution | Stricter reading | `CRD-030` |
-| Day and month of a card limit are those of UTC | One clock for all instances | Calendar of the country pack |
+| Day and month of a card limit are those of the calendar of the institution, in the zone of its configuration port; an unknown zone refuses | The request never says when it is | `CRD-030` |
+| The hold of a yes that was told to a repeat stays when the first call is late; every other late hold is released | The processor has a yes and counts on the money | `CRD-042` |
 | A renewal that was cancelled is not asked for again | The holder has said no | `CRD-027` |
 | Numbers as well as texts are read for card numbers; a large amount with a valid check digit is refused | `CRD-001` says any input | `CRD-001` |
 

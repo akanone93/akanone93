@@ -45,11 +45,12 @@ impl CardModule {
     }
 
     /// Takes back an approval that was not sent in time, unless a repeat was already told yes.
+    /// `true` says that nothing is to be held for it.
     pub(crate) async fn revoke(
         &self,
         ctx: &mut Context,
         authorisation: &Authorisation,
-    ) -> Result<(), Fault> {
+    ) -> Result<bool, Fault> {
         let processor = authorisation.connector.clone();
         let reference = authorisation.processor_ref.clone();
         let now = self.now_ms();
@@ -57,8 +58,12 @@ impl CardModule {
             let (processor, reference) = (processor.clone(), reference.clone());
             Box::pin(async move {
                 let (_, mut a) = locked(tx, &processor, &reference).await?;
-                if a.state != "held" || a.told || a.reversed_minor != 0 {
-                    return Ok(());
+                if a.state == "deciding" {
+                    give_up(tx, &mut a, "system").await?;
+                    return Ok(true);
+                }
+                if a.state != "held" || a.told {
+                    return Ok(["refused", "reversed"].contains(&a.state.as_str()));
                 }
                 "reversed".clone_into(&mut a.state);
                 a.reversed_minor = a.billing_minor;
@@ -66,7 +71,8 @@ impl CardModule {
                 a.void_unsent = true;
                 store(tx, &a).await?;
                 tell_refused(tx, &a).await?;
-                spend_single_use(tx, &a.card_id, now).await
+                spend_single_use(tx, &a.card_id, now).await?;
+                Ok(true)
             })
         })
         .await
@@ -150,6 +156,23 @@ pub(crate) async fn reversal_sent(
 ) -> Result<(), Fault> {
     tx.run::<ReversalSent>((processor, reference)).await?;
     Ok(())
+}
+
+/// Ends a hold by time: the money is to be released and a single-use card is over.
+pub(crate) async fn expire(
+    tx: &mut Tx<'_>,
+    processor: &str,
+    reference: &str,
+    now: i64,
+) -> Result<(), Fault> {
+    let (_, mut a) = locked(tx, processor, reference).await?;
+    if a.state != "held" || a.hold_expires_ms.is_none_or(|at| at > now) {
+        return Ok(());
+    }
+    "expired".clone_into(&mut a.state);
+    a.void_unsent = true;
+    store(tx, &a).await?;
+    spend_single_use(tx, &a.card_id, now).await
 }
 
 /// Ends an authorisation that nobody has decided in time.

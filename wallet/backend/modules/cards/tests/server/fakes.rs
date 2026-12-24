@@ -44,6 +44,7 @@ pub(crate) struct Outside {
     /// What the processor gives as the reference of a new card, if not its own.
     pub(crate) card_ref: Option<String>,
     pub(crate) child: bool,
+    pub(crate) time_zone: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -266,6 +267,9 @@ impl Configuration for Fakes {
         let mut settings = Settings::defaults("XA");
         if let Some(most) = self.get().max_cards {
             settings.max_per_person = most;
+        }
+        if let Some(zone) = &self.get().time_zone {
+            settings.time_zone.clone_from(zone);
         }
         settings
     }

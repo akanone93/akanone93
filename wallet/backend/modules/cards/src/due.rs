@@ -10,10 +10,10 @@ use serde_json::json;
 
 use crate::authorise::Authorisation;
 use crate::module::{CardModule, transaction};
-use crate::queries::{AnySuccessor, DueCards, OpenAuthorisations, UnsentReversals};
+use crate::queries::{AnySuccessor, DueCards, DueHolds, OpenAuthorisations, UnsentReversals};
 use crate::replace::store_successor;
 use crate::request::end;
-use crate::reversal::{amount_of, overdue, reversal_sent, voided};
+use crate::reversal::{amount_of, expire, overdue, reversal_sent, voided};
 use crate::store::{Fault, Row, lock, moment, save, tell};
 use crate::{CardError, CardEvent};
 
@@ -28,6 +28,7 @@ impl CardModule {
     /// That the database did not answer.
     pub async fn run_due(&self, ctx: &mut Context) -> Result<(), CardError> {
         // A fault leaves its work due for the next call.
+        let _ = self.expire_holds(ctx).await;
         let _ = self.void_open(ctx).await;
         let _ = self.release_reversed(ctx).await;
         let mut after = String::new();
@@ -156,6 +157,24 @@ impl CardModule {
         let data = json!({ "cardId": row.id, "month": row.expiry_month });
         tell(tx, &row.id, CardEvent::Expiring, data).await?;
         Ok(Some(new.id))
+    }
+
+    /// Ends the holds whose lifetime has passed and releases their money (`CRD-046`).
+    async fn expire_holds(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let now = self.now_ms();
+        let found = transaction(ctx, "card.Sweep", move |tx| {
+            Box::pin(async move { Ok(tx.all::<DueHolds>((now,)).await?) })
+        })
+        .await?;
+        for (text,) in found {
+            let a = Authorisation::read(&text)?;
+            transaction(ctx, "card.Sweep", move |tx| {
+                let a = a.clone();
+                Box::pin(async move { expire(tx, &a.connector, &a.processor_ref, now).await })
+            })
+            .await?;
+        }
+        Ok(())
     }
 
     /// Releases holds of authorisations that were not approved, until `movement` confirms.

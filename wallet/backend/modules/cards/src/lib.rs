@@ -38,11 +38,18 @@ use kit_errors::codes::cards::Cards as Codes;
 use kit_money::Money;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    240,
-    "0240_cards",
-    include_str!("../../../migrations/0240_cards.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        240,
+        "0240_cards",
+        include_str!("../../../migrations/0240_cards.sql"),
+    ),
+    Migration::new(
+        241,
+        "0241_cards_holds",
+        include_str!("../../../migrations/0241_cards_holds.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -14,6 +14,7 @@
 mod authorise;
 mod controls;
 mod fakes;
+mod holds;
 mod life;
 mod request;
 mod states;

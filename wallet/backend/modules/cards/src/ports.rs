@@ -301,6 +301,14 @@ pub struct Settings {
     pub authorisation_deadline: Duration,
     /// The country of the institution; every other one is abroad.
     pub home_country: String,
+    /// The IANA zone of the institution: day and month of a card limit are its calendar.
+    pub time_zone: String,
+    /// `card.holdLifetime`.
+    pub hold_lifetime: Duration,
+    /// `card.holdLifetimeLong`.
+    pub hold_lifetime_long: Duration,
+    /// `card.longHoldCategories`.
+    pub long_hold_categories: Vec<String>,
 }
 
 const HOUR: u64 = 3_600;
@@ -324,6 +332,10 @@ impl Settings {
             temporary_max: Duration::from_secs(30 * DAY),
             authorisation_deadline: Duration::from_millis(800),
             home_country: home_country.to_owned(),
+            time_zone: "Etc/UTC".to_owned(),
+            hold_lifetime: Duration::from_secs(7 * DAY),
+            hold_lifetime_long: Duration::from_secs(30 * DAY),
+            long_hold_categories: vec!["hotels".to_owned(), "car_hire".to_owned()],
         }
     }
 }
