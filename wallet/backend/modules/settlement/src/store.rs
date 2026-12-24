@@ -135,7 +135,9 @@ impl<O: Outside> SettlementModule<O> {
         let (booked, reserve) = self.booked(tx, closing, party, &sums, agrees).await?;
         let id = closing.open.id.as_str();
         let warnings = self.warnings(tx, closing, &sums, booked.payout).await?;
+        self.stops.point()?;
         insert_lines(tx, id, &party.1, closing).await?;
+        self.stops.point()?;
         let row = row(closing, &sums, &warnings, &booked).to_string();
         if tx.run::<CloseBatch>((id, row.as_str())).await? != 1 {
             return Err(Fault::Damaged("batch"));
@@ -143,7 +145,9 @@ impl<O: Outside> SettlementModule<O> {
         if agrees {
             keep_reserve(tx, closing, &reserve, booked.keep).await?;
         }
+        self.stops.point()?;
         self.decide(tx, id, party.3).await?;
+        self.stops.point()?;
         Ok(true)
     }
 }

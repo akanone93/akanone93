@@ -7,6 +7,7 @@
 
 use kit_db::{Context, Tx};
 
+use crate::crash::Stops;
 use crate::fault::{Fault, down, not_found};
 use crate::module::{
     SettlementModule, Stored, cause, hold, load, money, publish, reason, rows, stored,
@@ -145,6 +146,8 @@ impl<O: Outside> SettlementModule<O> {
         }
         let money = batch.currency.code();
         let destination = destination.as_str();
+        let stops = &self.stops;
+        stops.point()?;
         let order = ctx
             .transaction_boxed(cause("settlement.StartPayout"), |tx| {
                 Box::pin(async move {
@@ -159,7 +162,9 @@ impl<O: Outside> SettlementModule<O> {
                         return Ok::<_, Fault>(false);
                     }
                     tx.run::<InsertPayout>((id, pay_to, destination)).await?;
+                    stops.point()?;
                     tx.run::<StartPaying>((id,)).await?;
+                    stops.point()?;
                     Ok(true)
                 })
             })
@@ -167,6 +172,7 @@ impl<O: Outside> SettlementModule<O> {
         if !order {
             return Ok(());
         }
+        stops.point()?;
         let now = load(ctx, id).await?.ok_or_else(not_found)?;
         self.submit(ctx, id, &now).await
     }
@@ -204,7 +210,9 @@ impl<O: Outside> SettlementModule<O> {
     async fn submit(&self, ctx: &mut Context, id: &str, found: &Stored) -> Result<(), Fault> {
         let (attempt, order) = self.order(ctx, id, found).await?;
         let answer = self.outside.pay(&order).await;
-        self.apply(ctx, id, attempt, answer).await
+        self.stops.point()?;
+        self.apply(ctx, id, attempt, answer).await?;
+        self.stops.point()
     }
 
     /// After a stop or an unknown answer: what `movement` knows under the key of the attempt.
@@ -226,9 +234,10 @@ impl<O: Outside> SettlementModule<O> {
         attempt: i32,
         answer: Payment,
     ) -> Result<(), Fault> {
+        let stops = &self.stops;
         ctx.transaction_boxed(cause("settlement.Outcome"), |tx| {
             let answer = answer.clone();
-            Box::pin(async move { outcome(tx, id, attempt, &answer).await })
+            Box::pin(async move { outcome(tx, stops, id, attempt, &answer).await })
         })
         .await
     }
@@ -311,7 +320,13 @@ fn about(answer: &Payment) -> (bool, Option<&str>) {
     }
 }
 
-async fn outcome(tx: &mut Tx<'_>, id: &str, asked: i32, answer: &Payment) -> Result<(), Fault> {
+async fn outcome(
+    tx: &mut Tx<'_>,
+    stops: &Stops,
+    id: &str,
+    asked: i32,
+    answer: &Payment,
+) -> Result<(), Fault> {
     let found = stored(tx, id).await?.ok_or_else(not_found)?;
     let batch = found.batch;
     let (money_code, party) = (batch.currency.code(), batch.counterparty.as_str());
@@ -355,7 +370,9 @@ async fn outcome(tx: &mut Tx<'_>, id: &str, asked: i32, answer: &Payment) -> Res
     } else {
         "failed"
     };
+    stops.point()?;
     tx.run::<FinishPaying>((id, state, movement)).await?;
+    stops.point()?;
     if state == "failed" {
         return failed(tx, id, &batch, why.unwrap_or("unknown")).await;
     }

@@ -11,6 +11,7 @@ mod api;
 mod calc;
 mod change;
 mod close;
+mod crash;
 mod fault;
 mod interface;
 mod module;

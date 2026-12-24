@@ -365,6 +365,7 @@ impl<O: Outside> SettlementModule<O> {
         if tx.run::<Approve>(row).await? != u64::try_from(rows.len()).unwrap_or(0) {
             return Err(SettlementError::BatchState.into());
         }
+        self.stops.point()?;
         let mut batches = Vec::new();
         for id in &ids {
             let found = stored(tx, id).await?.ok_or_else(not_found)?;
@@ -374,7 +375,9 @@ impl<O: Outside> SettlementModule<O> {
             batches.push(found.batch);
         }
         let answer = ApproveBatchResponse { batches };
+        self.stops.point()?;
         keep(tx, "ApproveBatch", &o, &answer).await?;
+        self.stops.point()?;
         Ok(answer)
     }
 

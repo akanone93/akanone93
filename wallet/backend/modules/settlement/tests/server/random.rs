@@ -37,6 +37,7 @@ kit_db::queries! {
     module = "settlement", list = OF_THE_RUN;
     read Unfinished = "tests/queries/unfinished.sql": (&'a str,) -> (String, String);
     read Completed = "tests/queries/completed.sql": (&'a str,) -> (String, String, i64);
+    read HeldReserve = "tests/queries/held_reserve.sql": (&'a str,) -> (i64);
 }
 
 struct Run {
@@ -100,11 +101,23 @@ impl Run {
     }
 
     async fn cut(&mut self) {
+        self.roll_back().await;
         let module = &self.world.module;
         // A cut-off that cannot be made now changes nothing and is made later.
         let _ = module
             .cut_off(&mut self.context, &self.counterparty, "ETB")
             .await;
+    }
+
+    /// What a real ledger keeps after a transaction that did not end: only what is stored.
+    async fn roll_back(&mut self) {
+        let counterparty = self.counterparty.clone();
+        let counterparty = counterparty.as_str();
+        let held = self.context.read_boxed(move |tx| {
+            Box::pin(async move { tx.optional::<HeldReserve>((counterparty,)).await })
+        });
+        let held: Result<_, kit_db::DbError> = held.await;
+        self.world.parts.state().reserve = held.unwrap().map_or(0, |r| r.0);
     }
 
     async fn resume(&mut self) {
@@ -172,6 +185,7 @@ impl Run {
 
     /// The bank sends one completed payout back, and the ledger shows the money again.
     async fn send_back(&mut self) {
+        let _ = self.world.module.stop_at(0);
         let counterparty = self.counterparty.clone();
         let counterparty = counterparty.as_str();
         let found = self.context.read_boxed(move |tx| {
@@ -194,7 +208,7 @@ impl Run {
     }
 
     async fn step(&mut self) {
-        match self.dice.below(10) {
+        match self.dice.below(11) {
             0 | 1 => self.lines(),
             2 | 3 => self.cut().await,
             4 => self.approve().await,
@@ -205,11 +219,16 @@ impl Run {
             }
             7 => self.world.parts.state().fail_next = true,
             8 => self.send_back().await,
+            9 => {
+                let nth = u32::try_from(self.dice.below(12)).unwrap();
+                let _ = self.world.module.stop_at(nth);
+            }
             _ => self.retry().await,
         }
     }
 
     async fn drain(&mut self) {
+        let _ = self.world.module.stop_at(0);
         self.world.parts.state().lose_answer = false;
         self.world.parts.state().fail_next = false;
         for _ in 0..12 {

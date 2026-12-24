@@ -182,11 +182,13 @@ impl<O: Outside> SettlementModule<O> {
         instant: Option<&Instant>,
     ) -> Result<Option<String>, Fault> {
         let open = self.open(ctx, counterparty, money).await?;
+        self.stops.point()?;
         let seen = self.see(&open, money).await?;
+        self.stops.point()?;
         let next = kit_ids::SettlementBatchId::new(&*self.clock, &*self.random).to_string();
         let (open, seen, next) = (&open, &seen, next.as_str());
         let this = self;
-        ctx.transaction_boxed(cause("settlement.Close"), |tx| {
+        let closed = ctx.transaction_boxed(cause("settlement.Close"), |tx| {
             Box::pin(async move {
                 let found = tx
                     .optional::<LockCounterparty>((counterparty, money))
@@ -207,12 +209,16 @@ impl<O: Outside> SettlementModule<O> {
                 if !this.store(tx, &closing, &found).await? {
                     return Ok(None);
                 }
+                this.stops.point()?;
                 let closed = Some(open.version.0);
                 open_next(tx, next, (counterparty, money), &found, closed).await?;
+                this.stops.point()?;
                 Ok::<_, Fault>(Some(open.id.clone()))
             })
-        })
-        .await
+        });
+        let closed = closed.await?;
+        self.stops.point()?;
+        Ok(closed)
     }
 }
 
