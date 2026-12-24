@@ -21,20 +21,25 @@ mod opening;
 pub mod provider;
 mod queries;
 mod restrictions;
+mod safeguarding;
 mod statements;
 mod stops;
+mod unclaimed;
+mod unclaimed_rows;
 
 pub use api::NativeWallets;
 pub use dormancy::Identities;
 pub use endings::Uses;
 pub use interface::*;
-pub use module::{Fault, Outbox, Settings, Wallets};
+pub use module::{Counting, Fault, HandOver, Outbox, Settings, Wallets};
 pub use money::{Balance, Line, Place};
 pub use native::NativeProvider;
 pub use number::is_wallet_number;
 pub use opening::{Evidence, Opened, Opening, Proposed};
 pub use restrictions::{Restriction, TwoStaff};
+pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
 pub use stops::{About, Stops};
+pub use unclaimed::{Booked, OtherClaim};
 
 use kit_db::Migration;
 
@@ -57,6 +62,8 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(64, "0064_wallet_endings"),
     migration!(65, "0065_wallet_dormancy"),
     migration!(66, "0066_wallet_statements"),
+    migration!(67, "0067_wallet_safeguarding"),
+    migration!(68, "0068_wallet_unclaimed"),
 ];
 
 /// Every query, for the check against the migrated database.

@@ -24,8 +24,8 @@ use crate::world::{World, intent};
 /// Situations in which nothing has been changed, by their name.
 type Kept = Arc<Mutex<BTreeMap<String, Vec<(Arc<World>, String)>>>>;
 
-struct Real {
-    world: Arc<World>,
+pub(crate) struct Real {
+    pub(crate) world: Arc<World>,
     api: NativeWallets,
     before: i64,
     fingerprint: String,
@@ -42,6 +42,18 @@ impl Drop for Real {
             let same = kept.entry(self.given.clone()).or_default();
             same.push((self.world.clone(), self.fingerprint.clone()));
         }
+    }
+}
+
+/// The interface over the wallets of a world, for tests beside the samples.
+pub(crate) fn door(world: World) -> Real {
+    Real {
+        api: NativeWallets::new(world.wallets.clone()),
+        world: Arc::new(world),
+        before: 0,
+        fingerprint: String::new(),
+        given: String::new(),
+        kept: Kept::default(),
     }
 }
 
@@ -170,7 +182,15 @@ async fn situation(given: &str) -> World {
         asleep(&world).await;
     }
     day_before(&world);
+    // Both of these situations have a third wallet of the person already.
+    let has_third = [
+        "the wallet is dormant",
+        "the party has all the wallets it may have",
+    ];
+    crate::stage::kept_money(&world, !has_third.contains(&given)).await;
     let bank = world.xaf_bank().await;
+    world.renamed(&bank.to_string(), &sample("lac", "0a"));
+    let bank = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
     world.paid_in(bank, account, 10_000, "02").await;
     // The sample of a card shows the card alone.
     if given != "a card uses the wallet" {
@@ -218,7 +238,7 @@ fn day_before(world: &World) {
 }
 
 /// A number with its check digits.
-fn number(nth: u64) -> String {
+pub(crate) fn number(nth: u64) -> String {
     let body = 2_000_000_000 + nth;
     let check = (98 - (body * 100) % 97) % 97;
     format!("{body}{check:02}")
@@ -349,7 +369,8 @@ impl Bench for Database {
                 .wallets
                 .clone()
                 .with_uses(Arc::new(cards))
-                .with_identities(Arc::new(crate::endings::Known(true))),
+                .with_identities(Arc::new(crate::endings::Known(true)))
+                .with_banks(Arc::new(crate::stage::Bank)),
         );
         core::future::ready(Real {
             world,
@@ -368,17 +389,11 @@ impl Bench for Database {
 }
 
 /// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 9] = [
-    "Claim",
-    "DecideClaim",
-    "ReleaseEstate",
-    "ReleaseHandOver",
-    "ListUnclaimed",
-    "GetUnclaimed",
-    "GetEstate",
-    "GetSafeguarding",
-    "RunSafeguarding",
-];
+pub(crate) const LATER: [&str; 2] = ["ReleaseEstate", "GetEstate"];
+
+/// Samples whose figures the situations do not stage; `safeguarding.rs` proves these
+/// operations. Their checks of callers and approvals run as for every operation.
+const NOT_STAGED: [&str; 2] = ["the latest proof", "a proof on demand"];
 
 /// A sample of a built operation that needs the connected mode.
 const CONNECTED: &str = "the last known values are marked";
@@ -417,7 +432,9 @@ pub(crate) fn unexpected(
 #[tokio::test(flavor = "multi_thread")]
 async fn the_wallets_pass_the_checks_of_their_interface() {
     let findings = Box::pin(wallets::suite::run(&Database::default())).await;
-    let mut wrong = unexpected(findings, wallets::CASES, &LATER, &[CONNECTED]);
+    let [latest, demanded] = NOT_STAGED;
+    let also = [CONNECTED, latest, demanded];
+    let mut wrong = unexpected(findings, wallets::CASES, &LATER, &also);
     // The sample is one of staff. A module that asks for this source is refused (§15.2).
     wrong.retain(|finding| {
         !(finding.starts_with("wallet.SetRestriction: the module ")

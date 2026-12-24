@@ -54,12 +54,19 @@ impl Wallets {
         );
         let answer = tx.optional::<PutStatement>(params).await?;
         match answer.as_ref().map(|(word,)| word.as_str()) {
-            Some("done" | "repeat") => Ok(PutStatementResponse {
-                account_id: statement.account_id,
-                version: statement.version,
-            }),
-            Some("refused") => Err(WalletError::StatementRefused.into()),
-            _ => Err(Fault::Damaged("answer")),
+            Some("done") => {
+                // A statement that arrives or is corrected later gives a further version of
+                // the proofs it changes (`WAL-053`).
+                self.prove_again(tx, currency, statement.account_id, statement.business_date)
+                    .await?;
+            }
+            Some("repeat") => {}
+            Some("refused") => return Err(WalletError::StatementRefused.into()),
+            _ => return Err(Fault::Damaged("answer")),
         }
+        Ok(PutStatementResponse {
+            account_id: statement.account_id,
+            version: statement.version,
+        })
     }
 }

@@ -37,8 +37,8 @@ CREATE TRIGGER wallet_begin_activity AFTER INSERT ON wallet.wallet
 ALTER TABLE wallet.wallet ENABLE ALWAYS TRIGGER wallet_begin_activity;
 
 -- As before, and: nothing leaves a dormant wallet, and a confirmation of the owner or of a
--- holder counts as activity, at most once a day. Where a wallet has no holder, any confirmation
--- that the caller has checked counts.
+-- joint holder counts as activity, at most once a day. Nobody else's confirmation counts, also
+-- where a wallet has no holder: who acts for an owner that is no person cannot be proven here.
 CREATE OR REPLACE FUNCTION wallet.check_use(
     p_wallets uuid[], p_outgoing boolean[], p_incoming boolean[], p_approvers text[],
     p_holders boolean, OUT outcome text, OUT reason_class text)
@@ -96,11 +96,10 @@ BEGIN
                 RETURN;
             END IF;
         END IF;
-        IF p_holders AND one.outs AND cardinality(p_approvers) > 0 AND (
-            EXISTS (SELECT FROM wallet.holder AS h WHERE h.wallet_id = w.id AND h.state = 'active'
-                AND h.holder_right IN ('owner', 'joint_holder')
-                AND h.party_id = ANY (p_approvers))
-            OR NOT EXISTS (SELECT FROM wallet.holder AS h WHERE h.wallet_id = w.id))
+        IF p_holders AND one.outs AND (w.owner_ref = ANY (p_approvers)
+            OR EXISTS (SELECT FROM wallet.holder AS h WHERE h.wallet_id = w.id
+                AND h.state = 'active' AND h.holder_right IN ('owner', 'joint_holder')
+                AND h.party_id = ANY (p_approvers)))
         THEN
             UPDATE wallet.activity AS a SET acted_on = current_date
                 WHERE a.wallet_id = w.id AND a.acted_on < current_date;

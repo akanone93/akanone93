@@ -27,7 +27,8 @@ use crate::{
     OpenResponse, PutStatementRequest, PutStatementResponse, ReactivateRequest, ReactivateResponse,
     ReleaseEstateRequest, ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse,
     RunSafeguardingRequest, RunSafeguardingResponse, SetHoldersRequest, SetHoldersResponse,
-    SetRestrictionRequest, SetRestrictionResponse, WalletApi, WalletError, Wallets, op,
+    SetRestrictionRequest, SetRestrictionResponse, WalletApi, WalletError, WalletProofKind,
+    Wallets, op,
 };
 
 /// [`WalletApi`] over the wallets and their database. Operations of parts that are not built
@@ -132,12 +133,6 @@ fn halted(stopped: Stop, to_read: Option<ToRead>) -> Halt<WalletError> {
 
 fn off<T>() -> Result<T, Refusal<WalletError>> {
     Err(GeneralError::FeatureDisabled.into())
-}
-
-fn halt_off<T>() -> Result<T, Halt<WalletError>> {
-    Err(Halt::Passed(Refused::from(Failure::from(
-        GeneralError::FeatureDisabled,
-    ))))
 }
 
 fn record(id: &impl ToString) -> Option<ToRead> {
@@ -298,22 +293,34 @@ impl WalletApi for NativeWallets {
         .map_err(refusal)
     }
 
-    fn claim(
+    async fn claim(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::Claim>,
-        _: ClaimRequest,
-    ) -> impl Future<Output = Result<ClaimResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::Claim>,
+        request: ClaimRequest,
+    ) -> Result<ClaimResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.claiming_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
-    fn decide_claim(
+    async fn decide_claim(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::DecideClaim>,
-        _: DecideClaimRequest,
-    ) -> impl Future<Output = Result<DecideClaimResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::DecideClaim>,
+        request: DecideClaimRequest,
+    ) -> Result<DecideClaimResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.deciding_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn release_estate(
@@ -325,31 +332,43 @@ impl WalletApi for NativeWallets {
         ready(off())
     }
 
-    fn release_hand_over(
+    async fn release_hand_over(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::ReleaseHandOver>,
-        _: ReleaseHandOverRequest,
-    ) -> impl Future<Output = Result<ReleaseHandOverResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::ReleaseHandOver>,
+        request: ReleaseHandOverRequest,
+    ) -> Result<ReleaseHandOverResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.releasing_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
-    fn list_unclaimed(
+    async fn list_unclaimed(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::ListUnclaimed>,
-        _: ListUnclaimedRequest,
-    ) -> impl Future<Output = Result<ListUnclaimedResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: ListUnclaimedRequest,
+    ) -> Result<ListUnclaimedResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.ListUnclaimed", |tx| wallets
+            .unclaimed_list(tx, request))
     }
 
-    fn get_unclaimed(
+    async fn get_unclaimed(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetUnclaimed>,
-        _: GetUnclaimedRequest,
-    ) -> impl Future<Output = Result<GetUnclaimedResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: GetUnclaimedRequest,
+    ) -> Result<GetUnclaimedResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetUnclaimed", |tx| async {
+            let item = wallets.unclaimed_item(tx, &request.item_id).await?;
+            Ok::<_, Fault>(GetUnclaimedResponse { item })
+        })
     }
 
     fn get_estate(
@@ -386,21 +405,48 @@ impl WalletApi for NativeWallets {
         .map_err(refusal)
     }
 
-    fn get_safeguarding(
+    async fn get_safeguarding(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetSafeguarding>,
-        _: GetSafeguardingRequest,
-    ) -> impl Future<Output = Result<GetSafeguardingResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: GetSafeguardingRequest,
+    ) -> Result<GetSafeguardingResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetSafeguarding", |tx| async {
+            let found = wallets
+                .stored_proof(tx, request.currency, request.business_date, request.version)
+                .await?;
+            Ok::<_, Fault>(GetSafeguardingResponse { proof: found.0 })
+        })
     }
 
-    fn run_safeguarding(
+    async fn run_safeguarding(
         &self,
-        _: &mut Context,
-        _: &Admitted<op::RunSafeguarding>,
-        _: RunSafeguardingRequest,
-    ) -> impl Future<Output = Result<RunSafeguardingResponse, Halt<WalletError>>> + Send {
-        ready(halt_off())
+        ctx: &mut Context,
+        admitted: &Admitted<op::RunSafeguarding>,
+        request: RunSafeguardingRequest,
+    ) -> Result<RunSafeguardingResponse, Halt<WalletError>> {
+        // The banks are asked outside the transaction.
+        let balances = self.wallets.read_banks(request.currency).await;
+        let (wallets, request, balances) = (&self.wallets, &request, &balances);
+        let cause = Cause::operation("wallet.RunSafeguarding");
+        let done = ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move {
+                once!(tx, admitted, request, async {
+                    if !balances.complete() {
+                        let after = core::time::Duration::from_secs(60);
+                        return Err(Fault::General(GeneralError::DependencyUnavailable {
+                            after,
+                        }));
+                    }
+                    let kind = WalletProofKind::OnDemand;
+                    let proof = wallets
+                        .prove_now(tx, request.currency, kind, balances)
+                        .await?;
+                    Ok::<_, Fault>(RunSafeguardingResponse { proof })
+                })
+            })
+        });
+        done.await.map_err(|stopped| halted(stopped, None))
     }
 }

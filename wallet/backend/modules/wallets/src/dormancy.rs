@@ -119,6 +119,8 @@ impl Wallets {
         match answer.as_ref().map(|(word,)| word.as_str()) {
             Some("done") => {}
             Some("not_found") => return Err(Fault::not_found()),
+            // A claim or the hand-over of the kept money has won (`WAL-066`).
+            Some("taken") => return Err(Fault::General(GeneralError::ChangedMeanwhile)),
             _ => return Err(Fault::Damaged("answer")),
         }
         let sides = self.blocked_sides(tx, id).await?;
