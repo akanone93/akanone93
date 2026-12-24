@@ -61,7 +61,7 @@ impl Home {
         let section =
             section(text, self.heading).ok_or(format!("{file}: no heading {}", self.heading))?;
         let caller = format!("`system` (`{}`)", self.module);
-        let access = access::read(self.module, &caller, "`none`", map)?;
+        let access = access::read(self.module, &caller, "`none`", false, map)?;
         let mut operations = Vec::new();
         for row in rows(file, &section, &CALLS)? {
             let names = names(self.interface, row.cell(0));

@@ -12,5 +12,15 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The checks that every implementation passes. For tests only.
+suite = ["kit-contract/suite"]
+
 [dependencies]
+kit-contract = { path = "../../kit/contract" }
 kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+
+[dev-dependencies]
+guard = { path = ".", features = ["suite"] }

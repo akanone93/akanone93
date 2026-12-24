@@ -975,6 +975,7 @@ message GuardServiceReportPinSetResponse {
 
 // The evidence of the change.
 message GuardReportPhoneChangeEvidence {
+  // Exactly one of the two.
   oneof evidence {
     // The confirmation of the person.
     GuardConfirmation confirmation = 2;

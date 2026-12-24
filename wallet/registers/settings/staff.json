@@ -1,0 +1,203 @@
+{
+  "module": "staff",
+  "settings": [
+    {
+      "bounds": "1–12 h",
+      "change": "Four-eyes",
+      "default": "10 h",
+      "keys": [
+        "staff.sessionLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–30 min",
+      "change": "Four-eyes",
+      "default": "15 min",
+      "keys": [
+        "staff.idleLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–24 h",
+      "change": "Live",
+      "default": "14 h",
+      "keys": [
+        "staff.displayLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "2",
+      "keys": [
+        "staff.sessionsMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–20",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "staff.refusalsMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "required, optional",
+      "change": "Four-eyes",
+      "default": "required",
+      "keys": [
+        "staff.managedComputers"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "Subset of it",
+      "change": "Four-eyes",
+      "default": "List of the release",
+      "keys": [
+        "staff.keyModels"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–12 months",
+      "change": "Four-eyes",
+      "default": "12 months",
+      "keys": [
+        "staff.assignmentLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–180 d",
+      "change": "Four-eyes",
+      "default": "90 d",
+      "keys": [
+        "staff.unusedLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Four-eyes",
+      "default": "10 min",
+      "keys": [
+        "staff.listAge"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–168 h",
+      "change": "Four-eyes",
+      "default": "72 h",
+      "keys": [
+        "staff.changeLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "Network ranges that narrow it, at most 64",
+      "change": "Four-eyes",
+      "default": "every network",
+      "keys": [
+        "staff.networks"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "A part of the row that holds `staff.EndSession`",
+      "change": "Four-eyes",
+      "default": "every operation of the row \"Every person signed in\"",
+      "keys": [
+        "staff.openOwnWork"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Four-eyes",
+      "default": "on",
+      "keys": [
+        "staff.directorySource"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "24–168 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "staff.loosenWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–10 limits",
+      "change": "Four-eyes",
+      "default": "1 daily product limit",
+      "keys": [
+        "staff.moneyStep"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5,000",
+      "change": "Four-eyes",
+      "default": "500 persons",
+      "keys": [
+        "staff.personsStep"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "15 min–4 h",
+      "change": "Four-eyes",
+      "default": "2 h",
+      "keys": [
+        "staff.emergencyLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

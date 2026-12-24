@@ -25,7 +25,7 @@ const MAP: &str = "\
 ";
 
 fn row(callers: &str, approvals: &str) -> Result<Vec<Access>, String> {
-    read("notes", callers, approvals, &Map::read(MAP).unwrap())
+    read("notes", callers, approvals, false, &Map::read(MAP).unwrap())
 }
 
 /// What one caller has to show, always and by content.
@@ -185,6 +185,52 @@ fn what_the_vocabulary_does_not_hold_is_refused() {
         ),
     ] {
         let fault = row(callers, approvals).unwrap_err();
+        assert!(fault.contains(wanted), "{callers} {approvals}: {fault}");
+    }
+}
+
+// Verifies: DLV-004, ARC-036.
+#[test]
+fn staff_need_only_a_session_in_the_row_for_every_person_signed_in_and_nowhere_else() {
+    let map = Map::read(MAP).unwrap();
+    let read = |callers, approvals, signed_in| read("notes", callers, approvals, signed_in, &map);
+    let open = read("`staff`, `system`", "`session`", true).unwrap();
+    let staff = open.iter().find(|a| a.caller == Caller::Staff).unwrap();
+    assert_eq!((&staff.needs, staff.heavier.len()), (&vec![A::Session], 0));
+    for (callers, approvals, signed_in, wanted) in [
+        (
+            "`staff`",
+            "`session`",
+            false,
+            "no approval for the caller staff",
+        ),
+        (
+            "`staff`",
+            "`session` for `staff`",
+            false,
+            "needs the row for every person signed in",
+        ),
+        (
+            "`staff`",
+            "`permission`",
+            true,
+            "no approval for the caller staff",
+        ),
+        (
+            "`staff`",
+            "`none`",
+            true,
+            "no approval for the caller staff",
+        ),
+        (
+            "`staff`",
+            "`permission` for `staff`",
+            true,
+            "has the approval `session`",
+        ),
+        ("`customer`", "`session`", true, "staff do not call"),
+    ] {
+        let fault = read(callers, approvals, signed_in).unwrap_err();
         assert!(fault.contains(wanted), "{callers} {approvals}: {fault}");
     }
 }

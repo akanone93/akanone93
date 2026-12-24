@@ -10,7 +10,8 @@
 
 use core::future::Future;
 
-use kit_errors::Code;
+use crate::refusal::registered;
+use kit_errors::{Code, GeneralError};
 use serde_json::Value;
 
 use crate::samples::{Case, read};
@@ -162,8 +163,14 @@ async fn sample<B: Bench>(
     }
     if let (Some(wanted), Err(Halted::Refused(refused))) = (&case.refusal, &outcome) {
         let code = refused.failure.code().to_string();
-        if code != wanted.code {
-            return Err(format!("refused with {code} instead of {}", wanted.code));
+        // An alarm leaves as the general refusal, so that the caller learns no check.
+        let alarm = registered(&wanted.code).filter(|code| code.is_alarm());
+        let shown = alarm.map_or_else(
+            || wanted.code.clone(),
+            |_| crate::registry::code(&GeneralError::ApprovalRequired).to_string(),
+        );
+        if code != shown {
+            return Err(format!("refused with {code} instead of {shown}"));
         }
         if refused.details != wanted.values {
             return Err(format!("the values of {code} differ"));

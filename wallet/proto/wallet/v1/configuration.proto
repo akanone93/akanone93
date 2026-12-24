@@ -106,7 +106,10 @@ service ConfigService {
   // Opens the change for signatures.
   rpc Submit(ConfigServiceSubmitRequest) returns (ConfigServiceSubmitResponse) {
     option (declaration) = {
-      permission: ["wallet.config.approve", "wallet.config.edit"]
+      permission: [
+        "wallet.config.approve",
+        "wallet.config.edit"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -117,7 +120,10 @@ service ConfigService {
   // Sets the time of an approved release.
   rpc Activate(ConfigServiceActivateRequest) returns (ConfigServiceActivateResponse) {
     option (declaration) = {
-      permission: ["wallet.config.activate", "wallet.config.approve"]
+      permission: [
+        "wallet.config.activate",
+        "wallet.config.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -128,7 +134,10 @@ service ConfigService {
   // Takes a release of test into live as one package.
   rpc Promote(ConfigServicePromoteRequest) returns (ConfigServicePromoteResponse) {
     option (declaration) = {
-      permission: ["wallet.config.activate", "wallet.config.approve"]
+      permission: [
+        "wallet.config.activate",
+        "wallet.config.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -139,7 +148,10 @@ service ConfigService {
   // Creates a new release with the content of an earlier one.
   rpc Rollback(ConfigServiceRollbackRequest) returns (ConfigServiceRollbackResponse) {
     option (declaration) = {
-      permission: ["wallet.config.activate", "wallet.config.approve"]
+      permission: [
+        "wallet.config.activate",
+        "wallet.config.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -181,7 +193,10 @@ service ConfigService {
   // Switches a feature off at once, or on after a second person.
   rpc SetFeature(ConfigServiceSetFeatureRequest) returns (ConfigServiceSetFeatureResponse) {
     option (declaration) = {
-      permission: ["wallet.config.approve", "wallet.config.emergency"]
+      permission: [
+        "wallet.config.approve",
+        "wallet.config.emergency"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -214,7 +229,10 @@ service ConfigService {
   // Moves the institution to another state.
   rpc SetInstitutionStatus(ConfigServiceSetInstitutionStatusRequest) returns (ConfigServiceSetInstitutionStatusResponse) {
     option (declaration) = {
-      permission: ["wallet.config.approve", "wallet.config.institution"]
+      permission: [
+        "wallet.config.approve",
+        "wallet.config.institution"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED

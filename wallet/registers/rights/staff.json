@@ -1,0 +1,83 @@
+{
+  "module": "staff",
+  "permissions": [
+    {
+      "allows": "See persons, roles, assignments and changes",
+      "name": "wallet.staff.view",
+      "operations": [
+        "staff.ListPeople",
+        "staff.GetPerson",
+        "staff.ListRoles"
+      ],
+      "text": "`staff.ListPeople`, `GetPerson`, `ListRoles`"
+    },
+    {
+      "allows": "Invite, activate, suspend and end persons; add keys",
+      "name": "wallet.staff.administer",
+      "operations": [
+        "staff.InvitePerson",
+        "staff.ActivatePerson",
+        "staff.ResumePerson",
+        "staff.SuspendPerson",
+        "staff.EndPerson",
+        "staff.AddKey",
+        "staff.EndKey"
+      ],
+      "text": "`staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey`"
+    },
+    {
+      "allows": "Prepare and sign roles and assignments",
+      "name": "wallet.staff.rights",
+      "operations": [
+        "staff.PutRole",
+        "staff.AssignRole",
+        "staff.EndAssignment"
+      ],
+      "text": "`staff.PutRole`, `AssignRole`, `EndAssignment`"
+    },
+    {
+      "allows": "Start a screen for a room",
+      "name": "wallet.staff.display",
+      "operations": [
+        "staff.StartDisplay"
+      ],
+      "text": "`staff.StartDisplay`"
+    },
+    {
+      "allows": "Confirm the rights of the own unit",
+      "name": "wallet.staff.review",
+      "operations": [
+        "staff.ListReviews",
+        "staff.DecideReview"
+      ],
+      "text": "`staff.ListReviews`, `DecideReview`"
+    },
+    {
+      "allows": "Ask for emergency access",
+      "name": "wallet.staff.emergency_request",
+      "operations": [
+        "staff.RequestEmergency"
+      ],
+      "text": "`staff.RequestEmergency`"
+    },
+    {
+      "allows": "Approve and check emergency access",
+      "name": "wallet.staff.emergency_approve",
+      "operations": [
+        "staff.ApproveEmergency",
+        "staff.CheckEmergency"
+      ],
+      "text": "`staff.ApproveEmergency`, `CheckEmergency`"
+    },
+    {
+      "allows": "Tools that use the sign-in",
+      "name": "wallet.staff.clients",
+      "operations": [
+        "staff.ListClients",
+        "staff.PutClient"
+      ],
+      "text": "`staff.ListClients`, `PutClient`"
+    }
+  ],
+  "rights": []
+}

@@ -106,7 +106,7 @@ fn lacking(
         one,
         "WLT-0012",
     );
-    let staff = caller == Caller::Staff;
+    let staff = caller == Caller::Staff && operation.of_staff().next().is_some();
     lack(
         staff,
         "without the permission",

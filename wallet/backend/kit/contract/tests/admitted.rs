@@ -76,6 +76,25 @@ const OPEN: Operation = Operation {
     ..PAY
 };
 
+const OWN: Operation = Operation {
+    name: "Own",
+    full_name: "note.Own",
+    effect: Effect::Reads,
+    access: &[Access::new(Caller::Staff, &[Approval::Session])],
+    permissions: &[],
+    acts: &[],
+    feature: "",
+    ..PAY
+};
+
+/// The same form with a permission: a session alone opens nothing then.
+const NAMED: Operation = Operation {
+    name: "Named",
+    full_name: "note.Named",
+    permissions: &["wallet.note.pay"],
+    ..OWN
+};
+
 macro_rules! declared {
     ($($name:ident = $operation:ident;)+) => {$(
         #[derive(Debug)]
@@ -89,7 +108,7 @@ macro_rules! declared {
     )+};
 }
 
-declared! { Pay = PAY; Put = HANDED; Look = OPEN; }
+declared! { Pay = PAY; Put = HANDED; Look = OPEN; Own = OWN; Named = NAMED; }
 
 fn check<O: Declared>(call: &Call) -> String {
     let code = |error: GeneralError| Failure::from(error).code().to_string();
@@ -290,4 +309,19 @@ fn the_reason_of_a_signature_is_not_shown_and_the_second_needs_another_person() 
     assert!(signed.reason().is_some());
     assert!(!format!("{call:?}").contains("a reason"));
     assert!(signed.clone().proven_twice(signed.staff()).is_none());
+}
+
+// Verifies: ARC-036.
+#[test]
+fn a_signed_in_person_of_the_staff_needs_no_permission_only_where_none_is_named() {
+    let own = |ask: Ask| check::<Own>(&ask.call().unwrap());
+    let ask = Ask::new(&OWN, Caller::Staff).unwrap();
+    assert_eq!(own(ask.clone()), "admitted");
+    assert_eq!(own(ask.without(Less::Right)), "admitted");
+    for stranger in [Caller::Customer, Caller::Public] {
+        assert_eq!(own(Ask::stranger(&OWN, stranger)), "WLT-0005");
+    }
+    let named = Ask::new(&NAMED, Caller::Staff).unwrap();
+    let less = named.without(Less::Right).call().unwrap();
+    assert_eq!(check::<Named>(&less), "WLT-0005");
 }

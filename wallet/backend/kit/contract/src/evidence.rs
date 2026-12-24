@@ -249,7 +249,7 @@ impl Evidence {
     pub(crate) fn meets(&self, needs: &[Approval]) -> bool {
         needs.iter().all(|word| match word {
             Approval::None => true,
-            Approval::Session => self.session().is_some(),
+            Approval::Session => self.session().is_some() || self.signed().is_some(),
             Approval::Approve => self.approval().is_some(),
             Approval::ApprovePlus => self
                 .approval()
