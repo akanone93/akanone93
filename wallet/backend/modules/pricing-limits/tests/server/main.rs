@@ -12,11 +12,14 @@
     reason = "tests may stop"
 )]
 
+mod commission;
 mod harness;
 mod limits;
 mod limits_database;
+mod personal;
 mod queries;
 mod races;
+mod rates;
 #[path = "../rules/support.rs"]
 #[allow(dead_code, reason = "the tests without a database use the rest")]
 mod support;

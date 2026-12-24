@@ -307,6 +307,7 @@ enum WalletErrorCode {
   pricingLimitsOwnLimit('WLT-1208', 'pricing-limits', 'OWN_LIMIT'),
   pricingLimitsRaiseWaiting('WLT-1209', 'pricing-limits', 'RAISE_WAITING'),
   pricingLimitsRuleSetInvalid('WLT-1210', 'pricing-limits', 'RULE_SET_INVALID'),
+  pricingLimitsBelowMinimum('WLT-1211', 'pricing-limits', 'BELOW_MINIMUM'),
   settlementBatchState('WLT-1250', 'settlement', 'BATCH_STATE'),
   settlementNothingToPay('WLT-1251', 'settlement', 'NOTHING_TO_PAY'),
   settlementPayoutAccountMissing('WLT-1252', 'settlement', 'PAYOUT_ACCOUNT_MISSING'),

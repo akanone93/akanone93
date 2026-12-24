@@ -12,7 +12,7 @@ const CAUSE: &str = "SELECT kit.open_cause('test-1', decode(repeat('09', 32), 'h
     decode(repeat('07', 16), 'hex'), decode(repeat('08', 32), 'hex'), 'pty_tester', NULL, NULL)";
 
 /// Runs a statement as the module would, under a cause, and returns the answer of the server.
-fn write(db: &TestDb<'_>, statement: &str) -> Result<String, String> {
+pub(crate) fn write(db: &TestDb<'_>, statement: &str) -> Result<String, String> {
     let role = "SET ROLE pricing_write";
     db.psql("part_core", &["BEGIN", CAUSE, role, statement, "COMMIT"])
 }
