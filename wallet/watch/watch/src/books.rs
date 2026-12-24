@@ -253,7 +253,7 @@ async fn caused(
         _ => false,
     };
     if !allowed {
-        found.insert(("change_without_cause", module(&told.table)));
+        found.insert(("uncaused_change", module(&told.table)));
     }
     Ok(())
 }
@@ -279,7 +279,7 @@ fn counted(rows: &[Told], causes: &BTreeMap<&str, &str>, found: &mut Found) -> R
             ("kit.changes", _) => {
                 let cause = new.text("cause_id")?;
                 if !causes.contains_key(cause) {
-                    found.insert(("change_without_cause", "module:kit".into()));
+                    found.insert(("uncaused_change", "module:kit".into()));
                 }
                 let of = told.entry((cause, new.text("relation")?)).or_default();
                 let number = |n| u64::try_from(new.number(n)?).map_err(|_| Fault::Form);
@@ -305,14 +305,14 @@ fn counted(rows: &[Told], causes: &BTreeMap<&str, &str>, found: &mut Found) -> R
     }
     told.retain(|_, numbers| *numbers != (0, 0));
     if causes.len() > 1 {
-        found.insert(("change_without_cause", "module:kit".into()));
+        found.insert(("uncaused_change", "module:kit".into()));
     }
     for (_, table) in seen
         .keys()
         .chain(told.keys())
         .filter(|k| seen.get(k) != told.get(k))
     {
-        found.insert(("row_count_differs", module(table)));
+        found.insert(("uncaused_change", module(table)));
     }
     Ok(())
 }

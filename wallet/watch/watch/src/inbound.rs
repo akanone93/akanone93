@@ -79,7 +79,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             &to.as_bytes().as_slice(),
         ];
         if tx.query_opt(original, &values).await.map_err(db)?.is_none() {
-            found.insert(("original_differs", format!("connector:{connector}")));
+            found.insert(("message_differs", format!("connector:{connector}")));
         }
         let reference = format!("inbound/{connector}/{external}");
         let good = found.is_empty()
@@ -96,7 +96,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             .await
             .map_err(db)?;
         if !good {
-            stop_accounts(&tx, movement, "not_proven", &mut found).await?;
+            stop_accounts(&tx, movement, "false_movement", &mut found).await?;
         }
         Self::note(&tx, &found).await?;
         tx.commit().await.map_err(db)?;

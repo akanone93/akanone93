@@ -99,7 +99,7 @@ async fn a_cause_that_counts_other_rows_than_arrive_is_found() {
         world
             .text("SELECT kind || ' ' || subject FROM watch.finding")
             .await,
-        "row_count_differs module:ledger"
+        "uncaused_change module:ledger"
     );
 }
 
@@ -310,6 +310,13 @@ async fn money_that_leaves_needs_the_person_the_permit_and_the_word_of_the_conne
             .text("SELECT kind || ' ' || subject FROM watch.finding")
             .await
             .contains("outside_without_permit connector:cbe")
+    );
+    // The connector and the exit that nobody entered for it: every exit is stopped.
+    let stops = world.text("SELECT scope FROM watch.stop_order").await;
+    assert!(
+        stops.contains("connector:cbe")
+            && stops.contains("exit:bank")
+            && stops.contains("exit:cash")
     );
 }
 

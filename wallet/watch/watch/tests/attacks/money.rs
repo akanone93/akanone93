@@ -110,6 +110,9 @@ async fn a_confirmation_counts_once_and_only_for_its_amount_and_key() {
         all.push(verdict(&world, n).await);
     }
     assert_eq!(all, ["proven", "false", "false", "false", "unproven"]);
+    // Three false movements within ten minutes tighten the cell.
+    let level = "SELECT level FROM watch.stop_order WHERE scope = 'cell'";
+    assert_eq!(world.text(level).await, "tightened");
 }
 
 // Verifies: SAF-020.
@@ -143,7 +146,7 @@ async fn a_line_that_is_changed_removed_or_made_without_cause_is_found_and_stopp
     world.run_tap().await.unwrap();
     let kinds = world.text("SELECT DISTINCT kind FROM watch.finding").await;
     assert!(
-        kinds.contains("line_changed") && kinds.contains("change_without_cause"),
+        kinds.contains("line_changed") && kinds.contains("uncaused_change"),
         "{kinds}"
     );
     let scopes = world
@@ -206,7 +209,7 @@ async fn a_new_role_or_right_is_found() {
     tap.catalogue(&world.watch).await.unwrap();
     assert_eq!(
         world.text("SELECT kind FROM watch.finding").await,
-        "schema_changed"
+        "foreign_schema"
     );
 }
 
@@ -305,6 +308,13 @@ async fn inbound_money_counts_within_the_limits_and_only_with_its_original_messa
             .contains("message_differs")
     );
     assert_eq!(available(&world, 2).await, "5900");
+    // What no bank has confirmed by the end of the next business day stops counting.
+    world
+        .watch
+        .overdue_inbound(4_000_000_000_000)
+        .await
+        .unwrap();
+    assert_eq!(available(&world, 2).await, "5000");
     // The connector reports money that no original message holds.
     world
         .watch

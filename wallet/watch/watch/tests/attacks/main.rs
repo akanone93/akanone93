@@ -18,6 +18,7 @@
 
 mod money;
 mod parts;
+mod reactions;
 mod support;
 mod verdicts;
 

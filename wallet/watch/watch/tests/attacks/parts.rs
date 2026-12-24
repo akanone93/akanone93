@@ -123,6 +123,12 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
         "{kinds}"
     );
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    world
+        .watch
+        .stop("part:engine", "silent_part", By::Staff("stf_a"))
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     let cut = Cut(std::sync::Mutex::default());
     assert_eq!(world.watch.enforce(&cut).await.unwrap(), ["engine"]);
     world.watch.confirm(1, "engine").await.unwrap();
@@ -211,13 +217,13 @@ async fn orders_are_numbered_signed_for_one_cell_and_lifted_by_nobody_alone() {
             .map(|s| (s.body().n, s.body().until.is_some()))
     };
     assert_eq!(
-        read(&orders[0], &own.cell).ok(),
+        read(&orders[0].statement, &own.cell).ok(),
         Some((1, true)),
         "a stop by software ends by itself"
     );
-    assert_eq!(read(&orders[1], &own.cell).ok(), Some((2, false)));
-    assert!(read(&orders[0], &elsewhere).is_err());
-    let unsigned = orders[0].rsplit_once('.').unwrap().0;
+    assert_eq!(read(&orders[1].statement, &own.cell).ok(), Some((2, false)));
+    assert!(read(&orders[0].statement, &elsewhere).is_err());
+    let unsigned = orders[0].statement.rsplit_once('.').unwrap().0;
     assert!(read(&format!("{unsigned}.{}", "A".repeat(86)), &own.cell).is_err());
 
     let content = format!("lift 1 {} {}", party(1), support::CELL);

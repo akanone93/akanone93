@@ -16,14 +16,17 @@ mod inbound;
 mod intake;
 mod person;
 mod proof;
+mod reactions;
 mod reversal;
 mod sessions;
 mod stops;
 mod verdict;
 
+pub use reactions::Hands;
 pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
 pub use verdict::Unseal;
+pub use wallet_receiver::{LiftSigned, Served};
 
 use std::sync::Arc;
 
@@ -39,6 +42,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0002_stops.sql"),
     include_str!("../migrations/0003_verdicts.sql"),
     include_str!("../migrations/0004_outside.sql"),
+    include_str!("../migrations/0005_reactions.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.

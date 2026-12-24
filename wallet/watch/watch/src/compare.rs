@@ -11,34 +11,74 @@ use crate::books::Found;
 use crate::verdict::Unseal;
 use crate::{Mark, PartKeys, Watch, db};
 
-/// Each comparison of the records: the finding and the part that it concerns.
-const COMPARISONS: [(&str, &str); 4] = [
+/// The instance of a record as a finding names it.
+macro_rules! instance {
+    () => {
+        "'instance:' || r.part || '/' || split_part(r.stream, '.', 3)"
+    };
+}
+
+macro_rules! of_instances {
+    ($($condition:tt)+) => {
+        concat!("SELECT DISTINCT ", instance!(), " FROM watch.record r WHERE ", $($condition)+)
+    };
+}
+
+/// Each comparison of the records: the finding and whom it concerns.
+const COMPARISONS: [(&str, &str); 8] = [
     (
         "decoy_touched",
-        "SELECT part FROM watch.record WHERE kind = 'decoy'",
+        "SELECT DISTINCT 'part:' || part FROM watch.record WHERE kind = 'decoy'",
     ),
     (
         "foreign_program",
-        "SELECT part FROM watch.record r WHERE NOT EXISTS \
-        (SELECT 1 FROM watch.release a WHERE a.build = r.build)",
+        "SELECT DISTINCT 'part:' || part FROM watch.record r WHERE NOT EXISTS \
+         (SELECT 1 FROM watch.release a WHERE a.build = r.build)",
     ),
     (
         "foreign_call",
-        "SELECT part FROM watch.record r WHERE r.kind = 'call' AND NOT EXISTS \
-        (SELECT 1 FROM watch.may_call m WHERE m.op = r.op AND \
-         ((m.caller = r.part AND m.peer = r.peer) OR (m.caller = r.peer AND m.peer = r.part)))",
+        of_instances!(
+            "r.kind = 'call' AND NOT EXISTS (SELECT 1 FROM watch.may_call m WHERE m.op = r.op AND \
+             ((m.caller = r.part AND m.peer = r.peer) OR (m.caller = r.peer AND m.peer = r.part)))"
+        ),
     ),
     // The other side has had the time of a mark to say the same.
     (
         "sides_differ",
-        "SELECT part FROM watch.record r WHERE r.kind = 'call' \
-        AND r.at_ms < (extract(epoch FROM clock_timestamp()) * 1000)::bigint - 5000 AND NOT EXISTS \
-        (SELECT 1 FROM watch.record o WHERE o.kind = 'call' AND o.op = r.op AND o.part = r.peer AND o.peer = r.part)",
+        of_instances!(
+            "r.kind = 'call' AND r.received_at < clock_timestamp() - interval '5 seconds' \
+             AND NOT EXISTS (SELECT 1 FROM watch.record o WHERE o.kind = 'call' AND o.op = r.op \
+             AND o.part = r.peer AND o.peer = r.part)"
+        ),
+    ),
+    (
+        "forbidden_ability",
+        of_instances!("r.kind = 'signal' AND r.op = 'forbidden_ability'"),
+    ),
+    // A key service says that a key was used, and the part named by it does not.
+    (
+        "foreign_signature",
+        "SELECT DISTINCT 'key:' || r.op FROM watch.record r WHERE r.part = 'keys' AND r.kind = 'key' \
+         AND r.received_at < clock_timestamp() - interval '5 seconds' AND NOT EXISTS \
+         (SELECT 1 FROM watch.record o WHERE o.kind = 'key' AND o.op = r.op AND o.part = r.peer)",
+    ),
+    (
+        "foreign_release",
+        "SELECT DISTINCT 'release:' || peer FROM watch.record WHERE kind = 'signal' AND op = 'foreign_release'",
+    ),
+    // Far above the signed profile: more than the profile allows in the last minute.
+    (
+        "unusual_amount",
+        "SELECT 'part:' || r.part || '/' || ((extract(epoch FROM clock_timestamp()) / 60)::bigint)::text \
+         FROM watch.record r JOIN watch.profile p ON p.part = r.part AND p.kind = r.kind \
+         WHERE r.kind IN ('read', 'key') \
+         AND r.received_at > clock_timestamp() - interval '1 minute' \
+         GROUP BY r.part, p.kind, p.per_minute HAVING count(*) > p.per_minute",
     ),
 ];
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
-    /// Runs the comparisons over all instances and stops the parts that do not fit.
+    /// Runs the comparisons over all instances and reacts to what does not fit.
     ///
     /// # Errors
     /// [`Fault::Store`].
@@ -46,12 +86,10 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         let mut found = Found::new();
         for (kind, sql) in COMPARISONS {
             let rows = self.db.lock().await.query(sql, &[]).await.map_err(db)?;
-            found.extend(
-                rows.iter()
-                    .map(|r| (kind, format!("part:{}", r.get::<_, String>(0)))),
-            );
+            found.extend(rows.iter().map(|r| (kind, r.get::<_, String>(0))));
         }
-        let silent = "SELECT split_part(stream, '.', 2) FROM watch.head WHERE stream LIKE 'records.%' \
+        let silent = "SELECT 'instance:' || split_part(stream, '.', 2) || '/' || split_part(stream, '.', 3) \
+                      FROM watch.head WHERE stream LIKE 'records.%' \
                       AND marked_at < clock_timestamp() - $1::bigint * interval '1 ms'";
         let rows = self
             .db
@@ -60,10 +98,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             .query(silent, &[&self.settings.silent_part])
             .await
             .map_err(db)?;
-        found.extend(
-            rows.iter()
-                .map(|r| ("silent_part", format!("part:{}", r.get::<_, String>(0)))),
-        );
+        found.extend(rows.iter().map(|r| ("silent_part", r.get::<_, String>(0))));
         self.react(found).await
     }
 
@@ -131,7 +166,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             return Ok(());
         }
         self.react(Found::from([(
-            "schema_changed",
+            "foreign_schema",
             format!("module:{database}"),
         )]))
         .await
@@ -156,7 +191,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             if row.map(|r| r.get::<_, i64>(0)) != Some(*balance) {
                 same = false;
                 self.finding(
-                    "day_differs",
+                    "day_difference",
                     &format!("{}/{}", account, balance.unsigned_abs().write()),
                 )
                 .await?;

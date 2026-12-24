@@ -399,3 +399,9 @@ impl World {
         self.owner.query_one(&sql, &[]).await.unwrap().get(0)
     }
 }
+
+impl wallet_receiver::LiftKeys for Signed {
+    fn signed(&self, staff: &str, content: &[u8], given: &[u8]) -> bool {
+        given == signature(staff, content)
+    }
+}

@@ -200,9 +200,30 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
                       AND (verdict <> 'proven' OR $2 = 'false')";
         tx.execute(update, &[&id, &verdict]).await.map_err(db)?;
         if verdict == "false" || verdict == "unproven" {
-            stop_accounts(tx, id, "not_proven", found).await?;
+            let kind = if verdict == "false" {
+                "false_movement"
+            } else {
+                "unproven_movement"
+            };
+            stop_accounts(tx, id, kind, found).await?;
         }
         Ok(())
+    }
+
+    /// Inbound money that no bank or network has confirmed, and that arrived before `before_ms`,
+    /// the start of the business day after its own, is a finding (watch §4.3).
+    ///
+    /// # Errors
+    /// [`Fault::Store`].
+    pub async fn overdue_inbound(&self, before_ms: u64) -> Result<(), Fault> {
+        let sql = "SELECT 'connector:' || connector || '/' || id::text FROM watch.movement \
+                   WHERE connector IS NOT NULL AND NOT confirmed \
+                   AND arrived_at < to_timestamp($1::bigint / 1000.0)";
+        let before = i64::try_from(before_ms).map_err(|_| Fault::Form)?;
+        let rows = self.db.lock().await.query(sql, &[&before]).await;
+        let found = rows.map_err(db)?;
+        let found = found.iter().map(|r| ("inbound_unconfirmed", r.get(0)));
+        self.react(found.collect()).await
     }
 
     /// What has waited longer than a proof may take is unproven (SAF-014).
@@ -230,7 +251,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             if tx.query_opt(none, &[&id]).await.map_err(db)?.is_some() {
                 found.insert(("proof_missing", format!("movement:{id}")));
             }
-            stop_accounts(&tx, id, "not_proven", &mut found).await?;
+            stop_accounts(&tx, id, "unproven_movement", &mut found).await?;
         }
         Self::note(&tx, &found).await?;
         tx.commit().await.map_err(db)?;
@@ -246,6 +267,8 @@ pub(crate) async fn stop_accounts(
     kind: &'static str,
     found: &mut Found,
 ) -> Result<(), Fault> {
+    // The movement itself, so that reactions can count movements and staff are called.
+    found.insert((kind, format!("movement:{id}")));
     let sql = "SELECT DISTINCT l.account::text FROM watch.line l JOIN watch.journal j ON j.id = l.journal \
                JOIN watch.account a ON a.id = l.account WHERE j.movement = $1::text::uuid AND a.owner IS NOT NULL";
     for row in tx.query(sql, &[&id]).await.map_err(db)? {
