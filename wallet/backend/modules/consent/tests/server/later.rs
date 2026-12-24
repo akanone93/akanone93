@@ -30,6 +30,13 @@ impl Outside for Receiver {
     fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
         Box::pin(async { None })
     }
+    fn find_affected<'a>(
+        &'a self,
+        _: &'a [String],
+        _: &'a str,
+    ) -> Answer<'a, Option<Vec<kit_ids::PartyId>>> {
+        Box::pin(async { None })
+    }
     fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
         Box::pin(async { false })
     }

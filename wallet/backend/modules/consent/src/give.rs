@@ -158,6 +158,10 @@ impl ConsentModule {
                 | ConsentPurpose::PartnerShare
                 | ConsentPurpose::BiometricCheck
         );
+        // CNS-083: one record for one channel group.
+        if request.purpose == ConsentPurpose::Marketing && request.scope.len() != 1 {
+            return Err(Fault::invalid("scope"));
+        }
         if needs_receiver != request.receiver.is_some() {
             return Err(Fault::invalid("receiver"));
         }

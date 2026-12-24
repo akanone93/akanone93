@@ -331,6 +331,41 @@ kit_contract::message! {
         /// How long it is kept.
         period: Option<kit_contract::Duration>,
     }
+    /// One notice that an incident owes.
+    pub struct ConsentIncidentStep {
+        /// Who receives it.
+        receiver: kit_contract::Code,
+        /// Its form.
+        form: kit_contract::Code,
+        /// Last instant to send it.
+        due_at: kit_ids::Instant,
+        /// Whether it is due at once.
+        without_delay: bool,
+        /// When it was sent.
+        sent_at: Option<kit_ids::Instant>,
+        /// Receipt of the sending.
+        receipt: Option<kit_contract::Token>,
+    }
+    /// One condition that finds persons concerned.
+    pub struct ConsentIncidentFilter {
+        /// Field of the records.
+        field: kit_contract::Code,
+        /// How it is compared.
+        operation: kit_contract::Code,
+        /// What it is compared with.
+        value: kit_contract::PersonalText,
+    }
+    /// A notice that was sent.
+    pub struct ConsentIncidentSent {
+        /// Who received it.
+        receiver: kit_contract::Code,
+        /// Its form.
+        form: kit_contract::Code,
+        /// When.
+        sent_at: kit_ids::Instant,
+        /// Receipt of the sending.
+        receipt: kit_contract::Token,
+    }
     /// A data incident.
     pub struct ConsentIncident {
         /// The incident.
@@ -357,6 +392,10 @@ kit_contract::message! {
         state: super::ConsentIncidentState,
         /// Version, to be sent with a change.
         etag: kit_contract::Token,
+        /// Class of the incident, I1 the highest.
+        incident_class: kit_contract::Code,
+        /// The notices that are owed.
+        steps: Vec<super::ConsentIncidentStep>,
     }
     /// Request of Give.
     pub struct GiveRequest {
@@ -656,6 +695,10 @@ kit_contract::message! {
         measures: Option<kit_contract::PersonalText>,
         /// Reason of the entry.
         reason_code: kit_contract::Code,
+        /// Class of the incident; the highest if absent.
+        incident_class: Option<kit_contract::Code>,
+        /// Finds the persons concerned in the records.
+        filter: Vec<super::ConsentIncidentFilter>,
     }
     /// Answer of `RecordIncident`.
     pub struct RecordIncidentResponse {
@@ -686,6 +729,10 @@ kit_contract::message! {
         no_notice_reason: Option<kit_contract::PersonalText>,
         /// Reason of the change.
         reason_code: kit_contract::Code,
+        /// Class of the incident.
+        incident_class: Option<kit_contract::Code>,
+        /// Notices that were sent.
+        sent: Vec<super::ConsentIncidentSent>,
     }
     /// Answer of `UpdateIncident`.
     pub struct UpdateIncidentResponse {

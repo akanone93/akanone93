@@ -621,6 +621,44 @@ message ConsentProcessingEntry {
   optional string period = 7;
 }
 
+// One notice that an incident owes.
+message ConsentIncidentStep {
+  // Who receives it. Type: code.
+  string receiver = 1;
+  // Its form. Type: code.
+  string form = 2;
+  // Last instant to send it. Type: instant.
+  string due_at = 3;
+  // Whether it is due at once.
+  bool without_delay = 4;
+  // When it was sent. Type: instant.
+  optional string sent_at = 5;
+  // Receipt of the sending. Type: token.
+  optional string receipt = 6;
+}
+
+// One condition that finds persons concerned.
+message ConsentIncidentFilter {
+  // Field of the records. Type: code.
+  string field = 1;
+  // How it is compared. Type: code.
+  string operation = 2;
+  // What it is compared with. Type: personal.
+  string value = 3;
+}
+
+// A notice that was sent.
+message ConsentIncidentSent {
+  // Who received it. Type: code.
+  string receiver = 1;
+  // Its form. Type: code.
+  string form = 2;
+  // When. Type: instant.
+  string sent_at = 3;
+  // Receipt of the sending. Type: token.
+  string receipt = 4;
+}
+
 // A data incident.
 message ConsentIncident {
   // The incident. Type: uuid.
@@ -647,6 +685,10 @@ message ConsentIncident {
   ConsentIncidentState state = 11;
   // Version, to be sent with a change. Type: token.
   string etag = 12;
+  // Class of the incident, I1 the highest. Type: code.
+  string incident_class = 13;
+  // The notices that are owed.
+  repeated ConsentIncidentStep steps = 14;
 }
 
 // Request of Give.
@@ -981,6 +1023,10 @@ message ConsentServiceRecordIncidentRequest {
   optional string measures = 5;
   // Reason of the entry. Type: code.
   string reason_code = 6;
+  // Class of the incident; the highest if absent. Type: code.
+  optional string incident_class = 7;
+  // Finds the persons concerned in the records.
+  repeated ConsentIncidentFilter filter = 8;
 }
 
 // Answer of RecordIncident.
@@ -1013,6 +1059,10 @@ message ConsentServiceUpdateIncidentRequest {
   optional string no_notice_reason = 10;
   // Reason of the change. Type: code.
   string reason_code = 11;
+  // Class of the incident. Type: code.
+  optional string incident_class = 12;
+  // Notices that were sent.
+  repeated ConsentIncidentSent sent = 13;
 }
 
 // Answer of UpdateIncident.

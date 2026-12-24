@@ -12,15 +12,14 @@
 
 mod deletion;
 mod giving;
+mod incidents;
 mod later;
 mod privacy;
 mod retention;
 mod world;
 
-use consent::{ConsentApi, op};
-use kit_contract::Caller;
 use kit_db::{check_queries, unused_files};
-use world::{World, code, request};
+use world::World;
 
 #[tokio::test]
 async fn every_query_fits_the_database() {
@@ -39,17 +38,4 @@ async fn every_query_fits_the_database() {
             .ask("SELECT count(*) FROM kit.modules WHERE name = 'consent'"),
         "1"
     );
-}
-
-#[tokio::test]
-async fn an_unbuilt_operation_is_refused() {
-    let world = World::new().await;
-    let admitted = world.as_::<op::GetRegister>(Caller::Staff);
-    let request = request::<op::GetRegister>(serde_json::json!({}));
-    let mut context = world.context();
-    let refused = world
-        .module
-        .get_register(&mut context, &admitted, request)
-        .await;
-    assert!(code(&refused).contains("WLT-0013"), "{}", code(&refused));
 }

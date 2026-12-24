@@ -76,4 +76,20 @@ kit_db::queries! {
     write PutStep = "queries/put_step.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     write NoteUnneeded = "queries/note_unneeded.sql": (&'a str) -> (i64);
     write Certify = "queries/certify.sql": (&'a str, RowId) -> (String);
+    write AddIncident = "queries/add_incident.sql": (RowId, At, &'a [String], Option<i64>, &'a [u8], Option<&'a [u8]>, &'a str, Option<&'a [u8]>, i64, bool) -> ();
+    write OpenSteps = "queries/open_steps.sql": (&'a str, &'a str) -> (String, String, At);
+    read Incident = "queries/incident.sql": (&'a str) -> (String, Vec<u8>, Option<Vec<u8>>, String, i64, bool);
+    lock(30) LockIncident = "queries/lock_incident.sql": (&'a [RowId]) -> (RowId);
+    write UpdateIncidentRow = "queries/update_incident.sql": (&'a str, &'a str, &'a [String], Option<i64>, Option<&'a [u8]>, Option<&'a [u8]>, Option<At>, Option<&'a str>, Option<&'a [u8]>, &'a str, bool) -> ();
+    read IncidentMeta = "queries/incident_meta.sql": (&'a str) -> (String, Vec<String>, Option<Vec<u8>>);
+    write SendStep = "queries/send_step.sql": (&'a str, &'a str, &'a str, At, &'a [u8]) -> ();
+    read OpenStepCount = "queries/open_step.sql": (&'a str) -> (i64);
+    read StepSent = "queries/step_sent.sql": (&'a str, &'a str, &'a str) -> (bool);
+    read ListIncidentRows = "queries/list_incidents.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String, Vec<u8>, Option<Vec<u8>>, String, i64, bool);
+    write PutAffected = "queries/put_affected.sql": (&'a str, &'a [u8]) -> ();
+    read Affected = "queries/affected.sql": (&'a str) -> (Vec<u8>);
+    write CountAffected = "queries/count_affected.sql": (&'a str, i64) -> ();
+    read GuardianParties = "queries/guardian_parties.sql": (Option<&'a str>, i64) -> (String);
+    write Grown = "queries/grown.sql": (&'a [String], i64) -> (i64);
+    read RetentionDays = "queries/retention_days.sql": () -> (String, i32);
 }

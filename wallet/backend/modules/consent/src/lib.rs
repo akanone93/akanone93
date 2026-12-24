@@ -11,22 +11,27 @@ mod fault;
 mod give;
 mod hold;
 mod holders;
+mod incident;
 mod interface;
 mod jobs;
 mod module;
+mod notices;
 mod once;
 mod parts;
 mod ports;
 mod privacy;
 mod queries;
 mod reads;
+mod register;
 mod retention;
 mod secrets;
 
 pub use holders::{Action, CATEGORIES, Holders, Item, RetentionRule};
+pub use incident::{Due, StepRule};
 pub use interface::*;
 pub use module::ConsentModule;
 pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
+pub use register::Processing;
 pub use secrets::Secrets;
 
 use kit_contract::{Code, UuidText};
@@ -56,6 +61,11 @@ pub const MIGRATIONS: &[Migration] = &[
         132,
         "0132_consent_deletion",
         include_str!("../../../migrations/0132_consent_deletion.sql"),
+    ),
+    Migration::new(
+        133,
+        "0133_consent_incidents",
+        include_str!("../../../migrations/0133_consent_incidents.sql"),
     ),
 ];
 

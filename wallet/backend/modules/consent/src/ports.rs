@@ -8,9 +8,9 @@ use core::future::Future;
 use core::pin::Pin;
 use core::time::Duration;
 
-use kit_ids::PartyId;
+use kit_ids::{Instant, PartyId};
 
-use crate::ConsentPurpose;
+use crate::{ConsentPurpose, Processing, StepRule};
 
 const DAY: u64 = 86_400;
 
@@ -49,6 +49,10 @@ pub struct Settings {
     pub receiver_notice_retry: Duration,
     /// How long a retention run belongs to the program that works on it without a sign of life.
     pub retention_lease: Duration,
+    /// `consent.incidentNoticePeriod`.
+    pub incident_notice_period: Duration,
+    /// `consent.majorityGrace`.
+    pub majority_grace: Duration,
     /// `consent.reminderPoints`, in percent of the deadline.
     pub reminder_points: [u8; 2],
 }
@@ -63,6 +67,8 @@ impl Default for Settings {
             export_lifetime: Duration::from_secs(30 * DAY),
             receiver_notice_retry: Duration::from_secs(3 * DAY),
             retention_lease: Duration::from_mins(5),
+            incident_notice_period: Duration::from_hours(72),
+            majority_grace: Duration::from_secs(30 * DAY),
             reminder_points: [50, 80],
         }
     }
@@ -79,6 +85,18 @@ pub trait Ports: Send + Sync {
     /// Whether this is the person's own signature or one-time code, taken at this outlet by
     /// the signed-in agent `caller` who belongs to it.
     fn agent_proof(&self, party: PartyId, caller: &str, outlet: &str, proof: &str) -> bool;
+    /// The notices that the country pack asks for an incident of this class; nothing if they
+    /// are not known.
+    fn incident_steps(&self, class: &str) -> Option<Vec<StepRule>>;
+    /// The end of the `days`th business day after `found`, as the calendar of `configuration`
+    /// counts; nothing if it is not known.
+    fn business_due(&self, found: Instant, days: u32) -> Option<Instant>;
+    /// `consent.dataLocations`; empty if not known.
+    fn data_locations(&self) -> Vec<String>;
+    /// The permits of the residency table that have an end, with that end (security §6.4).
+    fn permits(&self) -> Vec<(String, Instant)>;
+    /// The partners and connectors that process data, for the register.
+    fn processors(&self) -> Vec<Processing>;
     /// Whether money, a loan or a dispute of this party is open; nothing if it is not known.
     fn open_matters(&self, party: PartyId) -> Option<bool>;
     /// Whether `onboarding` has closed the relationship; nothing if it is not known.
@@ -104,6 +122,13 @@ pub trait Outside: Send + Sync {
         request: &'a str,
         parts: &'a [String],
     ) -> Answer<'a, Option<String>>;
+    /// The persons that the filter of an incident finds in the audit records (CNS-082);
+    /// nothing if it cannot be said.
+    fn find_affected<'a>(
+        &'a self,
+        categories: &'a [String],
+        filter: &'a str,
+    ) -> Answer<'a, Option<Vec<PartyId>>>;
     /// Deletes a file; true only when it is gone.
     fn delete_file<'a>(&'a self, file: &'a str) -> Answer<'a, bool>;
 }

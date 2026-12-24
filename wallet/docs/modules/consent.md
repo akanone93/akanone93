@@ -297,22 +297,22 @@ The last three are final.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-070` | The register of processing **MUST** be generated from the source, holding every field marked personal of every module, partner and connector with category, purpose, legal basis, receivers, location and period. | U | High | SPEC |
-| `CNS-071` | If a field marked personal has no register entry, then the build **MUST** fail and name the field. | U | High | SPEC |
-| `CNS-072` | Where `consent.dataLocations` limits where data may go, a connector whose declared receivers are outside **MUST NOT** be activated, and the refusal names `WLT-1507`. | U, C | High | SPEC |
+| `CNS-070` | The register of processing **MUST** be generated from the source, holding every field marked personal of every module, partner and connector with category, purpose, legal basis, receivers, location and period. | U | High | WIP |
+| `CNS-071` | If a field marked personal has no register entry, then the build **MUST** fail and name the field. | U | High | WIP |
+| `CNS-072` | Where `consent.dataLocations` limits where data may go, a connector whose declared receivers are outside **MUST NOT** be activated, and the refusal names `WLT-1507`. | U, C | High | WIP |
 | `CNS-073` | While a party is below the majority age, a consent **MUST** be given by an active guardian; a consent of the minor alone **MUST** be refused with `WLT-1508`. | S, I | High | WIP |
-| `CNS-074` | When the party reaches majority, every consent given by a guardian **MUST** expire after `consent.majorityGrace`, and the party **MUST** be asked to give it anew. | F, U | High | SPEC |
+| `CNS-074` | When the party reaches majority, every consent given by a guardian **MUST** expire after `consent.majorityGrace`, and the party **MUST** be asked to give it anew. | F, U | High | WIP |
 
 ### 5.8 Incidents and marketing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | SPEC |
-| `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | SPEC |
-| `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | SPEC |
-| `CNS-085` | When an incident is recorded or its class changes, the module **MUST** open every step of `incidents.steps` for the class with receiver, form and deadline, counted in hours, business days or months as the pack says (a month ends on the same day of the next month, or on its last day), alert as in `CNS-081` for each, and keep what was sent with its receipt. A step with `without_delay` **MUST** be shown as due at once. An incident **MUST NOT** be closed while a step is open. | F, E | High | SPEC |
-| `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | SPEC |
-| `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | SPEC |
+| `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | WIP |
+| `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | WIP |
+| `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | WIP |
+| `CNS-085` | When an incident is recorded or its class changes, the module **MUST** open every step of `incidents.steps` for the class with receiver, form and deadline, counted in hours, business days or months as the pack says (a month ends on the same day of the next month, or on its last day), alert as in `CNS-081` for each, and keep what was sent with its receipt. A step with `without_delay` **MUST** be shown as due at once. An incident **MUST NOT** be closed while a step is open. | F, E | High | WIP |
+| `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | WIP |
+| `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | WIP |
 
 ## 6. Operations
 
@@ -457,6 +457,12 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | What a law asks for is kept until the closing of the account plus the period of its category, which is never earlier than the end of any item | The longest possible end; nothing is cut short | `CNS-054` |
 | The request of a deletion finishes when every module has deleted what no law needs; the certificate follows after the last period | The request has a deadline of days, the periods of years | `CNS-052`, `CNS-053` |
 | Holding modules are asked through a trait (`Holders`), not through `consent.SubmitPart` | Who may call `SubmitPart` is not settled | Module map |
+| The register is made at build time from the personal fields of the interface definitions and `modules/consent/register.tsv`; partners and connectors come from `Ports` | A field without a line stops the build | `CNS-070`, `CNS-071` |
+| The category, purpose and legal basis in `register.tsv` are set per module | A first reading; the compliance officer has to confirm each line | `register.tsv` |
+| An incident without a class counts as I1; steps that are not known keep it from being closed; an unknown business day calendar makes a step due at once | In doubt the higher class and the earlier time | `CNS-085`, security §8.1 |
+| The interface has `incident_class`, `steps`, `filter` and `sent` for incidents | `CNS-082` and `CNS-085` need them and no field held them | `consent.proto` |
+| Marketing consent names exactly one channel group in `scope`, and `consent.Check` must name it | Separate consent per group | `CNS-083` |
+| Where data lies (`SCR-162`) is not decided here: the module only refuses connector places outside `consent.dataLocations` and tells staff of ending permits | The residency table and the writing parts are elsewhere | security §6.4 |
 | A retention run belongs to one program for five minutes without a sign of life; then another goes on | A stopped run is finished | `consent` settings |
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
 | The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |

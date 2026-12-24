@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use consent::{
-    Answer, ConsentApi, ConsentError, ConsentModule, ConsentPurpose, Outside, Person, Ports,
-    Secrets, Settings, Text, op,
+    Answer, ConsentApi, ConsentError, ConsentModule, ConsentPurpose, Due, Outside, Person, Ports,
+    Processing, Secrets, Settings, StepRule, Text, op,
 };
 use kit_contract::testing::{Ask, COMPANY, PERSON};
 use kit_contract::{Admitted, Approval, Caller, Declared, Refusal, UuidText, Wire};
@@ -31,6 +31,7 @@ pub(crate) struct Facts {
     pub(crate) evidenced: AtomicBool,
     pub(crate) money_open: AtomicBool,
     pub(crate) still_open: AtomicBool,
+    pub(crate) grown: AtomicBool,
 }
 
 struct World0(Arc<Facts>);
@@ -51,13 +52,50 @@ impl Ports for World0 {
         if party.to_string() == UNKNOWN {
             return None;
         }
-        if party.to_string() == MINOR {
+        if party.to_string() == MINOR && !self.0.grown.load(Ordering::SeqCst) {
             return Some(Person::Minor(vec![PERSON.parse().ok()?]));
         }
         Some(Person::Adult)
     }
     fn agent_proof(&self, _: PartyId, _: &str, outlet: &str, proof: &str) -> bool {
         outlet == OUTLET && proof == "signed"
+    }
+    fn incident_steps(&self, class: &str) -> Option<Vec<StepRule>> {
+        let step = |receiver: &str, due| StepRule {
+            receiver: receiver.to_owned(),
+            form: "first".to_owned(),
+            due,
+        };
+        (class == "I1").then(|| {
+            vec![
+                step("supervisor", Due::Hours(4)),
+                step("regulator", Due::Hours(72)),
+                step("bank", Due::Months(1)),
+                step("persons", Due::WithoutDelay),
+            ]
+        })
+    }
+    fn business_due(&self, _: Instant, _: u32) -> Option<Instant> {
+        None
+    }
+    fn data_locations(&self) -> Vec<String> {
+        vec!["ET".to_owned()]
+    }
+    fn permits(&self) -> Vec<(String, Instant)> {
+        // Ends in March 2027; the tests move the clock.
+        Instant::from_unix_millis(1_804_000_000_000)
+            .map(|until| vec![("permit_17".to_owned(), until)])
+            .unwrap_or_default()
+    }
+    fn processors(&self) -> Vec<Processing> {
+        vec![Processing {
+            source: "connector.bureau".to_owned(),
+            category: "cases".to_owned(),
+            purpose: "credit".to_owned(),
+            legal_basis: "consent".to_owned(),
+            receivers: vec!["bureau".to_owned()],
+            locations: vec!["ET".to_owned()],
+        }]
     }
     fn open_matters(&self, _: PartyId) -> Option<bool> {
         Some(self.0.money_open.load(Ordering::SeqCst))
@@ -84,6 +122,18 @@ impl Outside for Silent {
     }
     fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
         Box::pin(async { Some("file-1".to_owned()) })
+    }
+    fn find_affected<'a>(
+        &'a self,
+        _: &'a [String],
+        _: &'a str,
+    ) -> Answer<'a, Option<Vec<PartyId>>> {
+        let found = vec![
+            PERSON.parse().unwrap(),
+            MINOR.parse().unwrap(),
+            PERSON.parse().unwrap(),
+        ];
+        Box::pin(async { Some(found) })
     }
     fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
         Box::pin(async { true })
