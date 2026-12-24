@@ -14,6 +14,7 @@
 )]
 
 mod codes;
+mod newphone;
 mod phone;
 mod pin;
 mod sessions;

@@ -33,12 +33,15 @@ kit_db::queries! {
     /// Adds a new approval key.
     write AddApprovalKey = "queries/add_approval_key.sql":
         (&'a str, &'a [u8], RowId, RowId, &'a [u8]) -> (String);
-    /// Notes the answer of the guard.
-    write SetGuardState = "queries/set_guard_state.sql": (&'a str, &'a str) -> ();
     /// A phone as a person sees it.
     read DeviceView = "queries/device_view.sql": (RowId) -> (
-        RowId, Option<String>, Option<String>, Option<String>, String, Option<i16>, Vec<String>,
-        Option<String>, At, Option<At>, Option<At>, bool
+        RowId, RowId, Option<String>, Option<String>, Option<String>, String, Option<String>,
+        Option<i16>, Vec<String>, Option<String>, At, Option<At>, Option<At>, Option<At>, bool, bool
+    );
+    /// The phones of a person that are not removed, newest first.
+    read ListDevices = "queries/list_devices.sql": (RowId, Option<RowId>, i64) -> (
+        RowId, RowId, Option<String>, Option<String>, Option<String>, String, Option<String>,
+        Option<i16>, Vec<String>, Option<String>, At, Option<At>, Option<At>, Option<At>, bool, bool
     );
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
@@ -78,6 +81,42 @@ kit_db::queries! {
     read ListedSessions = "queries/list_sessions.sql":
         (RowId, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
         Option<String>, At, Option<At>, Option<At>, At, Option<At>);
+    /// The access of a person, held by this change alone.
+    lock(1) LockAccessAlone = "queries/lock_access_alone.sql": (&'a [RowId]) -> (String);
+    /// A phone, held by this change alone.
+    lock(2) LockDeviceAlone = "queries/lock_device_alone.sql": (&'a [RowId]) -> (RowId, String);
+    /// Keeps the phone of a sign-in until its end.
+    write AddPending = "queries/add_pending.sql": (RowId, RowId, &'a [u8], &'a [u8],
+        Option<&'a [u8]>, &'a str, &'a str, &'a str, &'a str) -> (RowId);
+    /// The phone of a sign-in.
+    read FindPending = "queries/find_pending.sql": (RowId) -> (RowId, Vec<u8>, Vec<u8>,
+        Option<Vec<u8>>, String, String, String, String, Option<Vec<u8>>);
+    /// Stores the statement of the face check, once.
+    write SetFaceProof = "queries/set_face_proof.sql": (RowId, &'a [u8]) -> ();
+    /// Deletes the waiting phone of a finished sign-in.
+    write DropPending = "queries/drop_pending.sql": (RowId) -> ();
+    /// Adds a phone.
+    write AddDevice = "queries/add_device.sql": (RowId, RowId, &'a str, &'a str, &'a str) -> ();
+    /// Adds a key that was never known.
+    write AddKey = "queries/add_key.sql": (&'a str, &'a [u8], &'a str, RowId, RowId,
+        Option<&'a [u8]>, &'a [u8]) -> (String);
+    /// Makes a registered phone trusted.
+    write TrustDevice = "queries/trust_device.sql": (RowId, Vec<String>) -> ();
+    /// Names person and phone of a sign-in.
+    write BindSession = "queries/bind_session.sql": (RowId, RowId, RowId) -> ();
+    /// The phones of a person that count towards the limit.
+    read CountedPhones = "queries/counted_phones.sql": (RowId) -> (RowId,);
+    /// Whether the person ever had a trusted phone.
+    read HadPhone = "queries/had_phone.sql": (RowId) -> (bool,);
+    /// Removes a phone for good.
+    write RemovePhone = "queries/remove_device.sql": (RowId, &'a str) -> ();
+    /// Starts or extends the cooling-off.
+    write StartCoolingOff = "queries/start_cooling_off.sql": (RowId, i32) -> ();
+    /// Notes the answer of the guard about the keys of a phone.
+    write SetPhoneGuardState = "queries/set_phone_guard_state.sql": (RowId, &'a str) -> ();
+    /// The access of a person as it stands.
+    read FindAccess = "queries/find_access.sql":
+        (RowId) -> (String, Option<String>, Option<String>, Option<At>, Option<At>);
     /// Who a session belongs to.
     read SessionOwner = "queries/session_owner.sql": (RowId) -> (Option<RowId>,);
     /// The position from which a later reading misses nothing.
@@ -107,3 +146,23 @@ pub(crate) type SessionRow = (
 
 /// One entry of the list of ends.
 pub(crate) type EndedRow = (String, Option<RowId>, Option<String>, At, String);
+
+/// A phone as it is stored, with when it was last used and what its keys can do.
+pub(crate) type DeviceRow = (
+    RowId,
+    RowId,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    String,
+    Option<String>,
+    Option<i16>,
+    Vec<String>,
+    Option<String>,
+    At,
+    Option<At>,
+    Option<At>,
+    Option<At>,
+    bool,
+    bool,
+);

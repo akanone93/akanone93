@@ -21,6 +21,7 @@ use tokio::sync::Notify;
 
 pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
+pub(crate) const FACE: &[u8] = b"face-statement";
 pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
 /// What the parts outside answer, and what they were told.
@@ -31,6 +32,14 @@ pub(crate) struct Answers {
     pub(crate) no_token: Mutex<bool>,
     pub(crate) codes: Mutex<Vec<String>>,
     pub(crate) tokens: AtomicUsize,
+    /// Each sign-in that is built gets its own random source.
+    pub(crate) built: std::sync::atomic::AtomicU64,
+    /// The person behind the first number.
+    pub(crate) person: Mutex<String>,
+    /// How often somebody was looked up.
+    pub(crate) lookups: AtomicUsize,
+    /// Whether the face check finds a match.
+    pub(crate) face: Mutex<bool>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -45,6 +54,24 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
+        self.0.lookups.fetch_add(1, Ordering::SeqCst);
+        let person = self.0.person.lock().unwrap().clone();
+        PartyId::parse(&person).ok()
+    }
+
+    async fn attested(&self, _: &[u8], _: &[u8]) -> Option<bool> {
+        Some(true)
+    }
+
+    async fn face(&self, _: &PersonalText, _: &str) -> Option<Vec<u8>> {
+        self.0.face.lock().unwrap().then(|| FACE.to_vec())
+    }
+
+    async fn pin_state(&self, _: PartyId) -> Option<identity::IdentityPinState> {
+        Some(identity::IdentityPinState::Active)
+    }
+
     async fn sim(&self, _: &PersonalText) -> Option<Sim> {
         *self.0.sim.lock().unwrap()
     }
@@ -108,6 +135,7 @@ pub(crate) struct World {
     pub(crate) sign_in: SignIn<PinFake, Double>,
     pub(crate) answers: Arc<Answers>,
     pub(crate) clock: Arc<FixedClock>,
+    settings: Settings,
 }
 
 fn build(
@@ -133,7 +161,12 @@ fn build(
         Secrets::new(&[1; 32], &[2; 32]).unwrap(),
         trust,
         settings,
-        (clock.clone(), Arc::new(SeededRandom::new(7))),
+        (
+            clock.clone(),
+            Arc::new(SeededRandom::new(
+                7 + answers.built.fetch_add(1, Ordering::SeqCst),
+            )),
+        ),
     )
 }
 
@@ -164,6 +197,8 @@ impl World {
         let answers = Arc::new(Answers::default());
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
         *answers.risk.lock().unwrap() = Some(true);
+        PARTY.clone_into(&mut answers.person.lock().unwrap());
+        *answers.face.lock().unwrap() = true;
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
         Self {
             db,
@@ -171,17 +206,13 @@ impl World {
             sign_in,
             answers,
             clock,
+            settings: Settings::default(),
         }
     }
 
     /// The same database and parts with another PIN service.
     pub(crate) fn again(self, pin: PinFake, pin_keys: proofs::Keys) -> Self {
-        let sign_in = build(
-            pin,
-            pin_keys,
-            (&self.answers, &self.clock),
-            Settings::default(),
-        );
+        let sign_in = build(pin, pin_keys, (&self.answers, &self.clock), self.settings);
         Self { sign_in, ..self }
     }
 
@@ -193,6 +224,7 @@ impl World {
             (&self.answers, &self.clock),
             settings,
         );
+        self.settings = settings;
         self
     }
 

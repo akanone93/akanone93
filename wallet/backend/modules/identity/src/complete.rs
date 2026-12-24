@@ -7,10 +7,8 @@
 use core::time::Duration;
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{
-    Admitted, Base64, Call, Code, Halt, Module, NoStore, Principal, Token, UuidText,
-};
-use kit_db::{At, Cause, Context, RowId};
+use kit_contract::{Admitted, Base64, Call, Halt, Module, NoStore, Principal, Token, UuidText};
+use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{CheckPinRequest, PinApi, PinEnvelope, PinMaker, PinPhone, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
@@ -20,8 +18,6 @@ use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::{ActivateSession, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
 use crate::secrets::{base64, hex};
-use crate::sets::missing_kinds;
-use crate::sign_in::given;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
 use crate::{IdentitySession, IdentitySessionState, IdentityToken, IdentityWay, op};
@@ -31,11 +27,11 @@ const TOKEN_LIFE: Duration = Duration::from_mins(5);
 
 /// What was confirmed on a known phone.
 pub(crate) struct Confirmed {
-    party: PartyId,
-    device: DeviceId,
-    key: String,
+    pub(crate) party: PartyId,
+    pub(crate) device: DeviceId,
+    pub(crate) key: String,
     pub(crate) way: IdentityWay,
-    evidence: Vec<u8>,
+    pub(crate) evidence: Vec<u8>,
     /// Keyed hash of the confirmed content, which counts once.
     pub(crate) used: [u8; 32],
 }
@@ -73,12 +69,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             return Err(IdentityError::PasskeyInvalid.into());
         }
         if found.path != "known_device" {
-            let kinds: Vec<_> = given(ctx, session).await?.iter().map(|g| g.0).collect();
-            let kinds = missing_kinds(&kinds)
-                .into_iter()
-                .filter_map(|kind| Code::parse(kind.code()).ok())
-                .collect();
-            return Err(IdentityError::MoreProofNeeded { kinds }.into());
+            return self.finish_new(ctx, deadline, request, found).await;
         }
         if request.replaced_device_id.is_some() {
             return Err(Fault::invalid("replaced_device_id"));
@@ -111,7 +102,12 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         // The token is made before the session, so that nothing is left half done without it.
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
         let times = self.activate(ctx, session, &confirmed).await?;
-        answer(session, &confirmed, token, (claims.at, times))
+        answer(
+            (session, IdentityPath::KnownDevice),
+            &confirmed,
+            token,
+            (claims.at, times),
+        )
     }
 
     /// The keys of a phone that may sign in now. Asked before anything else is compared.
@@ -171,7 +167,13 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 sent
             }
             IdentityConfirmation::SealedPin(sealed) => {
-                self.with_pin(deadline, (session, binding, operation), phone, sealed)
+                let content = proofs::content(&Entry::SignIn, binding, Channel::App);
+                let case = Case {
+                    content: content.map_err(|_| WRONG)?,
+                    purpose: PinPurpose::SignIn,
+                    proofs: Vec::new(),
+                };
+                self.with_pin(deadline, (session, operation), case, (phone, sealed))
                     .await?
             }
         };
@@ -222,21 +224,21 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
 
     /// Asks the PIN service, after the signature of the phone key was checked: a stranger
     /// without the phone can neither try a PIN nor lock it.
-    async fn with_pin(
+    pub(crate) async fn with_pin(
         &self,
         deadline: Instant,
-        (session, binding, operation): (SessionId, &Binding, &'static str),
-        phone: &Phone,
-        sealed: &IdentitySealedPin,
+        of: (SessionId, &'static str),
+        case: Case,
+        (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<Sent, Fault> {
         let text = |value: &Base64| {
             let bytes = base64(value.as_str()).ok_or(WRONG)?;
             String::from_utf8(bytes).map_err(|_| WRONG)
         };
         let (content, shown) = (text(&sealed.content)?, text(&sealed.shown)?);
-        let expected = proofs::content(&Entry::SignIn, binding, Channel::App)
-            .and_then(|expected| expected.compare(content.as_bytes()));
-        expected.map_err(|_| WRONG)?;
+        case.content
+            .compare(content.as_bytes())
+            .map_err(|_| WRONG)?;
         let signature = sealed.signature.as_ref().ok_or(WRONG)?;
         let signature: [u8; 64] = base64(signature.as_str())
             .and_then(|bytes| bytes.try_into().ok())
@@ -247,7 +249,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             .verify(signed.as_bytes(), &signature)
             .map_err(|_| WRONG)?;
         let proof = self
-            .check_pin(deadline, (session, operation), phone, sealed)
+            .check_pin(deadline, of, (case.purpose, case.proofs), (phone, sealed))
             .await?;
         Ok(Sent {
             content,
@@ -264,8 +266,8 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         &self,
         deadline: Instant,
         (session, operation): (SessionId, &'static str),
-        phone: &Phone,
-        sealed: &IdentitySealedPin,
+        (purpose, proofs): (PinPurpose, Vec<pin::PinProof>),
+        (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<String, Fault> {
         let caller = Principal::module(self.trust.cell, Module::Identity, operation)
             .ok_or_else(Fault::damaged)?;
@@ -277,7 +279,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let admitted = Admitted::<pin::op::CheckPin>::check(&call)?;
         let request = CheckPinRequest {
             party_id: phone.party,
-            purpose: PinPurpose::SignIn,
+            purpose,
             maker: PinMaker::Phone(PinPhone {
                 device_id: phone.device,
                 phone_key: Token::parse(&phone.thumbprint).map_err(|_| Fault::damaged())?,
@@ -288,7 +290,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 shown: sealed.shown.clone(),
             },
             approval_id: None,
-            proofs: Vec::new(),
+            proofs,
         };
         let answer = self
             .pin
@@ -309,10 +311,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let id = row(session.to_bytes());
         let person = row(confirmed.party.to_bytes());
         let phone = row(confirmed.device.to_bytes());
-        let seconds = i32::try_from(self.settings.session_seconds).unwrap_or(0);
-        let way = confirmed.way.code();
-        let (key, evidence) = (confirmed.key.as_str(), confirmed.evidence.as_slice());
-        let used = &confirmed.used[..];
+        let seconds = self.session_seconds();
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;
@@ -327,26 +326,50 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     return Err(Fault::Refused(IdentityError::DeviceNotTrusted));
                 }
                 tx.lock::<LockSession>(&[id]).await?;
-                let once = tx.optional::<UseConfirmation>((used, id)).await?;
-                once.ok_or(WRONG)?;
-                let values = (id, way, key, evidence, seconds);
-                let row = tx.optional::<ActivateSession>(values).await?;
-                let (At(created), At(signed_in), At(expires)) =
-                    row.ok_or(Fault::Refused(IdentityError::SignInFailed))?;
-                Ok((created, signed_in, expires))
+                become_active(tx, id, confirmed, seconds).await
             })
         })
         .await
     }
+
+    pub(crate) fn session_seconds(&self) -> i32 {
+        i32::try_from(self.settings.session_seconds).unwrap_or(0)
+    }
+}
+
+/// The confirmation is used up and the sign-in becomes the session, both or neither.
+pub(crate) async fn become_active(
+    tx: &mut Tx<'_>,
+    id: RowId,
+    confirmed: &Confirmed,
+    seconds: i32,
+) -> Result<(Instant, Instant, Instant), Fault> {
+    let used = &confirmed.used[..];
+    tx.optional::<UseConfirmation>((used, id))
+        .await?
+        .ok_or(WRONG)?;
+    let (key, evidence) = (confirmed.key.as_str(), confirmed.evidence.as_slice());
+    let values = (id, confirmed.way.code(), key, evidence, seconds);
+    let row = tx.optional::<ActivateSession>(values).await?;
+    let (At(created), At(signed_in), At(expires)) =
+        row.ok_or(Fault::Refused(IdentityError::SignInFailed))?;
+    Ok((created, signed_in, expires))
 }
 
 /// A trusted phone with what its confirmation is checked against.
 pub(crate) struct Phone {
-    party: PartyId,
-    device: DeviceId,
-    person: Enrolled,
-    public: Vec<u8>,
-    thumbprint: String,
+    pub(crate) party: PartyId,
+    pub(crate) device: DeviceId,
+    pub(crate) person: Enrolled,
+    pub(crate) public: Vec<u8>,
+    pub(crate) thumbprint: String,
+}
+
+/// What the PIN service is asked about: the content, its purpose and the other proofs.
+pub(crate) struct Case {
+    pub(crate) content: proofs::Content,
+    pub(crate) purpose: PinPurpose,
+    pub(crate) proofs: Vec<pin::PinProof>,
 }
 
 /// The end of a token that is made at this time.
@@ -358,7 +381,7 @@ pub(crate) fn token_end(at: Instant) -> Result<Instant, Fault> {
         .ok_or_else(Fault::damaged)
 }
 
-fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
+pub(crate) fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
     let hex = hex(hash.get(..16)?);
     let part = |from: usize, to: usize| hex.get(from..to);
     let text = format!(
@@ -372,8 +395,8 @@ fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
     UuidText::parse(&text).ok()
 }
 
-fn answer(
-    session: SessionId,
+pub(crate) fn answer(
+    (session, path): (SessionId, IdentityPath),
     confirmed: &Confirmed,
     token: Base64,
     (at, (created_at, signed_in, expires_at)): (Instant, (Instant, Instant, Instant)),
@@ -385,7 +408,7 @@ fn answer(
             party_id: Some(confirmed.party),
             device_id: Some(confirmed.device),
             channel: IdentityChannel::App,
-            path: IdentityPath::KnownDevice,
+            path,
             state: IdentitySessionState::Active,
             end_reason: None,
             way: Some(confirmed.way),

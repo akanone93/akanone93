@@ -3,20 +3,19 @@
 
 //! A new approval key of a trusted phone, after its fingers or faces changed (identity.md §4.4).
 
-use kit_class::Personal;
-use kit_contract::{Admitted, Halt, PersonalText};
-use kit_db::{At, Cause, Context, RowId};
+use kit_contract::{Admitted, Halt};
+use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
 use kit_ids::{DeviceId, PartyId, SessionId};
 use proofs::{Line, PersonKey, PhoneAdd, Reference, RowKey, RowValue, Word};
 
 use crate::confirm::{Sent, content_of, enrolled};
+use crate::devices::view;
 use crate::module::{Fault, Outside, SignIn, row};
-use crate::queries::{AddApprovalKey, DeviceView, EndApprovalKey, FindSession, LockAccess};
-use crate::queries::{LockDevice, SetGuardState, UsableKeys};
+use crate::queries::{AddApprovalKey, EndApprovalKey, FindSession, LockAccess};
+use crate::queries::{LockDevice, SetPhoneGuardState, UsableKeys};
 use crate::secrets::{base64, hex};
-use crate::{IdentityAssurance, IdentityDevice, IdentityDeviceState, IdentityError};
-use crate::{IdentityProofKind, ReplaceKeyRequest, ReplaceKeyResponse, op};
+use crate::{IdentityError, ReplaceKeyRequest, ReplaceKeyResponse, op};
 
 const CAUSE: Cause = Cause::operation("identity.ReplaceKey");
 
@@ -89,8 +88,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             enrolment,
         };
         store(ctx, caller.party, &key).await?;
-        self.hand_over(ctx, caller.party, &key).await?;
-        view(ctx, device).await
+        let of = (caller.party, device);
+        self.hand_over(ctx, of, &key.enrolment).await?;
+        let device = view(ctx, device, Some(device)).await?;
+        Ok(ReplaceKeyResponse { device })
     }
 
     async fn phone_of(&self, ctx: &mut Context, caller: &Caller) -> Result<DeviceId, Fault> {
@@ -153,25 +154,22 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         sent.check(facts, binding, (&person, &self.trust, now))
     }
 
-    /// The guard enters the key or refuses it; without an answer it stays unusable.
-    async fn hand_over(
+    /// The guard enters the keys or refuses them; without an answer they stay unusable.
+    pub(crate) async fn hand_over(
         &self,
         ctx: &mut Context,
-        party: PartyId,
-        key: &NewKey,
+        (party, device): (PartyId, DeviceId),
+        enrolment: &[u8],
     ) -> Result<(), Fault> {
-        let answer = self
-            .outside
-            .register_key(party, key.device, &key.enrolment)
-            .await;
+        let answer = self.outside.register_key(party, device, enrolment).await;
         let Some(entered) = answer else {
             return Ok(());
         };
         let state = if entered { "entered" } else { "refused" };
-        let thumbprint = key.thumbprint.as_str();
+        let id = row(device.to_bytes());
         ctx.transaction_boxed(CAUSE, |tx| {
             Box::pin(async move {
-                tx.run::<SetGuardState>((thumbprint, state)).await?;
+                tx.run::<SetPhoneGuardState>((id, state)).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -216,56 +214,4 @@ async fn store(ctx: &mut Context, party: PartyId, key: &NewKey) -> Result<(), Fa
         })
     })
     .await
-}
-
-async fn view(ctx: &mut Context, device: DeviceId) -> Result<ReplaceKeyResponse, Fault> {
-    let id: RowId = row(device.to_bytes());
-    let found = ctx
-        .read_boxed(|rx| {
-            Box::pin(async move { rx.optional::<DeviceView>((id,)).await.map_err(Fault::from) })
-        })
-        .await?;
-    let damaged = || Fault::General(GeneralError::StoppedForSafety);
-    let (
-        party,
-        name,
-        model,
-        system,
-        state,
-        assurance,
-        basis,
-        place,
-        registered,
-        trusted,
-        used,
-        key,
-    ) = found.ok_or_else(damaged)?;
-    let personal =
-        |text: Option<String>| -> PersonalText { Personal::new(text.unwrap_or_default()) };
-    let device = IdentityDevice {
-        id: device,
-        party_id: PartyId::from_bytes(*party.as_bytes()).map_err(|_| damaged())?,
-        name: personal(name),
-        model: personal(model),
-        system: personal(system),
-        state: IdentityDeviceState::of(&state).ok_or_else(damaged)?,
-        removed_reason: None,
-        assurance: assurance
-            .and_then(|level| usize::try_from(level).ok())
-            .and_then(|level| IdentityAssurance::ALL.get(level).copied())
-            .unwrap_or(IdentityAssurance::Al0),
-        trust_basis: basis
-            .iter()
-            .filter_map(|kind| IdentityProofKind::of(kind))
-            .collect(),
-        can_confirm: state == "trusted",
-        has_approval_key: key,
-        current: true,
-        last_place: place.map(Personal::new),
-        registered_at: registered.0,
-        trusted_at: trusted.map(|At(at)| at),
-        last_used_at: used.map(|At(at)| at),
-        removed_at: None,
-    };
-    Ok(ReplaceKeyResponse { device })
 }

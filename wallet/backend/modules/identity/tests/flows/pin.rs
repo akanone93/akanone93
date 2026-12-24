@@ -63,7 +63,7 @@ fn pin_proof(key: &PhoneKey, signed: &SignedBytes, now: Instant) -> String {
     draft.sign(&signature).unwrap().as_str().to_owned()
 }
 
-fn text(bytes: &[u8]) -> Base64 {
+pub(crate) fn text(bytes: &[u8]) -> Base64 {
     Base64::parse(&base64(bytes)).unwrap()
 }
 

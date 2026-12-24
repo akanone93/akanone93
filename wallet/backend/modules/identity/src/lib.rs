@@ -11,11 +11,13 @@ mod codes;
 mod complete;
 mod confirm;
 mod contract;
+mod devices;
 mod errors;
 mod interface;
 mod keys;
 mod manage;
 mod module;
+mod newphone;
 mod queries;
 mod secrets;
 mod session;
@@ -44,6 +46,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(80, "0080_identity_access"),
     migration!(81, "0081_identity_sessions"),
     migration!(82, "0082_identity_renewal"),
+    migration!(83, "0083_identity_phones"),
 ];
 
 /// Every query of the module, for the check against the migrated database.
