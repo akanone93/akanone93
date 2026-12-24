@@ -194,6 +194,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "connectors",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",

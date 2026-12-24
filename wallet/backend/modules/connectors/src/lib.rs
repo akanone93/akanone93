@@ -8,13 +8,18 @@
 //! of a call, callback or file implements. Trait, types and the table of operations are generated
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
+mod calls;
+mod classify;
 mod fault;
+mod gate;
 mod interface;
 mod module;
 mod outside;
 mod owners;
 mod queries;
+mod records;
 mod registry;
+mod send;
 mod statements;
 mod tell;
 
@@ -39,11 +44,18 @@ kit_db::module!(
 );
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    180,
-    "0180_connector",
-    include_str!("../../../migrations/0180_connector.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        180,
+        "0180_connector",
+        include_str!("../../../migrations/0180_connector.sql"),
+    ),
+    Migration::new(
+        181,
+        "0181_connector_calls",
+        include_str!("../../../migrations/0181_connector_calls.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -21,7 +21,6 @@ pub(crate) enum Fault {
 }
 
 impl Fault {
-    #[expect(dead_code, reason = "used by the calls")]
     pub(crate) const fn invalid(field: &'static str) -> Self {
         Self::General(GeneralError::InvalidRequest { field })
     }
@@ -58,7 +57,6 @@ pub(crate) fn refusal(fault: Fault) -> Refusal<ConnectorError> {
 }
 
 /// The end of an operation that acts, for a fault before anything has left.
-#[expect(dead_code, reason = "used by the calls")]
 pub(crate) fn halt(fault: Fault) -> Halt<ConnectorError> {
     match fault {
         Fault::Own(error) => error.into(),

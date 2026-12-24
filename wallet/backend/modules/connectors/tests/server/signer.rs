@@ -4,7 +4,6 @@
 //! The keys of the test cell and the statements that engine, guard and program sign with them.
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
-use connectors::{Order, Trust, Wanted};
 use proofs::{
     Algorithm, Amount, Common, Connector, Draft, Env, Exit, Hash, Instruction, Key, Keys, Kind,
     OutcomeSeen, Permit, ProofClass, Seen, SeenResult,
@@ -50,7 +49,7 @@ fn signed<T: Kind>(seed: u8, part: &str, audience: &str, jti: &str, ends: i64, b
         aud: vec![word(&identity(audience))],
         cell: word(CELL),
         env: Env::Test,
-        iat: millis(START),
+        iat: millis(START.min(ends - 1_000)),
         exp: millis(ends),
         jti: word(jti),
     };
@@ -71,7 +70,7 @@ pub(crate) struct Payment<'a> {
 
 impl Payment<'_> {
     pub(crate) fn movement(&self) -> String {
-        format!("mov_01jv00000000000000000000{:02}", self.n)
+        format!("mov_01m8qedc00e0080000000000{:02}", self.n)
     }
 
     pub(crate) fn instruction(&self) -> Instruction {
@@ -94,7 +93,7 @@ impl Payment<'_> {
     }
 
     pub(crate) fn signed_instruction(&self, seed: u8) -> String {
-        let jti = format!("itr_01jv00000000000000000000{:02}", self.n);
+        let jti = format!("itr_01m8qedc00e0080000000000{:02}", self.n);
         signed(
             seed,
             "engine",
@@ -117,7 +116,7 @@ impl Payment<'_> {
             currency: instruction.currency.clone(),
             to_hash: Hash::of(instruction.to.as_str().as_bytes()),
         };
-        let jti = format!("prm_01jv00000000000000000000{:02}", self.n);
+        let jti = format!("prm_01m8qedc00e0080000000000{:02}", self.n);
         signed(seed, "guard", "program", &jti, self.not_after, &permit)
     }
 
@@ -130,7 +129,6 @@ impl Payment<'_> {
 }
 
 /// The statement `outcome` of the program.
-#[expect(dead_code, reason = "used by the tests of the calls")]
 pub(crate) fn outcome(
     connector: &str,
     (instruction, permit): (&str, &str),
@@ -154,20 +152,4 @@ pub(crate) fn outcome(
         Hash::of(format!("{instruction}{external_ref}").as_bytes()).as_bytes()[0]
     );
     signed(PROGRAM, "program", "engine", &jti, START + 3_600_000, &body)
-}
-
-fn proven(trust: &Trust, wanted: Wanted<'_>, both: &(String, String), at: i64) -> Option<Order> {
-    let now = kit_ids::Instant::from_unix_millis(at).unwrap();
-    trust.order(wanted, &both.0, &both.1, now)
-}
-
-pub(crate) fn order_at(wanted: Wanted<'_>, both: &(String, String), at: i64) -> Option<Order> {
-    let trust = Trust {
-        cell: word(CELL),
-        env: Env::Test,
-        engine: identity("engine"),
-        guard: identity("guard"),
-        keys: keys(),
-    };
-    proven(&trust, wanted, both, at)
 }

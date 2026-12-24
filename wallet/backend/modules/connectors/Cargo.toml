@@ -20,6 +20,7 @@ suite = ["kit-contract/suite"]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["rt", "sync", "time"] }
+kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }

@@ -11,13 +11,14 @@
 
 use core::fmt::Write as _;
 use core::time::Duration;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use aws_lc_rs::hmac;
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{At, Context};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
+use tokio::task::JoinSet;
 
 use crate::fault::refusal;
 use crate::outside::Ports;
@@ -39,17 +40,18 @@ use crate::{
 };
 
 /// What every instance of the part holds.
-struct Inner {
-    clock: Arc<dyn Clock>,
-    #[expect(dead_code, reason = "used by the calls")]
-    random: Arc<dyn Random>,
+pub(crate) struct Inner {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
     ports: Arc<dyn Ports>,
     hash: hmac::Key,
+    /// Sends that are still under way; they end with the module.
+    under_way: Mutex<JoinSet<()>>,
 }
 
 /// The module on its database. A clone is the same module.
 #[derive(Clone)]
-pub struct ConnectorModule(Arc<Inner>);
+pub struct ConnectorModule(pub(crate) Arc<Inner>);
 
 impl ConnectorModule {
     /// A module with its clock, its source of random bytes, the parts around it and the key of
@@ -67,6 +69,7 @@ impl ConnectorModule {
             random,
             ports,
             hash,
+            under_way: Mutex::default(),
         }))
     }
 
@@ -77,6 +80,17 @@ impl ConnectorModule {
         parts.for_each(|part| context.update(part.as_bytes()));
         let tag = context.sign();
         hex(tag.as_ref())
+    }
+
+    /// Keeps a task until it ends and forgets those that have ended.
+    pub(crate) fn keep(&self, work: impl Future<Output = ()> + Send + 'static) {
+        let mut tasks = self
+            .0
+            .under_way
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        while tasks.try_join_next().is_some() {}
+        tasks.spawn(work);
     }
 
     pub(crate) fn now(&self) -> At {
@@ -149,6 +163,36 @@ macro_rules! operations {
 
 operations! {
     built {
+        async fn store_call(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::StoreCall>,
+            request: StoreCallRequest,
+        ) -> Result<StoreCallResponse, Refusal<ConnectorError>> {
+            let call = self.store(tx, admitted, request).await.map_err(refusal)?;
+            Ok(StoreCallResponse { call })
+        }
+
+        async fn call_direct(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CallDirect>,
+            request: CallDirectRequest,
+        ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
+            self.direct(ctx, admitted, request).await
+        }
+
+        async fn get_call(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetCall>,
+            request: GetCallRequest,
+        ) -> Result<GetCallResponse, Refusal<ConnectorError>> {
+            let module = admitted.principal().calling_module();
+            let call = self.call_of(ctx, module, &request.call_id).await;
+            Ok(GetCallResponse { call: call.map_err(refusal)? })
+        }
+
         async fn get_health(
             &self,
             ctx: &mut Context,
@@ -169,11 +213,8 @@ operations! {
             Ok(ListRoutesResponse { routes: routes.map_err(refusal)? })
         }
     }
-    writes store_call(op::StoreCall, StoreCallRequest) -> StoreCallResponse;
-    acts call_direct(op::CallDirect, CallDirectRequest) -> CallDirectResponse;
     acts enquire(op::Enquire, EnquireRequest) -> EnquireResponse;
     writes close_call(op::CloseCall, CloseCallRequest) -> CloseCallResponse;
-    reads get_call(op::GetCall, GetCallRequest) -> GetCallResponse;
     reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
     acts put_target(op::PutTarget, PutTargetRequest) -> PutTargetResponse;
     acts test_target(op::TestTarget, TestTargetRequest) -> TestTargetResponse;

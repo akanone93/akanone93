@@ -20,4 +20,19 @@ kit_db::queries! {
         (&'a str) -> (String, String, String, Vec<u8>, Vec<u8>, Vec<String>, Vec<String>);
     read FindStatus = "queries/find_status.sql": (&'a str) -> (Option<String>);
     read ListRoutesQuery = "queries/list_routes.sql": (&'a str) -> (String);
+    write LockCall = "queries/lock_call.sql": (RowId) -> (String);
+    read CallJson = "queries/call_json.sql": (RowId, bool) -> (Option<String>);
+    read FindFacts = "queries/facts.sql": (&'a str, &'a str) -> (String);
+    write NextNumber = "queries/next_number.sql": (&'a str) -> (i64);
+    read FindByKey = "queries/find_by_key.sql":
+        (&'a str, RowId) -> (RowId, String, String, String, String);
+    write InsertCall = "queries/insert_call.sql": (&'a str) -> ();
+    read Used = "queries/used.sql": (RowId, &'a str, &'a str) -> (RowId);
+    write Bind = "queries/bind.sql": (RowId, &'a str) -> ();
+    write Settle = "queries/settle.sql": (RowId, &'a str) -> ();
+    write AddAttempt = "queries/add_attempt.sql": (&'a str) -> ();
+    write AnswerAttempt = "queries/answer_attempt.sql":
+        (RowId, &'a str, i32, i64, &'a str, Option<&'a str>, bool) -> ();
+    read Stale = "queries/stale.sql": (At, i64) -> (RowId, i32);
+    read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

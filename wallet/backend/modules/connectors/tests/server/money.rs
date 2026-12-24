@@ -3,10 +3,15 @@
 
 //! Instruction and permit: every one that does not fit is refused.
 
-use connectors::Wanted;
+use connectors::{Order, Wanted};
 
-use crate::signer::{Payment, STRANGER, order_at};
-use crate::world::{START, identity};
+use crate::signer::{Payment, STRANGER};
+use crate::world::{START, identity, trust};
+
+fn order_at(wanted: Wanted<'_>, both: &(String, String), at: i64) -> Option<Order> {
+    let now = kit_ids::Instant::from_unix_millis(at).unwrap();
+    trust().order(wanted, &both.0, &both.1, now)
+}
 
 const KEY: &str = "00000000-0000-4000-9000-000000000001";
 

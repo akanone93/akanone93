@@ -3,17 +3,20 @@
 
 //! A database of its own for each test, a module on it and a simulator of the outside.
 
+use core::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use connectors::{
-    Alarm, ConnectorModule, ConnectorUse, Description, Exchange, HealthAnswer, HealthWord, Inquiry,
-    Later, OperationKind, OperationSpec, Owner, Ports, Program, Registration, Reply, Settings,
-    Trust,
+    Alarm, CallOwner, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
+    ConnectorHandleResultRequest, ConnectorModule, ConnectorUse, Description, HealthAnswer,
+    HealthWord, OperationKind, OperationSpec, Owner, Ports, Program, Registration, Settings, Trust,
 };
 use kit_db::Context;
-use kit_ids::{FixedClock, SeededRandom};
+use kit_ids::{Clock, Instant, SeededRandom};
 use kit_testdb::TestDb;
 use proofs::{Env, Word};
+
+use crate::sim::Sim;
 
 pub(crate) const START: i64 = 1_796_000_000_000;
 pub(crate) const CELL: &str = "cel_01jv0000000000000000000000";
@@ -26,36 +29,68 @@ pub(crate) fn word<W: Word>(text: &str) -> W {
     W::read(text).unwrap_or_else(|_| panic!("a wrong sample: {text}"))
 }
 
-/// What the simulator of program and gate does.
-pub(crate) struct Sim {
-    pub(crate) identity: Mutex<String>,
-    pub(crate) health: Mutex<Option<HealthAnswer>>,
+pub(crate) struct TestClock(pub(crate) AtomicI64);
+
+impl Clock for TestClock {
+    fn now(&self) -> Instant {
+        Instant::from_unix_millis(self.0.load(Ordering::SeqCst)).unwrap()
+    }
 }
 
-impl Program for Sim {
-    fn identity(&self) -> String {
-        self.identity.lock().unwrap().clone()
+/// The part of the module that owns the calls.
+#[derive(Default)]
+pub(crate) struct Book {
+    pub(crate) built: Mutex<Vec<(String, ConnectorBuildContentResponse)>>,
+    pub(crate) results: Mutex<Vec<ConnectorHandleResultRequest>>,
+    /// Whether the owner fails to store what is handed over.
+    pub(crate) failing: Mutex<bool>,
+}
+
+impl CallOwner for Book {
+    type BuildRequest = ConnectorBuildContentRequest;
+    type Content = ConnectorBuildContentResponse;
+    type Result = ConnectorHandleResultRequest;
+    type Failure = ();
+
+    fn build_content(
+        &self,
+        request: Self::BuildRequest,
+    ) -> impl Future<Output = Result<Self::Content, ()>> + Send {
+        let built = self.built.lock().unwrap();
+        let key = request.request_key.as_str();
+        let found = built
+            .iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .map(|(_, c)| c.clone());
+        core::future::ready(found.ok_or(()))
     }
 
-    fn health(&self) -> Later<'_, Option<HealthAnswer>> {
-        let answer = self.health.lock().unwrap().clone();
-        Box::pin(async move { answer })
-    }
-
-    fn send(&self, _: Exchange) -> Later<'_, Option<Reply>> {
-        Box::pin(async { None })
-    }
-
-    fn enquire(&self, _: Inquiry) -> Later<'_, Option<Reply>> {
-        Box::pin(async { None })
+    fn handle_result(&self, result: Self::Result) -> impl Future<Output = Result<(), ()>> + Send {
+        let failing = *self.failing.lock().unwrap();
+        self.results.lock().unwrap().push(result);
+        core::future::ready(if failing { Err(()) } else { Ok(()) })
     }
 }
 
 pub(crate) struct Around {
     pub(crate) settings: Mutex<Settings>,
     pub(crate) sim: Arc<Sim>,
+    /// A second connector with a program of its own.
+    pub(crate) other: Arc<Sim>,
+    pub(crate) book: Arc<Book>,
     pub(crate) alarms: Mutex<Vec<(String, Alarm)>>,
     db: Arc<TestDb>,
+}
+
+pub(crate) fn trust() -> Trust {
+    Trust {
+        cell: word(CELL),
+        env: Env::Test,
+        engine: identity("engine"),
+        guard: identity("guard"),
+        keys: crate::signer::keys(),
+    }
 }
 
 impl Ports for Around {
@@ -63,22 +98,21 @@ impl Ports for Around {
         Arc::new(self.settings.lock().unwrap().clone())
     }
 
-    fn program(&self, _: &str) -> Option<Arc<dyn Program>> {
-        Some(self.sim.clone())
+    fn program(&self, connector: &str) -> Option<Arc<dyn Program>> {
+        let sim = if connector == "sms-a" {
+            &self.other
+        } else {
+            &self.sim
+        };
+        Some(sim.clone())
     }
 
     fn owner(&self, _: &str) -> Option<Arc<dyn Owner>> {
-        None
+        Some(self.book.clone())
     }
 
     fn trust(&self) -> Arc<Trust> {
-        Arc::new(Trust {
-            cell: word(CELL),
-            env: Env::Test,
-            engine: identity("engine"),
-            guard: identity("guard"),
-            keys: crate::signer::keys(),
-        })
+        Arc::new(trust())
     }
 
     fn context(&self) -> Context {
@@ -96,6 +130,7 @@ impl Ports for Around {
 pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
     pub(crate) around: Arc<Around>,
+    pub(crate) clock: Arc<TestClock>,
     pub(crate) module: ConnectorModule,
 }
 
@@ -165,28 +200,36 @@ pub(crate) fn good(registration: &Registration) -> HealthAnswer {
 impl World {
     pub(crate) async fn new() -> Self {
         let db = Arc::new(TestDb::new(connectors::MIGRATIONS).await);
+        let answer = good(&registration("net-a"));
         let around = Arc::new(Around {
             settings: Mutex::new(Settings::default()),
-            sim: Arc::new(Sim {
-                identity: Mutex::new(identity("program")),
-                health: Mutex::new(Some(good(&registration("net-a")))),
-            }),
+            sim: Arc::new(Sim::new(answer.clone())),
+            other: Arc::new(Sim::new(answer)),
+            book: Arc::default(),
             alarms: Mutex::new(Vec::new()),
             db: db.clone(),
         });
+        let clock = Arc::new(TestClock(AtomicI64::new(START)));
         let module = ConnectorModule::new(
-            Arc::new(FixedClock::new(
-                kit_ids::Instant::from_unix_millis(START).unwrap(),
-            )),
+            clock.clone(),
             Arc::new(SeededRandom::new(7)),
             around.clone(),
             &[3; 32],
         );
-        Self { db, around, module }
+        Self {
+            db,
+            around,
+            clock,
+            module,
+        }
     }
 
     pub(crate) fn context(&self) -> Context {
         self.db.context("connector", "stf_1")
+    }
+
+    pub(crate) fn advance(&self, millis: i64) {
+        self.clock.0.fetch_add(millis, Ordering::SeqCst);
     }
 
     /// Registers a connector as active and lets three good health checks open it.

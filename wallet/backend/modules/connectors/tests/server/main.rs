@@ -8,12 +8,15 @@
     clippy::indexing_slicing,
     clippy::arithmetic_side_effects,
     clippy::panic,
+    clippy::as_conversions,
     reason = "a test may stop at a broken answer"
 )]
 
+mod calls;
 mod money;
 mod registry;
 mod signer;
+mod sim;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -217,6 +217,7 @@ pub(crate) async fn locked_health(
     Ok(((state, subject), good, bad))
 }
 
+/// A value of the contract from the JSON that the database wrote.
 pub(crate) fn read_json<T: Wire>(text: &str) -> Result<T, Fault> {
     let value: Value = serde_json::from_str(text).map_err(|_| Fault::Damaged)?;
     T::accept(value).map_err(|_| Fault::Damaged)
