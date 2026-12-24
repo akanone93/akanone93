@@ -3,6 +3,8 @@
 
 //! Keyed hashes and sealing. The keys are handed in; none stands in code or the database.
 
+use core::fmt::Write as _;
+
 use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
 use aws_lc_rs::{digest, hmac};
 use kit_db::RowId;
@@ -80,23 +82,20 @@ pub(crate) fn sha256(content: &[u8]) -> String {
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    let mut text = String::new();
+    for byte in bytes {
+        // Writing into a String cannot fail.
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
 }
 
 /// The key of a row from a UUID as text.
 pub(crate) fn uuid_row(text: &str) -> Option<RowId> {
-    let digits: Vec<u32> = text
-        .chars()
-        .filter(|c| *c != '-')
-        .map(|c| c.to_digit(16))
-        .collect::<Option<_>>()?;
-    let mut bytes = [0_u8; 16];
-    if digits.len() != 32 {
+    let digits: String = text.chars().filter(|c| *c != '-').collect();
+    if digits.len() != 32 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
-    for (byte, pair) in bytes.iter_mut().zip(digits.chunks_exact(2)) {
-        let value = pair.iter().fold(0, |all, d| all * 16_u32 + d);
-        *byte = u8::try_from(value).ok()?;
-    }
-    Some(RowId::new(bytes))
+    let value = u128::from_str_radix(&digits, 16).ok()?;
+    Some(RowId::new(value.to_be_bytes()))
 }

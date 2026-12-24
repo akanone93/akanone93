@@ -9,6 +9,7 @@ SELECT kit.add_part('migration', '{migration}', '{}');
 
 -- One effect for each key of a caller and an operation.
 CREATE TABLE migration.request (
+    cause_id uuid NOT NULL,
     caller    text  NOT NULL,
     operation text  NOT NULL,
     key       uuid  NOT NULL,
@@ -46,6 +47,7 @@ GRANT EXECUTE ON FUNCTION migration.take_key(text, text, uuid, bytea),
     migration.keep_answer(text, text, uuid, bytea, text) TO migration_write;
 
 CREATE TABLE migration.run (
+    cause_id uuid NOT NULL,
     id              uuid        PRIMARY KEY,
     use_kind        text        NOT NULL
         CHECK (use_kind IN ('first_start', 'link_customers', 'mode_change', 'leaving')),
@@ -64,22 +66,28 @@ CREATE TABLE migration.run (
     checkpoint      bigint      NOT NULL DEFAULT 0 CHECK (checkpoint >= 0),
     generation      integer     NOT NULL DEFAULT 0,
     paused          boolean     NOT NULL DEFAULT false,
-    failure         integer,
+    failure         text,
+    attempts        integer     NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    report_hash     text,
+    quality         text,
     created_at      timestamptz NOT NULL DEFAULT transaction_timestamp(),
     ended_at        timestamptz,
     CHECK (approved_by IS NULL OR approved_by <> prepared_by),
     CHECK (accepted_by IS NULL OR (accepted_by <> prepared_by AND approved_by IS NOT NULL)),
     CHECK (state NOT IN ('approved', 'running', 'compared', 'accepted', 'finished', 'failed')
         OR (approved_by IS NOT NULL AND approved_digest IS NOT NULL)),
-    CHECK (state NOT IN ('accepted', 'finished') OR accepted_by IS NOT NULL)
+    CHECK (state NOT IN ('accepted', 'finished') OR accepted_by IS NOT NULL),
+    CHECK (state <> 'failed' OR failure IS NOT NULL)
 );
 -- MIG-005: at most one run writes.
 CREATE UNIQUE INDEX run_one_running ON migration.run ((true)) WHERE state = 'running';
 CREATE INDEX run_ended ON migration.run (ended_at) WHERE ended_at IS NOT NULL;
+CREATE INDEX run_state ON migration.run (state);
 SELECT kit.keep('migration.run', 'state');
 
 -- The files of a run; only the reference to the sealed content and its hash.
 CREATE TABLE migration.file (
+    cause_id uuid NOT NULL,
     run_id      uuid        NOT NULL REFERENCES migration.run,
     object_type text        NOT NULL,
     version     integer     NOT NULL,
@@ -93,6 +101,7 @@ SELECT kit.keep('migration.file', 'state');
 
 -- What a trial has proven: these files passed in this environment.
 CREATE TABLE migration.proof (
+    cause_id uuid NOT NULL,
     digest      bytea NOT NULL,
     environment text  NOT NULL CHECK (environment IN ('test', 'live_copy')),
     run_id      uuid  NOT NULL REFERENCES migration.run,
@@ -101,6 +110,7 @@ CREATE TABLE migration.proof (
 SELECT kit.keep('migration.proof', 'history');
 
 CREATE TABLE migration.figure (
+    cause_id uuid NOT NULL,
     run_id uuid   NOT NULL REFERENCES migration.run,
     phase  text   NOT NULL CHECK (phase IN ('trial', 'real')),
     name   text   NOT NULL,
@@ -110,6 +120,7 @@ CREATE TABLE migration.figure (
 SELECT kit.keep('migration.figure', 'state');
 
 CREATE TABLE migration.explanation (
+    cause_id uuid NOT NULL,
     run_id     uuid NOT NULL REFERENCES migration.run,
     difference text NOT NULL,
     cause      text NOT NULL,
@@ -145,83 +156,199 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
         WHERE e.run_id = p_run AND e.difference = d.name);
 $$;
 
-CREATE FUNCTION migration.guard_run() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
-BEGIN
-    IF TG_OP = 'INSERT' THEN
-        IF NEW.state <> 'prepared' OR NEW.approved_by IS NOT NULL THEN
-            RAISE EXCEPTION 'a run begins prepared' USING ERRCODE = 'WC003';
-        END IF;
-        RETURN NEW;
-    END IF;
-    IF (NEW.id, NEW.use_kind, NEW.environment, NEW.updates, NEW.prepared_by, NEW.object_types)
-        IS DISTINCT FROM
-        (OLD.id, OLD.use_kind, OLD.environment, OLD.updates, OLD.prepared_by, OLD.object_types)
-        OR (OLD.approved_by IS NOT NULL AND (NEW.approved_by, NEW.approved_digest)
-            IS DISTINCT FROM (OLD.approved_by, OLD.approved_digest))
-        OR OLD.state IN ('finished', 'rolled_back') AND NEW.state <> OLD.state
-    THEN
-        RAISE EXCEPTION 'what was decided on a run stays' USING ERRCODE = 'WC003';
-    END IF;
-    IF NEW.state <> OLD.state THEN
-        IF (OLD.state, NEW.state) NOT IN (('prepared', 'checked'), ('checked', 'prepared'),
-            ('checked', 'trial'), ('trial', 'prepared'), ('trial', 'approved'),
-            ('approved', 'running'), ('running', 'compared'), ('running', 'failed'),
-            ('running', 'rolled_back'), ('compared', 'accepted'), ('compared', 'rolled_back'),
-            ('accepted', 'finished'), ('failed', 'running'), ('failed', 'rolled_back'))
-        THEN
-            RAISE EXCEPTION 'no such transition of a run' USING ERRCODE = 'WC003';
-        END IF;
-        IF NEW.environment = 'live' AND NEW.state IN ('trial', 'approved', 'running')
-            AND NOT migration.proven(NEW.id) THEN
-            RAISE EXCEPTION 'a live run needs both trials' USING ERRCODE = 'WC003';
-        END IF;
-        IF NEW.state IN ('approved', 'running')
-            AND NEW.approved_digest IS DISTINCT FROM migration.files_digest(NEW.id) THEN
-            RAISE EXCEPTION 'the files are not the approved ones' USING ERRCODE = 'WC003';
-        END IF;
-        IF NEW.state = 'accepted' AND migration.unexplained(NEW.id) > 0 THEN
-            RAISE EXCEPTION 'a difference is not explained' USING ERRCODE = 'WC003';
-        END IF;
-        IF NEW.state IN ('finished', 'rolled_back') THEN
-            NEW.ended_at := transaction_timestamp();
-        END IF;
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER guard_run BEFORE INSERT OR UPDATE ON migration.run
-    FOR EACH ROW EXECUTE FUNCTION migration.guard_run();
+-- One upload of a file, sent in parts; a later upload of the same kind replaces it.
+CREATE TABLE migration.upload (
+    cause_id uuid NOT NULL,
+    run_id      uuid    NOT NULL REFERENCES migration.run,
+    object_type text    NOT NULL,
+    upload      integer NOT NULL,
+    version     integer NOT NULL,
+    size        bigint  NOT NULL CHECK (size > 0),
+    sha256      text    NOT NULL,
+    received    bigint  NOT NULL CHECK (received >= 0 AND received <= size),
+    parts       integer NOT NULL CHECK (parts > 0),
+    done        boolean NOT NULL DEFAULT false,
+    CHECK (NOT done OR received = size),
+    PRIMARY KEY (run_id, object_type, upload)
+);
+SELECT kit.keep('migration.upload', 'state');
 
--- A file changes only before approval; it is marked deleted only after the run ended.
-CREATE FUNCTION migration.guard_file() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
-DECLARE
-    now_state text;
-BEGIN
-    SELECT r.state INTO now_state FROM migration.run AS r WHERE r.id = NEW.run_id;
-    IF TG_OP = 'UPDATE' AND (NEW.run_id, NEW.object_type, NEW.version, NEW.reference, NEW.sha256, NEW.size)
-        IS NOT DISTINCT FROM (OLD.run_id, OLD.object_type, OLD.version, OLD.reference, OLD.sha256, OLD.size)
-    THEN
-        IF now_state NOT IN ('finished', 'rolled_back') THEN
-            RAISE EXCEPTION 'the run has not ended' USING ERRCODE = 'WC003';
-        END IF;
-    ELSIF now_state NOT IN ('prepared', 'checked', 'trial') OR NEW.deleted_at IS NOT NULL THEN
-        RAISE EXCEPTION 'the files of this run are fixed' USING ERRCODE = 'WC003';
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER guard_file BEFORE INSERT OR UPDATE ON migration.file
-    FOR EACH ROW EXECUTE FUNCTION migration.guard_file();
+CREATE TABLE migration.part (
+    cause_id uuid NOT NULL,
+    run_id      uuid    NOT NULL REFERENCES migration.run,
+    object_type text    NOT NULL,
+    upload      integer NOT NULL,
+    position    integer NOT NULL CHECK (position >= 0),
+    bytes       bigint  NOT NULL CHECK (bytes > 0),
+    sealed      bytea,
+    PRIMARY KEY (run_id, object_type, upload, position)
+);
+SELECT kit.keep('migration.part', 'state');
 
-CREATE FUNCTION migration.guard_proof() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM migration.run AS r WHERE r.id = NEW.run_id
-        AND r.environment = NEW.environment AND r.state = 'checked')
-        OR NEW.digest IS DISTINCT FROM migration.files_digest(NEW.run_id) THEN
-        RAISE EXCEPTION 'a proof comes from a checked run of its files' USING ERRCODE = 'WC003';
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER guard_proof BEFORE INSERT ON migration.proof
-    FOR EACH ROW EXECUTE FUNCTION migration.guard_proof();
+-- The lines of the files as they were checked. A repeated check is a new generation.
+CREATE TABLE migration.line (
+    cause_id uuid NOT NULL,
+    run_id       uuid     NOT NULL REFERENCES migration.run,
+    generation   integer  NOT NULL,
+    step         smallint NOT NULL,
+    object_type  text     NOT NULL,
+    line         integer  NOT NULL CHECK (line > 0),
+    key_hash     bytea    NOT NULL,
+    content_hash bytea    NOT NULL,
+    sealed       bytea,
+    result       text     CHECK (result IN ('created', 'matched', 'skipped', 'rejected')),
+    error_code   text,
+    target       text,
+    PRIMARY KEY (run_id, generation, step, line),
+    CHECK ((result = 'rejected') = (error_code IS NOT NULL))
+);
+CREATE INDEX line_pending ON migration.line (run_id, generation, step, line) WHERE result IS NULL;
+SELECT kit.keep('migration.line', 'state');
+
+-- The error file (MIG-011): where and why, never a value.
+CREATE TABLE migration.rejection (
+    cause_id uuid NOT NULL,
+    run_id      uuid     NOT NULL REFERENCES migration.run,
+    generation  integer  NOT NULL,
+    step        smallint NOT NULL,
+    object_type text     NOT NULL,
+    line        integer  NOT NULL,
+    field       text     NOT NULL CHECK (field ~ '^[a-z0-9_]{1,40}$'),
+    reason      text     NOT NULL CHECK (reason ~ '^[a-z0-9_]{1,40}$'),
+    PRIMARY KEY (run_id, generation, step, line, field, reason)
+);
+SELECT kit.keep('migration.rejection', 'history');
+
+CREATE TABLE migration.match (
+    cause_id uuid NOT NULL,
+    id          uuid     PRIMARY KEY,
+    run_id      uuid     NOT NULL REFERENCES migration.run,
+    generation  integer  NOT NULL,
+    step        smallint NOT NULL,
+    line        integer  NOT NULL,
+    candidates  text     NOT NULL,
+    attributes  text     NOT NULL,
+    state       text     NOT NULL CHECK (state IN ('open', 'linked', 'create', 'rejected')),
+    party_id    text,
+    decided_by  text,
+    CHECK ((state = 'linked') = (party_id IS NOT NULL)),
+    CHECK (state = 'open' OR decided_by IS NOT NULL)
+);
+-- MIG-022: one party has one row of a run; one row has one party.
+CREATE UNIQUE INDEX match_one_party ON migration.match (run_id, generation, party_id)
+    WHERE state = 'linked';
+CREATE UNIQUE INDEX match_one_line ON migration.match (run_id, generation, step, line);
+SELECT kit.keep('migration.match', 'state');
+
+-- What was taken over once, for each environment apart (MIG-013).
+CREATE TABLE migration.imported (
+    cause_id uuid NOT NULL,
+    environment  text     NOT NULL,
+    object_type  text     NOT NULL,
+    key_hash     bytea    NOT NULL,
+    target       text     NOT NULL,
+    run_id       uuid     NOT NULL REFERENCES migration.run,
+    line         integer  NOT NULL,
+    content_hash bytea    NOT NULL,
+    PRIMARY KEY (environment, object_type, key_hash)
+);
+SELECT kit.keep('migration.imported', 'state');
+
+-- MIG-041: one opening balance for a wallet, whatever its source key says.
+CREATE TABLE migration.opening (
+    cause_id uuid NOT NULL,
+    environment text    NOT NULL,
+    wallet_id   text    NOT NULL,
+    run_id      uuid    NOT NULL REFERENCES migration.run,
+    currency    text    NOT NULL,
+    amount      bigint  NOT NULL CHECK (amount >= 0),
+    held        bigint  NOT NULL CHECK (held >= 0 AND held <= amount),
+    posted      boolean NOT NULL,
+    PRIMARY KEY (environment, wallet_id)
+);
+SELECT kit.keep('migration.opening', 'state');
+
+-- The control totals of the old system and the confirmed safeguarded money (MIG-042).
+CREATE TABLE migration.total (
+    cause_id uuid NOT NULL,
+    run_id      uuid   NOT NULL REFERENCES migration.run,
+    currency    text   NOT NULL,
+    old_total   bigint NOT NULL CHECK (old_total >= 0),
+    safeguarded bigint,
+    PRIMARY KEY (run_id, currency)
+);
+SELECT kit.keep('migration.total', 'state');
+
+CREATE TABLE migration.signature (
+    cause_id uuid NOT NULL,
+    run_id uuid NOT NULL REFERENCES migration.run,
+    signer text NOT NULL,
+    totals text NOT NULL,
+    PRIMARY KEY (run_id, totals, signer)
+);
+SELECT kit.keep('migration.signature', 'history');
+
+CREATE TABLE migration.old_code (
+    cause_id uuid NOT NULL,
+    environment text        NOT NULL,
+    value_hash  bytea       NOT NULL,
+    till        text        NOT NULL,
+    merchant_id text        NOT NULL,
+    valid_until timestamptz NOT NULL,
+    run_id      uuid        NOT NULL REFERENCES migration.run,
+    PRIMARY KEY (environment, value_hash)
+);
+SELECT kit.keep('migration.old_code', 'history');
+
+-- MIG-037: history taken over is read only; it is never a journal.
+CREATE TABLE migration.history (
+    cause_id uuid NOT NULL,
+    environment text  NOT NULL,
+    key_hash    bytea NOT NULL,
+    wallet_id   text  NOT NULL,
+    sealed      bytea NOT NULL,
+    run_id      uuid  NOT NULL REFERENCES migration.run,
+    PRIMARY KEY (environment, key_hash)
+);
+CREATE INDEX history_wallet ON migration.history (environment, wallet_id);
+SELECT kit.keep('migration.history', 'history');
+
+-- What was posted for the wallets of a run, by this run or an identical earlier one.
+CREATE FUNCTION migration.posted(p_run uuid, p_currency text) RETURNS bigint
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT coalesce(sum(o.amount), 0)::bigint
+    FROM migration.run AS u
+    JOIN migration.line AS l ON l.run_id = u.id AND l.generation = u.generation
+        AND l.object_type = 'opening_balance' AND l.result IN ('created', 'skipped')
+    JOIN migration.opening AS o ON o.environment = u.environment AND o.wallet_id = l.target
+    WHERE u.id = p_run AND o.posted AND o.currency = p_currency;
+$$;
+
+-- Old, posted and safeguarded are one figure in every currency.
+CREATE FUNCTION migration.balanced(p_run uuid) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT NOT EXISTS (SELECT FROM migration.total AS t WHERE t.run_id = p_run
+            AND (t.safeguarded IS DISTINCT FROM t.old_total
+                OR migration.posted(p_run, t.currency) <> t.old_total))
+        AND NOT EXISTS (SELECT FROM migration.run AS u
+            JOIN migration.line AS l ON l.run_id = u.id AND l.generation = u.generation
+                AND l.object_type = 'opening_balance' AND l.result IN ('created', 'skipped')
+            JOIN migration.opening AS o ON o.environment = u.environment AND o.wallet_id = l.target
+            WHERE u.id = p_run AND NOT EXISTS (SELECT FROM migration.total AS t
+                WHERE t.run_id = p_run AND t.currency = o.currency));
+$$;
+
+-- What the two finance persons sign (MIG-043).
+CREATE FUNCTION migration.totals_hash(p_run uuid) RETURNS text
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT encode(sha256(convert_to(p_run::text || ':' || coalesce(string_agg(
+        t.currency || '|' || t.old_total || '|' || migration.posted(p_run, t.currency) || '|'
+        || coalesce(t.safeguarded::text, '?'), ',' ORDER BY t.currency), ''), 'UTF8')), 'hex')
+    FROM migration.total AS t WHERE t.run_id = p_run;
+$$;
+
+CREATE FUNCTION migration.signatures(p_run uuid) RETURNS bigint
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT count(*) FROM migration.signature AS s
+    WHERE s.run_id = p_run AND s.totals = migration.totals_hash(p_run);
+$$;

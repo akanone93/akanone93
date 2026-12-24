@@ -417,8 +417,16 @@ message MigrationFile {
 message MigrationCount {
   // Object type. Type: code.
   string object_type = 1;
-  // Counts.
-  repeated MigrationCount counts = 2;
+  // Lines read.
+  uint32 read = 2;
+  // Lines that passed the checks.
+  uint32 valid = 3;
+  // Objects created.
+  uint32 created = 4;
+  // Lines that had their effect before.
+  uint32 skipped = 5;
+  // Lines refused.
+  uint32 rejected = 6;
 }
 
 // ControlSum.

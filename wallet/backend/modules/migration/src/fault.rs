@@ -7,7 +7,7 @@ use core::time::Duration;
 
 use kit_contract::{Halt, Refusal};
 use kit_db::DbError;
-use kit_errors::{GeneralError, Unresolved, UnknownCode};
+use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_errors::{RecordId, ToRead};
 
 use crate::MigrationError;
@@ -17,7 +17,7 @@ pub(crate) const DAMAGED: Fault = Fault::General(GeneralError::StoppedForSafety)
 
 /// Why something was not done.
 #[derive(Debug)]
-pub enum Fault {
+pub(crate) enum Fault {
     /// An error of this module.
     Own(MigrationError),
     /// A general error.

@@ -19,8 +19,16 @@ kit_contract::message! {
     pub struct MigrationCount {
         /// Object type.
         object_type: kit_contract::Code,
-        /// Counts.
-        counts: Vec<super::MigrationCount>,
+        /// Lines read.
+        read: u32,
+        /// Lines that passed the checks.
+        valid: u32,
+        /// Objects created.
+        created: u32,
+        /// Lines that had their effect before.
+        skipped: u32,
+        /// Lines refused.
+        rejected: u32,
     }
     /// `ControlSum`.
     pub struct MigrationControlSum {

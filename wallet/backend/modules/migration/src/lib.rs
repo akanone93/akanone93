@@ -6,22 +6,56 @@
 //! Other modules see [`MigrationApi`], its types and [`MigrationError`]. The operations stand in
 //! `docs/modules/migration.md`.
 
+mod accept;
+mod apply;
+mod check;
+mod common;
+mod decisions;
+mod execute;
+mod fault;
 mod interface;
+mod matching;
 mod module;
+mod once;
+mod ports;
 mod queries;
+mod runs;
+mod secrets;
+mod sheet;
+mod templates;
+mod upload;
 
+pub use execute::Progress;
 pub use interface::*;
+pub use kit_contract::Refusal;
 pub use module::MigrationModule;
+pub use ports::{
+    Candidate, Environments, Object, Opening, Owners, Person, PortError, Settings, Work,
+};
+pub use secrets::Keys;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "migration"
+);
+kit_events::published!(MigrationEvent: source = "migration", module = crate::Storage, subscribers = []);
 
 use kit_db::Migration;
 use kit_errors::codes::migration::Migration as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    350,
-    "0350_migration",
-    include_str!("../../../migrations/0350_migration.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        350,
+        "0350_migration",
+        include_str!("../../../migrations/0350_migration.sql"),
+    ),
+    Migration::new(
+        351,
+        "0351_migration_guards",
+        include_str!("../../../migrations/0351_migration_guards.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
