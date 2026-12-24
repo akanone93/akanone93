@@ -313,7 +313,7 @@ A card with a fee as an example:
 |---|---|---|---|---|
 | `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | WIP |
 | `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | WIP |
-| `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | SPEC |
+| `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | WIP |
 | `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | WIP |
 | `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
 | `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | WIP |
@@ -338,7 +338,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-040` | Every part **MUST** run in at least two instances without a leader for request handling. Work that must run once **MUST** be protected by a database lock with a fencing number. | F | High | SPEC |
+| `ARC-040` | Every part **MUST** run in at least two instances without a leader for request handling. Work that must run once **MUST** be protected by a database lock with a fencing number. | F | High | WIP |
 | `ARC-041` | A program that receives a stop signal **MUST** refuse new work, finish or hand back running work within `server.shutdownGrace`, and lose nothing. A program that is killed at any moment **MUST** lose nothing either. | F | High | SPEC |
 | `ARC-042` | Configuration of the installation **MUST** be read once at start, validated completely, and refused with a clear message if any value is unknown or invalid. | U | Medium | SPEC |
 | `ARC-043` | `GET /livez` **MUST** report whether the program runs and `GET /readyz` whether it can serve, per dependency, without personal data, and only to the machine it runs on. | I | Low | SPEC |
