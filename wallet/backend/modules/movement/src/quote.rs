@@ -195,8 +195,9 @@ impl Engine {
         request: QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
         let customer = Customer::of(admitted)?;
-        ctx.transaction(Cause::operation("movement.Quote"), async |tx| {
-            self.quote_in(tx, &customer, &request).await
+        let (customer, request) = (&customer, &request);
+        ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
+            Box::pin(self.quote_in(tx, customer, request))
         })
         .await
     }

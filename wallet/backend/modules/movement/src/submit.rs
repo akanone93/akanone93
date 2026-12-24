@@ -102,9 +102,9 @@ impl Engine {
         let principal = format!("customer:{}", customer.party);
         let cause = Cause::operation("movement.Submit");
         let id = ctx
-            .transaction(cause, async |tx| {
-                self.receive(tx, &customer, &proof, (&principal, key), &request)
-                    .await
+            .transaction_boxed(cause, |tx| {
+                let asked = (principal.as_str(), key);
+                Box::pin(self.receive(tx, &customer, &proof, asked, &request))
             })
             .await?;
         self.point()?;
@@ -177,11 +177,13 @@ impl Engine {
         ctx: &mut Context,
         id: MovementId,
     ) -> Result<Movement, Fault> {
-        ctx.transaction(Cause::operation("movement.Get"), async |tx| {
-            let found = load(tx, id).await?;
-            found
-                .map(|stored| stored.movement)
-                .ok_or(Fault::General(GeneralError::NotFound))
+        ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
+            Box::pin(async move {
+                let found = load(tx, id).await?;
+                found
+                    .map(|stored| stored.movement)
+                    .ok_or(Fault::General(GeneralError::NotFound))
+            })
         })
         .await
     }

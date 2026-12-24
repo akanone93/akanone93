@@ -40,5 +40,5 @@ kit_db::queries! {
     /// The latest movement with the same source, destination and amount.
     read Recent = "queries/recent.sql": (RowId, RowId, i64, i64) -> (i64);
     /// Movements that wait to be carried out, the oldest first.
-    read Open = "queries/open.sql": (i64, i64) -> (RowId);
+    read Open = "queries/open.sql": (i64, i64, i64, RowId) -> (RowId, i64);
 }

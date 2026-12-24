@@ -3,33 +3,32 @@
 
 //! The engine over the real ledger, wallets and limits, on a database of its own.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit_contract::{
     Admitted, Approved, Assurance, Call, Caller, Channel, Code, Declared, Device, EntityRef, Hash,
     Principal, Session, Strength, UuidText,
 };
-use kit_db::{Cause, Context, Database, DbError, Tx, Work};
+use kit_db::{Cause, Context, Database};
 use kit_ids::{
     ApprovalId, BusinessDate, BusinessZone, CellId, ClosingTime, DeviceId, FixedClock, Instant,
     LedgerAccountId, MovementId, PartyId, SeededRandom, SessionId, WalletId,
 };
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
-use ledger::{Chart, Ledger, LedgerEvent, LedgerPosting, LedgerSide, ModuleName};
+use ledger::{Chart, Ledger, LedgerPosting, LedgerSide, ModuleName};
 use movement::{
-    Configuration, Directory, Engine, Fault, Movement, MovementAmountMode, MovementEndpoint,
-    MovementEndpointKind, MovementQuote, Parts, QuoteRequest, Rules, Screened, Screening,
-    SubmitRequest, WalletFacts, op,
+    Engine, Fault, Movement, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
+    MovementQuote, Parts, QuoteRequest, SubmitRequest, WalletFacts, op,
 };
 use pricing_limits as pricing;
 use wallets::{Evidence, Line, Opening, Place, Wallets};
 
 pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
-fn pcode(text: &str) -> pricing::Code {
+pub(crate) fn pcode(text: &str) -> pricing::Code {
     pricing::Code::parse(text).unwrap()
 }
 
@@ -45,184 +44,6 @@ pub(crate) fn money(units: i64) -> Money {
     Money::new(etb(), units)
 }
 
-struct Silent;
-
-impl ledger::Outbox for Silent {
-    fn write<'t>(&'t self, _: &'t mut Tx<'_>, _: LedgerEvent) -> Work<'t, (), DbError> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-impl wallets::Outbox for Silent {
-    fn write<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: String,
-        _: wallets::WalletEvent,
-    ) -> Work<'t, (), DbError> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-/// The parts that the engine does not own, changeable by a test.
-#[derive(Default)]
-pub(crate) struct Outside {
-    pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
-    pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
-    /// 0 clear, 1 refused, 2 no answer.
-    pub(crate) screen: AtomicU8,
-    pub(crate) screened: AtomicU32,
-}
-
-impl Configuration for Outside {
-    fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
-        self.rules.lock().unwrap().get(movement_type).cloned()
-    }
-}
-
-impl Directory for Outside {
-    fn wallet<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        wallet: WalletId,
-    ) -> Work<'t, Option<WalletFacts>, DbError> {
-        let found = self
-            .wallets
-            .lock()
-            .unwrap()
-            .get(&wallet.to_bytes())
-            .cloned();
-        Box::pin(async move { Ok(found) })
-    }
-}
-
-impl Screening for Outside {
-    fn screen<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: PartyId,
-        _: PartyId,
-        _: Money,
-    ) -> Work<'t, Screened, DbError> {
-        self.screened.fetch_add(1, Ordering::SeqCst);
-        let answer = match self.screen.load(Ordering::SeqCst) {
-            0 => Screened::Clear,
-            1 => Screened::Refused,
-            _ => Screened::Missing,
-        };
-        Box::pin(async move { Ok(answer) })
-    }
-}
-
-/// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
-#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
-pub(crate) fn rules(fee: i64, daily: i64, accounts: [LedgerAccountId; 2]) -> [Rules; 2] {
-    let tax = pricing::Tax {
-        code: pcode("service"),
-        place: pricing::PlaceMark::Home,
-        when: pricing::Condition::always(),
-        base: pricing::TaxBase::Fee,
-        value: pricing::TaxValue::Share(kit_money::Ppm::new(150_000).unwrap()),
-        threshold: Vec::new(),
-        payer: pricing::TaxPayer::PayerOfFee,
-        account: pcode("2500"),
-    };
-    let zone = pricing::LocalZone::with_rule("<+03>-3").unwrap();
-    let home = pricing::PlaceRules {
-        zone,
-        taxes: vec![tax],
-        limits: Vec::new(),
-        fees_max: Vec::new(),
-        fees_not_above: Vec::new(),
-        increase_notice_days: 45,
-        raise_delay_hours: 24,
-    };
-    let calendar = pricing::Calendar::new(home.zone.clone(), 1).unwrap();
-    let packs = pricing::Packs::new(pcode("XT"), BTreeMap::from([(pcode("XT"), home)])).unwrap();
-    let texts =
-        |list: &[&str]| -> BTreeSet<pricing::Code> { list.iter().copied().map(pcode).collect() };
-    let allowed: Vec<pricing::Allowed> = ["p2p_transfer", "own_transfer"]
-        .into_iter()
-        .map(|kind| pricing::Allowed {
-            movement_type: pcode(kind),
-            currency: etb(),
-            received_currency: None,
-            channels: texts(&["app"]),
-            roles: texts(&["customer"]),
-            levels: texts(&["level2"]),
-            amounts: (1, 1_000_000_000),
-        })
-        .collect();
-    let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
-        code: pcode(name),
-        currency: etb(),
-        when: pricing::Condition::is(pricing::CodeField::MovementType, [pcode(kind)]),
-        charges,
-        free: None,
-        give_back: pricing::GiveBack::Full,
-    };
-    let charge = pricing::Charge {
-        code: pcode("transfer_fee"),
-        tariff: pricing::Tariff {
-            kind: pricing::TariffKind::Fixed(fee),
-            minimum: None,
-            maximum: None,
-        },
-        payer: pricing::ChargePayer::One(pricing::Payer::Source),
-    };
-    let effective_from = Instant::parse("2026-01-01T00:00:00.000Z").unwrap();
-    let schedule = pricing::FeeSchedule {
-        code: pcode("fees"),
-        version: 1,
-        effective_from,
-        rules: vec![
-            rule("p2p", "p2p_transfer", vec![charge]),
-            rule("own", "own_transfer", Vec::new()),
-        ],
-    };
-    let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();
-    let limit = pricing::Limit {
-        code: pcode("daily"),
-        measure: pricing::Measure::Amount,
-        scope: pricing::Scope::Party,
-        side: pricing::Side::Source,
-        period: pricing::Period::Day,
-        group: pricing::Group {
-            code: pcode("all"),
-            movement_types: None,
-        },
-        when: pricing::Condition::always(),
-        minimum: None,
-        maximum: Some(daily),
-        currency: Some(etb()),
-        effect: pricing::Effect::Refuse,
-        owner: pricing::Owner::Institution,
-        frees_on_return: true,
-        hours: None,
-    };
-    let set = pricing::LimitSet {
-        code: pcode("limits"),
-        version: 1,
-        effective_from,
-        limits: vec![limit],
-        own_groups: Vec::new(),
-        own_currency: etb(),
-    };
-    let limits = pricing::LimitRules::check(set, &allowed, packs.clone(), calendar).unwrap();
-    let one = Rules {
-        fees: Arc::new(fees),
-        packs: Arc::new(packs),
-        limits: Arc::new(limits),
-        rates: pricing::ReferenceRates::default(),
-        fee_account: accounts[0],
-        tax_account: accounts[1],
-        approve_plus_from: None,
-        quote_lifetime_ms: 120_000,
-        duplicate_window_ms: 600_000,
-    };
-    [one.clone(), one]
-}
-
 /// A customer with a session, a device and a main wallet.
 #[derive(Clone)]
 pub(crate) struct Person {
@@ -232,8 +53,12 @@ pub(crate) struct Person {
     pub(crate) wallet: WalletId,
 }
 
+pub(crate) use crate::store::Store;
+
+pub(crate) use crate::outside::{Outside, Silent, rules};
+
 pub(crate) struct World {
-    pub(crate) db: TestDb,
+    pub(crate) db: Store,
     pub(crate) database: Database,
     pub(crate) wallets: Wallets,
     pub(crate) engine: Engine,
@@ -242,7 +67,15 @@ pub(crate) struct World {
     pub(crate) random: Arc<SeededRandom>,
     pub(crate) accounts: [LedgerAccountId; 2],
     pub(crate) bank: LedgerAccountId,
-    keys: AtomicU32,
+    pub(crate) keys: AtomicU32,
+}
+
+/// Stands for an account until there is one.
+fn placeholder() -> LedgerAccountId {
+    LedgerAccountId::new(
+        &FixedClock::new(Instant::from_unix_millis(0).unwrap()),
+        &SeededRandom::new(1),
+    )
 }
 
 pub(crate) fn key(nth: u32) -> UuidText {
@@ -250,12 +83,12 @@ pub(crate) fn key(nth: u32) -> UuidText {
 }
 
 impl World {
-    pub(crate) async fn new() -> Self {
-        let db = TestDb::new(&crate::states::migrations()).await;
-        let database = db.open("engine", kit_testdb::LIMITS);
+    /// The engine over this database, without any rules, accounts or wallets yet.
+    pub(crate) fn over(db: Store, seed: u64) -> (Self, Ledger) {
+        let database = db.open();
         let start = Instant::parse("2026-03-10T09:00:00.000Z").unwrap();
         let clock = Arc::new(FixedClock::new(start));
-        let random = Arc::new(SeededRandom::new(11));
+        let random = Arc::new(SeededRandom::new(seed));
         let settings = ledger::Settings::new(
             Chart::standard(),
             BusinessZone::parse("Africa/Addis_Ababa").unwrap(),
@@ -284,6 +117,36 @@ impl World {
             clock: clock.clone(),
             random: random.clone(),
         });
+        let world = Self {
+            db,
+            database,
+            wallets,
+            engine,
+            outside,
+            clock,
+            random,
+            accounts: [placeholder(); 2],
+            bank: placeholder(),
+            keys: AtomicU32::new(1),
+        };
+        (world, ledger)
+    }
+
+    /// The limits of a day and the accounts for fees and taxes.
+    pub(crate) fn ruled(&mut self, daily: i64, accounts: [LedgerAccountId; 2]) {
+        self.accounts = accounts;
+        let [p2p, own] = rules(500, daily, accounts);
+        self.outside
+            .rules
+            .lock()
+            .unwrap()
+            .extend([("p2p_transfer", p2p), ("own_transfer", own)]);
+    }
+
+    pub(crate) async fn new() -> Self {
+        let db = TestDb::new(&crate::states::migrations()).await;
+        let (mut world, ledger) = Self::over(Store::Own(db), 11);
+        let database = world.database.clone();
         let mut context = kit_testdb::context(&database, "movement");
         let day = BusinessDate::parse("2026-03-10").unwrap();
         while context
@@ -312,25 +175,9 @@ impl World {
                 .unwrap();
             opened.push(account.account.id);
         }
-        let accounts = [opened[0], opened[1]];
-        let [p2p, own] = rules(500, 100_000_000, accounts);
-        outside
-            .rules
-            .lock()
-            .unwrap()
-            .extend([("p2p_transfer", p2p), ("own_transfer", own)]);
-        Self {
-            db,
-            database,
-            wallets,
-            engine,
-            outside,
-            clock,
-            random,
-            accounts,
-            bank: opened[2],
-            keys: AtomicU32::new(1),
-        }
+        world.bank = opened[2];
+        world.ruled(100_000_000, [opened[0], opened[1]]);
+        world
     }
 
     pub(crate) fn context(&self) -> Context {
@@ -365,6 +212,12 @@ impl World {
             })
             .await
             .unwrap();
+        self.record(party, opened.wallet_id, nth);
+        opened.wallet_id
+    }
+
+    /// Records the facts of the wallet that was the `nth` thing the world made.
+    pub(crate) fn record(&self, party: PartyId, wallet: WalletId, nth: u32) {
         let places = pricing::Places {
             customer: Some(pcode("XT")),
             outlet: None,
@@ -394,8 +247,7 @@ impl World {
             .wallets
             .lock()
             .unwrap()
-            .insert(opened.wallet_id.to_bytes(), facts);
-        opened.wallet_id
+            .insert(wallet.to_bytes(), facts);
     }
 
     /// A customer whose main wallet holds this much.

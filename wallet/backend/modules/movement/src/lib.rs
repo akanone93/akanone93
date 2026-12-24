@@ -16,12 +16,14 @@ mod ports;
 mod process;
 mod queries;
 mod quote;
+mod recovery;
 mod stored;
 mod submit;
 
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
 pub use ports::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
+pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
