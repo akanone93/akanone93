@@ -1,0 +1,99 @@
+{
+  "module": "watch",
+  "range": [
+    2700,
+    2749
+  ],
+  "errors": [
+    {
+      "code": "WLT-2701",
+      "reason": "SECOND_SIGNATURE_MISSING",
+      "when": "Lift without two valid signatures",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2702",
+      "reason": "LIFT_WAITING",
+      "when": "`watch.liftWait` has not passed",
+      "customer": null,
+      "note": "(staff), with the time",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2703",
+      "reason": "SIGNER_NOT_ALLOWED",
+      "when": "The signer has no right, or prepared the content",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2704",
+      "reason": "CONTENT_CHANGED",
+      "when": "The content changed after the first signature",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2705",
+      "reason": "CHAIN_REFUSED",
+      "when": "Records that do not continue the chain",
+      "customer": null,
+      "note": "(finding)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2706",
+      "reason": "RANGE_NOT_AVAILABLE",
+      "when": "Outside the stored time",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2707",
+      "reason": "ORDER_UNKNOWN",
+      "when": "Confirmation of an order that does not exist",
+      "customer": null,
+      "note": "(finding)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2708",
+      "reason": "REPORT_RUNNING",
+      "when": "A report for this range is being written",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2709",
+      "reason": "STOP_LIMIT_REACHED",
+      "when": "`watch.autoStopLimit`",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "callers": [
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "settlement",
+  "operations": [
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.ListBatches",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.GetBatch",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.ExportBatch",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.PreparePayOutNow",
+      "purpose": "Amount, charge, destination and arrival"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.PayOutNow",
+      "purpose": "Close the open batch and pay it at once"
+    },
+    {
+      "condition": null,
+      "only": [
+        "merchants",
+        "agents"
+      ],
+      "operation": "settlement.SetPayoutAccount",
+      "purpose": "Hand a confirmed account to the register of the guard, or end it"
+    },
+    {
+      "condition": null,
+      "only": [
+        "merchants",
+        "agents"
+      ],
+      "operation": "settlement.EndPayoutAccount",
+      "purpose": "Hand a confirmed account to the register of the guard, or end it"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.ListPositions",
+      "purpose": "Exposure, cap, state and proposals"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.GetPosition",
+      "purpose": "Exposure, cap, state and proposals"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.ImportStatement",
+      "purpose": "Fetch a statement, or accept one brought by hand"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.StartReconciliation",
+      "purpose": "Start or continue the run of a source and day; its result"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.GetReconciliation",
+      "purpose": "Start or continue the run of a source and day; its result"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.ListExceptions",
+      "purpose": "By kind, age, counterparty or movement"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "settlement.GetException",
+      "purpose": "By kind, age, counterparty or movement"
+    }
+  ]
+}

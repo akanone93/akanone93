@@ -1,0 +1,1418 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The watch: records, change stream, stop orders, second look, findings, evidence and
+// drills. Every text field ends its comment with "Type:" and a word of
+// interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Looks at a cell from outside. It can stop, and it cannot move money or change data of the cell.
+service WatchService {
+  // Takes records and marks of a part.
+  rpc PutRecords(WatchServicePutRecordsRequest) returns (WatchServicePutRecordsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_records"]
+    };
+  }
+  // Takes the last hash of a chain.
+  rpc PutRoot(WatchServicePutRootRequest) returns (WatchServicePutRootResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_root"]
+    };
+  }
+  // Takes the change stream of a database.
+  rpc PutChanges(WatchServicePutChangesRequest) returns (WatchServicePutChangesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_changes"]
+    };
+  }
+  // Stop orders and the level after a number.
+  rpc WatchOrders(WatchServiceWatchOrdersRequest) returns (WatchServiceWatchOrdersResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms that a part acts on an order.
+  rpc ConfirmOrder(WatchServiceConfirmOrderRequest) returns (WatchServiceConfirmOrderResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_order"]
+    };
+  }
+  // Stops one person, account or card.
+  rpc RequestStop(WatchServiceRequestStopRequest) returns (WatchServiceRequestStopResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["order_stop"]
+    };
+  }
+  // Lifts an emergency stop with the evidence of the person.
+  rpc RequestLift(WatchServiceRequestLiftRequest) returns (WatchServiceRequestLiftResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["order_lift"]
+    };
+  }
+  // Starts a sign-in to the console.
+  rpc BeginSignIn(WatchServiceBeginSignInRequest) returns (WatchServiceBeginSignInResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["begin_sign_in"]
+    };
+  }
+  // Ends a sign-in with the answer of the key.
+  rpc FinishSignIn(WatchServiceFinishSignInRequest) returns (WatchServiceFinishSignInResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_session"]
+    };
+  }
+  // Ends a session of the console.
+  rpc EndSession(WatchServiceEndSessionRequest) returns (WatchServiceEndSessionResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_session"]
+    };
+  }
+  // Stops anything at once.
+  rpc Stop(WatchServiceStopRequest) returns (WatchServiceStopResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.stop"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["order_stop"]
+    };
+  }
+  // Proposes a lift or a wider level.
+  rpc ProposeLift(WatchServiceProposeLiftRequest) returns (WatchServiceProposeLiftResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.lift"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["propose_lift"]
+      act: "change:watch_lift_proposal:code"
+    };
+  }
+  // Signs a proposed lift.
+  rpc SignLift(WatchServiceSignLiftRequest) returns (WatchServiceSignLiftResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.lift"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["sign_lift"]
+      act: "change:watch_lift_signature:code"
+    };
+  }
+  // Level, stops, delays and exits against caps.
+  rpc GetState(WatchServiceGetStateRequest) returns (WatchServiceGetStateResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Findings, in pages.
+  rpc ListFindings(WatchServiceListFindingsRequest) returns (WatchServiceListFindingsResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Decides a finding.
+  rpc DecideFinding(WatchServiceDecideFindingRequest) returns (WatchServiceDecideFindingResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.decide"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["decide_finding"]
+    };
+  }
+  // Open changes for the second look, in pages.
+  rpc ListChanges(WatchServiceListChangesRequest) returns (WatchServiceListChangesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One change with its complete content.
+  rpc GetChange(WatchServiceGetChangeRequest) returns (WatchServiceGetChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Gives the approving signature in the console.
+  rpc SignChange(WatchServiceSignChangeRequest) returns (WatchServiceSignChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["sign_change"]
+    };
+  }
+  // Objects to a change.
+  rpc ObjectChange(WatchServiceObjectChangeRequest) returns (WatchServiceObjectChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["object_change"]
+    };
+  }
+  // Signatures and objections after a number, in order.
+  rpc WatchSignatures(WatchServiceWatchSignaturesRequest) returns (WatchServiceWatchSignaturesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Orders a damage report.
+  rpc StartReport(WatchServiceStartReportRequest) returns (WatchServiceStartReportResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.report"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_report"]
+    };
+  }
+  // One damage report.
+  rpc GetReport(WatchServiceGetReportRequest) returns (WatchServiceGetReportResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.report"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Roots of a range, in pages.
+  rpc GetRoots(WatchServiceGetRootsRequest) returns (WatchServiceGetRootsResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Proves that nothing of a range was changed.
+  rpc VerifyRange(WatchServiceVerifyRangeRequest) returns (WatchServiceVerifyRangeResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Movements by verdict with their checks, in pages.
+  rpc ListMovements(WatchServiceListMovementsRequest) returns (WatchServiceListMovementsResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Comparison of a day with the statements.
+  rpc GetDay(WatchServiceGetDayRequest) returns (WatchServiceGetDayResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Steps of a recovery with state, time and persons.
+  rpc GetRecovery(WatchServiceGetRecoveryRequest) returns (WatchServiceGetRecoveryResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms one step of a recovery.
+  rpc ConfirmStep(WatchServiceConfirmStepRequest) returns (WatchServiceConfirmStepResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.lift"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["confirm_step"]
+      act: "change:watch_recovery_step:code"
+    };
+  }
+  // Plan and results of the drills, in pages.
+  rpc ListDrills(WatchServiceListDrillsRequest) returns (WatchServiceListDrillsResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.drill"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a planned test.
+  rpc StartDrill(WatchServiceStartDrillRequest) returns (WatchServiceStartDrillResponse) {
+    option (declaration) = {
+      permission: "wallet.watch.drill"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["start_drill"]
+      act: "change:watch_drill_start:code"
+    };
+  }
+  // Whether movements are proven, only to be shown.
+  rpc GetVerdicts(WatchServiceGetVerdictsRequest) returns (WatchServiceGetVerdictsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// What a stop order names.
+enum WatchScopeKind {
+  // Not given; refused.
+  WATCH_SCOPE_KIND_UNSPECIFIED = 0;
+  // The whole cell.
+  WATCH_SCOPE_KIND_CELL = 1;
+  // An exit.
+  WATCH_SCOPE_KIND_EXIT = 2;
+  // A connector.
+  WATCH_SCOPE_KIND_CONNECTOR = 3;
+  // A part.
+  WATCH_SCOPE_KIND_PART = 4;
+  // A module.
+  WATCH_SCOPE_KIND_MODULE = 5;
+  // A person.
+  WATCH_SCOPE_KIND_PARTY = 6;
+  // An account.
+  WATCH_SCOPE_KIND_ACCOUNT = 7;
+  // A key.
+  WATCH_SCOPE_KIND_KEY = 8;
+  // A release of a plugin.
+  WATCH_SCOPE_KIND_RELEASE = 9;
+}
+
+// What an order does.
+enum WatchOrderAction {
+  // Not given; refused.
+  WATCH_ORDER_ACTION_UNSPECIFIED = 0;
+  // Stops.
+  WATCH_ORDER_ACTION_STOP = 1;
+  // Narrows the service level.
+  WATCH_ORDER_ACTION_TIGHTEN = 2;
+  // Lifts.
+  WATCH_ORDER_ACTION_LIFT = 3;
+}
+
+// What happened to a row or a schema.
+enum WatchChangeKind {
+  // Not given; refused.
+  WATCH_CHANGE_KIND_UNSPECIFIED = 0;
+  // A row was added.
+  WATCH_CHANGE_KIND_INSERT = 1;
+  // A row was changed.
+  WATCH_CHANGE_KIND_UPDATE = 2;
+  // A row was removed.
+  WATCH_CHANGE_KIND_DELETE = 3;
+  // Tables, roles or rights changed.
+  WATCH_CHANGE_KIND_SCHEMA = 4;
+}
+
+// How grave a finding is.
+enum WatchSeverity {
+  // Not given; refused.
+  WATCH_SEVERITY_UNSPECIFIED = 0;
+  // High.
+  WATCH_SEVERITY_HIGH = 1;
+  // Highest.
+  WATCH_SEVERITY_HIGHEST = 2;
+}
+
+// The state of a finding.
+enum WatchFindingState {
+  // Not given; refused.
+  WATCH_FINDING_STATE_UNSPECIFIED = 0;
+  // Not decided.
+  WATCH_FINDING_STATE_OPEN = 1;
+  // Confirmed.
+  WATCH_FINDING_STATE_CONFIRMED = 2;
+  // Dismissed.
+  WATCH_FINDING_STATE_DISMISSED = 3;
+  // Closed.
+  WATCH_FINDING_STATE_CLOSED = 4;
+}
+
+// The verdict on a movement.
+enum WatchVerdict {
+  // Not given; refused.
+  WATCH_VERDICT_UNSPECIFIED = 0;
+  // Being checked.
+  WATCH_VERDICT_WAITING = 1;
+  // Every check passed.
+  WATCH_VERDICT_PROVEN = 2;
+  // A proof is missing after its time.
+  WATCH_VERDICT_UNPROVEN = 3;
+  // A check contradicts.
+  WATCH_VERDICT_FALSE = 4;
+}
+
+// The side of a line.
+enum WatchSide {
+  // Not given; refused.
+  WATCH_SIDE_UNSPECIFIED = 0;
+  // Debit.
+  WATCH_SIDE_DEBIT = 1;
+  // Credit.
+  WATCH_SIDE_CREDIT = 2;
+}
+
+// What a damage report is about.
+enum WatchSubject {
+  // Not given; refused.
+  WATCH_SUBJECT_UNSPECIFIED = 0;
+  // A part.
+  WATCH_SUBJECT_PART = 1;
+  // An instance.
+  WATCH_SUBJECT_INSTANCE = 2;
+  // A key.
+  WATCH_SUBJECT_KEY = 3;
+  // A person of staff.
+  WATCH_SUBJECT_PERSON = 4;
+  // A build.
+  WATCH_SUBJECT_BUILD = 5;
+  // A range of time.
+  WATCH_SUBJECT_RANGE = 6;
+}
+
+// The state of a damage report.
+enum WatchReportState {
+  // Not given; refused.
+  WATCH_REPORT_STATE_UNSPECIFIED = 0;
+  // Being written.
+  WATCH_REPORT_STATE_RUNNING = 1;
+  // Complete.
+  WATCH_REPORT_STATE_COMPLETE = 2;
+}
+
+// The state of a step of a recovery.
+enum WatchStepState {
+  // Not given; refused.
+  WATCH_STEP_STATE_UNSPECIFIED = 0;
+  // Not confirmed.
+  WATCH_STEP_STATE_OPEN = 1;
+  // Confirmed.
+  WATCH_STEP_STATE_CONFIRMED = 2;
+}
+
+// The state of a drill.
+enum WatchDrillState {
+  // Not given; refused.
+  WATCH_DRILL_STATE_UNSPECIFIED = 0;
+  // Planned.
+  WATCH_DRILL_STATE_PLANNED = 1;
+  // Running.
+  WATCH_DRILL_STATE_RUNNING = 2;
+  // Finished.
+  WATCH_DRILL_STATE_FINISHED = 3;
+}
+
+// What a person gave in the console.
+enum WatchSignatureKind {
+  // Not given; refused.
+  WATCH_SIGNATURE_KIND_UNSPECIFIED = 0;
+  // An approving signature.
+  WATCH_SIGNATURE_KIND_SIGNATURE = 1;
+  // An objection.
+  WATCH_SIGNATURE_KIND_OBJECTION = 2;
+}
+
+// What a part did, as one link of its chain.
+message WatchRecord {
+  // The part. Type: code.
+  string part = 1;
+  // The instance. Type: code.
+  string instance = 2;
+  // Position in the chain.
+  uint64 number = 3;
+  // Hash of the link before. Type: hash.
+  string previous_hash = 4;
+  // Hash of this link. Type: hash.
+  string hash = 5;
+  // The record. Type: base64.
+  string content = 6;
+  // Time at the part. Type: instant.
+  string at = 7;
+}
+
+// The signed sign of life of an instance.
+message WatchMark {
+  // The part. Type: code.
+  string part = 1;
+  // The instance. Type: code.
+  string instance = 2;
+  // Last number of the chain.
+  uint64 number = 3;
+  // Last hash. Type: hash.
+  string hash = 4;
+  // Signature of the instance. Type: base64.
+  string signature = 5;
+  // Time at the part. Type: instant.
+  string at = 6;
+}
+
+// One changed row of a database of the cell.
+message WatchRow {
+  // Database. Type: code.
+  string database = 1;
+  // Position in the change stream.
+  uint64 position = 2;
+  // Transaction. Type: code.
+  string transaction_code = 3;
+  // Table. Type: code.
+  string table_name = 4;
+  // What happened.
+  WatchChangeKind kind = 5;
+  // Key of the row. Type: code.
+  string row_key = 6;
+  // Cause that the row names. Type: cau_.
+  optional string cause_id = 7;
+  // Hash before. Type: hash.
+  optional string before_hash = 8;
+  // Hash after. Type: hash.
+  optional string after_hash = 9;
+  // The fields, where the watch holds them; personal values only as ciphertext. Type: base64.
+  optional string fields = 10;
+}
+
+// The signature of a person of staff.
+message WatchSignature {
+  // The signer. Type: stf_.
+  string signer_id = 1;
+  // The key. Type: code.
+  string key_id = 2;
+  // The signature. Type: base64.
+  string signature = 3;
+  // When it was given. Type: instant.
+  string signed_at = 4;
+}
+
+// A stop order.
+message WatchOrder {
+  // The order. Type: stp_.
+  string id = 1;
+  // Rises without gaps for each cell.
+  uint64 number = 2;
+  // What it does.
+  WatchOrderAction action = 3;
+  // What is named.
+  WatchScopeKind scope_kind = 4;
+  // Which one; absent for the cell. Type: code.
+  optional string scope_target = 5;
+  // Service level, for the cell. Type: code.
+  optional string level = 6;
+  // Reason. Type: code.
+  string reason_code = 7;
+  // End, where the order ends by itself. Type: instant.
+  optional string until = 8;
+  // Evidence of the person, for the lift of an own stop. Type: base64.
+  optional string evidence = 9;
+  // Staff signatures.
+  repeated WatchSignature signatures = 10;
+  // Signature of the watch. Type: base64.
+  string watch_signature = 11;
+}
+
+// A lift or wider level that waits for signatures.
+message WatchLiftProposal {
+  // The proposal. Type: code.
+  string id = 1;
+  // Order to be lifted. Type: stp_.
+  string order_id = 2;
+  // Wider level. Type: code.
+  optional string level = 3;
+  // Digest that is signed. Type: hash.
+  string digest = 4;
+  // Reason written by staff. Type: personal.
+  string reason = 5;
+  // Who proposed it. Type: stf_.
+  string proposed_by = 6;
+  // When. Type: instant.
+  string proposed_at = 7;
+  // Not before this time. Type: instant.
+  optional string waits_until = 8;
+  // Signatures given.
+  repeated WatchSignature signatures = 9;
+}
+
+// The last sign of life of a source.
+message WatchSource {
+  // Source. Type: code.
+  string source = 1;
+  // Part. Type: code.
+  optional string part = 2;
+  // Instance. Type: code.
+  optional string instance = 3;
+  // Last sign of life. Type: instant.
+  string last_sign_at = 4;
+  // Last number.
+  uint64 last_number = 5;
+  // Delay. Type: duration.
+  string delay = 6;
+}
+
+// What an exit has used of its cap.
+message WatchExit {
+  // The exit. Type: code.
+  string exit = 1;
+  // Used.
+  Money used = 2;
+  // Cap.
+  Money cap = 3;
+}
+
+// Something that the watch found.
+message WatchFinding {
+  // The finding. Type: fnd_.
+  string id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Severity.
+  WatchSeverity severity = 3;
+  // Part where it was seen. Type: code.
+  optional string part = 4;
+  // Instance. Type: code.
+  optional string instance = 5;
+  // Build. Type: code.
+  optional string build = 6;
+  // Key. Type: code.
+  optional string key_id = 7;
+  // Records, changes and movements. Type: code.
+  repeated string evidence = 8;
+  // Stop order that followed. Type: stp_.
+  optional string order_id = 9;
+  // State.
+  WatchFindingState state = 10;
+  // Who decided. Type: stf_.
+  optional string decided_by = 11;
+  // Reason written by that person. Type: personal.
+  optional string reason = 12;
+  // When it was opened. Type: instant.
+  string opened_at = 13;
+}
+
+// A change of staff that waits for the second look.
+message WatchChange {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Operation that it approves. Type: code.
+  string operation = 2;
+  // Class of the change. Type: code.
+  string change_class = 3;
+  // Digest that the console computed. Type: hash.
+  string digest = 4;
+  // When it was prepared. Type: instant.
+  string prepared_at = 5;
+}
+
+// One field that a change changes.
+message WatchChangedField {
+  // Field. Type: code.
+  string field = 1;
+  // Value before, as the console shows it. Type: personal.
+  optional string old_value = 2;
+  // Value after, as the console shows it. Type: personal.
+  optional string new_value = 3;
+}
+
+// A signature or objection given in the console.
+message WatchSignatureEntry {
+  // Position, without gaps.
+  uint64 number = 1;
+  // The change. Type: chg_.
+  string change_id = 2;
+  // The person. Type: stf_.
+  string signer_id = 3;
+  // Signature or objection.
+  WatchSignatureKind kind = 4;
+  // Key of a signature. Type: code.
+  optional string key_id = 5;
+  // The signature. Type: base64.
+  optional string signature = 6;
+  // Reason of an objection. Type: personal.
+  optional string reason = 7;
+  // When it was given. Type: instant.
+  string at = 8;
+}
+
+// A damage report.
+message WatchReport {
+  // The report. Type: rpt_.
+  string id = 1;
+  // What it is about.
+  WatchSubject subject = 2;
+  // Which one; absent for a range. Type: code.
+  optional string target = 3;
+  // Start of the range. Type: instant.
+  string from_time = 4;
+  // End of the range. Type: instant.
+  string until_time = 5;
+  // State.
+  WatchReportState state = 6;
+  // Last minute up to which everything fits. Type: instant.
+  optional string sound_until = 7;
+  // The report. Type: base64.
+  optional string content = 8;
+}
+
+// The joined root of one minute.
+message WatchRoot {
+  // The minute. Type: instant.
+  string minute = 1;
+  // The root. Type: hash.
+  string hash = 2;
+  // Signature of the watch. Type: base64.
+  string signature = 3;
+  // Signature of the second place. Type: base64.
+  optional string witness_signature = 4;
+  // Place in the archive. Type: code.
+  string archive_ref = 5;
+}
+
+// The result of one check of a movement.
+message WatchCheck {
+  // Check. Type: code.
+  string check = 1;
+  // Whether it passed.
+  bool passed = 2;
+}
+
+// One line of a movement as the watch books it.
+message WatchLine {
+  // Account. Type: lac_.
+  string account_id = 1;
+  // Side.
+  WatchSide side = 2;
+  // Amount.
+  Money amount = 3;
+  // Sequence.
+  uint64 sequence = 4;
+}
+
+// A movement with its verdict.
+message WatchMovement {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Type. Type: code.
+  string movement_type = 2;
+  // Class. Type: code.
+  string movement_class = 3;
+  // Hash of the proof in the archive. Type: hash.
+  optional string proof_hash = 4;
+  // Verdict.
+  WatchVerdict verdict = 5;
+  // Checks.
+  repeated WatchCheck checks = 6;
+  // Number of the permit.
+  optional uint64 permit_number = 7;
+  // Lines.
+  repeated WatchLine lines = 8;
+}
+
+// The comparison of one account on one day.
+message WatchDayLine {
+  // Account. Type: code.
+  string account = 1;
+  // Sum of the watch.
+  Money watch_amount = 2;
+  // Sum of the ledger.
+  Money ledger_amount = 3;
+  // Sum of the statement.
+  optional Money statement_amount = 4;
+  // Difference that no known movement explains.
+  Money unexplained = 5;
+}
+
+// One step of a recovery.
+message WatchStep {
+  // Step. Type: code.
+  string step = 1;
+  // State.
+  WatchStepState state = 2;
+  // When it was confirmed. Type: instant.
+  optional string at = 3;
+  // Persons. Type: stf_.
+  repeated string persons = 4;
+}
+
+// A time that a drill reached.
+message WatchTime {
+  // What was measured. Type: code.
+  string target = 1;
+  // Time reached. Type: duration.
+  string reached = 2;
+}
+
+// A planned test.
+message WatchDrill {
+  // The drill. Type: code.
+  string id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // What is tested. Type: code.
+  optional string target = 3;
+  // Planned time. Type: instant.
+  string planned_at = 4;
+  // State.
+  WatchDrillState state = 5;
+  // Times reached.
+  repeated WatchTime times = 6;
+}
+
+// What may be shown about a movement.
+message WatchShownVerdict {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Proven; false means not yet proven.
+  bool proven = 2;
+}
+
+// Request of PutRecords.
+message WatchServicePutRecordsRequest {
+  // Records in the order of the chain.
+  repeated WatchRecord records = 1;
+  // Marks.
+  repeated WatchMark marks = 2;
+}
+
+// Answer of PutRecords.
+message WatchServicePutRecordsResponse {
+  // Last number that is stored.
+  uint64 stored_to = 1;
+}
+
+// Request of PutRoot.
+message WatchServicePutRootRequest {
+  // Chain. Type: code.
+  string chain = 1;
+  // Last number.
+  uint64 number = 2;
+  // Last hash. Type: hash.
+  string hash = 3;
+  // Time at the part. Type: instant.
+  string at = 4;
+}
+
+// Answer of PutRoot.
+message WatchServicePutRootResponse {
+  // Time of arrival. Type: instant.
+  string received_at = 1;
+}
+
+// Request of PutChanges.
+message WatchServicePutChangesRequest {
+  // Changed rows in their order.
+  repeated WatchRow rows = 1;
+}
+
+// Answer of PutChanges.
+message WatchServicePutChangesResponse {
+  // Last number that is stored.
+  uint64 stored_to = 1;
+}
+
+// Request of WatchOrders.
+message WatchServiceWatchOrdersRequest {
+  // Last number that the caller holds.
+  uint64 after_number = 1;
+}
+
+// Answer of WatchOrders.
+message WatchServiceWatchOrdersResponse {
+  // Orders in order.
+  repeated WatchOrder orders = 1;
+  // Service level. Type: code.
+  string level = 2;
+}
+
+// Request of ConfirmOrder.
+message WatchServiceConfirmOrderRequest {
+  // The order. Type: stp_.
+  string order_id = 1;
+  // Instance that acts. Type: code.
+  string instance = 2;
+  // Since when. Type: instant.
+  string acted_at = 3;
+}
+
+// Answer of ConfirmOrder.
+message WatchServiceConfirmOrderResponse {
+  // When it was stored. Type: instant.
+  string recorded_at = 1;
+}
+
+// Request of RequestStop.
+message WatchServiceRequestStopRequest {
+  // What is named.
+  WatchScopeKind scope_kind = 1;
+  // Which one; absent for the cell. Type: code.
+  optional string scope_target = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+  // End asked for. Type: instant.
+  optional string until = 4;
+  // Pass of the phone of the person, for an emergency stop. Type: base64.
+  optional string pass = 5;
+}
+
+// Answer of RequestStop.
+message WatchServiceRequestStopResponse {
+  // The signed order.
+  WatchOrder order = 1;
+}
+
+// Request of RequestLift.
+message WatchServiceRequestLiftRequest {
+  // The stop. Type: stp_.
+  string order_id = 1;
+  // Evidence of the person. Type: base64.
+  string evidence = 2;
+}
+
+// Answer of RequestLift.
+message WatchServiceRequestLiftResponse {
+  // The signed order.
+  WatchOrder order = 1;
+}
+
+// Request of BeginSignIn.
+message WatchServiceBeginSignInRequest {
+  // Security key that will sign. Type: code.
+  string key_id = 1;
+}
+
+// Answer of BeginSignIn.
+message WatchServiceBeginSignInResponse {
+  // This sign-in. Type: code.
+  string sign_in_id = 1;
+  // Challenge for the key. Type: base64.
+  string challenge = 2;
+  // End of the challenge. Type: instant.
+  string expires_at = 3;
+}
+
+// Request of FinishSignIn.
+message WatchServiceFinishSignInRequest {
+  // The sign-in. Type: code.
+  string sign_in_id = 1;
+  // Answer of the security key. Type: base64.
+  string assertion = 2;
+}
+
+// Answer of FinishSignIn.
+message WatchServiceFinishSignInResponse {
+  // Session. Type: ses_.
+  string session_id = 1;
+  // Session token. Type: token.
+  string token = 2;
+  // End of the session. Type: instant.
+  string expires_at = 3;
+  // Pages that are open to the person. Type: code.
+  repeated string pages = 4;
+  // Age of the copy of the key list. Type: instant.
+  string lists_as_of = 5;
+}
+
+// Request of EndSession.
+message WatchServiceEndSessionRequest {
+  // Session. Type: ses_.
+  string session_id = 1;
+}
+
+// Answer of EndSession.
+message WatchServiceEndSessionResponse {
+  // When it ended. Type: instant.
+  string ended_at = 1;
+}
+
+// Request of Stop.
+message WatchServiceStopRequest {
+  // What is named.
+  WatchScopeKind scope_kind = 1;
+  // Which one; absent for the cell. Type: code.
+  optional string scope_target = 2;
+  // Service level, for the cell. Type: code.
+  optional string level = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+  // Reason written by staff. Type: personal.
+  string reason = 5;
+}
+
+// Answer of Stop.
+message WatchServiceStopResponse {
+  // The signed order.
+  WatchOrder order = 1;
+}
+
+// Request of ProposeLift.
+message WatchServiceProposeLiftRequest {
+  // Order to be lifted. Type: stp_.
+  string order_id = 1;
+  // Wider level. Type: code.
+  optional string level = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+}
+
+// Answer of ProposeLift.
+message WatchServiceProposeLiftResponse {
+  // The proposal.
+  WatchLiftProposal proposal = 1;
+}
+
+// Request of SignLift.
+message WatchServiceSignLiftRequest {
+  // The proposal. Type: code.
+  string proposal_id = 1;
+  // Digest that was signed. Type: hash.
+  string digest = 2;
+  // Signature. Type: base64.
+  string signature = 3;
+}
+
+// Answer of SignLift.
+message WatchServiceSignLiftResponse {
+  // The proposal.
+  WatchLiftProposal proposal = 1;
+  // The order, once lifted.
+  optional WatchOrder order = 2;
+}
+
+// Request of GetState.
+message WatchServiceGetStateRequest {}
+
+// Answer of GetState.
+message WatchServiceGetStateResponse {
+  // Service level. Type: code.
+  string level = 1;
+  // Active orders.
+  repeated WatchOrder orders = 2;
+  // Sources.
+  repeated WatchSource sources = 3;
+  // Exits.
+  repeated WatchExit exits = 4;
+}
+
+// Request of ListFindings.
+message WatchServiceListFindingsRequest {
+  // Only this state.
+  optional WatchFindingState state = 1;
+  // Only this severity.
+  optional WatchSeverity severity = 2;
+  // Entries of a page.
+  optional uint32 page_size = 3;
+  // Token of the page. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListFindings.
+message WatchServiceListFindingsResponse {
+  // Findings.
+  repeated WatchFinding findings = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of DecideFinding.
+message WatchServiceDecideFindingRequest {
+  // The finding. Type: fnd_.
+  string finding_id = 1;
+  // New state.
+  WatchFindingState decision = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+}
+
+// Answer of DecideFinding.
+message WatchServiceDecideFindingResponse {
+  // The finding.
+  WatchFinding finding = 1;
+}
+
+// Request of ListChanges.
+message WatchServiceListChangesRequest {
+  // Entries of a page.
+  optional uint32 page_size = 1;
+  // Token of the page. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListChanges.
+message WatchServiceListChangesResponse {
+  // Changes.
+  repeated WatchChange changes = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetChange.
+message WatchServiceGetChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+}
+
+// Answer of GetChange.
+message WatchServiceGetChangeResponse {
+  // The change.
+  WatchChange change = 1;
+  // Complete content from the change stream. Type: base64.
+  string content = 2;
+  // Every field that changes.
+  repeated WatchChangedField fields = 3;
+  // Whether money ever went to this destination.
+  optional bool destination_known = 4;
+  // Requests of this person for the same this month.
+  uint32 requests_this_month = 5;
+  // Whether the old value is the value in force.
+  bool old_value_in_force = 6;
+}
+
+// Request of SignChange.
+message WatchServiceSignChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Digest that was signed. Type: hash.
+  string digest = 2;
+  // Signature. Type: base64.
+  string signature = 3;
+}
+
+// Answer of SignChange.
+message WatchServiceSignChangeResponse {
+  // The signature.
+  WatchSignatureEntry entry = 1;
+}
+
+// Request of ObjectChange.
+message WatchServiceObjectChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Digest of the content. Type: hash.
+  string digest = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+}
+
+// Answer of ObjectChange.
+message WatchServiceObjectChangeResponse {
+  // The objection.
+  WatchSignatureEntry entry = 1;
+}
+
+// Request of WatchSignatures.
+message WatchServiceWatchSignaturesRequest {
+  // Last number that the caller holds.
+  uint64 after_number = 1;
+}
+
+// Answer of WatchSignatures.
+message WatchServiceWatchSignaturesResponse {
+  // Entries in order.
+  repeated WatchSignatureEntry entries = 1;
+}
+
+// Request of StartReport.
+message WatchServiceStartReportRequest {
+  // What it is about.
+  WatchSubject subject = 1;
+  // Which one; absent for a range. Type: code.
+  optional string target = 2;
+  // Start. Type: instant.
+  string from_time = 3;
+  // End. Type: instant.
+  string until_time = 4;
+  // Reason written by staff. Type: personal.
+  string reason = 5;
+}
+
+// Answer of StartReport.
+message WatchServiceStartReportResponse {
+  // The report.
+  WatchReport report = 1;
+}
+
+// Request of GetReport.
+message WatchServiceGetReportRequest {
+  // The report. Type: rpt_.
+  string report_id = 1;
+}
+
+// Answer of GetReport.
+message WatchServiceGetReportResponse {
+  // The report.
+  WatchReport report = 1;
+}
+
+// Request of GetRoots.
+message WatchServiceGetRootsRequest {
+  // Start of the range. Type: instant.
+  string from_time = 1;
+  // End of the range. Type: instant.
+  string until_time = 2;
+  // Entries of a page.
+  optional uint32 page_size = 3;
+  // Token of the page. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetRoots.
+message WatchServiceGetRootsResponse {
+  // Roots.
+  repeated WatchRoot roots = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of VerifyRange.
+message WatchServiceVerifyRangeRequest {
+  // Start of the range. Type: instant.
+  string from_time = 1;
+  // End of the range. Type: instant.
+  string until_time = 2;
+}
+
+// Answer of VerifyRange.
+message WatchServiceVerifyRangeResponse {
+  // Whether everything fits.
+  bool fits = 1;
+  // First minute that does not fit. Type: instant.
+  optional string first_bad_minute = 2;
+}
+
+// Request of ListMovements.
+message WatchServiceListMovementsRequest {
+  // Only this verdict.
+  optional WatchVerdict verdict = 1;
+  // Entries of a page.
+  optional uint32 page_size = 2;
+  // Token of the page. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListMovements.
+message WatchServiceListMovementsResponse {
+  // Movements.
+  repeated WatchMovement movements = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetDay.
+message WatchServiceGetDayRequest {
+  // The day. Type: business date.
+  string date = 1;
+}
+
+// Answer of GetDay.
+message WatchServiceGetDayResponse {
+  // The day. Type: business date.
+  string date = 1;
+  // Comparison by account.
+  repeated WatchDayLine lines = 2;
+}
+
+// Request of GetRecovery.
+message WatchServiceGetRecoveryRequest {}
+
+// Answer of GetRecovery.
+message WatchServiceGetRecoveryResponse {
+  // Steps.
+  repeated WatchStep steps = 1;
+}
+
+// Request of ConfirmStep.
+message WatchServiceConfirmStepRequest {
+  // The step. Type: code.
+  string step = 1;
+}
+
+// Answer of ConfirmStep.
+message WatchServiceConfirmStepResponse {
+  // The step.
+  WatchStep step = 1;
+}
+
+// Request of ListDrills.
+message WatchServiceListDrillsRequest {
+  // Entries of a page.
+  optional uint32 page_size = 1;
+  // Token of the page. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListDrills.
+message WatchServiceListDrillsResponse {
+  // Drills.
+  repeated WatchDrill drills = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of StartDrill.
+message WatchServiceStartDrillRequest {
+  // Kind. Type: code.
+  string kind = 1;
+  // What is tested. Type: code.
+  optional string target = 2;
+  // Planned time. Type: instant.
+  string planned_at = 3;
+}
+
+// Answer of StartDrill.
+message WatchServiceStartDrillResponse {
+  // The drill.
+  WatchDrill drill = 1;
+}
+
+// Request of GetVerdicts.
+message WatchServiceGetVerdictsRequest {
+  // At most 100 movements. Type: mov_.
+  repeated string movement_ids = 1;
+}
+
+// Answer of GetVerdicts.
+message WatchServiceGetVerdictsResponse {
+  // Verdicts.
+  repeated WatchShownVerdict verdicts = 1;
+}

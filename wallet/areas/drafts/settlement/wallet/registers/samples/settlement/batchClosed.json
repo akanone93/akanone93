@@ -1,0 +1,47 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000001",
+  "type": "settlement.batchClosed.v1",
+  "source": "cel_01m8qedc00e008000000000001/settlement",
+  "subject": "stb_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000001",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "batchId": "stb_01m8qedc00e008000000000001",
+    "kind": "SETTLEMENT_BATCH_KIND_REGULAR",
+    "counterparty": "mer_01m8qedc00e008000000000001",
+    "partyId": "pty_01jv000000e00800000000000a",
+    "currency": "ETB",
+    "periodFrom": "2026-11-29T23:00:00.000Z",
+    "periodTo": "2026-11-30T23:00:00.000Z",
+    "gross": {
+      "currencyCode": "ETB",
+      "minorUnits": "8640000"
+    },
+    "fees": {
+      "currencyCode": "ETB",
+      "minorUnits": "129600"
+    },
+    "taxes": {
+      "currencyCode": "ETB",
+      "minorUnits": "19440"
+    },
+    "refunds": {
+      "currencyCode": "ETB",
+      "minorUnits": "150000"
+    },
+    "chargebacks": {
+      "currencyCode": "ETB",
+      "minorUnits": "65000"
+    },
+    "payout": {
+      "currencyCode": "ETB",
+      "minorUnits": "8121412"
+    },
+    "carriedOut": {
+      "currencyCode": "ETB"
+    }
+  }
+}
