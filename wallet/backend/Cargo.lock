@@ -1646,6 +1646,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "settlement"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "serde_json",
+ "settlement",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "settlement-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "settlement",
+ "tokio",
+]
+
+[[package]]
 name = "sha2"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,1220 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Settlement with merchants, agents, billers, partners and networks: batches, payout
+// accounts, positions, statements from outside, their comparison and the exceptions.
+// Every text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Pays what the institution owes, collects what it is owed, and proves with statements
+// from outside that every payment outside is the same as inside.
+service SettlementService {
+  // Batches by counterparty, party, state, kind and day, in pages.
+  rpc ListBatches(SettlementServiceListBatchesRequest) returns (SettlementServiceListBatchesResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One batch with its reserve and a page of its lines.
+  rpc GetBatch(SettlementServiceGetBatchRequest) returns (SettlementServiceGetBatchResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One batch as a file.
+  rpc ExportBatch(SettlementServiceExportBatchRequest) returns (SettlementServiceExportBatchResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // What a payout at once would pay, cost and reach. Changes nothing.
+  rpc PreparePayOutNow(SettlementServicePreparePayOutNowRequest) returns (SettlementServicePreparePayOutNowResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Closes the open batch and pays it at once, only as it was prepared.
+  rpc PayOutNow(SettlementServicePayOutNowRequest) returns (SettlementServicePayOutNowResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:settlement_payout_now:amount"]
+      effect: EFFECT_ACTS
+      steps: [
+        "close_batch",
+        "pay_batch"
+      ]
+    };
+  }
+  // Hands a confirmed account to the register of the guard. The account can be used only
+  // when the register says so.
+  rpc SetPayoutAccount(SettlementServiceSetPayoutAccountRequest) returns (SettlementServiceSetPayoutAccountResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:settlement_payout_account:account"]
+      confirmation: "confirmation"
+      effect: EFFECT_ACTS
+      steps: ["register_destination"]
+    };
+  }
+  // Ends a payout account.
+  rpc EndPayoutAccount(SettlementServiceEndPayoutAccountRequest) returns (SettlementServiceEndPayoutAccountResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["end_destination"]
+    };
+  }
+  // Releases held batches, or carries them to the next one.
+  rpc ApproveBatch(SettlementServiceApproveBatchRequest) returns (SettlementServiceApproveBatchResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["decide_batches"]
+    };
+  }
+  // Stops a batch before its payout.
+  rpc HoldBatch(SettlementServiceHoldBatchRequest) returns (SettlementServiceHoldBatchResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["hold_batch"]
+    };
+  }
+  // Positions by currency and state, in pages.
+  rpc ListPositions(SettlementServiceListPositionsRequest) returns (SettlementServiceListPositionsResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One position with the payments that the module proposes.
+  rpc GetPosition(SettlementServiceGetPositionRequest) returns (SettlementServiceGetPositionResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Pays or books what staff have signed, only to a registered account.
+  rpc PayCounterparty(SettlementServicePayCounterpartyRequest) returns (SettlementServicePayCounterpartyResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["pay_counterparty"]
+    };
+  }
+  // Fetches a statement, or accepts one brought by hand.
+  rpc ImportStatement(SettlementServiceImportStatementRequest) returns (SettlementServiceImportStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.approve", "wallet.settlement.import"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["import_statement"]
+    };
+  }
+  // Statements by source, account, state and day, in pages.
+  rpc ListStatements(SettlementServiceListStatementsRequest) returns (SettlementServiceListStatementsResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One statement with a page of its lines and their results.
+  rpc GetStatement(SettlementServiceGetStatementRequest) returns (SettlementServiceGetStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts the run of a source and day, or continues it.
+  rpc StartReconciliation(SettlementServiceStartReconciliationRequest) returns (SettlementServiceStartReconciliationResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.import"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_run"]
+    };
+  }
+  // One run with the bookings of the day that it has prepared.
+  rpc GetReconciliation(SettlementServiceGetReconciliationRequest) returns (SettlementServiceGetReconciliationResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Exceptions by kind, state, age, counterparty and movement, in pages.
+  rpc ListExceptions(SettlementServiceListExceptionsRequest) returns (SettlementServiceListExceptionsResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One exception.
+  rpc GetException(SettlementServiceGetExceptionRequest) returns (SettlementServiceGetExceptionResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Matches, corrects or writes off a difference, with evidence.
+  rpc ResolveException(SettlementServiceResolveExceptionRequest) returns (SettlementServiceResolveExceptionResponse) {
+    option (declaration) = {
+      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["resolve_exception"]
+    };
+  }
+}
+
+// Why a batch was closed.
+enum SettlementBatchKind {
+  // Not given; refused.
+  SETTLEMENT_BATCH_KIND_UNSPECIFIED = 0;
+  // The schedule.
+  SETTLEMENT_BATCH_KIND_REGULAR = 1;
+  // A payout at once.
+  SETTLEMENT_BATCH_KIND_INSTANT = 2;
+  // The end of the contract.
+  SETTLEMENT_BATCH_KIND_CLOSING = 3;
+}
+
+// The state of a batch.
+enum SettlementBatchState {
+  // Not given; refused.
+  SETTLEMENT_BATCH_STATE_UNSPECIFIED = 0;
+  // It takes lines.
+  SETTLEMENT_BATCH_STATE_OPEN = 1;
+  // Range and sums are fixed.
+  SETTLEMENT_BATCH_STATE_CLOSED = 2;
+  // It may be paid.
+  SETTLEMENT_BATCH_STATE_APPROVED = 3;
+  // It waits for people.
+  SETTLEMENT_BATCH_STATE_HELD = 4;
+  // Its amount stands in the next batch; final.
+  SETTLEMENT_BATCH_STATE_CARRIED = 5;
+  // The payout is under way, or its outcome is unknown.
+  SETTLEMENT_BATCH_STATE_PAYING = 6;
+  // The payout is completed; final.
+  SETTLEMENT_BATCH_STATE_PAID = 7;
+  // The payout has failed; the money stays with the counterparty.
+  SETTLEMENT_BATCH_STATE_FAILED = 8;
+}
+
+// What a line of a batch is.
+enum SettlementLineKind {
+  // Not given; refused.
+  SETTLEMENT_LINE_KIND_UNSPECIFIED = 0;
+  // A payment.
+  SETTLEMENT_LINE_KIND_PAYMENT = 1;
+  // A refund.
+  SETTLEMENT_LINE_KIND_REFUND = 2;
+  // A chargeback.
+  SETTLEMENT_LINE_KIND_CHARGEBACK = 3;
+  // A returned payment.
+  SETTLEMENT_LINE_KIND_RETURN = 4;
+  // A fee.
+  SETTLEMENT_LINE_KIND_FEE = 5;
+  // A commission.
+  SETTLEMENT_LINE_KIND_COMMISSION = 6;
+  // A correction.
+  SETTLEMENT_LINE_KIND_CORRECTION = 7;
+  // Reserve, debt and payout of the batch itself.
+  SETTLEMENT_LINE_KIND_OWN = 8;
+}
+
+// Where a payout goes.
+enum SettlementPayTo {
+  // Not given; refused.
+  SETTLEMENT_PAY_TO_UNSPECIFIED = 0;
+  // The merchant wallet; it stays inside.
+  SETTLEMENT_PAY_TO_WALLET = 1;
+  // An account in the register of the guard.
+  SETTLEMENT_PAY_TO_ACCOUNT = 2;
+}
+
+// The state of a payout account in the register of the guard.
+enum SettlementDestinationState {
+  // Not given; refused.
+  SETTLEMENT_DESTINATION_STATE_UNSPECIFIED = 0;
+  // Registered, not usable yet.
+  SETTLEMENT_DESTINATION_STATE_WAITING = 1;
+  // It can be used.
+  SETTLEMENT_DESTINATION_STATE_ACTIVE = 2;
+  // It is no longer used; final.
+  SETTLEMENT_DESTINATION_STATE_ENDED = 3;
+}
+
+// The form of an exported batch.
+enum SettlementFileFormat {
+  // Not given; refused.
+  SETTLEMENT_FILE_FORMAT_UNSPECIFIED = 0;
+  // Table as text.
+  SETTLEMENT_FILE_FORMAT_CSV = 1;
+  // Document.
+  SETTLEMENT_FILE_FORMAT_PDF = 2;
+}
+
+// What staff decide about held batches.
+enum SettlementBatchDecision {
+  // Not given; refused.
+  SETTLEMENT_BATCH_DECISION_UNSPECIFIED = 0;
+  // They may be paid.
+  SETTLEMENT_BATCH_DECISION_RELEASE = 1;
+  // Their amount goes to the next batch.
+  SETTLEMENT_BATCH_DECISION_CARRY = 2;
+}
+
+// The state of a position.
+enum SettlementPositionState {
+  // Not given; refused.
+  SETTLEMENT_POSITION_STATE_UNSPECIFIED = 0;
+  // Below the first share of the cap.
+  SETTLEMENT_POSITION_STATE_NORMAL = 1;
+  // The first share of the cap is reached.
+  SETTLEMENT_POSITION_STATE_WARNED = 2;
+  // The cap is reached; new movements are refused.
+  SETTLEMENT_POSITION_STATE_CUT_OFF = 3;
+}
+
+// What staff pay or book.
+enum SettlementPaymentPurpose {
+  // Not given; refused.
+  SETTLEMENT_PAYMENT_PURPOSE_UNSPECIFIED = 0;
+  // What is owed to a counterparty.
+  SETTLEMENT_PAYMENT_PURPOSE_NET_PAYMENT = 1;
+  // Money for a settlement account, from another account of the institution.
+  SETTLEMENT_PAYMENT_PURPOSE_SUPPLY = 2;
+  // Money in advance to a supplier.
+  SETTLEMENT_PAYMENT_PURPOSE_IN_ADVANCE = 3;
+  // A cost of a network, biller or partner.
+  SETTLEMENT_PAYMENT_PURPOSE_COST = 4;
+  // Income to the own account of the institution.
+  SETTLEMENT_PAYMENT_PURPOSE_INCOME_WITHDRAWAL = 5;
+  // What a run has prepared from the statements.
+  SETTLEMENT_PAYMENT_PURPOSE_BOOKING_OF_THE_DAY = 6;
+}
+
+// The kind of a statement.
+enum SettlementStatementKind {
+  // Not given; refused.
+  SETTLEMENT_STATEMENT_KIND_UNSPECIFIED = 0;
+  // Statement of a bank account.
+  SETTLEMENT_STATEMENT_KIND_ACCOUNT_STATEMENT = 1;
+  // Report of a network, processor, biller or partner.
+  SETTLEMENT_STATEMENT_KIND_SETTLEMENT_REPORT = 2;
+  // Cleared card payments.
+  SETTLEMENT_STATEMENT_KIND_CARD_CLEARING = 3;
+  // Entries of the wallet system of the bank.
+  SETTLEMENT_STATEMENT_KIND_PROVIDER_ENTRIES = 4;
+}
+
+// How a statement came.
+enum SettlementStatementOrigin {
+  // Not given; refused.
+  SETTLEMENT_STATEMENT_ORIGIN_UNSPECIFIED = 0;
+  // As a file.
+  SETTLEMENT_STATEMENT_ORIGIN_FILE = 1;
+  // As the answer to a call.
+  SETTLEMENT_STATEMENT_ORIGIN_CALL = 2;
+  // Brought by a person.
+  SETTLEMENT_STATEMENT_ORIGIN_HAND = 3;
+}
+
+// The state of a statement.
+enum SettlementStatementState {
+  // Not given; refused.
+  SETTLEMENT_STATEMENT_STATE_UNSPECIFIED = 0;
+  // At least the first part of its lines is stored.
+  SETTLEMENT_STATEMENT_STATE_RECEIVED = 1;
+  // Each line is matched, cancelled out or an exception.
+  SETTLEMENT_STATEMENT_STATE_COMPARED = 2;
+  // A corrected version was accepted; final.
+  SETTLEMENT_STATEMENT_STATE_REPLACED = 3;
+}
+
+// The side of a line in a statement, as the holder of the account sees it.
+enum SettlementLineSide {
+  // Not given; refused.
+  SETTLEMENT_LINE_SIDE_UNSPECIFIED = 0;
+  // Money has left the account.
+  SETTLEMENT_LINE_SIDE_DEBIT = 1;
+  // Money has come to the account.
+  SETTLEMENT_LINE_SIDE_CREDIT = 2;
+}
+
+// What became of a line of a statement.
+enum SettlementLineResult {
+  // Not given; refused.
+  SETTLEMENT_LINE_RESULT_UNSPECIFIED = 0;
+  // Not explained yet.
+  SETTLEMENT_LINE_RESULT_OPEN = 1;
+  // It belongs to a movement.
+  SETTLEMENT_LINE_RESULT_MATCHED = 2;
+  // Another line takes it back.
+  SETTLEMENT_LINE_RESULT_CANCELLED_OUT = 3;
+  // People decide.
+  SETTLEMENT_LINE_RESULT_EXCEPTION = 4;
+}
+
+// The state of a run.
+enum SettlementRunState {
+  // Not given; refused.
+  SETTLEMENT_RUN_STATE_UNSPECIFIED = 0;
+  // A statement is missing.
+  SETTLEMENT_RUN_STATE_WAITING = 1;
+  // Lines are being compared.
+  SETTLEMENT_RUN_STATE_RUNNING = 2;
+  // Every line has a result.
+  SETTLEMENT_RUN_STATE_FINISHED = 3;
+}
+
+// What was found.
+enum SettlementExceptionKind {
+  // Not given; refused.
+  SETTLEMENT_EXCEPTION_KIND_UNSPECIFIED = 0;
+  // A completed payment is not in the statements that cover its time.
+  SETTLEMENT_EXCEPTION_KIND_MISSING_OUTSIDE = 1;
+  // Money left, and no movement explains it.
+  SETTLEMENT_EXCEPTION_KIND_MISSING_INSIDE = 2;
+  // Money came, and no movement explains it.
+  SETTLEMENT_EXCEPTION_KIND_UNKNOWN_CREDIT = 3;
+  // Same reference, other amount.
+  SETTLEMENT_EXCEPTION_KIND_AMOUNT_DIFFERS = 4;
+  // The outside result contradicts a final state.
+  SETTLEMENT_EXCEPTION_KIND_CONTRADICTS_FINAL = 5;
+  // One payment stands in the statement twice.
+  SETTLEMENT_EXCEPTION_KIND_EXECUTED_TWICE = 6;
+  // No amount in the currency of the movement.
+  SETTLEMENT_EXCEPTION_KIND_CURRENCY_DIFFERS = 7;
+  // The dates are too far apart.
+  SETTLEMENT_EXCEPTION_KIND_DATE_DIFFERS = 8;
+  // Gap between two statements.
+  SETTLEMENT_EXCEPTION_KIND_BALANCE_BREAK = 9;
+  // A statement is late.
+  SETTLEMENT_EXCEPTION_KIND_STATEMENT_MISSING = 10;
+  // A correction contradicts what was booked.
+  SETTLEMENT_EXCEPTION_KIND_STATEMENT_CHANGED = 11;
+  // Sums, lines and ledger do not agree.
+  SETTLEMENT_EXCEPTION_KIND_BATCH_DIFFERS = 12;
+  // Difference to the wallet system of the bank.
+  SETTLEMENT_EXCEPTION_KIND_MIRROR_DIFFERS = 13;
+  // Difference between transit account and open holds.
+  SETTLEMENT_EXCEPTION_KIND_TRANSIT_DIFFERS = 14;
+}
+
+// The state of an exception.
+enum SettlementExceptionState {
+  // Not given; refused.
+  SETTLEMENT_EXCEPTION_STATE_UNSPECIFIED = 0;
+  // Nobody has proposed anything.
+  SETTLEMENT_EXCEPTION_STATE_OPEN = 1;
+  // One person has proposed a resolution.
+  SETTLEMENT_EXCEPTION_STATE_PROPOSED = 2;
+  // It is decided or explained; final.
+  SETTLEMENT_EXCEPTION_STATE_RESOLVED = 3;
+}
+
+// A batch. Its sums are those of its lines and are never calculated by the reader.
+message SettlementBatch {
+  // The batch. Type: stb_.
+  string id = 1;
+  // The agreement. Type: uuid.
+  string agreement_id = 2;
+  // Its version.
+  uint32 agreement_version = 3;
+  // ID of the merchant, biller, partner or party, or code of the network, processor or
+  // authority. Type: code.
+  string counterparty = 4;
+  // Party behind the counterparty. Type: pty_.
+  optional string party_id = 5;
+  // Currency. Type: currency.
+  string currency = 6;
+  // Why it is closed.
+  SettlementBatchKind kind = 7;
+  // Account of the counterparty in the ledger. Type: lac_.
+  string account_id = 8;
+  // First number of the account in the range.
+  uint64 seq_from = 9;
+  // Last number of the account in the range; 0 while nothing is posted.
+  uint64 seq_to = 10;
+  // Cut-off; absent while it is open. Type: instant.
+  optional string cut_at = 11;
+  // Day of the cut-off; absent while it is open. Type: business date.
+  optional string business_date = 12;
+  // Payments.
+  Money gross = 13;
+  // Fees.
+  Money fees = 14;
+  // Taxes on the fees.
+  Money taxes = 15;
+  // Refunds.
+  Money refunds = 16;
+  // Chargebacks.
+  Money chargebacks = 17;
+  // Corrections; may be below zero.
+  Money corrections = 18;
+  // Amount from the batch before.
+  Money carried_in = 19;
+  // Reserve that is due.
+  Money reserve_released = 20;
+  // Debt that is recovered.
+  Money debt_recovered = 21;
+  // Reserve that is kept.
+  Money reserve_kept = 22;
+  // Charge for a payout at once, with its tax.
+  Money charge = 23;
+  // What is paid; never below zero.
+  Money payout = 24;
+  // What goes to the next batch.
+  Money carried_out = 25;
+  // Number of lines.
+  uint32 line_count = 26;
+  // Hash of all lines in canonical form; absent while it is open. Type: hash.
+  optional string lines_hash = 27;
+  // Why people must decide; empty for a counterparty. Type: code.
+  repeated string warnings = 28;
+  // Change that staff have signed; absent for a counterparty. Type: chg_.
+  optional string change_id = 29;
+  // Number of the attempt to pay, from 1; 0 before the first.
+  uint32 attempt = 30;
+  // Movement of the last attempt. Type: mov_.
+  optional string movement_id = 31;
+  // State.
+  SettlementBatchState state = 32;
+  // When it was closed. Type: instant.
+  optional string closed_at = 33;
+  // When it was paid. Type: instant.
+  optional string paid_at = 34;
+}
+
+// A part of the reserve that a batch has kept.
+message SettlementReserveItem {
+  // The batch that has kept it. Type: stb_.
+  string batch_id = 1;
+  // What was kept.
+  Money amount = 2;
+  // What chargebacks have used.
+  Money used = 3;
+  // Day from which it is released. Type: business date.
+  string release_on = 4;
+  // Batch that has released it. Type: stb_.
+  optional string released_in = 5;
+}
+
+// A line of a batch, copied from the ledger.
+message SettlementBatchLine {
+  // Its number in the account of the counterparty.
+  uint64 account_seq = 1;
+  // The movement. Type: mov_.
+  string movement_id = 2;
+  // Original payment of a refund, return, chargeback or correction. Type: mov_.
+  optional string relates_to = 3;
+  // What it is.
+  SettlementLineKind kind = 4;
+  // Reference that people read. Type: movement reference.
+  string reference = 5;
+  // Reference of the order, as the shop gave it. Type: code.
+  optional string order_reference = 6;
+  // Shop. Type: sto_.
+  optional string shop_id = 7;
+  // Amount of the payment.
+  Money gross = 8;
+  // Fee.
+  Money fee = 9;
+  // Tax on the fee.
+  Money tax = 10;
+  // What it adds to the batch; may be below zero.
+  Money net = 11;
+  // Commission, where there is one.
+  optional Money commission = 12;
+}
+
+// A payout account of a counterparty. Its number stands only in the register of the
+// guard.
+message SettlementDestination {
+  // Entry in the register of the guard. Type: code.
+  string destination_id = 1;
+  // Merchant or agent. Type: code.
+  string counterparty = 2;
+  // Party behind it. Type: pty_.
+  string party_id = 3;
+  // State.
+  SettlementDestinationState state = 4;
+  // Time from which it can be used; absent when it has ended. Type: instant.
+  optional string usable_from = 5;
+}
+
+// What a counterparty owes and is owed in one currency.
+message SettlementPosition {
+  // ID or code of the counterparty. Type: code.
+  string counterparty = 1;
+  // Currency. Type: currency.
+  string currency = 2;
+  // What it owes, with money paid to it in advance.
+  Money owed_to_us = 3;
+  // What it is owed, with money it has paid in advance.
+  Money owed_by_us = 4;
+  // Movements under way.
+  Money in_flight = 5;
+  // What is lost if it fails now.
+  Money exposure = 6;
+  // Largest exposure.
+  Money cap = 7;
+  // State.
+  SettlementPositionState state = 8;
+  // When the state last changed. Type: instant.
+  string changed_at = 9;
+}
+
+// A payment that the module proposes. Nothing is paid before two people have signed.
+message SettlementProposal {
+  // What it is.
+  SettlementPaymentPurpose purpose = 1;
+  // Counterparty. Type: code.
+  string counterparty = 2;
+  // Amount on which ledger and report agree.
+  Money amount = 3;
+  // Account of the institution that pays. Type: lac_.
+  string account_id = 4;
+  // Registered account that receives. Type: code.
+  optional string destination_id = 5;
+}
+
+// A statement from outside, without names and account numbers.
+message SettlementStatement {
+  // The statement. Type: uuid.
+  string id = 1;
+  // Connector that delivers it. Type: code.
+  string source = 2;
+  // Account in the ledger that it is compared with. Type: lac_.
+  string account_id = 3;
+  // Kind.
+  SettlementStatementKind kind = 4;
+  // Its number. Type: code.
+  string number = 5;
+  // Version, from 1.
+  uint32 version = 6;
+  // Its day. Type: business date.
+  string business_date = 7;
+  // Opening balance; may be below zero.
+  Money opening_balance = 8;
+  // Closing balance; may be below zero.
+  Money closing_balance = 9;
+  // Sum of the debits.
+  Money total_debit = 10;
+  // Sum of the credits.
+  Money total_credit = 11;
+  // Number of lines.
+  uint32 line_count = 12;
+  // Names of the values that the external format does not have. Type: code.
+  repeated string calculated = 13;
+  // How it came.
+  SettlementStatementOrigin origin = 14;
+  // Hash of the message or file as it came. Type: hash.
+  string raw_hash = 15;
+  // State.
+  SettlementStatementState state = 16;
+}
+
+// A line of a statement with its result.
+message SettlementStatementLine {
+  // Place in the statement, from 1.
+  uint32 position = 1;
+  // Reference of the outside system. Type: code.
+  string external_ref = 2;
+  // Key of the request that caused it. Type: code.
+  optional string request_key = 3;
+  // Reference of a movement that stands in the line. Type: movement reference.
+  optional string movement_reference = 4;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 5;
+  // Side.
+  SettlementLineSide side = 6;
+  // Amount above zero.
+  Money amount = 7;
+  // Fee that the outside system names.
+  optional Money fee = 8;
+  // When it was booked outside. Type: instant.
+  string booked_at = 9;
+  // Date from which it counts. Type: business date.
+  string value_date = 10;
+  // Code of the outside system for the kind of entry. Type: code.
+  optional string entry_code = 11;
+  // Reference of the line that it takes back. Type: code.
+  optional string reverses_entry_ref = 12;
+  // What became of it.
+  SettlementLineResult result = 13;
+  // The match. Type: uuid.
+  optional string match_id = 14;
+}
+
+// Number and sum of lines in one currency.
+message SettlementSum {
+  // Number.
+  uint64 count = 1;
+  // Sum.
+  Money amount = 2;
+}
+
+// The comparison of one source and day.
+message SettlementRun {
+  // The run. Type: rec_.
+  string id = 1;
+  // Connector that delivers the statements. Type: code.
+  string source = 2;
+  // Day. Type: business date.
+  string business_date = 3;
+  // State.
+  SettlementRunState state = 4;
+  // Lines that are matched, for each currency.
+  repeated SettlementSum matched = 5;
+  // Lines without a result, for each currency.
+  repeated SettlementSum open = 6;
+  // Exceptions, for each currency.
+  repeated SettlementSum exceptions = 7;
+}
+
+// A part of the booking of the day: one side of one account.
+message SettlementBooking {
+  // Bank account in the ledger. Type: lac_.
+  string account_id = 1;
+  // Side.
+  SettlementLineSide side = 2;
+  // Amount that brings the account to the balance of the statement.
+  Money amount = 3;
+}
+
+// A difference that people decide, or that a later statement explains.
+message SettlementException {
+  // The exception. Type: exc_.
+  string id = 1;
+  // What was found.
+  SettlementExceptionKind kind = 2;
+  // Connector, or this module for a batch. Type: code.
+  string source = 3;
+  // Day. Type: business date.
+  string business_date = 4;
+  // Amount concerned.
+  Money amount = 5;
+  // Movement concerned. Type: mov_.
+  optional string movement_id = 6;
+  // Statement concerned. Type: uuid.
+  optional string statement_id = 7;
+  // Its line.
+  optional uint32 line_position = 8;
+  // Batch concerned. Type: stb_.
+  optional string batch_id = 9;
+  // Counterparty concerned. Type: code.
+  optional string counterparty = 10;
+  // Whether money left a customer without a completed payment.
+  bool customer_charged = 11;
+  // When it was opened. Type: instant.
+  string opened_at = 12;
+  // Deadline. An exception never ends by time. Type: instant.
+  string due_at = 13;
+  // How it was or shall be resolved. Type: code.
+  optional string resolution = 14;
+  // Movements that resolve it. Type: mov_.
+  repeated string resolved_by = 15;
+  // Change that staff have signed. Type: chg_.
+  optional string change_id = 16;
+  // State.
+  SettlementExceptionState state = 17;
+}
+
+// A statement that a person has brought.
+message SettlementHandStatement {
+  // Where the file is kept encrypted. Type: code.
+  string file_ref = 1;
+  // Hash of the file, as both people have signed it. Type: hash.
+  string raw_hash = 2;
+}
+
+// Request of ListBatches.
+message SettlementServiceListBatchesRequest {
+  // Only this counterparty; for a counterparty always the own. Type: code.
+  optional string counterparty = 1;
+  // Only this party. Type: pty_.
+  optional string party_id = 2;
+  // Only this state.
+  optional SettlementBatchState state = 3;
+  // Only this kind.
+  optional SettlementBatchKind kind = 4;
+  // Not before this day. Type: business date.
+  optional string from_date = 5;
+  // Not after this day. Type: business date.
+  optional string to_date = 6;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 7;
+  // Token of the answer before. Type: token.
+  optional string page_token = 8;
+}
+
+// Answer of ListBatches.
+message SettlementServiceListBatchesResponse {
+  // The batches of this page, newest first.
+  repeated SettlementBatch batches = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetBatch.
+message SettlementServiceGetBatchRequest {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of GetBatch.
+message SettlementServiceGetBatchResponse {
+  // The batch.
+  SettlementBatch batch = 1;
+  // Reserve that is kept for the counterparty, or that this batch has released.
+  repeated SettlementReserveItem reserve = 2;
+  // Lines of this page, in the order of the account.
+  repeated SettlementBatchLine lines = 3;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 4;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 5;
+}
+
+// Request of ExportBatch.
+message SettlementServiceExportBatchRequest {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Form of the file.
+  SettlementFileFormat format = 2;
+  // Number of the wanted part; the first if absent.
+  optional uint32 part = 3;
+}
+
+// Answer of ExportBatch.
+message SettlementServiceExportBatchResponse {
+  // Form of the file.
+  SettlementFileFormat format = 1;
+  // Number of this part, from 1.
+  uint32 part = 2;
+  // Number of parts.
+  uint32 parts = 3;
+  // This part of the file. Type: base64.
+  string content = 4;
+  // Hash of the whole file. Type: hash.
+  string file_hash = 5;
+}
+
+// A payout at once as it would be now.
+message SettlementPayOutPlan {
+  // Merchant or agent. Type: code.
+  string counterparty = 1;
+  // What would arrive.
+  Money amount = 2;
+  // Charge for it, with its tax.
+  Money charge = 3;
+  // Where it goes.
+  SettlementPayTo pay_to = 4;
+  // Registered account; absent for the wallet. Type: code.
+  optional string destination_id = 5;
+  // When it is expected to arrive. Type: instant.
+  string arrival = 6;
+}
+
+// Request of PreparePayOutNow.
+message SettlementServicePreparePayOutNowRequest {
+  // Merchant or agent. Type: code.
+  string counterparty = 1;
+  // Currency. Type: currency.
+  string currency = 2;
+  // Where it shall go.
+  SettlementPayTo pay_to = 3;
+}
+
+// Answer of PreparePayOutNow.
+message SettlementServicePreparePayOutNowResponse {
+  // What would be paid.
+  SettlementPayOutPlan plan = 1;
+}
+
+// Request of PayOutNow.
+message SettlementServicePayOutNowRequest {
+  // Merchant or agent. Type: code.
+  string counterparty = 1;
+  // Amount as it was prepared and confirmed; another one is refused.
+  Money amount = 2;
+  // Charge as it was prepared and confirmed; another one is refused.
+  Money charge = 3;
+  // Where it goes.
+  SettlementPayTo pay_to = 4;
+  // Registered account as it was prepared; absent for the wallet. Type: code.
+  optional string destination_id = 5;
+  // Reason; needed for staff. Type: code.
+  optional string reason_code = 6;
+}
+
+// Answer of PayOutNow.
+message SettlementServicePayOutNowResponse {
+  // The closed batch. It can still be under way.
+  SettlementBatch batch = 1;
+}
+
+// Request of SetPayoutAccount.
+message SettlementServiceSetPayoutAccountRequest {
+  // Merchant or agent. Type: code.
+  string counterparty = 1;
+  // Party that owns the account. Type: pty_.
+  string party_id = 2;
+  // The account. Type: xac_.
+  string account_id = 3;
+  // Confirmation of the owner, unchanged.
+  Confirmation confirmation = 4;
+}
+
+// Answer of SetPayoutAccount.
+message SettlementServiceSetPayoutAccountResponse {
+  // The registered account; it waits first.
+  SettlementDestination destination = 1;
+}
+
+// Request of EndPayoutAccount.
+message SettlementServiceEndPayoutAccountRequest {
+  // Merchant or agent. Type: code.
+  string counterparty = 1;
+  // Entry in the register of the guard. Type: code.
+  string destination_id = 2;
+}
+
+// Answer of EndPayoutAccount.
+message SettlementServiceEndPayoutAccountResponse {
+  // The ended account.
+  SettlementDestination destination = 1;
+}
+
+// Request of ApproveBatch.
+message SettlementServiceApproveBatchRequest {
+  // The batches, signed as one list. Type: stb_.
+  repeated string batch_ids = 1;
+  // The decision.
+  SettlementBatchDecision decision = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ApproveBatch.
+message SettlementServiceApproveBatchResponse {
+  // The batches after the decision.
+  repeated SettlementBatch batches = 1;
+}
+
+// Request of HoldBatch.
+message SettlementServiceHoldBatchRequest {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of HoldBatch.
+message SettlementServiceHoldBatchResponse {
+  // The held batch.
+  SettlementBatch batch = 1;
+}
+
+// Request of ListPositions.
+message SettlementServiceListPositionsRequest {
+  // Only this currency. Type: currency.
+  optional string currency = 1;
+  // Only this state.
+  optional SettlementPositionState state = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListPositions.
+message SettlementServiceListPositionsResponse {
+  // The positions of this page.
+  repeated SettlementPosition positions = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetPosition.
+message SettlementServiceGetPositionRequest {
+  // Counterparty. Type: code.
+  string counterparty = 1;
+  // Currency. Type: currency.
+  string currency = 2;
+}
+
+// Answer of GetPosition.
+message SettlementServiceGetPositionResponse {
+  // The position.
+  SettlementPosition position = 1;
+  // Payments that are proposed now.
+  repeated SettlementProposal proposals = 2;
+}
+
+// Request of PayCounterparty.
+message SettlementServicePayCounterpartyRequest {
+  // What it is.
+  SettlementPaymentPurpose purpose = 1;
+  // Counterparty; absent for a supply, a withdrawal and the booking of the day. Type:
+  // code.
+  optional string counterparty = 2;
+  // Amount; absent only for the booking of the day.
+  optional Money amount = 3;
+  // Account of the institution that pays; absent only for the booking of the day. Type:
+  // lac_.
+  optional string account_id = 4;
+  // Registered account that receives; absent where nothing leaves. Type: code.
+  optional string destination_id = 5;
+  // Run that has prepared the booking of the day; needed only for it. Type: rec_.
+  optional string run_id = 6;
+  // Reason. Type: code.
+  string reason_code = 7;
+}
+
+// Answer of PayCounterparty.
+message SettlementServicePayCounterpartyResponse {
+  // Movements that were submitted. They can still be under way. Type: mov_.
+  repeated string movement_ids = 1;
+}
+
+// Request of ImportStatement.
+message SettlementServiceImportStatementRequest {
+  // Connector that delivers it. Type: code.
+  string source = 1;
+  // Account in the ledger. Type: lac_.
+  string account_id = 2;
+  // Kind.
+  SettlementStatementKind kind = 3;
+  // Its day. Type: business date.
+  string business_date = 4;
+  // The file that a person has brought; absent to fetch it.
+  optional SettlementHandStatement by_hand = 5;
+  // Reason; needed for staff. Type: code.
+  optional string reason_code = 6;
+}
+
+// Answer of ImportStatement.
+message SettlementServiceImportStatementResponse {
+  // The statement. Its lines can still arrive.
+  SettlementStatement statement = 1;
+}
+
+// Request of ListStatements.
+message SettlementServiceListStatementsRequest {
+  // Only this connector. Type: code.
+  optional string source = 1;
+  // Only this account. Type: lac_.
+  optional string account_id = 2;
+  // Only this state.
+  optional SettlementStatementState state = 3;
+  // Not before this day. Type: business date.
+  optional string from_date = 4;
+  // Not after this day. Type: business date.
+  optional string to_date = 5;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 6;
+  // Token of the answer before. Type: token.
+  optional string page_token = 7;
+}
+
+// Answer of ListStatements.
+message SettlementServiceListStatementsResponse {
+  // The statements of this page, newest first.
+  repeated SettlementStatement statements = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetStatement.
+message SettlementServiceGetStatementRequest {
+  // The statement. Type: uuid.
+  string statement_id = 1;
+  // Only lines with this result.
+  optional SettlementLineResult result = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetStatement.
+message SettlementServiceGetStatementResponse {
+  // The statement.
+  SettlementStatement statement = 1;
+  // Lines of this page, by position.
+  repeated SettlementStatementLine lines = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 4;
+}
+
+// Request of StartReconciliation.
+message SettlementServiceStartReconciliationRequest {
+  // Connector that delivers the statements. Type: code.
+  string source = 1;
+  // Day. Type: business date.
+  string business_date = 2;
+}
+
+// Answer of StartReconciliation.
+message SettlementServiceStartReconciliationResponse {
+  // The new run, or the one that exists already.
+  SettlementRun run = 1;
+}
+
+// Request of GetReconciliation.
+message SettlementServiceGetReconciliationRequest {
+  // The run. Type: rec_.
+  string run_id = 1;
+}
+
+// Answer of GetReconciliation.
+message SettlementServiceGetReconciliationResponse {
+  // The run.
+  SettlementRun run = 1;
+  // The booking of the day that is prepared and not signed yet.
+  repeated SettlementBooking bookings = 2;
+}
+
+// Request of ListExceptions.
+message SettlementServiceListExceptionsRequest {
+  // Only this kind.
+  optional SettlementExceptionKind kind = 1;
+  // Only this state.
+  optional SettlementExceptionState state = 2;
+  // Only those opened before. Type: instant.
+  optional string opened_before = 3;
+  // Only this counterparty. Type: code.
+  optional string counterparty = 4;
+  // Only this movement. Type: mov_.
+  optional string movement_id = 5;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 6;
+  // Token of the answer before. Type: token.
+  optional string page_token = 7;
+}
+
+// Answer of ListExceptions.
+message SettlementServiceListExceptionsResponse {
+  // The exceptions of this page, the nearest deadline first.
+  repeated SettlementException exceptions = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetException.
+message SettlementServiceGetExceptionRequest {
+  // The exception. Type: exc_.
+  string exception_id = 1;
+}
+
+// Answer of GetException.
+message SettlementServiceGetExceptionResponse {
+  // The exception.
+  SettlementException exception = 1;
+}
+
+// Request of ResolveException.
+message SettlementServiceResolveExceptionRequest {
+  // The exception. Type: exc_.
+  string exception_id = 1;
+  // One of the resolutions that the document allows for its kind. Type: code.
+  string resolution = 2;
+  // References of the proof from the outside system. Type: code.
+  repeated string evidence = 3;
+  // Amount of the movement that resolves it, where there is one.
+  optional Money amount = 4;
+  // Statement of the line that explains it, for a match. Type: uuid.
+  optional string line_statement_id = 5;
+  // That line.
+  optional uint32 line_position = 6;
+  // Movement that explains it, for a match. Type: mov_.
+  optional string movement_id = 7;
+  // Reason. Type: code.
+  string reason_code = 8;
+}
+
+// Answer of ResolveException.
+message SettlementServiceResolveExceptionResponse {
+  // The exception. It is resolved when its movements are completed.
+  SettlementException exception = 1;
+}
