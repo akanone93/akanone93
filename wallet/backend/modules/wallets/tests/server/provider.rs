@@ -437,3 +437,53 @@ async fn a_confirmation_counts_only_from_the_evidence_of_the_call() {
     assert!(refused.is_err());
     assert_eq!(world.available(wallet).await, 100);
 }
+
+// Verifies: WAL-041.
+// Example: WAL-041/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_handed_on_confirmation_never_stands_for_all_holders() {
+    let world = World::new().await;
+    let (owner, other) = (world.party(), world.party());
+    let proposed = wallets::Proposed {
+        party_id: other,
+        right: wallets::WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(1, owner, proposed, WalletSigning::All);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    let bank = world.bank().await;
+    let paid = crate::world::lines(
+        wallets::Place::Account(bank),
+        wallets::Place::Wallet(wallet),
+        100,
+    );
+    let (intent, posting) = (crate::world::intent("fund"), world.posting());
+    world
+        .run(async |w, tx| w.post(tx, &intent, posting.clone(), &paid, &[]).await)
+        .await
+        .unwrap();
+
+    // A job and a mandate hand on nothing; a person hands on only their own confirmation,
+    // whatever the request names.
+    for (nth, person) in [(2, None), (3, Some(owner)), (4, Some(other))] {
+        let admitted = handed_on::<op::PlaceHold>(person, key(nth));
+        let named = hold(&world, wallet, 10, &[owner, other]);
+        let refused = provider(&world)
+            .place_hold(&mut world.context(), &admitted, named, &Nothing)
+            .await;
+        assert!(
+            matches!(
+                &refused,
+                Err(kit_contract::Halt::Passed(passed))
+                    if format!("{passed:?}").contains("HOLDER_APPROVAL_MISSING")
+            ),
+            "{:?}",
+            refused.err().map(|halt| format!("{halt:?}"))
+        );
+        assert_eq!(world.available(wallet).await, 100);
+    }
+}
