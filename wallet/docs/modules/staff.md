@@ -163,23 +163,23 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-001` | Staff **MUST** be able to sign in only with a credential of a permitted model that checks its owner. No other way **MUST** exist, also not for the first start or for support. | S, E | High | SPEC |
-| `STF-002` | A session **MUST** be bound to a key of the browser that cannot be exported. A request without a fresh signature of this key **MUST** be refused, also with a valid token. | S, E | High | SPEC |
-| `STF-003` | A session **MUST** end after `staff.sessionLife`, after `staff.idleLife` without use, on sign-out, on a change of network that the institution does not allow, and within 5 s after the person was suspended or stopped by the watch. | S, F | High | SPEC |
-| `STF-004` | Where the institution requires managed computers, a session **MUST** be possible only with the certificate of one. | S | High | SPEC |
-| `STF-005` | A person **MUST** have at most `staff.sessionsMax` sessions at the same time, and **MUST** see all of them with place and time. | E | Medium | SPEC |
-| `STF-006` | Every refused sign-in **MUST** be recorded with its reason. More than `staff.refusalsMax` for one person or network in 10 min **MUST** be a signal to the watch. | S | Medium | SPEC |
+| `STF-001` | Staff **MUST** be able to sign in only with a credential of a permitted model that checks its owner. No other way **MUST** exist, also not for the first start or for support. | S, E | High | WIP |
+| `STF-002` | A session **MUST** be bound to a key of the browser that cannot be exported. A request without a fresh signature of this key **MUST** be refused, also with a valid token. | S, E | High | WIP |
+| `STF-003` | A session **MUST** end after `staff.sessionLife`, after `staff.idleLife` without use, on sign-out, on a change of network that the institution does not allow, and within 5 s after the person was suspended or stopped by the watch. | S, F | High | WIP |
+| `STF-004` | Where the institution requires managed computers, a session **MUST** be possible only with the certificate of one. | S | High | WIP |
+| `STF-005` | A person **MUST** have at most `staff.sessionsMax` sessions at the same time, and **MUST** see all of them with place and time. | E | Medium | WIP |
+| `STF-006` | Every refused sign-in **MUST** be recorded with its reason. More than `staff.refusalsMax` for one person or network in 10 min **MUST** be a signal to the watch. | S | Medium | WIP |
 | `STF-007` | A screen for a room **MUST** run in a session of its own that is started with one signature, can call only `ops.GetSystemState`, `ops.GetQueueStats`, `ops.GetDay` and `ledger.GetProof`, carries no right of the person who started it, and ends after `staff.displayLife` or by that person or an administrator. | S, E | Medium | SPEC |
 
 ### 5.2 Persons and keys
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-010` | A person **MUST** become `active` only with two registered keys, an invitation signed by two access administrators, and the statement of an administrator that the person was present with an identity document. | S, E | High | SPEC |
-| `STF-011` | A further key **MUST** be added only with the signatures of an active key of the person and of one access administrator. Nobody **MUST** be able to add a key for somebody else without this person's key, also not two access administrators together. | S | High | SPEC |
-| `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | SPEC |
-| `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | SPEC |
-| `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | SPEC |
+| `STF-010` | A person **MUST** become `active` only with two registered keys, an invitation signed by two access administrators, and the statement of an administrator that the person was present with an identity document. | S, E | High | WIP |
+| `STF-011` | A further key **MUST** be added only with the signatures of an active key of the person and of one access administrator. Nobody **MUST** be able to add a key for somebody else without this person's key, also not two access administrators together. | S | High | WIP |
+| `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | WIP |
+| `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | WIP |
+| `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | WIP |
 | `STF-015` | A staff member who is also a customer **MUST NOT** open, change or approve anything about the own records or those of declared relatives. | S, E | High | SPEC |
 
 ### 5.3 Rights
@@ -383,6 +383,16 @@ None.
 | `SuspendPerson` and `EndPerson` have the caller `staff` only; a stop of the watch arrives as a signed stop order and a leaver of the directory as the event of its connector | The module map stays; approved by the maintainer on 2026-12-24 | — |
 | The institution only narrows: `staff.networks`, `staff.refusalsMax` (tries for one person or network in 10 min, then every sign-in of them is refused), `staff.keyModels`, `staff.openOwnWork`, `staff.directorySource`. Each takes effect without a restart, also for open sessions, needs two signatures, and a version with a value beyond this document is refused whole. `EndSession` cannot be taken away, a stop order cannot be switched off | Adjustable without a new program; approved by the maintainer on 2026-12-24 | — |
 | If the settings cannot be read or are older than `staff.listAge`, only reading, own sign-out and stopping work | Stricter reading | — |
+| The database refuses: a person who begins other than `invited`, a step that §3 does not draw, `active` with fewer than two keys, a changed group, a session without an active person and key or longer than 12 h; leaving `active` ends every session in the same transaction, leaving for good every key | Holds also against a part that is taken over | — |
+| The role of the module writes no key; keys enter only through the functions of activation and of a further key | A key is never written by a plain statement | — |
+| `BeginSignIn`, `FinishSignIn` and `RenewToken` commit by themselves (effect `acts`) | A refused sign-in stays recorded and a used ceremony stays used | — |
+| Their answers are not kept for a repeat: a ceremony counts once, a renewal gives a new token | A token is never stored | — |
+| Network and certificate of the computer reach no operation: while `staff.managedComputers` is `required` or `staff.networks` names a range, nobody signs in and no session is renewed; the network is written as `unknown` and tries are counted by person only | What cannot be read is refused | Request layer carries both |
+| A settings version counts only with a rising number, a signed content of the kind `config` over `key=value` lines that is not over, and two keys of different active persons; the right of the signers is checked by `configuration` | Roles and assignments are not built | STF-020 |
+| A registration signs `SHA-256("wallet staff key 1" ‖ 0x00 ‖ person ID ‖ 0x00 ‖ version)`; the further key is signed as a content of the kind `access` with `ref` `<person ID>:<version>`, good for the calendar day in UTC | `StaffKeyRegistration` and `AddKeyRequest` carry no ceremony and no content | Decision record |
+| The certificate of the maker, the signed stop orders and the token are checked or made behind `Outside`; a stop names a browser key or a security key by its thumbprint (`key:` scope) | No library for certificates is added; the module holds no private key | — |
+| A directory report that suspends an invited person ends the person | §3 draws no suspension of an invited person | — |
+| 45 days without sign-in suspend at the next attempt | No job of this module runs yet | — |
 
 
 ## 15. Actions of the classes `S3` and `S4`
