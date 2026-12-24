@@ -6,7 +6,7 @@
 //! reaches an address.
 
 use kit_contract::{Halt, Module};
-use kit_db::{Cause, Context};
+use kit_db::{Cause, Context, RowId};
 use serde_json::json;
 
 use crate::calls::caller;
@@ -30,7 +30,7 @@ impl ConnectorModule {
         self.registered(ctx, connector).await.map_err(halt)?;
         let reference = request.target_ref.as_str();
         // A target of another owner, and a removed one, stays as it is.
-        if let Some((of, by, state)) = self.target(ctx, reference).await.map_err(halt)?
+        if let Some((of, by, state, _)) = self.target(ctx, reference).await.map_err(halt)?
             && (of != connector || by != owner || state == "removed")
         {
             return Err(ConnectorError::IllegalState.into());
@@ -87,7 +87,7 @@ impl ConnectorModule {
         reference: &str,
         remove: bool,
     ) -> Result<ConnectorTarget, Halt<ConnectorError>> {
-        let connector = self
+        let (connector, read) = self
             .own_target(ctx, module, reference)
             .await
             .map_err(halt)?;
@@ -102,7 +102,7 @@ impl ConnectorModule {
         let now = self.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.TestTarget"), |tx| {
             Box::pin(async move {
-                if tx.run::<SetTarget>((reference, state, now)).await? == 0 {
+                if tx.run::<SetTarget>((reference, state, now, read)).await? == 0 {
                     return Err(ConnectorError::TargetNotActive.into());
                 }
                 let text = tx
@@ -135,10 +135,12 @@ impl ConnectorModule {
         ctx: &mut Context,
         module: Option<Module>,
         reference: &str,
-    ) -> Result<String, Fault> {
+    ) -> Result<(String, RowId), Fault> {
         let owner = caller(module)?.name();
         match self.target(ctx, reference).await? {
-            Some((connector, by, state)) if by == owner && state != "removed" => Ok(connector),
+            Some((connector, by, state, read)) if by == owner && state != "removed" => {
+                Ok((connector, read))
+            }
             _ => Err(ConnectorError::TargetNotActive.into()),
         }
     }
@@ -147,7 +149,7 @@ impl ConnectorModule {
         &self,
         ctx: &mut Context,
         reference: &str,
-    ) -> Result<Option<(String, String, String)>, Fault> {
+    ) -> Result<Option<(String, String, String, RowId)>, Fault> {
         let found = ctx.read_boxed(|rx| {
             Box::pin(async move { Ok::<_, Fault>(rx.optional::<FindTarget>((reference,)).await?) })
         });

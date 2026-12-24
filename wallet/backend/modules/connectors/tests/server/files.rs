@@ -196,7 +196,8 @@ async fn repeats_changes_and_gaps() {
     );
     // The same number with one line more.
     let mut changed = chained(1, &sha(2), 4);
-    changed.lines[3].content = vec![PersonalText::new("{\"ref\":44}".to_owned())];
+    // The new fourth line reads as the first one does: it is a further payment.
+    changed.lines[3].content = vec![PersonalText::new("{\"ref\":1}".to_owned())];
     offer(&world, "a.xml", Some(changed));
     run(&world).await;
     assert!(states(&world).contains("a.xml:changed"));

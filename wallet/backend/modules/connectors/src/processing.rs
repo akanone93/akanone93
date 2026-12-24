@@ -35,6 +35,20 @@ const FAULTS: [&str; 11] = [
     "currency", "date",
 ];
 
+/// Whether the line at this position is new or changed. Of equal lines only as many count as
+/// old as the earlier file had, so that a further one with the same content takes effect.
+fn is_new(hashes: &[String], earlier: &[String], line: i64) -> bool {
+    let place = usize::try_from(line).unwrap_or(0);
+    let Some(upto) = hashes.get(..place) else {
+        return true;
+    };
+    let Some(hash) = upto.last() else {
+        return true;
+    };
+    let seen = upto.iter().filter(|h| *h == hash).count();
+    seen > earlier.iter().filter(|h| *h == hash).count()
+}
+
 /// The first 100 faults of a file, and what it states about itself.
 fn checked(file: &Arrived<'_>, read: &FileRead, lines: usize) -> (Vec<(i64, String)>, Value) {
     let FileRead::Read(read) = read else {
@@ -289,7 +303,7 @@ impl ConnectorModule {
                 kind: parsed(&kind)?,
                 lines: part
                     .iter()
-                    .filter(|l| !earlier.contains(&self.line_hash(l)))
+                    .filter(|l| is_new(&hashes, &earlier, l.line))
                     .map(line)
                     .collect::<Result<_, _>>()?,
             };

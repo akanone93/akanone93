@@ -95,8 +95,8 @@ kit_db::queries! {
     write TellCredential = "queries/tell_credential.sql": (&'a str, &'a str, &'a str, i32) -> ();
     read CredentialWait = "queries/credential_wait.sql": (&'a str, At) -> (String);
     write PutTarget = "queries/put_target.sql": (&'a str) -> ();
-    read FindTarget = "queries/find_target.sql": (&'a str) -> (String, String, String);
-    write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At) -> ();
+    read FindTarget = "queries/find_target.sql": (&'a str) -> (String, String, String, RowId);
+    write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At, RowId) -> ();
     read TargetJson = "queries/target_json.sql": (&'a str) -> (Option<String>);
     read ActiveTarget = "queries/active_target.sql": (&'a str, &'a str) -> (String);
     read OpenWork = "queries/open_work.sql":
