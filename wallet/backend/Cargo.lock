@@ -1398,6 +1398,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "risk"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "risk",
+ "tokio",
+]
+
+[[package]]
+name = "risk-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "risk",
+ "tokio",
+]
+
+[[package]]
 name = "rustls"
 version = "0.23.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"

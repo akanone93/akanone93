@@ -1,0 +1,114 @@
+{
+  "module": "risk",
+  "permissions": [
+    {
+      "allows": "Read decisions with their reasons, cases that are not restricted, ratings, lists and rule quality",
+      "name": "wallet.risk.view",
+      "operations": [
+        "risk.GetDecision",
+        "risk.ListCases",
+        "risk.GetCase",
+        "risk.GetPartyRating",
+        "risk.FindListEntries",
+        "risk.GetRuleQuality"
+      ],
+      "text": "`risk.GetDecision`, `ListCases`, `GetCase`, `GetPartyRating`, `FindListEntries`, `GetRuleQuality`"
+    },
+    {
+      "allows": "Work on and decide the kinds `held_movement`, `fraud` and `customer_report`",
+      "name": "wallet.risk.decide",
+      "operations": [
+        "risk.AssignCase",
+        "risk.OpenCase",
+        "risk.LinkCases",
+        "risk.AddEvidence",
+        "risk.DecideCase",
+        "risk.RequestInformation",
+        "risk.CloseInformationRequest",
+        "risk.KeepAmount",
+        "risk.ReleaseAmount"
+      ],
+      "text": "`risk.AssignCase`, `OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount`"
+    },
+    {
+      "allows": "Work on screening hits; prepare or approve a match or a remembered false match",
+      "name": "wallet.risk.screening",
+      "operations": [
+        "risk.AssignCase",
+        "risk.Screen",
+        "risk.DecideCase"
+      ],
+      "text": "`risk.AssignCase`, `Screen`, `DecideCase`"
+    },
+    {
+      "allows": "See and decide the kind `aml`; prepare and approve reports of suspicion",
+      "name": "wallet.risk.aml",
+      "operations": [
+        "risk.AssignCase",
+        "risk.DecideCase",
+        "risk.ListSuspicionReports",
+        "risk.GetSuspicionReport",
+        "risk.ApproveSuspicionReport",
+        "risk.DecideCase",
+        "risk.KeepAmount",
+        "risk.ReleaseAmount"
+      ],
+      "text": "`risk.AssignCase`, `DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount`"
+    },
+    {
+      "allows": "See and decide the kind `insider`; keep the links of staff",
+      "name": "wallet.risk.insider",
+      "operations": [
+        "risk.AssignCase",
+        "risk.DecideCase",
+        "risk.PutStaffLink",
+        "risk.ListStaffLinks"
+      ],
+      "text": "`risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks`"
+    },
+    {
+      "allows": "Accept, raise or lower a rating",
+      "name": "wallet.risk.rating",
+      "operations": [
+        "risk.SetRating"
+      ],
+      "text": "`risk.SetRating`"
+    },
+    {
+      "allows": "Prepare or confirm list entries",
+      "name": "wallet.risk.lists",
+      "operations": [
+        "risk.PutListEntry",
+        "risk.ConfirmListEntry",
+        "risk.EndListEntry"
+      ],
+      "text": "`risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry`"
+    },
+    {
+      "allows": "Prepare drafts of the kind `risk_rules`, trials and silent runs",
+      "name": "wallet.risk.rules",
+      "operations": [
+        "risk.TrialRules",
+        "risk.StartSilentRun",
+        "risk.StopSilentRun"
+      ],
+      "text": "`risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules`"
+    },
+    {
+      "allows": "Sign a release of this kind, an urgent rule or a return",
+      "name": "wallet.risk.approve_rules",
+      "operations": [],
+      "text": "Signs `config.Submit` and `config.Activate` for the kind `risk_rules`"
+    },
+    {
+      "allows": "Team leader: assign cases to others, receive cases whose deadline has passed",
+      "name": "wallet.risk.lead",
+      "operations": [
+        "risk.AssignCase",
+        "risk.ReturnCase"
+      ],
+      "text": "`risk.AssignCase`, `ReturnCase`"
+    }
+  ],
+  "rights": []
+}

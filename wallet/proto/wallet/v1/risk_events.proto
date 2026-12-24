@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of risk. No event names a reason.
+package wallet.v1;
+
+import "wallet/v1/risk.proto";
+
+// risk.decisionTaken: a decision was stored.
+message RiskDecisionTaken {
+  // The decision. Type: uuid.
+  string decision_id = 1;
+  // Kind.
+  RiskDecisionKind kind = 2;
+  // Subject. Type: entity.
+  string subject_id = 3;
+  // The answer.
+  RiskOutcome decision = 4;
+  // Neutral class.
+  RiskCustomerClass customer_class = 5;
+}
+
+// risk.caseOpened: a case was opened. For aml and insider only case and queue.
+message RiskCaseOpened {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Kind.
+  optional RiskCaseKind kind = 2;
+  // Queue.
+  RiskQueue queue = 3;
+  // Subject. Type: entity.
+  optional string subject_id = 4;
+  // Deadline. Type: instant.
+  optional string due_at = 5;
+}
+
+// risk.caseClosed: a case was decided. For aml and insider only case and queue.
+message RiskCaseClosed {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Queue.
+  RiskQueue queue = 2;
+  // Kind.
+  optional RiskCaseKind kind = 3;
+  // Subject. Type: entity.
+  optional string subject_id = 4;
+  // Result.
+  optional RiskCaseResult result = 5;
+}
+
+// risk.partyRatingChanged: a rating or its state changed.
+message RiskPartyRatingChanged {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Rating.
+  RiskRating rating = 2;
+  // State.
+  RiskRatingState state = 3;
+  // Next review. Type: calendar date.
+  string review_date = 4;
+}
+
+// risk.alertRaised: an hourly or daily rule matched.
+message RiskAlertRaised {
+  // The alert. Type: uuid.
+  string alert_id = 1;
+  // Pack of the rule. Type: code.
+  string pack = 2;
+  // Outlet. Type: agt_.
+  optional string outlet_id = 3;
+  // Shop. Type: sto_.
+  optional string shop_id = 4;
+}
+
+// risk.movementReleased: a held movement was released.
+message RiskMovementReleased {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The case. Type: cas_.
+  string case_id = 2;
+  // Who decided: staff, late_screening or deadline.
+  RiskMovementCause cause = 3;
+}
+
+// risk.movementRejected: a held movement was rejected.
+message RiskMovementRejected {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The case. Type: cas_.
+  string case_id = 2;
+  // Who decided: staff, late_screening or deadline.
+  RiskMovementCause cause = 3;
+}
+
+// risk.informationRequested: a customer is asked for something.
+message RiskInformationRequested {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Who is asked. Type: pty_.
+  string party_id = 2;
+  // What is needed.
+  repeated RiskAskedItem asked = 3;
+  // Date. Type: instant.
+  string answer_by = 4;
+}
