@@ -8,5 +8,6 @@ export { DelegatesPage } from "./delegates-page.tsx";
 export { ExceptionsPage } from "./exceptions-page.tsx";
 export { RoutesPage } from "./routes-page.tsx";
 export { RuntimesPage } from "./runtimes-page.tsx";
+export { SessionsPage } from "./sessions-page.tsx";
 export { ChannelSettingsPage } from "./settings-page.tsx";
 export { ShortCodesPage } from "./short-codes-page.tsx";

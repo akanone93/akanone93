@@ -284,3 +284,34 @@ describe("delegates", () => {
     expect(number.value).toBe("");
   });
 });
+
+describe("text sessions", () => {
+  // Verifies: STU-150.
+  test("shows metered usage and the live events, each once [STU-150]", async () => {
+    const usage = [{ day: "2026-12-20", sessions: 42 }];
+    const funnels = [{ id: "f1", name: "Pay", steps: ["menu", "confirm"], counts: [10, 4] }];
+    const perms = ["ussd.view", "ussd.debug", "analytics.read"];
+    open("/sessions", { permissions: perms, analytics: { funnels }, ussd: { usage, events: ["menu shown"] } });
+    await screen.findByText("42", {}, slow);
+    await screen.findByText("menu shown");
+    // A second poll asks after what it has, so nothing is repeated.
+    await new Promise((done) => setTimeout(done, 2300));
+    expect(screen.getAllByText("menu shown")).toHaveLength(1);
+    expect(await screen.findByText("confirm", {}, slow)).toBeTruthy();
+    expect(screen.getByText("40%")).toBeTruthy();
+  });
+
+  // Verifies: STU-150.
+  test("allows a test number for hours, forgets it and removes one [STU-150]", async () => {
+    const sent: unknown[] = [];
+    const testNumbers = [{ id: "n1", label: "QA phone" }];
+    open("/sessions", { permissions: ["ussd.view", "ussd.debug"], ussd: { sent, testNumbers } });
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }, slow));
+    const number = screen.getByLabelText("Phone number") as HTMLInputElement;
+    fireEvent.change(number, { target: { value: "+251900000000" } });
+    type("Label for the number", "QA");
+    fireEvent.click(screen.getByRole("button", { name: "Allow number" }));
+    await waitFor(() => expect(number.value).toBe(""));
+    expect(sent).toEqual([{ remove: "n1" }, { allow: "+251900000000", label: "QA", ttl: 86_400 }]);
+  });
+});

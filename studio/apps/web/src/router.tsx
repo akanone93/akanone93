@@ -504,7 +504,8 @@ function ussdRoute<const P extends string>(
     | "RuntimesPage"
     | "ExceptionsPage"
     | "DelegatesPage"
-    | "UserDataPage",
+    | "UserDataPage"
+    | "SessionsPage",
   permission: string,
   installationOnly = false,
 ) {
@@ -529,6 +530,7 @@ const ussdRoutes = [
   ussdRoute("/exceptions", "ExceptionsPage", "ussd.view"),
   ussdRoute("/delegates", "DelegatesPage", "ussd.view"),
   ussdRoute("/user-data", "UserDataPage", "ussd.view"),
+  ussdRoute("/sessions", "SessionsPage", "ussd.view"),
   ussdRoute("/runtimes", "RuntimesPage", "ussd.runtimes.manage", true),
 ];
 

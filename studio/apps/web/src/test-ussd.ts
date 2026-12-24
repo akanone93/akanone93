@@ -43,6 +43,10 @@ export interface UssdFixture {
   exceptions?: { id: string; state: string; factors: string[]; approval?: string }[];
   /** The delegates that are configured, by purpose. */
   delegates?: { purpose: string; outside?: boolean; keys?: string[] }[];
+  /** The metered usage of one day, and the events of test sessions, oldest first. */
+  usage?: { day: string; sessions: number }[];
+  events?: string[];
+  testNumbers?: { id: string; label: string }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -98,6 +102,28 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
       codes.splice(codes.indexOf(find(req.shortCodeId)), 1);
       return {};
     },
+    getUssdUsage: () => ({
+      usage: (fx.usage ?? []).map((u) => ({
+        environment: "production",
+        channel: "ussd",
+        day: u.day,
+        sessions: BigInt(u.sessions),
+      })),
+    }),
+    listUssdTestNumbers: () => ({ testNumbers: fx.testNumbers ?? [] }),
+    allowUssdTestNumber: (req) => {
+      fx.sent?.push({ allow: req.number, label: req.label, ttl: Number(req.ttlSeconds) });
+      return {};
+    },
+    removeUssdTestNumber: (req) => {
+      fx.sent?.push({ remove: req.id });
+      return {};
+    },
+    readUssdDebugEvents: (req) => ({
+      events: (fx.events ?? [])
+        .map((message, i) => ({ sequence: BigInt(i + 1), payload: { case: "log" as const, value: { message } } }))
+        .filter((e) => e.sequence > req.after),
+    }),
     getShortCodeRoutes: (req) => ({
       routes: create(ShortCodeRoutesSchema, {
         shortCodeId: req.shortCodeId,

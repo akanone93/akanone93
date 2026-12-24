@@ -3045,6 +3045,12 @@ msgstr "Alle Apps"
 msgid "approvals.stagesParallel"
 msgstr "Alle gleichzeitig"
 
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelAll"
+msgstr "Alle Kanäle"
+
 #. Link back to the list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -3129,6 +3135,12 @@ msgstr "Aufteilung"
 msgid "admin.destinations.allowPrivate"
 msgstr "Private oder lokale Adresse erlauben (nur für die Entwicklung)"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addNumber"
+msgstr "Nummer zulassen"
+
 #. Switch that lets an upstream resolve to a private network address.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -3140,6 +3152,12 @@ msgstr "Private und Loopback-Adressen erlauben"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.allowed"
 msgstr "Erlaubt"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.hours"
+msgstr "Erlaubt für (Stunden)"
 
 #. Group of the HTTP methods the gateway forwards.
 #. js-lingui-explicit-id
@@ -5034,6 +5052,12 @@ msgstr "Zum Ändern der Shell-Einstellungen ist die Berechtigung zum Verwalten d
 msgid "channels.userDataNote"
 msgstr "Ein Wechsel verschiebt keine Daten."
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colChannel"
+msgstr "Kanal"
+
 #. Label of the channel filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -6846,6 +6870,12 @@ msgstr "Datenzustand"
 msgid "preview.mockOf"
 msgstr "Daten: {source}"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colDay"
+msgstr "Tag"
+
 #. Column heading: a calendar day.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -7416,6 +7446,12 @@ msgstr "Komponenteninstanz lösen"
 msgid "library.canvas.detach.title"
 msgstr "Diese Instanz lösen?"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colDetail"
+msgstr "Detail"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -7901,6 +7937,12 @@ msgstr "Felder verwerfen (durch Komma getrennt)"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.uploadIconsHint"
 msgstr "SVG-Dateien hier ablegen oder zum Auswählen klicken. Sie werden unter icons/ gespeichert."
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dropOffTitle"
+msgstr "Abbrüche je Bildschirm"
 
 #. Menu item above a screen: make a copy of it.
 #. js-lingui-explicit-id
@@ -8926,6 +8968,12 @@ msgstr "Ereignisse"
 #: apps/web/src/features/app-canvas/host-events.messages.ts
 msgid "hostEvents.intro"
 msgstr "Ereignisse zwischen der App und der Host-App, in der sie läuft. Ein Schritt emitHostEvent sendet eines; ein Ereignis der Host-App behandelt die Logik der App."
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsTitle"
+msgstr "Ereignisse aus Testsitzungen"
 
 #. Title of the dialog with the events a component declares; {name} is the component's name.
 #. js-lingui-explicit-id
@@ -10023,6 +10071,12 @@ msgstr "Funktionen des Plugins"
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.codeList"
 msgstr "Von der Auswahl verwendete Funktionen"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.funnel"
+msgstr "Funnel"
 
 #. Link to the funnels page.
 #. js-lingui-explicit-id
@@ -11844,6 +11898,12 @@ msgstr "Notausschalter"
 msgid "releases.killTitle"
 msgstr "Notausschalter"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colKind"
+msgstr "Art"
+
 #. Label of the choice between an object and an enum.
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
@@ -11928,6 +11988,12 @@ msgstr "Art von {name}"
 msgid "assets.kinds"
 msgstr "Arten von Assets"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colLabel"
+msgstr "Bezeichnung"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -11951,6 +12017,12 @@ msgstr "Beschriftung ({language})"
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.label"
 msgstr "Bezeichnung (optional)"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.numberLabel"
+msgstr "Bezeichnung der Nummer"
 
 #. Field: what the confirmation calls the value.
 #. js-lingui-explicit-id
@@ -14405,6 +14477,12 @@ msgstr "Keine Fehler."
 msgid "actionGraph.noDeclaredEvents"
 msgstr "Hier ist kein Ereignis deklariert"
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsEmpty"
+msgstr "Noch kein Ereignis. Wählen Sie von einer Testnummer aus."
+
 #. Shown in the events dialog of a component that declares none.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -14872,6 +14950,12 @@ msgstr "Kein Team"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.insert.none"
 msgstr "Noch keine Vorlagen."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersEmpty"
+msgstr "Keine Testnummer ist zugelassen."
 
 #. Shown when the tokens search keeps no token.
 #. js-lingui-explicit-id
@@ -15401,6 +15485,12 @@ msgstr "Nichts anzuzeigen."
 msgid "admin.nothing"
 msgstr "Nichts anzuzeigen."
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usageEmpty"
+msgstr "In diesem Zeitraum wurde nichts gezählt."
+
 #. Shown in a drawer tab that has no events.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -15526,6 +15616,12 @@ msgstr "Vorkommen"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.conversionColumn"
 msgstr "Vom ersten Schritt"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colConversion"
+msgstr "Anteil am ersten Schritt"
 
 #. A switch setting that is off.
 #. js-lingui-explicit-id
@@ -16832,6 +16928,12 @@ msgstr "Person · {name}"
 #. Field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.newNumber"
+msgstr "Telefonnummer"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.testNumber"
 msgstr "Telefonnummer für den Test"
 
@@ -17739,6 +17841,12 @@ msgstr "Veröffentlicht"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.field.push"
 msgstr "Push-Benachrichtigungen"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colPushes"
+msgstr "Push-Nachrichten"
 
 #. Label of the field for a PXL expression.
 #. js-lingui-explicit-id
@@ -20151,6 +20259,12 @@ msgstr "Bildschirm {title}"
 msgid "pluginCanvas.screenMenu"
 msgstr "Bildschirmmenü"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colStep"
+msgstr "Bildschirm oder Ereignis"
+
 #. Label of the field naming the screen or slot a screenshot belongs to.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -20233,6 +20347,12 @@ msgstr "Bildschirme"
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.kind.page"
+msgstr "Bildschirme"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colScreens"
 msgstr "Bildschirme"
 
 #. Tab: the list of the plugin's screens.
@@ -20907,6 +21027,12 @@ msgstr "Sitzungswiedergabe"
 msgid "analytics.replaysTitle"
 msgstr "Sitzungswiedergaben"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colSessions"
+msgstr "Sitzungen"
+
 #. Metric name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -20937,11 +21063,29 @@ msgstr "Sitzungen"
 msgid "admin.sessionsHeading"
 msgstr "Sitzungen"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelFilter"
+msgstr "Gezählte Sitzungen"
+
+#. Statement.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersNote"
+msgstr "Sitzungen dieser Nummern werden hier mit derselben Schwärzung wie Gerätesitzungen übertragen."
+
 #. Accessible name of the funnel bars.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.funnelChart"
 msgstr "Sitzungen pro Trichterschritt"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colReached"
+msgstr "Erreichte Sitzungen"
 
 #. Note
 #. js-lingui-explicit-id
@@ -21656,6 +21800,12 @@ msgstr "Slots"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.frame.android-small"
 msgstr "Kleines Android-Telefon"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colSms"
+msgstr "SMS-Segmente"
 
 #. Heading
 #. js-lingui-explicit-id
@@ -22701,6 +22851,18 @@ msgstr "Testaufruf"
 msgid "tests.testIdLabel"
 msgstr "Test-ID"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumbersTitle"
+msgstr "Testnummern"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.debugNeeded"
+msgstr "Testnummern und ihre Sitzungen erfordern die Berechtigung zum USSD-Debugging."
+
 #. Heading of the run page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -22796,6 +22958,18 @@ msgstr "Textgröße"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.textScale"
 msgstr "Textgröße"
+
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navSessions"
+msgstr "Textsitzungen"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.sessionsTitle"
+msgstr "Textsitzungen"
 
 #. Field
 #. js-lingui-explicit-id
@@ -24790,6 +24964,12 @@ msgstr "Diese App"
 msgid "appCanvas.pluginImportKeyTaken"
 msgstr "Diese App hat bereits ein Plugin mit dem Schlüssel des Archivs. Gib dem importierten Plugin einen anderen Namen."
 
+#. Empty state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dropOffNone"
+msgstr "Diese App hat keinen Funnel. Legen Sie unter Analytics einen an, mit Bildschirmen als Schritten."
+
 #. Shown when the app has no funnel.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -25329,6 +25509,12 @@ msgstr "Über das Plux-Gateway"
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.thumbQueued"
 msgstr "Vorschaubilder folgen, sobald das Rendern fertig ist."
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colTime"
+msgstr "Zeit"
 
 #. Option: the timeline runs in time, not by scroll.
 #. js-lingui-explicit-id
@@ -26032,6 +26218,18 @@ msgstr "Nutzung"
 msgid "analytics.usageTitle"
 msgstr "Nutzung"
 
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usageTitle"
+msgstr "Nutzung der letzten 30 Tage"
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.sessionsCaption"
+msgstr "Nutzung, Abbruchstellen und was Testnummern tun."
+
 #. Table column.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -26283,6 +26481,12 @@ msgstr "USSD-Ausnahmen"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.userDataOff"
 msgstr "USSD ist für diese App nicht aktiviert. Aktivieren Sie es zuerst in den App-Einstellungen."
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.channelUssd"
+msgstr "Nur USSD"
 
 #. Switch
 #. js-lingui-explicit-id
