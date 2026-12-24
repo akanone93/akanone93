@@ -16,7 +16,7 @@ use pricing_limits::{
 use crate::content::{Payment, canonical, object};
 use crate::engine::{Customer, Fault, row, wallet_of};
 use crate::ports::{Rules, WalletFacts};
-use crate::queries::{PutQuote, Recent};
+use crate::queries::{NeedSecond, PutQuote, Recent};
 use crate::stored::charges;
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
@@ -263,6 +263,11 @@ impl Engine {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
         let payment = drawn.payment(&id_text, &until)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
+        if let Some(second) = &drawn.request.second_person {
+            let quote = row(drawn.new.id.to_bytes());
+            tx.optional::<NeedSecond>((quote, second.rule.as_str(), second.set_by.as_str()))
+                .await?;
+        }
         let since = drawn
             .new
             .now
@@ -399,7 +404,7 @@ impl Drawn<'_> {
             approval_level: self.level().1,
             content: Some(content),
             commission: None,
-            second_person: None,
+            second_person: request.second_person.clone(),
             service_step: false,
             structured_reference: None,
             warnings,
@@ -417,7 +422,10 @@ impl Drawn<'_> {
 fn plain(request: &QuoteRequest) -> Result<(), Fault> {
     let extra = !request.parts.is_empty()
         || request.structured_reference.is_some()
-        || request.second_person.is_some()
+        || request.second_person.as_ref().is_some_and(|second| {
+            // A company rule is decided by business, and more than one person is not built.
+            second.approvers != 1 || second.set_by.as_str() == "business"
+        })
         || request.service_step
         || request.parent_id.is_some()
         || request.relation.is_some()

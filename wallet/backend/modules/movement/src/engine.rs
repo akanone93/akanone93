@@ -13,7 +13,7 @@ use kit_money::{Money, MoneyError};
 use pricing_limits::{PricingError, PricingLimits};
 use wallets::Wallets;
 
-use crate::ports::{Configuration, Directory, Screening, WalletFacts};
+use crate::ports::{Configuration, Directory, PinCheck, Screening, WalletFacts};
 use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
 
 /// Why the engine did not do what was asked.
@@ -31,6 +31,9 @@ pub enum Fault {
     /// Fees or limits refuse or fail.
     #[error("{0}")]
     Pricing(#[from] PricingError),
+    /// The PIN service refuses or does not answer.
+    #[error("the PIN was not accepted")]
+    Pin(Box<kit_contract::Refused>),
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -71,6 +74,8 @@ pub struct Parts {
     pub directory: Arc<dyn Directory>,
     /// Risk and screening.
     pub screening: Arc<dyn Screening>,
+    /// The check of a sealed PIN.
+    pub pins: Arc<dyn PinCheck>,
     /// Time.
     pub clock: Arc<dyn Clock>,
     /// Randomness for IDs.

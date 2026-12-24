@@ -7,11 +7,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
+use kit_contract::Refused;
 use kit_db::{DbError, Tx, Work};
 use kit_ids::{Instant, LedgerAccountId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use ledger::LedgerEvent;
-use movement::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
+use movement::{
+    Configuration, Directory, PinCheck, Rules, Screened, Screening, SealedPin, WalletFacts,
+};
 use pricing_limits as pricing;
 
 use crate::world::{etb, pcode};
@@ -43,6 +46,10 @@ pub(crate) struct Outside {
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
     pub(crate) screened: AtomicU32,
+    /// The script of the fake PIN service; while there is none, it does not answer.
+    pub(crate) pin_service: Mutex<Option<pin_fake::PinFake>>,
+    /// Second persons: the owner and who may decide for them.
+    pub(crate) guardians: Mutex<BTreeSet<(PartyId, PartyId)>>,
 }
 
 impl Configuration for Outside {
@@ -64,6 +71,17 @@ impl Directory for Outside {
             .get(&wallet.to_bytes())
             .cloned();
         Box::pin(async move { Ok(found) })
+    }
+
+    fn may_decide<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        owner: PartyId,
+        _: &'t str,
+        person: PartyId,
+    ) -> Work<'t, bool, DbError> {
+        let may = self.guardians.lock().unwrap().contains(&(owner, person));
+        Box::pin(async move { Ok(may) })
     }
 }
 
@@ -192,4 +210,10 @@ pub(crate) fn rules(fee: i64, daily: i64, accounts: [LedgerAccountId; 2]) -> [Ru
         duplicate_window_ms: 600_000,
     };
     [one.clone(), one]
+}
+
+impl PinCheck for Outside {
+    fn check<'a>(&'a self, sealed: SealedPin<'a>) -> Work<'a, (), Refused> {
+        Box::pin(crate::pins::check(self, sealed))
+    }
 }

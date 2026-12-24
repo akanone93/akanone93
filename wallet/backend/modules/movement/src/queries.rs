@@ -21,6 +21,19 @@ kit_db::queries! {
     /// Changes the state of a movement.
     write Step = "queries/step.sql":
         (RowId, &'a str, &'a str, Option<&'a str>, i64) -> (bool);
+    /// Notes that a quote needs a second person.
+    write NeedSecond = "queries/need_second.sql": (RowId, &'a str, &'a str) -> ();
+    /// The rule that asks a second person for a quote, and its end.
+    read Need = "queries/need.sql": (RowId) -> (String, i64, String);
+    /// Records the decision of the second person.
+    write Decide = "queries/decide.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str, Option<Digest>, i64) -> (String);
+    /// The approval of the second person.
+    read Approved = "queries/approved.sql": (RowId) -> (RowId);
+    /// The movement of a key.
+    read FindKey = "queries/find_key.sql": (&'a str, RowId) -> (RowId);
+    /// Movements whose time for the second person has ended.
+    read Overdue = "queries/overdue.sql": (i64, i64) -> (RowId);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
     /// A quote by its ID.

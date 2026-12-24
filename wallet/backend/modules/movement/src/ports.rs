@@ -6,8 +6,9 @@
 
 use std::sync::Arc;
 
+use kit_contract::Refused;
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{LedgerAccountId, PartyId, WalletId};
+use kit_ids::{DeviceId, LedgerAccountId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
 
@@ -61,6 +62,45 @@ pub trait Directory: Send + Sync {
         tx: &'t mut Tx<'_>,
         wallet: WalletId,
     ) -> Work<'t, Option<WalletFacts>, DbError>;
+
+    /// Whether this person may decide as the second person for that one under the rule, as a
+    /// guardian or a chosen trusted person may. Nobody may unless this says so.
+    fn may_decide<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _owner: PartyId,
+        _rule: &'t str,
+        _person: PartyId,
+    ) -> Work<'t, bool, DbError> {
+        Box::pin(async { Ok(false) })
+    }
+}
+
+/// A sealed PIN with what it confirms. The engine cannot open it, keeps none of it and writes
+/// none of it anywhere.
+pub struct SealedPin<'a> {
+    /// The person whose PIN it is.
+    pub party: PartyId,
+    /// The phone that sealed it.
+    pub device: DeviceId,
+    /// Thumbprint of the key of that phone.
+    pub phone_key: &'a str,
+    /// The envelope, in Base64, sealed to the PIN service.
+    pub envelope: &'a str,
+    /// The canonical content that the engine has written itself.
+    pub content: &'a str,
+    /// The canonical object of what the person was shown.
+    pub shown: &'a str,
+}
+
+/// Has the PIN service open a sealed PIN. `identity` alone reaches that service, so the program
+/// gives this through `identity`.
+pub trait PinCheck: Send + Sync {
+    /// Passes only if the service has said that the PIN is right.
+    ///
+    /// # Errors
+    /// The refusal of the service, or that it does not answer.
+    fn check<'a>(&'a self, sealed: SealedPin<'a>) -> Work<'a, (), Refused>;
 }
 
 /// What risk and screening say of a movement.

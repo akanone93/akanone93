@@ -5,7 +5,7 @@
 //! the next. Both happen once: the key names one movement for ever, and only a movement that is
 //! still `received` and locked is carried out.
 
-use kit_contract::{Admitted, Approval, Strength};
+use kit_contract::{Admitted, Approval, Declared, Strength, UuidText};
 use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
@@ -17,9 +17,9 @@ use crate::stored::load;
 use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
 
 /// The approval as the database compares it.
-struct Proof {
+pub(crate) struct Proof {
     id: ApprovalId,
-    hash: [u8; 32],
+    pub(crate) hash: [u8; 32],
     act: String,
     plus: bool,
 }
@@ -40,7 +40,7 @@ fn bytes(hex: &str) -> Option<[u8; 32]> {
     pairs.try_into().ok()
 }
 
-fn proof(admitted: &Admitted<op::Submit>) -> Result<Proof, Fault> {
+pub(crate) fn proof<O: Declared>(admitted: &Admitted<O>) -> Result<Proof, Fault> {
     let weak = || Fault::General(GeneralError::ApprovalRequired);
     admitted
         .demand(&[Approval::Approve])
@@ -52,6 +52,14 @@ fn proof(admitted: &Admitted<op::Submit>) -> Result<Proof, Fault> {
         act: approved.act().as_str().to_owned(),
         plus: approved.strength() >= Strength::ApprovePlus,
     })
+}
+
+/// The key of the intention as the database holds it.
+pub(crate) fn key_of(key: Option<&UuidText>) -> Result<RowId, Fault> {
+    let key = key.ok_or(Fault::invalid("idempotency_key"))?;
+    Ok(IdempotencyKey::parse(&key.to_string())
+        .map_err(Fault::General)?
+        .row())
 }
 
 /// What fails after the movement may be stored leaves its outcome open: the job finishes it.
@@ -105,16 +113,31 @@ impl Engine {
             // The approval is that of the call; a second one is not taken on trust.
             return Err(Fault::invalid("proofs"));
         }
-        let key = admitted.key().ok_or(Fault::invalid("idempotency_key"))?;
-        let key = IdempotencyKey::parse(&key.to_string())
-            .map_err(Fault::General)?
-            .row();
+        let key = key_of(admitted.key())?;
+        let movement = self
+            .accept(ctx, (&customer, &proof), key, &request, "movement.Submit")
+            .await?;
+        Ok(SubmitResponse {
+            movement,
+            permit: None,
+        })
+    }
+
+    /// Stores the movement of a quote and carries it out.
+    pub(crate) async fn accept(
+        &self,
+        ctx: &mut Context,
+        (customer, proof): (&Customer, &Proof),
+        key: RowId,
+        request: &SubmitRequest,
+        operation: &'static str,
+    ) -> Result<Movement, Fault> {
         let principal = format!("customer:{}", customer.party);
-        let cause = Cause::operation("movement.Submit");
+        let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
         let received = ctx.transaction_boxed(cause, |tx| {
             let asked = (new, principal.as_str(), key);
-            Box::pin(self.receive(tx, &customer, &proof, asked, &request))
+            Box::pin(self.receive(tx, customer, proof, asked, request))
         });
         let id = match received.await {
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
@@ -124,15 +147,10 @@ impl Engine {
         };
         let carried = async {
             self.point()?;
-            self.carry_out(ctx, id, Cause::operation("movement.Submit"))
-                .await?;
+            self.carry_out(ctx, id, Cause::operation(operation)).await?;
             self.movement(ctx, id).await
         };
-        let movement = carried.await.map_err(|fault| unsettled(id, fault))?;
-        Ok(SubmitResponse {
-            movement,
-            permit: None,
-        })
+        carried.await.map_err(|fault| unsettled(id, fault))
     }
 
     async fn receive(

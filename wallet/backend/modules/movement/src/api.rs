@@ -47,6 +47,7 @@ fn refusal(fault: Fault) -> Refusal<MovementError> {
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Refused::of(error),
         Fault::Pricing(PricingError::Refused(error)) => Refused::from(Failure::from(error)),
         Fault::Database(error) => failed(error),
+        Fault::Pin(refused) => *refused,
         other => Failure::internal(other).into(),
     };
     Refusal::Passed(passed)
@@ -166,10 +167,30 @@ impl MovementApi for Engine {
         self.list_of(ctx, admitted, &request).await.map_err(refusal)
     }
 
+    async fn approve_with_pin(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ApproveWithPin>,
+        request: ApproveWithPinRequest,
+    ) -> Result<ApproveWithPinResponse, Halt<MovementError>> {
+        Engine::approve_with_pin(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
+    async fn decide_approval(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::DecideApproval>,
+        request: DecideApprovalRequest,
+    ) -> Result<DecideApprovalResponse, Halt<MovementError>> {
+        Engine::decide_approval(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     later_acts! {
-        approve_with_pin(ApproveWithPinRequest) -> ApproveWithPinResponse = ApproveWithPin;
         cancel(CancelRequest) -> CancelResponse = Cancel;
-        decide_approval(DecideApprovalRequest) -> DecideApprovalResponse = DecideApproval;
         reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
         put_mandate(PutMandateRequest) -> PutMandateResponse = PutMandate;

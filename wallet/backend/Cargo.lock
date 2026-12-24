@@ -996,6 +996,8 @@ dependencies = [
  "kit-testdb",
  "ledger",
  "movement",
+ "pin",
+ "pin-fake",
  "pricing-limits",
  "proptest",
  "thiserror",
