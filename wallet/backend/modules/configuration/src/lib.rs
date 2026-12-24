@@ -10,16 +10,22 @@
 
 mod api;
 mod base64;
+pub mod calendar;
 pub mod checks;
 mod contrast;
+pub mod features;
 mod interface;
 pub mod json;
+pub mod keys;
+mod life;
 mod module;
+pub mod pack;
 mod preview;
 mod queries;
 mod reader;
 mod schema;
 mod secret;
+mod validate;
 pub mod values;
 
 pub use interface::*;
@@ -29,14 +35,21 @@ pub use reader::{Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, Snapshot, 
 use kit_db::Migration;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    100,
-    "0100_configuration",
-    include_str!("../../../migrations/0100_configuration.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        100,
+        "0100_configuration",
+        include_str!("../../../migrations/0100_configuration.sql"),
+    ),
+    Migration::new(
+        101,
+        "0101_configuration_record",
+        include_str!("../../../migrations/0101_configuration_record.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::LIFE];
 
 use kit_contract::Code;
 use kit_errors::codes::configuration::Configuration as Codes;

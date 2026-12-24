@@ -8,6 +8,8 @@
 
 use std::sync::Arc;
 
+mod life;
+
 use configuration::checks::Documents;
 use configuration::values::Pack;
 use configuration::{
@@ -21,9 +23,11 @@ use kit_money::Instant;
 use kit_testdb::TestDb;
 
 const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
- {"key":"limits.level1.dayMax","value":"50000","direction":"max"}]}}"#;
+ {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
 const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+const CELL: &str = "INSERT INTO config.cell (institution, environment) \
+    VALUES ('ins_00000000000000000000000001', 'test')";
 const SIGNER_1: &str = "stf_00000000000000000000000001";
 const SIGNER_2: &str = "stf_00000000000000000000000002";
 
@@ -81,8 +85,15 @@ struct World {
 
 impl World {
     async fn new() -> Self {
+        Self::in_environment("test").await
+    }
+
+    async fn in_environment(environment: &str) -> Self {
         let db = TestDb::new(MIGRATIONS).await;
         let ctx = db.context("staff", "stf_00000000000000000000000009");
+        let cell = CELL.replace("'test'", &format!("'{environment}'"));
+        db.psql("postgres", &["BEGIN", CAUSE, &cell, "COMMIT"])
+            .unwrap();
         Self { db, ctx }
     }
 
@@ -166,7 +177,11 @@ const INSTITUTION: &str =
 
 /// A database whose first release is active, with the module over it.
 async fn serving() -> (World, Arc<Reader>, Configuration) {
-    let world = World::new().await;
+    serving_in("test").await
+}
+
+async fn serving_in(environment: &str) -> (World, Arc<Reader>, Configuration) {
+    let world = World::in_environment(environment).await;
     world
         .run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000001', 'first', 'r', 'stf_00000000000000000000000009')")
         .unwrap();

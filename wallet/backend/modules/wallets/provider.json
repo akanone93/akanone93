@@ -54,7 +54,7 @@
     {"name": "the wallet is dormant", "operation": "PlaceHold", "request": {"$": "new hold", "walletId": "wal_01m8qedc00e008000000000003"},
       "refusal": {"code": "WLT-1052"}},
     {"name": "the wallet is not open yet", "operation": "PlaceHold", "request": {"$": "new hold", "walletId": "wal_01m8qedc00e008000000000005"},
-      "refusal": {"code": "WLT-1053", "values": {"missing": ["identity"]}}},
+      "refusal": {"code": "WLT-1053", "values": {"missing": ["confirmation"]}}},
     {"name": "the smallest balance would not be left", "operation": "PlaceHold", "given": "at least 950 must be left", "request": {"$": "new hold"},
       "refusal": {"code": "WLT-1054", "values": {"available": {"currencyCode": "XAF", "minorUnits": "50"}}}},
     {"name": "the other holder has not confirmed", "operation": "PlaceHold",

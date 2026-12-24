@@ -12,9 +12,12 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread;
 use std::time::Duration;
 
+use kit_db::testing::{Error as PgError, SimpleQueryMessage};
 use kit_db::{Config, Database, KIT_MIGRATIONS, Limits, Migration, NoTls, Program};
+use tokio::runtime;
 use tokio::sync::{Mutex, OnceCell};
 
 const IMAGE: &str = "postgres:18-alpine";
@@ -42,7 +45,6 @@ impl Speed {
 }
 
 pub(crate) struct Server {
-    name: String,
     port: u16,
     /// The folder of the local socket, where the way through the network would cost too much.
     socket: Option<PathBuf>,
@@ -119,7 +121,6 @@ impl Server {
         let first = address.lines().next().unwrap();
         let port = first.rsplit(':').next().unwrap().parse().unwrap();
         let server = Self {
-            name,
             port,
             socket,
             templates: Mutex::default(),
@@ -143,13 +144,11 @@ impl Server {
         user: &str,
         statements: &[&str],
     ) -> Result<String, String> {
-        let mut arguments = vec!["exec", &self.name, "psql", "-qAtX", "-U", user];
-        arguments.extend(["-d", database, "-v", "ON_ERROR_STOP=1"]);
-        arguments.extend(["-v", "VERBOSITY=verbose"]);
-        for statement in statements {
-            arguments.extend(["-c", statement]);
-        }
-        docker(&arguments)
+        let mut config = Config::new();
+        self.reach(&mut config);
+        config.user(user).dbname(database);
+        // The caller may stand inside a runtime, so the question has a thread of its own.
+        thread::scope(|scope| scope.spawn(|| asked(&config, statements)).join().unwrap())
     }
 
     /// A new database with these migrations, and its name.
@@ -200,6 +199,66 @@ impl Server {
         );
         self.psql("postgres", "postgres", &[&end]).unwrap();
     }
+}
+
+/// Carries out the statements one after the other in one session and stops at the first fault.
+/// Answers the rows as `psql -qAt` writes them, and a fault as `psql` does with all its parts.
+fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
+    let runtime = runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (client, connection) = config.connect(NoTls).await.map_err(|e| fault(&e))?;
+        let work = async move {
+            let mut lines = Vec::new();
+            let mut outcome = Ok(());
+            for statement in statements {
+                match client.simple_query(statement).await {
+                    Ok(answers) => lines.extend(answers.iter().filter_map(line)),
+                    Err(error) => {
+                        outcome = Err(fault(&error));
+                        break;
+                    }
+                }
+            }
+            (lines, outcome)
+        };
+        // Both end before the answer: the next step may need that nobody is connected any more.
+        let ((lines, outcome), _) = tokio::join!(work, connection);
+        outcome.map(|()| lines.join("\n").trim().to_owned())
+    })
+}
+
+fn line(answer: &SimpleQueryMessage) -> Option<String> {
+    let SimpleQueryMessage::Row(row) = answer else {
+        return None;
+    };
+    let values = (0..row.len()).map(|place| row.get(place).unwrap_or_default());
+    Some(values.collect::<Vec<_>>().join("|"))
+}
+
+fn fault(error: &PgError) -> String {
+    let Some(of) = error.as_db_error() else {
+        return format!("{error:?}");
+    };
+    let first = format!("{}:  {}: {}", of.severity(), of.code().code(), of.message());
+    let parts = [
+        ("DETAIL", of.detail()),
+        ("HINT", of.hint()),
+        ("CONTEXT", of.where_()),
+        ("SCHEMA NAME", of.schema()),
+        ("TABLE NAME", of.table()),
+        ("COLUMN NAME", of.column()),
+        ("CONSTRAINT NAME", of.constraint()),
+    ];
+    let parts = parts.into_iter();
+    let named = parts.filter_map(|(name, part)| part.map(|part| format!("{name}:  {part}")));
+    [first]
+        .into_iter()
+        .chain(named)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 async fn wait_for(name: &str) {

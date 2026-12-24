@@ -81,7 +81,7 @@ pub(crate) fn bound(level: ConfigLevel, value: &Setting, rule: Rule) -> Result<C
         Rule::Max => ConfigDirection::Maximum,
         Rule::Min => ConfigDirection::Minimum,
         Rule::Fixed => ConfigDirection::Exact,
-        Rule::MayAdd => ConfigDirection::List,
+        Rule::MayAdd | Rule::Free => ConfigDirection::List,
     };
     let value = base64::encode(value.json().to_string().as_bytes())?;
     Ok(ConfigBound {

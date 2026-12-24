@@ -12,6 +12,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# What only the test database needs.
+testing = []
+
 [dependencies]
 bytes = { version = "~1.12", default-features = false, features = ["std"] }
 deadpool-postgres = { version = "~0.15", default-features = false, features = ["rt_tokio_1"] }

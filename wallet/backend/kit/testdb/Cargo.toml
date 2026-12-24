@@ -13,8 +13,8 @@ publish = false
 workspace = true
 
 [dependencies]
-kit-db = { path = "../db" }
-tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }
+kit-db = { path = "../db", features = ["testing"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "net", "rt", "sync", "time"] }
 
 [dev-dependencies]
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread"] }

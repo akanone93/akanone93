@@ -3,9 +3,12 @@
 
 //! The order of values: country pack, institution, product, customer (CFG-020 to 023).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde_json::Value;
+
+use crate::keys::known;
+pub use crate::pack::Pack;
 
 /// What a value is and what stricter means for it (countries/README §6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,34 +21,9 @@ pub enum Rule {
     Fixed,
     /// A list to which a lower level may only add.
     MayAdd,
+    /// A text that every level may choose.
+    Free,
 }
-
-/// The settings that are known, with their rule and whether a customer may set them. `<n>`
-/// stands for a customer level from 0 to 3.
-const KEYS: &[(&str, Rule, bool)] = &[
-    ("money.currencies", Rule::Fixed, false),
-    ("services.forbidden", Rule::MayAdd, false),
-    ("levels.used", Rule::Fixed, false),
-    ("languages.list", Rule::MayAdd, false),
-    ("limits.level<n>.balanceMax", Rule::Max, true),
-    ("limits.level<n>.dayMax", Rule::Max, true),
-    ("limits.level<n>.monthMax", Rule::Max, true),
-    ("limits.level<n>.paymentMax", Rule::Max, true),
-    ("limits.level<n>.p2pDayMax", Rule::Max, true),
-    ("limits.level<n>.merchantDayMax", Rule::Max, true),
-    ("limits.cashInDayMax", Rule::Max, true),
-    ("limits.cashOutDayMax", Rule::Max, true),
-    ("limits.billDayMax", Rule::Max, true),
-    ("agents.minAge", Rule::Min, false),
-    ("agents.cashOutDayMax", Rule::Max, false),
-    ("fees.increaseNoticeDays", Rule::Min, false),
-    ("complaints.ackHours", Rule::Max, false),
-    ("retention.transactions", Rule::Min, false),
-    ("data.location", Rule::Fixed, false),
-    ("ages.customerMin", Rule::Min, false),
-    ("notices.customerChangeDays", Rule::Min, false),
-    ("ussd.channelAllowed", Rule::Fixed, false),
-];
 
 /// A level below the country pack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,14 +39,7 @@ pub enum Level {
 /// The rule of a key and whether a customer may set it; nothing for an unknown key.
 #[must_use]
 pub fn rule(key: &str) -> Option<(Rule, bool)> {
-    let general: String = match key
-        .strip_prefix("limits.level")
-        .and_then(|r| r.split_once('.'))
-    {
-        Some(("0" | "1" | "2" | "3", rest)) => format!("limits.level<n>.{rest}"),
-        _ => key.to_owned(),
-    };
-    KEYS.iter().find(|k| k.0 == general).map(|k| (k.1, k.2))
+    known(key).map(|k| (k.rule, k.customer))
 }
 
 /// One value.
@@ -82,6 +53,8 @@ pub enum Setting {
     Code(String),
     /// A set of codes.
     List(BTreeSet<String>),
+    /// A table, in its canonical text; only an equal one is as strict.
+    Table(String),
 }
 
 impl Setting {
@@ -95,12 +68,18 @@ impl Setting {
         match (rule, value) {
             (Rule::Max | Rule::Min, v) => number(v).filter(|n| *n >= 0).map(Self::Number),
             (Rule::Fixed, Value::Bool(flag)) => Some(Self::Flag(*flag)),
-            (Rule::Fixed, Value::String(code)) => Some(Self::Code(code.clone())),
-            (Rule::Fixed | Rule::MayAdd, Value::Array(items)) => items
-                .iter()
-                .map(|i| i.as_str().map(str::to_owned))
-                .collect::<Option<_>>()
-                .map(Self::List),
+            (Rule::Fixed, Value::Number(n)) => n.as_i64().map(Self::Number),
+            (Rule::Fixed | Rule::Free, Value::String(code)) => Some(Self::Code(code.clone())),
+            (Rule::Fixed, v @ Value::Object(_)) => Some(Self::Table(crate::json::canonical(v))),
+            (Rule::Fixed | Rule::MayAdd, Value::Array(items)) => Some(Self::List(
+                items
+                    .iter()
+                    .map(|i| {
+                        i.as_str()
+                            .map_or_else(|| crate::json::canonical(i), str::to_owned)
+                    })
+                    .collect(),
+            )),
             _ => None,
         }
     }
@@ -111,7 +90,8 @@ impl Setting {
         match (rule, self, higher) {
             (Rule::Max, Self::Number(low), Self::Number(high)) => low <= high,
             (Rule::Min, Self::Number(low), Self::Number(high)) => low >= high,
-            (Rule::Fixed, low, high) => low == high,
+            (Rule::Free, _, _) => true,
+            (Rule::Fixed, low, high) | (_, low @ Self::Table(_), high) => low == high,
             (Rule::MayAdd, Self::List(low), Self::List(high)) => low.is_superset(high),
             _ => false,
         }
@@ -124,6 +104,7 @@ impl Setting {
             Self::Number(n) => Value::from(*n),
             Self::Flag(f) => Value::from(*f),
             Self::Code(c) => Value::from(c.as_str()),
+            Self::Table(t) => serde_json::from_str(t).unwrap_or(Value::Null),
             Self::List(l) => l.iter().cloned().collect::<Vec<_>>().into(),
         }
     }
@@ -140,71 +121,6 @@ pub struct PackValue {
     pub verified: bool,
     /// Title, section and day of reading of the source.
     pub source: (String, String, String),
-}
-
-/// The values of one country pack.
-#[derive(Clone, Debug)]
-pub struct Pack {
-    /// The version of the pack.
-    pub version: String,
-    values: BTreeMap<String, Vec<PackValue>>,
-}
-
-impl Pack {
-    /// Reads `pack.json`. Every entry has a known key, its direction and a value in range.
-    ///
-    /// # Errors
-    /// The key or member that is wrong.
-    pub fn read(bytes: &[u8]) -> Result<Self, String> {
-        let file: Value = serde_json::from_slice(bytes).map_err(|_| "pack".to_owned())?;
-        let text =
-            |v: &Value, name: &str| v.get(name).and_then(Value::as_str).unwrap_or("").to_owned();
-        let version = text(&file, "packVersion");
-        let groups = file.get("groups").and_then(Value::as_object);
-        let groups = groups.filter(|_| !version.is_empty()).ok_or("pack")?;
-        let mut values: BTreeMap<String, Vec<PackValue>> = BTreeMap::new();
-        for entry in groups.values().filter_map(Value::as_array).flatten() {
-            let key = text(entry, "key");
-            let (rule, _) = rule(&key).ok_or_else(|| key.clone())?;
-            let direction = match rule {
-                Rule::Max => "max",
-                Rule::Min => "min",
-                Rule::Fixed => "fixed",
-                Rule::MayAdd => "set",
-            };
-            let raw = entry.get("value").ok_or_else(|| key.clone())?;
-            if raw.as_str() == Some("none") {
-                continue;
-            }
-            let value = Setting::read(rule, raw).filter(|_| text(entry, "direction") == direction);
-            let source = entry.get("source").cloned().unwrap_or(Value::Null);
-            let verified = text(entry, "verified") != "no"
-                && !text(entry, "verifiedBy").is_empty()
-                && !text(entry, "verifiedOn").is_empty();
-            values.entry(key.clone()).or_default().push(PackValue {
-                value: value.ok_or(key)?,
-                from: text(entry, "appliesFrom"),
-                verified,
-                source: (
-                    text(&source, "title"),
-                    text(&source, "section"),
-                    text(entry, "readOn"),
-                ),
-            });
-        }
-        Ok(Self { version, values })
-    }
-
-    /// The value that applies on a day.
-    #[must_use]
-    pub fn on(&self, key: &str, day: &str) -> Option<&PackValue> {
-        let applies = self
-            .values
-            .get(key)?
-            .iter()
-            .filter(|v| v.from.as_str() <= day);
-        applies.max_by(|a, b| a.from.cmp(&b.from))
-    }
 }
 
 /// The value that counts and where it comes from.

@@ -162,28 +162,28 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-001` | When an event of a rule arrives, the module **MUST** create one message per person named by the rule, with template key, topic and channels of the active `message_rules` version. | U, I | Medium | SPEC |
-| `MSG-002` | If the same event, or a repeat of `message.Send`, arrives again, then the module **MUST NOT** create a second message for the same event, person and template. | P, I, F | Medium | SPEC |
-| `MSG-003` | The message and its planned deliveries **MUST** be stored before any provider is called; after a crash the module **MUST** continue without a second hand-over where the provider accepts a repeated key. | F | Medium | SPEC |
-| `MSG-004` | The inbox **MUST** hold a copy of every message to a party, whatever happens on other channels. | I | Medium | SPEC |
-| `MSG-005` | If a template is unknown or a required value is missing or of the wrong type, then the module **MUST** refuse with `WLT-2250` or `WLT-2251`, park the event as failed delivery and alert staff. It **MUST NOT** send a text with an empty place. | U, F | Medium | SPEC |
-| `MSG-006` | If the party is `closed`, the module **MUST** send only `security` and `money` messages about that closure; for `deceased` and `erased` it **MUST** send nothing and record why. | U, I | High | SPEC |
-| `MSG-007` | `message.SendAgain` **MUST** send a stored message again only to the present verified address of its owner, with the same text and marked as sent again, at most `message.resendLimit`. It **MUST** refuse a message with a code, a closed or erased party and an offer with `WLT-2264`, and the repeat **MUST** be a new delivery of the same message. | I, S | Medium | SPEC |
+| `MSG-001` | When an event of a rule arrives, the module **MUST** create one message per person named by the rule, with template key, topic and channels of the active `message_rules` version. | U, I | Medium | WIP |
+| `MSG-002` | If the same event, or a repeat of `message.Send`, arrives again, then the module **MUST NOT** create a second message for the same event, person and template. | P, I, F | Medium | WIP |
+| `MSG-003` | The message and its planned deliveries **MUST** be stored before any provider is called; after a crash the module **MUST** continue without a second hand-over where the provider accepts a repeated key. | F | Medium | WIP |
+| `MSG-004` | The inbox **MUST** hold a copy of every message to a party, whatever happens on other channels. | I | Medium | WIP |
+| `MSG-005` | If a template is unknown or a required value is missing or of the wrong type, then the module **MUST** refuse with `WLT-2250` or `WLT-2251`, park the event as failed delivery and alert staff. It **MUST NOT** send a text with an empty place. | U, F | Medium | WIP |
+| `MSG-006` | If the party is `closed`, the module **MUST** send only `security` and `money` messages about that closure; for `deceased` and `erased` it **MUST** send nothing and record why. | U, I | High | WIP |
+| `MSG-007` | `message.SendAgain` **MUST** send a stored message again only to the present verified address of its owner, with the same text and marked as sent again, at most `message.resendLimit`. It **MUST** refuse a message with a code, a closed or erased party and an offer with `WLT-2264`, and the repeat **MUST** be a new delivery of the same message. | I, S | Medium | WIP |
 
 ### 5.2 Channels and delivery
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-010` | For topics `security` and `money`, if push is not reported as shown within `message.pushWait`, then the module **MUST** send an SMS. | I, F | High | SPEC |
-| `MSG-011` | A rule marked critical **MUST** send push and SMS at once. | I | High | SPEC |
-| `MSG-012` | A person with no registered push address **MUST** receive `security` and `money` messages by SMS. | I | High | SPEC |
+| `MSG-010` | For topics `security` and `money`, if push is not reported as shown within `message.pushWait`, then the module **MUST** send an SMS. | I, F | High | WIP |
+| `MSG-011` | A rule marked critical **MUST** send push and SMS at once. | I | High | WIP |
+| `MSG-012` | A person with no registered push address **MUST** receive `security` and `money` messages by SMS. | I | High | WIP |
 | `MSG-013` | 95% of `security` and `money` messages **MUST** be handed to a provider within 3 s of the event. | L | Medium | SPEC |
-| `MSG-014` | A channel of voice **MUST** be used only where a connector offers it and a rule names it. | U | Low | SPEC |
-| `MSG-015` | If a provider fails or does not answer within its timeout, then the module **MUST** retry with growing delays and then with the next provider of the channel, and record every attempt. | F, C | Medium | SPEC |
-| `MSG-016` | If a provider gives no clear answer, then the module **MUST** ask for the state with `GetStatus` before it sends the same content again. | F, C | Medium | SPEC |
-| `MSG-017` | A receipt that is repeated, late, out of order or for an unknown reference **MUST NOT** move a message back or create a new one. | P, C | Medium | SPEC |
-| `MSG-018` | When a message is older than the expiry of its topic, the module **MUST NOT** send it by push, SMS or email any more; it **MUST** stay in the inbox. | U, F | Medium | SPEC |
-| `MSG-019` | For one person and subject, messages **MUST** be handed over in the order of their events; a failed or expired message **MUST NOT** block the next one. | I, P | Medium | SPEC |
+| `MSG-014` | A channel of voice **MUST** be used only where a connector offers it and a rule names it. | U | Low | WIP |
+| `MSG-015` | If a provider fails or does not answer within its timeout, then the module **MUST** retry with growing delays and then with the next provider of the channel, and record every attempt. | F, C | Medium | WIP |
+| `MSG-016` | If a provider gives no clear answer, then the module **MUST** ask for the state with `GetStatus` before it sends the same content again. | F, C | Medium | WIP |
+| `MSG-017` | A receipt that is repeated, late, out of order or for an unknown reference **MUST NOT** move a message back or create a new one. | P, C | Medium | WIP |
+| `MSG-018` | When a message is older than the expiry of its topic, the module **MUST NOT** send it by push, SMS or email any more; it **MUST** stay in the inbox. | U, F | Medium | WIP |
+| `MSG-019` | For one person and subject, messages **MUST** be handed over in the order of their events; a failed or expired message **MUST NOT** block the next one. | I, P | Medium | WIP |
 
 ### 5.3 Content and safety
 
@@ -217,8 +217,8 @@ sequenceDiagram
 | `MSG-044` | A push address **MUST** belong to one device and person; registering it for another person **MUST** remove the first. It **MUST** be removed when the session ends or the device is removed, and after `message.pushFailures` permanent errors. | I, S | High | SPEC |
 | `MSG-045` | During quiet hours in the person's time zone, `service` and `offers` messages **MUST** be delivered to the inbox at once and by other channels only after the quiet hours. | U, F | Low | SPEC |
 | `MSG-046` | If a person has received `message.offersPerDay` offers on a day, then further offers **MUST** be skipped on outside channels. | U | Low | SPEC |
-| `MSG-047` | If more codes are requested for one number than `message.codeLimit` allows, then the module **MUST** refuse with `WLT-2253` and the time from which one is possible, whatever party or device asks, with the same answer for registered and unknown numbers. | S, P | High | SPEC |
-| `MSG-048` | A code for a number that has no party **MUST** be handed to the provider within the request; the number **MUST NOT** be stored. If every provider fails, then the answer **MUST** be `WLT-2258`. | S, F | High | SPEC |
+| `MSG-047` | If more codes are requested for one number than `message.codeLimit` allows, then the module **MUST** refuse with `WLT-2253` and the time from which one is possible, whatever party or device asks, with the same answer for registered and unknown numbers. | S, P | High | WIP |
+| `MSG-048` | A code for a number that has no party **MUST** be handed to the provider within the request; the number **MUST NOT** be stored. If every provider fails, then the answer **MUST** be `WLT-2258`. | S, F | High | WIP |
 | `MSG-049` | When the SMS cost of the month reaches 80% and 100% of `message.smsBudget`, the module **MUST** alert staff. At 100% it **MUST** stop bulk and `offers` by SMS (`WLT-2260`) and **MUST NOT** stop `security` or `money`. | I, F | Medium | SPEC |
 
 ### 5.6 Inbox and documents
@@ -378,6 +378,16 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | Rules are a document here, texts are translations of the plugin `inbox` | One place for translating, one approval for every text of a release | [ADR W-0019](../adr/w-0019-functions-of-the-platform.md), §15 |
 | Security and money messages ignore quiet hours and budget | A late warning about money can cause loss | — |
 | Voice is only through a connector | Few providers offer it | `message.channels` |
+| Events of other modules reach the module as a `Happening` through `take_event`; a rule names the role of the person, its placeholders with their types and the modules that may send its key | The publishing modules do not yet list `messages` as subscriber | §4 |
+| A value with markup, a link, a hidden or control character, or seven or more digits in a row is refused with `WLT-2251`; only `token`, `reference` and `number` may hold long numbers; `masked_account` shows at most four digits | Event values are hostile until checked | `MSG-005` |
+| A push holds no amount, account or name and an email no amount or account, also when the person allows lock screen detail | Stricter until preferences are built | `MSG-020`, `MSG-024` |
+| A message to a party without any outside address is stored as `failed` with `no_channel`; `message.Send` succeeds, `WLT-2252` is given by `message.SendAgain` | The inbox copy must exist | `MSG-004` |
+| A code goes only to a number without a party; the rule must be of topic `security` and name the calling module | A code is never stored | `MSG-023`, `MSG-048` |
+| A message with a code is not stored, so `message.SendAgain` finds nothing to send | Follows from the row above | `MSG-007` |
+| Messages without a subject have no order among each other; a waiting fallback SMS does not hold back a later message | Order is per person and subject | `MSG-019` |
+| A connector reports only on deliveries of the provider with its own name; a report of anything else is answered and ignored; only the app makes a push delivered | A connector may be hostile | `MSG-017` |
+| An unclear answer is asked about three times before the next provider gets the text | A duplicate is worse than a wait | `MSG-016` |
+| `message.SendAgain` asks the party module inside its transaction; that port must answer within the deadline of the call | The operation is declared `writes` | `message.SendAgain` |
 
 ## 15. Delivered rules
 

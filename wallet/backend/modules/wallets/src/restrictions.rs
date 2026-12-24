@@ -6,6 +6,7 @@
 use kit_contract::{Code, UuidText};
 use kit_db::{RowId, Tx};
 use kit_ids::{Instant, StaffChangeId, StaffId, WalletId};
+use kit_money::Money;
 
 use crate::queries::{Lift, Restrict, Sides};
 use crate::{
@@ -22,8 +23,10 @@ pub struct Restriction {
     pub wallet_id: WalletId,
     /// Who sets it; only this source lifts it.
     pub source: WalletRestrictionSource,
-    /// The side; `amount` is not built and refused.
+    /// The side.
     pub side: WalletRestrictionSide,
+    /// The ordered amount, for the side `amount` and no other.
+    pub amount: Option<Money>,
     /// Why, for staff.
     pub reason_code: Code,
     /// What the customer may know.
@@ -55,11 +58,12 @@ impl Wallets {
     /// hold and posting that starts after this transaction (`WAL-030`).
     ///
     /// # Errors
-    /// `NotFound`; `InvalidRequest` for the side `amount`, an end that has passed or a review
-    /// date that is missing or too far ahead.
+    /// `NotFound`; `InvalidRequest` for an amount that does not fit the side or the wallet and
+    /// for a review date that is missing or too far ahead.
     pub async fn restrict(&self, tx: &mut Tx<'_>, new: &Restriction) -> Result<(), Fault> {
-        if new.side == WalletRestrictionSide::Amount {
-            return Err(Fault::invalid("side"));
+        let amount_side = new.side == WalletRestrictionSide::Amount;
+        if new.amount.is_some() != amount_side || new.amount.is_some_and(|a| a.minor_units() <= 0) {
+            return Err(Fault::invalid("amount"));
         }
         // The system's own sources tell no more than their class either.
         if new.source == WalletRestrictionSource::Risk
@@ -77,6 +81,14 @@ impl Wallets {
         }
         let id = kit_db::IdempotencyKey::parse(new.id.as_str()).map_err(Fault::General)?;
         let wallet = RowId::new(new.wallet_id.to_bytes());
+        self.wallet_not_stopped(tx, new.wallet_id).await?;
+        let row = self.find(tx, wallet).await?;
+        if new
+            .amount
+            .is_some_and(|a| a.currency().code() != row.currency)
+        {
+            return Err(Fault::invalid("amount"));
+        }
         let before = self.blocked_sides(tx, wallet).await?;
         let answer = tx
             .optional::<Restrict>((
@@ -91,11 +103,15 @@ impl Wallets {
                 new.review_on.as_deref(),
                 &new.set_by,
                 i32::from(self.settings.review_days),
+                new.amount.map(Money::minor_units),
             ))
             .await?;
         match answer.as_ref().map(|(word,)| word.as_str()) {
             Some("done") => {
                 let class = Some(new.reason_class.clone());
+                if amount_side {
+                    self.moved(tx, &[new.wallet_id], None).await?;
+                }
                 self.tell_status(tx, new.wallet_id, before, class).await
             }
             Some("not_found") => Err(Fault::not_found()),
@@ -138,6 +154,10 @@ impl Wallets {
                 let wallet = wallet.ok_or(Fault::Damaged("answer"))?;
                 let wallet = WalletId::from_bytes(*wallet.as_bytes());
                 let wallet = wallet.map_err(|_| Fault::Damaged("id"))?;
+                // After the change, so a stop rolls the whole of it back.
+                self.wallet_not_stopped(tx, wallet).await?;
+                self.give_back(tx, id.row()).await?;
+                self.moved(tx, &[wallet], None).await?;
                 self.tell_status(tx, wallet, None, None).await
             }
             "repeat" => Ok(()),

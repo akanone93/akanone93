@@ -13,6 +13,7 @@
     reason = "a test may stop at a broken answer; its keys and doubles are its own"
 )]
 
+mod approvals;
 mod blocking;
 mod codes;
 mod events;
@@ -20,5 +21,6 @@ mod measure;
 mod newphone;
 mod phone;
 mod pin;
+mod removal;
 mod sessions;
 mod world;

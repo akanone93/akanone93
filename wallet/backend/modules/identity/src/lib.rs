@@ -8,23 +8,28 @@
 //! `proto/wallet/v1/identity.proto`.
 
 mod access;
+mod approval;
 mod codes;
 mod complete;
 mod confirm;
 mod contract;
 mod devices;
 mod errors;
+mod evidence;
 mod interface;
+mod jobs;
 mod keys;
 mod manage;
 mod module;
 mod newphone;
+mod proof;
 mod queries;
 mod secrets;
 mod session;
 mod sets;
 mod sign_in;
 mod tell;
+mod verify;
 
 pub use errors::IdentityError;
 pub use interface::*;
@@ -55,6 +60,8 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(82, "0082_identity_renewal"),
     migration!(83, "0083_identity_phones"),
     migration!(84, "0084_identity_signals"),
+    migration!(85, "0085_identity_persons"),
+    migration!(86, "0086_identity_approvals"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

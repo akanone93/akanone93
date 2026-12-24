@@ -120,10 +120,11 @@ impl Sent {
             device: &self.device,
             method,
         };
+        let releases = proofs::Releases::new(trust.releases.clone()).map_err(|_| WRONG)?;
         let known = Known {
             cell: &cell,
             person,
-            releases: &trust.releases,
+            releases: &releases,
             now,
         };
         let unspent = evidence.verify(facts, binding, &known).map_err(|_| WRONG)?;
@@ -135,7 +136,7 @@ impl Sent {
     }
 }
 
-fn checked_pin(
+pub(crate) fn checked_pin(
     proof: &str,
     trust: &Trust,
     cell: &proofs::CellId,

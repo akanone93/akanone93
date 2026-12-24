@@ -18,7 +18,7 @@ use crate::{
 };
 
 impl Parties {
-    fn new_row(&self) -> RowId {
+    pub(crate) fn new_row(&self) -> RowId {
         let mut bytes = [0_u8; 16];
         self.random.fill(&mut bytes);
         let mut value = u128::from_be_bytes(bytes);
@@ -72,7 +72,10 @@ impl Parties {
             .await?;
         match outcome.as_ref().map(|(o,)| o.as_str()) {
             Some("done") => self.changed(tx, party, kind_code).await?,
-            Some("taken") => return Err(PartyError::NumberInUse.into()),
+            Some("taken") => {
+                self.open_claim(tx, party, &value).await?;
+                return Err(PartyError::NumberInUse.into());
+            }
             Some("primary" | "state") => return Err(PartyError::StateNotAllowed.into()),
             _ => return Err(PartyError::PartyNotFound.into()),
         }

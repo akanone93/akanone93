@@ -108,6 +108,13 @@ impl Sealer {
         Ok(key)
     }
 
+    /// The parties whose keys are in memory now.
+    pub(crate) fn cached(&self) -> Vec<PartyId> {
+        let mut parties: Vec<_> = self.lock().keys().map(|(party, _)| *party).collect();
+        parties.dedup();
+        parties
+    }
+
     pub(crate) fn forget(&self, party: PartyId) {
         self.lock().retain(|(kept, _), _| *kept != party);
     }
