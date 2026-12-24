@@ -44,6 +44,8 @@ pub(crate) struct State {
     /// The account is new in the register until the test says otherwise.
     pub(crate) accounts: HashMap<String, Destination>,
     pub(crate) register_fails: bool,
+    /// The next new submission fails and moves nothing.
+    pub(crate) fail_next: bool,
     pub(crate) confirmed: Vec<kit_contract::Confirmation>,
     pub(crate) holds: Vec<i64>,
 }
@@ -150,6 +152,15 @@ impl Outside for Parts {
             state.payments.insert(order.key.clone(), answer.clone());
             return answer;
         }
+        if state.fail_next && !state.payments.contains_key(&order.key) {
+            state.fail_next = false;
+            let failed = Payment::Failed {
+                movement_id: None,
+                reason: "refused_by_bank".to_owned(),
+            };
+            state.payments.insert(order.key.clone(), failed.clone());
+            return failed;
+        }
         let done = Payment::Completed {
             movement_id: fresh_movement(),
             amount: order.amount,
@@ -247,7 +258,7 @@ pub(crate) fn entry(id: &str, counterparty: &str, party: &str) -> Destination {
 }
 
 pub(crate) struct World {
-    pub(crate) db: TestDb,
+    pub(crate) db: Arc<TestDb>,
     pub(crate) parts: Arc<Parts>,
     pub(crate) module: SettlementModule<Parts>,
 }
@@ -275,7 +286,11 @@ pub(crate) fn agreement(minimum: i64, share: i32) -> Agreement {
 
 impl World {
     pub(crate) async fn new() -> Self {
-        let db = TestDb::new(settlement::MIGRATIONS).await;
+        Self::on(Arc::new(TestDb::new(settlement::MIGRATIONS).await))
+    }
+
+    /// Parts and a module of their own over a database that another world has too.
+    pub(crate) fn on(db: Arc<TestDb>) -> Self {
         let parts = Arc::new(Parts::default());
         "2026-12-01".clone_into(&mut parts.state().today);
         parts.state().may_decide = true;

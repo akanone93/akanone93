@@ -174,10 +174,12 @@ impl<O: Outside> SettlementModule<O> {
         let destination = self
             .destination(ctx, counterparty, &party, currency, to)
             .await?;
+        // What was confirmed names where it goes; a request without it confirms nothing.
         if request
             .destination_id
             .as_ref()
-            .is_some_and(|d| d.as_str() != destination)
+            .map(kit_contract::Code::as_str)
+            != Some(&*destination)
         {
             return Err(Fault::General(GeneralError::ChangedMeanwhile));
         }

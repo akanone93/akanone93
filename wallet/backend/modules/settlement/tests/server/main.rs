@@ -15,6 +15,7 @@
 
 mod database;
 mod faults;
+mod random;
 mod rows;
 mod world;
 
@@ -313,7 +314,7 @@ fn at_once(amount: i64) -> PayOutNowRequest {
         amount: Money::new(etb, amount),
         charge: Money::new(etb, 2300),
         pay_to: SettlementPayTo::Wallet,
-        destination_id: None,
+        destination_id: Some(kit_contract::Code::parse("wallet-1").unwrap()),
         reason_code: None::<kit_contract::Code>,
     }
 }

@@ -128,7 +128,6 @@ async fn a_late_answer_to_an_earlier_attempt_does_not_end_the_next_one() {
     };
     let stall = Arc::new(tokio::sync::Semaphore::new(0));
     world.parts.state().stall = Some(Arc::clone(&stall));
-    let (module, mut context) = (world.module.clone(), world.context());
     let mut context = world.context();
     let slow = world.module.resume(&mut context);
     let others = async {
