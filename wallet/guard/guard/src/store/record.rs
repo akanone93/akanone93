@@ -9,6 +9,7 @@ use tokio_postgres::types::ToSql;
 
 use super::books::{posting, window_name};
 use super::{Fault, instant, maybe, millis, run, signed, unsigned};
+use crate::decision::Backed;
 use crate::decision::caps::Limit;
 use crate::decision::decide::Permit;
 use crate::decision::order::Order;
@@ -59,13 +60,9 @@ pub(crate) struct Granted<'a> {
     pub(crate) permit: &'a Permit,
     pub(crate) id: &'a str,
     pub(crate) part: &'a str,
-    /// The scopes and keys that the decision relied on; a stop or an end of one refuses the
+    /// What backed it. Its scopes and keys are kept: a stop or an end of one refuses the
     /// signature too.
-    pub(crate) relied: &'a [String],
-    pub(crate) keys: &'a [String],
-    pub(crate) evidence: Option<proofs::Hash>,
-    /// The instruction of the attempt before, which is proven dead.
-    pub(crate) replaced: Option<proofs::Hash>,
+    pub(crate) backed: &'a Backed,
     pub(crate) policy: u32,
 }
 
@@ -89,7 +86,7 @@ pub(crate) async fn record<C: GenericClient>(
     };
     let n = insert(client, order, granted, (result, again), (now, day_begins)).await?;
     if let Some(one) = granted {
-        let repeated = one.replaced.is_some();
+        let repeated = one.backed.dead.is_some();
         consents(client, one.permit, one.part, (n, repeated)).await?;
         statements(client, one.permit, one.part).await?;
         counters(client, order, &one.permit.grant.limits, n).await?;
@@ -144,14 +141,14 @@ async fn insert<C: GenericClient>(
         &millis(order.not_after)?,
         &millis(day_of_begins(now, day_begins))?,
         &granted
-            .and_then(|one| one.evidence)
+            .and_then(|one| one.backed.evidence)
             .map(|hash| hash.as_bytes().to_vec()),
         &granted
-            .and_then(|one| one.replaced)
-            .map(|hash| hash.as_bytes().to_vec()),
+            .and_then(|one| one.backed.dead.as_ref())
+            .map(|dead| dead.0.as_bytes().to_vec()),
         &order.movement,
-        &granted.map_or(&[][..], |one| one.relied),
-        &granted.map_or(&[][..], |one| one.keys),
+        &granted.map_or(&[][..], |one| &one.backed.relied),
+        &granted.map_or(&[][..], |one| &one.backed.keys),
     ];
     let row = maybe(client, query, &values).await?.ok_or(Fault)?;
     Ok(row.try_get(0)?)

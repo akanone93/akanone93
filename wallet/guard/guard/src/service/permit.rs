@@ -31,6 +31,18 @@ enum Outcome {
     Again,
 }
 
+impl From<tokio_postgres::Error> for GuardError {
+    fn from(_: tokio_postgres::Error) -> Self {
+        Self::GuardUnavailable
+    }
+}
+
+impl From<deadpool_postgres::PoolError> for GuardError {
+    fn from(_: deadpool_postgres::PoolError) -> Self {
+        Self::GuardUnavailable
+    }
+}
+
 impl From<Fault> for GuardError {
     fn from(_: Fault) -> Self {
         Self::GuardUnavailable
@@ -74,7 +86,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         order: &Order,
         waited: u64,
     ) -> Result<Outcome, GuardError> {
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
+        let mut client = self.pool.get().await?;
         if let Some(stored) = record::stored(&**client, order).await? {
             return Ok(Outcome::Stored(Box::new(stored)));
         }
@@ -83,12 +95,12 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             .proven_registers(&mut client, request, order, now)
             .await?;
         let prepared = prepare(&self.home, now, request, &registers);
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let head = crate::store::maybe(&*transaction, "SELECT * FROM guard.lock_head()", &[])
             .await?
             .ok_or(Fault)?;
-        let last_at: i64 = head.try_get(0).map_err(Fault::from)?;
-        let version: i64 = head.try_get(1).map_err(Fault::from)?;
+        let last_at: i64 = head.try_get(0)?;
+        let version: i64 = head.try_get(1)?;
         if version != registers.version {
             return Ok(Outcome::Again);
         }
@@ -102,7 +114,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             return Ok(Outcome::Wait(most));
         }
         let stored = record::stored(&*transaction, order).await?.ok_or(Fault)?;
-        transaction.commit().await.map_err(Fault::from)?;
+        transaction.commit().await?;
         Ok(Outcome::Stored(Box::new(stored)))
     }
 
@@ -127,33 +139,24 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                     // The key of one instruction with another: nothing to store, and an alarm.
                     return Err(GuardError::InstructionInvalid);
                 }
-                let part = prepared.backed.part(&prepared.order);
-                let evidence = prepared.backed.evidence;
-                let replaced = prepared.backed.dead.as_ref().map(|dead| dead.0);
-                let prepared_relied = prepared.backed.relied.clone();
-                let prepared_keys = prepared.backed.keys.clone();
+                let backed = prepared.backed.clone();
+                let part = backed.part(&prepared.order);
                 prepared
                     .settle(&self.home, registers, &books, now)
-                    .map(|permit| {
-                        let relied = (prepared_relied, prepared_keys);
-                        (permit, part, evidence, replaced, relied)
-                    })
+                    .map(|permit| (permit, part, backed))
                     .map_err(|refused| refused.error)
             }
             Err(error) => Err(error),
         };
         let id;
         let answer = match &decided {
-            Ok((permit, part, evidence, replaced, (relied, keys))) => {
+            Ok((permit, part, backed)) => {
                 id = permit_id(permit.instruction, now)?;
                 Answer::Granted(Granted {
                     permit,
                     id: &id,
                     part,
-                    relied,
-                    keys,
-                    evidence: *evidence,
-                    replaced: *replaced,
+                    backed,
                     policy: registers.policy.version,
                 })
             }
@@ -192,7 +195,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if self.proven.lock().await.withdrawn(request, order) {
             return Err(GuardError::EvidenceInvalid);
         }
-        let client = self.pool.get().await.map_err(Fault::from)?;
+        let client = self.pool.get().await?;
         // What the decision relied on is read from the record, not from the repeated request.
         let stops = registers::stops(&**client, now).await?;
         let known = crate::people::KnownKeys::new();

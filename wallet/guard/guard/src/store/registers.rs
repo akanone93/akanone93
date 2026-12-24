@@ -1,87 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Reads what the registers say about one request. Registers that are not stored here yet,
-//! mandates, company rules, destinations and labels, stay empty: what needs them is refused.
+//! Reads the rows of the keys and of the orders of the watch. Registers that are not stored
+//! yet, company rules and labels, stay empty: what needs them is refused.
 
 use std::collections::BTreeMap;
 
-use proofs::{
-    Hash, Instant, Language, PersonKey, Release, Releases, Restriction, Scope, ServiceLevel, Text,
-    Word as _,
-};
+use proofs::{Instant, PersonKey, Restriction, Scope, ServiceLevel, Text, Word as _};
 use tokio_postgres::GenericClient;
 
-use super::{Fault, hash, instant, maybe, millis, rows, unsigned};
-use crate::decision::facts::Registers;
+use super::{Fault, instant, maybe, millis, rows, unsigned};
 use crate::decision::stops::{Held, Stops};
 use crate::people::{KeyKind, KnownKeys, RegisteredKey};
-use crate::policy::{Policy, PolicyContent};
 use crate::request::PermitRequest;
 use crate::time::after;
 
-/// The registers as they are now, with the number that says so.
-pub(crate) async fn load<C: GenericClient>(
-    client: &C,
-    request: &PermitRequest,
-    payer: Option<String>,
-    now: Instant,
-) -> Result<Registers, Fault> {
-    // The number is read first: a change while the rest is read gives another number.
-    let row = maybe(client, "SELECT version FROM guard.registers", &[]).await?;
-    let version: i64 = row.ok_or(Fault)?.try_get(0)?;
-    let policy = policy(client, now).await?;
-    let (keys, quiet) = keys(client, request, payer, policy.content.quiet_period).await?;
-    let stops = stops(client, now).await?;
-    Ok(Registers {
-        version,
-        keys,
-        quiet,
-        releases: releases(client, &stops, now).await?,
-        staff: super::staff::load(client).await?,
-        stops,
-        mandate: None,
-        rule: None,
-        destination: None,
-        labels: BTreeMap::new(),
-        debits: None,
-        policy,
-    })
-}
-
-/// The policy that acts; without one nothing is decided.
-pub(crate) async fn policy<C: GenericClient>(client: &C, now: Instant) -> Result<Policy, Fault> {
-    acting(client, now).await?.ok_or(Fault)
-}
-
-/// The policy that acts, if there is one.
-pub(crate) async fn acting<C: GenericClient>(
-    client: &C,
-    now: Instant,
-) -> Result<Option<Policy>, Fault> {
-    // A version that only tightens acts from when it is stored, whatever the clock says later.
-    let query = "SELECT version, content, digest, effective_at FROM guard.policy p \
-                 WHERE (NOT loosens OR effective_at <= $1) AND NOT EXISTS (\
-                 SELECT FROM guard.policy_objection o WHERE o.version = p.version) \
-                 ORDER BY version DESC LIMIT 1";
-    let Some(row) = maybe(client, query, &[&millis(now)?]).await? else {
-        return Ok(None);
-    };
-    let (version, content): (i32, String) = (row.try_get(0)?, row.try_get(1)?);
-    let digest = hash(row.try_get(2)?)?;
-    if digest != Hash::of(content.as_bytes()) {
-        return Err(Fault);
-    }
-    Ok(Some(Policy {
-        version: u32::try_from(version).map_err(|_| Fault)?,
-        content: PolicyContent::read(&content).ok_or(Fault)?,
-        digest,
-        effective_at: Some(instant(row.try_get(3)?)?),
-    }))
-}
-
 /// The keys that the confirmations name, and since when their persons and the payer are quiet.
-async fn keys<C: GenericClient>(
+pub(crate) async fn keys<C: GenericClient>(
     client: &C,
     request: &PermitRequest,
     payer: Option<String>,
@@ -132,30 +67,6 @@ async fn keys<C: GenericClient>(
         quiet.insert(row.try_get(0)?, after(added, quiet_period));
     }
     Ok((keys, quiet))
-}
-
-/// The approved releases that no order of the watch holds back.
-pub(crate) async fn releases<C: GenericClient>(
-    client: &C,
-    stops: &Stops,
-    now: Instant,
-) -> Result<Releases, Fault> {
-    let query = "SELECT digest, languages FROM guard.release WHERE NOT ended";
-    let mut releases = Vec::new();
-    for row in rows(client, query, &[]).await? {
-        let digest: &str = row.try_get(0)?;
-        let digest = Text::read(digest).map_err(|_| Fault)?;
-        if stops.stopped(&Scope::Release(digest.clone()), now) {
-            continue;
-        }
-        let languages: Vec<String> = row.try_get(1)?;
-        let languages = languages.iter().map(|one| Language::read(one));
-        releases.push(Release {
-            digest,
-            languages: languages.collect::<Result<_, _>>().map_err(|_| Fault)?,
-        });
-    }
-    Releases::new(releases).map_err(|_| Fault)
 }
 
 /// The orders that act. A missing number, or an order that cannot be read, holds everything.

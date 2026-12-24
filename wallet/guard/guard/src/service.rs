@@ -29,7 +29,8 @@ pub use standing::{DestinationGrant, MandateGrant};
 
 use crate::home::Home;
 use crate::refusal::GuardError;
-use crate::store::{self, Fault};
+use crate::store;
+use crate::store::journal::{self, Field};
 
 /// The time of the instance.
 pub trait Clock: Send + Sync {
@@ -97,7 +98,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         client: &'a mut Object,
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let last = store::hold(&*transaction).await?;
         self.advance(&*transaction, &mut *self.proven.lock().await)
             .await?;
@@ -113,12 +114,26 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         Ok((transaction, now))
     }
 
+    /// Adds the entry to the chain, seals the chain and commits the change.
+    async fn entered(
+        &self,
+        transaction: Transaction<'_>,
+        (register, name): (&str, &str),
+        proof: &impl Field,
+        adds: bool,
+    ) -> Result<(), GuardError> {
+        journal::note(&*transaction, register, name, proof).await?;
+        self.seal(&*transaction, adds).await?;
+        transaction.commit().await?;
+        Ok(())
+    }
+
     /// As [`Guard::adding`], for what only takes away: it is never refused for the clock.
     async fn taking<'a>(
         &self,
         client: &'a mut Object,
     ) -> Result<(Transaction<'a>, Instant), GuardError> {
-        let transaction = client.transaction().await.map_err(Fault::from)?;
+        let transaction = client.transaction().await?;
         let last = store::hold(&*transaction).await?;
         Ok((transaction, self.clock.now().max(last)))
     }

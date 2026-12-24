@@ -9,7 +9,7 @@ use super::{Clock, Guard, Signed, Signer, within};
 use crate::decision::order;
 use crate::home::{Desk, Home};
 use crate::refusal::GuardError;
-use crate::store::{Fault, record, watch};
+use crate::store::{record, watch};
 
 /// The operations that this program serves.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -118,7 +118,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             self.may(Operation::GetPermit, caller)?;
             let mut desk = Desk::new(&self.home, self.clock.now());
             let order = order::open(&mut desk, instruction)?;
-            let client = self.pool.get().await.map_err(Fault::from)?;
+            let client = self.pool.get().await?;
             let Some(stored) = record::stored(&**client, &order).await? else {
                 return Ok(None);
             };
@@ -150,13 +150,13 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let cover = desk
                 .open::<proofs::Cover>(statement, &self.home.watch, false)
                 .ok_or(GuardError::EvidenceInvalid)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
-            let transaction = client.transaction().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
+            let transaction = client.transaction().await?;
             // No permit is stored while the cover changes.
             crate::store::hold(&*transaction).await?;
             let times = (cover.common().iat, now);
             watch::put_cover(&*transaction, cover.body(), times).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -179,13 +179,13 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let StopAction::Restrict(restrict) = &body.action else {
                 return Err(GuardError::EvidenceInvalid);
             };
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
-            let transaction = client.transaction().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
+            let transaction = client.transaction().await?;
             crate::store::hold(&*transaction).await?;
             let order = (body.n, body.until, statement);
             watch::put_stop(&*transaction, order, restrict, (stop.common().iat, now)).await?;
             self.seal(&*transaction, false).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -203,7 +203,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<Vec<Record>, GuardError> {
         within(async move {
             self.may(Operation::ReadRecords, caller)?;
-            let client = self.pool.get().await.map_err(Fault::from)?;
+            let client = self.pool.get().await?;
             Ok(watch::records(&**client, after, most).await?)
         })
         .await

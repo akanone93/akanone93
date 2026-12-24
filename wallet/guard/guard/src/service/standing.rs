@@ -6,9 +6,9 @@
 //! They are kept in the chain of the registers alone.
 
 use proofs::{
-    Currency, Date, Destination, Effect, Enrolled, Exit, Hash, Instant, Label,
-    Mandate as Confirmed, MandateId, Money, Name, PartyId, Payee, Reference, Rhythm, Schedule,
-    StaffKind, Text, Word as _,
+    Date, Destination, Effect, Enrolled, Exit, Hash, Instant, Label, Mandate as Confirmed,
+    MandateId, Money, Name, PartyId, Payee, Reference, Rhythm, Schedule, StaffKind, Text,
+    Word as _,
 };
 
 use super::proven::{Proven, unproven};
@@ -19,8 +19,8 @@ use crate::home::{Desk, UsedStatement};
 use crate::people::{self, KnownKeys, Register};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, ConfirmationMethod, StaffSignature};
-use crate::staff::{StaffList, When};
-use crate::store::journal::{self, Pack, Unpack};
+use crate::staff::StaffList;
+use crate::store::journal::{self, record};
 use crate::store::{self, Fault, maybe, run};
 use crate::time::after;
 
@@ -96,20 +96,20 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<(), GuardError> {
         within(async move {
             self.may(Operation::RegisterMandate, caller)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let mut proven = self.proven.lock().await;
             let id = grant.id.write();
-            let proof = pack_mandate(grant, now)?;
+            let proof = (now, grant.clone());
             if let Some(held) = proven.mandates.get(&id) {
                 let query = "SELECT proof FROM guard.journal WHERE n = $1";
                 let row = maybe(&*transaction, query, &[&store::signed(held.n)?]).await?;
-                let stored: Vec<u8> = row.ok_or(Fault)?.try_get(0).map_err(Fault::from)?;
-                let same = unpack_mandate(&mut Unpack(&stored))?.1.confirmation.content
-                    == grant.confirmation.content;
+                let stored: Vec<u8> = row.ok_or(Fault)?.try_get(0)?;
+                let (_, held) = journal::unpack::<(Instant, MandateGrant)>(&stored)?;
+                let same = held.confirmation.content == grant.confirmation.content;
                 return if same { Ok(()) } else { Err(REFUSED) };
             }
-            let policy = store::registers::policy(&*transaction, now).await?;
+            let policy = proven.policy(now)?;
             let since = proven.added_keys.get(&grant.party.write());
             let since = since.max(proven.reported.get(&grant.party.write()));
             // Nothing that moves money later is entered while the person is quiet.
@@ -129,7 +129,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let name = format!("{id} {}", grant.party.write());
             journal::note(&*transaction, "mandate", &name, &proof).await?;
             self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             // The next look reads the entry from the chain.
             proven.sealed = proven.sealed.max(proven.n);
             Ok(())
@@ -161,7 +161,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<(), GuardError> {
         within(async move {
             self.may(Operation::RegisterDestination, caller)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let proven = self.proven.lock().await;
             let id = grant.id.as_str();
@@ -170,14 +170,11 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                     && held.entry.owner == grant.owner;
                 return if same { Ok(()) } else { Err(REFUSED) };
             }
-            let wait = store::registers::policy(&*transaction, now).await?;
-            let wait = wait.content.destination_wait;
+            let wait = proven.policy(now)?.content.destination_wait;
             self.granted(&proven.staff, grant, now)?;
-            let proof = pack_destination(grant, now, wait);
-            journal::note(&*transaction, "destination", id, &proof).await?;
-            self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
-            Ok(())
+            let proof = (now, wait, grant.clone());
+            self.entered(transaction, ("destination", id), &proof, true)
+                .await
         })
         .await
     }
@@ -196,12 +193,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     }
 
     async fn ended(&self, register: &str, id: &str) -> Result<(), GuardError> {
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
+        let mut client = self.pool.get().await?;
         let (transaction, _) = self.taking(&mut client).await?;
-        journal::note(&*transaction, register, id, &Pack::default()).await?;
-        self.seal(&*transaction, false).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        self.entered(transaction, (register, id), &(), false).await
     }
 
     /// Two staff with the right for destinations have signed exactly this one.
@@ -211,11 +205,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         grant: &DestinationGrant,
         now: Instant,
     ) -> Result<(), GuardError> {
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
+        let when = self.home.when(now);
         let complete = grant.complete().map_err(|_| REFUSED)?;
         let two = list
             .check_two(&grant.signatures, (&[PERMISSION], PERMISSION), when)
@@ -230,9 +220,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     pub(super) fn destination_entry(
         &self,
         staff: &StaffList,
-        proof: &mut Unpack<'_>,
+        (now, wait, grant): (Instant, u64, DestinationGrant),
     ) -> Result<Held, GuardError> {
-        let (now, wait, grant) = unpack_destination(proof)?;
         self.granted(staff, &grant, now)?;
         Ok(Held {
             entry: Registered {
@@ -304,11 +293,12 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let alarm = || unproven("mandate", &name);
         let query = "SELECT proof FROM guard.journal WHERE n = $1";
         let row = maybe(client, query, &[&store::signed(held.n)?]).await?;
-        let proof: Vec<u8> = row.ok_or_else(alarm)?.try_get(0).map_err(Fault::from)?;
+        let proof: Vec<u8> = row.ok_or_else(alarm)?.try_get(0)?;
         if Hash::of(&proof) != held.proof {
             return Err(alarm());
         }
-        let (now, grant) = unpack_mandate(&mut Unpack(&proof)).map_err(|_| alarm())?;
+        let (now, grant) =
+            journal::unpack::<(Instant, MandateGrant)>(&proof).map_err(|_| alarm())?;
         if grant.id != *id || grant.party.write() != held.party {
             return Err(alarm());
         }
@@ -354,30 +344,6 @@ async fn spend<D: tokio_postgres::GenericClient>(
     Ok(())
 }
 
-fn pack_mandate(grant: &MandateGrant, now: Instant) -> Result<Pack, Fault> {
-    let one = &grant.confirmation;
-    let label = grant.label.as_ref().map(proofs::Word::write);
-    let method = u64::from(one.method == ConfirmationMethod::Pin);
-    Ok(Pack::default()
-        .at(now)
-        .text(&grant.id.write())
-        .text(&grant.party.write())
-        .text(&grant.to.write())
-        .maybe(label.as_deref().map(str::as_bytes))
-        .text(&grant.name.write())
-        .number(grant.most.minor_units())
-        .text(&grant.most.currency().write())
-        .text(&grant.schedule.write())
-        .number(method)
-        .text(&one.content)
-        .text(&one.shown)
-        .bytes(one.challenge.as_bytes())
-        .maybe(one.signature.as_ref().map(<[u8; 64]>::as_slice))
-        .bytes(one.key.ok_or(Fault)?.as_bytes())
-        .text(one.device.as_str())
-        .maybe(one.pin_proof.as_deref().map(str::as_bytes)))
-}
-
 /// The three parts of a schedule, from the form in which it writes itself.
 fn schedule_of(schedule: Schedule) -> Result<(Rhythm, Option<u32>, Option<Date>), Fault> {
     let written = schedule.write();
@@ -397,102 +363,25 @@ fn read<T: proofs::Word>(text: &str) -> Result<T, Fault> {
     T::read(text).map_err(|_| Fault)
 }
 
-fn optional(bytes: Option<&[u8]>) -> Result<Option<&str>, Fault> {
-    let text = bytes.map(|bytes| core::str::from_utf8(bytes).map_err(|_| Fault));
-    text.transpose()
-}
-
-fn money(minor: u64, currency: &str) -> Result<Money, Fault> {
-    Money::new(minor, read::<Currency>(currency)?).map_err(|_| Fault)
-}
-
-fn unpack_mandate(proof: &mut Unpack<'_>) -> Result<(Instant, MandateGrant), Fault> {
-    let now = proof.at()?;
-    let id = read::<MandateId>(&proof.text()?)?;
-    let party = read::<PartyId>(&proof.text()?)?;
-    let to = read::<Destination>(&proof.text()?)?;
-    let label = optional(proof.maybe()?)?.map(read::<Label>).transpose()?;
-    let name = read::<Name>(&proof.text()?)?;
-    let minor = proof.number()?;
-    let most = money(minor, &proof.text()?)?;
-    let schedule = read::<Schedule>(&proof.text()?)?;
-    let by_pin = proof.number()? == 1;
-    let (content, shown, challenge) = (proof.text()?, proof.text()?, proof.hash()?);
-    let signature = proof.maybe()?.map(<[u8; 64]>::try_from).transpose();
-    let key = proof.hash()?;
-    let device = proof.word()?;
-    let pin_proof = optional(proof.maybe()?)?.map(str::to_owned);
-    let method = if by_pin {
-        ConfirmationMethod::Pin
-    } else {
-        ConfirmationMethod::Signature
-    };
-    let confirmation = Confirmation {
-        method,
-        content,
-        shown,
-        challenge,
-        signature: signature.map_err(|_| Fault)?,
-        key: Some(key),
-        device,
-        pin_proof,
-        to_name: None,
-    };
-    let grant = MandateGrant {
-        id,
-        party,
-        to,
-        label,
-        name,
-        most,
-        schedule,
-        confirmation,
-    };
-    Ok((now, grant))
-}
-
-fn pack_destination(grant: &DestinationGrant, now: Instant, wait: u64) -> Pack {
-    Pack::default()
-        .at(now)
-        .number(wait)
-        .text(grant.id.as_str())
-        .text(&grant.owner.write())
-        .text(&grant.to.write())
-        .text(&grant.exit.write())
-        .number(grant.cap_day.minor_units())
-        .text(&grant.cap_day.currency().write())
-        .signatures(&grant.signatures)
-}
-
-fn unpack_destination(proof: &mut Unpack<'_>) -> Result<(Instant, u64, DestinationGrant), Fault> {
-    let (now, wait) = (proof.at()?, proof.number()?);
-    let id = proof.word()?;
-    let owner = read::<proofs::Owner>(&proof.text()?)?;
-    let to = read::<Destination>(&proof.text()?)?;
-    let exit = read::<Exit>(&proof.text()?)?;
-    let minor = proof.number()?;
-    let cap_day = money(minor, &proof.text()?)?;
-    let grant = DestinationGrant {
-        id,
-        owner,
-        to,
-        exit,
-        cap_day,
-        signatures: proof.signatures()?,
-    };
-    Ok((now, wait, grant))
-}
+record!(MandateGrant {
+    id,
+    party,
+    to,
+    label,
+    name,
+    most,
+    schedule,
+    confirmation
+});
+record!(DestinationGrant {
+    id,
+    owner,
+    to,
+    exit,
+    cap_day,
+    signatures
+});
 
 #[cfg(test)]
-impl<S: Signer, C: Clock> Guard<S, C> {
-    /// What the decision is given for a payment to this account over this exit.
-    pub(crate) async fn destination_at(&self, to: &str, exit: Exit) -> Option<Registered> {
-        self.check_registers().await.ok()?;
-        let to = Hash::of(to.as_bytes());
-        self.proven
-            .lock()
-            .await
-            .destination(to, exit)
-            .map(|held| held.entry.clone())
-    }
-}
+#[path = "../tests/destination_at.rs"]
+mod destination_at;

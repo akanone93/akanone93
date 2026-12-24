@@ -29,6 +29,7 @@ mod exits;
 mod findings;
 mod lifts_releases;
 mod limits;
+pub(crate) mod pack;
 mod people;
 mod policy_register;
 mod proven;

@@ -14,7 +14,6 @@ use crate::canonical::Sheet;
 use crate::policy::PolicyContent;
 use crate::refusal::GuardError::{self, ContentDiffers, EvidenceInvalid};
 use crate::request::{Evidence, Item, StaffSignature};
-use crate::staff::When;
 
 /// What staff sign for a type of movement, who may prepare it and who may approve it. A type
 /// without a line cannot be ordered by staff.
@@ -119,11 +118,7 @@ impl Bench<'_, '_> {
     ) -> Result<(), GuardError> {
         self.registered()?;
         let (kind, prepares, approves) = work(self.order.act).ok_or(EvidenceInvalid)?;
-        let when = When {
-            now: self.desk.now,
-            day_begins: self.desk.home.day_begins(),
-            origins: &self.desk.home.origins,
-        };
+        let when = self.desk.home.when(self.desk.now);
         let two = self
             .registers
             .staff

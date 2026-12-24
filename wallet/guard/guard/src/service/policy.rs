@@ -16,8 +16,7 @@ use crate::refusal::GuardError;
 use crate::request::StaffSignature;
 use crate::staff::ceremony::Place;
 use crate::staff::{GUARD_GROUP, Right, StaffList, When};
-use crate::store::journal::{self, Pack};
-use crate::store::{self, Fault, maybe, millis, run};
+use crate::store::{Fault, maybe, millis, run};
 use crate::time::after;
 
 const REFUSED: GuardError = GuardError::PolicyRefused;
@@ -71,10 +70,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         within(async move {
             self.may(Operation::ProposePolicy, caller)?;
             let proposed = PolicyContent::read(content).ok_or(REFUSED)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let signer = self.signing(&transaction, signature, now).await?;
-            let versions = versions(&transaction, now).await?;
+            let versions = Versions::of(&*self.proven.lock().await, now).ok_or(Fault)?;
             judge(&versions, &proposed, content, &signer.content)?;
             let query = "SELECT guard.put_proposal($1, $2, $3, $4, $5, $6, $7, $8, $9)";
             let named = Hash::of(signature.content.as_bytes());
@@ -90,7 +89,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 &millis(now)?,
             ];
             run(&*transaction, query, &values).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(versions.next)
         })
         .await
@@ -109,7 +108,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         within(async move {
             self.may(Operation::SignPolicy, caller)?;
             let named = Hash::of(signature.content.as_bytes());
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let (content, first_signature) = proposal(&transaction, named).await?;
             let first = self.signing(&transaction, &first_signature, now).await?;
@@ -123,20 +122,20 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 return Ok(version);
             }
             let proposed = PolicyContent::read(&content).ok_or(REFUSED)?;
-            let versions = versions(&transaction, now).await?;
+            let versions = Versions::of(&*self.proven.lock().await, now).ok_or(Fault)?;
             let wait = judge(&versions, &proposed, &content, &second.content)?;
             let effective = wait.map_or(now, |wait| after(now, wait));
             let staff = [first.staff, second.staff];
             let row = (versions.next, content.as_str(), effective, wait.is_some());
             enter(&transaction, row, &staff).await?;
-            let proof = Pack::default()
-                .at(now)
-                .text(&content)
-                .signatures(&[first_signature, signature.clone()]);
+            let proof = (
+                now,
+                content.clone(),
+                vec![first_signature, signature.clone()],
+            );
             let name = versions.next.to_string();
-            journal::note(&*transaction, "policy", &name, &proof).await?;
-            self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            self.entered(transaction, ("policy", &name), &proof, true)
+                .await?;
             Ok(versions.next)
         })
         .await
@@ -155,7 +154,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<(), GuardError> {
         within(async move {
         self.may(Operation::ObjectPolicy, caller)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
+        let mut client = self.pool.get().await?;
         let (transaction, now) = self.taking(&mut client).await?;
         let signer = self.signing(&transaction, signature, now).await?;
         let number = i32::try_from(version).map_err(|_| REFUSED)?;
@@ -164,9 +163,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                      WHERE p.version = $1";
         let values: [&(dyn ToSql + Sync); 2] = [&number, &millis(now)?];
         let row = maybe(&*transaction, query, &values).await?.ok_or(REFUSED)?;
-        let content: String = row.try_get(0).map_err(Fault::from)?;
-        let pending: bool = row.try_get(1).map_err(Fault::from)?;
-        let objected: bool = row.try_get(2).map_err(Fault::from)?;
+        let content: String = row.try_get(0)?;
+        let pending: bool = row.try_get(1)?;
+        let objected: bool = row.try_get(2)?;
         if !signer.objects_to(version, &content) {
             return Err(REFUSED);
         }
@@ -180,11 +179,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let values: [&(dyn ToSql + Sync); 4] =
             [&number, &signer.staff, &reason.as_str(), &millis(now)?];
         run(&*transaction, query, &values).await?;
-        let proof = Pack::default().at(now).signature(signature);
-        journal::note(&*transaction, "policy_objection", &version.to_string(), &proof).await?;
-        self.seal(&*transaction, false).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        let proof = (now, signature.clone());
+        self.entered(transaction, ("policy_objection", &version.to_string()), &proof, false)
+.await
         })
         .await
     }
@@ -196,10 +193,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         signature: &StaffSignature,
         now: Instant,
     ) -> Result<Administrator, GuardError> {
-        self.advance(&**transaction, &mut *self.proven.lock().await)
-            .await?;
-        let list = store::staff::load(&**transaction).await?;
-        self.administrator(&list, signature, now)
+        let mut proven = self.proven.lock().await;
+        self.advance(&**transaction, &mut proven).await?;
+        self.administrator(&proven.staff, signature, now)
     }
 
     /// A signature of a person who administers the guard and may sign policies.
@@ -209,11 +205,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         signature: &StaffSignature,
         now: Instant,
     ) -> Result<Administrator, GuardError> {
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
+        let when = self.home.when(now);
         let signed = list.check(signature, when).ok_or(REFUSED)?;
         let right = administers(list, &signed.staff, PERMISSION, when);
         if !right || signed.content.kind != StaffKind::Policy {
@@ -242,22 +234,22 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if first.staff == second.staff || first.content != second.content {
             return None;
         }
-        let standing = |one: &&Version| !one.objected;
-        let read = |one: &Version| PolicyContent::read(&one.content);
-        let versions = Versions {
-            next: u32::try_from(proven.policies.len()).ok()?.checked_add(1)?,
-            first: proven.policies.values().find(standing).and_then(read),
-            acting: proven
-                .policies
-                .values()
-                .rev()
-                .filter(standing)
-                .find(|one| !one.loosens || one.effective <= now)
-                .and_then(read),
-        };
+        let versions = Versions::of(proven, now)?;
         let proposed = PolicyContent::read(content)?;
         let wait = judge(&versions, &proposed, content, &second.content).ok()?;
         Some((wait.map_or(now, |wait| after(now, wait)), wait.is_some()))
+    }
+}
+
+impl Versions {
+    fn of(proven: &Proven, now: Instant) -> Option<Self> {
+        let read = |one: &Version| PolicyContent::read(&one.content);
+        let mut standing = proven.policies.values().filter(|one| !one.objected);
+        Some(Self {
+            next: u32::try_from(proven.policies.len()).ok()?.checked_add(1)?,
+            first: standing.next().and_then(read),
+            acting: proven.acting(now).and_then(|(_, one)| read(one)),
+        })
     }
 }
 
@@ -286,28 +278,6 @@ fn judge(
         .as_ref()
         .map_or(proposed.loosen_wait, |acting| acting.loosen_wait);
     Ok(loosening.then_some(wait))
-}
-
-async fn versions(transaction: &Transaction<'_>, now: Instant) -> Result<Versions, GuardError> {
-    let query = "SELECT coalesce(max(version), 0) + 1 FROM guard.policy";
-    let row = maybe(&**transaction, query, &[]).await?.ok_or(Fault)?;
-    let next: i32 = row.try_get(0).map_err(Fault::from)?;
-    let query = "SELECT content FROM guard.policy p WHERE NOT EXISTS (\
-                 SELECT FROM guard.policy_objection o WHERE o.version = p.version) \
-                 ORDER BY version LIMIT 1";
-    let first = match maybe(&**transaction, query, &[]).await? {
-        Some(row) => {
-            let content: &str = row.try_get(0).map_err(Fault::from)?;
-            Some(PolicyContent::read(content).ok_or(Fault)?)
-        }
-        None => None,
-    };
-    let acting = store::registers::acting(&**transaction, now).await?;
-    Ok(Versions {
-        next: u32::try_from(next).map_err(|_| Fault)?,
-        first,
-        acting: acting.map(|policy| policy.content),
-    })
 }
 
 /// The proposal whose first signature is over this content of the staff.
@@ -349,7 +319,7 @@ async fn entered(
     let Some(row) = maybe(&**transaction, query, &values).await? else {
         return Ok(None);
     };
-    let version: i32 = row.try_get(0).map_err(Fault::from)?;
+    let version: i32 = row.try_get(0)?;
     Ok(Some(u32::try_from(version).map_err(|_| Fault)?))
 }
 

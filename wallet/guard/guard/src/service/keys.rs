@@ -17,7 +17,7 @@ use crate::people::{self, Register};
 use crate::policy::{CapKind, CapOf, Policy};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, ConfirmationMethod};
-use crate::store::journal::{self, Pack, Unpack};
+use crate::store::journal::{self, record};
 use crate::store::{self, Fault, maybe, millis, run};
 use crate::time::{HOUR, before};
 
@@ -34,6 +34,13 @@ pub struct Enrolment {
     pub confirmation: Confirmation,
 }
 
+record!(Enrolment {
+    party,
+    phone_key,
+    approval_key,
+    confirmation
+});
+
 /// A key as its enrolment proves it, checked now.
 pub(super) struct Verified {
     pub(super) kind: &'static str,
@@ -49,7 +56,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         thumbprint: &str,
         releases: &proofs::Releases,
     ) -> Option<Verified> {
-        let (at, enrolment) = unpack(&mut Unpack(proof)).ok()?;
+        let (at, enrolment) = journal::unpack::<(Instant, Enrolment)>(proof).ok()?;
         let keys = keys_of(&self.home.cell, &enrolment).ok()?;
         self.enrolled(releases, &enrolment, &keys, at).ok()?;
         if keys.phone.thumbprint().write() == thumbprint {
@@ -89,20 +96,22 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         within(async move {
             self.may(Operation::RegisterKey, caller)?;
             let keys = keys_of(&self.home.cell, enrolment)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             if entered(&transaction, enrolment, &keys).await? {
                 return Ok(());
             }
             let stops = store::registers::stops(&*transaction, now).await?;
-            let releases = store::registers::releases(&*transaction, &stops, now).await?;
+            let (releases, policy) = {
+                let proven = self.proven.lock().await;
+                (proven.releases_now(&stops, now)?, proven.policy(now)?)
+            };
             let used = self.enrolled(&releases, enrolment, &keys, now)?;
-            let policy = store::registers::policy(&*transaction, now).await?;
             let waiting = waiting(&transaction, &policy, now).await?;
             insert(&transaction, enrolment, &keys, (now, waiting)).await?;
             spend(&transaction, &used, &keys).await?;
             self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -115,17 +124,17 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     pub async fn end_key(&self, caller: &str, thumbprint: Hash) -> Result<(), GuardError> {
         within(async move {
             self.may(Operation::EndKey, caller)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.taking(&mut client).await?;
             let query = "SELECT guard.put_ended_key($1, $2)";
             let values: [&(dyn ToSql + Sync); 2] = [&thumbprint.write(), &millis(now)?];
             let row = maybe(&*transaction, query, &values).await?.ok_or(Fault)?;
-            if row.try_get(0).map_err(Fault::from)? {
+            if row.try_get(0)? {
                 let name = thumbprint.write();
-                journal::note(&*transaction, "ended_key", &name, &Pack::default()).await?;
+                journal::note(&*transaction, "ended_key", &name, &()).await?;
                 self.seal(&*transaction, false).await?;
             }
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -173,18 +182,17 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     /// One event starts one period, from when the guard has learned of it.
     async fn quiet(&self, party: &PartyId, cause: &str, event: Instant) -> Result<(), GuardError> {
         within(async move {
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.taking(&mut client).await?;
             let query = "SELECT guard.put_quiet($1, $2, $3, $4)";
             let values: [&(dyn ToSql + Sync); 4] =
                 [&party.write(), &cause, &millis(event)?, &millis(now)?];
             let row = maybe(&*transaction, query, &values).await?.ok_or(Fault)?;
-            if row.try_get(0).map_err(Fault::from)? {
-                let proof = Pack::default().at(now);
-                journal::note(&*transaction, "quiet", &party.write(), &proof).await?;
+            if row.try_get(0)? {
+                journal::note(&*transaction, "quiet", &party.write(), &now).await?;
                 self.seal(&*transaction, false).await?;
             }
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -274,11 +282,7 @@ async fn entered(
         &keys.signed.as_bytes().as_slice(),
     ];
     let row = maybe(&**transaction, query, &values).await?.ok_or(Fault)?;
-    let (same, any, ended): (i64, i64, i64) = (
-        row.try_get(0).map_err(Fault::from)?,
-        row.try_get(1).map_err(Fault::from)?,
-        row.try_get(2).map_err(Fault::from)?,
-    );
+    let (same, any, ended): (i64, i64, i64) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
     let all = i64::try_from(named.len()).map_err(|_| Fault)?;
     match (same, any, ended) {
         (same, _, 0) if same == all => Ok(true),
@@ -309,8 +313,7 @@ async fn waiting(
     let waits = u64::try_from(held).map_err(|_| Fault)? >= most;
     if waits {
         run(&**transaction, "SELECT guard.wait_keys($1)", &[&since]).await?;
-        let proof = Pack::default().at(before(now, HOUR));
-        journal::note(&**transaction, "waiting", "hour", &proof).await?;
+        journal::note(&**transaction, "waiting", "hour", &before(now, HOUR)).await?;
     }
     Ok(waits)
 }
@@ -342,56 +345,15 @@ async fn insert(
         run(&**transaction, query, &values).await?;
         let (thumb, party) = (key.thumbprint().write(), enrolment.party.write());
         let name = format!("{thumb} {party} {}", now.as_millis());
-        journal::note(&**transaction, "approval_key", &name, &pack(enrolment, now)).await?;
+        journal::note(
+            &**transaction,
+            "approval_key",
+            &name,
+            &(now, enrolment.clone()),
+        )
+        .await?;
     }
     Ok(())
-}
-
-/// The whole enrolment with its moment: all that is needed to check it again.
-fn pack(enrolment: &Enrolment, now: Instant) -> Pack {
-    let one = &enrolment.confirmation;
-    Pack::default()
-        .at(now)
-        .text(&enrolment.party.write())
-        .bytes(&enrolment.phone_key)
-        .maybe(enrolment.approval_key.as_deref())
-        .text(&one.content)
-        .text(&one.shown)
-        .bytes(one.challenge.as_bytes())
-        .maybe(one.signature.as_ref().map(<[u8; 64]>::as_slice))
-        .text(one.device.as_str())
-        .maybe(one.pin_proof.as_deref().map(str::as_bytes))
-}
-
-fn unpack(proof: &mut Unpack<'_>) -> Result<(Instant, Enrolment), Fault> {
-    let now = proof.at()?;
-    let party = PartyId::read(&proof.text()?).map_err(|_| Fault)?;
-    let phone_key = proof.vec()?;
-    let approval_key = proof.maybe()?.map(<[u8]>::to_vec);
-    let (content, shown, challenge) = (proof.text()?, proof.text()?, proof.hash()?);
-    let signature = proof.maybe()?.map(<[u8; 64]>::try_from).transpose();
-    let device = proof.word()?;
-    let pin = proof
-        .maybe()?
-        .map(|bytes| String::from_utf8(bytes.to_vec()));
-    let confirmation = Confirmation {
-        method: ConfirmationMethod::Pin,
-        content,
-        shown,
-        challenge,
-        signature: signature.map_err(|_| Fault)?,
-        key: Some(PersonKey::new(&phone_key).map_err(|_| Fault)?.thumbprint()),
-        device,
-        pin_proof: pin.transpose().map_err(|_| Fault)?,
-        to_name: None,
-    };
-    let enrolment = Enrolment {
-        party,
-        phone_key,
-        approval_key,
-        confirmation,
-    };
-    Ok((now, enrolment))
 }
 
 /// The confirmation and the PIN proof count once.

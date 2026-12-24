@@ -68,9 +68,9 @@ async fn releases<C: GenericClient>(client: &C, proven: &Proven) -> Result<(), G
     let query = "SELECT digest, languages, ended FROM guard.release";
     let mut held = BTreeMap::new();
     for row in rows(client, query, &[]).await? {
-        let digest: String = row.try_get(0).map_err(Fault::from)?;
-        let languages: Vec<String> = row.try_get(1).map_err(Fault::from)?;
-        let ended: bool = row.try_get(2).map_err(Fault::from)?;
+        let digest: String = row.try_get(0)?;
+        let languages: Vec<String> = row.try_get(1)?;
+        let ended: bool = row.try_get(2)?;
         held.insert(digest, (languages, ended));
     }
     same("release", &held, &proven.releases)
@@ -82,12 +82,12 @@ async fn policies<C: GenericClient>(client: &C, proven: &Proven) -> Result<(), G
                  LEFT JOIN guard.policy_objection o USING (version)";
     let mut held = BTreeMap::new();
     for row in rows(client, query, &[]).await? {
-        let version: i32 = row.try_get(0).map_err(Fault::from)?;
-        let content: String = row.try_get(1).map_err(Fault::from)?;
-        let effective: i64 = row.try_get(2).map_err(Fault::from)?;
-        let loosens: bool = row.try_get(3).map_err(Fault::from)?;
-        let objected: bool = row.try_get(4).map_err(Fault::from)?;
-        let digest: bool = row.try_get(5).map_err(Fault::from)?;
+        let version: i32 = row.try_get(0)?;
+        let content: String = row.try_get(1)?;
+        let effective: i64 = row.try_get(2)?;
+        let loosens: bool = row.try_get(3)?;
+        let objected: bool = row.try_get(4)?;
+        let digest: bool = row.try_get(5)?;
         if !digest {
             return Err(unproven("policy", &version.to_string()));
         }
@@ -107,12 +107,12 @@ async fn stops<C: GenericClient>(client: &C, proven: &Proven) -> Result<(), Guar
     let query = "SELECT n, statement, scope, restriction, level, until FROM guard.stop";
     let mut held = BTreeMap::new();
     for row in rows(client, query, &[]).await? {
-        let n: i64 = row.try_get(0).map_err(Fault::from)?;
-        let statement: String = row.try_get(1).map_err(Fault::from)?;
-        let scope: String = row.try_get(2).map_err(Fault::from)?;
-        let restriction: String = row.try_get(3).map_err(Fault::from)?;
-        let level: Option<String> = row.try_get(4).map_err(Fault::from)?;
-        let until: Option<i64> = row.try_get(5).map_err(Fault::from)?;
+        let n: i64 = row.try_get(0)?;
+        let statement: String = row.try_get(1)?;
+        let scope: String = row.try_get(2)?;
+        let restriction: String = row.try_get(3)?;
+        let level: Option<String> = row.try_get(4)?;
+        let until: Option<i64> = row.try_get(5)?;
         let row: StopRow = (statement, scope, restriction, level, until);
         held.insert(n.to_string(), row);
     }

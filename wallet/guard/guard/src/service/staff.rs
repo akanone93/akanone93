@@ -5,14 +5,14 @@
 //! with the signatures that their kind asks for.
 
 use deadpool_postgres::Transaction;
-use proofs::{Date, Hash, Instant, StaffContent, StaffId, StaffKeys, Statement, Word as _};
+use proofs::{Hash, Instant, StaffContent, StaffKeys, Statement, Word as _};
 use tokio_postgres::types::ToSql;
 
 use super::{Clock, Guard, Operation, Signer, within};
 use crate::refusal::GuardError;
+use crate::staff::StaffList;
 use crate::staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
-use crate::staff::{StaffList, When};
-use crate::store::journal::{self, Pack, Unpack};
+use crate::store::journal::{self, Field, Unpack, record};
 use crate::store::{self, Fault, maybe, millis, run};
 use crate::time::DAY;
 
@@ -32,7 +32,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
     ) -> Result<(), GuardError> {
         within(async move {
             self.may(Operation::ApplyStaffKeys, caller)?;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let custodians = &self.home.custodians;
             let desk = crate::home::Desk::new(&self.home, now);
@@ -50,7 +50,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             if taken(&transaction, list.body().n, payload).await? {
                 return Ok(());
             }
-            let before = store::staff::load(&*transaction).await?;
+            let before = self.proven.lock().await.staff.clone();
             if !before.credentials.is_empty() {
                 return Err(REFUSED);
             }
@@ -62,11 +62,14 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let n = store::signed(list.body().n)?;
             let values: [&(dyn ToSql + Sync); 2] = [&n, &payload.as_bytes().as_slice()];
             run(&*transaction, query, &values).await?;
-            let proof = Pack::default().at(now).text(first).text(second);
-            journal::note(&*transaction, "staff_ceremony", &n.to_string(), &proof).await?;
-            self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
-            Ok(())
+            let proof = (now, first.to_owned(), second.to_owned());
+            self.entered(
+                transaction,
+                ("staff_ceremony", &n.to_string()),
+                &proof,
+                true,
+            )
+            .await
         })
         .await
     }
@@ -89,40 +92,35 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                     EntryKind::KeyEnd | EntryKind::AssignmentEnd | EntryKind::PersonEnd
                 )
             };
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = if entries.iter().all(ends) {
                 self.taking(&mut client).await?
             } else {
                 self.adding(caller, &mut client).await?
             };
-            let wait = store::registers::acting(&*transaction, now)
-                .await?
-                .map_or(DAY, |policy| policy.content.loosen_wait);
-            let when = When {
-                now,
-                day_begins: self.home.day_begins(),
-                origins: &self.home.origins,
+            let (wait, before) = {
+                let mut proven = self.proven.lock().await;
+                self.advance(&*transaction, &mut proven).await?;
+                let acting = proven.acting(now).map(|_| proven.policy(now)).transpose()?;
+                let wait = acting.map_or(DAY, |policy| policy.content.loosen_wait);
+                (wait, proven.staff.clone())
             };
-            self.advance(&*transaction, &mut *self.proven.lock().await)
-                .await?;
-            let before = store::staff::load(&*transaction).await?;
+            let when = self.home.when(now);
             let mut after = before.clone();
             let mut taking = Taking::new(when, wait);
             let mut taken = Vec::new();
             for entry in entries {
                 if take(&transaction, &mut taking, &mut after, entry, now).await? {
-                    taken.push(entry);
+                    taken.push(entry.clone());
                 }
             }
             store::staff::save(&*transaction, &before, &after).await?;
             if !taken.is_empty() {
-                let many = u64::try_from(taken.len()).map_err(|_| Fault)?;
-                let start = Pack::default().at(now).number(wait).number(many);
-                let proof = taken.into_iter().fold(start, pack);
+                let proof = (now, wait, taken);
                 journal::note(&*transaction, "staff_entry", "entries", &proof).await?;
                 self.seal(&*transaction, !entries.iter().all(ends)).await?;
             }
-            transaction.commit().await.map_err(Fault::from)?;
+            transaction.commit().await?;
             Ok(())
         })
         .await
@@ -136,7 +134,7 @@ async fn taken(transaction: &Transaction<'_>, n: u64, payload: Hash) -> Result<b
     let Some(row) = row else {
         return Ok(false);
     };
-    let held: &[u8] = row.try_get(0).map_err(Fault::from)?;
+    let held: &[u8] = row.try_get(0)?;
     if store::hash(held)? == payload {
         Ok(true)
     } else {
@@ -207,49 +205,26 @@ const KINDS: [EntryKind; 6] = [
     EntryKind::PersonEnd,
 ];
 
-fn pack(into: Pack, entry: &StaffEntry) -> Pack {
-    let kind = KINDS.iter().position(|kind| *kind == entry.kind);
-    let day = |day: Option<Date>| day.map(|day| day.write());
-    let (first, last) = (day(entry.first_day), day(entry.last_day));
-    into.number(
-        kind.and_then(|kind| u64::try_from(kind).ok())
-            .unwrap_or(u64::MAX),
-    )
-    .text(&entry.staff.write())
-    .maybe(entry.credential.as_deref())
-    .maybe(entry.public_key.as_deref())
-    .text(&entry.rights.join(" "))
-    .maybe(entry.group.as_deref().map(str::as_bytes))
-    .maybe(first.as_deref().map(str::as_bytes))
-    .maybe(last.as_deref().map(str::as_bytes))
-    .signatures(&entry.signatures)
+impl Field for EntryKind {
+    fn put(&self, into: &mut Vec<u8>) {
+        let place = KINDS.iter().position(|kind| kind == self);
+        let place = place.and_then(|place| u64::try_from(place).ok());
+        place.unwrap_or(u64::MAX).put(into);
+    }
+    fn take(from: &mut Unpack<'_>) -> Result<Self, Fault> {
+        let place = usize::try_from(u64::take(from)?).map_err(|_| Fault)?;
+        KINDS.get(place).copied().ok_or(Fault)
+    }
 }
 
-pub(super) fn unpack(proof: &mut Unpack<'_>) -> Result<StaffEntry, Fault> {
-    let kind = usize::try_from(proof.number()?).map_err(|_| Fault)?;
-    let kind = *KINDS.get(kind).ok_or(Fault)?;
-    let staff = StaffId::read(&proof.text()?).map_err(|_| Fault)?;
-    let credential = proof.maybe()?.map(<[u8]>::to_vec);
-    let public_key = proof.maybe()?.map(<[u8]>::to_vec);
-    let rights = proof.text()?;
-    let text = |bytes: Option<&[u8]>| {
-        let text = bytes.map(|bytes| core::str::from_utf8(bytes).map_err(|_| Fault));
-        text.transpose().map(|text| text.map(str::to_owned))
-    };
-    let group = text(proof.maybe()?)?;
-    let day = |text: Option<String>| {
-        let day = text.map(|text| Date::read(&text).map_err(|_| Fault));
-        day.transpose()
-    };
-    Ok(StaffEntry {
-        kind,
-        staff,
-        credential,
-        public_key,
-        rights: rights.split_whitespace().map(str::to_owned).collect(),
-        group,
-        first_day: day(text(proof.maybe()?)?)?,
-        last_day: day(text(proof.maybe()?)?)?,
-        signatures: proof.signatures()?,
-    })
-}
+record!(StaffEntry {
+    kind,
+    staff,
+    credential,
+    public_key,
+    rights,
+    group,
+    first_day,
+    last_day,
+    signatures
+});

@@ -13,9 +13,8 @@ use crate::canonical::Sheet;
 use crate::home::Desk;
 use crate::refusal::GuardError;
 use crate::request::StaffSignature;
-use crate::staff::{StaffList, When};
-use crate::store::journal::{self, Pack};
-use crate::store::{self, Fault, maybe, millis, run};
+use crate::staff::StaffList;
+use crate::store::{self, maybe, millis, run};
 
 const REFUSED: GuardError = GuardError::EvidenceInvalid;
 const PERMISSION: &str = "wallet.watch.lift";
@@ -52,16 +51,16 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         within(async move {
             self.may(Operation::PutStop, caller)?;
             let body_n = self.lift_order(statement, self.clock.now())?.n;
-            let mut client = self.pool.get().await.map_err(Fault::from)?;
+            let mut client = self.pool.get().await?;
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let n = store::signed(body_n)?;
             let query = "SELECT statement = $2 FROM guard.stop WHERE n = $1";
             let values: [&(dyn ToSql + Sync); 2] = [&n, &statement];
             if let Some(row) = maybe(&*transaction, query, &values).await? {
-                let same: bool = row.try_get(0).map_err(Fault::from)?;
+                let same: bool = row.try_get(0)?;
                 return if same { Ok(()) } else { Err(REFUSED) };
             }
-            let list = store::staff::load(&*transaction).await?;
+            let list = self.proven.lock().await.staff.clone();
             let order = self.lifted(&list, statement, signatures, now)?;
             let [first, second] = &order.staff;
             let query = "SELECT guard.lift_stop($1, $2, $3, $4, $5, $6)";
@@ -72,14 +71,9 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let query = "SELECT guard.heard($1, $2)";
             let times = (millis(order.issued)?, millis(now)?);
             run(&*transaction, query, &[&times.0, &times.1]).await?;
-            let proof = Pack::default()
-                .at(now)
-                .text(statement)
-                .signatures(signatures);
-            journal::note(&*transaction, "lift", &body_n.to_string(), &proof).await?;
-            self.seal(&*transaction, true).await?;
-            transaction.commit().await.map_err(Fault::from)?;
-            Ok(())
+            let proof = (now, statement.to_owned(), signatures.to_vec());
+            self.entered(transaction, ("lift", &body_n.to_string()), &proof, true)
+                .await
         })
         .await
     }
@@ -116,11 +110,7 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         now: Instant,
     ) -> Result<Lifted, GuardError> {
         let mut order = self.lift_order(statement, now)?;
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
+        let when = self.home.when(now);
         let two = list
             .check_two(signatures, (&[PERMISSION], PERMISSION), when)
             .ok_or(REFUSED)?;
