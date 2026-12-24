@@ -33,6 +33,8 @@ pub struct Line {
     pub tax: i64,
     pub net: i64,
     pub commission: Option<i64>,
+    /// When the ledger posted it.
+    pub posted_at: Instant,
 }
 
 /// The lines of an account from one number on, with the balance before and after them.
@@ -189,7 +191,8 @@ pub struct Terms {
 /// Everything outside the module. `ledger`, `movement`, `guard`, `staff`, the modules of the
 /// counterparties, the fees and the settings.
 pub trait Outside: Send + Sync + 'static {
-    /// The lines from `from_seq` on, posted before `until`.
+    /// The lines from `from_seq` on, posted before `until`: the answer ends in front of the
+    /// first line that was not, so that it has no gap. `closing` is the balance after it.
     fn lines(
         &self,
         account_id: &str,
@@ -254,6 +257,13 @@ pub trait Outside: Send + Sync + 'static {
     ) -> impl Future<Output = Option<i64>> + Send;
     /// Whether a schedule has a date within the given days.
     fn scheduled(&self, schedule: &str, within_days: u32) -> impl Future<Output = bool> + Send;
+    /// The end of the business day that lies `days_back` business days back, in the zone of
+    /// the institution; `None` if the days cannot be read.
+    fn business_day_end(
+        &self,
+        currency: &str,
+        days_back: u32,
+    ) -> impl Future<Output = Option<Instant>> + Send;
     /// The settings; `None` if they cannot be read.
     fn terms(&self, currency: &str) -> impl Future<Output = Option<Terms>> + Send;
 }

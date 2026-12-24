@@ -495,6 +495,9 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | The float up to the ceiling is kept apart and carried into the next batch; the interface counts it in `carriedOut`. A ceiling needs payment to an account; a `closing` batch keeps none | The sums of a batch stay complete (`STL-031`) | Agreement |
 | The first answer of `PayOutNow` is kept for its key, the batch as it then was | Two calls at one moment get one answer | Decision record |
 | A new account retries a failed payout; while the counterparty is suspended the batch is then `held` | A decision from before the suspension releases nothing (`STL-026`) | Decision record |
+| The delay also holds for a batch of the kind `closing`: its younger lines go into a later `closing` batch | The document names no exception, and money that leaves early is not taken back (`STL-030`) | Agreement |
+| While the bound of a delayed cut-off lies before a new version, the next batch keeps the old version | Lines that wait were posted under it (`STL-001`) | Decision record |
+| A bound that is fewer than `delay_days` − 1 days of 23 hours back is no answer, for the module and for the database | A business day is never nearer than a calendar day | Settings |
 
 
 ## 15. Reference tables

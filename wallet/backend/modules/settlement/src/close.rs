@@ -7,6 +7,7 @@
 
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_ids::Instant as At;
 use kit_money::Ppm;
 use serde_json::{Value, json};
 
@@ -69,6 +70,8 @@ pub(crate) struct Seen {
     pub(crate) statement: Statement,
     pub(crate) balances: Balances,
     pub(crate) terms: Terms,
+    /// What a delayed batch may hold was posted before this.
+    pub(crate) bound: Option<At>,
 }
 
 pub(crate) struct Reserve {
@@ -98,7 +101,7 @@ impl<O: Outside> SettlementModule<O> {
                     .await?
                     .is_none()
                 {
-                    open_next(tx, fresh, (counterparty, money), &party, None).await?;
+                    open_next(tx, fresh, (counterparty, money), &party, (None, None)).await?;
                 }
                 let open = tx.optional::<OpenBatch>((counterparty, money)).await?;
                 let (id, number, seq_from, _) = open.ok_or(Fault::Damaged("batch"))?;
@@ -126,11 +129,15 @@ impl<O: Outside> SettlementModule<O> {
     /// Reads what the cut-off is made of and checks that it is what was asked for.
     async fn see(&self, open: &Open, money: &str) -> Result<Seen, Fault> {
         let account = open.party.1.as_str();
-        let statement = self.outside.lines(account, open.seq_from, open.until).await;
+        let bound = self.bound(money, open.version.1).await?;
+        let until = [open.until, bound.map(At::unix_millis)];
+        let until = until.into_iter().flatten().min();
+        let statement = self.outside.lines(account, open.seq_from, until).await;
         let statement = statement.map_err(|_| down())?;
         let mut before = open.seq_from.saturating_sub(1);
         for line in &statement.lines {
-            if line.seq <= before {
+            let young = until.is_some_and(|until| line.posted_at.unix_millis() >= until);
+            if line.seq <= before || young {
                 return Err(down());
             }
             before = line.seq;
@@ -148,6 +155,7 @@ impl<O: Outside> SettlementModule<O> {
             statement,
             balances,
             terms,
+            bound,
         })
     }
 
@@ -220,7 +228,7 @@ impl<O: Outside> SettlementModule<O> {
                     return Ok(None);
                 }
                 this.stops.point()?;
-                let closed = Some(open.version.0);
+                let closed = (Some(open.version.0), seen.bound.map(At::unix_millis));
                 open_next(tx, next, (counterparty, money), &found, closed).await?;
                 this.stops.point()?;
                 Ok::<_, Fault>(Some(open.id.clone()))
@@ -242,19 +250,21 @@ pub(crate) struct Closing<'a> {
 }
 
 /// The batch after one of version `closed` takes the version that came into force next, and
-/// the first batch takes the first one: no version is left out (`STL-001`).
+/// the first batch takes the first one: no version is left out. While the cut has not reached
+/// the start of the next version, lines of the old one wait, and it stays (`STL-001`).
 pub(crate) async fn open_next(
     tx: &mut Tx<'_>,
     id: &str,
     (counterparty, money): (&str, &str),
     party: &Party,
-    closed: Option<i32>,
+    (closed, bound): (Option<i32>, Option<i64>),
 ) -> Result<(), Fault> {
     let after = closed.unwrap_or(0);
     let next = tx
         .optional::<NextVersion>((party.2.as_str(), after))
         .await?;
     let version = next
+        .filter(|row| bound.is_none_or(|bound| bound >= row.1))
         .map(|row| row.0)
         .or(closed)
         .ok_or(Fault::Own(SettlementError::AgreementInvalid))?;
@@ -466,6 +476,7 @@ pub(crate) async fn insert_lines(
             json!({"seq": l.seq, "movement": l.movement_id, "relates": l.relates_to,
                 "kind": l.kind.code(), "reference": l.reference,
                 "order_reference": l.order_reference, "shop": l.shop_id, "gross": l.gross,
+                "posted": l.posted_at.unix_millis(),
                 "fee": l.fee, "tax": l.tax, "net": l.net, "commission": l.commission})
         })
         .collect();

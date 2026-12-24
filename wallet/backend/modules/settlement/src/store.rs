@@ -51,7 +51,8 @@ fn row(closing: &Closing<'_>, sums: &Sums, warnings: &[&str], booked: &Booked) -
         "movements": booked.movements,
         "prepared_by": instant.and_then(|i| i.prepared_by.clone()),
         "pay_to": instant.map(|i| i.pay_to),
-        "destination_id": instant.and_then(|i| i.destination_id.clone())})
+        "destination_id": instant.and_then(|i| i.destination_id.clone()),
+        "delay_bound": seen.bound.map(kit_ids::Instant::unix_millis)})
 }
 
 impl<O: Outside> SettlementModule<O> {

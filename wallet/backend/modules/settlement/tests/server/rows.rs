@@ -87,7 +87,9 @@ async fn each_batch_has_the_one_version_that_its_lines_were_posted_under() {
     {
         let mut parts = world.parts.state();
         parts.lines = (1..=3).map(|n| line(n, 1_000 * n, 0, 0)).collect();
-        parts.posted = [(1, second - 1), (2, second), (3, third)].into();
+        for (line, at) in parts.lines.iter_mut().zip([second - 1, second, third]) {
+            line.posted_at = Instant::from_unix_millis(at).unwrap();
+        }
     }
     // The first batch is of the version that was in force when it was opened.
     let mut context = world.context();

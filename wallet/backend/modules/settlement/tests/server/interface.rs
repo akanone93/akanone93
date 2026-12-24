@@ -82,9 +82,10 @@ fn batch(world: &World, end: u32, state: &str) {
 fn contents(world: &World) {
     let line = "INSERT INTO settlement.batch_line (cause_id, batch_id, account_id, \
          account_seq, movement_id, kind, reference, order_reference, shop_id, gross, fee, \
-         tax, net) SELECT gen_random_uuid(), id, account_id, 1001, \
+         tax, net, posted_at) SELECT gen_random_uuid(), id, account_id, 1001, \
          'mov_01m8qedc00e008000000000011', 'payment', 'K7QM-4T2X-9PW', 'ORDER-77', \
-         'sto_01m8qedc00e008000000000001', 40000, 600, 90, 39310 FROM settlement.batch";
+         'sto_01m8qedc00e008000000000001', 40000, 600, 90, 39310, now() - interval '9 days' \
+         FROM settlement.batch";
     owner(world, "batch_line", line);
     let reserve = "INSERT INTO settlement.reserve_item (cause_id, batch_id, counterparty, \
          currency, amount, release_on) SELECT gen_random_uuid(), id, counterparty, currency, \

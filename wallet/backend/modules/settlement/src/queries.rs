@@ -19,7 +19,7 @@ queries! {
     read LastVersion = "queries/last_version.sql": (&'a str,) -> (i32);
     read VersionInForce = "queries/version_in_force.sql": (&'a str,) -> (i32, i32, i64, i32, i32, i64, String, Option<String>, bool, Option<i64>);
     read Version = "queries/version.sql": (&'a str, i32) -> (i32, i32, i64, i32, i32, i64, String, Option<String>, bool, Option<i64>);
-    read NextVersion = "queries/next_version.sql": (&'a str, i32) -> (i32);
+    read NextVersion = "queries/next_version.sql": (&'a str, i32) -> (i32, i64);
     read NewerFrom = "queries/newer_from.sql": (&'a str, i32) -> (i64);
     read OpenBatch = "queries/open_batch.sql": (&'a str, &'a str) -> (String, i32, i64, i32);
     write InsertOpen = "queries/insert_open.sql": (&'a str, &'a str, &'a str, i32) -> ();

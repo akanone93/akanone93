@@ -12,6 +12,7 @@ mod calc;
 mod change;
 mod close;
 mod crash;
+mod delay;
 mod fault;
 mod interface;
 mod module;

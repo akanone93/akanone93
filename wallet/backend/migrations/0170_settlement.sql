@@ -76,6 +76,8 @@ CREATE TABLE settlement.batch (
     seq_from bigint NOT NULL,
     seq_to bigint NOT NULL,
     cut_at timestamptz,
+    -- With the timing `delayed`: every line of the batch was posted before this.
+    delay_bound timestamptz,
     business_date date,
     gross bigint NOT NULL DEFAULT 0,
     fees bigint NOT NULL DEFAULT 0,
@@ -167,6 +169,7 @@ CREATE TABLE settlement.batch_line (
     tax bigint NOT NULL,
     net bigint NOT NULL,
     commission bigint,
+    posted_at timestamptz NOT NULL,
     PRIMARY KEY (batch_id, account_seq),
     -- No line is in two batches.
     UNIQUE (account_id, account_seq)
@@ -272,6 +275,7 @@ DECLARE
     high bigint;
     total numeric;
     ceiling bigint;
+    delay integer;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'a batch stays' USING ERRCODE = 'WC003';
@@ -317,18 +321,27 @@ BEGIN
             NEW.reserve_released, NEW.debt_recovered, NEW.reserve_kept, NEW.charge, NEW.payout,
             NEW.carried_out, NEW.line_count, NEW.lines_hash, NEW.warnings, NEW.money_step,
             NEW.differs, NEW.movements, NEW.prepared_by, NEW.closed_at, NEW.carried_in,
-            NEW.pay_to, NEW.destination_id, NEW.float_kept)
+            NEW.pay_to, NEW.destination_id, NEW.float_kept, NEW.delay_bound)
         IS DISTINCT FROM (OLD.kind, OLD.seq_to, OLD.cut_at, OLD.business_date,
             OLD.gross, OLD.fees, OLD.taxes, OLD.refunds, OLD.chargebacks, OLD.corrections,
             OLD.reserve_released, OLD.debt_recovered, OLD.reserve_kept, OLD.charge, OLD.payout,
             OLD.carried_out, OLD.line_count, OLD.lines_hash, OLD.warnings, OLD.money_step,
             OLD.differs, OLD.movements, OLD.prepared_by, OLD.closed_at, OLD.carried_in,
-            OLD.pay_to, OLD.destination_id, OLD.float_kept)) THEN
+            OLD.pay_to, OLD.destination_id, OLD.float_kept, OLD.delay_bound)) THEN
         RAISE EXCEPTION 'what a batch holds is fixed at its cut-off' USING ERRCODE = 'WC003';
     END IF;
     IF OLD.state = 'open' AND NEW.state <> 'open' THEN
-        SELECT a.float_ceiling INTO ceiling FROM settlement.agreement a
+        SELECT a.float_ceiling, a.delay_days INTO ceiling, delay FROM settlement.agreement a
             WHERE a.agreement_id = NEW.agreement_id AND a.version = NEW.agreement_version;
+        -- Nothing leaves before it is as old as agreed: the bound is that many days back,
+        -- none of them shorter than 23 hours, and no line is as young as the bound.
+        IF delay > 0 AND (NEW.delay_bound IS NULL
+            OR NEW.delay_bound > transaction_timestamp() - make_interval(hours => 23 * (delay - 1))
+            OR EXISTS (SELECT 1 FROM settlement.batch_line l
+                WHERE l.batch_id = NEW.id AND l.posted_at >= NEW.delay_bound)) THEN
+            RAISE EXCEPTION 'a line is younger than the bound of its batch'
+                USING ERRCODE = 'WC003';
+        END IF;
         -- No float is taken below its ceiling, and none is kept where none was agreed or the
         -- contract has ended.
         IF NEW.float_kept > (CASE WHEN NEW.kind = 'closing' THEN 0

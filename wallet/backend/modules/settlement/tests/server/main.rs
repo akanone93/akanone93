@@ -15,6 +15,7 @@
 
 mod crash;
 mod database;
+mod delay;
 mod faults;
 mod floats;
 mod interface;
