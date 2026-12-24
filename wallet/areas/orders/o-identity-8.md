@@ -3,6 +3,7 @@
 Parts 1 to 4 are built and green; read the note first. Worktree /home/user/wt/w2-03, branch work/w2-03, workspace folder wallet/backend.
 OWNS: wallet/proto/wallet/v1/identity*.proto, wallet/backend/modules/identity, wallet/backend/fakes/identity-fake, registers and samples of this module, migrations 0089 (0080 to 0088 may not be changed and 0089 only by adding), wallet/docs/modules/identity.md (status, "Decisions taken here"), wallet/notes/w2-03.md.
 DO all, one commit each:
+0. First, own commit: the refused writes in tests/flows/approvals.rs ("What is stored stays") are checked by the expected error of the database, as tests/database.rs does, not by any error.
 1. Passkeys, business portal and USSD (PRF-022, IDN-025, IDN-084, IDN-090..094, IDN-110..113).
 2. Protection and faults (IDN-120..125).
 Leave the approval by PIN and `check_sealed_pin` as they are. Which proof is enough for what stands in section 16 and is not yours to change, nor who may call an operation: what the declaration refuses stays refused. No library that is not in wallet/backend/Cargo.toml.
