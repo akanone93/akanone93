@@ -10,11 +10,18 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod cases;
 mod decisions;
+mod faults;
+mod kept;
 mod lists;
+mod monitoring;
+mod rating;
 mod releases;
+mod requests;
 mod screening;
 mod signals;
+mod staff;
 mod upkeep;
 mod world;
 

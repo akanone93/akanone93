@@ -7,18 +7,26 @@
 //! stand in `docs/modules/staff.md` and `proto/wallet/v1/staff.proto`.
 
 mod changes;
+mod common;
+mod drafts;
+mod emergency;
 mod fault;
 mod interface;
 mod keys;
+mod lists;
 mod module;
 mod once;
 mod outside;
 mod persons;
 mod ports;
 mod queries;
+mod rights;
 mod secrets;
 mod settings;
 mod signin;
+mod tools;
+mod upkeep;
+mod views;
 mod webauthn;
 
 pub use interface::*;
@@ -35,11 +43,33 @@ kit_db::module!(
 );
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    110,
-    "0110_staff",
-    include_str!("../../../migrations/0110_staff.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        110,
+        "0110_staff",
+        include_str!("../../../migrations/0110_staff.sql"),
+    ),
+    Migration::new(
+        111,
+        "0111_staff_rights",
+        include_str!("../../../migrations/0111_staff_rights.sql"),
+    ),
+    Migration::new(
+        112,
+        "0112_staff_right_list",
+        include_str!("../../../migrations/0112_staff_right_list.sql"),
+    ),
+    Migration::new(
+        113,
+        "0113_staff_changes",
+        include_str!("../../../migrations/0113_staff_changes.sql"),
+    ),
+    Migration::new(
+        114,
+        "0114_staff_emergency",
+        include_str!("../../../migrations/0114_staff_emergency.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

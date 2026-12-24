@@ -18,7 +18,7 @@ use crate::trial::written;
 use crate::{
     DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
     RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule, RiskOutcome,
-    RiskRuleMode, RiskScoreState, RiskVersion, op,
+    RiskRuleMode, RiskScoreState, RiskVersion, Settings, op,
 };
 
 /// The version of the evaluator (`RSK-023`).
@@ -74,10 +74,10 @@ impl RiskModule {
                     score_state: act.score_state,
                     ..record
                 };
-                store(tx, request, &verdict, &record, &facts.facts).await?;
+                store(tx, settings, request, &verdict, &record, &facts.facts).await?;
                 let movement = request.subject_id.as_str();
                 if verdict.outcome == RiskOutcome::Hold && movement.starts_with("mov_") {
-                    crate::cases::held(tx, movement, &id).await?;
+                    crate::cases::held(tx, settings, movement, &id).await?;
                 }
                 tell(tx, request, &verdict, &record).await?;
                 if reports {
@@ -155,6 +155,7 @@ async fn write_entries(
 
 async fn store(
     tx: &mut Tx<'_>,
+    settings: &Settings,
     request: &DecideRequest,
     verdict: &Verdict,
     record: &RiskDecisionRecord,
@@ -169,6 +170,21 @@ async fn store(
         .filter(|m| m.mode == RiskRuleMode::Active && m.exempted_by.is_none())
         .map(|m| m.rule_id.as_str().to_owned())
         .collect();
+    // An amount in another currency is one that cannot be read.
+    let amount = request
+        .amount
+        .filter(|m| m.currency().code() == settings.currency)
+        .map(kit_money::Money::minor_units)
+        .filter(|a| *a >= 0);
+    let payee = request
+        .payee_ref
+        .as_ref()
+        .map(kit_contract::EntityRef::as_str);
+    let staff = request.staff_id.map(|s| s.to_string());
+    let incoming = request
+        .source_kind
+        .as_ref()
+        .is_some_and(|k| k.as_str() == "external_account");
     let params = (
         id,
         request.kind.code(),
@@ -180,6 +196,11 @@ async fn store(
         &*written(facts),
         &*matched,
         &*verdict.silent,
+        amount,
+        payee,
+        staff.as_deref(),
+        &*verdict.held,
+        incoming,
     );
     tx.run::<AddDecision>(params).await?;
     Ok(())

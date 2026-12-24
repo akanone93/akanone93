@@ -10,9 +10,9 @@ use kit_ids::Instant;
 use crate::facts::{Act, Gathered, moves_money};
 use crate::fault::Fault;
 use crate::once::uuid;
-use crate::queries::{EntriesInEffect, Protections, Standing, WarningAnswers};
+use crate::queries::{EntriesInEffect, Protections, Released, Standing, WarningAnswers};
 use crate::release::InForce;
-use crate::rules::{Rule, RuleSet};
+use crate::rules::RuleSet;
 use crate::{
     DecideRequest, RiskChallenge, RiskCustomerClass, RiskDecisionKind, RiskMatch, RiskOutcome,
     RiskRuleMode, RiskStartedBy, Settings,
@@ -28,6 +28,8 @@ pub(crate) struct Verdict {
     pub(crate) matches: Vec<RiskMatch>,
     /// What silent runs would have matched, as `content:rule`; without any effect.
     pub(crate) silent: Vec<String>,
+    /// The reasons for which this act would be held, before any release.
+    pub(crate) held: Vec<String>,
 }
 
 /// One reason against the act.
@@ -248,15 +250,6 @@ async fn lists(
     Ok(allows)
 }
 
-fn applies(rule: &Rule, request: &DecideRequest, now: Instant) -> bool {
-    let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-    let now = now.unix_millis();
-    rule.kinds.iter().any(|k| k == request.kind.code())
-        && (rule.types.is_empty() || rule.types.iter().any(|t| t == kind))
-        && rule.from <= now
-        && rule.until.is_none_or(|until| now < until)
-}
-
 /// Step 5: every rule of the kind is evaluated, also after a match (`RSK-021`).
 fn rules(
     set: &RuleSet,
@@ -266,7 +259,7 @@ fn rules(
     against: &mut Vec<Against>,
 ) -> Result<Vec<RiskMatch>, Fault> {
     let mut matches = Vec::new();
-    for rule in set.rules.iter().filter(|r| applies(r, request, found.now)) {
+    for rule in set.rules.iter().filter(|r| r.applies(request, found.now)) {
         if !rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
             continue;
         }
@@ -302,7 +295,7 @@ fn rules(
 fn silent(set: &InForce, request: &DecideRequest, found: &Gathered) -> Vec<String> {
     let mut hits = Vec::new();
     for (hash, run) in &set.silent {
-        for rule in run.rules.iter().filter(|r| applies(r, request, found.now)) {
+        for rule in run.rules.iter().filter(|r| r.applies(request, found.now)) {
             let changed = !set.rules.rules.iter().any(|o| o.same(rule));
             if changed && rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
                 hits.push(format!("{hash}:{}", rule.id));
@@ -395,6 +388,29 @@ async fn missing(
     }))
 }
 
+/// The reasons that a release of this movement covers: those known when it was held, of the
+/// same amount and payee. A screening is never covered; it is decided anew (`RSK-094`).
+async fn released(
+    tx: &mut Tx<'_>,
+    settings: &Settings,
+    request: &DecideRequest,
+) -> Result<Vec<String>, Fault> {
+    let amount = request
+        .amount
+        .filter(|m| m.currency().code() == settings.currency)
+        .map(kit_money::Money::minor_units);
+    let payee = request
+        .payee_ref
+        .as_ref()
+        .map(kit_contract::EntityRef::as_str);
+    let found = tx
+        .optional::<Released>((request.subject_id.as_str(), amount, payee))
+        .await?;
+    let mut covered = found.map_or_else(Vec::new, |r| r.0);
+    covered.retain(|reason| reason != "SCREENING_UNCLEAR");
+    Ok(covered)
+}
+
 pub(crate) async fn judge(
     tx: &mut Tx<'_>,
     settings: &Settings,
@@ -419,6 +435,17 @@ pub(crate) async fn judge(
     standing(tx, settings, request, act, found, &mut against).await?;
     let matches = rules(&set.rules, request, found, &allows, &mut against)?;
     let silent = silent(set, request, found);
+    let mut held: Vec<String> = against
+        .iter()
+        .filter(|a| offered(request, a.outcome) == RiskOutcome::Hold)
+        .map(|a| a.reason.clone())
+        .collect();
+    held.sort_unstable();
+    held.dedup();
+    let covered = released(tx, settings, request).await?;
+    against.retain(|a| {
+        offered(request, a.outcome) != RiskOutcome::Hold || !covered.contains(&a.reason)
+    });
     // The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
     let worst = against
         .iter()
@@ -462,5 +489,6 @@ pub(crate) async fn judge(
         class,
         matches,
         silent,
+        held,
     })
 }

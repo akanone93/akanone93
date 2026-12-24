@@ -4,6 +4,7 @@
 //! A database of its own for each test, made from the template, and a module on it.
 
 use core::time::Duration;
+use kit_ids::Instant;
 use std::sync::{Arc, Mutex};
 
 use kit_contract::testing::Ask;
@@ -40,6 +41,15 @@ pub(crate) struct Around {
     pub(crate) person: Mutex<Option<Person>>,
     pub(crate) entry: Mutex<Vec<String>>,
     pub(crate) parties: Mutex<Vec<String>>,
+    pub(crate) restricted: Mutex<Vec<String>>,
+    pub(crate) told: Mutex<Vec<String>>,
+    pub(crate) profile: Mutex<Option<risk::Profile>>,
+    pub(crate) alerted: Mutex<Vec<bool>>,
+    /// Who reported, and who holds the wallet at the receiver.
+    pub(crate) reporter: Mutex<Option<String>>,
+    pub(crate) receiver: Mutex<Option<String>>,
+    /// Every call to restrict or free, in order.
+    pub(crate) restrictions: Mutex<Vec<String>>,
 }
 
 impl Ports for Around {
@@ -110,6 +120,67 @@ impl Ports for Around {
 
     fn surge(&self, rules: &[String]) {
         self.surged.lock().unwrap().extend_from_slice(rules);
+    }
+
+    fn restrict_party<'a>(&'a self, party: &'a str) -> Later<'a, bool> {
+        self.restricted.lock().unwrap().push(party.to_owned());
+        Box::pin(core::future::ready(true))
+    }
+
+    fn tell_owner<'a>(&'a self, owner: &'a str, _: &'a str) -> Later<'a, bool> {
+        self.told.lock().unwrap().push(owner.to_owned());
+        Box::pin(core::future::ready(true))
+    }
+
+    fn profile<'a>(&'a self, _: &'a str) -> Later<'a, Option<risk::Profile>> {
+        let profile = self.profile.lock().unwrap().clone();
+        Box::pin(core::future::ready(profile))
+    }
+
+    fn tell_authorised<'a>(&'a self, _: &'a str, most: bool) -> Later<'a, bool> {
+        self.alerted.lock().unwrap().push(most);
+        Box::pin(core::future::ready(true))
+    }
+
+    fn keep_text<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a kit_contract::PersonalText,
+    ) -> Later<'a, Option<String>> {
+        let kept = "nte_01m8qedc00e008000000000009".to_owned();
+        Box::pin(core::future::ready(Some(kept)))
+    }
+
+    fn reported<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        _: &'a risk::RiskConfirmation,
+    ) -> Later<'a, Option<String>> {
+        let found = self.reporter.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn receiver_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
+        let found = self.receiver.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn restrict_amount<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        amount: i64,
+        _: Instant,
+    ) -> Later<'a, Option<i64>> {
+        let mut made = self.restrictions.lock().unwrap();
+        made.push(format!("restrict {amount}"));
+        Box::pin(core::future::ready(Some(amount)))
+    }
+
+    fn free_amount<'a>(&'a self, _: &'a str) -> Later<'a, bool> {
+        self.restrictions.lock().unwrap().push("free".to_owned());
+        Box::pin(core::future::ready(true))
     }
 
     fn screen<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Option<ScreenAnswer>> {
@@ -219,6 +290,13 @@ impl World {
             person: Mutex::new(None),
             entry: Mutex::new(Vec::new()),
             parties: Mutex::new(Vec::new()),
+            restricted: Mutex::new(Vec::new()),
+            told: Mutex::new(Vec::new()),
+            profile: Mutex::new(None),
+            alerted: Mutex::new(Vec::new()),
+            reporter: Mutex::new(None),
+            receiver: Mutex::new(None),
+            restrictions: Mutex::new(Vec::new()),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),
@@ -243,6 +321,18 @@ impl World {
         self.db
             .psql("postgres", &["BEGIN", CAUSE, replica, statement, "COMMIT"])
             .unwrap();
+    }
+
+    /// A statement of the module's own role that the database must refuse, with this code
+    /// and this text; any other failure is not a refusal.
+    pub(crate) fn denied(&self, statement: &str, code: &str, text: &str) {
+        let role = "SET LOCAL ROLE risk_write";
+        let run = ["BEGIN", CAUSE, role, statement, "COMMIT"];
+        let error = self.db.psql("postgres", &run).unwrap_err();
+        assert!(
+            error.contains(code) && error.contains(text),
+            "{statement}: {error}"
+        );
     }
 
     /// Puts these rules in force as a release whose silent run has passed.

@@ -27,6 +27,12 @@ use staff::{
 pub(crate) const PARTY: &str = "wallet.example";
 pub(crate) const PORTAL: &str = "https://ops.wallet.example";
 pub(crate) const MODEL: &str = "model-one";
+pub(crate) const ADMIN: [&str; 4] = [
+    "wallet.staff.view",
+    "wallet.staff.administer",
+    "wallet.staff.rights",
+    "wallet.staff.clients",
+];
 
 /// What the parts outside answer; a test changes it while the module runs.
 #[derive(Default)]
@@ -36,6 +42,7 @@ pub(crate) struct Parts {
     pub(crate) stopped: Mutex<Vec<[u8; 32]>>,
     pub(crate) attested: Mutex<BTreeMap<Vec<u8>, Attested>>,
     pub(crate) claims: Mutex<Vec<TokenClaims>>,
+    pub(crate) unwatched: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Clone)]
@@ -61,6 +68,10 @@ impl Outside for Around {
 
     fn stopped(&self) -> Option<Vec<[u8; 32]>> {
         Some(self.0.stopped.lock().unwrap().clone())
+    }
+
+    fn watched(&self) -> bool {
+        !self.0.unwatched.load(std::sync::atomic::Ordering::SeqCst)
     }
 }
 
@@ -213,6 +224,8 @@ pub(crate) struct Person {
 }
 
 pub(crate) struct World {
+    cell: CellId,
+    releasers: std::sync::OnceLock<(Person, Person)>,
     pub(crate) db: TestDb,
     pub(crate) parts: Arc<Parts>,
     pub(crate) module: StaffModule<Around>,
@@ -265,8 +278,9 @@ impl World {
         let parts = Arc::new(Parts::default());
         let clock = Arc::new(FixedClock::new(kit_ids::SystemClock.now()));
         let random = SeededRandom::new(1);
+        let cell = CellId::new(&*clock, &random);
         let trust = Trust {
-            cell: CellId::new(&*clock, &random),
+            cell,
             relying_party: PARTY.to_owned(),
             portal: PORTAL.to_owned(),
             console: "https://console.wallet.example".to_owned(),
@@ -286,12 +300,18 @@ impl World {
             read_at: clock.now(),
         });
         Self {
+            cell,
+            releasers: std::sync::OnceLock::new(),
             db,
             parts,
             module,
             clock,
             random,
         }
+    }
+
+    pub(crate) fn cell(&self) -> CellId {
+        self.cell
     }
 
     /// Connections that sign in as the module does.
@@ -307,13 +327,26 @@ impl World {
             .unwrap();
     }
 
+    /// An active access administrator.
     pub(crate) fn person(&self, name: &str) -> Person {
+        let person = self.member(name);
+        self.grant(person.id, "access_admin", &ADMIN);
+        person
+    }
+
+    /// An active person of the cell without any right.
+    pub(crate) fn member(&self, name: &str) -> Person {
+        self.member_of(name, staff::StaffGroup::Cell)
+    }
+
+    pub(crate) fn member_of(&self, name: &str, group: staff::StaffGroup) -> Person {
+        let group = group.code();
         let id = StaffId::new(&*self.clock, &self.random);
         let row = uuid(u128::from_be_bytes(id.to_bytes()));
         self.arrange(&format!(
             "INSERT INTO staff.person (id, name_sealed, work_email_sealed, work_phone_sealed, \
              unit, place, person_group, directory_ref, state, invited_by, invited_with) VALUES \
-             ('{row}', '\\x{}', '\\x{}', '\\x{}', 'u', 'p', 'cell', '{name}', 'invited', \
+             ('{row}', '\\x{}', '\\x{}', '\\x{}', 'u', 'p', '{group}', '{name}', 'invited', \
              gen_random_uuid(), gen_random_uuid())",
             sealed(id, "name"),
             sealed(id, "work_email"),
@@ -338,6 +371,23 @@ impl World {
             "UPDATE staff.person SET state = 'active' WHERE id = '{row}'"
         ));
         Person { id, keys }
+    }
+
+    /// A role with these rights, assigned to the person as a change with signatures would.
+    pub(crate) fn grant(&self, person: StaffId, role: &str, rights: &[&str]) {
+        let row = uuid(u128::from_be_bytes(person.to_bytes()));
+        let list = rights.join(",");
+        self.arrange(&format!(
+            "INSERT INTO staff.role (code, rights, change_id) VALUES ('{role}', '{{{list}}}', \
+             gen_random_uuid()) ON CONFLICT (code) DO NOTHING"
+        ));
+        self.arrange(&format!(
+            "WITH made AS (INSERT INTO staff.assignment (id, person_id, role_code, rights, units, \
+             places, from_date, until_date, change_id) VALUES (gen_random_uuid(), '{row}', \
+             '{role}', '{{{list}}}', '{{}}', '{{}}', current_date - 1, current_date + 100, \
+             gen_random_uuid()) RETURNING id) INSERT INTO staff.assignment_right (assignment_id, \
+             person_id, right_name) SELECT made.id, '{row}', unnest('{{{list}}}'::text[]) FROM made"
+        ));
     }
 
     /// A version of the settings with the signatures of these keys.
@@ -392,12 +442,27 @@ impl World {
         });
     }
 
+    /// Two persons who hold the rights to release settings, made when first needed.
+    pub(crate) fn releasers(&self) -> &(Person, Person) {
+        self.releasers.get_or_init(|| {
+            let (editor, approver) = (self.member("editor"), self.member("approver"));
+            self.grant(editor.id, "config_editor", &["wallet.config.edit"]);
+            self.grant(approver.id, "config_approver", &["wallet.config.approve"]);
+            (editor, approver)
+        })
+    }
+
+    pub(crate) fn releasing_keys(&self) -> [&Key; 2] {
+        let (editor, approver) = self.releasers();
+        [&editor.keys[0], &approver.keys[0]]
+    }
+
     /// The institution does not require managed computers: the signed version that opens the
     /// sign-in in a test.
-    pub(crate) fn without_computers(&self, number: u64, more: &[(&str, &str)], by: [&Person; 2]) {
+    pub(crate) fn without_computers(&self, number: u64, more: &[(&str, &str)]) {
         let mut values = vec![("staff.managedComputers", "optional")];
         values.extend_from_slice(more);
-        let signers = [&by[0].keys[0], &by[1].keys[0]];
+        let signers = self.releasing_keys();
         self.publish(Self::version(number, &values, &signers), self.clock.now());
     }
 
@@ -419,6 +484,19 @@ impl World {
         }
         signed = signed.with_reason(PersonalText::new("a reason".to_owned()));
         Admitted::check(&self.call(Principal::staff(cell, signed))).unwrap()
+    }
+
+    pub(crate) fn unwatched(&self, unwatched: bool) {
+        let order = std::sync::atomic::Ordering::SeqCst;
+        self.parts.unwatched.store(unwatched, order);
+    }
+
+    pub(crate) fn by_system<O: Declared>(&self) -> Admitted<O> {
+        let ask = kit_contract::testing::Ask::new(O::OPERATION, kit_contract::Caller::System);
+        let mut key = [0_u8; 16];
+        kit_ids::Random::fill(&self.random, &mut key);
+        let key = UuidText::parse(&uuid(u128::from_be_bytes(key))).unwrap();
+        Admitted::check(&ask.unwrap().call().unwrap().with_key(key)).unwrap()
     }
 
     pub(crate) fn cause() -> Cause {
