@@ -6,7 +6,7 @@
 //! the ledger takes it from what is available when it posts. A refusal rolls all of it
 //! back and is then recorded on its own, so that a refused movement leaves nothing behind.
 
-use kit_db::{Cause, Context, Tx};
+use kit_db::{Cause, Context, ProofClass, Tx};
 use kit_ids::{Instant, MovementId};
 use kit_money::Money;
 use ledger::{Intent, LedgerPosting, ModuleName};
@@ -16,9 +16,11 @@ use wallets::{Line, Place};
 use crate::content::{Payment, canonical};
 use crate::definitions::{Amount, Definition, Party, definition};
 use crate::engine::{Fault, row};
-use crate::events_out::publish;
+use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
-use crate::queries::{FindMore, FindQuote, HashOf, LockMovement, Open, Step};
+use crate::queries::{
+    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Need, Open, Step, Use,
+};
 use crate::quote::{act, code, limit_request};
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
@@ -89,7 +91,7 @@ fn invalid() -> Fault {
     .into()
 }
 
-async fn step(
+pub(crate) async fn step(
     tx: &mut Tx<'_>,
     id: MovementId,
     (from, to): (MovementState, MovementState),
@@ -105,14 +107,21 @@ async fn step(
     }
 }
 
-/// Locks the movement; true if it still waits to be carried out.
-async fn waits(tx: &mut Tx<'_>, id: MovementId) -> Result<bool, Fault> {
+/// Locks the movement and tells from which state it goes on: `received`, or waiting with the
+/// approval of the second person. Nothing for any other.
+async fn begins(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<MovementState>, Fault> {
+    use MovementState::{AwaitingApproval, Received};
     let ids = [row(id.to_bytes())];
-    let state = tx.lock::<LockMovement>(&ids).await?;
-    let received = MovementState::Received.code();
-    Ok(state
-        .iter()
-        .any(|(state,)| state.as_deref() == Some(received)))
+    let states = tx.lock::<LockMovement>(&ids).await?;
+    let state = states.into_iter().find_map(|(state,)| state);
+    Ok(match state.as_deref().and_then(MovementState::of) {
+        Some(Received) => Some(Received),
+        Some(AwaitingApproval) => {
+            let approved = tx.optional::<Approved>((row(id.to_bytes()),)).await?;
+            approved.map(|_| AwaitingApproval)
+        }
+        _ => None,
+    })
 }
 
 impl Engine {
@@ -126,17 +135,29 @@ impl Engine {
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx
-            .read_boxed(|rx| Box::pin(rx.optional::<FindMore>((ids,))))
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let Some(found) = rx.optional::<FindMore>((ids,)).await? else {
+                        return Ok::<_, Fault>(None);
+                    };
+                    let mandate = rx.optional::<Bound>((found.3,)).await?;
+                    Ok(Some((found, mandate)))
+                })
+            })
             .await?;
-        let Some(found) = found else {
+        let Some((found, mandate)) = found else {
             return Err(Fault::Damaged("movement"));
         };
-        if found.10 != MovementState::Received.code() {
+        let open = [MovementState::Received, MovementState::AwaitingApproval];
+        if !open.iter().any(|state| state.code() == found.10) {
             return Ok(());
         }
-        let hash = *found.5.as_bytes();
+        let (class, hash) = match mandate {
+            Some(mandate) => (ProofClass::Mandate, *mandate.2.as_bytes()),
+            None => (ProofClass::Person, *found.5.as_bytes()),
+        };
         let done = ctx
-            .transaction_boxed(Self::proven(cause, hash), |tx| {
+            .transaction_boxed(Self::proven(cause, class, hash), |tx| {
                 Box::pin(self.execute(tx, id))
             })
             .await;
@@ -146,7 +167,7 @@ impl Engine {
                 Some(reason) => {
                     self.point()?;
                     let reason = reason.as_str();
-                    ctx.transaction_boxed(Self::proven(cause, hash), |tx| {
+                    ctx.transaction_boxed(Self::proven(cause, class, hash), |tx| {
                         Box::pin(self.refuse(tx, id, reason))
                     })
                     .await
@@ -157,12 +178,12 @@ impl Engine {
     }
 
     async fn refuse(&self, tx: &mut Tx<'_>, id: MovementId, reason: &str) -> Result<(), Fault> {
-        use MovementState::{Checking, Received, Refused};
-        if !waits(tx, id).await? {
+        use MovementState::{Checking, Refused};
+        let Some(from) = begins(tx, id).await? else {
             return Ok(());
-        }
+        };
         let now = self.now();
-        step(tx, id, (Received, Checking), None, now).await?;
+        step(tx, id, (from, Checking), None, now).await?;
         self.point()?;
         step(tx, id, (Checking, Refused), Some(reason), now).await?;
         self.point()?;
@@ -197,21 +218,28 @@ impl Engine {
 
     async fn execute(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
         use MovementState::{Authorised, Checking, Completed, Received};
-        if !waits(tx, id).await? {
+        let Some(begun) = begins(tx, id).await? else {
             return Ok(());
-        }
+        };
         self.point()?;
         let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
         let now = self.now();
-        step(tx, id, (Received, Checking), None, now).await?;
+        step(tx, id, (begun, Checking), None, now).await?;
         self.point()?;
         let (definition, rules, from, to) = self.standing(tx, &stored).await?;
         let plus = self.approved(tx, &stored, &to).await?;
         self.point()?;
+        if begun == Received && self.waits_for_second(tx, &stored).await? {
+            return Ok(());
+        }
         self.limits(tx, &rules, &stored, (&from, &to), plus).await?;
         self.point()?;
         self.screened(tx, &stored).await?;
         self.point()?;
+        let counted = tx.optional::<Use>((row(id.to_bytes()), now)).await?;
+        if !matches!(counted, Some((true,))) {
+            return Err(MovementError::MandateNotValid.into());
+        }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
         self.book(tx, definition, &rules, &stored).await?;
@@ -225,14 +253,31 @@ impl Engine {
         self.point()
     }
 
-    /// Writes the content again from the movement about to be authorised and compares it with
-    /// what was approved (MOV-051). Tells whether the stronger approval was asked.
-    async fn approved(
+    /// Moves a movement that needs a second person to `awaiting_approval` (MOV-052). Nothing
+    /// is reserved while it waits; all checks run again after the approval.
+    async fn waits_for_second(&self, tx: &mut Tx<'_>, stored: &Stored) -> Result<bool, Fault> {
+        use MovementState::{AwaitingApproval, Checking};
+        let quote = stored.movement.quote_id.ok_or(Fault::Damaged("quote"))?;
+        let Some((rule, until, _)) = tx.optional::<Need>((row(quote.to_bytes()),)).await? else {
+            return Ok(false);
+        };
+        let id = stored.movement.movement_id;
+        step(tx, id, (Checking, AwaitingApproval), None, self.now()).await?;
+        self.point()?;
+        let waiting = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        publish_waiting(tx, &waiting, &rule, until).await?;
+        self.point()?;
+        Ok(true)
+    }
+
+    /// The canonical content of a stored movement, written again from what would be posted,
+    /// and whether the stronger approval was asked.
+    pub(crate) async fn written(
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
         to: &WalletFacts,
-    ) -> Result<bool, Fault> {
+    ) -> Result<(String, bool), Fault> {
         let movement = &stored.movement;
         let quote = movement.quote_id.ok_or(Fault::Damaged("quote"))?;
         let found = tx.optional::<FindQuote>((row(quote.to_bytes()),)).await?;
@@ -248,11 +293,23 @@ impl Engine {
             charges: stored.fee.checked_add(stored.tax)?,
             total: movement.total.ok_or(Fault::Damaged("total"))?,
         });
+        Ok((content, found.13 == "approve_plus"))
+    }
+
+    /// Compares the content written again with what was approved (MOV-051). Tells whether the
+    /// stronger approval was asked.
+    async fn approved(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+        to: &WalletFacts,
+    ) -> Result<bool, Fault> {
+        let (content, plus) = self.written(tx, stored, to).await?;
         let hash = tx.optional::<HashOf>((&content,)).await?;
         if hash.is_none_or(|(hash,)| hash.as_bytes() != &stored.approval_hash) {
             return Err(MovementError::ApprovalInvalid.into());
         }
-        Ok(found.13 == "approve_plus")
+        Ok(plus)
     }
 
     async fn limits(
@@ -357,7 +414,9 @@ impl Engine {
         before_ms: i64,
         page: u16,
     ) -> Result<usize, Fault> {
-        let (mut after, mut last, mut done, mut first) = (i64::MIN, row([0; 16]), 0_usize, None);
+        let mut first = self.expire(ctx, page).await.err();
+        first = first.or(self.tell_guard(ctx, page).await.err());
+        let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
         loop {
             let asked = (before_ms, i64::from(page.max(1)), after, last);
             let open = ctx.read_boxed(|rx| Box::pin(rx.all::<Open>(asked))).await?;

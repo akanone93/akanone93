@@ -8,23 +8,29 @@
 //! `proto/wallet/v1/movement.proto`.
 
 mod api;
+mod approval;
 mod content;
 pub mod definitions;
 mod engine;
 mod events_out;
 mod interface;
+mod mandate;
 mod ports;
 mod process;
 mod queries;
 mod quote;
 mod reads;
 mod recovery;
+mod state;
 mod stored;
 mod submit;
 
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
-pub use ports::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
+pub use ports::{
+    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
+    WalletFacts,
+};
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 
 use kit_contract::Code;
@@ -53,6 +59,21 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         72,
         "0072_movement_reads",
         include_str!("../../../migrations/0072_movement_reads.sql"),
+    ),
+    kit_db::Migration::new(
+        73,
+        "0073_movement_approval",
+        include_str!("../../../migrations/0073_movement_approval.sql"),
+    ),
+    kit_db::Migration::new(
+        74,
+        "0074_movement_mandate",
+        include_str!("../../../migrations/0074_movement_mandate.sql"),
+    ),
+    kit_db::Migration::new(
+        75,
+        "0075_movement_state",
+        include_str!("../../../migrations/0075_movement_state.sql"),
     ),
 ];
 

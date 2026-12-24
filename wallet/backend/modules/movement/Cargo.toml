@@ -38,3 +38,5 @@ kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+pin = { path = "../pin" }
+pin-fake = { path = "../../fakes/pin-fake" }

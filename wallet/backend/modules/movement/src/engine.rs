@@ -13,7 +13,7 @@ use kit_money::{Money, MoneyError};
 use pricing_limits::{PricingError, PricingLimits};
 use wallets::Wallets;
 
-use crate::ports::{Configuration, Directory, Screening, WalletFacts};
+use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
 use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
 
 /// Why the engine did not do what was asked.
@@ -31,6 +31,9 @@ pub enum Fault {
     /// Fees or limits refuse or fail.
     #[error("{0}")]
     Pricing(#[from] PricingError),
+    /// The PIN service refuses or does not answer.
+    #[error("the PIN was not accepted")]
+    Pin(Box<kit_contract::Refused>),
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -71,6 +74,10 @@ pub struct Parts {
     pub directory: Arc<dyn Directory>,
     /// Risk and screening.
     pub screening: Arc<dyn Screening>,
+    /// The check of a sealed PIN.
+    pub pins: Arc<dyn PinCheck>,
+    /// The guard of mandates.
+    pub guard: Arc<dyn MandateGuard>,
     /// Time.
     pub clock: Arc<dyn Clock>,
     /// Randomness for IDs.
@@ -153,6 +160,30 @@ impl Customer {
             session: session.id(),
             device: device.id,
         })
+    }
+}
+
+/// For whom a quote is made and a movement is stored: a customer in the app, or a module
+/// that executes a mandate of that person.
+pub(crate) struct Asker {
+    pub(crate) party: PartyId,
+    /// The session, or for a module the mandate.
+    pub(crate) session: RowId,
+    /// The phone, or the name of the module.
+    pub(crate) device: String,
+    pub(crate) channel: &'static str,
+    pub(crate) principal: String,
+}
+
+impl Customer {
+    pub(crate) fn asker(&self) -> Asker {
+        Asker {
+            party: self.party,
+            session: row(self.session.to_bytes()),
+            device: self.device.to_string(),
+            channel: "app",
+            principal: format!("customer:{}", self.party),
+        }
     }
 }
 

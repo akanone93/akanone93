@@ -239,15 +239,9 @@ async fn what_a_later_step_builds_is_off() {
     let world = World::new().await;
     let off = number(GeneralError::FeatureDisabled);
     later!(world, off, Caller::Customer,
-        approve_with_pin ApproveWithPin "a transfer from a simple phone",
-        cancel Cancel "a payment that was not sent yet",
-        decide_approval DecideApproval "a second person approves"
+        cancel Cancel "a payment that was not sent yet"
     );
     later!(world, off, Caller::Staff,
         reverse Reverse "a payment is undone"
-    );
-    later!(world, off, Caller::System,
-        put_mandate PutMandate "a standing order is taken over",
-        end_mandate EndMandate "a mandate ends"
     );
 }

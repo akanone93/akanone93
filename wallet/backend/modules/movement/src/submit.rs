@@ -5,26 +5,26 @@
 //! the next. Both happen once: the key names one movement for ever, and only a movement that is
 //! still `received` and locked is carried out.
 
-use kit_contract::{Admitted, Approval, Strength};
+use kit_contract::{Admitted, Approval, Declared, Strength, UuidText};
 use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
-use crate::engine::{Customer, Fault, row};
+use crate::engine::{Asker, Customer, Fault, row};
 use crate::queries::{FindQuote, Receive};
 use crate::quote::act;
 use crate::stored::load;
 use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
 
 /// The approval as the database compares it.
-struct Proof {
-    id: ApprovalId,
-    hash: [u8; 32],
-    act: String,
-    plus: bool,
+pub(crate) struct Proof {
+    pub(crate) id: ApprovalId,
+    pub(crate) hash: [u8; 32],
+    pub(crate) act: String,
+    pub(crate) plus: bool,
 }
 
-fn bytes(hex: &str) -> Option<[u8; 32]> {
+pub(crate) fn bytes(hex: &str) -> Option<[u8; 32]> {
     let digits: Vec<u8> = hex
         .chars()
         .map(|c| c.to_digit(16).and_then(|d| u8::try_from(d).ok()))
@@ -40,7 +40,7 @@ fn bytes(hex: &str) -> Option<[u8; 32]> {
     pairs.try_into().ok()
 }
 
-fn proof(admitted: &Admitted<op::Submit>) -> Result<Proof, Fault> {
+pub(crate) fn proof<O: Declared>(admitted: &Admitted<O>) -> Result<Proof, Fault> {
     let weak = || Fault::General(GeneralError::ApprovalRequired);
     admitted
         .demand(&[Approval::Approve])
@@ -52,6 +52,14 @@ fn proof(admitted: &Admitted<op::Submit>) -> Result<Proof, Fault> {
         act: approved.act().as_str().to_owned(),
         plus: approved.strength() >= Strength::ApprovePlus,
     })
+}
+
+/// The key of the intention as the database holds it.
+pub(crate) fn key_of(key: Option<&UuidText>) -> Result<RowId, Fault> {
+    let key = key.ok_or(Fault::invalid("idempotency_key"))?;
+    Ok(IdempotencyKey::parse(&key.to_string())
+        .map_err(Fault::General)?
+        .row())
 }
 
 /// What fails after the movement may be stored leaves its outcome open: the job finishes it.
@@ -99,22 +107,45 @@ impl Engine {
         admitted: &Admitted<op::Submit>,
         request: SubmitRequest,
     ) -> Result<SubmitResponse, Fault> {
+        if admitted.principal().calling_module().is_some() {
+            return self.submit_mandate(ctx, admitted, &request).await;
+        }
         let customer = Customer::of(admitted)?;
         let proof = proof(admitted)?;
         if !request.proofs.is_empty() {
             // The approval is that of the call; a second one is not taken on trust.
             return Err(Fault::invalid("proofs"));
         }
-        let key = admitted.key().ok_or(Fault::invalid("idempotency_key"))?;
-        let key = IdempotencyKey::parse(&key.to_string())
-            .map_err(Fault::General)?
-            .row();
-        let principal = format!("customer:{}", customer.party);
-        let cause = Cause::operation("movement.Submit");
+        let key = key_of(admitted.key())?;
+        let movement = self
+            .accept(
+                ctx,
+                (&customer.asker(), &proof),
+                key,
+                &request,
+                "movement.Submit",
+            )
+            .await?;
+        Ok(SubmitResponse {
+            movement,
+            permit: None,
+        })
+    }
+
+    /// Stores the movement of a quote and carries it out.
+    pub(crate) async fn accept(
+        &self,
+        ctx: &mut Context,
+        (asker, proof): (&Asker, &Proof),
+        key: RowId,
+        request: &SubmitRequest,
+        operation: &'static str,
+    ) -> Result<Movement, Fault> {
+        let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
         let received = ctx.transaction_boxed(cause, |tx| {
-            let asked = (new, principal.as_str(), key);
-            Box::pin(self.receive(tx, &customer, &proof, asked, &request))
+            let intent = (new, asker.principal.as_str(), key);
+            Box::pin(self.receive(tx, asker, proof, intent, request))
         });
         let id = match received.await {
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
@@ -124,21 +155,16 @@ impl Engine {
         };
         let carried = async {
             self.point()?;
-            self.carry_out(ctx, id, Cause::operation("movement.Submit"))
-                .await?;
+            self.carry_out(ctx, id, Cause::operation(operation)).await?;
             self.movement(ctx, id).await
         };
-        let movement = carried.await.map_err(|fault| unsettled(id, fault))?;
-        Ok(SubmitResponse {
-            movement,
-            permit: None,
-        })
+        carried.await.map_err(|fault| unsettled(id, fault))
     }
 
     async fn receive(
         &self,
         tx: &mut Tx<'_>,
-        customer: &Customer,
+        asker: &Asker,
         proof: &Proof,
         (id, principal, key): (MovementId, &str, RowId),
         request: &SubmitRequest,
@@ -171,10 +197,10 @@ impl Engine {
                 quote,
                 request.confirm_duplicate,
                 note.map(|note| row(note.to_bytes())),
-                &customer.party.to_string(),
-                row(customer.session.to_bytes()),
-                &customer.device.to_string(),
-                "app",
+                &asker.party.to_string(),
+                asker.session,
+                &asker.device,
+                asker.channel,
                 row(proof.id.to_bytes()),
                 Digest::new(approved),
                 proof.plus,
@@ -206,7 +232,7 @@ impl Engine {
     }
 
     /// The cause that names the proof on which a movement rests (MOV-110).
-    pub(crate) fn proven(cause: Cause, hash: [u8; 32]) -> Cause {
-        cause.with_proof(ProofClass::Person, Digest::new(hash))
+    pub(crate) fn proven(cause: Cause, class: ProofClass, hash: [u8; 32]) -> Cause {
+        cause.with_proof(class, Digest::new(hash))
     }
 }

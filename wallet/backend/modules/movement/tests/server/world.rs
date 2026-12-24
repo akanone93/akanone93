@@ -114,6 +114,8 @@ impl World {
             configuration: outside.clone(),
             directory: outside.clone(),
             screening: outside.clone(),
+            pins: outside.clone(),
+            guard: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
         });
@@ -347,11 +349,26 @@ impl World {
         Admitted::check(&Call::new(principal, deadline).with_key(of_key))
     }
 
+    pub(crate) fn guardians(&self, owner: PartyId, who: &[PartyId]) {
+        let mut all = self.outside.guardians.lock().unwrap();
+        all.extend(who.iter().map(|guardian| (owner, *guardian)));
+    }
+
     pub(crate) async fn quote(
         &self,
         who: &Person,
         to: WalletId,
         units: i64,
+    ) -> Result<MovementQuote, Fault> {
+        self.quote_with(who, to, units, None).await
+    }
+
+    pub(crate) async fn quote_with(
+        &self,
+        who: &Person,
+        to: WalletId,
+        units: i64,
+        second_person: Option<movement::MovementSecondPerson>,
     ) -> Result<MovementQuote, Fault> {
         let kind = if self.outside.wallets.lock().unwrap()[&to.to_bytes()].owner == who.party {
             "own_transfer"
@@ -372,7 +389,7 @@ impl World {
             amount: money(units),
             parts: Vec::new(),
             structured_reference: None,
-            second_person: None,
+            second_person,
             service_step: false,
             parent_id: None,
             relation: None,
@@ -418,27 +435,7 @@ impl World {
     /// independently of the function of the engine.
     pub(crate) fn seen(&self, quote: &MovementQuote) -> (Hash, String) {
         let content = quote.content.as_ref().unwrap();
-        let escaped = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
-        let rows: Vec<String> = content
-            .rows
-            .iter()
-            .map(|row| {
-                let value = row.value.reveal_for(&Signing);
-                format!(
-                    "{{\"key\":\"{}\",\"type\":\"{}\",\"value\":\"{}\"}}",
-                    row.key.as_str(),
-                    row.r#type.as_str(),
-                    escaped(value)
-                )
-            })
-            .collect();
-        let canonical = format!(
-            "{{\"act\":\"{}\",\"ref\":\"{}\",\"rows\":[{}],\"until\":\"{}\",\"v\":\"1\"}}",
-            content.act.as_str(),
-            quote.quote_id,
-            rows.join(","),
-            content.until
-        );
+        let canonical = canonical(quote);
         let hash = self.db.ask(&format!(
             "SELECT encode(sha256(convert_to('{}', 'UTF8')), 'hex')",
             canonical.replace('\'', "''")
@@ -470,10 +467,14 @@ impl World {
              EXISTS (SELECT FROM pricing.reservations AS r WHERE r.movement_id = m.id \
              AND r.state = 'confirmed')",
             "SELECT count(*) FROM pricing.reservations WHERE state = 'reserved'",
-            "SELECT abs((SELECT count(*) FROM movement.kit_outbox) - (SELECT count(*) FROM \
-             movement.movement WHERE state IN ('completed', 'refused')))",
-            "SELECT (SELECT count(*) FROM movement.kit_outbox) \
-             - (SELECT count(DISTINCT subject) FROM movement.kit_outbox)",
+            // One event for every end, and one for every wait for a second person.
+            "SELECT (SELECT count(*) FROM movement.kit_outbox WHERE subject::text NOT LIKE 'mnd%') \
+             - (SELECT count(*) FROM \
+             movement.movement WHERE state IN ('completed', 'refused', 'cancelled', 'expired')) \
+             - (SELECT count(*) FROM movement.transition WHERE to_state = 'awaiting_approval')",
+            "SELECT (SELECT count(*) - count(DISTINCT subject) FROM movement.kit_outbox \
+             WHERE subject::text NOT LIKE 'mnd%') \
+             - (SELECT count(*) FROM movement.transition WHERE from_state = 'awaiting_approval')",
         ];
         for check in checks {
             assert_eq!(self.db.ask(check).trim(), "0", "{check}");
@@ -494,4 +495,30 @@ impl kit_class::Purpose for Signing {
     fn name(&self) -> &'static str {
         "movement.test"
     }
+}
+
+/// The canonical bytes of the content of a quote, written a second time.
+pub(crate) fn canonical(quote: &MovementQuote) -> String {
+    let content = quote.content.as_ref().unwrap();
+    let escaped = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
+    let rows: Vec<String> = content
+        .rows
+        .iter()
+        .map(|row| {
+            let value = row.value.reveal_for(&Signing);
+            format!(
+                "{{\"key\":\"{}\",\"type\":\"{}\",\"value\":\"{}\"}}",
+                row.key.as_str(),
+                row.r#type.as_str(),
+                escaped(value)
+            )
+        })
+        .collect();
+    format!(
+        "{{\"act\":\"{}\",\"ref\":\"{}\",\"rows\":[{}],\"until\":\"{}\",\"v\":\"1\"}}",
+        content.act.as_str(),
+        quote.quote_id,
+        rows.join(","),
+        content.until
+    )
 }

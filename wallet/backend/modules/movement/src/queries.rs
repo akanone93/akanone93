@@ -21,6 +21,49 @@ kit_db::queries! {
     /// Changes the state of a movement.
     write Step = "queries/step.sql":
         (RowId, &'a str, &'a str, Option<&'a str>, i64) -> (bool);
+    /// Notes that a quote needs a second person.
+    write NeedSecond = "queries/need_second.sql": (RowId, &'a str, &'a str) -> ();
+    /// The rule that asks a second person for a quote, and its end.
+    read Need = "queries/need.sql": (RowId) -> (String, i64, String);
+    /// Records the decision of the second person.
+    write Decide = "queries/decide.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str, Option<Digest>, i64) -> (String);
+    /// The approval of the second person.
+    read Approved = "queries/approved.sql": (RowId) -> (RowId);
+    /// The movement of a key.
+    read FindKey = "queries/find_key.sql": (&'a str, RowId) -> (RowId);
+    /// Movements whose time for the second person has ended.
+    read Overdue = "queries/overdue.sql": (i64, i64) -> (RowId);
+    /// The text of a confirmation, if its hash is the approved one.
+    read Confirmed = "queries/confirmed.sql": (&'a str, Digest) -> (Option<String>);
+    /// Stores a mandate as waiting, or says why not.
+    write PutMandate = "queries/put_mandate.sql":
+        (&'a [Option<RowId>], &'a [Option<String>], i64, Option<i32>, Digest, i64) -> (String);
+    /// Makes a waiting mandate active.
+    write Activate = "queries/activate_mandate.sql": (RowId) -> (bool, Option<RowId>);
+    /// Ends a mandate.
+    write End = "queries/end_mandate.sql": (RowId) -> (bool);
+    /// Notes that the guard has ended it too.
+    write Told = "queries/told_mandate.sql": (RowId) -> ();
+    /// Binds a quote to a mandate and an execution.
+    write Bind = "queries/bind_mandate.sql": (RowId, RowId, i32) -> ();
+    /// Counts the execution of a movement.
+    write Use = "queries/use_mandate.sql": (RowId, i64) -> (bool);
+    /// A mandate by its ID.
+    read FindMandate = "queries/mandate.sql":
+        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Digest);
+    /// Ended mandates that the guard has not ended yet.
+    read Untold = "queries/untold.sql": (i64) -> (RowId);
+    /// The mandate for which a quote was made.
+    read Bound = "queries/bound.sql": (RowId) -> (RowId, i32, Digest, Digest, String);
+    /// The mandates of these movements.
+    read Uses = "queries/uses.sql": (&'a [RowId]) -> (RowId, RowId, i32, Digest);
+    /// Who asked for a quote, when it ends and its movement.
+    read Asked = "queries/asked.sql": (RowId) -> (String, i64, Option<RowId>);
+    /// The quote of a movement.
+    read QuoteOf = "queries/quote_of.sql": (RowId) -> (RowId);
+    /// Closes a quote that has ended without a movement.
+    write Close = "queries/close_quote.sql": (RowId, i64) -> (bool);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
     /// A quote by its ID.
