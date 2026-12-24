@@ -34,7 +34,7 @@ CREATE INDEX text_channel_profiles_users ON text_channel_profiles (app_id, user_
 SELECT plux_tenant_policy('text_channel_profiles');
 SELECT plux_app_policy('text_channel_profiles');
 -- The ussd role sees the rows of the one app and environment its transaction
--- names, as in user_data (0079).
+-- names, as in user_data (0080).
 CREATE POLICY plux_ussd_one_app ON text_channel_profiles AS RESTRICTIVE
     USING ((NOT plux_in_scope('ussd') AND current_user <> 'plux_ussd')
            OR (app_id = plux_current_app() AND environment_id = plux_current_environment()));

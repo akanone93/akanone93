@@ -185,6 +185,12 @@ func endUserStores() []Store {
 			Note: "Records are sealed with a data key of the app (SEC-106), and the person is a hash under it. Holds only what Plux hosts. What an institution keeps itself is not here; its storage delegate gets each export and erasure and its answer is recorded (CHN-017).",
 		},
 		{
+			Name: "text_channel_profiles", Description: "The language a person chose on a text channel and their answer about the use of their data (USSD-018, CHN-021).",
+			EndUserKey: "person_hash", Personal: []string{"person_hash", "user_hash", "locale", "consent"},
+			Retention: "userData.retentionDays, 365 by default, after the person last used the app over the channel; the sweep deletes older ones.", Erase: EraseDelete,
+			Note: "Found by the number like sms_messages, and by the institution's identity of the person once a session had it. After an erasure the next session asks for both again.",
+		},
+		{
 			Name: "sms_messages", Description: "The SMS that apps send: what waits to be sent and a record of what was (CHN-027, USSD-030).",
 			EndUserKey: "number_hash", Personal: []string{"number_hash", "sealed"},
 			Retention: "userData.retentionDays, 365 by default, after the message was made; the text and the number are gone as soon as it is sent, fails or expires.", Erase: EraseDelete,
