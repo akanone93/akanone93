@@ -128,3 +128,68 @@ async fn a_document_that_was_issued_cannot_be_changed() {
         assert!(error.contains("permission denied"), "{statement}: {error}");
     }
 }
+
+// Verifies: ACC-014, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_keeps_a_limited_source_limited() {
+    let world = World::new().await;
+    world.wallet().await;
+    world
+        .status(AccountKind::Wallet, WALLET, Some("DORM"), 10)
+        .await;
+    let active = "status = 'active', reason_class = NULL, next_step = NULL, limited_at = NULL";
+    let cases = [
+        (
+            format!("UPDATE accounts.link SET {active}"),
+            "the source of this link is limited",
+        ),
+        (
+            "INSERT INTO accounts.link (row_id, party_id, id, kind, ref, held_as, currency, \
+             complete_to) SELECT gen_random_uuid(), 'p', id, kind, ref, 'viewer', currency, \
+             now() FROM accounts.link"
+                .to_owned(),
+            "the source of this link is limited",
+        ),
+        (
+            format!("UPDATE accounts.source SET {active}"),
+            "an older or weaker status",
+        ),
+        (
+            "UPDATE accounts.source SET status_at = status_at - interval '1 second'".to_owned(),
+            "an older or weaker status",
+        ),
+        (
+            "UPDATE accounts.source SET ref = 'other'".to_owned(),
+            "an older or weaker status",
+        ),
+        (
+            "DELETE FROM accounts.source".to_owned(),
+            "permission denied",
+        ),
+    ];
+    for (statement, why) in cases {
+        let error = world.as_role(&statement).unwrap_err();
+        assert!(error.contains(why), "{statement}: {error}");
+    }
+}
+
+// Verifies: ACC-032.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_keeps_the_place_of_a_settled_entry() {
+    let world = World::new().await;
+    world.wallet().await;
+    let done = item("line_1", Some(1), AccountEntryState::Completed);
+    world.seen(WALLET, &[done]).await;
+    for column in ["sort_at", "created_at"] {
+        let change = format!("UPDATE accounts.entry SET {column} = now() + interval '1 day'");
+        let error = world.as_role(&change).unwrap_err();
+        assert!(error.contains("cannot change so"), "{column}: {error}");
+    }
+    // The numbers that page marks rest on are the database's own.
+    let numbers = "SELECT first_no || '.' || coalesce(settled_no, 0) FROM accounts.entry";
+    let before = world.db.ask(numbers);
+    world
+        .as_role("UPDATE accounts.entry SET first_no = 1000, settled_no = 1000")
+        .unwrap();
+    assert_eq!(world.db.ask(numbers), before);
+}

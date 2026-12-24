@@ -337,3 +337,257 @@ async fn history_taken_over_is_marked_read_only_and_hides_nothing() {
     assert_eq!(world.number(COUNT), sent + 1);
     assert_eq!(world.events("entryAdded"), 1);
 }
+
+/// The wallet, seen by its owner and by a viewer: two links of one source.
+async fn two_links() -> World {
+    let world = world().await;
+    let friend = kit_contract::testing::OTHER_PERSON;
+    let kind = AccountKind::Wallet;
+    world.linked(friend, WALLET, kind, "XAF").await;
+    world
+}
+
+// Verifies: ACC-030, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_call_gives_what_its_items_one_after_another_would_give() {
+    use AccountEntryState::{Completed, Pending, Reversed};
+    let world = two_links().await;
+    let mut first = item("line_a", Some(1), Pending);
+    first.payee_name = Some("Ann".to_owned());
+    let mut by_movement = item("core_a", Some(1), Completed);
+    by_movement.network_ref = Some("N1".to_owned());
+    by_movement.payee_name = Some("Bob".to_owned());
+    let mut by_network = item("core_b", None, Completed);
+    by_network.network_ref = Some("N1".to_owned());
+    let mut foreign = item("line_usd", Some(2), Completed);
+    foreign.amount = money("USD", 5000);
+    let batch = [
+        first,
+        item("line_a", Some(1), Completed),
+        by_movement,
+        by_network,
+        item("line_a", Some(1), Pending),
+        item("line_a", Some(1), Reversed),
+        item("line_a", Some(1), Completed),
+        foreign,
+        item("line_c", Some(3), Completed),
+        item("line_c", Some(3), Completed),
+    ];
+    for _ in 0..2 {
+        world.seen(WALLET, &batch).await;
+        // line_a: pending, completed, reversed. line_c: once. For each of the two links.
+        assert_eq!(world.number(COUNT), 4);
+        assert_eq!(world.events("entryAdded"), 8);
+    }
+    let whole = "SELECT count(*) FROM accounts.entry WHERE state = 'reversed' \
+        AND source_ref = 'line_a' AND network_ref = 'N1' AND movement_id IS NOT NULL \
+        AND booked_at IS NOT NULL";
+    assert_eq!(world.number(whole), 2);
+    // The last name counts, and the words of both are found.
+    let named = "SELECT count(*) FROM accounts.note WHERE payee_from = 'core_a'";
+    assert_eq!(world.number(named), 2);
+    assert_eq!(search(&world, "ann").await, 1);
+    assert_eq!(search(&world, "bob").await, 1);
+}
+
+// Verifies: ACC-030, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn five_hundred_items_are_taken_into_two_links() {
+    let world = two_links().await;
+    let batch = |late: AccountEntryState| -> Vec<Item> {
+        (1..=500)
+            .map(|n| {
+                let done = AccountEntryState::Completed;
+                let state = if n <= 250 { done } else { late };
+                let mut one = item(&format!("line_{n}"), None, state);
+                let id = format!("mov_01m8qedc00e00800000000{n:04}");
+                one.movement_id = Some(kit_ids::MovementId::parse(&id).unwrap());
+                one
+            })
+            .collect()
+    };
+    world.seen(WALLET, &batch(AccountEntryState::Pending)).await;
+    assert_eq!(world.number(COUNT), 1000);
+    assert_eq!(world.events("entryAdded"), 1000);
+    world
+        .seen(WALLET, &batch(AccountEntryState::Completed))
+        .await;
+    assert_eq!(world.number(COUNT), 1000);
+    assert_eq!(world.events("entryAdded"), 1500);
+    let done = "SELECT count(*) FROM accounts.entry WHERE state = 'completed'";
+    assert_eq!(world.number(done), 1000);
+}
+
+// Verifies: ACC-035.
+#[tokio::test]
+async fn a_silent_source_holds_up_no_other_and_no_run_beyond_older_wait() {
+    let world = world().await;
+    let second = "wal_01m8qedc00e008000000000002";
+    let owner = kit_contract::testing::PERSON;
+    world
+        .linked(owner, second, AccountKind::Wallet, "XAF")
+        .await;
+    let older = |id: &str| ListEntriesRequest {
+        account_id: entity(id),
+        to_date: Some(kit_ids::BusinessDate::parse("2024-01-31").unwrap()),
+        ..entries()
+    };
+    for id in [WALLET, second] {
+        assert_eq!(list(&world, older(id)).await.unwrap_err(), "WLT-1759");
+    }
+    let mut old = booked("line_old", 1, 1);
+    old.booked_at = Some(at("2024-01-15T10:00:00.000Z"));
+    world.fakes.state().history = vec![old];
+    // The first in the queue is the one that never answers.
+    world.fakes.state().silent = Some(WALLET.to_owned());
+    let mut context = world.context();
+    let mut run = Box::pin(world.module.prepare_older(&mut context));
+    let other_is_ready = async {
+        let ready = "SELECT count(*) FROM accounts.older WHERE ready";
+        while world.number(ready) == 0 {
+            tokio::time::sleep(core::time::Duration::from_millis(50)).await;
+        }
+    };
+    tokio::select! {
+        biased;
+        () = other_is_ready => {}
+        _ = &mut run => panic!("the silent source was given up before its time"),
+    }
+    assert_eq!(list(&world, older(second)).await.unwrap().entries.len(), 1);
+    tokio::time::pause();
+    tokio::time::advance(core::time::Duration::from_secs(301)).await;
+    tokio::time::resume();
+    run.await.unwrap();
+    assert_eq!(list(&world, older(WALLET)).await.unwrap_err(), "WLT-1759");
+    let tried = "SELECT count(*) FROM accounts.older WHERE NOT ready AND tried_at IS NOT NULL";
+    assert_eq!(world.number(tried), 1);
+}
+
+// Verifies: ACC-035, ACC-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_that_is_not_whole_is_not_shown_as_the_history() {
+    let world = world().await;
+    let older = ListEntriesRequest {
+        to_date: Some(kit_ids::BusinessDate::parse("2024-01-31").unwrap()),
+        ..entries()
+    };
+    assert_eq!(list(&world, older.clone()).await.unwrap_err(), "WLT-1759");
+    let mut foreign = booked("line_usd", 1, 1);
+    foreign.amount = money("USD", 5000);
+    world.fakes.state().history = vec![foreign];
+    let mut context = world.context();
+    world.module.prepare_older(&mut context).await.unwrap();
+    assert_eq!(list(&world, older).await.unwrap_err(), "WLT-1759");
+    let shown = list(&world, entries()).await.unwrap();
+    assert_eq!(
+        shown.as_of.unix_millis(),
+        0,
+        "nothing is known to be complete"
+    );
+}
+
+/// A pending item made `ago` seconds before [`NOW`], with the name `Jane`.
+fn pending(number: u8, ago: i64) -> Item {
+    let mut one = item(
+        &format!("line_p{number}"),
+        Some(number),
+        AccountEntryState::Pending,
+    );
+    let made = kit_ids::Instant::from_unix_millis(at(NOW).unix_millis() - ago * 1000);
+    one.created_at = made.unwrap();
+    one.payee_name = Some("Jane".to_owned());
+    one
+}
+
+/// The IDs of all pages of one entry each; `between` is taken in after the page it names.
+async fn walk(
+    world: &World,
+    state: Option<AccountEntryState>,
+    between: &[(usize, Item)],
+) -> Vec<String> {
+    let mut seen = Vec::new();
+    let mut token = None;
+    for page in 1.. {
+        let request = ListEntriesRequest {
+            state,
+            page_size: Some(1),
+            page_token: token,
+            ..entries()
+        };
+        let next = list(world, request).await.unwrap();
+        seen.extend(next.entries.iter().map(|e| e.id.to_string()));
+        for (after, one) in between {
+            if *after == page {
+                world.seen(WALLET, std::slice::from_ref(one)).await;
+            }
+        }
+        token = next.next_page_token;
+        if token.is_none() {
+            break;
+        }
+    }
+    seen
+}
+
+fn distinct(seen: &[String]) -> (usize, usize) {
+    let set: std::collections::BTreeSet<_> = seen.iter().collect();
+    (seen.len(), set.len())
+}
+
+// Verifies: ACC-032.
+// Example: ACC-032/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_entry_that_completes_between_two_pages_is_listed_once() {
+    let world = world().await;
+    let old = [booked("line_1", 11, 100), booked("line_2", 12, 200)];
+    world.seen(WALLET, &old).await;
+    let waiting = [pending(1, 10), pending(2, 20), pending(3, 30)];
+    world.seen(WALLET, &waiting).await;
+    // The one shown completes with an earlier time; the next one with a time after page 1.
+    let done = [
+        (1, booked("line_p1", 1, 300)),
+        (1, booked("line_p2", 2, -5)),
+        (2, booked("line_p3", 3, 150)),
+    ];
+    assert_eq!(distinct(&walk(&world, None, &done).await), (5, 5));
+    // A new first page has them where they are now.
+    let now = list(&world, entries()).await.unwrap().entries;
+    assert!(now.iter().all(|e| e.state == AccountEntryState::Completed));
+    // A filter of state holds for what the first page saw.
+    world.seen(WALLET, &[pending(4, 40), pending(5, 50)]).await;
+    let done = [(1, booked("line_p5", 5, 1))];
+    let waiting = walk(&world, Some(AccountEntryState::Pending), &done).await;
+    assert_eq!(distinct(&waiting), (2, 2));
+}
+
+// Verifies: ACC-032, ACC-034.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_pages_give_an_entry_that_completes_once() {
+    let world = world().await;
+    let mut old = booked("line_1", 11, 100);
+    old.payee_name = Some("Jane".to_owned());
+    old.created_at = old.booked_at.unwrap();
+    world
+        .seen(WALLET, &[old, pending(1, 10), pending(2, 20)])
+        .await;
+    let mut seen = Vec::new();
+    let mut token = None;
+    loop {
+        let request = SearchRequest {
+            query: Personal::new("jane".to_owned()),
+            page_size: Some(1),
+            page_token: token,
+        };
+        let admitted = ask::<op::Search>(Caller::Customer);
+        let mut context = world.context();
+        let found = world.module.search(&mut context, &admitted, request).await;
+        let found = found.unwrap();
+        seen.extend(found.entries.iter().map(|e| e.id.to_string()));
+        world.seen(WALLET, &[booked("line_p1", 1, 300)]).await;
+        token = found.next_page_token;
+        if token.is_none() {
+            break;
+        }
+    }
+    assert_eq!(distinct(&seen), (3, 3));
+}

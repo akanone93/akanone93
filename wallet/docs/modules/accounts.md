@@ -193,7 +193,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `ACC-032` | Pending items **MUST** be listed first; completed ones follow ordered by booking time and ID, so that pages with a cursor give no gap and no repeat while new items arrive. | P | Medium | WIP |
 | `ACC-033` | `account.ListEntries` **MUST** filter by type, counterparty, amount range, period, direction, state and category, and combine filters. | U, I | Medium | WIP |
 | `ACC-034` | `account.Search` **MUST** find entries by words of payee names and own notes of the principal only, without plain text of names in `core`. | S, I | High | WIP |
-| `ACC-035` | At least `account.historyOnline` months **MUST** be listed directly; older periods **MUST** be produced on request, with a progress state, within `account.olderWait`. | I, E | Medium | SPEC |
+| `ACC-035` | At least `account.historyOnline` months **MUST** be listed directly; older periods **MUST** be produced on request, with a progress state, within `account.olderWait`. | I, E | Medium | WIP |
 | `ACC-036` | If the index lacks entries or lags more than `account.indexLag`, then the answer **MUST** state the time up to which it is complete (`as_of`), and the module **MUST** repair it from the sources. | F, I | High | WIP |
 | `ACC-037` | `account.GetEntry` **MUST** return the details of the movement with its timeline, and for a returned or reversed payment the link to the other movement. | C | Medium | WIP |
 | `ACC-038` | Entries taken over from an earlier system **MUST** be read only and marked with the name of that system. They **MUST NOT** be linked to a movement, counted for limits, summed with new entries in a statement of the new system, or offered for a dispute as a movement; a repeated batch **MUST NOT** create a second entry. | I, P | High | WIP |
@@ -371,7 +371,11 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | A failed paid letter is raised to staff for the return of the fee | A return is a reversal with two persons (`MOV-042`) | — |
 | `account.LinkBankAccount` is refused (`WLT-0013`) | The evidence of an approval holds the act and a hash of the content. The content also holds `ref` and `until`, which the module does not get, so it cannot compare the account that was confirmed with the one of the request | Maintainer: hand the confirmed rows to the module with the evidence |
 | A relation that ended is kept for good; a link of a closed source is not made again | A late or repeated event must not bring a right back | — |
-| A status event carries its time, an older one changes nothing, and a new link takes the status of its source | Events can come twice and out of order | — |
+| A status event carries its time, an older one changes nothing, and the last status of every source is kept, linked or not: a new link takes it | Events can come twice, out of order and before the link | — |
+| A page mark holds the last change number that the first page saw: an entry that was pending then keeps its place among the pending ones on later pages, shown with its present state | No entry is repeated or left out because it completed between two pages | — |
+| Search results are ordered by the time the entry was made | It never changes, so pages neither repeat nor lose an entry | — |
+| Older history not fetched within `account.olderWait` stays waiting (`WLT-1759`) and is asked for again; the run of the job must have at least that time | The document names no failed state | Add one |
+| An answer of a source with an item that the index refuses moves no completeness time and makes no older period ready | What was left out must not count as complete | — |
 | A new link knows nothing until the first list builds its index from the sources | Items from before the link would be missing while the answer claims to be complete | — |
 | History taken over has its own references and publishes no `account.entryAdded` | Old history must not hide a live entry or be told as a new payment | — |
 | One account is read from its source each time; only the list uses `account.balanceCache` | Holds are not stored | Store holds |

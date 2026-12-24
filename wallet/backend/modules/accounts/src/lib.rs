@@ -36,11 +36,18 @@ use kit_db::Migration;
 use kit_errors::codes::accounts::Accounts as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    160,
-    "0160_accounts",
-    include_str!("../../../migrations/0160_accounts.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        160,
+        "0160_accounts",
+        include_str!("../../../migrations/0160_accounts.sql"),
+    ),
+    Migration::new(
+        161,
+        "0161_accounts_entries",
+        include_str!("../../../migrations/0161_accounts_entries.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

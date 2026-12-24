@@ -73,6 +73,8 @@ pub(crate) struct State {
     pub(crate) down: bool,
     pub(crate) unknown: Vec<String>,
     pub(crate) verify_rate: u32,
+    /// The thing whose history never answers.
+    pub(crate) silent: Option<String>,
     /// The tokens that the renderer was given.
     pub(crate) tokens: Vec<String>,
 }
@@ -102,7 +104,10 @@ impl Sources for Fakes {
             Some(if own { s.core.clone() } else { Vec::new() })
         })
     }
-    fn history<'a>(&'a self, _: Target<'a>, _: Option<Instant>) -> Asking<'a, History> {
+    fn history<'a>(&'a self, target: Target<'a>, _: Option<Instant>) -> Asking<'a, History> {
+        if self.state().silent.as_deref() == Some(target.reference) {
+            return Box::pin(core::future::pending());
+        }
         self.answer(|s| {
             Some(History {
                 items: s.history.clone(),
@@ -143,6 +148,7 @@ impl Sources for Fakes {
             closed_keep: Duration::from_secs(0),
             verify_rate: self.state().verify_rate,
             source_wait: Duration::from_secs(1),
+            older_wait: Duration::from_secs(300),
             main_currency: Currency::parse("XAF").unwrap(),
         }
     }
