@@ -30,9 +30,11 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/sim"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/smpp/smpptest"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
+	"github.com/nightCode42/plux3/backend/internal/ussd/push"
 )
 
 const (
@@ -378,3 +380,27 @@ func TestAMessageCentre_USSD_005(t *testing.T) {
 }
 
 var _ ussd.Source = (*operators.Set)(nil)
+
+// Verifies: USSD-029.
+//
+// A push goes out through its connection. One that is not running was asked for
+// nothing, so the push may be tried again.
+func TestAPushGoesThroughItsConnection_USSD_029(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	c := w.create("simulator", connections.Settings{Name: "Operator"})
+	id := c.Adapter.ID
+	p := adapter.Push{MSISDN: number, ShortCode: "847", Text: "Hello", Encoding: adapter.EncodingGSM7, Reply: true}
+	if _, err := w.set.Push(t.Context(), id, p); !errors.Is(err, push.ErrNotSent) {
+		t.Errorf("a push through a connection that does not run failed with %v", err)
+	}
+	operator, ok := w.adapters()[id].(*sim.Adapter)
+	if !ok {
+		t.Fatal("the connection is not the simulator")
+	}
+	operator.Attach(&events{})
+	session, err := w.set.Push(t.Context(), id, p)
+	if err != nil || session == "" {
+		t.Errorf("the push came to the session %q, %v", session, err)
+	}
+}

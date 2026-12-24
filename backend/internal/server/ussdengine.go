@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
 	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
+	"github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/release"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
@@ -40,6 +41,7 @@ type ussdEngine struct {
 	operators *operators.Set
 	sessions  *sessions.Handler
 	sender    *messaging.Sender
+	pushes    *push.Sender
 	releases  *release.Releases
 
 	background
@@ -97,6 +99,12 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 	e.sessions, err = sessions.New(sessions.Options{
 		Routes: routes, Releases: e.releases, Cache: shared, Keys: b.keys, IndexKey: index, Parts: with, Limits: b.limits,
 		Connection: e.operators.Connection, Reports: e.sender, Log: s.log.With("component", "ussd-sessions"), Registerer: reg,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("server: ussd: %w", err)
+	}
+	e.pushes, err = push.NewSender(push.SenderOptions{
+		DB: db, Keys: b.keys, Consents: profiles.PushConsents{}, Adapters: e.operators, Sessions: e.sessions, Log: s.log.With("component", "ussd-push"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
@@ -177,8 +185,15 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 	if err != nil {
 		return fail(err)
 	}
+	pushes, err := push.New(push.Options{
+		DB: b.db, Audit: b.log, IDs: b.ids, Keys: b.keys, Consents: profiles.PushConsents{},
+		Limits: func(context.Context, pgx.Tx, push.Scope) (limits.Set, error) { return b.limits, nil },
+	})
+	if err != nil {
+		return fail(err)
+	}
 	return sessions.Parts{
-		Profiles: remembered, People: persons, Messages: parts.NewMessages(messages), Stores: stores,
+		Acted: pushes.Acted, Profiles: remembered, People: persons, Messages: parts.NewMessages(messages), Stores: stores,
 		Upstream: func(x upstream.Session) (sessions.Calls, error) {
 			host, err := calls.Session(x)
 			if err != nil {

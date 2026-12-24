@@ -41,6 +41,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
@@ -163,11 +164,12 @@ func (u messagingUsers) claims(ctx context.Context, d messaging.Device, token st
 }
 
 // buildUSSDPush builds the service that keeps what an app may push and queues
-// its pushes (USSD-029). The ussd role sends them. Until the profiles of the text
-// channels are there to tell who has agreed, it refuses every push.
+// its pushes (USSD-029). The ussd role sends them. A prompt names a person by
+// their number: Plux keeps no number, so it cannot find one by an end-user ID.
 func buildUSSDPush(k *serviceKit, svc *Services) (*ussdpush.Service, error) {
 	s, err := ussdpush.New(ussdpush.Options{
 		DB: k.db, Audit: k.log, IDs: k.gen, Keys: keyring.Keys{DB: k.db, Crypter: k.backend}, Approvals: k.approvals, Documents: svc.Documents,
+		Consents: profiles.PushConsents{},
 		Limits: func(ctx context.Context, tx pgx.Tx, s ussdpush.Scope) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, s.Organization, s.App, "") //nolint:wrapcheck // a domain error
 		},
@@ -275,7 +277,7 @@ func (s *Server) ussdComponents(db *storage.DB, routes *routing.Resolver, reg pr
 	}
 	o.Handler, o.Adapters, o.Poll = e.sessions, e.operators, operators.Poll
 	s.requireEnrolment(e.watch.Ready)
-	return []Component{e.watch, e}, []Component{e.sender}, nil
+	return []Component{e.watch, e}, []Component{e.sender, e.pushes}, nil
 }
 
 // requireEnrolment makes the enrolment part of the readiness of the process. A

@@ -6,6 +6,7 @@ package sessions
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
@@ -58,6 +59,10 @@ type caller struct {
 	// entry is the place of the session in the index, under name.
 	entry *entry
 	name  string
+
+	// seen says that the step came to a screen, and asked that it asks for a
+	// PIN or another secret.
+	seen, asked atomic.Bool
 }
 
 // at returns the step as it is now.
@@ -65,6 +70,12 @@ func (c *caller) at() Step {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.step
+}
+
+// language is the one the person chose, or empty.
+func (c *caller) language(ctx context.Context) string {
+	known, _ := c.profile.load(ctx)
+	return known.Locale
 }
 
 // within puts in what the engine knows of the step.

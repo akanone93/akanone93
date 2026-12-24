@@ -86,7 +86,8 @@ func (x opening) Start(ctx context.Context, app, environment string, o textchan.
 			return nil, err
 		}
 	}
-	return x.Executor.Start(ctx, app, environment, o, h) //nolint:wrapcheck // the executor names itself
+	run, err := x.Executor.Start(ctx, app, environment, o, h)
+	return observe(ctx, run, err)
 }
 
 // arrive asks who calls. The rules for that are those of the release the
@@ -167,6 +168,9 @@ func (h *host) keep(ctx context.Context, i *session.Identity) error {
 
 // VerifyPIN has the institution check a PIN (USSD-020, USSD-021).
 func (h *host) VerifyPIN(ctx context.Context, secret string) (textrt.Identity, error) {
+	if err := h.caller.mayTakePIN(); err != nil {
+		return textrt.Identity{}, err
+	}
 	i, err := h.identity(ctx)
 	if err != nil {
 		return textrt.Identity{}, err
@@ -181,6 +185,9 @@ func (h *host) VerifyPIN(ctx context.Context, secret string) (textrt.Identity, e
 // Approve has the institution check a PIN with the summary of a transaction
 // (USSD-027).
 func (h *host) Approve(ctx context.Context, t textrt.Transaction, secret string) (textrt.Approval, error) {
+	if err := h.caller.mayTakePIN(); err != nil {
+		return textrt.Approval{}, err
+	}
 	i, err := h.identity(ctx)
 	if err != nil {
 		return textrt.Approval{}, err

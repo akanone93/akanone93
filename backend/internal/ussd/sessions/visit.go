@@ -37,6 +37,7 @@ func (v *visit) answer(ctx context.Context) (textchan.Text, string) {
 	}
 	if known != nil {
 		v.code = known.Code
+		v.budget = known.Pushed.below(v.budget)
 	}
 	switch e.Kind {
 	case adapter.EventBegin:
@@ -64,7 +65,7 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	dial := h.index.mac("dial", e.ShortCode, e.SubCode)
 	if known != nil && (known.Stepped || known.Answered != nil || !bytes.Equal(known.Dial, dial)) {
 		v.end(ctx, known)
-		known, v.code = nil, unknownCode
+		known, v.code, v.budget = nil, unknownCode, h.lowered(v.connection.Limits)
 	}
 	room, err := h.guard.request(ctx, e.Adapter, e.ShortCode)
 	if known == nil && (err != nil || !room || h.guard.full()) {
@@ -186,12 +187,19 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 		return text, outcomePaused
 	}
 	known.Stepped, known.Answered = true, nil
+	v.acted(ctx, known, who)
 	if err := h.index.save(ctx, v.name, known); err != nil {
 		return v.fail(ctx, "", err)
 	}
 	c := v.contact(ctx, textchan.Step, known, who)
 	c.Sent = v.event.Text
-	return v.handle(ctx, c)
+	text, outcome := v.handle(ctx, c)
+	if known.Pushed != nil && !known.Pushed.mayAsk(who, h.o.Now()) {
+		locale := who.language(ctx)
+		v.end(ctx, known)
+		return v.refuse(notice(noticeNoPIN, locale), locale), outcomeLimited
+	}
+	return text, outcome
 }
 
 // end closes a session that is over for the gateway. Nobody waits for an
@@ -219,13 +227,20 @@ func (v *visit) end(ctx context.Context, known *entry) {
 	h.index.remove(ctx, v.name)
 }
 
-// session is the name the engine has for the session.
-func (v *visit) session() string { return v.event.Adapter + "/" + v.event.Session }
+// session is the name the engine has for the session: the gateway's, or the one
+// a push began with before the gateway had given it one.
+func (v *visit) session(known *entry) string {
+	name := v.event.Session
+	if known.Pushed != nil {
+		name = known.Pushed.Session
+	}
+	return v.event.Adapter + "/" + name
+}
 
 // contact is the event as the engine takes it.
 func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, who *caller) textchan.Contact {
 	c := textchan.Contact{
-		Kind: kind, Session: v.session(),
+		Kind: kind, Session: v.session(known),
 		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
 		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget,
 	}
@@ -265,8 +280,7 @@ func (v *visit) paused(ctx context.Context, app routing.AppRef, locale string) (
 	if locale == "" {
 		if who, ok := callerOf(ctx); ok {
 			// The profile of a session that is running was not needed yet.
-			profile, _ := who.profile.load(ctx)
-			locale = profile.Locale
+			locale = who.language(ctx)
 		}
 	}
 	text, tag := localised(s.PausedMessage, locale)

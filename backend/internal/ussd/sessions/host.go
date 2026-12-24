@@ -17,6 +17,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
 	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
+	"github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
 )
 
@@ -69,6 +70,9 @@ type Parts struct {
 	Telemetry Telemetry
 	// Stores returns the user-data store of the person (CHN-015).
 	Stores func(ctx context.Context, s Step) (textrt.Store, error)
+	// Acted remembers that a person answered a screen of an app, for the pushes
+	// that may then ask for their PIN (USSD-029); push.Service has it.
+	Acted func(ctx context.Context, at push.Scope, number string) error
 	// NewID returns an identifier for a new record.
 	NewID func() string
 }

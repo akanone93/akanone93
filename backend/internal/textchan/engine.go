@@ -121,6 +121,21 @@ func (e *Engine) Handle(ctx context.Context, c Contact) (Text, error) {
 	return e.notice(NoticeError, c.Start.Locale, c.Budget), fmt.Errorf("textchan: contact kind %d is not known", c.Kind)
 }
 
+// Occupied reports whether the person of a contact is in a session with the
+// app, which one that begins now would end (CHN-031).
+func (e *Engine) Occupied(ctx context.Context, c Contact) (bool, error) {
+	p, err := e.store.place(ctx, c)
+	if err != nil || p.person == "" {
+		return false, err
+	}
+	other, found, err := e.store.held(ctx, p)
+	if err != nil || !found {
+		return false, err
+	}
+	r, _, err := e.store.load(ctx, other)
+	return r != nil && r.State == live, err
+}
+
 // Drain waits until no step is running and every detached run has reported,
 // or until ctx ends. The caller stops the deliveries first.
 func (e *Engine) Drain(ctx context.Context) error { return e.busy.wait(ctx) }

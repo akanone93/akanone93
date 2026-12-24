@@ -27,6 +27,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
 	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
+	"github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions/parts"
@@ -114,6 +115,14 @@ func install(t *testing.T) *installed {
 		if err != nil {
 			t.Fatal(err)
 		}
+		pushes, err := push.New(push.Options{
+			DB: in.role, Audit: w.Log, IDs: w.Gen, Keys: keys, Now: w.Clock,
+			Limits: func(context.Context, pgx.Tx, push.Scope) (limits.Set, error) { return limits.Defaults(), nil },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o.Parts.Acted = pushes.Acted
 		o.Parts.Profiles, o.Parts.Stores, o.Parts.Messages = in.profiles, stores, parts.NewMessages(sms(in.role))
 	})
 	in.routes.targets["847"] = routing.Target{Kind: routing.KindApp, App: routing.AppRef{Organization: w.Org, App: w.App, Environment: w.Envs["production"]}}
@@ -168,7 +177,7 @@ func TestASessionOnTheDatabase_CHN_016(t *testing.T) {
 	in.choose("Vault").choose("Keep").sees("kept")
 	in.choose("Text me").sees("sent", "!not sent")
 	in.dial("*847#").sees("!May we record", "My money")
-	rows := in.rows("text_channel_profiles", "user_data", "sms_messages", "audit_log")
+	rows := in.rows("text_channel_profiles", "user_data", "sms_messages", "ussd_push_actions", "audit_log")
 	for _, x := range []string{strings.TrimPrefix(number, "+"), "cust-8841", "kept", "Receipt r-1"} {
 		if strings.Contains(rows, x) {
 			t.Error("a row shows a personal value")

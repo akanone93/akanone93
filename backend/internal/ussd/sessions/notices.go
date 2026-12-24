@@ -30,6 +30,9 @@ const (
 	noticeBusy
 	// noticeTooOften is for a person who began too many sessions.
 	noticeTooOften
+	// noticeNoPIN ends a session the person did not dial before it asks for
+	// their PIN.
+	noticeNoPIN
 )
 
 // defaultLanguage is the language of a text nobody chose one for.
@@ -66,6 +69,11 @@ func notice(kind noticeKind, locale string) string {
 			return "አገልግሎቱን ብዙ ጊዜ ደውለዋል። እባክዎ ቆይተው ይሞክሩ።"
 		}
 		return "You have dialled this service too often. Please try again later."
+	case noticeNoPIN:
+		if amharic {
+			return "ለደህንነትዎ እዚህ ፒን አንጠይቅም። ለመቀጠል አጭር ቁጥሩን ይደውሉ።"
+		}
+		return "For your safety we do not ask for your PIN here. Dial the service to continue."
 	case noticeUnknownCode:
 	}
 	if amharic {

@@ -54,6 +54,10 @@ type entry struct {
 	// Person is what was found out about the caller, sealed with a key of the
 	// app by their identity.
 	Person []byte `json:"person,omitempty"`
+	// Pushed is set for a session that the network began.
+	Pushed *pushed `json:"pushed,omitempty"`
+	// ActedAt is when the person's last action was remembered for the pushes.
+	ActedAt time.Time `json:"actedAt,omitzero"`
 }
 
 // String keeps the number out of every formatted value (SEC-092).

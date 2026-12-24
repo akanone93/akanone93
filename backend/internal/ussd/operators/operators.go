@@ -30,6 +30,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
 )
 
@@ -91,6 +92,7 @@ type Set struct {
 var (
 	_ ussd.Source        = (*Set)(nil)
 	_ messaging.Adapters = (*Set)(nil)
+	_ push.Adapters      = (*Set)(nil)
 )
 
 // connection is one of them. All but its status is fixed.
@@ -297,6 +299,17 @@ func (s *Set) SendSMS(ctx context.Context, id string, m adapter.SMS) (string, er
 		return "", fmt.Errorf("operators: the connection is not ready: %w", messaging.ErrNotSent)
 	}
 	return c.adapter.SendSMS(ctx, m) //nolint:wrapcheck // the adapter's codes decide what becomes of the message
+}
+
+// Push starts a session through a connection (push.Adapters). Only a
+// connection that was not asked is sure to have shown nothing: what an operator
+// answered, or did not, says little about the phone.
+func (s *Set) Push(ctx context.Context, id string, p adapter.Push) (string, error) {
+	c, ok := s.find(id)
+	if !ok || c.adapter.Ready() != nil {
+		return "", fmt.Errorf("operators: the connection is not ready: %w", push.ErrNotSent)
+	}
+	return c.adapter.Push(ctx, p) //nolint:wrapcheck // the adapter's codes decide what becomes of the push
 }
 
 // SIMSwap asks the operator behind a connection when a SIM changed

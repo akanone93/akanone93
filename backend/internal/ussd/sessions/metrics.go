@@ -15,6 +15,8 @@ const (
 	// outcomeScreen is a screen of an app, outcomeEnded its last one.
 	outcomeScreen = "screen"
 	outcomeEnded  = "ended"
+	// outcomePushed is a session that a push began.
+	outcomePushed = "pushed"
 	// outcomeMenu is the menu of a code that several apps share.
 	outcomeMenu = "menu"
 	// outcomeClosed is a session that the person or the network ended.
