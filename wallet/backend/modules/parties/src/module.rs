@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module, its settings and why it does not do something.
+
+use core::time::Duration;
+use std::sync::Arc;
+
+use kit_db::{DbError, RowId, Tx, Work};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, PartyId, Random};
+
+use crate::keys::KeyService;
+use crate::seal::Sealer;
+use crate::{PartyError, PartyEvent};
+
+/// The settings of parties.md §9 that the built operations use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// `party.dataKeyCache`, at most 5 minutes.
+    pub data_key_cache: Duration,
+    /// `party.keyTimeout`.
+    pub key_timeout: Duration,
+    /// `party.searchMaxResults`, 1 to 100.
+    pub search_max_results: u8,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            data_key_cache: Duration::from_secs(300),
+            key_timeout: Duration::from_secs(2),
+            search_max_results: 20,
+        }
+    }
+}
+
+/// Why parties did not do what was asked.
+#[derive(Debug, thiserror::Error)]
+pub enum Fault {
+    /// Parties refuse, with a code of their own.
+    #[error("{0}")]
+    Refused(#[from] PartyError),
+    /// The request is refused with a general code.
+    #[error("{0}")]
+    General(GeneralError),
+    /// The database did not do the work.
+    #[error("the database did not do the work")]
+    Database(#[from] DbError),
+    /// A stored value does not have the form that this program writes.
+    #[error("the stored value {0} does not have its form")]
+    Damaged(&'static str),
+}
+
+impl Fault {
+    /// `WLT-1301` for the named field.
+    pub(crate) fn field(name: &'static str) -> Self {
+        match kit_contract::Code::parse(name) {
+            Ok(field) => Self::Refused(PartyError::FieldInvalid { field }),
+            Err(_) => Self::Damaged("field name"),
+        }
+    }
+}
+
+/// Writes an event of the module into the transaction of its change.
+pub trait Outbox: Send + Sync {
+    /// Stores the event about the entity.
+    fn write<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        subject: String,
+        event: PartyEvent,
+    ) -> Work<'t, (), DbError>;
+}
+
+/// The parties. It keeps nothing in memory but opened keys for a short time.
+#[derive(Clone)]
+pub struct Parties {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) sealer: Arc<Sealer>,
+    pub(crate) settings: Settings,
+    outbox: Arc<dyn Outbox>,
+}
+
+pub(crate) const fn row(party: PartyId) -> RowId {
+    RowId::new(party.to_bytes())
+}
+
+pub(crate) fn party_of(row: RowId) -> Result<PartyId, Fault> {
+    PartyId::from_bytes(*row.as_bytes()).map_err(|_| Fault::Damaged("party id"))
+}
+
+impl Parties {
+    /// Parties whose keys come from this service and whose look-ups use this key of the
+    /// institution, which is separate from every encryption key.
+    #[must_use]
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        keys: Arc<dyn KeyService>,
+        lookup: &[u8; 32],
+        settings: Settings,
+        outbox: Arc<dyn Outbox>,
+    ) -> Self {
+        let sealer = Arc::new(Sealer::new(
+            keys,
+            lookup,
+            clock.clone(),
+            settings.data_key_cache,
+            settings.key_timeout,
+        ));
+        Self {
+            clock,
+            random,
+            sealer,
+            settings,
+            outbox,
+        }
+    }
+
+    /// Drops the opened keys of a party. Every replica calls it on `party.erased`.
+    pub fn forget_keys(&self, party: PartyId) {
+        self.sealer.forget(party);
+    }
+
+    pub(crate) async fn tell(
+        &self,
+        tx: &mut Tx<'_>,
+        subject: PartyId,
+        event: PartyEvent,
+    ) -> Result<(), Fault> {
+        self.outbox.write(tx, subject.to_string(), event).await?;
+        Ok(())
+    }
+}

@@ -8,21 +8,60 @@
 //! of operations are generated from `docs/modules/parties.md` and
 //! `proto/wallet/v1/parties.proto`.
 
+mod api;
+mod contacts;
 mod interface;
+pub mod keys;
+mod lookup;
+mod module;
+mod normal;
+mod queries;
+mod register;
+mod seal;
 
 pub use interface::*;
+pub use module::{Fault, Outbox, Parties, Settings};
 
 use kit_contract::Code;
-use kit_errors::codes::parties::Parties;
+use kit_db::Migration;
+use kit_errors::codes::parties::Parties as Codes;
 use kit_ids::Instant;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
+/// The reason for which a personal value is opened inside this module: to seal or hash it.
+struct Stored;
+
+impl kit_class::Purpose for Stored {
+    fn name(&self) -> &'static str {
+        "party.store"
+    }
+}
+
+macro_rules! migration {
+    ($number:literal, $name:literal) => {
+        Migration::new(
+            $number,
+            $name,
+            include_str!(concat!("../../../migrations/", $name, ".sql")),
+        )
+    };
+}
+
+/// The schema of the module.
+pub const MIGRATIONS: &[Migration] = &[
+    migration!(90, "0090_party"),
+    migration!(91, "0091_party_functions"),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
 kit_contract::module_errors! {
     /// Why the parties refuse. Nothing is stored when they do, except the number claim that
     /// `NumberInUse` opens.
-    pub enum PartyError(Parties) {
+    pub enum PartyError(Codes) {
         /// The party is unknown or erased.
         PartyNotFound = PARTY_NOT_FOUND, NotFound, No;
         /// A value has a wrong format or range.
