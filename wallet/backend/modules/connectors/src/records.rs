@@ -98,6 +98,11 @@ impl Facts {
         permitted(work, (self.r#use, self.health), stopped, blocked)
     }
 
+    /// Since when a breaker of the connector has been closed again.
+    pub(crate) fn recovered(&self) -> Option<i64> {
+        self.json.value("recovered")?.as_i64()
+    }
+
     /// The largest amount in this currency; none if the currency is not covered.
     pub(crate) fn largest(&self, currency: &str) -> Option<u64> {
         self.json.value("amounts")?.get(currency)?.as_u64()

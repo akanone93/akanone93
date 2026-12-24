@@ -146,6 +146,22 @@ pub(crate) fn stop(n: u64, scope: &str) -> String {
     signed(WATCH, "watch", "connector", &jti, START + 86_000_000, &body)
 }
 
+/// A stop order that wants to lift a stop, with two staff signatures to come beside it.
+pub(crate) fn lift(n: u64, scope: &str) -> String {
+    let body = Stop {
+        n,
+        action: StopAction::Lift(proofs::UnprovenLift {
+            scope: word(scope),
+            level: None,
+            needs: proofs::LiftProof::TwoStaff,
+        }),
+        reason: word("solved"),
+        until: None,
+    };
+    let jti = format!("stp_01m8qedc00e0080000000000{n:02}");
+    signed(WATCH, "watch", "connector", &jti, START + 86_000_000, &body)
+}
+
 /// The statement `outcome` of the program.
 pub(crate) fn outcome(
     connector: &str,

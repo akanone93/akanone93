@@ -64,6 +64,8 @@ pub(crate) struct Sim {
     used: Mutex<Vec<String>>,
     pub(crate) enquiries: Mutex<Vec<Inquiry>>,
     pub(crate) enquiry_answer: Mutex<Option<Reply>>,
+    /// Stop orders that arrived.
+    pub(crate) stops: Mutex<Vec<String>>,
 }
 
 impl Sim {
@@ -77,6 +79,7 @@ impl Sim {
             used: Mutex::default(),
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
+            stops: Mutex::default(),
         }
     }
 
@@ -180,6 +183,11 @@ impl Program for Sim {
             let answer = self.answer(&request, mode);
             (mode != Mode::Lost).then_some(answer)
         })
+    }
+
+    fn stop(&self, statement: String) -> Later<'_, bool> {
+        self.stops.lock().unwrap().push(statement);
+        Box::pin(async { true })
     }
 
     fn enquire(&self, inquiry: Inquiry) -> Later<'_, Option<Reply>> {

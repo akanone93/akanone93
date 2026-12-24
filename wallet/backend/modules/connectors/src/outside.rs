@@ -142,6 +142,8 @@ pub trait Program: Send + Sync {
     fn send(&self, request: Exchange) -> Later<'_, Option<Reply>>;
     /// Enquires; `None` as above.
     fn enquire(&self, inquiry: Inquiry) -> Later<'_, Option<Reply>>;
+    /// Takes a signed stop order for itself and its gate; true once both hold it.
+    fn stop(&self, statement: String) -> Later<'_, bool>;
 }
 
 /// The owner of calls, in a form that can be held. Every [`CallOwner`] with the messages of the
@@ -191,6 +193,8 @@ pub enum Alarm {
     StatementVoid,
     /// A result contradicts a final state.
     Contradiction,
+    /// Program or gate did not take a stop order.
+    StopNotTold,
 }
 
 /// Limits and times of §9.

@@ -40,6 +40,7 @@ struct Ready {
     exchange: Exchange,
     order: Option<Order>,
     timeout: Duration,
+    recovered: Option<i64>,
 }
 
 pub(crate) fn millis(at: Instant) -> i64 {
@@ -113,9 +114,10 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
+            recovered,
         } = ready;
         // Without a free slot, or above the count of the minute, the call waits its turn.
-        let Some(_slot) = self.slot(&exchange.connector_id) else {
+        let Some(_slot) = self.slot(&exchange.connector_id, recovered) else {
             return Ok(());
         };
         if order.is_none() && !self.counted(ctx, &exchange).await? {
@@ -262,6 +264,7 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
+            recovered: found.recovered(),
         }))
     }
 

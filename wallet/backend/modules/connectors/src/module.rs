@@ -218,6 +218,16 @@ operations! {
             Ok(CloseCallResponse { call })
         }
 
+        async fn repeat_hand_over(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<op::RepeatHandOver>,
+            request: RepeatHandOverRequest,
+        ) -> Result<RepeatHandOverResponse, Refusal<ConnectorError>> {
+            self.repeated(tx, &request).await.map_err(refusal)?;
+            Ok(RepeatHandOverResponse { queued: true })
+        }
+
         async fn pause(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -274,7 +284,6 @@ operations! {
     writes open_message(op::OpenMessage, OpenMessageRequest) -> OpenMessageResponse;
     writes add_file(op::AddFile, AddFileRequest) -> AddFileResponse;
     writes decide_open_item(op::DecideOpenItem, DecideOpenItemRequest) -> DecideOpenItemResponse;
-    writes repeat_hand_over(op::RepeatHandOver, RepeatHandOverRequest) -> RepeatHandOverResponse;
     acts rotate_credential(op::RotateCredential, RotateCredentialRequest) -> RotateCredentialResponse;
     acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;

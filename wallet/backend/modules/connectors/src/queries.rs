@@ -8,7 +8,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "connector", list = ALL;
     write PutRegistration = "queries/put_registration.sql":
-        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8]) -> ();
+        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str) -> ();
     write DropOperations = "queries/drop_operations.sql": (&'a str) -> ();
     write PutOperations = "queries/put_operations.sql": (&'a str, &'a str) -> ();
     write AddHealth = "queries/add_health.sql": (&'a str, At) -> ();
@@ -48,5 +48,10 @@ kit_db::queries! {
         (&'a str, &'a str, &'a str, i64, i32, Option<At>, At) -> ();
     write PauseAll = "queries/pause_all.sql": (At) -> ();
     write SkipNumbers = "queries/skip_numbers.sql": () -> ();
+    read Slow = "queries/slow.sql": (&'a str) -> (bool);
+    read Hours = "queries/hours.sql": (&'a str) -> (Option<String>);
+    read Told = "queries/told.sql": (&'a str) -> (String);
+    read NotHanded = "queries/not_handed.sql": (At, i64) -> (RowId);
+    write RepeatCall = "queries/repeat_call.sql": (RowId, At) -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
 }

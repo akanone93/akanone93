@@ -17,7 +17,9 @@ use crate::fault::{Fault, refusal};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Inquiry;
-use crate::queries::{AddAttempt, Aged, CallJson, Enquirable, Handed, OpenItem, Over, Settle};
+use crate::queries::{
+    AddAttempt, Aged, CallJson, Enquirable, Handed, NotHanded, OpenItem, Over, RepeatCall, Settle,
+};
 use crate::records::{Call, Facts, facts, locked, row, uuid};
 use crate::registry::{OperationKind, read_json};
 use crate::send::{later_by, millis, parsed};
@@ -25,7 +27,7 @@ use crate::tell::tell;
 use crate::{
     CloseCallRequest, ConnectorCall, ConnectorCallState as State, ConnectorCloseResult as Result_,
     ConnectorError, ConnectorEvent, ConnectorEvidence as Evidence, ConnectorHandleResultRequest,
-    ConnectorOutcomeUnknown,
+    ConnectorOutcomeUnknown, RepeatHandOverRequest,
 };
 
 /// The longest pause between two hand-overs; the first is one second.
@@ -198,6 +200,25 @@ impl ConnectorModule {
         Ok(())
     }
 
+    /// Hands the result of a final call to its owner again, after a fault of the owner.
+    pub(crate) async fn repeated(
+        &self,
+        tx: &mut Tx<'_>,
+        request: &RepeatHandOverRequest,
+    ) -> Result<(), Fault> {
+        let queued = match (&request.call_id, &request.callback_id) {
+            (Some(call), None) => {
+                let id = row(call.as_str())?;
+                tx.run::<RepeatCall>((id, self.now())).await?
+            }
+            _ => return Err(Fault::invalid("call_id")),
+        };
+        if queued == 0 {
+            return Err(ConnectorError::IllegalState.into());
+        }
+        Ok(())
+    }
+
     /// Ends an open call with evidence, or stops waiting. A call with money is ended only by
     /// `movement`, whose decision is its evidence, and is never given up (`CNX-024`).
     pub(crate) async fn close(
@@ -244,6 +265,24 @@ impl ConnectorModule {
             .await?
             .and_then(|r| r.0);
         read_json(&text.ok_or(Fault::Damaged)?)
+    }
+
+    /// The calls whose result no owner has stored a day after it was final: the list of failed
+    /// hand-overs (`CNX-019`). `RepeatHandOver` starts one again.
+    ///
+    /// # Errors
+    /// An unavailable database.
+    pub async fn not_handed_over(
+        &self,
+        ctx: &mut Context,
+        limit: i64,
+    ) -> Result<Vec<String>, Refusal<ConnectorError>> {
+        let day_ago = At(self.0.clock.now()).earlier(Duration::from_hours(24));
+        let found = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.all::<NotHanded>((day_ago, limit)).await?) })
+        });
+        let found = found.await.map_err(refusal)?;
+        Ok(found.into_iter().map(|(id,)| uuid(id)).collect())
     }
 
     /// Hands every final result and every contradiction that is due to its owner, up to

@@ -12,9 +12,9 @@ use serde_json::json;
 
 use crate::fault::{Fault, refusal};
 use crate::module::{CHECK_TIME, ConnectorModule};
-use crate::outside::{Exchange, HealthWord};
+use crate::outside::{Alarm, Exchange, HealthWord};
 use crate::queries::{
-    AddStop, DueProbes, FindStatus, MainBlocked, PauseAll, SetBreaker, SkipNumbers, Tally,
+    AddStop, DueProbes, FindStatus, MainBlocked, PauseAll, SetBreaker, SkipNumbers, Tally, Told,
 };
 use crate::records::{Facts, facts};
 use crate::registry::{Change, locked_health, read_json, set_health};
@@ -183,7 +183,36 @@ impl ConnectorModule {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<AddStop>((row, scope, until)).await?) })
         });
         done.await.map_err(refusal)?;
+        self.tell_stop(ctx, scope, statement)
+            .await
+            .map_err(refusal)?;
         Ok(number)
+    }
+
+    /// Hands the signed order to the programs that it concerns, which hand it to their gates
+    /// (`CNX-038`). Each proves it itself; one that does not confirm is reported.
+    async fn tell_stop(
+        &self,
+        ctx: &mut Context,
+        scope: &str,
+        statement: &str,
+    ) -> Result<(), Fault> {
+        let told = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.all::<Told>((scope,)).await?) })
+        });
+        for (connector,) in told.await? {
+            let took = match self.ports().program(&connector) {
+                Some(program) => {
+                    let told = program.stop(statement.to_owned());
+                    tokio::time::timeout(CHECK_TIME, told).await == Ok(true)
+                }
+                None => false,
+            };
+            if !took {
+                self.ports().alarm(&connector, Alarm::StopNotTold);
+            }
+        }
+        Ok(())
     }
 
     /// Pauses every connector with held callbacks and skips a million request numbers. It runs

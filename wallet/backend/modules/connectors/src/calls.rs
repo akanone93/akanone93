@@ -241,7 +241,7 @@ impl ConnectorModule {
             covered(&found, &asked).map_err(halt)?;
             open_for(Work::Reading, &found).map_err(halt)?;
             let _slot = self
-                .queued(&exchange.connector_id, timeout)
+                .queued(&exchange.connector_id, found.recovered(), timeout)
                 .await
                 .map_err(halt)?;
             if !self.counted(ctx, &exchange).await.map_err(halt)? {
@@ -250,7 +250,7 @@ impl ConnectorModule {
             return self.read_outside(ctx, &found, exchange, timeout).await;
         }
         let _slot = self
-            .queued(&exchange.connector_id, timeout)
+            .queued(&exchange.connector_id, found.recovered(), timeout)
             .await
             .map_err(halt)?;
         if !self.counted(ctx, &exchange).await.map_err(halt)? {

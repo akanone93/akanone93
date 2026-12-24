@@ -12,8 +12,8 @@ use crate::fault::Fault;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, Description, HealthAnswer, HealthWord};
 use crate::queries::{
-    AddHealth, DropOperations, FindRegistration, FindStatus, ListRoutesQuery, LockHealth,
-    MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse,
+    AddHealth, DropOperations, FindRegistration, FindStatus, Hours, ListRoutesQuery, LockHealth,
+    MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse, Slow,
 };
 use crate::tell::tell;
 use crate::{
@@ -110,6 +110,8 @@ pub struct Registration {
     pub build_id: [u8; 32],
     /// What is offered.
     pub operations: Vec<OperationSpec>,
+    /// What the document narrows beside the operations.
+    pub rules: crate::Rules,
 }
 
 /// What is known of the health after one check.
@@ -241,9 +243,11 @@ impl ConnectorModule {
             .map(OperationSpec::json)
             .collect();
         let operations = Value::from(operations).to_string();
+        let rules = registration.rules.json().to_string();
         let now = self.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
             let operations = operations.clone();
+            let rules = rules.clone();
             Box::pin(async move {
                 let r = registration;
                 let id = r.connector_id.as_str();
@@ -256,6 +260,7 @@ impl ConnectorModule {
                     &r.gate,
                     &r.version,
                     &r.build_id[..],
+                    &rules,
                 ))
                 .await?;
                 tx.run::<DropOperations>((id,)).await?;
@@ -322,6 +327,7 @@ impl ConnectorModule {
         word: Option<HealthWord>,
     ) -> Result<(), Fault> {
         let now = self.now();
+        let minute = self.0.clock.now().unix_millis().rem_euclid(86_400_000) / 60_000;
         let done = ctx.transaction_boxed(Cause::operation("connector.Check"), |tx| {
             Box::pin(async move {
                 let (found, good, bad) = locked_health(tx, connector).await?;
@@ -350,6 +356,7 @@ impl ConnectorModule {
                     },
                     None => judged(old, good, bad, word),
                 };
+                let verdict = narrowed(tx, connector, verdict, minute).await?;
                 let change = Change {
                     connector,
                     state: verdict.state,
@@ -390,6 +397,35 @@ impl ConnectorModule {
         });
         rows.await?.iter().map(|row| read_json(&row.0)).collect()
     }
+}
+
+/// What the hours of the document and a slow system take from a good check (§3.2).
+async fn narrowed(
+    tx: &mut Tx<'_>,
+    connector: &str,
+    verdict: Verdict,
+    minute: i64,
+) -> Result<Verdict, Fault> {
+    if !matches!(verdict.state, State::Healthy | State::Degraded) {
+        return Ok(verdict);
+    }
+    let hours = tx.optional::<Hours>((connector,)).await?.and_then(|r| r.0);
+    if !crate::rules::within(hours.as_deref().ok_or(Fault::Damaged)?, minute)? {
+        return Ok(Verdict {
+            state: State::Closed,
+            reason: Some(Reason::Hours),
+            ..verdict
+        });
+    }
+    if verdict.state == State::Healthy && tx.optional::<Slow>((connector,)).await?.is_some() {
+        // A closed connector opens as degraded at once; a healthy one steps down.
+        return Ok(Verdict {
+            state: State::Degraded,
+            reason: Some(Reason::Slow),
+            ..verdict
+        });
+    }
+    Ok(verdict)
 }
 
 type Row = (

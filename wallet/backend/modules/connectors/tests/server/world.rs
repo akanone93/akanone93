@@ -177,6 +177,7 @@ pub(crate) fn registration(connector: &str) -> Registration {
             operation("SendNotice", OperationKind::Effect),
             operation("LookUpBill", OperationKind::Reading),
         ],
+        rules: connectors::Rules::default(),
     }
 }
 
@@ -247,6 +248,15 @@ impl World {
         for _ in 0..3 {
             self.module.check(&mut ctx, connector).await.unwrap();
         }
+    }
+
+    /// A statement of somebody with the rights of the module, to set up or to attack.
+    pub(crate) fn by_hand(&self, statement: &str) -> Result<String, String> {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'connector.Test', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE connector_write";
+        self.db
+            .psql("connector", &["BEGIN", cause, role, statement, "COMMIT"])
     }
 
     pub(crate) fn health(&self, connector: &str) -> String {

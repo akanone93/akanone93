@@ -22,6 +22,7 @@ mod protect;
 mod queries;
 mod records;
 mod registry;
+mod rules;
 mod send;
 mod slots;
 mod statements;
@@ -35,6 +36,7 @@ pub use outside::{
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
+pub use rules::{CallbackSpec, FileSpec, Rules, Translation};
 pub use statements::{Order, Trust, Wanted};
 
 use kit_contract::Code;
@@ -68,6 +70,11 @@ pub const MIGRATIONS: &[Migration] = &[
         183,
         "0183_connector_protection",
         include_str!("../../../migrations/0183_connector_protection.sql"),
+    ),
+    Migration::new(
+        184,
+        "0184_connector_rules",
+        include_str!("../../../migrations/0184_connector_rules.sql"),
     ),
 ];
 
