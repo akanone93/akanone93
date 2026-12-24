@@ -7,10 +7,12 @@ import (
 	"context"
 	"sync"
 
+	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 	"github.com/nightCode42/plux3/backend/internal/ussd/release"
 )
 
@@ -98,14 +100,16 @@ func (v *visit) person(ctx context.Context, known *entry) (context.Context, *cal
 		}
 		step.Person = hash
 	}
-	c := &caller{step: step, entry: known, name: v.name, profile: &profile{store: v.handler.o.Parts.Profiles, step: step}}
+	c := &caller{step: step, entry: known, name: v.name, profile: &profile{store: v.handler.o.Parts.Profiles, at: profiles.Scope{
+		Organization: app.Organization, App: app.App, Environment: app.Environment, Channel: registry.ChannelUSSD, Person: step.Person,
+	}}}
 	return context.WithValue(ctx, callerKey{}, c), c, nil
 }
 
 // profile is what the caller chose before, as the step sees it.
 type profile struct {
 	store Profiles
-	step  Step
+	at    profiles.Scope
 
 	mu     sync.Mutex
 	loaded bool
@@ -119,14 +123,14 @@ func (p *profile) load(ctx context.Context) (textrt.Profile, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if !p.loaded && p.kept() {
-		p.value, p.err = p.store.Load(ctx, p.step)
+		p.value, p.err = p.store.Load(ctx, p.at)
 	}
 	p.loaded = true
 	return p.value, p.err
 }
 
 // kept says whether there is a place for what the person chooses.
-func (p *profile) kept() bool { return p.store != nil && p.step.Person != "" }
+func (p *profile) kept() bool { return p.store != nil && p.at.Person != "" }
 
 // told takes over what the institution knows of the person's consent: it
 // keeps their answer for every channel.
@@ -138,15 +142,18 @@ func (p *profile) told(c delegate.Consent) {
 	}
 }
 
-// save keeps what the person has chosen now.
-func (p *profile) save(ctx context.Context, next textrt.Profile) error {
+// save keeps what the person has chosen now. User is the institution's
+// identifier of the person, or empty.
+func (p *profile) save(ctx context.Context, next textrt.Profile, user string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.loaded && p.err == nil && p.value == next {
 		return nil
 	}
 	if p.kept() {
-		if err := p.store.Save(ctx, p.step, next); err != nil {
+		at := p.at
+		at.User = user
+		if err := p.store.Save(ctx, at, next); err != nil {
 			return err //nolint:wrapcheck // the store names itself
 		}
 	}

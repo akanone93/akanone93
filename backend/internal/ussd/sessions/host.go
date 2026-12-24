@@ -16,15 +16,16 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
 )
 
 // Profiles keeps the language and the consent of a person (USSD-018,
-// CHN-021).
+// CHN-021); profiles.Store implements it.
 type Profiles interface {
 	// Load returns the zero Profile for a person who was never asked.
-	Load(ctx context.Context, s Step) (textrt.Profile, error)
-	Save(ctx context.Context, s Step, p textrt.Profile) error
+	Load(ctx context.Context, at profiles.Scope) (textrt.Profile, error)
+	Save(ctx context.Context, at profiles.Scope, p textrt.Profile) error
 }
 
 // People knows who calls and what the institution says about them (USSD-020).

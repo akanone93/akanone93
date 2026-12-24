@@ -80,6 +80,20 @@ func newPerson(k Key, app pgtype.UUID, user string) (*person, error) {
 	return p, nil
 }
 
+// PersonHash is what the hosted store calls a user of an app under a data key,
+// for another table that is to be found by the same person.
+func PersonHash(k Key, app, user string) ([]byte, error) {
+	id, err := storage.UUID(app)
+	if err != nil {
+		return nil, fmt.Errorf("userdata: %w", err)
+	}
+	p, err := newPerson(k, id, user)
+	if err != nil {
+		return nil, err
+	}
+	return p.hash, nil
+}
+
 // mac hashes parts for one purpose under the app's key.
 func (p *person) mac(purpose string, parts ...[]byte) []byte {
 	h := hmac.New(sha256.New, p.hashKey)

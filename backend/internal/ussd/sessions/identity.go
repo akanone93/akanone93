@@ -261,18 +261,28 @@ func (h *host) Load(ctx context.Context) (textrt.Profile, error) { return h.call
 // reached the answer still counts here.
 func (h *host) Save(ctx context.Context, next textrt.Profile) error {
 	before, _ := h.caller.profile.load(ctx)
-	if next.Consent != before.Consent && next.Consent != textrt.ConsentUnknown && h.parts.People != nil {
+	user := ""
+	if h.parts.People != nil {
 		i, err := h.identity(ctx)
-		if err == nil && i.UserID() != "" {
-			if err = i.SetConsent(ctx, next.Consent == textrt.ConsentGranted); err == nil {
-				err = h.keep(ctx, i)
+		if err == nil {
+			user = i.UserID()
+			if user != "" && next.Consent != before.Consent && next.Consent != textrt.ConsentUnknown {
+				err = h.tell(ctx, i, next.Consent == textrt.ConsentGranted)
 			}
 		}
 		if err != nil {
 			h.log.WarnContext(ctx, "the institution was not told about a consent", "code", describe(err))
 		}
 	}
-	return h.caller.profile.save(ctx, next)
+	return h.caller.profile.save(ctx, next, user)
+}
+
+// tell gives the person's answer to the institution.
+func (h *host) tell(ctx context.Context, i *session.Identity, granted bool) error {
+	if err := i.SetConsent(ctx, granted); err != nil {
+		return err //nolint:wrapcheck // the identity names itself
+	}
+	return h.keep(ctx, i)
 }
 
 // consentOf is an answer the institution has, as the runtime names it.
