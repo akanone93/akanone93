@@ -337,3 +337,83 @@ async fn history_taken_over_is_marked_read_only_and_hides_nothing() {
     assert_eq!(world.number(COUNT), sent + 1);
     assert_eq!(world.events("entryAdded"), 1);
 }
+
+/// The wallet, seen by its owner and by a viewer: two links of one source.
+async fn two_links() -> World {
+    let world = world().await;
+    let friend = kit_contract::testing::OTHER_PERSON;
+    let kind = AccountKind::Wallet;
+    world.linked(friend, WALLET, kind, "XAF").await;
+    world
+}
+
+// Verifies: ACC-030, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_call_gives_what_its_items_one_after_another_would_give() {
+    use AccountEntryState::{Completed, Pending, Reversed};
+    let world = two_links().await;
+    let mut first = item("line_a", Some(1), Pending);
+    first.payee_name = Some("Ann".to_owned());
+    let mut by_movement = item("core_a", Some(1), Completed);
+    by_movement.network_ref = Some("N1".to_owned());
+    by_movement.payee_name = Some("Bob".to_owned());
+    let mut by_network = item("core_b", None, Completed);
+    by_network.network_ref = Some("N1".to_owned());
+    let mut foreign = item("line_usd", Some(2), Completed);
+    foreign.amount = money("USD", 5000);
+    let batch = [
+        first,
+        item("line_a", Some(1), Completed),
+        by_movement,
+        by_network,
+        item("line_a", Some(1), Pending),
+        item("line_a", Some(1), Reversed),
+        item("line_a", Some(1), Completed),
+        foreign,
+        item("line_c", Some(3), Completed),
+        item("line_c", Some(3), Completed),
+    ];
+    for _ in 0..2 {
+        world.seen(WALLET, &batch).await;
+        // line_a: pending, completed, reversed. line_c: once. For each of the two links.
+        assert_eq!(world.number(COUNT), 4);
+        assert_eq!(world.events("entryAdded"), 8);
+    }
+    let whole = "SELECT count(*) FROM accounts.entry WHERE state = 'reversed' \
+        AND source_ref = 'line_a' AND network_ref = 'N1' AND movement_id IS NOT NULL \
+        AND booked_at IS NOT NULL";
+    assert_eq!(world.number(whole), 2);
+    // The last name counts, and the words of both are found.
+    let named = "SELECT count(*) FROM accounts.note WHERE payee_from = 'core_a'";
+    assert_eq!(world.number(named), 2);
+    assert_eq!(search(&world, "ann").await, 1);
+    assert_eq!(search(&world, "bob").await, 1);
+}
+
+// Verifies: ACC-030, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn five_hundred_items_are_taken_into_two_links() {
+    let world = two_links().await;
+    let batch = |late: AccountEntryState| -> Vec<Item> {
+        (1..=500)
+            .map(|n| {
+                let done = AccountEntryState::Completed;
+                let state = if n <= 250 { done } else { late };
+                let mut one = item(&format!("line_{n}"), None, state);
+                let id = format!("mov_01m8qedc00e00800000000{n:04}");
+                one.movement_id = Some(kit_ids::MovementId::parse(&id).unwrap());
+                one
+            })
+            .collect()
+    };
+    world.seen(WALLET, &batch(AccountEntryState::Pending)).await;
+    assert_eq!(world.number(COUNT), 1000);
+    assert_eq!(world.events("entryAdded"), 1000);
+    world
+        .seen(WALLET, &batch(AccountEntryState::Completed))
+        .await;
+    assert_eq!(world.number(COUNT), 1000);
+    assert_eq!(world.events("entryAdded"), 1500);
+    let done = "SELECT count(*) FROM accounts.entry WHERE state = 'completed'";
+    assert_eq!(world.number(done), 1000);
+}

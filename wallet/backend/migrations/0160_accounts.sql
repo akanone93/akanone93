@@ -364,103 +364,6 @@ BEGIN
 END;
 $$;
 
--- Takes entries of one source into every link of it. A known entry (same source reference,
--- movement or network reference) is not made again, and its state only moves forward.
--- Answers the entries that are new or have changed their state.
-CREATE FUNCTION accounts.see_entries(p_kind text, p_ref text, p_items jsonb)
-RETURNS jsonb
-LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE
-    target record;
-    item jsonb;
-    old accounts.entry;
-    fresh uuid;
-    moment timestamptz;
-    made timestamptz;
-    wanted text;
-    told jsonb := '[]';
-BEGIN
-    PERFORM pg_advisory_xact_lock(7316, hashtext(p_kind || ' ' || p_ref));
-    FOR target IN SELECT l.row_id, l.id, l.party_id, l.currency FROM accounts.link AS l
-        WHERE l.kind = p_kind AND l.ref = p_ref AND l.status <> 'removed' ORDER BY l.row_id
-    LOOP
-        FOR item IN SELECT value FROM jsonb_array_elements(p_items) LOOP
-            CONTINUE WHEN item->>'currency' <> target.currency;
-            wanted := item->>'state';
-            moment := timestamptz 'epoch' + (item->>'booked_at')::bigint * interval '1 millisecond';
-            made := timestamptz 'epoch' + (item->>'created_at')::bigint * interval '1 millisecond';
-            SELECT e.* INTO old FROM accounts.entry AS e WHERE e.link = target.row_id
-                AND e.taken_over = (item->>'source_system' IS NOT NULL)
-                AND (e.source_ref = item->>'source_ref'
-                    OR (NOT e.taken_over AND e.direction = item->>'direction'
-                        AND (e.movement_id = item->>'movement_id'
-                            OR e.network_ref = item->>'network_ref')))
-                ORDER BY (e.source_ref = item->>'source_ref') DESC, e.id LIMIT 1;
-            IF old.id IS NULL THEN
-                fresh := (item->>'id')::uuid;
-                IF EXISTS (SELECT FROM accounts.entry AS e WHERE e.id = fresh) THEN
-                    fresh := md5((item->>'id') || target.row_id::text)::uuid;
-                END IF;
-                INSERT INTO accounts.entry (id, link, movement_id, source_ref, network_ref,
-                    direction, amount, fee, tax, state, type, counterparty_ref,
-                    merchant_category, biller_kind, label_key, taken_over, source_system,
-                    booked_at, created_at, sort_at)
-                VALUES (fresh, target.row_id, item->>'movement_id', item->>'source_ref',
-                    item->>'network_ref', item->>'direction', (item->>'amount')::bigint,
-                    (item->>'fee')::bigint, (item->>'tax')::bigint, wanted, item->>'type',
-                    item->>'counterparty_ref', item->>'merchant_category', item->>'biller_kind',
-                    item->>'label_key', item->>'source_system' IS NOT NULL,
-                    item->>'source_system', moment, made, coalesce(moment, made));
-            ELSE
-                fresh := old.id;
-                CONTINUE WHEN old.taken_over OR (item->>'source_system') IS NOT NULL;
-                -- An older state changes nothing.
-                IF NOT (old.state = 'pending' OR (old.state = 'completed'
-                        AND wanted IN ('returned', 'reversed', 'refunded'))) THEN
-                    wanted := old.state;
-                END IF;
-                UPDATE accounts.entry AS e SET
-                    state = wanted,
-                    -- A reference that another entry already has stays with that one.
-                    movement_id = coalesce(e.movement_id, (SELECT item->>'movement_id'
-                        WHERE NOT EXISTS (SELECT FROM accounts.entry AS o WHERE o.link = e.link
-                            AND o.movement_id = item->>'movement_id'
-                            AND o.direction = e.direction))),
-                    network_ref = coalesce(e.network_ref, (SELECT item->>'network_ref'
-                        WHERE NOT EXISTS (SELECT FROM accounts.entry AS o WHERE o.link = e.link
-                            AND o.network_ref = item->>'network_ref'
-                            AND o.direction = e.direction))),
-                    fee = coalesce(e.fee, (item->>'fee')::bigint),
-                    tax = coalesce(e.tax, (item->>'tax')::bigint),
-                    counterparty_ref = coalesce(e.counterparty_ref, item->>'counterparty_ref'),
-                    booked_at = coalesce(e.booked_at, moment),
-                    sort_at = coalesce(e.booked_at, moment, e.created_at)
-                WHERE e.id = old.id;
-            END IF;
-            IF item->>'payee' IS NOT NULL THEN
-                INSERT INTO accounts.note (entry_id, party_id, payee_name, payee_from)
-                VALUES (fresh, target.party_id, decode(item->>'payee', 'hex'),
-                    item->>'source_ref')
-                ON CONFLICT (entry_id, party_id) DO UPDATE
-                    SET payee_name = excluded.payee_name, payee_from = excluded.payee_from;
-                INSERT INTO accounts.term (party_id, hash, source, entry_id)
-                SELECT target.party_id, decode(h.value, 'hex'), 'payee', fresh
-                FROM jsonb_array_elements_text(coalesce(item->'terms'->target.party_id, '[]')) AS h
-                ON CONFLICT DO NOTHING;
-            END IF;
-            IF old.id IS NULL OR old.state <> wanted THEN
-                told := told || jsonb_build_object('link', target.id, 'entry', fresh,
-                    'movement_id', item->>'movement_id', 'direction', item->>'direction',
-                    'source_ref', item->>'source_ref',
-                    'amount', (item->>'amount')::bigint, 'currency', target.currency,
-                    'type', item->>'type', 'state', wanted);
-            END IF;
-        END LOOP;
-    END LOOP;
-    RETURN told;
-END;
-$$;
-
 CREATE FUNCTION accounts.count_verification(p_limit integer) RETURNS boolean
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -476,7 +379,7 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION accounts.take_key(text, text, uuid, text),
-    accounts.make_link(jsonb), accounts.see_entries(text, text, jsonb),
+    accounts.make_link(jsonb),
     accounts.end_relation(text), accounts.set_status(text, text, text, text, text, bigint),
     accounts.count_verification(integer) TO accounts_write;
 GRANT EXECUTE ON FUNCTION accounts.shown(accounts.link) TO accounts_write, accounts_read;
