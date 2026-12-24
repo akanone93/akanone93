@@ -278,7 +278,7 @@ pub(crate) fn books(owner: PartyId) -> Books {
         cover: Some(Covered {
             account: id("lac", 1),
             owner: Owner::Party(owner),
-            currency: Some(etb()),
+            currency: etb(),
             available: 100_000_000,
             outstanding: 0,
             batch: 7,
@@ -355,8 +355,17 @@ pub(crate) fn policy_content() -> PolicyContent {
         watch_silence_stop: HOUR,
         card_deadline: 300,
         sign_rate: 1800,
+        two_proofs_from: [ProofClass::Person, ProofClass::Company, ProofClass::Code]
+            .map(|class| (class, money(1_000_000_000_000)))
+            .into_iter()
+            .chain([(ProofClass::Person, dollars(1_000_000_000_000))])
+            .collect(),
         caps,
     }
+}
+
+fn dollars(minor: u64) -> proofs::Money {
+    proofs::Money::new(minor, proofs::Currency::read("USD").unwrap()).unwrap()
 }
 
 pub(crate) fn policy() -> Policy {

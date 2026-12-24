@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use proofs::{
     Act, Approved, Content, Enrolled, Hash, Instant, Known, Method, PartyId, PersonKey, PinProof,
-    PinWay, Reference, Refusal, Releases, Word as _,
+    PinWay, Reference, Refusal, Releases, SignedBytes, Word as _,
 };
 
 use crate::home::Desk;
@@ -133,6 +133,45 @@ pub(crate) fn confirm<A: Act>(
     check(desk, register, confirmation, &person, facts).map(|(proven, _)| proven)
 }
 
+/// Checks the confirmations of one act. Where there are two or more, the first two must be two
+/// different proofs over the same content (`approve+`): the library says so, never a kind that is
+/// counted here. A second person counts only where the content names for whom it confirms.
+pub(crate) fn confirm_all<A: Act>(
+    desk: &mut Desk<'_>,
+    register: Register<'_>,
+    who: Who<'_>,
+    given: Vec<(&Confirmation, A)>,
+) -> Result<Vec<Proven>, GuardError> {
+    let several = given.len() > 1;
+    let mut joined: Option<proofs::Unspent<A>> = None;
+    let mut all = Vec::new();
+    for (place, (confirmation, facts)) in given.into_iter().enumerate() {
+        let person = enrolled(confirmation, who, register.keys)?;
+        let (unspent, proven) = verify(desk, register, confirmation, &person, facts)?;
+        joined = match (place, joined) {
+            (0, _) => Some(unspent),
+            (1, Some(first)) => Some(first.with_second(unspent).map_err(refused)?),
+            (_, kept) => {
+                spend(unspent)?;
+                kept
+            }
+        };
+        all.push(proven);
+    }
+    let approved = spend(joined.ok_or(GuardError::EvidenceInvalid)?)?;
+    if approved.proofs().two_different() != several {
+        return Err(GuardError::EvidenceInvalid);
+    }
+    Ok(all)
+}
+
+/// Turns a checked confirmation into its approval. Whether it was used before is asked in the
+/// transaction that stores the answer.
+fn spend<A: Act>(unspent: proofs::Unspent<A>) -> Result<Approved<A>, GuardError> {
+    let entry = unspent.entry();
+    unspent.use_once(entry.entered()).map_err(refused)
+}
+
 /// As [`confirm`], for keys that do not come from the register: those of an enrolment.
 pub(crate) fn check<A: Act>(
     desk: &mut Desk<'_>,
@@ -141,6 +180,18 @@ pub(crate) fn check<A: Act>(
     person: &Enrolled,
     facts: A,
 ) -> Result<(Proven, Approved<A>), GuardError> {
+    let (unspent, proven) = verify(desk, register, confirmation, person, facts)?;
+    Ok((proven, spend(unspent)?))
+}
+
+/// Checks signature or PIN proof, release and content, and uses nothing yet.
+fn verify<A: Act>(
+    desk: &mut Desk<'_>,
+    register: Register<'_>,
+    confirmation: &Confirmation,
+    person: &Enrolled,
+    facts: A,
+) -> Result<(proofs::Unspent<A>, Proven), GuardError> {
     let binding = read(confirmation)?.binding().clone();
     let home = desk.home;
     let proof = match &confirmation.pin_proof {
@@ -181,23 +232,24 @@ pub(crate) fn check<A: Act>(
         now: desk.now,
     };
     let unspent = evidence.verify(facts, &binding, &known).map_err(refused)?;
-    // Whether it was used before is asked in the transaction that stores the answer.
-    let entry = unspent.entry();
-    let approved = unspent.use_once(entry.entered()).map_err(refused)?;
     let recovered_at = proof
         .as_ref()
         .map(proofs::Statement::body)
         .filter(|proof| proof.set_by == PinWay::Recovered)
         .map(|proof| proof.set_at);
+    let (content, shown) = (
+        confirmation.content.as_bytes(),
+        confirmation.shown.as_bytes(),
+    );
     let proven = Proven {
-        person: approved.person().clone(),
+        person: person.person.clone(),
         reference: binding.reference,
-        hash: approved.signed_hash(),
+        hash: SignedBytes::new(&home.cell, content, shown).hash(),
         key: confirmation.key,
         ussd: confirmation.key.is_none(),
         recovered_at,
     };
-    Ok((proven, approved))
+    Ok((unspent, proven))
 }
 
 /// Another content is told from every other fault, because it says which part has lied.

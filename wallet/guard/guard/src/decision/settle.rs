@@ -51,8 +51,8 @@ pub struct Cover {
     pub account: LedgerAccountId,
     /// Whose money it is.
     pub owner: Owner,
-    /// Nothing where the statement names none: then nothing is covered.
-    pub currency: Option<Currency>,
+    /// The currency of the account.
+    pub currency: Currency,
     /// Proven available amount.
     pub available: u64,
     /// The sum of the permits, with charges, that the amount does not contain yet.
@@ -330,7 +330,7 @@ fn covered(
     if cover.owner != order.payer {
         return Err(GuardError::NotOwner);
     }
-    if cover.account != order.from || cover.currency.as_ref() != Some(backed.leaves.currency()) {
+    if cover.account != order.from || cover.currency != *backed.leaves.currency() {
         return Err(not);
     }
     let amount = backed.leaves.minor_units();

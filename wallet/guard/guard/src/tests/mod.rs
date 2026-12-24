@@ -26,3 +26,4 @@ mod limits;
 mod people;
 mod registers;
 mod staff;
+mod two_proofs;

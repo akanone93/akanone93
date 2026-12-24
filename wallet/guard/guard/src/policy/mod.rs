@@ -156,6 +156,9 @@ pub struct PolicyContent {
     pub card_deadline: u64,
     /// The setting `guard.signRate`, signatures in a minute.
     pub sign_rate: u32,
+    /// The amount from which two different proofs are demanded (`modules/guard.md` §2.6), for
+    /// each class and currency. Where none is named, they are demanded at every amount.
+    pub two_proofs_from: Vec<(ProofClass, Money)>,
     /// The setting `guard.caps`.
     pub caps: Vec<Cap>,
 }
@@ -280,6 +283,10 @@ impl PolicyContent {
             .text("watch_silence_stop", self.watch_silence_stop.to_string())
             .text("card_deadline", self.card_deadline.to_string())
             .text("sign_rate", self.sign_rate.to_string())
+            .list(
+                "two_proofs_from",
+                self.two_proofs_from.iter().map(two_proofs_word).collect(),
+            )
             .list("caps", self.caps.iter().map(Cap::write).collect())
             .write()
     }
@@ -303,6 +310,11 @@ impl PolicyContent {
         };
         let staff_step = money(list("staff_step")?)?;
         let cover_allowance = money(list("cover_allowance")?)?;
+        let two_proofs_from = list("two_proofs_from")?;
+        let two_proofs_from = two_proofs_from
+            .iter()
+            .map(|entry| two_proofs_read(entry))
+            .collect::<Option<Vec<_>>>()?;
         let caps = list("caps")?;
         let caps = caps.iter().map(|cap| Cap::read(cap));
         let caps = caps.collect::<Option<Vec<Cap>>>()?;
@@ -321,6 +333,7 @@ impl PolicyContent {
             watch_silence_stop: number("watch_silence_stop")?,
             card_deadline: number("card_deadline")?,
             sign_rate: u32::try_from(number("sign_rate")?).ok()?,
+            two_proofs_from,
             caps,
         };
         (content.complete().ok()? == text).then_some(content)
@@ -340,4 +353,23 @@ impl PolicyContent {
             .find(|money| money.currency() == currency)
             .map(Money::minor_units)
     }
+}
+
+/// `<class>;<smallest units> <currency>`.
+fn two_proofs_word((class, money): &(ProofClass, Money)) -> String {
+    use proofs::Word as _;
+    format!(
+        "{};{}",
+        class.write(),
+        CapValue::Amount(money.clone()).write()
+    )
+}
+
+fn two_proofs_read(text: &str) -> Option<(ProofClass, Money)> {
+    use proofs::Word as _;
+    let (class, amount) = text.split_once(';')?;
+    let CapValue::Amount(money) = CapValue::read(amount)? else {
+        return None;
+    };
+    Some((ProofClass::read(class).ok()?, money))
 }
