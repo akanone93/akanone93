@@ -10,15 +10,22 @@
 mod books;
 mod compare;
 mod cover;
+mod exits;
 mod ids;
+mod inbound;
 mod intake;
+mod person;
+mod proof;
+mod reversal;
 mod stops;
 mod verdict;
 
-pub use stops::{By, Network, StaffKeys, StaffSigned};
+pub use stops::{By, Network, StaffSigned};
 pub use verdict::Unseal;
 
-use proofs::Keys;
+use std::sync::Arc;
+
+use proofs::{CellId, Hash, Keys};
 use tokio::sync::Mutex;
 use tokio_postgres::Client;
 use wallet_verify::roots::{Signer, Stamp};
@@ -28,6 +35,7 @@ use wallet_verify::{Archive, Fault};
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_books.sql"),
     include_str!("../migrations/0002_stops.sql"),
+    include_str!("../migrations/0003_verdicts.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
@@ -70,8 +78,53 @@ pub struct Outside<A, S, U> {
     pub unseal: U,
     /// Who the watch is.
     pub stamp: Stamp,
-    /// The keys of the connector programs and their identity.
+    /// The keys with which what others have signed is checked.
+    pub keys: Keyring,
+}
+
+/// The watch's own copy of the keys of the staff.
+pub trait StaffKeys {
+    /// Whether this person has the right and has signed these bytes.
+    fn signed(&self, staff: &str, content: &[u8], signature: &[u8]) -> bool;
+}
+
+/// The keys of the instances of the parts, from the release line.
+pub trait PartKeys {
+    /// Whether this instance of this part has signed these bytes.
+    fn signed(&self, part: &str, instance: &str, content: &[u8], signature: &[u8]) -> bool;
+}
+
+/// What an instance signs every second: the last record of its chain (proofs §11.2).
+#[derive(Clone, Copy)]
+pub struct Mark<'a> {
+    /// The part.
+    pub part: &'a str,
+    /// Its instance.
+    pub instance: &'a str,
+    /// Number of the last record.
+    pub seq: u64,
+    /// Its hash.
+    pub hash: Hash,
+    /// When the mark was made, in ms.
+    pub at: u64,
+    /// Over `mark <part> <instance> <seq> <hash> <at> <cell>`.
+    pub signature: &'a [u8],
+}
+
+/// The keys of those whose statements the watch believes, each with the identity it must name.
+pub struct Keyring {
+    /// The own cell.
+    pub cell: CellId,
+    /// The connector programs.
     pub connectors: (Stamp, Keys),
+    /// The PIN service.
+    pub pins: (Stamp, Keys),
+    /// The engine, for instructions.
+    pub engine: (Stamp, Keys),
+    /// The guard, for permits.
+    pub guard: (Stamp, Keys),
+    /// The staff.
+    pub staff: Arc<dyn StaffKeys + Send + Sync>,
 }
 
 /// The watch of one cell.
@@ -79,6 +132,16 @@ pub struct Watch<A, S, U> {
     db: Mutex<Client>,
     outside: Outside<A, S, U>,
     settings: Settings,
+}
+
+/// The bytes of a text of pairs of hexadecimal digits.
+pub(crate) fn hex(text: &str) -> Option<Vec<u8>> {
+    let pairs = text.as_bytes().chunks(2);
+    pairs
+        .map(|p| {
+            u8::from_str_radix(core::str::from_utf8(p).ok().filter(|p| p.len() == 2)?, 16).ok()
+        })
+        .collect()
 }
 
 /// The database did not answer or refused: nothing is known.

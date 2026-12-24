@@ -9,7 +9,7 @@ use wallet_verify::{Archive, Fault};
 
 use crate::books::Found;
 use crate::verdict::Unseal;
-use crate::{Watch, db};
+use crate::{Mark, PartKeys, Watch, db};
 
 /// Each comparison of the records: the finding and the part that it concerns.
 const COMPARISONS: [(&str, &str); 4] = [
@@ -52,7 +52,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             );
         }
         let silent = "SELECT split_part(stream, '.', 2) FROM watch.head WHERE stream LIKE 'records.%' \
-                      AND heard_at < clock_timestamp() - $1::bigint * interval '1 ms'";
+                      AND marked_at < clock_timestamp() - $1::bigint * interval '1 ms'";
         let rows = self
             .db
             .lock()
@@ -67,34 +67,53 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         self.react(found).await
     }
 
-    /// The mark of an instance: the number and hash of its last record. A mark that does not
-    /// fit what is stored means that records are missing or were replaced.
+    /// The signed mark of an instance: the number and hash of its last record at a time. A
+    /// mark that does not fit what is stored means that records are missing or were replaced.
     ///
     /// # Errors
-    /// [`Fault::Broken`].
-    pub async fn mark(
-        &self,
-        part: &str,
-        instance: &str,
-        seq: u64,
-        hash: Hash,
-    ) -> Result<(), Fault> {
+    /// [`Fault::Signature`] for a mark that the instance has not signed, [`Fault::Missing`] for
+    /// one that is not of now, [`Fault::Twice`] for one that was used, [`Fault::Broken`] with a
+    /// finding if it does not fit the chain.
+    pub async fn mark(&self, mark: &Mark<'_>, keys: &impl PartKeys) -> Result<(), Fault> {
+        let Mark {
+            part,
+            instance,
+            seq,
+            hash,
+            at,
+            signature,
+        } = *mark;
+        let cell = self.outside.stamp.cell.write();
+        let content = format!(
+            "mark {part} {instance} {} {} {} {cell}",
+            seq.write(),
+            hash.write(),
+            at.write()
+        );
+        if !keys.signed(part, instance, content.as_bytes(), signature) {
+            return Err(Fault::Signature);
+        }
+        let limit = u64::try_from(self.settings.silent_part).map_err(|_| Fault::Form)?;
+        if self.now().await?.abs_diff(at) > limit {
+            return Err(Fault::Missing);
+        }
         let stream = format!("records.{part}.{instance}");
         let seq = i64::try_from(seq).map_err(|_| Fault::Form)?;
-        let sql = "UPDATE watch.head SET heard_at = clock_timestamp() WHERE stream = $1 AND seq = $2 AND hash = $3";
-        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 3] =
-            [&stream, &seq, &hash.as_bytes().as_slice()];
-        if self
-            .db
-            .lock()
-            .await
-            .execute(sql, &values)
-            .await
-            .map_err(db)?
-            == 1
-        {
+        let at = i64::try_from(at).map_err(|_| Fault::Form)?;
+        let client = self.db.lock().await;
+        let sql = "UPDATE watch.head SET heard_at = clock_timestamp(), marked_at = clock_timestamp(), mark_ms = $4 \
+                   WHERE stream = $1 AND seq = $2 AND hash = $3 AND mark_ms < $4";
+        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 4] =
+            [&stream, &seq, &hash.as_bytes().as_slice(), &at];
+        if client.execute(sql, &values).await.map_err(db)? == 1 {
             return Ok(());
         }
+        let used = "SELECT 1 FROM watch.head WHERE stream = $1 AND seq = $2 AND hash = $3";
+        let same = client.query_opt(used, values.get(..3).ok_or(Fault::Form)?);
+        if same.await.map_err(db)?.is_some() {
+            return Err(Fault::Twice);
+        }
+        drop(client);
         self.finding("chain_broken", &stream).await?;
         Err(Fault::Broken)
     }

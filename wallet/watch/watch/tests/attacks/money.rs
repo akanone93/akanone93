@@ -177,7 +177,11 @@ async fn a_stopped_or_slow_tap_gives_no_cover_and_loses_nothing() {
     assert_eq!(verdict(&world, 1).await, "proven");
     assert_eq!(world.run_tap().await.unwrap(), 0);
     // A permit that is missing stops the cover.
-    let permit = format!("INSERT INTO watch.permit VALUES (2, '{}')", uuid(1001));
+    let permit = format!(
+        "INSERT INTO watch.permit (n, movement, statement, amount, currency, destination) \
+         VALUES (2, '{}', 'x', 1, 'ETB', 'x')",
+        uuid(1001)
+    );
     world.owner.batch_execute(&permit).await.unwrap();
     assert_eq!(world.watch.cover().await, Err(Fault::Missing));
 }

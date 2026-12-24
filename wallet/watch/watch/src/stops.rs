@@ -14,7 +14,7 @@ use wallet_verify::{Archive, Fault};
 
 use crate::books::Found;
 use crate::verdict::Unseal;
-use crate::{Watch, db};
+use crate::{StaffKeys, Watch, db};
 
 /// How long the signature of an order can be used.
 const LIFE: u64 = 86_400_000;
@@ -47,12 +47,6 @@ pub trait Network {
     /// # Errors
     /// [`Fault::Store`] if the network does not answer.
     fn cut_off(&self, part: &str) -> Result<(), Fault>;
-}
-
-/// The watch's own copy of the keys of the staff who may lift.
-pub trait StaffKeys {
-    /// Whether this person has the right and has signed these bytes.
-    fn signed(&self, staff: &str, content: &[u8], signature: &[u8]) -> bool;
 }
 
 /// One signature of a lift.
@@ -320,7 +314,10 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     pub(crate) async fn react(&self, found: Found) -> Result<(), Fault> {
         for (kind, scope) in found {
             self.finding(kind, &scope).await?;
-            self.stop(&scope, kind, By::Software).await?;
+            // A finding about a single movement names nothing that an order can stop.
+            if Scope::read(&scope).is_ok() {
+                self.stop(&scope, kind, By::Software).await?;
+            }
         }
         Ok(())
     }

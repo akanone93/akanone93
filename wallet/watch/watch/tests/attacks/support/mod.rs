@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
@@ -15,7 +16,7 @@ use tokio_postgres::{Client, NoTls};
 use wallet_tap::Tap;
 use wallet_verify::roots::{Signer, Stamp};
 use wallet_verify::{Fault, Folder};
-use wallet_watch::{MIGRATIONS, Outside, Settings, Unseal, Watch};
+use wallet_watch::{Keyring, MIGRATIONS, Outside, PartKeys, Settings, StaffKeys, Unseal, Watch};
 
 pub(crate) const CELL: &str = "cel_01jv0000000000000000000000";
 
@@ -82,6 +83,32 @@ pub(crate) fn stamp(part: &str) -> Stamp {
         audience: w(&format!("spiffe://{CELL}.live/guard")),
         cell,
         env: w::<Env>("live"),
+    }
+}
+
+/// Stands for the security keys of staff and parts: the signature is the name and the content.
+pub(crate) struct Signed;
+
+pub(crate) fn signature(who: &str, content: &[u8]) -> Vec<u8> {
+    [who.as_bytes(), content].concat()
+}
+
+impl StaffKeys for Signed {
+    fn signed(&self, staff: &str, content: &[u8], given: &[u8]) -> bool {
+        given == signature(staff, content)
+    }
+}
+
+impl PartKeys for Signed {
+    fn signed(&self, part: &str, instance: &str, content: &[u8], given: &[u8]) -> bool {
+        given == signature(&format!("{part}/{instance}"), content)
+    }
+}
+
+pub(crate) fn pin_stamp() -> Stamp {
+    Stamp {
+        audience: w(&format!("spiffe://{CELL}.live/identity")),
+        ..stamp("pin")
     }
 }
 
@@ -178,6 +205,8 @@ async fn start() -> u16 {
 const CELL_TABLES: &str = "
 CREATE SCHEMA kit; CREATE SCHEMA ledger; CREATE SCHEMA movement; CREATE SCHEMA wallet;
 CREATE TABLE kit.causes (id uuid PRIMARY KEY, part text NOT NULL);
+CREATE TABLE kit.changes (cause_id uuid, seq bigserial PRIMARY KEY, relation text,
+    added bigint, changed bigint, removed bigint);
 CREATE TABLE kit.sealed_proofs (movement_id uuid PRIMARY KEY, sealed bytea, cause_id uuid);
 CREATE TABLE ledger.account (id uuid PRIMARY KEY, owner_ref text, currency text, cause_id uuid);
 CREATE TABLE ledger.journal (id uuid PRIMARY KEY, movement_id uuid, reverses uuid, cause_id uuid);
@@ -187,6 +216,28 @@ CREATE TABLE movement.movement (id uuid PRIMARY KEY, movement_type text, party t
     destination uuid, destination_party text, currency text, amount bigint, total bigint,
     created_ms bigint, cause_id uuid);
 CREATE TABLE wallet.wallet (id uuid PRIMARY KEY, number text, account_id uuid, cause_id uuid);
+CREATE TABLE ledger.hold (id uuid PRIMARY KEY, account_id uuid, amount bigint, captured bigint,
+    released bigint, movement_id uuid, cause_id uuid);
+-- The count of rows for each cause, as the database of the cell keeps it.
+CREATE FUNCTION kit.count_rows() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE n bigint; BEGIN
+    SELECT count(*) INTO n FROM touched;
+    IF n > 0 AND coalesce(current_setting('test.cause', true), '') <> '' THEN
+        INSERT INTO kit.changes (cause_id, relation, added, changed, removed)
+        VALUES (current_setting('test.cause')::uuid, TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME,
+            CASE WHEN TG_OP = 'INSERT' THEN n ELSE 0 END, CASE WHEN TG_OP = 'UPDATE' THEN n ELSE 0 END, 0);
+    END IF;
+    RETURN NULL;
+END $$;
+DO $$ DECLARE t text; BEGIN
+    FOREACH t IN ARRAY ARRAY['kit.sealed_proofs', 'ledger.account', 'ledger.journal', 'ledger.line',
+        'ledger.hold', 'movement.movement', 'wallet.wallet'] LOOP
+        EXECUTE format('CREATE TRIGGER added AFTER INSERT ON %s REFERENCING NEW TABLE AS touched
+            FOR EACH STATEMENT EXECUTE FUNCTION kit.count_rows()', t);
+        EXECUTE format('CREATE TRIGGER changed AFTER UPDATE ON %s REFERENCING NEW TABLE AS touched
+            FOR EACH STATEMENT EXECUTE FUNCTION kit.count_rows()', t);
+    END LOOP;
+END $$;
 CREATE PUBLICATION watch FOR ALL TABLES;";
 
 pub(crate) type TestWatch = Watch<Folder, TestKey, TestSeal>;
@@ -233,7 +284,8 @@ impl World {
         owner
             .batch_execute(
                 "INSERT INTO watch.may_change SELECT 'engine', t FROM unnest(ARRAY['ledger.account', 'ledger.journal',
-                 'ledger.line', 'movement.movement', 'wallet.wallet', 'kit.sealed_proofs']) t;
+                 'ledger.line', 'movement.movement', 'wallet.wallet', 'kit.sealed_proofs', 'ledger.hold']) t;
+                 INSERT INTO watch.release_shown VALUES ('rel-1', 'en');
                  UPDATE watch.setting SET value = 1000 WHERE name = 'inbound_single';
                  UPDATE watch.setting SET value = 1500 WHERE name = 'inbound_open'",
             )
@@ -251,10 +303,26 @@ impl World {
             signer: TestKey::new("watch", 1),
             unseal: TestSeal,
             stamp: stamp("watch"),
-            connectors: (
-                connectors.clone(),
-                connector.keys::<proofs::Connector>(&connectors),
-            ),
+            keys: Keyring {
+                cell: w(CELL),
+                connectors: (
+                    connectors.clone(),
+                    connector.keys::<proofs::Connector>(&connectors),
+                ),
+                pins: (
+                    pin_stamp(),
+                    TestKey::new("pin", 4).keys::<proofs::PinProof>(&pin_stamp()),
+                ),
+                engine: (
+                    stamp("engine"),
+                    TestKey::new("engine", 5).keys::<proofs::Instruction>(&stamp("engine")),
+                ),
+                guard: (
+                    stamp("guard"),
+                    TestKey::new("guard", 6).keys::<proofs::Permit>(&stamp("guard")),
+                ),
+                staff: Arc::new(Signed),
+            },
         };
         let watch = Watch::new(
             connect(port, "wallet_watch", &books).await,
@@ -289,7 +357,9 @@ impl World {
     /// One transaction of the cell by `part`; `{c}` in a statement is its cause.
     pub(crate) async fn cell_tx(&self, part: &str, statements: &[String]) {
         let cause = uuid(900_000 + self.next.fetch_add(1, Ordering::SeqCst));
-        let mut sql = format!("BEGIN; INSERT INTO kit.causes VALUES ('{cause}', '{part}');");
+        let mut sql = format!(
+            "BEGIN; SET LOCAL test.cause = '{cause}'; INSERT INTO kit.causes VALUES ('{cause}', '{part}');"
+        );
         for one in statements {
             sql.push_str(&one.replace("{c}", &format!("'{cause}'")));
             sql.push(';');

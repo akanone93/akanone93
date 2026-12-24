@@ -18,7 +18,8 @@ const LIFE: u64 = 10_000;
 const PERMITS: &str = "SELECT coalesce(max(p.n), 0) FROM watch.permit p WHERE NOT EXISTS (
     SELECT 1 FROM generate_series(1, p.n) g(n)
     LEFT JOIN watch.permit q ON q.n = g.n
-    WHERE q.n IS NULL OR NOT EXISTS (SELECT 1 FROM watch.journal j WHERE j.movement = q.movement))";
+    WHERE q.n IS NULL OR (NOT EXISTS (SELECT 1 FROM watch.journal j WHERE j.movement = q.movement)
+        AND NOT EXISTS (SELECT 1 FROM watch.hold h WHERE h.movement = q.movement)))";
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     pub(crate) async fn now(&self) -> Result<u64, Fault> {
