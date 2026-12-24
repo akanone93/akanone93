@@ -431,11 +431,18 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | One console for guard and watch | Fewer programs that serve browsers | Decision record |
 | Approvers of the cell enter the console for one page | A second display is worth something only if the person who decides looks at it | Decision record |
 | The interface is not built: the generator cannot read the callers of `PutRoot` ("every part with a chain"), of `VerifyRange` ("second place"), `staff` with `none` at the sign-in, and the permission row "Every person whom the console lets in" | Who may call is not the builder's to change; nothing is callable until the maintainer settles the four rows | Maintainer changes the rows |
-| Only `p2p_transfer`, `own_transfer` and `bank_transfer_in` have a definition; every other type stays `unproven` | What is not known is refused | Add definitions |
-| A confirmation after a PIN and from USSD is not accepted; only the signature of the approval key proves | The proof of the PIN service is not checked yet | Check `wallet-pin-proof` |
+| Definitions: `p2p_transfer`, `own_transfer`, `bank_transfer_in`, `reversal` (full mirror), `bank_transfer_out`, `account_transfer`, `instant_out`; every other type, a part of a movement, exchange, a later day, `for` and `approve+` stay `unproven` or `false` | What is not known is refused | Add definitions |
+| Every confirmation is checked with the shared library; the time of judgement is the creation of the movement, and one that arrives more than 60 s late after the confirmation has ended is `unproven` | The cell writes the time of creation | — |
 | The signed content is compared row by row; the payee must be the number of the credited wallet | A name cannot be written again from a movement | — |
-| A lift signs `lift <order> <scope> <cell>` and always waits `watch.liftWait` | A lift of one cell must not count in another | Contract of the staff signature |
+| A lift signs `lift <order> <scope> <cell>`, a wider level `level <order> <level> <cell>`; both always wait `watch.liftWait`. A part lifts no own stop by the evidence of a person yet (`SAF-037`) | A lift of one cell or order must not count for another | Contract of the staff signature |
 | No cover while any database entered for the cell has not caught up, or a permit is missing | A silent tap must not look current | — |
+| A reversal is signed over the canonical object `movement`, `original`, `amount`, `currency`, `v`, whose hash is the `digest` and whose `movement` is the `ref` of the staff content | The documents name no complete content of a reversal | `movement`, `operations` |
+| A mark is signed over `mark <part> <instance> <seq> <hash> <at> <cell>`, a list of the operator over `sessions <cell> <complete>` and the sessions | Contracts give no form | [proofs](../contracts/proofs.md) §11.2 |
+| Without a signed profile of USSD the limit of an hour is 0: money from every payment typed on a line counts after `watch.ussdSettle` | No profile is not permission | Installation |
+| An archive that does not hold what it takes for the longer of `watch.recordsKeep` and `watch.proofsKeep` gets nothing | A store that can let go is no evidence | — |
+| A connector without an entered exit stops every exit; `unusual_amount` is judged only for parts with a signed profile; a second one stops the part, since orders know no purpose | Stricter where the exit is unknown | Installation, contract of the scope |
+| Orders are signed again each time they are handed out; a part that was never told of the watch is at `safe`, and with a missing or contradicting order it holds the cell | A part that starts late must be able to read every order | — |
+| Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
 
 ## 15. Automatic reactions
 
