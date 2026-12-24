@@ -9,7 +9,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{Common, DAY, Kind, Single};
-use crate::words::{Balance, Hash, LedgerAccountId, Owner, Text, Word};
+use crate::value::money::Money;
+use crate::words::{Balance, Currency, Hash, LedgerAccountId, Owner, Text, Word};
 
 members! {
     /// `wallet-cover`: how much money of each account is proven.
@@ -36,13 +37,16 @@ impl Kind for Cover {
     }
 }
 
-/// One account of a cover, written as `<ledger account>/<owner>/<available>/<last line>`.
+/// One account of a cover, written as `<ledger account>/<owner>/<currency>/<available>/<last
+/// line>`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Covered {
     /// The ledger account.
     pub account: LedgerAccountId,
     /// Whose money it is.
     pub owner: Owner,
+    /// The currency of the account, one that the library knows.
+    pub currency: Currency,
     /// Proven available amount in the smallest unit.
     pub available: Balance,
     /// Sequence of the last line counted.
@@ -52,9 +56,14 @@ pub struct Covered {
 impl Word for Covered {
     fn guess(text: &str) -> Option<Self> {
         let mut parts = text.split('/');
+        let account = Word::guess(parts.next()?)?;
+        let owner = Word::guess(parts.next()?)?;
+        let currency = Currency::guess(parts.next()?)?;
+        Money::new(0, currency.clone()).ok()?;
         let covered = Self {
-            account: Word::guess(parts.next()?)?,
-            owner: Word::guess(parts.next()?)?,
+            account,
+            owner,
+            currency,
             available: Word::guess(parts.next()?)?,
             last_line: Word::guess(parts.next()?)?,
         };
@@ -63,8 +72,9 @@ impl Word for Covered {
 
     fn write(&self) -> String {
         let (account, owner) = (self.account.write(), self.owner.write());
+        let currency = self.currency.write();
         format!(
-            "{account}/{owner}/{}/{}",
+            "{account}/{owner}/{currency}/{}/{}",
             self.available.write(),
             self.last_line
         )

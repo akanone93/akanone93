@@ -6,7 +6,7 @@
 use proofs::{
     Act, Approved, Binding, CellId, Channel, Checked, Enrolled, Evidence, Hash, Known, Method,
     PersonKey, PinChannel, PinProof, Refusal, Release, Releases, Shown, SignedBytes, Statement,
-    Text, content,
+    Text, Unspent, content,
 };
 
 use super::permitted::checked;
@@ -106,6 +106,19 @@ impl Sample {
         binding: &Binding,
         known: &Known<'_>,
     ) -> Result<Approved<A>, Refusal> {
+        let unspent = self.verify(way, facts, binding, known)?;
+        let usage = unspent.entry().entered();
+        unspent.use_once(usage)
+    }
+
+    /// The check without the last step.
+    pub fn verify<A: Act>(
+        &self,
+        way: Way,
+        facts: A,
+        binding: &Binding,
+        known: &Known<'_>,
+    ) -> Result<Unspent<A>, Refusal> {
         let proof = checked_pin(&self.pin);
         let (key, signature) = (self.key, &self.signature);
         let method = match way {
@@ -124,9 +137,7 @@ impl Sample {
             device: &self.device,
             method,
         };
-        let unspent = evidence.verify(facts, binding, known)?;
-        let usage = unspent.entry().entered();
-        unspent.use_once(usage)
+        evidence.verify(facts, binding, known)
     }
 }
 

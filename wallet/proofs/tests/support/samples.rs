@@ -75,6 +75,7 @@ pub fn cover() -> Cover {
     let covered = |last: char, available| Covered {
         account: w(&format!("lac_01jv000000000000000000000{last}")),
         owner: w("pty_01jv0000000000000000000000"),
+        currency: w("ETB"),
         available: Balance::new(available).unwrap(),
         last_line: 7,
     };

@@ -4,9 +4,9 @@
 //! Samples of contents that a person confirms.
 
 use proofs::{
-    Account, Act, Binding, CardOnline, Channel, CodePurpose, Entry, Exchange, Hash, LoanAccept,
-    Mandate, Money, MovementType, Payee, PayeeName, PayerCode, Payment, PaymentFile, PayoutNow,
-    PhoneAdd, Rate, Step,
+    Account, Act, Binding, CardOnline, Channel, CodePurpose, ConfirmedFor, Entry, Exchange, Hash,
+    LoanAccept, Mandate, Money, MovementType, Payee, PayeeName, PayerCode, Payment, PaymentFile,
+    PayoutNow, PhoneAdd, Rate, Step,
 };
 
 use super::values::{DEVANAGARI, TAMIL, YORUBA};
@@ -16,6 +16,7 @@ pub const UNTIL: &str = "2026-12-22T09:20:04.120Z";
 pub const QUOTE: &str = "qte_01jv0000000000000000000000";
 pub const APPROVAL: &str = "apr_01jv0000000000000000000000";
 pub const SESSION: &str = "ses_01jv0000000000000000000000";
+pub const CUSTOMER: &str = "pty_01jv000000000000000000000c";
 
 pub fn binding(reference: &str) -> Binding {
     Binding {
@@ -243,6 +244,10 @@ fn every_payment(visitor: &mut impl ActVisitor, channel: Channel) {
         step: Step::HandOver,
         ..payment()
     };
+    let hand_over = ConfirmedFor {
+        facts: hand_over,
+        party: w(CUSTOMER),
+    };
     visitor.visit("cash handed over", &hand_over, QUOTE, channel);
     let full = Payment {
         movement: MovementType::RemitOut,
@@ -306,6 +311,7 @@ fn only_in_the_app(visitor: &mut impl ActVisitor) {
         model: w("Model 7"),
         phone_key: Hash::of(b"phone key"),
         approval_key: Some(Hash::of(b"approval key")),
+        first_envelope: Some(Hash::of(b"envelope")),
     };
     let registration = "app_01jv0000000000000000000000";
     visitor.visit("enrolment of a phone", &phone, registration, Channel::App);

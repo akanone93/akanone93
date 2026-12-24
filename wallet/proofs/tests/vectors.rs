@@ -13,7 +13,8 @@
 //!   the key `key_public_of` in `keys.json`. `register` is the answer of the register of used
 //!   statements, and `tolerance_ms` says how far in the future the receiver accepts a statement.
 //!   With `second_parts` a second signature is checked; its key is `second_public_of`, registered
-//!   under its own name and otherwise like the first. A good line has the `hash` of the complete
+//!   under its own name and otherwise like the first, but for `second_key_cell` where that is
+//!   given. A good line has the `hash` of the complete
 //!   statement and in `values` what every member says, as `name=value`; the values of a list have
 //!   their place behind the name, as in `aud[0]`.
 //! * `registrations.json`: keys that somebody wants to register, read by `keys.rs`.
@@ -88,7 +89,7 @@ fn statement_vectors_pass() {
     let right = made.cases.len();
     made.cases.extend(wrong_cases());
     assert_eq!(outline(&cases), outline(&made.cases));
-    assert_eq!((right, cases.len()), (80, 224));
+    assert_eq!((right, cases.len()), (80, 225));
 }
 
 /// Whether a good line of the file has each code of an enumeration under this name.

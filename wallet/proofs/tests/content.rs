@@ -305,6 +305,7 @@ fn an_act_is_refused_on_a_channel_that_cannot_show_it() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: None,
+        first_envelope: None,
     };
     let refused = Some(Refusal::Channel);
     assert_eq!(made(&phone, SESSION, Channel::Ussd).err(), refused);
@@ -413,6 +414,7 @@ fn facts_that_do_not_fit_each_other_make_no_content() {
         model: w("Model 7"),
         phone_key: Hash::of(b"key"),
         approval_key: same,
+        first_envelope: None,
     };
     refused(&phone, SESSION);
 }

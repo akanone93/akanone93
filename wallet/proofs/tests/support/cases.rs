@@ -47,6 +47,8 @@ pub struct Case {
     statement: Result<String, usize>,
     /// The statement with the second signature and the name of its key.
     second: Option<(String, String)>,
+    /// The cell of the second key, where it is another one than that of the first.
+    second_cell: Option<String>,
     /// What a good statement says, and its hash.
     says: Option<(Vec<String>, String)>,
 }
@@ -93,6 +95,7 @@ impl Case {
             facts,
             statement: Ok(text.to_owned()),
             second: None,
+            second_cell: None,
             says: None,
         }
     }
@@ -108,6 +111,14 @@ impl Case {
     pub fn with_second(self, text: &str, key: &TestKey) -> Self {
         Self {
             second: Some((text.to_owned(), key.kid.to_owned())),
+            ..self
+        }
+    }
+
+    /// Registers the second key for another cell.
+    pub fn with_second_cell(self, cell: &str) -> Self {
+        Self {
+            second_cell: Some(cell.to_owned()),
             ..self
         }
     }
@@ -152,6 +163,9 @@ impl Case {
             put("second_parts", parts(text));
             put("second_public_of", Value::Text(key.clone()));
         }
+        if let Some(cell) = &self.second_cell {
+            put("second_key_cell", Value::Text(cell.clone()));
+        }
         if let Some((values, hash)) = &self.says {
             put("values", Value::List(values.clone()));
             put("hash", Value::Text(hash.clone()));
@@ -165,6 +179,7 @@ impl Case {
             .ok_or_else(|| text(&mut row, "filled").parse().expect("a number"));
         let second = joined(&mut row, "second_parts")
             .map(|parts| (parts, text(&mut row, "second_public_of")));
+        let second_cell = optional(&mut row, "second_key_cell");
         let says = optional(&mut row, "hash").map(|hash| match row.take("values") {
             Some(Value::List(values)) => (values, hash),
             _ => panic!("a hash without values"),
@@ -174,28 +189,32 @@ impl Case {
             facts: facts.into(),
             statement,
             second,
+            second_cell,
             says,
         }
     }
 
     fn keys<T: Kind>(&self) -> Keys {
-        let entry = |kid: &str, alg: Algorithm, public_of: &str| {
+        let entry = |kid: &str, alg: Algorithm, public_of: &str, cell: &str| {
             Key::new::<T>(
                 w(kid),
                 alg,
                 w(self.fact("key_iss")),
-                w(self.fact("key_cell")),
+                w(cell),
                 w(self.fact("key_env")),
                 &public(public_of).1,
             )
             .unwrap()
         };
         let alg = w(self.fact("key_alg"));
-        let mut keys = vec![entry(self.fact("key_kid"), alg, self.fact("key_public_of"))];
+        let cell = self.fact("key_cell");
+        let first = entry(self.fact("key_kid"), alg, self.fact("key_public_of"), cell);
+        let mut keys = vec![first];
         if let Some((_, second)) = &self.second
             && second != self.fact("key_kid")
         {
-            keys.push(entry(second, public(second).0, second));
+            let cell = self.second_cell.as_deref().unwrap_or(cell);
+            keys.push(entry(second, public(second).0, second, cell));
         }
         Keys::new(keys).unwrap()
     }

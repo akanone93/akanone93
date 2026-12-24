@@ -227,9 +227,10 @@ impl Meaning for Cover {
     fn meaning(&self) -> Vec<String> {
         let accounts = self.accounts.iter().map(|covered| {
             format!(
-                "{}/{}/{}/{}",
+                "{}/{}/{}/{}/{}",
                 covered.account.write(),
                 covered.owner.write(),
+                covered.currency.write(),
                 covered.available.minor_units(),
                 covered.last_line
             )

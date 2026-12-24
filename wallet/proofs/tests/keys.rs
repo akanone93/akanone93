@@ -21,8 +21,8 @@ use proptest::test_runner::RngSeed;
 use support::files::{outcome, read, text};
 use support::registrations::{facts, registrations};
 use support::{
-    CELL, ED25519, ISSUER, Judged as _, OTHER_P256, P256, PERMIT_ID, Register, TestKey, accept,
-    base64url, common, expected, permit, right, unhex, w, with_s,
+    CELL, ED25519, ISSUER, Judged as _, OTHER_CELL, OTHER_P256, P256, PERMIT_ID, Register, TestKey,
+    accept, base64url, common, expected, permit, right, unhex, w, with_s,
 };
 
 fn register(alg: Algorithm, iss: &str, cell: &str, env: Env, public: &[u8]) -> Option<Refusal> {
@@ -182,6 +182,37 @@ fn a_key_of_the_test_does_not_sign_beside_a_live_one() {
     };
     assert_eq!(second(Env::Live), None);
     assert_eq!(second(Env::Test), Some(Refusal::Environment));
+}
+
+// Verifies: PRF-001. The second key belongs to the cell of the statement as well.
+#[test]
+fn a_key_of_another_cell_does_not_sign_beside_one_of_this_cell() {
+    let cell = w(CELL);
+    let nobody = "technical-user-1";
+    let made = |key: &TestKey| {
+        let common = proofs::Common {
+            iss: w(nobody),
+            ..common(PERMIT_ID)
+        };
+        key.make(&common, &permit())
+    };
+    let key = |key: &TestKey, cell: &str| {
+        let public = unhex(key.public);
+        let name = w(key.kid);
+        Key::new::<Permit>(name, key.alg, w(nobody), w(cell), Env::Live, &public).unwrap()
+    };
+    let expected = proofs::Expected {
+        issuer: nobody,
+        ..expected(&cell)
+    };
+    let keys = Keys::new(vec![key(&P256, CELL)]).unwrap();
+    let first = Permit::judge(made(&P256), None, &expected, &keys, Register::First).unwrap();
+    let second = |cell: &str| {
+        let keys = Keys::new(vec![key(&ED25519, cell)]).unwrap();
+        first.also_signed(&made(&ED25519), &keys).err()
+    };
+    assert_eq!(second(CELL), None);
+    assert_eq!(second(OTHER_CELL), Some(Refusal::Cell));
 }
 
 proptest! {

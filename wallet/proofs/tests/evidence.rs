@@ -414,6 +414,7 @@ fn a_phone_is_enrolled_with_the_pin_and_the_key_that_the_content_names() {
         model: w("Model 7"),
         phone_key: key,
         approval_key: None,
+        first_envelope: None,
     };
     let check = |facts: PhoneAdd, way, key| {
         let sample = Sample::new(&facts, &binding, Channel::App).sign(key);

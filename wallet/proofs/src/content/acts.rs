@@ -7,7 +7,7 @@ use super::declared::Subject;
 use super::reference::ReferenceKind;
 use super::row::{Row, RowKey, RowType, RowValue};
 use crate::kinds::person::PinPurpose;
-use crate::words::{Hash, Word as _};
+use crate::words::{Hash, PartyId, Word as _};
 use crate::{Channel, Refusal};
 use alloc::vec::Vec;
 
@@ -260,8 +260,12 @@ impl ActCode {
         }
     }
 
-    /// Whether the content names a document, a tree of items or an envelope.
-    const fn has_hash(self) -> bool {
+    /// Whether the content names a document, a tree of items or an envelope. An enrolment does so
+    /// at a registration only, where it takes the place of the second entry of the new PIN.
+    const fn has_hash(self, reference: ReferenceKind) -> bool {
+        if matches!(self, Self::PhoneAdd) {
+            return matches!(reference, ReferenceKind::Registration);
+        }
         matches!(
             self,
             Self::PaymentFile
@@ -270,6 +274,16 @@ impl ActCode {
                 | Self::PinAgain
                 | Self::PinPresent
         )
+    }
+
+    /// Whether the act can, or must, name another person for whom it is confirmed. A hand-over of
+    /// cash is always for somebody; a sign-in never is.
+    pub(super) const fn may_be_for(self, named: bool) -> bool {
+        match self {
+            Self::CashHandOver => named,
+            Self::SignIn | Self::View => !named,
+            _ => true,
+        }
     }
 
     const fn references(self) -> &'static [ReferenceKind] {
@@ -304,7 +318,7 @@ impl ActCode {
             }
         }
         left.next().is_none()
-            && hash.is_some() == self.has_hash()
+            && hash.is_some() == self.has_hash(reference)
             && self.references().contains(&reference)
             && (!self.is_payment() || PAIRS.iter().all(|(one, other)| paired(rows, *one, *other)))
             && (self != Self::Change || is_declared(rows))
@@ -338,6 +352,11 @@ pub trait Rows {
     /// The document, tree of items or envelope.
     #[doc(hidden)]
     fn hash(&self) -> Option<Hash> {
+        None
+    }
+    /// The person for whom somebody else confirms.
+    #[doc(hidden)]
+    fn for_party(&self) -> Option<&PartyId> {
         None
     }
     /// The phone key that alone may sign this content.

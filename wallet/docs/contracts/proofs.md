@@ -105,6 +105,7 @@ The content is the member `content` in every interface. It is a canonical object
 | `act` | Code of what happens, from the table below |
 | `rows` | List of `key`, `type`, `value`; at most 10. All are shown, in this order |
 | `ref` | Quote, container, mandate, approval, session, registration or recovery ID |
+| `for` | Party ID of the person or company for whom somebody else confirms: the customer in `cash_hand_over`, and in every content that a second person signs (guardian, trusted person, second user of a company) the one for whom it is. Both signers sign these same bytes. Absent otherwise; never in `sign_in` and `view` |
 | `hash` | SHA-256 of a document, file, tree of items or envelope, where there is one |
 | `until` | Instant after which the confirmation is void |
 
@@ -122,7 +123,7 @@ The act of a payment follows from its movement type, never from a field of the r
 | `payment_claim` | `claim_transfer`, when the receiver claims it |
 | `payment_refund` | `refund` |
 | `cash_in`, `cash_out` | `cash_in`; `cash_out`, confirmed by the customer |
-| `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent |
+| `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent; `for` names the customer |
 | `float_send`, `float_withdraw` | `float_transfer`; `float_withdrawal` |
 | `loan_repay`, `loan_cancel` | `loan_repayment`, `loan_recovery`; `loan_cancellation` |
 | `savings_put_in` | `savings_contribution`, `group_contribution`, `deposit_open` |
@@ -142,7 +143,7 @@ The rows of each act:
 | `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
 | `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. Subject and types stand in the declaration of the operation, as `change:<subject>:<type>`; the closed list of the library is compared with all declarations | Yes |
 | `payout_now` | Payout at once of an open batch (`STL-027`) | `amount` (`amount`), `charges` (`amount`), `to_account` (`account`), `day` (`date`, the expected arrival) | No |
-| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
+| `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3); at the enrolment of a further phone there is no `hash` | No |
 | `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
 | `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
 
@@ -191,6 +192,10 @@ A phone has two keys that matter here. Both belong to the runtime of the platfor
 4. `identity` stores public keys, content, `shown` and PIN proof, and passes them to the guard, which checks them itself and enters the keys into its own register.
 
 A key that somebody on a server puts in place of the real one has no PIN proof and is worth nothing. For a further phone the same rules hold; the proofs that a new phone needs besides the PIN are those of [identity](../modules/identity.md) §4.6.
+
+### Two proofs
+
+An approval `approve+` consists of two different proofs over the same content: the approval key (finger or face), the PIN, the approval key of another trusted phone of the person, or another person with the right to decide. The same proof twice is one: the PIN is one proof on every channel, and the signature of the phone key beside a PIN, and the operator's network on USSD, are conditions of the PIN proof and no proofs of their own. A second person counts only where the content names in `for` the one for whom it is confirmed. The library says which kinds of proof a checked confirmation has (signature of the phone, PIN proof, sign of the network) and joins two confirmations only where they are different; the two are used once. Whether the second person has the right to decide is for the receiver.
 
 ### 2.4 Pass of a request
 
@@ -418,7 +423,7 @@ How much money of an account is proven. The watch computes it from proven moveme
 |---|---|
 | `n` | Number of the batch, without gaps |
 | `permits` | Number of the last permit of the guard that is contained in the amounts |
-| `accounts` | List of `<ledger account>/<owner>/<proven available amount>/<sequence of the last line counted>` |
+| `accounts` | List of `<ledger account>/<owner>/<currency>/<proven available amount>/<sequence of the last line counted>`. The currency is that of the account and one that the library knows; the amount is zero or more. No account stands twice |
 
 ## 10. Stop order
 

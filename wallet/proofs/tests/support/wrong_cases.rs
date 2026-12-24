@@ -345,7 +345,28 @@ fn second_signatures() -> Vec<Case> {
         second("a second statement that is too long", "size", &long),
         second("a second text without form", "form", &long[1..]),
         first("the first signature again as the second", "repeated").with_second(&text, &ED25519),
+        second_of_another_cell(),
     ]
+}
+
+/// The issuer is no part of a cell, so that only the registered keys say where it belongs.
+fn second_of_another_cell() -> Case {
+    let nobody = "technical-user-1";
+    let common = Common {
+        iss: w(nobody),
+        ..common(PERMIT_ID)
+    };
+    let made = |key: &super::TestKey| key.make(&common, &permit()).as_str().to_owned();
+    let changed = [("issuer", nobody), ("key_iss", nobody)];
+    let name = "a second signature under a key of another cell";
+    Case::new(
+        (name, Permit::TYP, "cell"),
+        &made(&ED25519),
+        &ED25519,
+        &changed,
+    )
+    .with_second(&made(&P256), &P256)
+    .with_second_cell(OTHER_CELL)
 }
 
 pub fn payload_of(text: &str) -> String {
