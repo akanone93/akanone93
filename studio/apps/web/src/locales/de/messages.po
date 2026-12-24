@@ -1738,6 +1738,12 @@ msgstr "Ein Host ist eine Domain in Kleinbuchstaben ohne https://, etwa app.exam
 msgid "devices.paramsHint"
 msgstr "Ein JSON-Objekt, etwa {\"id\": \"42\"}. Für eine Seite ohne Parameter leer lassen."
 
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKeyKept"
+msgstr "Ein Schlüssel ist gespeichert und wird nie angezeigt. Leer lassen, um ihn zu behalten."
+
 #. Error under the key name field when the name is in use.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -2631,6 +2637,12 @@ msgstr "Eintrag hinzufügen"
 #: apps/web/src/features/designers/source-values.messages.ts
 msgid "designers.source.itemAdd"
 msgstr "Eintrag hinzufügen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addKey"
+msgstr "Schlüssel hinzufügen"
 
 #. Button that adds the typed translation key to the app.
 #. js-lingui-explicit-id
@@ -3633,6 +3645,12 @@ msgstr "Sofort anwenden"
 msgid "ussd.colApproval"
 msgstr "Genehmigung"
 
+#. Key use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.useApproval"
+msgstr "Bestätigung"
+
 #. Name of the approval publish step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -4088,6 +4106,18 @@ msgstr "Audit-Eintrag {sequence}"
 msgid "approvals.auditHeading"
 msgstr "Audit-Einträge"
 
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatesTitle"
+msgstr "Auth- und Speicher-Delegates"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.authDelegate"
+msgstr "Auth-Delegate"
+
 #. Label of the field for the one-time code.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -4523,6 +4553,12 @@ msgstr "Cache-Schlüssel"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.callbackTitle"
 msgstr "Rückruf-Pfad"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transport"
+msgstr "Aufruf als"
 
 #. Before the plugins that call a function, each a button that selects the plugin on the app canvas.
 #. js-lingui-explicit-id
@@ -5370,6 +5406,12 @@ msgstr "Client-Zertifikat (mTLS)"
 msgid "admin.destinations.clientCertificate"
 msgstr "Client-Zertifikat (PEM, optional)"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientCertificate"
+msgstr "Client-Zertifikat (PEM)"
+
 #. Field of an OAuth client ID.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -5381,6 +5423,12 @@ msgstr "Client-ID"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.destinations.clientKey"
 msgstr "Privater Client-Schlüssel (PEM, optional)"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKey"
+msgstr "Privater Client-Schlüssel (PEM)"
 
 #. A device API.
 #. js-lingui-explicit-id
@@ -6990,6 +7038,12 @@ msgstr "Beeinträchtigt"
 msgid "motion.delay"
 msgstr "Verzögerung (ms)"
 
+#. Sidebar entry: auth and storage delegates.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navDelegates"
+msgstr "Delegates"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -8314,6 +8368,12 @@ msgstr "Sitzung beenden"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.stateEnded"
 msgstr "Beendet"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.endpoint"
+msgstr "Endpunkt"
 
 #. Explains the abort button.
 #. js-lingui-explicit-id
@@ -9839,6 +9899,12 @@ msgstr "Ab Version"
 msgid "data.planFrom"
 msgstr "Ab Version {from}"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.functionName"
+msgstr "Funktion"
+
 #. What a kill switch disables.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -10702,6 +10768,12 @@ msgstr "Für http- und https-Links sind die Hosts da."
 msgid "designers.source.mockStatus"
 msgstr "HTTP-Status"
 
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transportHttps"
+msgstr "HTTPS-Endpunkt"
+
 #. Sized by its content.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -11127,6 +11199,12 @@ msgstr "Instanz von {name}"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.usage"
 msgstr "Instanzen in allen Apps"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keysTitle"
+msgstr "Schlüssel des Instituts"
 
 #. A configuration value's type.
 #. js-lingui-explicit-id
@@ -11669,6 +11747,12 @@ msgstr "Runbook zur Schlüsselzeremonie"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.keys"
 msgstr "Schlüsselgenerationen"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colKeyId"
+msgstr "Schlüsselname"
 
 #. Label.
 #. js-lingui-explicit-id
@@ -13967,6 +14051,12 @@ msgstr "Neue Organisation"
 msgid "appNavigation.newPath"
 msgstr "Neuer Pfad"
 
+#. Dialog text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retireBody"
+msgstr "Neue PINs und Bestätigungen verwenden diesen Schlüssel sofort nicht mehr. Das lässt sich nicht rückgängig machen."
+
 #. Button and dialog title: add a plugin to the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -14410,6 +14500,12 @@ msgstr "Noch keine Bilder. Lade sie im Tab „Assets“ hoch."
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.impact.none"
 msgstr "Noch keine Instanz verwendet diese Komponente."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keysEmpty"
+msgstr "Noch kein Schlüssel. Ein aktiver Delegate braucht einen PIN-Schlüssel."
 
 #. Empty state.
 #. js-lingui-explicit-id
@@ -14962,6 +15058,12 @@ msgstr "Nicht verfügbar"
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.userDataNone"
 msgstr "Nicht gewählt"
+
+#. Note.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.notConfigured"
+msgstr "Noch nicht eingerichtet."
 
 #. The developer console's state while it is closed or has no dev session.
 #. js-lingui-explicit-id
@@ -16709,6 +16811,12 @@ msgstr "Person"
 msgid "admin.restrictions.subjectPerson"
 msgstr "Person · {name}"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNumber"
+msgstr "Telefonnummer für den Test"
+
 #. Title of the card listing the phones signed in to the Plux Dev app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -16774,6 +16882,12 @@ msgstr "Wählen Sie diese Zahl auf dem Telefon, um es zuzulassen. Nur Sie sehen 
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.pin-short"
 msgstr "Anheften"
+
+#. Key use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.usePin"
+msgstr "PIN"
 
 #. Button on an app's card that pins the app to the top; name is the app.
 #. js-lingui-explicit-id
@@ -17068,6 +17182,12 @@ msgstr "Pluralbeispiel"
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.functionNote"
 msgstr "Plux-Apps laden eine Datenquelle noch nicht aus einer Funktion, deshalb bleibt diese Quelle auf einem Gerät leer. Rufen Sie die Funktion stattdessen aus einer Aktion auf und legen Sie ihr Ergebnis im State ab."
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.transportFunction"
+msgstr "Plux-Funktion"
 
 #. Kind of data source: a Plux Function. Plux Function is a product name.
 #. js-lingui-explicit-id
@@ -17518,6 +17638,12 @@ msgstr "Öffentlich"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.visibility.note"
 msgstr "Öffentliche Elemente sind für die ganze Installation sichtbar und werden zuvor auf Geheimnisse geprüft."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.publicKey"
+msgstr "Öffentlicher Schlüssel (Base64 des unkomprimierten P-256-Punkts)"
 
 #. Caption.
 #. js-lingui-explicit-id
@@ -17980,6 +18106,12 @@ msgstr "Projekt neu erzeugen"
 msgid "ussd.region"
 msgstr "Region des Endpunkts (Ländercode)"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegateRegion"
+msgstr "Region des Endpunkts (zwei Buchstaben)"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -18339,6 +18471,12 @@ msgstr "Eigene Prüfung {n} entfernen"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataRemove"
 msgstr "Datenquelle entfernen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.removeDelegate"
+msgstr "Delegate entfernen"
 
 #. Button that removes the chosen state entry unless something still reads it.
 #. js-lingui-explicit-id
@@ -19168,11 +19306,29 @@ msgstr "Aufbewahrung"
 msgid "admin.retentionTitle"
 msgstr "Aufbewahrung"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retire"
+msgstr "Zurückziehen"
+
+#. Dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retireKey"
+msgstr "Schlüssel {name} zurückziehen?"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.retired"
 msgstr "Außer Betrieb"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colRetired"
+msgstr "Zurückgezogen"
 
 #. State of background jobs that failed and will be tried again.
 #. js-lingui-explicit-id
@@ -19539,6 +19695,12 @@ msgstr "Nach dem Bisherigen ausführen"
 msgid "layout.runGap"
 msgstr "Zeilenabstand"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runTest"
+msgstr "Test ausführen"
+
 #. Button that builds the source and runs its stored test cases.
 #. js-lingui-explicit-id
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
@@ -19736,6 +19898,12 @@ msgstr "Als Vorlage speichern"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.save"
 msgstr "Änderungen speichern"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveDelegate"
+msgstr "Delegate speichern"
 
 #. Button that saves a flag.
 #. js-lingui-explicit-id
@@ -20666,6 +20834,12 @@ msgstr "An das Gerät gesendet."
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.list-hint"
 msgstr "Mehrere Werte durch Kommas trennen."
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.serverRoots"
+msgstr "Server-Stammzertifikate (PEM, leer für die öffentlichen)"
 
 #. Sidebar entry.
 #. js-lingui-explicit-id
@@ -22029,6 +22203,12 @@ msgstr "Gestoppt"
 msgid "installation.navStorage"
 msgstr "Speicher"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.storageDelegate"
+msgstr "Speicher-Delegate"
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -22478,6 +22658,12 @@ msgstr "Laufzeit"
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.opTest"
 msgstr "prüfen"
+
+#. Heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testTitle"
+msgstr "Testaufruf"
 
 #. Label of a node test ID.
 #. js-lingui-explicit-id
@@ -23169,6 +23355,18 @@ msgstr "Der Standardwert ist kein gültiges JSON."
 msgid "experiments.badJson"
 msgstr "Der Standardwert muss gültiges JSON sein."
 
+#. Result.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testPassed"
+msgstr "Der Delegate hat wie erwartet geantwortet."
+
+#. Result.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testFailed"
+msgstr "Der Delegate hat den Test nicht bestanden."
+
 #. Message when writing the Delivery choice was refused; the server's reason follows.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -23504,6 +23702,12 @@ msgstr "Der Anfangswert ist kein gültiges JSON."
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.detach.description"
 msgstr "Die Instanz wird zu einfachen Knoten mit neuen IDs und folgt der Komponente nicht mehr. Das lässt sich in einem Schritt rückgängig machen."
+
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatesCaption"
+msgstr "Die Dienste des Instituts, die eine PIN prüfen und Nutzerdaten für USSD-Sitzungen speichern."
 
 #. Shown when the invitation is refused.
 #. js-lingui-explicit-id
@@ -24196,6 +24400,12 @@ msgstr "Die Vorlage wird kopiert. Spätere Änderungen daran ändern dieses Plug
 msgid "newApp.template.failed"
 msgstr "Die Vorlagen konnten nicht geladen werden."
 
+#. Statement.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.testNote"
+msgstr "Der Test ruft den Auth-Delegate ohne echte PIN auf. Geben Sie hier niemals eine PIN ein."
+
 #. Status in the Code tab when the tests of a function could not run.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -24795,6 +25005,12 @@ msgstr "Dieses Feld ist erforderlich"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.headerSecret"
 msgstr "Dieser Header enthält Zugangsdaten, und wer die App hat, kann alles darin lesen. Schalten Sie „Anmeldung des Benutzers mitsenden“ ein oder rufen Sie die API über das Plux-Gateway auf, das Schlüssel auf dem Server hält."
+
+#. Field error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.badKey"
+msgstr "Das ist kein Base64."
 
 #. Error under a text area whose text is not JSON.
 #. js-lingui-explicit-id
@@ -25786,6 +26002,12 @@ msgstr "Nutzung"
 msgid "analytics.usageTitle"
 msgstr "Nutzung"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colUse"
+msgstr "Verwendung"
+
 #. Label of the choice of what a new flow is for: steps other actions run, or a page guard.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/flows.messages.ts
@@ -26020,6 +26242,12 @@ msgstr "USSD-Ausnahmen"
 msgid "channels.ussdOnly"
 msgstr "Nur USSD (keine Flutter-App)"
 
+#. Dialog text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.removeDelegateBody"
+msgstr "USSD-Sitzungen, die ihn brauchen, schlagen fehl, bis ein anderer eingerichtet ist."
+
 #. Short version label beside a collection in the database designer's list, e.g. v3.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -26043,6 +26271,12 @@ msgstr "v{version} · {placement}"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.valid"
 msgstr "Gültig"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colFrom"
+msgstr "Gültig ab"
 
 #. Status when the edited JSON passed validation.
 #. js-lingui-explicit-id
@@ -26979,6 +27213,12 @@ msgstr "Einbetten in"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.command.wrap"
 msgstr "Auswahl in Spalte einbetten"
+
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.clientKeyWrite"
+msgstr "Nur schreibbar: Er wird nie wieder angezeigt."
 
 #. Field label: horizontal canvas coordinate of a box, in canvas units.
 #. js-lingui-explicit-id

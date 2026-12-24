@@ -16,6 +16,7 @@ import {
   ShortCodeState,
   UssdAdapterSchema,
   UssdAdapterService,
+  UssdDelegateSchema,
   UssdExceptionSchema,
   UssdIdentityService,
   UssdService,
@@ -40,6 +41,8 @@ export interface UssdFixture {
   pendingApproval?: string;
   runtimes?: { id: string; name: string }[];
   exceptions?: { id: string; state: string; factors: string[]; approval?: string }[];
+  /** The delegates that are configured, by purpose. */
+  delegates?: { purpose: string; outside?: boolean; keys?: string[] }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -165,6 +168,52 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
     }),
   );
   service(UssdIdentityService, {
+    getUssdDelegate: (req) => {
+      const d = (fx.delegates ?? []).find((x) => x.purpose === req.purpose);
+      if (d === undefined) {
+        throw new ConnectError("PLX-1004: no delegate", Code.NotFound);
+      }
+      return {
+        delegate: create(UssdDelegateSchema, {
+          purpose: d.purpose,
+          transport: "https",
+          endpoint: "https://bank.example/auth",
+          clientCertificate: "CERT",
+          clientKeySet: true,
+          outsideResidencyRegion: d.outside ?? false,
+          version: 4n,
+          keys: (d.keys ?? []).map((keyId) => ({ id: keyId, keyId, use: "pin" })),
+        }),
+      };
+    },
+    putUssdDelegate: (req) => {
+      fx.sent?.push({
+        put: req.purpose,
+        endpoint: req.endpoint,
+        key: req.clientKey,
+        enabled: req.enabled,
+        version: Number(req.expectedVersion),
+      });
+      return {};
+    },
+    addInstitutionKey: (req) => {
+      fx.sent?.push({ key: req.keyId, use: req.use, bytes: [...req.publicKey] });
+      return {};
+    },
+    retireInstitutionKey: (req) => {
+      fx.sent?.push({ retire: req.institutionKeyId });
+      return {};
+    },
+    testUssdDelegate: (req) => {
+      fx.sent?.push({ test: req.msisdn });
+      return {
+        ok: false,
+        steps: [
+          { name: "connect", ok: true },
+          { name: "reply", ok: false, problem: "bad reply" },
+        ],
+      };
+    },
     listUssdExceptions: () => ({ exceptions }),
     requestUssdException: (req) => {
       fx.sent?.push({

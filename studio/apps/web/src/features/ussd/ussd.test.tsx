@@ -244,3 +244,43 @@ describe("exceptions", () => {
     await waitFor(() => expect(sent).toEqual([{ revoke: "x1", reason: "no longer needed" }]));
   });
 });
+
+describe("delegates", () => {
+  const perms = ["ussd.view", "ussd.manage"];
+
+  // Verifies: STU-147.
+  test("keeps the stored key, never shows it and warns about the region [STU-147]", async () => {
+    const sent: unknown[] = [];
+    open("/delegates", { permissions: perms, ussd: { sent, delegates: [{ purpose: "auth", outside: true }] } });
+    const auth = within(await screen.findByRole("region", { name: "Auth delegate" }, slow));
+    expect((await auth.findByRole("note")).textContent).toContain("residency");
+    expect(auth.getByText("A key is stored and is never shown. Leave empty to keep it.")).toBeTruthy();
+    fireEvent.click(auth.getByRole("button", { name: "Save delegate" }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { put: "auth", endpoint: "https://bank.example/auth", key: "", enabled: false, version: 4 },
+      ]),
+    );
+    const storage = within(screen.getByRole("region", { name: "Storage delegate" }));
+    expect(await storage.findByText("Not configured yet.")).toBeTruthy();
+  });
+
+  // Verifies: STU-147.
+  test("adds a key and tests without a PIN, clearing the number [STU-147]", async () => {
+    const sent: unknown[] = [];
+    open("/delegates", { permissions: perms, ussd: { sent, delegates: [{ purpose: "auth" }] } });
+    const auth = within(await screen.findByRole("region", { name: "Auth delegate" }, slow));
+    fireEvent.change(await auth.findByRole("textbox", { name: "Key name" }), { target: { value: "k1" } });
+    type("Public key (base64 of the uncompressed P-256 point)", "BAEC");
+    fireEvent.click(auth.getByRole("button", { name: "Add key" }));
+    await waitFor(() => expect(sent).toEqual([{ key: "k1", use: "pin", bytes: [4, 1, 2] }]));
+    expect(auth.getByText(/without a real PIN/)).toBeTruthy();
+    const number = auth.getByLabelText("Phone number to test with") as HTMLInputElement;
+    fireEvent.change(number, { target: { value: "+251900000000" } });
+    fireEvent.click(auth.getByRole("button", { name: "Run test" }));
+    await auth.findByText("The delegate failed the test.");
+    expect(sent.at(-1)).toEqual({ test: "+251900000000" });
+    expect(auth.getByText(/bad reply/)).toBeTruthy();
+    expect(number.value).toBe("");
+  });
+});
