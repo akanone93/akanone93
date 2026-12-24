@@ -1100,6 +1100,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "parties"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "icu_normalizer",
+ "icu_properties",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "parties",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "parties-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "parties",
+ "tokio",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
