@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 
 use proofs::{
-    Act, Exit, Hash, Line, LoanAccept, MovementType, Owner, PartyId, PayeeName, PaymentFile,
-    ProofClass, Reference, RowKey, RowValue, Step, Word as _,
+    Act, ConfirmedFor, Exit, Hash, Line, LoanAccept, Money, MovementType, Owner, PartyId,
+    PayeeName, Payment, PaymentFile, ProofClass, Reference, RowKey, RowValue, Step, Word as _,
 };
 
 use super::facts::{CompanyRule, Registers};
@@ -16,7 +16,7 @@ use super::payee::{amount, compare_name, is_due, open_payee, payment};
 use super::{Backed, Use};
 use crate::canonical::{leaf, root};
 use crate::home::Desk;
-use crate::people::{Proven, Register, Who, confirm, read};
+use crate::people::{Proven, Register, Who, confirm, confirm_all, read};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, Evidence, Item, PermitRequest};
 use crate::table::Mode;
@@ -101,6 +101,44 @@ impl Bench<'_, '_> {
         Ok(proven)
     }
 
+    /// As [`Self::confirm`], for all who have confirmed one act (see [`confirm_all`]).
+    pub(super) fn confirm_all<A: Act>(
+        &mut self,
+        who: Who<'_>,
+        given: Vec<(&Confirmation, A)>,
+    ) -> Result<Vec<Proven>, GuardError> {
+        let register = Register {
+            keys: &self.registers.keys,
+            releases: &self.registers.releases,
+        };
+        let proven = confirm_all(self.desk, register, who, given)?;
+        for one in &proven {
+            self.backed.note(one, self.registers);
+        }
+        Ok(proven)
+    }
+
+    /// From the amount `two_proofs_from` of the own policy, two different proofs are demanded.
+    /// Where the policy names no amount for this class and currency, they are demanded always.
+    pub(super) fn enough_proofs(
+        &self,
+        class: ProofClass,
+        amount: &Money,
+        given: usize,
+    ) -> Result<(), GuardError> {
+        let amounts = &self.registers.policy.content.two_proofs_from;
+        let from = amounts
+            .iter()
+            .find(|(of, money)| *of == class && money.currency() == amount.currency())
+            .map(|(_, money)| money.minor_units());
+        let whole = amount.minor_units().saturating_add(self.backed.charges);
+        if given >= 2 || from.is_some_and(|from| whole < from) {
+            Ok(())
+        } else {
+            Err(GuardError::EvidenceInvalid)
+        }
+    }
+
     /// The person or organisation that pays. The institution cannot confirm as a person.
     pub(super) fn payer(&self) -> Result<PartyId, GuardError> {
         self.order.party().cloned().ok_or(GuardError::NotOwner)
@@ -123,38 +161,34 @@ impl Bench<'_, '_> {
         let (first, others) = confirmations
             .split_first()
             .ok_or(GuardError::EvidenceInvalid)?;
-        // A second proof must be another one over the same content.
-        let same = |other: &Confirmation| {
-            other.content == first.content && (other.method, other.key) != (first.method, first.key)
-        };
-        if others.len() > 1 || !others.iter().all(same) {
+        if others.len() > 1 {
             return Err(GuardError::EvidenceInvalid);
         }
         if self.order.act == MovementType::LoanDisbursement {
-            return self.loan(confirmations);
-        }
-        let payer = self.payer()?;
-        for confirmation in confirmations {
-            let proven = if self.order.act == MovementType::OnlineApproval {
-                self.approves_online(confirmation, &payer)?
-            } else {
-                self.pays(confirmation, Who::Only(&payer), None)?
-            };
-            if self.backed.uses.is_empty() {
-                self.once(&proven);
+            self.loan(confirmations)?;
+        } else if self.order.act == MovementType::OnlineApproval {
+            self.approves_online(confirmations)?;
+        } else {
+            let payer = self.payer()?;
+            let mut given = vec![(first, self.payment_of(first, None)?)];
+            for other in others {
+                given.push((other, self.payment_of(other, None)?));
             }
+            let proven = self.confirm_all(Who::Only(&payer), given)?;
+            self.once(proven.first().ok_or(GuardError::EvidenceInvalid)?);
         }
-        Ok(())
+        let leaves = self.backed.leaves.clone();
+        self.enough_proofs(ProofClass::Person, &leaves, confirmations.len())
     }
 
-    /// Checks a confirmation of this payment: content, name, day, and for which company it
-    /// speaks. Only an agent acts for an outlet without being a company of the register.
-    fn pays(
+    /// The facts that a confirmation of this payment must show: content, name, day, and for which
+    /// company it speaks. Only an agent acts for an outlet without being a company of the
+    /// register.
+    fn payment_of(
         &mut self,
         confirmation: &Confirmation,
-        who: Who<'_>,
         company: Option<&Line>,
-    ) -> Result<Proven, GuardError> {
+    ) -> Result<Payment, GuardError> {
         let content = read(confirmation)?;
         let facts = payment(
             (self.order, Step::Order),
@@ -179,7 +213,7 @@ impl Bench<'_, '_> {
         self.backed.charges = facts.charges.minor_units();
         self.name(&facts.name)?;
         is_due(&facts, self.desk)?;
-        self.confirm(confirmation, who, facts)
+        Ok(facts)
     }
 
     /// Outside the cell the name must be the one that the connector has given.
@@ -214,25 +248,49 @@ impl Bench<'_, '_> {
             .as_ref()
             .map_or(&self.order.amount, |file| &file.total)
             .clone();
-        let mut signed = BTreeSet::new();
-        for confirmation in confirmations {
-            let proven = match &file {
-                Some(file) => self.confirm(confirmation, Who::Known, file.clone())?,
-                None => self.pays(confirmation, Who::Known, Some(&rule.name))?,
-            };
-            signed.insert(approver(rule, &proven, &approved)?);
-            if self.backed.uses.is_empty() {
-                match (&file, item) {
-                    (Some(file), Some(item)) => self.container(&proven, file, item)?,
-                    _ => self.once(&proven),
-                }
-            }
-        }
         let needed = step(rule, &approved).ok_or(GuardError::EvidenceInvalid)?;
+        // Where several approvers sign, each names in `for` the company for whom it is.
+        let several = needed.1 > 1 || confirmations.len() > 1;
+        let company = several.then_some(&payer);
+        let proven = if let Some(file) = &file {
+            let given = confirmations.iter().map(|one| (one, file.clone()));
+            self.approvals(company, given.collect())?
+        } else {
+            let mut given = Vec::new();
+            for one in confirmations {
+                given.push((one, self.payment_of(one, Some(&rule.name))?));
+            }
+            self.approvals(company, given)?
+        };
+        let mut signed = BTreeSet::new();
+        for one in &proven {
+            signed.insert(approver(rule, one, &approved)?);
+        }
+        let first = proven.first().ok_or(GuardError::EvidenceInvalid)?;
+        match (&file, item) {
+            (Some(file), Some(item)) => self.container(first, file, item)?,
+            _ => self.once(first),
+        }
         if signed.len() < usize::try_from(needed.1.max(1)).unwrap_or(usize::MAX) {
             return Err(GuardError::EvidenceInvalid);
         }
-        Ok(())
+        self.enough_proofs(ProofClass::Company, &approved, confirmations.len())
+    }
+
+    /// The confirmations of the approvers, for whom they are confirmed where there are several.
+    fn approvals<A: Act>(
+        &mut self,
+        company: Option<&PartyId>,
+        given: Vec<(&Confirmation, A)>,
+    ) -> Result<Vec<Proven>, GuardError> {
+        let Some(company) = company else {
+            return self.confirm_all(Who::Known, given);
+        };
+        let named = given.into_iter().map(|(confirmation, facts)| {
+            let party = company.clone();
+            (confirmation, ConfirmedFor { facts, party })
+        });
+        self.confirm_all(Who::Known, named.collect())
     }
 
     /// The container that was approved, if this item belongs to it and says what the instruction
@@ -323,6 +381,7 @@ impl Bench<'_, '_> {
         let Owner::Party(borrower) = registered.owner.clone() else {
             return Err(GuardError::NotOwner);
         };
+        let mut given = Vec::new();
         for confirmation in confirmations {
             let content = read(confirmation)?;
             let (Some(total), Some(RowValue::Date(last_day)), Some(contract)) = (
@@ -338,11 +397,10 @@ impl Bench<'_, '_> {
                 last_day: *last_day,
                 contract,
             };
-            let proven = self.confirm(confirmation, Who::Only(&borrower), facts)?;
-            if self.backed.uses.is_empty() {
-                self.once(&proven);
-            }
+            given.push((confirmation, facts));
         }
+        let proven = self.confirm_all(Who::Only(&borrower), given)?;
+        self.once(proven.first().ok_or(GuardError::EvidenceInvalid)?);
         Ok(())
     }
 }

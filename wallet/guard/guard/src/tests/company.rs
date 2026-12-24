@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 
 use proofs::{
-    Algorithm, Amount, Binding, Channel, CompanyReference, Currency, Draft, Hash, Instant,
-    Instruction, Label, Line, Match, Owner, PaymentFile, ProofClass, Reference, Software,
+    Algorithm, Amount, Binding, Channel, CompanyReference, ConfirmedFor, Currency, Draft, Hash,
+    Instant, Instruction, Label, Line, Match, Owner, PaymentFile, ProofClass, Reference, Software,
     Word as _, content,
 };
 
@@ -67,6 +67,10 @@ fn by_company(body: &mut Instruction) {
 fn approval(phones: &[&Phone], from: Option<&str>) -> Evidence {
     let mut facts = payment();
     facts.from = from.map(line);
+    let facts = ConfirmedFor {
+        facts,
+        party: party(COMPANY),
+    };
     Evidence::Company {
         confirmations: phones
             .iter()
@@ -95,6 +99,33 @@ fn a_company_pays_with_as_many_approvers_as_its_rule_asks_for() {
     let mut again = request.clone();
     again.instruction = cell.instruction_no(2, by_company);
     assert_eq!(cell.refusal(&again), AlreadyUsed);
+}
+
+// Verifies: GRD-002, GRD-003.
+#[test]
+fn several_approvers_each_name_the_company_for_which_they_confirm() {
+    let (cell, one, two) = company();
+    let mut facts = payment();
+    facts.from = Some(line(NAME));
+    let given = |confirmations| Evidence::Company {
+        confirmations,
+        software: None,
+        item: None,
+    };
+    let unnamed = [&one, &two].map(|phone| phone.confirm(&facts, &quote(1)));
+    assert_eq!(
+        cell.refusal(&approved(&cell, given(unnamed.to_vec()))),
+        ContentDiffers
+    );
+    let other = ConfirmedFor {
+        facts,
+        party: party(COMPANY + 1),
+    };
+    let named = [&one, &two].map(|phone| phone.confirm(&other, &quote(1)));
+    assert_eq!(
+        cell.refusal(&approved(&cell, given(named.to_vec()))),
+        ContentDiffers
+    );
 }
 
 // Verifies: GRD-004.
@@ -183,7 +214,11 @@ fn container(phones: &[&Phone], file: &PaymentFile, item: Option<Item>) -> Evide
         reference: Reference::Container(id("blk", 1)),
         until: after(noon(), HOUR),
     };
-    let written = content(file, &binding, Channel::App)
+    let facts = ConfirmedFor {
+        facts: file.clone(),
+        party: party(COMPANY),
+    };
+    let written = content(&facts, &binding, Channel::App)
         .unwrap()
         .write()
         .unwrap();

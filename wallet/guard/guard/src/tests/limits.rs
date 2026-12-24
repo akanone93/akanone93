@@ -272,9 +272,7 @@ fn an_amount_above_a_cap_is_never_possible() {
     cell.books.buckets.clear();
     // The account that the watch speaks of is one of another currency.
     assert_eq!(cell.refusal(&request), GuardError::NotCovered);
-    cell.books.cover.as_mut().unwrap().currency = None;
-    assert_eq!(cell.refusal(&request), GuardError::NotCovered);
-    cell.books.cover.as_mut().unwrap().currency = Some(dollars);
+    cell.books.cover.as_mut().unwrap().currency = dollars;
     assert_eq!(cell.refusal(&request), never);
 }
 

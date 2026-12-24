@@ -5,8 +5,9 @@
 
 use proofs::{Hash, Instant, InstructionId, Text};
 
+use super::order::{self, Order};
 use super::settle::{Books, Case, Grant, Refused, settle};
-use super::{Use, examine, facts::Registers, order};
+use super::{Backed, Use, examine, facts::Registers};
 use crate::home::{Desk, Home, UsedStatement};
 use crate::refusal::GuardError;
 use crate::request::PermitRequest;
@@ -40,6 +41,8 @@ pub struct Permit {
     pub grant: Grant,
     /// The consents that are used up.
     pub uses: Vec<Use>,
+    /// What leaves, to be counted as used of each consent.
+    pub amount_used: u64,
     /// The statements that must not be used again.
     pub statements: Vec<UsedStatement>,
 }
@@ -63,36 +66,65 @@ pub fn decide(facts: &Facts<'_>) -> Decision {
 }
 
 fn all_steps(facts: &Facts<'_>) -> Result<Permit, Refused> {
-    let Facts {
-        home,
-        now,
-        request,
-        registers,
-        books,
-    } = *facts;
+    let prepared = prepare(facts.home, facts.now, facts.request, facts.registers)?;
+    prepared.settle(facts.home, facts.registers, facts.books, facts.now)
+}
+
+/// The result of steps 1 to 5, which need no books.
+pub(crate) struct Prepared {
+    pub(crate) order: Order,
+    pub(crate) backed: Backed,
+    pub(crate) statements: Vec<UsedStatement>,
+}
+
+/// Steps 1 to 5 of the decision.
+pub(crate) fn prepare(
+    home: &Home,
+    now: Instant,
+    request: &PermitRequest,
+    registers: &Registers,
+) -> Result<Prepared, GuardError> {
     let acts = registers.policy.effective_at.is_some_and(|at| at <= now);
     let mut desk = Desk::new(home, now);
     let order = order::open(&mut desk, &request.instruction)?;
     if !acts {
-        return Err(GuardError::GuardUnavailable.into());
+        return Err(GuardError::GuardUnavailable);
     }
     let backed = examine(&mut desk, &order, request, registers)?;
-    let case = Case {
-        home,
-        order: &order,
-        backed: &backed,
-        statements: &desk.used,
-        stops: &registers.stops,
-        policy: &registers.policy,
-    };
-    let grant = settle(case, books, now)?;
-    Ok(Permit {
-        instruction: order.hash,
-        instruction_id: order.id,
-        op: order.op,
-        request_key: order.request_key,
-        grant,
-        uses: backed.uses,
+    Ok(Prepared {
+        order,
+        backed,
         statements: desk.used,
     })
+}
+
+impl Prepared {
+    /// Steps 6 to 8, with books that no other instance can change meanwhile.
+    pub(crate) fn settle(
+        self,
+        home: &Home,
+        registers: &Registers,
+        books: &Books,
+        now: Instant,
+    ) -> Result<Permit, Refused> {
+        let case = Case {
+            home,
+            order: &self.order,
+            backed: &self.backed,
+            statements: &self.statements,
+            stops: &registers.stops,
+            policy: &registers.policy,
+        };
+        let grant = settle(case, books, now)?;
+        Ok(Permit {
+            amount_used: self.backed.leaves.minor_units(),
+            instruction: self.order.hash,
+            instruction_id: self.order.id,
+            op: self.order.op,
+            request_key: self.order.request_key,
+            grant,
+            uses: self.backed.uses,
+            statements: self.statements,
+        })
+    }
 }
