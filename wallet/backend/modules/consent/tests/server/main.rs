@@ -13,9 +13,11 @@
 mod deletion;
 mod giving;
 mod incidents;
+mod interface;
 mod later;
 mod privacy;
 mod retention;
+mod stage;
 mod world;
 
 use kit_db::{check_queries, unused_files};

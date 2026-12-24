@@ -3,8 +3,8 @@
 
 //! A database of its own for each test, made from the template, and the world around the module.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use consent::{
     Answer, ConsentApi, ConsentError, ConsentModule, ConsentPurpose, Due, Outside, Person, Ports,
@@ -13,7 +13,7 @@ use consent::{
 use kit_contract::testing::{Ask, COMPANY, PERSON};
 use kit_contract::{Admitted, Approval, Caller, Declared, Refusal, UuidText, Wire};
 use kit_db::Context;
-use kit_ids::{FixedClock, SeededRandom};
+use kit_ids::{FixedClock, Random, SeededRandom};
 use kit_ids::{Instant, PartyId};
 use kit_testdb::TestDb;
 use serde_json::{Value, json};
@@ -33,6 +33,31 @@ pub(crate) struct Facts {
     pub(crate) still_open: AtomicBool,
     pub(crate) case_free: AtomicBool,
     pub(crate) grown: AtomicBool,
+    /// `PERSON` is below the majority age.
+    pub(crate) young: AtomicBool,
+    pub(crate) unchecked: AtomicBool,
+    /// `messages` owes a part of a copy too.
+    pub(crate) asks_messages: AtomicBool,
+}
+
+/// Random values, but one next value can be fixed, so that an ID of a sample comes to exist.
+pub(crate) struct Scripted {
+    next: Mutex<Option<u8>>,
+    seeded: SeededRandom,
+}
+
+impl Random for Scripted {
+    fn fill(&self, buffer: &mut [u8]) {
+        match (self.next.lock().unwrap().take(), buffer.last_mut()) {
+            (Some(last), Some(_)) => {
+                buffer.fill(0);
+                if let Some(end) = buffer.last_mut() {
+                    *end = last;
+                }
+            }
+            _ => self.seeded.fill(buffer),
+        }
+    }
 }
 
 struct World0(Arc<Facts>);
@@ -55,6 +80,9 @@ impl Ports for World0 {
         }
         if party.to_string() == MINOR && !self.0.grown.load(Ordering::SeqCst) {
             return Some(Person::Minor(vec![PERSON.parse().ok()?]));
+        }
+        if party.to_string() == PERSON && self.0.young.load(Ordering::SeqCst) {
+            return Some(Person::Minor(vec![COMPANY.parse().ok()?]));
         }
         Some(Person::Adult)
     }
@@ -111,13 +139,16 @@ impl Ports for World0 {
         Some(!self.0.still_open.load(Ordering::SeqCst))
     }
     fn identity_checked(&self, party: PartyId) -> bool {
-        party.to_string() == PERSON
+        party.to_string() == PERSON && !self.0.unchecked.load(Ordering::SeqCst)
     }
     fn correction_evidenced(&self, _: PartyId, _: &str) -> bool {
         self.0.evidenced.load(Ordering::SeqCst)
     }
     fn holders(&self) -> Vec<String> {
-        vec!["lending".to_owned(), "onboarding".to_owned()]
+        let messages = self.0.asks_messages.load(Ordering::SeqCst);
+        let mut holders = vec!["lending".to_owned(), "onboarding".to_owned()];
+        holders.extend(messages.then(|| "messages".to_owned()));
+        holders
     }
 }
 
@@ -152,6 +183,7 @@ pub(crate) struct World {
     pub(crate) module: ConsentModule,
     pub(crate) facts: Arc<Facts>,
     pub(crate) clock: Arc<FixedClock>,
+    random: Arc<Scripted>,
     keys: AtomicU64,
 }
 
@@ -219,9 +251,13 @@ impl World {
         let now = Instant::from_unix_millis(now.parse().unwrap()).unwrap();
         let facts = Arc::new(Facts::default());
         let clock = Arc::new(FixedClock::new(now));
+        let random = Arc::new(Scripted {
+            next: Mutex::default(),
+            seeded: SeededRandom::new(7),
+        });
         let module = ConsentModule::new(
             clock.clone(),
-            Arc::new(SeededRandom::new(7)),
+            random.clone(),
             Arc::new(World0(facts.clone())),
             Secrets::new(&[1; 32], &[2; 32]).unwrap(),
         );
@@ -230,8 +266,15 @@ impl World {
             module,
             facts,
             clock,
-            keys: AtomicU64::new(1),
+            random,
+            // Above the key of the samples (`00000000-0000-4000-8000-000000000001`).
+            keys: AtomicU64::new(100),
         }
+    }
+
+    /// The next ID has this last byte and the time of the clock.
+    pub(crate) fn next_id(&self, last: u8) {
+        *self.random.next.lock().unwrap() = Some(last);
     }
 
     /// Changes a row as the owner of the database, past every guard: what only time would do.
