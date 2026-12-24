@@ -11,8 +11,9 @@ use crate::content::kind_of;
 use crate::convo::{seconds, uuid};
 use crate::fault::Fault;
 use crate::queries::{
-    Abandon, CloseSolved, DeskAlerted, DropParts, LateDesk, LateScans, Parts, QueueClosed,
-    ReleaseClaims, ScanRow, ScansAlerted, SolveIdle, TakeScan, TakeUntold, Told, Verdict,
+    Abandon, CloseSolved, DeskAlerted, DropParts, LateDesk, LateScans, LateTurns, Parts,
+    QueueClosed, ReleaseClaims, ScanRow, ScansAlerted, SolveIdle, TakeScan, TakeUntold, Told,
+    Verdict,
 };
 use crate::{Alert, Finding, Ports, Settings, SupportMediaType, SupportModule};
 
@@ -100,9 +101,11 @@ impl<P: Ports> SupportModule<P> {
         let reopen = seconds(settings.conversation_reopen);
         let claim = seconds(settings.claim_idle);
         let external = settings.external_desk;
+        let answer = seconds(settings.assistant_timeout);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 abandon(tx).await?;
+                tx.run::<LateTurns>((answer,)).await?;
                 let solved = tx.all::<SolveIdle>((idle,)).await?;
                 if external && !solved.is_empty() {
                     let ids: Vec<RowId> = solved.iter().map(|r| r.0).collect();

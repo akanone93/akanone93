@@ -10,7 +10,7 @@ use core::time::Duration;
 use kit_contract::{Caller, Code, Language, Token};
 use kit_ids::{MovementId, PartyId, StaffId};
 
-use crate::SecretWords;
+use crate::{AssistantAnswer, AssistantQuestion, SecretWords};
 
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
@@ -19,6 +19,10 @@ pub struct Settings {
     pub external_desk: bool,
     /// The teams; the first takes new conversations.
     pub teams: Vec<Team>,
+    /// `support.assistant`; off unless the institution switched it on.
+    pub assistant: bool,
+    /// `support.assistantTimeout`.
+    pub assistant_timeout: Duration,
     /// `support.openConversations`.
     pub open_conversations: u32,
     /// `support.conversationIdle`.
@@ -197,6 +201,26 @@ pub trait Ports: Send + Sync + 'static {
     }
     /// The pseudonym under which the external desk knows the party.
     fn pseudonym(&self, _party: PartyId) -> impl Future<Output = Option<String>> + Send {
+        ready(None)
+    }
+    /// Whether the connector `assistant` runs its model under the control of the institution.
+    /// No other one is asked: texts are not yet stripped of personal data for a supplier.
+    fn assistant_at_institution(&self) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// `assistant.Answer`.
+    fn assistant_answer(
+        &self,
+        _question: AssistantQuestion<'_>,
+    ) -> impl Future<Output = Option<AssistantAnswer>> + Send {
+        ready(None)
+    }
+    /// The state of a movement of the owner, as a code.
+    fn movement_state(
+        &self,
+        _owner: &str,
+        _movement: MovementId,
+    ) -> impl Future<Output = Option<Code>> + Send {
         ready(None)
     }
     /// `file_scan.Scan`.

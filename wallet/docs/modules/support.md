@@ -261,9 +261,9 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | SPEC |
-| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | SPEC |
-| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | SPEC |
+| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | WIP |
+| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | WIP |
+| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | WIP |
 
 ### 5.4 Calls
 
@@ -499,6 +499,10 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Digits of secrets are removed from texts of customers and the desk; a text of staff with a long number, or that names a PIN or code and asks, is refused | The stricter reading of `SUP-016` | Change the words in the module |
 | A conversation that takes no message answers `WLT-0002` on `conversation_id`; rejected files count towards `support.filesPerCase` | The stricter reading | — |
 | Staff write only in conversations of the own team; an open customer view lets them read | The stricter reading | — |
+| A conversation with the assistant waits for staff at the same time; the assistant answers until a member of staff writes or claims, a person is asked for, a file is sent or two answers did not help | An assistant that stops never leaves a customer unanswered | A state of its own in §3.1 |
+| `SendMessage` carries `ask_person` and `not_helped`; a mark counts only for the automatic answer that stands last | `SUP-026` needs both and no operation took them | The interface of `SendMessage` |
+| Only an assistant that runs at the institution is asked; an answer of low confidence, with a link, address, ID, long number, request for a secret or a source that was not given is discarded | The stricter reading: texts are not yet stripped for a supplier | Placeholders as `connector-types.md` §25 |
+| The words for a PIN or code come from the text pack for each language; where they are not known every number of three digits of a customer is removed and no text of staff or assistant is taken | What cannot be read is not known | Name the words in the text pack |
 
 ## 15. Dispute kinds
 

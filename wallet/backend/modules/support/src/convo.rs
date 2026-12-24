@@ -14,8 +14,9 @@ use kit_ids::{ConversationId, PartyId};
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
-    ConversationOf, ConversationRow, Conversations, InsertMessage, ListOwn, LockConversation,
-    MessageRow, Messages, QueueClosed, QueueDesk, Solve, Start, WaitMedian, WriteTurn,
+    ConversationOf, ConversationRow, Conversations, InsertMessage, JoinAssistant, LeaveAssistant,
+    ListOwn, LockConversation, MessageRow, Messages, NotHelped, QueueClosed, QueueDesk, Solve,
+    Start, WaitMedian, WriteTurn,
 };
 use crate::seal::note_text;
 use crate::secrets::{SecretWords, masked};
@@ -232,6 +233,10 @@ impl<P: Ports> SupportModule<P> {
         }
         let words = self.words(request.language.as_str()).await?;
         let text = masked(note_text(&request.text), words.as_ref());
+        if settings.assistant {
+            let asker = admitted.principal().caller().word();
+            tx.run::<JoinAssistant>((row_of(id), asker)).await?;
+        }
         let written = Written {
             author: SupportAuthor::Customer,
             text: Some(&text),
@@ -267,6 +272,13 @@ impl<P: Ports> SupportModule<P> {
         writable_now(&row)?;
         let words = self.words(&row.5).await?;
         let text = masked(note_text(&request.text), words.as_ref());
+        // Before the message: the mark is for the answer that stands last.
+        if request.not_helped {
+            tx.run::<NotHelped>((row_of(id),)).await?;
+        }
+        if request.ask_person {
+            tx.run::<LeaveAssistant>((row_of(id), None)).await?;
+        }
         let written = Written {
             author: SupportAuthor::Customer,
             text: Some(&text),

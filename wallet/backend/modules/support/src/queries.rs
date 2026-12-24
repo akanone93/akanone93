@@ -56,6 +56,14 @@ kit_db::queries! {
     write SolveIdle = "queries/solve_idle.sql": (i64) -> (RowId);
     write CloseSolved = "queries/close_solved.sql": (i64) -> (RowId);
     write ReleaseClaims = "queries/release_claims.sql": (i64) -> ();
+    write JoinAssistant = "queries/join_assistant.sql": (RowId, &'a str) -> ();
+    write LeaveAssistant = "queries/leave_assistant.sql": (RowId, Option<i32>) -> ();
+    write NotHelped = "queries/not_helped.sql": (RowId) -> ();
+    take TakeTurn = "queries/take_turn.sql": () ->
+        (RowId, RowId, String, String, String, String, i32);
+    write ClaimTurn = "queries/claim_turn.sql": (RowId, i32, i64) -> ();
+    write LateTurns = "queries/late_turns.sql": (i64) -> ();
+    read History = "queries/history.sql": (RowId) -> (RowId, String, Vec<u8>);
     write QueueDesk = "queries/queue_desk.sql": (RowId, &'a str, i32) -> ();
     write QueueClosed = "queries/queue_closed.sql": (&'a [RowId]) -> ();
     take TakeDesk = "queries/take_desk.sql": (i64) -> (i64, RowId, String, i32);

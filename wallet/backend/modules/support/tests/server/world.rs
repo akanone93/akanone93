@@ -15,8 +15,8 @@ use kit_db::Context;
 use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
 use support::{
-    Alert, Article, DeskMessage, Finding, Keys, Ports, SecretWords, Settings, StaffView,
-    SupportError, SupportModule, Team, Verdict,
+    Alert, Article, AssistantAnswer, AssistantQuestion, Confidence, DeskMessage, Finding, Keys,
+    Ports, SecretWords, Settings, StaffView, SupportError, SupportModule, Team, Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -27,11 +27,23 @@ pub(crate) const T: &str = "2026-12-01T09:15:04.120Z";
 #[derive(Clone, Copy)]
 pub(crate) struct Verdicts(pub(crate) Option<Finding>);
 
+/// An answer of the assistant.
+#[derive(Clone)]
+pub(crate) struct Said {
+    pub(crate) text: String,
+    pub(crate) source: String,
+    pub(crate) confidence: Confidence,
+}
+
 /// What the other parts answer in a test.
 pub(crate) struct State {
     pub(crate) settings: Settings,
     pub(crate) conflicted: Option<bool>,
     pub(crate) words: Option<SecretWords>,
+    pub(crate) at_institution: Option<bool>,
+    pub(crate) assistant: Option<Said>,
+    /// Sources of the last question.
+    pub(crate) asked: Vec<String>,
     pub(crate) view: StaffView,
     /// Nothing while the scanner does not answer.
     pub(crate) scan: Option<Verdicts>,
@@ -74,6 +86,8 @@ fn settings() -> Settings {
     Settings {
         external_desk: false,
         teams: vec![team("general"), team("cards"), team("payments")],
+        assistant: false,
+        assistant_timeout: Duration::from_secs(10),
         open_conversations: 3,
         conversation_idle: hours(72),
         conversation_reopen: hours(72),
@@ -121,6 +135,26 @@ impl Ports for Stub {
     ) -> impl Future<Output = Option<SecretWords>> + Send {
         let words = self.state().words.clone();
         ready(words.filter(|_| language.as_str() == "en"))
+    }
+    fn assistant_at_institution(&self) -> impl Future<Output = Option<bool>> + Send {
+        ready(self.state().at_institution)
+    }
+    fn assistant_answer(
+        &self,
+        question: AssistantQuestion<'_>,
+    ) -> impl Future<Output = Option<AssistantAnswer>> + Send {
+        let mut state = self.state();
+        state.asked = question
+            .sources
+            .iter()
+            .map(|s| s.code.to_string())
+            .collect();
+        let said = state.assistant.clone();
+        ready(said.map(|s| AssistantAnswer::Answered {
+            text: s.text,
+            used_sources: vec![s.source],
+            confidence: s.confidence,
+        }))
     }
     fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
         ready(Some(vec![
@@ -337,6 +371,9 @@ impl World {
             settings: settings(),
             conflicted: Some(false),
             words: Some(english()),
+            at_institution: Some(true),
+            assistant: None,
+            asked: Vec::new(),
             view: StaffView {
                 teams: vec![code("general")],
                 views: Vec::new(),
@@ -404,5 +441,15 @@ impl World {
                 hex(&stored)
             ),
         );
+    }
+
+    /// Runs a statement as the module does and returns why it was refused.
+    pub(crate) fn refusal(&self, statement: &str) -> String {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'support.Test', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE support_write";
+        self.db
+            .psql("support", &["BEGIN", cause, role, statement, "COMMIT"])
+            .expect_err(statement)
     }
 }

@@ -15,6 +15,7 @@
     reason = "a test may stop at a broken answer and counts in small numbers"
 )]
 
+mod assistant;
 mod calls;
 mod interface;
 mod staff;

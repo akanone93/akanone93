@@ -6,6 +6,7 @@
 //! Other modules see [`SupportApi`], its types and [`SupportError`]. The operations stand in
 //! `docs/modules/support.md`.
 
+mod assistant;
 mod content;
 mod convo;
 mod desk;
@@ -26,6 +27,7 @@ mod tell;
 mod upload;
 mod view;
 
+pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
 pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
@@ -44,11 +46,18 @@ use kit_db::Migration;
 use kit_errors::codes::support::Support as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    270,
-    "0270_support",
-    include_str!("../../../migrations/0270_support.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        270,
+        "0270_support",
+        include_str!("../../../migrations/0270_support.sql"),
+    ),
+    Migration::new(
+        271,
+        "0271_support_assistant",
+        include_str!("../../../migrations/0271_support_assistant.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

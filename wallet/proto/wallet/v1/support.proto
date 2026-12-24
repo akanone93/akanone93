@@ -997,6 +997,10 @@ message SupportServiceSendMessageRequest {
   string conversation_id = 1;
   // What is written. Type: personal text.
   string text = 2;
+  // The customer asks for a person: the assistant leaves the conversation.
+  bool ask_person = 3;
+  // Marks the last automatic answer as not helpful.
+  bool not_helped = 4;
 }
 
 // Answer of SendMessage.
