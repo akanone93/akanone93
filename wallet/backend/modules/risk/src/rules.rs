@@ -11,12 +11,45 @@ use serde_json::{Map, Value};
 use crate::condition::{Cond, Facts, depth_ok};
 use crate::{RiskDecisionKind, RiskOutcome, RiskRuleMode};
 
-/// The largest text of a rule set.
-pub(crate) const MAX_BYTES: usize = 262_144;
-/// The most rules of one set.
-pub(crate) const MAX_RULES: usize = 500;
-/// The most conditions of one rule.
-pub(crate) const MAX_NODES: usize = 64;
+/// The limits of a rule set, as the settings `risk.ruleSetMaxBytes`, `risk.ruleMaxCount`,
+/// `risk.ruleMaxConditions` and `risk.ruleListMax` give them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuleLimits {
+    /// The largest text of a rule set.
+    pub bytes: usize,
+    /// The most rules of one set.
+    pub rules: usize,
+    /// The most conditions of one rule.
+    pub conditions: usize,
+    /// The most values of one list.
+    pub list: usize,
+}
+
+impl Default for RuleLimits {
+    fn default() -> Self {
+        Self {
+            bytes: 262_144,
+            rules: 500,
+            conditions: 64,
+            list: 100,
+        }
+    }
+}
+
+impl RuleLimits {
+    /// No setting goes beyond the widest value of the document.
+    fn bounded(self) -> Self {
+        Self {
+            bytes: self.bytes.min(1_048_576),
+            rules: self.rules.min(2_000),
+            conditions: self.conditions.min(128),
+            list: self.list.min(500),
+        }
+    }
+}
+
+/// The values that a probe of a rule takes at most.
+const MAX_PROBES: usize = 10_000;
 
 /// Why a set was refused (`WLT-1701`): the rule and what is wrong with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +69,8 @@ pub struct Catalog {
     pub country_keys: BTreeMap<String, i64>,
     /// The codes of the warnings that exist.
     pub warnings: Vec<String>,
+    /// The limits of a set.
+    pub limits: RuleLimits,
 }
 
 /// What a rule asks for when it matches.
@@ -67,6 +102,13 @@ pub(crate) struct Rule {
     pub(crate) mandatory: bool,
 }
 
+impl Rule {
+    /// Whether both say the same in every part.
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        format!("{self:?}") == format!("{other:?}")
+    }
+}
+
 /// A checked set of rules.
 #[derive(Debug, Clone, Default)]
 pub struct RuleSet {
@@ -93,7 +135,7 @@ impl RuleSet {
             }
             rules.push(rule);
         }
-        if rules.len() > MAX_RULES {
+        if rules.len() > catalog.limits.bounded().rules {
             return Err(fault("set", "too many rules"));
         }
         Ok(Self { version, rules })
@@ -117,12 +159,12 @@ pub(crate) fn fault(rule: &str, problem: &'static str) -> Fault {
 }
 
 fn list(text: &str, catalog: &Catalog, mandatory: bool) -> Result<Vec<Rule>, Fault> {
-    if text.len() > MAX_BYTES {
+    if text.len() > catalog.limits.bounded().bytes {
         return Err(fault("set", "too large"));
     }
     let values: Vec<Value> =
         serde_json::from_str(text).map_err(|_| fault("set", "not a list of rules"))?;
-    if values.len() > MAX_RULES {
+    if values.len() > catalog.limits.bounded().rules {
         return Err(fault("set", "too many rules"));
     }
     let mut rules: Vec<Rule> = Vec::new();
@@ -161,19 +203,24 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if text(object, "runs")? != "before" {
         return Err("only rules that run before the act exist yet");
     }
-    let kinds = texts(object, "kinds")?;
+    let most = catalog.limits.bounded().list;
+    let kinds = texts(object, "kinds", most)?;
     if kinds.is_empty() || kinds.iter().any(|k| !is_kind(k)) {
         return Err("unknown kind");
     }
     let when = Cond::read(object.get("when").ok_or("no condition")?, catalog)?;
-    if !depth_ok(&when) || when.nodes() > MAX_NODES {
+    if !depth_ok(&when) || when.nodes() > catalog.limits.bounded().conditions {
         return Err("too deep or too long");
     }
     if when.never() {
         return Err("can never match");
     }
     let outcome = outcome(object.get("outcome").ok_or("no outcome")?, catalog)?;
-    if outcome.decision == RiskOutcome::Refuse && kinds.iter().any(|k| refuses_all(&when, k)) {
+    let types = object.get("types").and_then(Value::as_array);
+    if outcome.decision == RiskOutcome::Refuse
+        && types.is_none_or(Vec::is_empty)
+        && kinds.iter().any(|k| refuses_all(&when, k))
+    {
         return Err("refuses every act of a kind");
     }
     let priority = object.get("priority").and_then(Value::as_u64);
@@ -186,7 +233,7 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
         pack: name(object, "pack")?,
         kinds,
         types: match object.get("types") {
-            Some(_) => texts(object, "types")?,
+            Some(_) => texts(object, "types", most)?,
             None => Vec::new(),
         },
         when,
@@ -213,11 +260,34 @@ fn is_kind(code: &str) -> bool {
     RiskDecisionKind::of(code).is_some()
 }
 
-/// Whether the condition holds when nothing but the kind is known.
+/// Whether the rule matches every act of the kind: the condition holds for every value
+/// that any of its tests tells apart. A condition with too many such values to try is taken
+/// as one that does.
 fn refuses_all(when: &Cond, kind: &str) -> bool {
-    let mut facts = Facts::default();
-    facts.text("kind", kind);
-    when.eval(&facts) == Some(true)
+    let mut probes = when.probes();
+    probes.remove("kind");
+    let mut all = Facts::default();
+    all.text("kind", kind);
+    let count = probes
+        .values()
+        .try_fold(1_usize, |n, values| n.checked_mul(values.len()));
+    if count.is_none_or(|n| n > MAX_PROBES) {
+        return true;
+    }
+    let mut sets = vec![all];
+    for (field, values) in probes {
+        sets = sets
+            .iter()
+            .flat_map(|set| {
+                values.iter().map(|value| {
+                    let mut set = set.clone();
+                    set.0.insert(field.clone(), value.clone());
+                    set
+                })
+            })
+            .collect();
+    }
+    sets.iter().all(|facts| when.eval(facts) == Some(true))
 }
 
 fn outcome(value: &Value, catalog: &Catalog) -> Result<Outcome, &'static str> {
@@ -267,12 +337,12 @@ fn name(object: &Map<String, Value>, key: &str) -> Result<String, &'static str> 
     }
 }
 
-fn texts(object: &Map<String, Value>, key: &str) -> Result<Vec<String>, &'static str> {
+fn texts(object: &Map<String, Value>, key: &str, most: usize) -> Result<Vec<String>, &'static str> {
     let list = object
         .get(key)
         .and_then(Value::as_array)
         .ok_or("a list is missing")?;
-    if list.len() > 100 {
+    if list.len() > most {
         return Err("a list is too long");
     }
     let each = list.iter().map(|v| v.as_str().map(str::to_owned));

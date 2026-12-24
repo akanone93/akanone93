@@ -11,7 +11,7 @@
 
 use core::sync::atomic::{AtomicU64, Ordering};
 use core::time::Duration;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use aws_lc_rs::hmac;
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
@@ -20,7 +20,9 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, halt, refusal};
+use crate::once::Once;
 use crate::queries::Fold;
+use crate::release::InForce;
 use crate::settings::Ports;
 use crate::signals::{Observation, observe};
 use crate::{
@@ -54,6 +56,7 @@ pub struct RiskModule {
     pub(crate) ports: Arc<dyn Ports>,
     pub(crate) hash: hmac::Key,
     missed: AtomicU64,
+    pub(crate) current: RwLock<Option<Arc<InForce>>>,
 }
 
 impl RiskModule {
@@ -73,6 +76,7 @@ impl RiskModule {
             ports,
             hash,
             missed: AtomicU64::new(0),
+            current: RwLock::new(None),
         }
     }
 
@@ -122,15 +126,38 @@ impl RiskModule {
         request: DecideRequest,
     ) -> Result<DecideResponse, Halt<RiskError>> {
         let limit = Duration::from_millis(self.ports.settings().decision_deadline_ms);
+        let again = request.clone();
         let answer = tokio::time::timeout(limit, self.decide_act(ctx, admitted, request)).await;
         let late = Fault::Own(RiskError::DecisionNotAvailable);
-        let answer = answer.unwrap_or(Err(late));
-        answer.map_err(|fault| {
-            if !matches!(fault, Fault::General(_)) {
-                self.missed.fetch_add(1, Ordering::Relaxed);
-            }
-            halt(fault)
-        })
+        let fault = match answer.unwrap_or(Err(late)) {
+            Ok(answer) => return Ok(answer),
+            Err(fault @ Fault::General(_)) => return Err(halt(fault)),
+            Err(fault) => fault,
+        };
+        self.missed.fetch_add(1, Ordering::Relaxed);
+        if !again.preview {
+            self.expire(ctx, admitted, &again, limit).await;
+        }
+        Err(halt(fault))
+    }
+
+    /// The answer was "no decision", so no repeat of the key may ever read one.
+    async fn expire(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Decide>,
+        request: &DecideRequest,
+        limit: Duration,
+    ) {
+        let Ok(once) = Once::of(admitted, request) else {
+            return;
+        };
+        let once = &once;
+        let spent = ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
+            Box::pin(async move { once.expire(tx).await })
+        });
+        // Where the database cannot be reached, the decision was not committed either.
+        let _ = tokio::time::timeout(limit.saturating_mul(4), spent).await;
     }
 }
 
@@ -237,6 +264,75 @@ macro_rules! operations {
                 self.find_entries(ctx, admitted, request).await.map_err(refusal)
             }
 
+            async fn trial_rules(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::TrialRules>,
+                request: TrialRulesRequest,
+            ) -> Result<TrialRulesResponse, Halt<RiskError>> {
+                let done = self.trial(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+            async fn start_silent_run(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::StartSilentRun>,
+                request: StartSilentRunRequest,
+            ) -> Result<StartSilentRunResponse, Refusal<RiskError>> {
+                self.start_run(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn stop_silent_run(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::StopSilentRun>,
+                request: StopSilentRunRequest,
+            ) -> Result<StopSilentRunResponse, Halt<RiskError>> {
+                let done = self.stop_run(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+
+            async fn screen(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::Screen>,
+                request: ScreenRequest,
+            ) -> Result<ScreenResponse, Halt<RiskError>> {
+                let done = self.screen_now(ctx, admitted, request).await;
+                done.map_err(|f| refusal(f).into())
+            }
+            async fn assign_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AssignCase>,
+                request: AssignCaseRequest,
+            ) -> Result<AssignCaseResponse, Refusal<RiskError>> {
+                self.assign(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn decide_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::DecideCase>,
+                request: DecideCaseRequest,
+            ) -> Result<DecideCaseResponse, Refusal<RiskError>> {
+                self.decide_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn receive_list_update(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReceiveListUpdate>,
+                request: ReceiveListUpdateRequest,
+            ) -> Result<ReceiveListUpdateResponse, Refusal<RiskError>> {
+                self.list_update(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn receive_screening_result(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReceiveScreeningResult>,
+                request: ReceiveScreeningResultRequest,
+            ) -> Result<ReceiveScreeningResultResponse, Refusal<RiskError>> {
+                self.late_result(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -245,30 +341,22 @@ macro_rules! operations {
 operations! {
     acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
     acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    acts screen(op::Screen, ScreenRequest) -> ScreenResponse;
     reads get_party_rating(op::GetPartyRating, GetPartyRatingRequest) -> GetPartyRatingResponse;
     writes set_rating(op::SetRating, SetRatingRequest) -> SetRatingResponse;
     writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
     reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
     reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
-    writes assign_case(op::AssignCase, AssignCaseRequest) -> AssignCaseResponse;
     writes return_case(op::ReturnCase, ReturnCaseRequest) -> ReturnCaseResponse;
     writes link_cases(op::LinkCases, LinkCasesRequest) -> LinkCasesResponse;
     writes add_evidence(op::AddEvidence, AddEvidenceRequest) -> AddEvidenceResponse;
-    writes decide_case(op::DecideCase, DecideCaseRequest) -> DecideCaseResponse;
     writes request_information(op::RequestInformation, RequestInformationRequest) -> RequestInformationResponse;
     writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
     writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
-    acts trial_rules(op::TrialRules, TrialRulesRequest) -> TrialRulesResponse;
-    writes start_silent_run(op::StartSilentRun, StartSilentRunRequest) -> StartSilentRunResponse;
-    acts stop_silent_run(op::StopSilentRun, StopSilentRunRequest) -> StopSilentRunResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
     writes approve_suspicion_report(op::ApproveSuspicionReport, ApproveSuspicionReportRequest) -> ApproveSuspicionReportResponse;
     writes get_suspicion_report(op::GetSuspicionReport, GetSuspicionReportRequest) -> GetSuspicionReportResponse;
     writes put_staff_link(op::PutStaffLink, PutStaffLinkRequest) -> PutStaffLinkResponse;
     reads list_staff_links(op::ListStaffLinks, ListStaffLinksRequest) -> ListStaffLinksResponse;
     reads list_suspicion_reports(op::ListSuspicionReports, ListSuspicionReportsRequest) -> ListSuspicionReportsResponse;
-    writes receive_list_update(op::ReceiveListUpdate, ReceiveListUpdateRequest) -> ReceiveListUpdateResponse;
-    writes receive_screening_result(op::ReceiveScreeningResult, ReceiveScreeningResultRequest) -> ReceiveScreeningResultResponse;
 }

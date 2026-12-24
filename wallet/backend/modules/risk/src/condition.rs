@@ -41,14 +41,14 @@ pub(crate) fn kind_of(field: &str) -> Option<Kind> {
         | "covered"
         | "system_outdated"
         | "network_class"
+        | "party_rating"
         | "country"
         | "region" => Kind::Code,
-        "watched" | "first_payment" => Kind::Flag,
+        "watched" | "first_payment" | "related" => Kind::Flag,
         "amount" | "limit_share" | "party_age" | "last_act_age" | "security_event_age"
         | "limit_raise_age" | "staff_change_age" | "amount_ratio" | "payee_added_age"
-        | "payee_told_age" | "device_age" | "session_age" | "outlet_distance" | "score" => {
-            Kind::Number
-        }
+        | "payee_told_age" | "device_age" | "session_age" | "outlet_distance" | "score"
+        | "shop_age" | "payee_in_age" | "payee_payments" | "country_change_age" => Kind::Number,
         other => {
             signal(other)?;
             Kind::Number
@@ -57,7 +57,7 @@ pub(crate) fn kind_of(field: &str) -> Option<Kind> {
 }
 
 /// A value of a fact or of a condition. Durations are seconds, amounts minor units.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Lit {
     Text(String),
     Flag(bool),
@@ -125,7 +125,9 @@ impl Cond {
         }
         let next = level.saturating_add(1);
         let many = |list: &Value| {
-            let list = list.as_array().filter(|l| !l.is_empty() && l.len() <= 64);
+            let list = list
+                .as_array()
+                .filter(|l| !l.is_empty() && l.len() <= catalog.limits.conditions.min(128));
             let list = list.ok_or("an empty or too long group")?;
             list.iter()
                 .map(|v| Self::at(v, catalog, next))
@@ -165,6 +167,43 @@ impl Cond {
             }
             Self::Not(inner) => inner.nodes().saturating_add(1),
             Self::Test { .. } => 1,
+        }
+    }
+
+    /// For each field the values that its tests tell apart, and one that none names.
+    pub(crate) fn probes(&self) -> BTreeMap<String, Vec<Lit>> {
+        let mut found = BTreeMap::new();
+        self.collect(&mut found);
+        for values in found.values_mut() {
+            values.sort();
+            values.dedup();
+        }
+        found
+    }
+
+    fn collect(&self, into: &mut BTreeMap<String, Vec<Lit>>) {
+        match self {
+            Self::All(list) | Self::Any(list) => list.iter().for_each(|c| c.collect(into)),
+            Self::Not(inner) => inner.collect(into),
+            Self::Test { field, values, .. } => {
+                let known = into.entry(field.clone()).or_default();
+                match kind_of(field) {
+                    Some(Kind::Flag) => known.extend([Lit::Flag(false), Lit::Flag(true)]),
+                    Some(Kind::Code) => {
+                        known.push(Lit::Text(String::new()));
+                        known.extend(values.iter().cloned());
+                    }
+                    _ => {
+                        known.extend([Lit::Number(0), Lit::Number(i64::MAX)]);
+                        for value in values {
+                            if let Lit::Number(n) = value {
+                                let near = [n.saturating_sub(1), *n, n.saturating_add(1)];
+                                known.extend(near.map(|n| Lit::Number(n.max(0))));
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -283,12 +322,18 @@ fn test(object: &serde_json::Map<String, Value>, catalog: &Catalog) -> Result<Co
         .and_then(Value::as_str)
         .ok_or("no operator")?;
     let op = operator(op, kind).ok_or("unknown operator")?;
-    let value = object.get("value");
+    let named = object
+        .get("value")
+        .and_then(|v| v.get("threshold"))
+        .and_then(Value::as_str)
+        .and_then(|name| catalog.thresholds.get(name))
+        .filter(|v| v.is_array());
+    let value = named.or_else(|| object.get("value"));
     let values = match (op, value) {
         (Op::Known, None) => Vec::new(),
         (Op::Known, Some(_)) | (_, None) => return Err("a value that does not belong"),
         (Op::In | Op::NotIn | Op::Between, Some(Value::Array(list))) => {
-            let fits = !list.is_empty() && list.len() <= 100;
+            let fits = !list.is_empty() && list.len() <= catalog.limits.list.min(500);
             if !fits || (op == Op::Between && list.len() != 2) {
                 return Err("can never match");
             }

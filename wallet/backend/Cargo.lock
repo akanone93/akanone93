@@ -1480,6 +1480,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
  "kit-money",
  "kit-testdb",

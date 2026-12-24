@@ -8,7 +8,7 @@ use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::Fault;
-use crate::queries::{KeepAnswer, TakeKey};
+use crate::queries::{ExpireKey, KeepAnswer, TakeKey};
 
 /// A change asked for under a key: either its first answer, or the right to make it.
 pub(crate) struct Once {
@@ -70,8 +70,17 @@ impl Once {
                 A::accept(value).map(Some).map_err(|_| Fault::Damaged)
             }
             ("KEY_REUSED", None) => Err(Fault::General(GeneralError::KeyReused)),
+            ("EXPIRED", None) => Err(Fault::Own(crate::RiskError::DecisionNotAvailable)),
             _ => Err(Fault::Damaged),
         }
+    }
+
+    /// Spends the key: no later repeat of it gets an answer (`RSK-002`). Waits for a
+    /// transaction that still holds the key.
+    pub(crate) async fn expire(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        let params = (&*self.caller, self.operation, self.key);
+        tx.optional::<ExpireKey>(params).await?;
+        Ok(())
     }
 
     pub(crate) async fn keep(&self, tx: &mut Tx<'_>, answer: &impl Wire) -> Result<(), Fault> {
