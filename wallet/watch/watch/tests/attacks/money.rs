@@ -7,7 +7,7 @@ use proofs::{Amount, Connector, Hash, InboundSeen, Instant, Seen};
 use wallet_verify::Fault;
 use wallet_watch::Settings;
 
-use crate::support::{self, TestKey, stamp, uuid, w};
+use crate::support::{self, TestKey, World, stamp, uuid, w};
 use crate::{Phone, available, confirmation, hex, journal, proof, verdict, world};
 
 // Verifies: SAF-003.
@@ -327,5 +327,66 @@ async fn inbound_money_counts_within_the_limits_and_only_with_its_original_messa
             .text("SELECT scope FROM watch.stop_order WHERE scope LIKE 'connector:%'")
             .await,
         "connector:bank-one"
+    );
+}
+
+// Verifies: SAF-002, SAF-012.
+#[tokio::test]
+async fn a_fault_stops_its_own_stream_and_the_cover_but_not_the_others() {
+    let settings = Settings {
+        cover_batch: 1,
+        ..Settings::default()
+    };
+    let (world, _) = world(settings).await;
+    let other = World::new(Settings::default()).await;
+    // A second database of the same cell.
+    world
+        .owner
+        .execute("INSERT INTO watch.source VALUES ($1)", &[&other.database])
+        .await
+        .unwrap();
+    let slot = world.database.replace("cell", "slot");
+    let second = other.database.replace("cell", "slot");
+    let tap = |client, database, slot| wallet_tap::Tap {
+        client,
+        database,
+        slot,
+        publication: "watch",
+    };
+    let taps = [
+        tap(&world.tap, world.database.as_str(), slot.as_str()),
+        tap(&other.tap, other.database.as_str(), second.as_str()),
+    ];
+    let good = wallet_tap::run_all(&taps, &world.watch, 10_000).await;
+    assert!(good.iter().all(|(_, r)| r.is_ok()));
+    // Two accounts of persons: two batches, numbered one after the other.
+    let batches = world.watch.cover().await.unwrap();
+    assert_eq!(batches.len(), 2);
+    assert_eq!(
+        world
+            .text("SELECT n FROM watch.counter WHERE name = 'cover'")
+            .await,
+        "2"
+    );
+
+    // A movement without an amount cannot be read into the books.
+    let broken = format!(
+        "INSERT INTO movement.movement (id, movement_type, cause_id) VALUES ('{}', 'x', {{c}})",
+        uuid(1)
+    );
+    world.cell_tx("engine", &[broken]).await;
+    other
+        .cell_tx("engine", &journal(1, "p2p_transfer", 1, 2, 5))
+        .await;
+    let results = wallet_tap::run_all(&taps, &world.watch, 10_000).await;
+    assert_eq!(results[0].1, Err(Fault::Form));
+    assert_eq!(results[1].1, Ok(1), "the other stream goes on");
+    assert_eq!(world.watch.cover().await, Err(Fault::Missing));
+    let found = format!("changes.{}", world.database);
+    assert!(
+        world
+            .text("SELECT subject FROM watch.finding WHERE kind = 'chain_broken'")
+            .await
+            .contains(&found)
     );
 }

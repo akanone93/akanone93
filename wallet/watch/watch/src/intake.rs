@@ -182,6 +182,23 @@ impl<A: Archive, S: Signer, U: Unseal> Collector for Watch<A, S, U> {
             .map_err(db)
     }
 
+    async fn faulted(&self, database: &str, fault: Fault) -> Result<(), Fault> {
+        let stream = format!("changes.{database}");
+        // At once, not only when `watch.streamDelay` has passed: the books miss what failed.
+        let update = "UPDATE watch.head SET caught_up_at = NULL WHERE stream = $1";
+        self.db
+            .lock()
+            .await
+            .execute(update, &[&stream])
+            .await
+            .map_err(db)?;
+        // A store that does not answer is tried again; everything else is a finding.
+        if fault == Fault::Store {
+            return Ok(());
+        }
+        self.finding("chain_broken", &stream).await
+    }
+
     async fn catalogue(&self, database: &str, fingerprint: Hash) -> Result<(), Fault> {
         self.approved(database, fingerprint).await
     }

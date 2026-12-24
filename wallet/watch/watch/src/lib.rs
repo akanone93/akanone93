@@ -63,6 +63,8 @@ pub struct Settings {
     /// The longer of `watch.recordsKeep` and `watch.proofsKeep`, in ms: proofs travel in the
     /// change stream with everything else.
     pub keep: u64,
+    /// Accounts in one batch of the cover: a statement holds at most 1 MiB.
+    pub cover_batch: usize,
 }
 
 impl Default for Settings {
@@ -76,6 +78,7 @@ impl Default for Settings {
             proof_wait: 3_000,
             // 13 months.
             keep: 34_214_400_000,
+            cover_batch: 5_000,
         }
     }
 }
