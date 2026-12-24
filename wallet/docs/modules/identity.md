@@ -695,14 +695,14 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-100` | A recovery **MUST** reach `ready` only with a full set of §4.6 for its case, whoever started it. The start by staff **MUST NOT** count as a proof. | M, S, E | High | SPEC |
-| `IDN-101` | When a recovery begins to wait, and again at half of the time, the person **MUST** be told as in `IDN-033`. An objection **MUST** make it `stopped` and access `blocked`. | E, F, S | High | SPEC |
-| `IDN-102` | Where a set asks for `review` or `risk` answers `hold`, a recovery **MUST** go on only with the signatures of two members of staff over its content. Who started or confirmed it **MUST NOT** decide it (`WLT-1423`). | S, I | High | SPEC |
-| `IDN-103` | After the PIN service has set the new PIN, the module **MUST** in one transaction trust the phone, remove every other phone, end other sessions, open approvals and the payer code, and start the cooling-off. After a crash it **MUST** finish this before it serves the person again. | I, F | High | SPEC |
+| `IDN-100` | A recovery **MUST** reach `ready` only with a full set of §4.6 for its case, whoever started it. The start by staff **MUST NOT** count as a proof. | M, S, E | High | WIP |
+| `IDN-101` | When a recovery begins to wait, and again at half of the time, the person **MUST** be told as in `IDN-033`. An objection **MUST** make it `stopped` and access `blocked`. | E, F, S | High | WIP |
+| `IDN-102` | Where a set asks for `review` or `risk` answers `hold`, a recovery **MUST** go on only with the signatures of two members of staff over its content. Who started or confirmed it **MUST NOT** decide it (`WLT-1423`). | S, I | High | WIP |
+| `IDN-103` | After the PIN service has set the new PIN, the module **MUST** in one transaction trust the phone, remove every other phone, end other sessions, open approvals and the payer code, and start the cooling-off. After a crash it **MUST** finish this before it serves the person again. | I, F | High | WIP |
 | `IDN-104` | Staff and agents **MUST NOT** be able to see, set, test or learn a PIN, a code or a token of a customer, or to act as the customer, with any operation, setting or tool. | S, R | High | SPEC |
-| `IDN-105` | If a recovery of the person is already open, then another **MUST** be refused with `WLT-1420`; one that is not finished within `identity.recoveryLifetime` **MUST** expire and change nothing. | I, F | High | SPEC |
-| `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | SPEC |
-| `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | SPEC |
+| `IDN-105` | If a recovery of the person is already open, then another **MUST** be refused with `WLT-1420`; one that is not finished within `identity.recoveryLifetime` **MUST** expire and change nothing. | I, F | High | WIP |
+| `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | WIP |
+| `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | WIP |
 | `IDN-130` | For a child with a guardian, every phone, the first PIN and a recovery **MUST** also need evidence from the guardian's app within `identity.requestLifetime`, which the PIN service checks as well (`WLT-1432`). | E, S | High | SPEC |
 | `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. A code sent to a new phone number shows only that the number can be reached; it proves no person and stays permitted beside the required approval. | U, E, S | High | SPEC |
 
@@ -1010,6 +1010,16 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | While the PIN is locked or ended, no payer code is made or redeemed; without an answer of the PIN service none is either | `IDN-008`; no event tells this module of a lock | An event of the PIN service |
 | `RedeemPayerCode` commits its own transaction | A counted try must stay when the answer is a refusal | Declare it as an acting operation |
 | `CancelPayerCode` of a used code answers `WLT-1400` | The person must not believe that the code was stopped in time | — |
+| A recovery names its person only by a face check, by the start of staff, or, on a registered phone, when its code is confirmed; a code of a new phone before that is refused | `ConfirmPerson` carries no person, so the confirmer cannot know whose record the code belongs to | Let the request name the person, or say how the record is found |
+| A start without a sign-in looks nobody up; `WLT-1420` comes when the person is named, or at a start by staff | `IDN-121` | — |
+| Sets with `pin`, `own_phone`, `old_phone` or `linked` are not offered; a forgotten PIN needs the registered phone | No content of a recovery for these proofs; the USSD way is not built | Add the acts to the proofs contract |
+| The keys of a new phone are confirmed by `confirmation` of `CompleteRecovery` over `phone_add` of the recovery, compared by `pin.CheckPin` after `pin.SetPin` | A `phone_add` outside a registration has no `hash` ([proofs](../contracts/proofs.md) §2.3, §3) | Contract of the PIN service |
+| A stop after the waiting began, or while the completion runs, blocks the access; before that it only stops; a completed recovery is ended by `BlockAccess` | `IDN-101`; the new PIN may be set already | — |
+| Staff start only `forgotten_pin` and `blocked_access`; the own number confirms only a person without a registered phone and a recovery without a new one | `IDN-100`, `IDN-106` | — |
+| A recovery collects its evidence in its own tables, not in `approval` | An approval ends after 5 min, a recovery after days | — |
+| A child with a guardian is refused a recovery | The evidence of the guardian of `IDN-130` cannot be given yet | Build the guardian's evidence |
+| `risk` answers yes or no: a no ends the recovery as `refused` | The interface carries no `hold` | Let `Outside` carry `hold` and lead to `review` |
+| Where no phone waits, `content` of a recovery names the recovery | The field is required; no signature check accepts it | Make the field optional |
 
 ## 15. Signals to risk and the watch
 

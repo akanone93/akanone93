@@ -182,6 +182,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     content: content.map_err(|_| WRONG)?,
                     purpose: PinPurpose::SignIn,
                     proofs: Vec::new(),
+                    recovery: None,
                 };
                 self.with_pin(
                     deadline,
@@ -283,7 +284,10 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<String, Fault> {
         let Case {
-            purpose, proofs, ..
+            purpose,
+            proofs,
+            recovery,
+            ..
         } = case;
         let caller = Principal::module(self.trust.cell, Module::Identity, operation)
             .ok_or_else(Fault::damaged)?;
@@ -304,7 +308,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 content: sealed.content.clone(),
                 shown: sealed.shown.clone(),
             },
-            approval_id: None,
+            approval_id: recovery,
             proofs,
         };
         let answer = self
@@ -417,6 +421,8 @@ pub(crate) struct Case {
     pub(crate) content: proofs::Content,
     pub(crate) purpose: PinPurpose,
     pub(crate) proofs: Vec<pin::PinProof>,
+    /// The recovery to which the proofs belong.
+    pub(crate) recovery: Option<kit_ids::ApprovalId>,
 }
 
 /// The end of a token that is made at this time.

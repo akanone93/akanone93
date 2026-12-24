@@ -66,14 +66,37 @@ pub(crate) fn url(bytes: &[u8]) -> String {
 /// Compares the answer of the browser with the one text that it must begin with (the limited
 /// check of `WebAuthn` §5.8.1.2). A page inside a page of another origin is refused.
 fn from_origin(client: &[u8], kind: &str, challenge: &str, trust: &Trust) -> bool {
-    [&trust.portal, &trust.console].into_iter().any(|origin| {
-        let start = format!(
-            r#"{{"type":"{kind}","challenge":"{challenge}","origin":"{origin}","crossOrigin":false"#
-        );
-        client
-            .strip_prefix(start.as_bytes())
-            .is_some_and(|rest| rest == b"}" || (rest.starts_with(b",") && rest.ends_with(b"}")))
-    })
+    [&trust.portal, &trust.console]
+        .into_iter()
+        .any(|origin| starts_at(client, kind, challenge, origin))
+}
+
+fn starts_at(client: &[u8], kind: &str, challenge: &str, origin: &str) -> bool {
+    let start = format!(
+        r#"{{"type":"{kind}","challenge":"{challenge}","origin":"{origin}","crossOrigin":false"#
+    );
+    client
+        .strip_prefix(start.as_bytes())
+        .is_some_and(|rest| rest == b"}" || (rest.starts_with(b",") && rest.ends_with(b"}")))
+}
+
+/// Whether a signature that [`signed`] has accepted was made at this origin.
+pub(crate) fn signed_at(signature: &StaffSignature, challenge: &str, origin: &str) -> bool {
+    decode(&signature.client_data_json)
+        .is_some_and(|client| starts_at(&client, "webauthn.get", challenge, origin))
+}
+
+/// Whether the key has signed some challenge at one of the two origins: then a signature that
+/// does not fit covers another content.
+pub(crate) fn genuine(signature: &StaffSignature, public: &[u8], trust: &Trust) -> bool {
+    let client = decode(&signature.client_data_json);
+    let challenge = client.as_deref().and_then(|client| {
+        let rest = client.strip_prefix(br#"{"type":"webauthn.get","challenge":""#)?;
+        let text = core::str::from_utf8(rest).ok()?;
+        text.split_once('"')
+            .map(|(challenge, _)| challenge.to_owned())
+    });
+    challenge.is_some_and(|challenge| signed(signature, &challenge, public, trust))
 }
 
 /// Whether the data of the authenticator is for this relying party and carries these marks.

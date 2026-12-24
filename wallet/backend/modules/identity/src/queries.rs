@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Every query of the module. Locks are taken in the order access, device, session.
+//! Every query of the module. Locks are taken in the order access, device, session, codes,
+//! recovery, confirmer.
 
 use kit_db::{At, RowId};
 
@@ -220,7 +221,102 @@ kit_db::queries! {
     /// Uses a code, once.
     write RedeemCode = "queries/redeem_payer_code.sql":
         (RowId, &'a str, &'a str, &'a str, Option<RowId>, Option<i64>) -> ();
+    /// Opens a recovery.
+    write AddRecovery = "queries/add_recovery.sql":
+        (RowId, &'a str, Option<RowId>, Option<&'a [u8]>, Option<RowId>, i32) -> (At);
+    /// A recovery as it stands.
+    read FindRecovery = "queries/find_recovery.sql": (RowId) -> (
+        String, String, Option<String>, Option<RowId>, Option<RowId>, bool, At, Option<At>, bool,
+        Option<RowId>, bool, Option<Vec<u8>>, Option<Vec<u8>>);
+    /// The recovery of a sign-in.
+    read RecoveryOfSession = "queries/recovery_of_session.sql": (RowId) -> (RowId,);
+    /// The open recovery of a person.
+    read OpenRecoveryOf = "queries/open_recovery_of.sql": (RowId) -> (RowId, String);
+    /// The sets of a recovery and what each misses; the database holds them.
+    read RecoverySets = "queries/recovery_sets.sql": (RowId) -> (i32, Vec<String>, Vec<String>);
+    /// The proofs of a recovery.
+    read RecoveryGiven = "queries/recovery_given.sql": (RowId) -> (String, At);
+    /// A recovery, held by this change alone.
+    lock(6) LockRecovery = "queries/lock_recovery.sql": (&'a [RowId]) -> (String);
+    /// Names the person of a recovery, once.
+    write BindRecovery = "queries/bind_recovery.sql": (RowId, RowId) -> ();
+    /// Ends the recoveries of a person whose time is over.
+    write ExpireRecoveries = "queries/expire_recoveries.sql": (RowId) -> ();
+    /// Starts the waiting time.
+    write StartWaiting = "queries/start_waiting.sql": (RowId, i32, At) -> (At);
+    /// Moves an open recovery on or ends it.
+    write MoveRecovery = "queries/move_recovery.sql": (RowId, &'a str, Option<&'a str>) -> ();
+    /// The recoveries that this transaction has ended, for their events.
+    write TakeEndedRecoveries = "queries/take_ended_recoveries.sql":
+        () -> (RowId, Option<RowId>, String, String, Option<String>);
+    /// Marks that the completion runs.
+    write MarkCompleting = "queries/mark_completing.sql": (RowId, &'a [u8]) -> ();
+    /// Takes the mark back after the PIN service has refused.
+    write UnmarkCompleting = "queries/unmark_completing.sql": (RowId) -> ();
+    /// Ends a recovery with success.
+    write CompleteRecovery = "queries/complete_recovery.sql": (RowId, RowId) -> ();
+    /// Forgets the new number after it was handed over.
+    write ForgetNewPhone = "queries/forget_new_phone.sql": (RowId) -> ();
+    /// Stores the hashes of the code that the person shows.
+    write AddPersonCode = "queries/add_person_code.sql": (RowId, &'a [u8], &'a [u8], i32) -> (At);
+    /// The recovery of a shown code.
+    read PersonCodeOf = "queries/person_code_of.sql": (&'a [u8], &'a [u8]) -> (RowId, bool);
+    /// Uses a shown code, once.
+    write UsePersonCode = "queries/use_person_code.sql": (RowId) -> (RowId,);
+    /// Notes who saw the person.
+    write AddConfirmation = "queries/add_confirmation.sql": (RowId, &'a str, RowId, Option<RowId>,
+        Option<RowId>, &'a str, Option<&'a [u8]>, i32) -> (At);
+    /// The confirmation that somebody has given.
+    read ConfirmationOf = "queries/confirmation_of.sql": (RowId, RowId) -> (String, At);
+    /// Who has confirmed a recovery.
+    read RecoveryConfirmers = "queries/recovery_confirmers.sql": (RowId) -> (RowId, Option<RowId>);
+    /// The evidence of the agent.
+    read ConfirmationEvidence = "queries/confirmation_evidence.sql": (RowId) -> (Option<Vec<u8>>,);
+    /// Whether this agent has confirmed this person before.
+    read ConfirmedBefore = "queries/confirmed_before.sql": (RowId, RowId) -> (RowId,);
+    /// A confirmer, held by this change alone.
+    lock(7) LockConfirmer = "queries/lock_confirmer.sql": (&'a [RowId]) -> (String, RowId);
+    /// Confirmations of one agent in a day.
+    read ConfirmationsToday = "queries/confirmations_today.sql": (RowId) -> (i64,);
+    /// Stores a decision of two members of staff.
+    write AddReview = "queries/add_review.sql": (RowId, RowId, RowId, bool) -> ();
+    /// Enters an agent who may confirm persons.
+    write SetConfirmerRow = "queries/set_confirmer.sql": (RowId, RowId, RowId, RowId) -> ();
+    /// Ends an agent who may confirm persons.
+    write EndConfirmer = "queries/end_confirmer.sql": (RowId, RowId, RowId, RowId) -> ();
+    /// A confirmer with its counts.
+    read ViewConfirmer = "queries/view_confirmer.sql":
+        (RowId) -> (RowId, String, At, Option<At>, i64, i64, i64);
+    /// Notes the guardian of a child.
+    write AddGuardian = "queries/add_guardian.sql": (RowId, RowId) -> ();
+    /// The guardian of a child.
+    read GuardianOf = "queries/guardian_of.sql": (RowId) -> (RowId,);
+    /// Cancels the approvals of a person that still wait.
+    write CancelOpenApprovals = "queries/cancel_open_approvals.sql": (RowId) -> ();
+    /// Removes every phone of a person but this one.
+    write RemoveOtherPhones = "queries/remove_other_phones.sql": (RowId, RowId) -> ();
+    /// The keys of the phone of a completed recovery that the guard has not yet taken.
+    read EnrolmentWaiting = "queries/enrolment_waiting.sql": (RowId) -> (RowId, Vec<u8>);
+    /// Starts the cooling-off of a completed recovery.
+    write StartRecoveryCooling = "queries/start_recovery_cooling.sql": (RowId, i32) -> ();
 }
+
+/// A recovery as it is stored.
+pub(crate) type RecoveryRow = (
+    String,
+    String,
+    Option<String>,
+    Option<RowId>,
+    Option<RowId>,
+    bool,
+    At,
+    Option<At>,
+    bool,
+    Option<RowId>,
+    bool,
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+);
 
 /// An approval as it stands.
 pub(crate) type ApprovalRow = (
