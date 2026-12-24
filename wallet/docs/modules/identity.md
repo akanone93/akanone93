@@ -747,7 +747,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.CancelPayerCode` | `customer` | End a payer code | `session` |
 | `identity.RedeemPayerCode` | `system` (`engine`; `agents` for the purposes without money) | Turn a code into the approval of one action | `none` |
 | `identity.ScanWebCode` | `customer` | Connect the app with the browser that shows the code | `session` |
-| `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`api`, for the USSD server of the platform) | §4.10 | `none` |
+| `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`identity`) | §4.10 | `none` |
 | `identity.ChangePhone` | `customer` | Prove a new number and hand it to `parties` | `approve+` |
 | `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `public`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
@@ -764,9 +764,9 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | Event | When | Content |
 |---|---|---|
-| `identity.signedIn`, `identity.signInFailed` | Session active, on USSD with `view`; refused after a proof was tried | Session, party and device ID, channel, `way`, new phone or not; error code |
+| `identity.signedIn`, `identity.signInFailed` | Session active, on USSD with `view`; refused after a proof was tried | Session, party and device ID, channel, `way`, whether the phone is new; error code |
 | `identity.sessionEnded` | A session ended | Session ID, party ID, channel, reason |
-| `identity.deviceRegistered`, `identity.deviceRemoved` | A phone became trusted; was removed or blocked | Device ID, party ID, first or further, reason |
+| `identity.deviceRegistered`, `identity.deviceRemoved` | A phone became trusted; was removed or blocked | Device ID, party ID, whether it is the first, reason |
 | `identity.keyChanged` | An approval key or passkey was added or ended | Thumbprint, party ID, kind |
 | `identity.pinChanged`, `identity.pinLocked` | PIN set; PIN locked | Party ID, `pin_way`, channel |
 | `identity.recoveryStarted`, `identity.recoveryWaiting`, `identity.recoveryStopped`, `identity.recoveryCompleted` | §3.7; `waiting` again at half of the time | Approval ID, party ID, case, end of the wait, reason |
@@ -960,6 +960,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `identity.StartUssdSession` and `VerifyUssdPin` are open to `system` (`identity`) only, not yet to the `api` program for the USSD server | The interface generator knows no caller that runs no module; the narrower list refuses more | Teach the generator the parts of module-map §4, then name `api` again |
+|
 | The PIN service checks the proofs of a recovery and of a new phone itself | Otherwise a taken-over `identity` could make phones for people whose PIN was stolen | ADR |
 | Finger, face or PIN on a registered phone are two factors; `movement` decides whether an amount needs `approve+` | Nobody is asked twice without need | `movement.approvalRules` |
 | The cooling-off belongs to the person, not to the new phone | A deceiver would otherwise go on by USSD or in the portal | `IDN-034` |

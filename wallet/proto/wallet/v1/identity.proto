@@ -21,8 +21,6 @@ service IdentityService {
   // Begins a sign-in on a phone or in a browser. The answer is the same for every number.
   rpc StartSignIn(IdentityServiceStartSignInRequest) returns (IdentityServiceStartSignInResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -34,8 +32,6 @@ service IdentityService {
   // missing. The same question is put only once; a later call reads its state.
   rpc AddProof(IdentityServiceAddProofRequest) returns (IdentityServiceAddProofResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -50,8 +46,6 @@ service IdentityService {
   // token.
   rpc CompleteSignIn(IdentityServiceCompleteSignInRequest) returns (IdentityServiceCompleteSignInResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -68,8 +62,6 @@ service IdentityService {
   // Sends a code by SMS after the SIM was checked. The answer is the same for every number.
   rpc SendCode(IdentityServiceSendCodeRequest) returns (IdentityServiceSendCodeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -83,8 +75,6 @@ service IdentityService {
   // A one-time number, for an envelope with the public key to seal to, or for a passkey.
   rpc GetChallenge(IdentityServiceGetChallengeRequest) returns (IdentityServiceGetChallengeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -96,8 +86,6 @@ service IdentityService {
   // ended.
   rpc RenewToken(IdentityServiceRenewTokenRequest) returns (IdentityServiceRenewTokenResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -111,8 +99,6 @@ service IdentityService {
   // Ends the lock of a session with finger, face or PIN.
   rpc UnlockSession(IdentityServiceUnlockSessionRequest) returns (IdentityServiceUnlockSessionResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -126,8 +112,6 @@ service IdentityService {
   // Ends the session of the request.
   rpc SignOut(IdentityServiceSignOutRequest) returns (IdentityServiceSignOutResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -139,8 +123,6 @@ service IdentityService {
   // next end if there is none yet.
   rpc WatchEnded(IdentityServiceWatchEndedRequest) returns (IdentityServiceWatchEndedResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -151,8 +133,6 @@ service IdentityService {
   // one before.
   rpc SwitchRole(IdentityServiceSwitchRoleRequest) returns (IdentityServiceSwitchRoleResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -167,8 +147,6 @@ service IdentityService {
   // Registers a phone with its two keys and gives the content that its owner has to confirm.
   rpc RegisterDevice(IdentityServiceRegisterDeviceRequest) returns (IdentityServiceRegisterDeviceResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -179,8 +157,6 @@ service IdentityService {
   // Replaces the approval key of this phone.
   rpc ReplaceKey(IdentityServiceReplaceKeyRequest) returns (IdentityServiceReplaceKeyResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -195,8 +171,7 @@ service IdentityService {
   // Phones and passkeys of a person, with the state of the access.
   rpc ListDevices(IdentityServiceListDevicesRequest) returns (IdentityServiceListDevicesResponse) {
     option (declaration) = {
-      permission: "wallet.identity.view"
-      right: ""
+      permission: ["wallet.identity.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -206,8 +181,7 @@ service IdentityService {
   // Sessions of a person, or those for one company, newest first.
   rpc ListSessions(IdentityServiceListSessionsRequest) returns (IdentityServiceListSessionsResponse) {
     option (declaration) = {
-      permission: "wallet.identity.view"
-      right: ""
+      permission: ["wallet.identity.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -217,8 +191,7 @@ service IdentityService {
   // The login history of a person, newest first.
   rpc ListSecurityEvents(IdentityServiceListSecurityEventsRequest) returns (IdentityServiceListSecurityEventsResponse) {
     option (declaration) = {
-      permission: "wallet.identity.view"
-      right: ""
+      permission: ["wallet.identity.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -228,8 +201,7 @@ service IdentityService {
   // Removes a phone and ends its sessions and keys, also while it is offline.
   rpc RemoveDevice(IdentityServiceRemoveDeviceRequest) returns (IdentityServiceRemoveDeviceResponse) {
     option (declaration) = {
-      permission: "wallet.identity.end_session"
-      right: ""
+      permission: ["wallet.identity.end_session"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -243,8 +215,7 @@ service IdentityService {
   // Ends one session, all others, or those for one company.
   rpc EndSession(IdentityServiceEndSessionRequest) returns (IdentityServiceEndSessionResponse) {
     option (declaration) = {
-      permission: "wallet.identity.end_session"
-      right: ""
+      permission: ["wallet.identity.end_session"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -255,8 +226,6 @@ service IdentityService {
   // Sets the first PIN in a registration or at a first access.
   rpc SetPin(IdentityServiceSetPinRequest) returns (IdentityServiceSetPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -267,8 +236,6 @@ service IdentityService {
   // Sets a new PIN with the present one and ends every other session.
   rpc ChangePin(IdentityServiceChangePinRequest) returns (IdentityServiceChangePinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -282,8 +249,6 @@ service IdentityService {
   // Adds a passkey, which only opens sessions of the portal.
   rpc AddPasskey(IdentityServiceAddPasskeyRequest) returns (IdentityServiceAddPasskeyResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -295,8 +260,6 @@ service IdentityService {
   // Ends a passkey.
   rpc RemovePasskey(IdentityServiceRemovePasskeyRequest) returns (IdentityServiceRemovePasskeyResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -308,8 +271,6 @@ service IdentityService {
   // sends the question to the phones of the same person.
   rpc PrepareApproval(IdentityServicePrepareApprovalRequest) returns (IdentityServicePrepareApprovalResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -324,8 +285,6 @@ service IdentityService {
   // state.
   rpc ListOpenApprovals(IdentityServiceListOpenApprovalsRequest) returns (IdentityServiceListOpenApprovalsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -335,8 +294,6 @@ service IdentityService {
   // Asks another phone or person for the second proof.
   rpc RequestSecondProof(IdentityServiceRequestSecondProofRequest) returns (IdentityServiceRequestSecondProofResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -347,8 +304,6 @@ service IdentityService {
   // The state of a question that this session has asked, and nothing else.
   rpc GetApproval(IdentityServiceGetApprovalRequest) returns (IdentityServiceGetApprovalResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -360,8 +315,6 @@ service IdentityService {
   // of the operation that asks.
   rpc AnswerApproval(IdentityServiceAnswerApprovalRequest) returns (IdentityServiceAnswerApprovalResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -382,8 +335,6 @@ service IdentityService {
   // without saying which check has failed.
   rpc VerifyApproval(IdentityServiceVerifyApprovalRequest) returns (IdentityServiceVerifyApprovalResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -398,8 +349,6 @@ service IdentityService {
   // left yet. Each reading is recorded.
   rpc GetEvidence(IdentityServiceGetEvidenceRequest) returns (IdentityServiceGetEvidenceResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -410,8 +359,6 @@ service IdentityService {
   // Makes a payer code and ends the one before.
   rpc CreatePayerCode(IdentityServiceCreatePayerCodeRequest) returns (IdentityServiceCreatePayerCodeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -423,8 +370,6 @@ service IdentityService {
   // Ends a payer code.
   rpc CancelPayerCode(IdentityServiceCancelPayerCodeRequest) returns (IdentityServiceCancelPayerCodeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -436,8 +381,6 @@ service IdentityService {
   // gets the same refusal.
   rpc RedeemPayerCode(IdentityServiceRedeemPayerCodeRequest) returns (IdentityServiceRedeemPayerCodeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -448,8 +391,6 @@ service IdentityService {
   // Connects the app with the browser that shows the code. A code is good for one scan.
   rpc ScanWebCode(IdentityServiceScanWebCodeRequest) returns (IdentityServiceScanWebCodeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -461,8 +402,6 @@ service IdentityService {
   // of this number.
   rpc StartUssdSession(IdentityServiceStartUssdSessionRequest) returns (IdentityServiceStartUssdSessionResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -476,8 +415,6 @@ service IdentityService {
   // Opens the private pages of a USSD session with the PIN.
   rpc VerifyUssdPin(IdentityServiceVerifyUssdPinRequest) returns (IdentityServiceVerifyUssdPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -491,8 +428,6 @@ service IdentityService {
   // Proves a new phone number and hands it to the parties.
   rpc ChangePhone(IdentityServiceChangePhoneRequest) returns (IdentityServiceChangePhoneResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -507,8 +442,7 @@ service IdentityService {
   // Begins a recovery. A start by staff counts as no proof.
   rpc StartRecovery(IdentityServiceStartRecoveryRequest) returns (IdentityServiceStartRecoveryResponse) {
     option (declaration) = {
-      permission: "wallet.identity.recover"
-      right: ""
+      permission: ["wallet.identity.recover"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -524,8 +458,7 @@ service IdentityService {
   // Stops a recovery.
   rpc StopRecovery(IdentityServiceStopRecoveryRequest) returns (IdentityServiceStopRecoveryResponse) {
     option (declaration) = {
-      permission: "wallet.identity.recover"
-      right: ""
+      permission: ["wallet.identity.recover"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -539,8 +472,7 @@ service IdentityService {
   // The state of a recovery with the proofs that are missing.
   rpc GetRecovery(IdentityServiceGetRecoveryRequest) returns (IdentityServiceGetRecoveryResponse) {
     option (declaration) = {
-      permission: "wallet.identity.view"
-      right: ""
+      permission: ["wallet.identity.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -550,8 +482,7 @@ service IdentityService {
   // Signs that a person is present with an identity document.
   rpc ConfirmPerson(IdentityServiceConfirmPersonRequest) returns (IdentityServiceConfirmPersonResponse) {
     option (declaration) = {
-      permission: "wallet.identity.confirm_person"
-      right: ""
+      permission: ["wallet.identity.confirm_person"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -564,8 +495,7 @@ service IdentityService {
   // refused.
   rpc DecideRecovery(IdentityServiceDecideRecoveryRequest) returns (IdentityServiceDecideRecoveryResponse) {
     option (declaration) = {
-      permission: "wallet.identity.review"
-      right: ""
+      permission: ["wallet.identity.review"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -576,8 +506,6 @@ service IdentityService {
   // Sets the new PIN where one is needed and finishes a recovery that is ready.
   rpc CompleteRecovery(IdentityServiceCompleteRecoveryRequest) returns (IdentityServiceCompleteRecoveryResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -593,8 +521,7 @@ service IdentityService {
   // Stops all access of a person. Never refused because of a level, a limit or a missing part.
   rpc BlockAccess(IdentityServiceBlockAccessRequest) returns (IdentityServiceBlockAccessResponse) {
     option (declaration) = {
-      permission: "wallet.identity.block"
-      right: ""
+      permission: ["wallet.identity.block"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -608,8 +535,7 @@ service IdentityService {
   // Lifts a block. A stop order of the watch stays.
   rpc UnblockAccess(IdentityServiceUnblockAccessRequest) returns (IdentityServiceUnblockAccessResponse) {
     option (declaration) = {
-      permission: "wallet.identity.unblock"
-      right: ""
+      permission: ["wallet.identity.unblock"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -623,8 +549,6 @@ service IdentityService {
   // Enters a person who has money before the first PIN.
   rpc ExpectPerson(IdentityServiceExpectPersonRequest) returns (IdentityServiceExpectPersonResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -635,8 +559,7 @@ service IdentityService {
   // Enters or ends an agent who may confirm persons.
   rpc SetConfirmer(IdentityServiceSetConfirmerRequest) returns (IdentityServiceSetConfirmerResponse) {
     option (declaration) = {
-      permission: "wallet.identity.confirmers"
-      right: ""
+      permission: ["wallet.identity.confirmers"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -650,8 +573,7 @@ service IdentityService {
   // Agents who may confirm persons, in pages.
   rpc ListConfirmers(IdentityServiceListConfirmersRequest) returns (IdentityServiceListConfirmersResponse) {
     option (declaration) = {
-      permission: "wallet.identity.confirmers"
-      right: ""
+      permission: ["wallet.identity.confirmers"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -661,8 +583,7 @@ service IdentityService {
   // The state of the sign-in without persons.
   rpc GetMonitor(IdentityServiceGetMonitorRequest) returns (IdentityServiceGetMonitorResponse) {
     option (declaration) = {
-      permission: "wallet.identity.monitor"
-      right: ""
+      permission: ["wallet.identity.monitor"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -672,8 +593,6 @@ service IdentityService {
   // What another module may know about the safety of a person.
   rpc GetSecurityState(IdentityServiceGetSecurityStateRequest) returns (IdentityServiceGetSecurityStateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
