@@ -535,6 +535,9 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | `Reverse` takes back a whole journal that moved money of a wallet; named `lines` are refused. No holder is asked; state and blocks of every wallet are checked | The ledger reverses a journal whole and once | A partial reversal in the ledger |
 | `GetPosting` answers `WLT-0010` while a change with the key may be running | `not_known` must be certain | Decision record |
 | `ListEntries` takes one day (`from_date` = `to_date`) or none; other ranges are refused | The ledger lists by one day; a cut or filtered page would hide entries | A range in `ledger.ListLines` |
+| The source `service` is accepted only from the module that opens the kind: `savings` for `pot`, `agents` for `agent_float`, `merchants` for `merchant`, `business` for `company`; for every other kind it is refused | §15.2 names the module that opened the wallet and the module is not stored | A stored opening module |
+| Through `WalletApi` a `child` wallet is opened by no person | A call proves no relation of a guardian | The relation in the evidence |
+| `wallet.Open` counts the content hash of the approval as the evidence of the opening; a request that names evidence without an approval is refused | Evidence comes only from the admitted call | — |
 
 ## 15. Reference tables
 

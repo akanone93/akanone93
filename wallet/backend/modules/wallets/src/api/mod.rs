@@ -1,0 +1,391 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The interface of the wallets on the database. A change is carried out once for each caller,
+//! operation and key, in one transaction with its answer.
+
+mod acts;
+mod reads;
+mod views;
+
+use core::future::{Future, ready};
+
+use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Refused, Store, Wire};
+use kit_db::{Cause, Context, IdempotencyKey, RowId, Tx};
+use kit_errors::{Failure, GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+
+use crate::native::once::{Stop, passed, stop};
+use crate::native::refusal;
+use crate::queries::{KeepAnswer, TakeKey};
+use crate::{
+    AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
+    CloseResponse, DecideClaimRequest, DecideClaimResponse, Fault, GetBalanceRequest,
+    GetBalanceResponse, GetEstateRequest, GetEstateResponse, GetRequest, GetResponse,
+    GetSafeguardingRequest, GetSafeguardingResponse, GetUnclaimedRequest, GetUnclaimedResponse,
+    LiftRestrictionRequest, LiftRestrictionResponse, ListEntriesRequest, ListEntriesResponse,
+    ListRequest, ListResponse, ListUnclaimedRequest, ListUnclaimedResponse, OpenRequest,
+    OpenResponse, PutStatementRequest, PutStatementResponse, ReactivateRequest, ReactivateResponse,
+    ReleaseEstateRequest, ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse,
+    RunSafeguardingRequest, RunSafeguardingResponse, SetHoldersRequest, SetHoldersResponse,
+    SetRestrictionRequest, SetRestrictionResponse, WalletApi, WalletError, Wallets, op,
+};
+
+/// [`WalletApi`] over the wallets and their database. Operations of parts that are not built
+/// answer `FeatureDisabled`.
+#[derive(Clone)]
+pub struct NativeWallets {
+    wallets: Wallets,
+}
+
+impl NativeWallets {
+    /// The interface over these wallets; the context of a call opens its transaction.
+    #[must_use]
+    pub const fn new(wallets: Wallets) -> Self {
+        Self { wallets }
+    }
+}
+
+/// Under what the first answer of a request stands.
+struct Key {
+    caller: String,
+    operation: &'static str,
+    id: RowId,
+    content: String,
+}
+
+impl Key {
+    fn of<O: Declared>(admitted: &Admitted<O>, request: &impl Wire) -> Result<Self, Fault> {
+        let principal = admitted.principal();
+        let key = admitted.key().ok_or_else(|| Fault::invalid("key"))?;
+        Ok(Self {
+            caller: format!("{}:{}", principal.caller().word(), principal.name()),
+            operation: O::OPERATION.full_name,
+            id: IdempotencyKey::parse(key.as_str())
+                .map_err(Fault::General)?
+                .row(),
+            content: request.write().to_string(),
+        })
+    }
+
+    async fn first<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Option<A>, Fault> {
+        let params = (&*self.caller, self.operation, self.id, &*self.content);
+        let found = tx.optional::<TakeKey>(params).await?;
+        match found.ok_or(Fault::Damaged("answer"))? {
+            (word, None) if word == "new" => Ok(None),
+            (word, Some(kept)) if word == "same" => {
+                let value = serde_json::from_str(&kept).map_err(|_| Fault::Damaged("answer"))?;
+                let answer = A::accept(value).map_err(|_| Fault::Damaged("answer"))?;
+                Ok(Some(answer))
+            }
+            (word, _) if word == "key_reused" => Err(Fault::General(GeneralError::KeyReused)),
+            _ => Err(Fault::Damaged("answer")),
+        }
+    }
+
+    async fn keep(&self, tx: &mut Tx<'_>, answer: &impl Wire) -> Result<(), Fault> {
+        let kept = answer.write().to_string();
+        let params = (
+            &*self.caller,
+            self.operation,
+            self.id,
+            &*self.content,
+            &*kept,
+        );
+        tx.optional::<KeepAnswer>(params).await?;
+        Ok(())
+    }
+}
+
+/// Carries a change out unless its key has an answer already.
+macro_rules! once {
+    ($tx:expr, $admitted:expr, $request:expr, $work:expr) => {
+        async {
+            let key = Key::of($admitted, $request)?;
+            if let Some(first) = key.first($tx).await? {
+                return Ok(first);
+            }
+            let answer = $work.await?;
+            key.keep($tx, &answer).await?;
+            Ok::<_, Fault>(answer)
+        }
+        .await
+        .map_err(stop)
+    };
+}
+
+/// What a change of effect `acts` answers when its transaction did not end well. What nobody
+/// knows stays unknown.
+fn halted(stopped: Stop, to_read: Option<ToRead>) -> Halt<WalletError> {
+    match stopped {
+        Stop::Refused(refused) => Halt::Passed(*refused),
+        Stop::Database(error @ kit_db::DbError::OutcomeUnknown { .. }) => match to_read {
+            Some(read) => Halt::Unknown(
+                Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, read).with_cause(error),
+            ),
+            None => Halt::Passed(Refused::from(Failure::internal(error))),
+        },
+        Stop::Database(error) => Halt::Passed(Refused::from(passed(error))),
+    }
+}
+
+fn off<T>() -> Result<T, Refusal<WalletError>> {
+    Err(GeneralError::FeatureDisabled.into())
+}
+
+fn halt_off<T>() -> Result<T, Halt<WalletError>> {
+    Err(Halt::Passed(Refused::from(Failure::from(
+        GeneralError::FeatureDisabled,
+    ))))
+}
+
+fn record(id: &impl ToString) -> Option<ToRead> {
+    RecordId::parse(&id.to_string()).map(ToRead::from)
+}
+
+type Writing<'a> = <DbStore as Store>::Transaction<'a>;
+
+macro_rules! read {
+    ($ctx:ident, $name:literal, |$tx:ident| $work:expr) => {{
+        let cause = Cause::operation($name);
+        let done = $ctx.transaction_boxed(cause, |$tx| {
+            Box::pin(async move { $work.await.map_err(stop) })
+        });
+        done.await.map_err(refusal)
+    }};
+}
+
+macro_rules! act {
+    ($me:ident, $ctx:ident, $admitted:ident, $request:ident, $method:ident, $read:expr) => {{
+        let to_read = $read;
+        let cause = Cause::operation(concat!("wallet.", stringify!($method)));
+        let wallets = &$me.wallets;
+        let request = &$request;
+        let done = $ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move {
+                once!(
+                    tx,
+                    $admitted,
+                    request,
+                    wallets.$method(tx, $admitted, request)
+                )
+            })
+        });
+        done.await.map_err(|stopped| halted(stopped, to_read))
+    }};
+}
+
+impl WalletApi for NativeWallets {
+    type Store = DbStore;
+
+    async fn open(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Open>,
+        request: OpenRequest,
+    ) -> Result<OpenResponse, Halt<WalletError>> {
+        let owner = request.owner_ref.as_ref().and_then(record);
+        act!(self, ctx, admitted, request, open_for, owner)
+    }
+
+    async fn answer_invitation(
+        &self,
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::AnswerInvitation>,
+        request: AnswerInvitationRequest,
+    ) -> Result<AnswerInvitationResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.invitation_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
+    }
+
+    async fn set_holders(
+        &self,
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::SetHolders>,
+        request: SetHoldersRequest,
+    ) -> Result<SetHoldersResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.holders_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
+    }
+
+    async fn get(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Get>,
+        request: GetRequest,
+    ) -> Result<GetResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.Get", |tx| wallets
+            .get_for(tx, admitted, request))
+    }
+
+    async fn list(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::List>,
+        request: ListRequest,
+    ) -> Result<ListResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.List", |tx| wallets
+            .list_for(tx, admitted, request))
+    }
+
+    async fn get_balance(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetBalance>,
+        request: GetBalanceRequest,
+    ) -> Result<GetBalanceResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetBalance", |tx| wallets
+            .get_balance_for(tx, admitted, request))
+    }
+
+    async fn list_entries(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListEntries>,
+        request: ListEntriesRequest,
+    ) -> Result<ListEntriesResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.ListEntries", |tx| wallets
+            .list_entries_for(tx, admitted, request))
+    }
+
+    async fn set_restriction(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetRestriction>,
+        request: SetRestrictionRequest,
+    ) -> Result<SetRestrictionResponse, Halt<WalletError>> {
+        let read = record(&request.wallet_id);
+        act!(self, ctx, admitted, request, restriction_for, read)
+    }
+
+    async fn lift_restriction(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::LiftRestriction>,
+        request: LiftRestrictionRequest,
+    ) -> Result<LiftRestrictionResponse, Halt<WalletError>> {
+        let read = record(&request.restriction_id.as_str());
+        act!(self, ctx, admitted, request, lifting_for, read)
+    }
+
+    fn reactivate(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::Reactivate>,
+        _: ReactivateRequest,
+    ) -> impl Future<Output = Result<ReactivateResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn claim(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::Claim>,
+        _: ClaimRequest,
+    ) -> impl Future<Output = Result<ClaimResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn decide_claim(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::DecideClaim>,
+        _: DecideClaimRequest,
+    ) -> impl Future<Output = Result<DecideClaimResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn release_estate(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::ReleaseEstate>,
+        _: ReleaseEstateRequest,
+    ) -> impl Future<Output = Result<ReleaseEstateResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn release_hand_over(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::ReleaseHandOver>,
+        _: ReleaseHandOverRequest,
+    ) -> impl Future<Output = Result<ReleaseHandOverResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn list_unclaimed(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::ListUnclaimed>,
+        _: ListUnclaimedRequest,
+    ) -> impl Future<Output = Result<ListUnclaimedResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn get_unclaimed(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::GetUnclaimed>,
+        _: GetUnclaimedRequest,
+    ) -> impl Future<Output = Result<GetUnclaimedResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn get_estate(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::GetEstate>,
+        _: GetEstateRequest,
+    ) -> impl Future<Output = Result<GetEstateResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn close(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::Close>,
+        _: CloseRequest,
+    ) -> impl Future<Output = Result<CloseResponse, Halt<WalletError>>> + Send {
+        ready(halt_off())
+    }
+
+    fn put_statement(
+        &self,
+        _: &mut Writing<'_>,
+        _: &Admitted<op::PutStatement>,
+        _: PutStatementRequest,
+    ) -> impl Future<Output = Result<PutStatementResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn get_safeguarding(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::GetSafeguarding>,
+        _: GetSafeguardingRequest,
+    ) -> impl Future<Output = Result<GetSafeguardingResponse, Refusal<WalletError>>> + Send {
+        ready(off())
+    }
+
+    fn run_safeguarding(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::RunSafeguarding>,
+        _: RunSafeguardingRequest,
+    ) -> impl Future<Output = Result<RunSafeguardingResponse, Halt<WalletError>>> + Send {
+        ready(halt_off())
+    }
+}

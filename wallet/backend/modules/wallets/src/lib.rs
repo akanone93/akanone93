@@ -8,6 +8,7 @@
 //! of operations are generated from `docs/modules/wallets.md` and
 //! `proto/wallet/v1/wallets.proto`.
 
+mod api;
 mod interface;
 mod module;
 mod money;
@@ -20,6 +21,7 @@ mod queries;
 mod restrictions;
 mod stops;
 
+pub use api::NativeWallets;
 pub use interface::*;
 pub use module::{Fault, Outbox, Settings, Wallets};
 pub use money::{Balance, Line, Place};
