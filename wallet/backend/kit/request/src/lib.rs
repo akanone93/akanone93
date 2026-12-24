@@ -16,6 +16,9 @@
 
 mod b64;
 mod count;
+mod handler;
+mod input;
+pub mod output;
 mod pass;
 mod passed;
 mod peer;
@@ -24,6 +27,8 @@ mod register;
 mod table;
 
 pub use count::{Counter, SharedCount, Window};
+pub use handler::{Reply, serve};
+pub use input::{Holder, MAX_PAGE, Visible, deadline, found, page, page_size, read_body};
 pub use pass::{
     Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, signed_bytes,
 };
