@@ -47,6 +47,8 @@ crate::codes! {
         RecoveryReview = "QUEUE_KIND_RECOVERY_REVIEW", "recovery_review";
         /// Movements that are held; of `risk`.
         HeldMovements = "QUEUE_KIND_HELD_MOVEMENTS", "held_movements";
+        /// Wallets whose restriction must be judged; of `wallets`.
+        WalletReview = "QUEUE_KIND_WALLET_REVIEW", "wallet_review";
         /// Signs of money laundering; of `risk`.
         AmlAlerts = "QUEUE_KIND_AML_ALERTS", "aml_alerts";
         /// Hits on a list of sanctions; of `risk`.

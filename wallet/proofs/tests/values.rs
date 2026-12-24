@@ -7,16 +7,25 @@
 
 mod support;
 
-use proofs::{Account, Date, Money, Percent, Refusal, RowType, RowValue, Word as _};
+use proofs::{Account, Closed as _, Date, Money, Percent, Refusal, RowType, RowValue, Word as _};
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
-use support::values::{RIGHT, WRONG};
+use support::values::{OTHER_FORMS, RIGHT, WRONG};
 use support::w;
 
 // Verifies: PRF-019.
 // Example: PRF-019/a.
 #[test]
 fn every_type_has_one_form() {
+    for kind in RowType::ALL {
+        for list in [RIGHT, WRONG] {
+            assert!(
+                list.iter().any(|(named, _)| named == kind),
+                "{}",
+                kind.write()
+            );
+        }
+    }
     for (kind, texts) in RIGHT {
         for text in *texts {
             let value = RowValue::read(*kind, text).unwrap_or_else(|_| panic!("{text}"));
@@ -41,12 +50,66 @@ fn names_and_texts_have_a_longest_form() {
     }
 }
 
-// Verifies: PRF-019. The library proves the form NFC only for letters that stand for themselves.
-// A name with a combining mark is refused, also where this is its form NFC.
+// Verifies: PRF-019. A name that can be written in several ways has one stored form, and every
+// other one is refused, so that two parts always compute the same hash of it.
 #[test]
-fn a_name_with_a_combining_mark_is_refused() {
-    for name in ["\u{1eb9}\u{301}", "\u{930}\u{93e}\u{92e}", "\u{b95}\u{bbe}"] {
-        assert!(RowValue::read(RowType::Name, name).is_err());
+fn a_name_has_one_stored_form() {
+    for kind in [RowType::Name, RowType::Text] {
+        for (name, other) in OTHER_FORMS {
+            assert!(RowValue::read(kind, name).is_ok(), "{name:?}");
+            assert!(RowValue::read(kind, other).is_err(), "{other:?}");
+        }
+    }
+}
+
+// Verifies: PRF-019. A character that is not assigned can get a second form in a later version of
+// Unicode, so it stays refused.
+#[test]
+fn a_character_that_is_not_assigned_is_refused() {
+    for letter in [
+        '\u{378}',
+        '\u{530}',
+        '\u{590}',
+        '\u{984}',
+        '\u{b84}',
+        '\u{10c6}',
+        '\u{137d}',
+        '\u{a7dd}',
+        '\u{2fffe}',
+    ] {
+        let name = format!("Ab{letter}");
+        assert!(RowValue::read(RowType::Name, &name).is_err(), "{letter:?}");
+    }
+}
+
+fn hex_of(text: &[u8]) -> String {
+    support::files::hex(proofs::Hash::of(text).as_bytes())
+}
+
+// Verifies: PRF-002. The examples that the publisher of SHA-256 gives.
+#[test]
+fn the_hash_is_sha_256() {
+    assert_eq!(
+        hex_of(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(
+        hex_of(b""),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+    assert_eq!(
+        hex_of(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    );
+}
+
+// Verifies: PRF-019. Points are counted whole.
+#[test]
+fn points_have_no_decimals() {
+    let points = Money::new(500, w("XPA")).unwrap();
+    assert_eq!(points.write(), "500 XPA");
+    for metal in ["XPD", "XPT"] {
+        assert!(Money::new(500, w(metal)).is_err());
     }
 }
 

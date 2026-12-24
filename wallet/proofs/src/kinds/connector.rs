@@ -3,9 +3,10 @@
 
 //! `wallet-connector`: what a connector program has seen outside.
 
-use super::Kind;
-use crate::members::{Field, Members as _};
-use crate::words::{Amount, Currency, Hash, PartyId, Text};
+use super::{DAY, Kind, Single};
+use crate::members::{Field, INSIDE, Members as _};
+use crate::value::calendar::Date;
+use crate::words::{Amount, Currency, Hash, MovementId, PartyId, Text};
 use crate::{Instant, Object, Refusal, Value};
 
 members! {
@@ -27,9 +28,11 @@ impl Kind for Connector {
 
     /// The answer to a name check is valid for 24 h. The contract names no time for the others.
     fn life(&self) -> Option<u64> {
-        matches!(self.seen, Seen::Payee(_)).then_some(24 * 3_600_000)
+        matches!(self.seen, Seen::Payee(_)).then_some(DAY)
     }
 }
+
+impl Single for Connector {}
 
 /// What a connector program has seen. A receiver that needs one kind refuses the others.
 #[derive(Clone, PartialEq, Eq)]
@@ -38,6 +41,8 @@ pub enum Seen {
     Inbound(InboundSeen),
     /// The answer to a name check.
     Payee(PayeeSeen),
+    /// A payee charges an account.
+    Debit(DebitSeen),
     /// What became of an instruction.
     Outcome(OutcomeSeen),
     /// The system of the bank has reserved money.
@@ -51,12 +56,13 @@ pub enum Seen {
 impl Field for Seen {
     fn put(&self, name: &str, into: &mut Object) -> Result<(), Refusal> {
         let kind = match self {
-            Self::Inbound(seen) => seen.put(into).map(|()| "inbound"),
-            Self::Payee(seen) => seen.put(into).map(|()| "payee"),
-            Self::Outcome(seen) => seen.put(into).map(|()| "outcome"),
-            Self::Hold(seen) => seen.put(into).map(|()| "hold"),
-            Self::Card(seen) => seen.put(into).map(|()| "card"),
-            Self::Person(seen) => seen.put(into).map(|()| "person"),
+            Self::Inbound(seen) => seen.put(into, INSIDE).map(|()| "inbound"),
+            Self::Payee(seen) => seen.put(into, INSIDE).map(|()| "payee"),
+            Self::Debit(seen) => seen.put(into, INSIDE).map(|()| "debit"),
+            Self::Outcome(seen) => seen.put(into, INSIDE).map(|()| "outcome"),
+            Self::Hold(seen) => seen.put(into, INSIDE).map(|()| "hold"),
+            Self::Card(seen) => seen.put(into, INSIDE).map(|()| "card"),
+            Self::Person(seen) => seen.put(into, INSIDE).map(|()| "person"),
         }?;
         into.put(name, Value::Text(kind.into()))
     }
@@ -66,12 +72,13 @@ impl Field for Seen {
             return Err(Refusal::Content);
         };
         match kind.as_str() {
-            "inbound" => InboundSeen::take(from).map(Self::Inbound),
-            "payee" => PayeeSeen::take(from).map(Self::Payee),
-            "outcome" => OutcomeSeen::take(from).map(Self::Outcome),
-            "hold" => HoldSeen::take(from).map(Self::Hold),
-            "card" => CardSeen::take(from).map(Self::Card),
-            "person" => PersonSeen::take(from).map(Self::Person),
+            "inbound" => InboundSeen::take(from, INSIDE).map(Self::Inbound),
+            "payee" => PayeeSeen::take(from, INSIDE).map(Self::Payee),
+            "debit" => DebitSeen::take(from, INSIDE).map(Self::Debit),
+            "outcome" => OutcomeSeen::take(from, INSIDE).map(Self::Outcome),
+            "hold" => HoldSeen::take(from, INSIDE).map(Self::Hold),
+            "card" => CardSeen::take(from, INSIDE).map(Self::Card),
+            "person" => PersonSeen::take(from, INSIDE).map(Self::Person),
             _ => Err(Refusal::Content),
         }
     }
@@ -119,6 +126,27 @@ members! {
     }
 }
 
+members! {
+    /// `debit`: a payee charges an account through a network. It says nothing about a mandate of
+    /// the customer; the guard decides whether it is enough.
+    pub struct DebitSeen {
+        /// The payee as the network names it.
+        "payee" payee: Text,
+        /// Hash of the identifier of the payee.
+        "payee_id_hash" payee_id_hash: Hash,
+        /// Reference of the mandate that the payee holds.
+        "mandate_ref" mandate_ref: Text,
+        /// Hash of the account that is charged.
+        "account_hash" account_hash: Hash,
+        /// Amount.
+        "amount" amount: Amount,
+        /// Currency.
+        "currency" currency: Currency,
+        /// The day on which the account is charged.
+        "day" day: Date,
+    }
+}
+
 codes! {
     /// What became of an instruction.
     pub enum SeenResult {
@@ -151,7 +179,7 @@ members! {
         /// The account at the bank.
         "account" account: Text,
         /// The movement.
-        "movement" movement: Text,
+        "movement" movement: MovementId,
         /// Amount.
         "amount" amount: Amount,
         /// Currency.
