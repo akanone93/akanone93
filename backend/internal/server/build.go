@@ -240,7 +240,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	srv, err := New(Deps{ //nolint:contextcheck // the keys of the ussd role have a time limit of their own
 		Config: cfg, Log: log, Metrics: metrics, Tracer: tracer,
 		DB: db, USSDDB: ussdDB, Objects: store, Cache: shared, Jobs: jobClient, Limits: limitSet,
-		KMS: services.KMS, Edition: o.edition,
+		KMS: services.KMS, Edition: o.edition, Analytics: o.analytics,
 	})
 	if err != nil {
 		return fail(err)

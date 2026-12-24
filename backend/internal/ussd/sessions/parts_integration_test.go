@@ -5,11 +5,14 @@ package sessions_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/nightCode42/plux3/backend/internal/analytics"
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/governancetest"
@@ -20,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
+	"github.com/nightCode42/plux3/backend/internal/textmeter"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	storagedelegate "github.com/nightCode42/plux3/backend/internal/userdata/delegatetest"
@@ -31,6 +35,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
 	"github.com/nightCode42/plux3/backend/internal/ussd/sessions/parts"
+	"github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
 )
 
 // noSettings is never asked in these tests.
@@ -74,6 +79,8 @@ type installed struct {
 	bank     *institution
 	role     *storage.DB
 	profiles *profiles.Store
+	exporter *telemetry.Exporter
+	meter    *textmeter.Meter
 }
 
 func install(t *testing.T) *installed {
@@ -108,6 +115,14 @@ func install(t *testing.T) *installed {
 		return s
 	}
 	connect(t, w, sms(w.DB))
+	if in.meter, err = textmeter.New(textmeter.NewPostgres(in.role, time.Now), w.Gen, time.Now); err != nil {
+		t.Fatal(err)
+	}
+	if in.exporter, err = telemetry.New(telemetry.Options{
+		Events: analytics.NewPostgres(in.role, nil), Dev: telemetry.NewPostgres(in.role, time.Now), Counter: in.meter, IDs: w.Gen, Now: time.Now,
+	}); err != nil {
+		t.Fatal(err)
+	}
 	bank, option := withInstitution(t)
 	in.bank = bank
 	in.rig = newRig(t, option, func(o *sessions.Options) {
@@ -122,7 +137,7 @@ func install(t *testing.T) *installed {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o.Parts.Acted = pushes.Acted
+		o.Parts.Acted, o.Parts.Telemetry = pushes.Acted, in.exporter
 		o.Parts.Profiles, o.Parts.Stores, o.Parts.Messages = in.profiles, stores, parts.NewMessages(sms(in.role))
 	})
 	in.routes.targets["847"] = routing.Target{Kind: routing.KindApp, App: routing.AppRef{Organization: w.Org, App: w.App, Environment: w.Envs["production"]}}
@@ -164,7 +179,7 @@ func (in *installed) rows(tables ...string) string {
 	return all.String()
 }
 
-// Verifies: CHN-015, CHN-016, CHN-027, USSD-018, USSD-038.
+// Verifies: CHN-015, CHN-016, CHN-022, CHN-027, CHN-030, USSD-018, USSD-038.
 //
 // A session keeps the choices and the data of its caller in the database and
 // queues an SMS to them, with the rights of the ussd role. No row shows the
@@ -177,7 +192,10 @@ func TestASessionOnTheDatabase_CHN_016(t *testing.T) {
 	in.choose("Vault").choose("Keep").sees("kept")
 	in.choose("Text me").sees("sent", "!not sent")
 	in.dial("*847#").sees("!May we record", "My money")
-	rows := in.rows("text_channel_profiles", "user_data", "sms_messages", "ussd_push_actions", "audit_log")
+	if err := errors.Join(in.exporter.Flush(t.Context()), in.meter.Flush(t.Context())); err != nil {
+		t.Fatal(err)
+	}
+	rows := in.rows("analytics_text_events", "ussd_usage", "text_channel_profiles", "user_data", "sms_messages", "ussd_push_actions", "audit_log")
 	for _, x := range []string{strings.TrimPrefix(number, "+"), "cust-8841", "kept", "Receipt r-1"} {
 		if strings.Contains(rows, x) {
 			t.Error("a row shows a personal value")

@@ -17,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/nightCode42/plux3/backend/edition"
+	"github.com/nightCode42/plux3/backend/internal/analytics"
 	"github.com/nightCode42/plux3/backend/internal/api"
 	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/config"
@@ -54,6 +55,8 @@ type Server struct {
 	cache   cache.Cache
 	jobs    *jobs.Client
 	limits  limits.Set
+	// analytics is where the text sessions are recorded, nil for PostgreSQL.
+	analytics analytics.Store
 	// trusted are the proxies whose X-Forwarded-For is believed.
 	trusted []netip.Prefix
 
@@ -102,6 +105,9 @@ type Deps struct {
 	// Edition answers what the licence allows; nil is the community
 	// provider, which enables nothing (GOV-033).
 	Edition edition.Provider
+	// Analytics is the store the text sessions are recorded in; nil is
+	// PostgreSQL (CHN-022).
+	Analytics analytics.Store
 }
 
 // New assembles a process from its dependencies. It opens no
@@ -115,7 +121,7 @@ func New(d Deps) (*Server, error) {
 	}
 	s := &Server{
 		cfg: d.Config, log: d.Log, metrics: d.Metrics, tracer: d.Tracer,
-		db: d.DB, objects: d.Objects, cache: d.Cache, jobs: d.Jobs, limits: d.Limits,
+		db: d.DB, objects: d.Objects, cache: d.Cache, jobs: d.Jobs, limits: d.Limits, analytics: d.Analytics,
 		health: NewHealth(), mux: http.NewServeMux(), internalMux: http.NewServeMux(), kms: d.KMS,
 	}
 	if s.limits.IsZero() {

@@ -43,6 +43,7 @@ type ussdEngine struct {
 	sender    *messaging.Sender
 	pushes    *push.Sender
 	releases  *release.Releases
+	records   *ussdTelemetry
 
 	background
 }
@@ -80,7 +81,12 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
 	}
-	e.sender, err = messaging.NewSender(messaging.SenderOptions{DB: db, Keys: b.keys, Adapters: e.operators, Log: s.log.With("component", "sms")})
+	if e.records, err = s.ussdRecords(b, s.analytics); err != nil {
+		return nil, err
+	}
+	e.sender, err = messaging.NewSender(messaging.SenderOptions{
+		DB: db, Keys: b.keys, Adapters: e.operators, Sent: e.records.smsSent, Log: s.log.With("component", "sms"),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
 	}
@@ -92,6 +98,7 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 	if err != nil {
 		return nil, err
 	}
+	with.Telemetry = e.records.exporter
 	index, err := r.indexKey(ctx)
 	if err != nil {
 		return nil, err
@@ -104,7 +111,8 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 		return nil, fmt.Errorf("server: ussd: %w", err)
 	}
 	e.pushes, err = push.NewSender(push.SenderOptions{
-		DB: db, Keys: b.keys, Consents: profiles.PushConsents{}, Adapters: e.operators, Sessions: e.sessions, Log: s.log.With("component", "ussd-push"),
+		DB: db, Keys: b.keys, Consents: profiles.PushConsents{}, Adapters: e.operators, Sessions: e.sessions,
+		Sent: e.records.pushSent, Log: s.log.With("component", "ussd-push"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
@@ -236,9 +244,9 @@ func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set,
 // Name identifies the component.
 func (*ussdEngine) Name() string { return "ussd-engine" }
 
-// Start begins to follow the releases.
+// Start begins to follow the releases and to write what the sessions tell.
 func (e *ussdEngine) Start(ctx context.Context) error {
-	e.run(ctx, e.releases.Run)
+	e.run(ctx, e.releases.Run, e.records.export, e.records.count)
 	return nil
 }
 

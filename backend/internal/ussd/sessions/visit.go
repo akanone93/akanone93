@@ -85,7 +85,7 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	}
 	shown, target := v.entered(target)
 	if known == nil {
-		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN})
+		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Began: h.o.Now()})
 		if err != nil {
 			return v.fail(ctx, "", err)
 		}
@@ -141,6 +141,7 @@ func (v *visit) open(ctx context.Context, next *entry, target routing.Target) (t
 		// turn them away.
 		h.logFailure(ctx, "the profile of a person could not be read", v.event, err)
 	}
+	who.chose(profile)
 	if text, paused, err := v.paused(ctx, next.App, profile.Locale); err != nil || paused {
 		h.index.remove(ctx, v.name)
 		if err != nil {
@@ -157,7 +158,7 @@ func (v *visit) open(ctx context.Context, next *entry, target routing.Target) (t
 	}
 	c := v.contact(ctx, textchan.Begin, next, who)
 	c.Start = textchan.StartOptions{Plugin: target.Plugin, Page: target.Route, Rest: target.Rest, Locale: profile.Locale, Subject: who.at().Person}
-	return v.handle(ctx, c)
+	return v.handle(ctx, c, who)
 }
 
 // step passes the person's answer on.
@@ -193,7 +194,7 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 	}
 	c := v.contact(ctx, textchan.Step, known, who)
 	c.Sent = v.event.Text
-	text, outcome := v.handle(ctx, c)
+	text, outcome := v.handle(ctx, c, who)
 	if known.Pushed != nil && !known.Pushed.mayAsk(who, h.o.Now()) {
 		locale := who.language(ctx)
 		v.end(ctx, known)
@@ -220,6 +221,7 @@ func (v *visit) end(ctx context.Context, known *entry) {
 	ctx, who, err := v.person(ctx, known)
 	if err == nil {
 		_, err = h.engine.Handle(ctx, v.contact(ctx, kind, known, who))
+		v.ended(who)
 	}
 	if err != nil {
 		h.logFailure(ctx, "a session could not be ended", v.event, err)
@@ -252,8 +254,9 @@ func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, w
 
 // handle asks the engine. Its text can be shown whatever became of the
 // session.
-func (v *visit) handle(ctx context.Context, c textchan.Contact) (textchan.Text, string) {
+func (v *visit) handle(ctx context.Context, c textchan.Contact, who *caller) (textchan.Text, string) {
 	text, err := v.handler.engine.Handle(ctx, c)
+	v.record(ctx, who, text, err)
 	if err != nil {
 		v.handler.logFailure(ctx, "a session was not answered by its app", v.event, err)
 		switch code, _ := plxerr.CodeOf(err); code {

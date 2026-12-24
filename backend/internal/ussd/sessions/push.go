@@ -67,7 +67,11 @@ type observed struct {
 // Screen returns what the person sees now.
 func (o observed) Screen() screen.Screen {
 	s := o.Run.Screen()
-	o.caller.seen.Store(true)
+	var at textrt.Place
+	if x, ok := o.Run.(interface{ Place() textrt.Place }); ok {
+		at = x.Place()
+	}
+	o.caller.seen.Store(&at)
 	o.caller.asked.Store(s.Prompt != nil && s.Prompt.Kind == screen.PromptSecret)
 	return s
 }
@@ -112,7 +116,7 @@ func (h *Handler) Open(ctx context.Context, o push.Opening, show func(ctx contex
 	}
 	known := &entry{
 		App: routing.AppRef{Organization: o.Organization, App: o.App, Environment: o.Environment}, Code: o.ShortCode, Dial: h.index.mac("push", name),
-		Number: o.Number, Pushed: &pushed{Session: name, Heading: o.Heading, PINUntil: o.PINUntil},
+		Number: o.Number, Began: h.o.Now(), Pushed: &pushed{Session: name, Heading: o.Heading, PINUntil: o.PINUntil},
 	}
 	h.metrics.codes.Store(o.ShortCode, nil)
 	v.budget = known.Pushed.below(h.lowered(v.connection.Limits))
@@ -121,8 +125,14 @@ func (h *Handler) Open(ctx context.Context, o push.Opening, show func(ctx contex
 		return err
 	}
 	defer h.index.remove(context.WithoutCancel(ctx), v.name)
+	chosen, err := who.profile.load(ctx)
+	if err != nil {
+		return err //nolint:wrapcheck // the store names itself
+	}
+	who.chose(chosen)
+	who.held.hold()
 	c := v.contact(ctx, textchan.Begin, known, who)
-	c.Start = textchan.StartOptions{Plugin: o.Plugin, Page: o.Page, Params: o.Params, Locale: who.language(ctx), Subject: who.at().Person}
+	c.Start = textchan.StartOptions{Plugin: o.Plugin, Page: o.Page, Params: o.Params, Locale: chosen.Locale, Subject: who.at().Person}
 	occupied, err := h.engine.Occupied(ctx, c)
 	if err == nil && occupied {
 		err = errOccupied
@@ -131,7 +141,7 @@ func (h *Handler) Open(ctx context.Context, o push.Opening, show func(ctx contex
 		return err //nolint:wrapcheck // the engine names itself
 	}
 	text, err := h.engine.Handle(ctx, c)
-	if err == nil && !who.seen.Load() {
+	if err == nil && who.seen.Load() == nil {
 		// What there is to show is the engine's word for a failure.
 		err = errNoScreen
 	}
@@ -148,6 +158,12 @@ func (v *visit) present(ctx context.Context, o push.Opening, known *entry, text 
 	who, _ := callerOf(ctx)
 	session, err := show(ctx, push.Screen{Text: text.Body, AsksPIN: who.asked.Load(), End: text.End})
 	kept := context.WithoutCancel(ctx)
+	if err == nil {
+		v.record(kept, who, text, nil)
+	} else {
+		// Nothing was told of its beginning, so nothing is of its end.
+		who.over()
+	}
 	if err == nil && !text.End {
 		var created bool
 		if created, err = h.index.create(kept, h.index.name(o.Adapter, session), known); err == nil && !created {

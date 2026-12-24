@@ -91,6 +91,8 @@ type Handler struct {
 	metrics *metrics
 	log     *slog.Logger
 	budget  textchan.Budget
+	// controls are the switches this process has reported.
+	controls controls
 }
 
 var _ adapter.Handler = (*Handler)(nil)
@@ -141,7 +143,7 @@ func New(o Options) (*Handler, error) {
 		return nil, fmt.Errorf("sessions: %w", err)
 	}
 	return &Handler{
-		o: o, engine: engine, channel: channel, guard: g, metrics: m, log: o.Log, index: x,
+		o: o, engine: engine, channel: channel, guard: g, metrics: m, log: o.Log, index: x, controls: controls{last: map[routing.AppRef]uint64{}},
 		budget: textchan.Budget{
 			Chars: map[string]int{
 				encodingGSM7: int(o.Limits.Get(limits.UssdScreenCharsGsm)),

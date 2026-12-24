@@ -20,6 +20,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
+	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -56,6 +57,12 @@ type entry struct {
 	Person []byte `json:"person,omitempty"`
 	// Pushed is set for a session that the network began.
 	Pushed *pushed `json:"pushed,omitempty"`
+	// Began is when the session was dialled or pushed, and Over says that its
+	// end was recorded.
+	Began time.Time `json:"began,omitzero"`
+	Over  bool      `json:"over,omitempty"`
+	// Chosen is what the person has chosen, as the telemetry needs it.
+	Chosen textrt.Profile `json:"chosen,omitzero"`
 	// ActedAt is when the person's last action was remembered for the pushes.
 	ActedAt time.Time `json:"actedAt,omitzero"`
 }

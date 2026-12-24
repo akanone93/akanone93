@@ -60,9 +60,14 @@ type caller struct {
 	entry *entry
 	name  string
 
-	// seen says that the step came to a screen, and asked that it asks for a
-	// PIN or another secret.
-	seen, asked atomic.Bool
+	// seen is the page of the screen the step came to, and asked says that it
+	// asks for a PIN or another secret.
+	seen  atomic.Pointer[textrt.Place]
+	asked atomic.Bool
+
+	// recorded is the name of the session in the telemetry.
+	recorded string
+	held     held
 }
 
 // at returns the step as it is now.
@@ -120,7 +125,7 @@ func (v *visit) person(ctx context.Context, known *entry) (context.Context, *cal
 		}
 		step.Person = hash
 	}
-	c := &caller{step: step, entry: known, name: v.name, profile: &profile{store: v.handler.o.Parts.Profiles, at: profiles.Scope{
+	c := &caller{step: step, entry: known, name: v.name, recorded: v.recorded(known), profile: &profile{store: v.handler.o.Parts.Profiles, at: profiles.Scope{
 		Organization: app.Organization, App: app.App, Environment: app.Environment, Channel: registry.ChannelUSSD, Person: step.Person,
 	}}}
 	return context.WithValue(ctx, callerKey{}, c), c, nil

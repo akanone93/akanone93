@@ -15,9 +15,11 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
+	"github.com/nightCode42/plux3/backend/internal/textrun"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
 	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 	"github.com/nightCode42/plux3/backend/internal/ussd/push"
+	"github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
 )
 
@@ -53,11 +55,6 @@ type Messages interface {
 	SendText(ctx context.Context, s Step, text, key string) error
 }
 
-// Telemetry takes the events of the sessions (CHN-022).
-type Telemetry interface {
-	Emit(ctx context.Context, s Step, e textrt.Event)
-}
-
 // Parts are what a session reaches outside itself. Only NewID is required: a
 // call to a part that is not there is refused with PLX-8033, so a process
 // without it still shows every page that does not need it.
@@ -65,9 +62,10 @@ type Parts struct {
 	Profiles Profiles
 	People   People
 	// Upstream returns what makes the calls of a session.
-	Upstream  func(s upstream.Session) (Calls, error)
-	Messages  Messages
-	Telemetry Telemetry
+	Upstream func(s upstream.Session) (Calls, error)
+	Messages Messages
+	// Telemetry takes the events of the sessions (CHN-022).
+	Telemetry *telemetry.Exporter
 	// Stores returns the user-data store of the person (CHN-015).
 	Stores func(ctx context.Context, s Step) (textrt.Store, error)
 	// Acted remembers that a person answered a screen of an app, for the pushes
@@ -117,6 +115,7 @@ type host struct {
 var (
 	_ textrt.Host        = (*host)(nil)
 	_ textrt.ProfileHost = (*host)(nil)
+	_ textrun.Traced     = (*host)(nil)
 )
 
 // Profile returns what the person chose before.
@@ -176,13 +175,6 @@ func (h *host) SendSMS(ctx context.Context, m textrt.TemplateSMS) error {
 		return notAvailable("SMS")
 	}
 	return h.parts.Messages.SendTemplate(ctx, h.caller.at(), m) //nolint:wrapcheck // a domain error
-}
-
-// Emit records an event.
-func (h *host) Emit(ctx context.Context, e textrt.Event) {
-	if h.parts.Telemetry != nil {
-		h.parts.Telemetry.Emit(ctx, h.caller.at(), e)
-	}
 }
 
 // Now is the clock of the session.

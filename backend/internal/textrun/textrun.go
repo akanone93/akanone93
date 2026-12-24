@@ -30,6 +30,9 @@ type Releases interface {
 	Pinned(ctx context.Context, ref release.Ref, sequence int64) (*release.Serving, error)
 }
 
+// Traced is a host that takes the traces of runs (ACT-030).
+type Traced interface{ Trace(t textrt.RunTrace) }
+
 // Service is how an app is served on the text channel.
 type Service struct {
 	// Ref names the organization and the release channel of the app.
@@ -129,8 +132,12 @@ func (x *Executor) options(at Service, serving *release.Serving, h textrt.Host) 
 		facts["region"] = at.Region
 	}
 	control := serving.Control
+	var tracer textrt.Tracer
+	if x, ok := h.(Traced); ok {
+		tracer = x.Trace
+	}
 	return textrt.ConversationOptions{
-		Host: h, Control: control, Channel: x.o.Channel, Log: x.o.Log,
+		Host: h, Tracer: tracer, Control: control, Channel: x.o.Channel, Log: x.o.Log,
 		Rollouts: textrt.Rollouts{Flags: control.Flags(), Experiments: control.Experiments(), Holdout: control.Holdout(), Facts: facts},
 	}
 }

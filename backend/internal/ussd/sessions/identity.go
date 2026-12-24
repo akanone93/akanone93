@@ -119,6 +119,9 @@ func (x opening) arrive(ctx context.Context, h *host, o *textchan.StartOptions) 
 	}
 	o.Identity = i.Identified()
 	h.caller.profile.told(person.Consent)
+	if chosen, err := h.caller.profile.load(ctx); err == nil {
+		h.caller.chose(chosen)
+	}
 	return h.keep(ctx, i)
 }
 
@@ -159,11 +162,10 @@ func (h *host) keep(ctx context.Context, i *session.Identity) error {
 	if err != nil {
 		return err //nolint:wrapcheck // the identity names itself
 	}
-	c := h.caller
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.entry.Person = state
-	return h.index.save(ctx, c.name, c.entry)
+	h.caller.mu.Lock()
+	h.caller.entry.Person = state
+	h.caller.mu.Unlock()
+	return h.caller.save(ctx, h.index)
 }
 
 // VerifyPIN has the institution check a PIN (USSD-020, USSD-021).
@@ -281,7 +283,11 @@ func (h *host) Save(ctx context.Context, next textrt.Profile) error {
 			h.log.WarnContext(ctx, "the institution was not told about a consent", "code", describe(err))
 		}
 	}
-	return h.caller.profile.save(ctx, next, user)
+	if err := h.caller.profile.save(ctx, next, user); err != nil {
+		return err
+	}
+	h.caller.chose(next)
+	return h.caller.save(ctx, h.index)
 }
 
 // tell gives the person's answer to the institution.
