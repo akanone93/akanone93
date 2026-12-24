@@ -120,6 +120,8 @@ type SenderOptions struct {
 	Adapters Adapters
 	Sessions Sessions
 	Log      *slog.Logger
+	// Sent is told of every push an operator took (CHN-030); nil for nobody.
+	Sent func(at Scope)
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
@@ -307,6 +309,9 @@ func (s *Sender) deliver(ctx context.Context, row dbgen.UssdPush) error {
 	defer cancel()
 	s.log.InfoContext(ctx, "ussd push", slog.String("push", storage.ID(row.ID)), slog.String("adapter", storage.ID(row.AdapterID)),
 		slog.String("state", end.state), slog.String("reason", end.reason), slog.Int("attempt", int(row.Attempts)))
+	if end.state == StateSent && s.o.Sent != nil {
+		s.o.Sent(scopeOf(row))
+	}
 	return s.inRole(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		q, now := dbgen.New(tx), s.now()
 		var err error
@@ -327,11 +332,15 @@ func (s *Sender) deliver(ctx context.Context, row dbgen.UssdPush) error {
 	})
 }
 
+func scopeOf(row dbgen.UssdPush) Scope {
+	return Scope{Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID)}
+}
+
 // attempt decides on a push once more and starts its session.
 func (s *Sender) attempt(ctx context.Context, row dbgen.UssdPush) outcome {
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
-	scope := Scope{Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID)}
+	scope := scopeOf(row)
 	b, err := s.openRow(ctx, scope, row)
 	switch {
 	case errors.Is(err, errSealed):

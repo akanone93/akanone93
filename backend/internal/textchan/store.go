@@ -264,6 +264,21 @@ func (s *store) release(ctx context.Context, p place, token []byte) {
 // pointer is what the person's key holds while the session at p is theirs.
 func (p place) pointer() []byte { return []byte(p.session + " " + p.environment) }
 
+// held returns the place of the session that is the person's now.
+func (s *store) held(ctx context.Context, p place) (other place, found bool, err error) {
+	pointer, ok, err := s.cache.Get(ctx, s.personKey(p))
+	if err != nil {
+		return place{}, false, unavailable(err, "the person's session could not be looked up")
+	}
+	return p.pointed(pointer), ok, nil
+}
+
+// pointed is the place a pointer of the same person names.
+func (p place) pointed(pointer []byte) place {
+	p.session, p.environment, _ = strings.Cut(string(pointer), " ")
+	return p
+}
+
 // takeOver makes the session at p the person's only one and returns the place
 // of the one it was before (CHN-031).
 func (s *store) takeOver(ctx context.Context, p place) (other place, found bool, err error) {
@@ -288,9 +303,7 @@ func (s *store) takeOver(ctx context.Context, p place) (other place, found bool,
 		if !ok || bytes.Equal(held, mine) {
 			return place{}, false, nil
 		}
-		other = p
-		other.session, other.environment, _ = strings.Cut(string(held), " ")
-		return other, true, nil
+		return p.pointed(held), true, nil
 	}
 }
 

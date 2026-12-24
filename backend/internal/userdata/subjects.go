@@ -91,6 +91,15 @@ func (s *subject) under(key pgtype.UUID) *person {
 	return s.people[i]
 }
 
+// Hashes returns the PersonHash of a person under every data key of the app.
+func (s *Subjects) Hashes(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([][]byte, error) {
+	sub, err := s.find(ctx, q, organization, app, user)
+	if err != nil {
+		return nil, err
+	}
+	return sub.hashes, nil
+}
+
 // Pseudonym returns the name of a person in the records of requests. It is a
 // hash under the first key of the app, which stays the same through every
 // rotation and is gone with the app. It is nil when the app never had a key,

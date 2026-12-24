@@ -64,6 +64,14 @@ func (i *Identity) Identified() textrt.Identity {
 	return textrt.Identity{Authenticated: i.state.signedIn(i.deps.Now()), User: i.user.values}
 }
 
+// UserID is the institution's identifier of the person, or empty for somebody it
+// does not know.
+func (i *Identity) UserID() string {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return i.state.UserID
+}
+
 // Consent is what the person has said about the use of their data. Telemetry that
 // needs consent is sent only when it is granted (CHN-021, SEC-161).
 func (i *Identity) Consent() delegate.Consent {

@@ -549,7 +549,13 @@ func TestRefusalDropsEverything_USSD_033(t *testing.T) {
 	if s.Release.Sequence() != 1 {
 		t.Error("the release a session holds is gone")
 	}
+	if err := g.client.Check(context.Background()); !errors.Is(err, ErrRefused) || g.client.Accepted() {
+		t.Errorf("a refused runtime is accepted: %v", err)
+	}
 	g.api.set(func() { g.api.refuse = false })
+	if g.clock.pass(retryAfter); g.client.Check(context.Background()) != nil || !g.client.Accepted() {
+		t.Error("an enrolled runtime is not accepted")
+	}
 	g.want(Caller{}, 1)
 	if _, _, err := keys.SessionKey(context.Background(), testOrg, testApp); err != nil {
 		t.Error(err)

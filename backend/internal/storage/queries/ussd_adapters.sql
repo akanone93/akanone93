@@ -70,3 +70,24 @@ ON CONFLICT (short_code_id) DO UPDATE SET adapter_id = excluded.adapter_id;
 
 -- name: ListActiveCodesOfAdapter :many
 SELECT code, country FROM short_codes WHERE adapter_id = sqlc.arg(adapter_id)::uuid AND state = 'active' ORDER BY country, code;
+
+-- name: ListEnabledUssdAdapters :many
+-- What an instance of the ussd role is to run.
+SELECT id, organization_id, profile, kind, values, allowed_networks, path_secret_hash, version
+  FROM ussd_adapters
+ WHERE enabled
+ ORDER BY id;
+
+-- name: ReportUssdAdapterStatus :exec
+-- A connection that was removed since it was listed takes no status.
+INSERT INTO ussd_adapter_status (adapter_id, organization_id, instance, ready, problem, at)
+SELECT a.id, a.organization_id, sqlc.arg(instance), sqlc.arg(ready), sqlc.arg(problem), sqlc.arg(at)
+  FROM ussd_adapters a
+ WHERE a.id = sqlc.arg(adapter_id)
+ON CONFLICT (adapter_id, instance) DO UPDATE SET ready = excluded.ready, problem = excluded.problem, at = excluded.at;
+
+-- name: ForgetUssdAdapterStatus :exec
+-- Removes what an instance said about connections it does not run any more,
+-- and what instances said that are gone.
+DELETE FROM ussd_adapter_status
+ WHERE (instance = sqlc.arg(instance) AND adapter_id <> ALL (sqlc.arg(running)::uuid[])) OR at < sqlc.arg(before);

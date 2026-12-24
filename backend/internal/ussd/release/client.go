@@ -74,6 +74,8 @@ type Client struct {
 	// and until is when the next one is worth its time.
 	refused bool
 	until   time.Time
+	// accepted says that the last call that counts was answered.
+	accepted bool
 	// epoch counts the refusals. What was asked for in an earlier epoch is
 	// not kept.
 	epoch uint64
@@ -96,6 +98,23 @@ func NewClient(o ClientOptions) (*Client, error) {
 			connect.WithReadMaxBytes(int(o.Limits.Get(limits.APIRequestSize)))),
 		runtimeID: o.RuntimeID, prover: o.Prover, now: o.Now,
 	}, nil
+}
+
+// Accepted reports whether the api role answered the last call that says
+// anything about it: the runtime is enrolled. An api role that is away does not
+// change it (USSD-031).
+func (c *Client) Accepted() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.accepted
+}
+
+// Check asks the api role whether it accepts the runtime. It returns an error
+// that matches ErrRefused when it does not.
+func (c *Client) Check(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	return c.list(ctx)
 }
 
 // onRefusal has f called after each refusal of the runtime. The registered
@@ -135,7 +154,7 @@ func (c *Client) settle(epoch uint64, procedure string, err error) error {
 			c.epoch++
 			hooks = c.hooks
 		}
-		c.refused = refused
+		c.refused, c.accepted = refused, !refused
 		c.until = c.now().Add(retryAfter)
 	}
 	c.mu.Unlock()

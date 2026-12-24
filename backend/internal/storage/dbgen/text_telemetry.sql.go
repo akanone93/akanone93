@@ -127,31 +127,47 @@ func (q *Queries) InsertDebugEvent(ctx context.Context, arg InsertDebugEventPara
 	return err
 }
 
-const isTestNumber = `-- name: IsTestNumber :one
-SELECT EXISTS (SELECT 1 FROM ussd_test_numbers
-                WHERE organization_id = $1 AND app_id = $2 AND environment_id = $3 AND number_hash = $4
-                  AND expires_at > $5::timestamptz)
+const listTestNumberHashes = `-- name: ListTestNumberHashes :many
+SELECT number_hash, expires_at FROM ussd_test_numbers
+ WHERE organization_id = $1 AND app_id = $2 AND environment_id = $3 AND expires_at > $4::timestamptz
 `
 
-type IsTestNumberParams struct {
+type ListTestNumberHashesParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID
-	NumberHash     string
 	Now            pgtype.Timestamptz
 }
 
-func (q *Queries) IsTestNumber(ctx context.Context, arg IsTestNumberParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isTestNumber,
+type ListTestNumberHashesRow struct {
+	NumberHash string
+	ExpiresAt  pgtype.Timestamptz
+}
+
+// What the ussd role follows; the limit ussd.testNumbersPerApp bounds it.
+func (q *Queries) ListTestNumberHashes(ctx context.Context, arg ListTestNumberHashesParams) ([]ListTestNumberHashesRow, error) {
+	rows, err := q.db.Query(ctx, listTestNumberHashes,
 		arg.OrganizationID,
 		arg.AppID,
 		arg.EnvironmentID,
-		arg.NumberHash,
 		arg.Now,
 	)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTestNumberHashesRow{}
+	for rows.Next() {
+		var i ListTestNumberHashesRow
+		if err := rows.Scan(&i.NumberHash, &i.ExpiresAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTestNumbers = `-- name: ListTestNumbers :many

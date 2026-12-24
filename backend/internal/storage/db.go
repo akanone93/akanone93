@@ -243,6 +243,24 @@ func Rescope(ctx context.Context, tx pgx.Tx, t Tenant) error {
 	return nil
 }
 
+// TenantOf returns what a transaction may see now, for the rare step that
+// narrows it with Rescope and has to put it back.
+func TenantOf(ctx context.Context, tx pgx.Tx) (Tenant, error) {
+	var t Tenant
+	var scope string
+	if err := tx.QueryRow(ctx,
+		`SELECT coalesce(current_setting('plux.organization_id', true), ''),
+		        coalesce(current_setting('plux.user_id', true), ''),
+		        coalesce(current_setting('plux.scope', true), ''),
+		        coalesce(current_setting('plux.app_id', true), ''),
+		        coalesce(current_setting('plux.environment_id', true), '')`).
+		Scan(&t.OrganizationID, &t.UserID, &scope, &t.AppID, &t.EnvironmentID); err != nil {
+		return Tenant{}, fmt.Errorf("read the tenant: %w", err)
+	}
+	t.Scope = Scope(scope)
+	return t, nil
+}
+
 // redactURL removes a connection string from an error, so that a password
 // in it cannot reach a log (OBS-003).
 func redactURL(err error) error {

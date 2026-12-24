@@ -46,10 +46,10 @@ DELETE FROM ussd_test_numbers WHERE id = $1 AND app_id = $2 AND environment_id =
 -- name: PurgeTestNumbers :exec
 DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND expires_at < now();
 
--- name: IsTestNumber :one
-SELECT EXISTS (SELECT 1 FROM ussd_test_numbers
-                WHERE organization_id = $1 AND app_id = $2 AND environment_id = $3 AND number_hash = $4
-                  AND expires_at > sqlc.arg(now)::timestamptz);
+-- name: ListTestNumberHashes :many
+-- What the ussd role follows; the limit ussd.testNumbersPerApp bounds it.
+SELECT number_hash, expires_at FROM ussd_test_numbers
+ WHERE organization_id = $1 AND app_id = $2 AND environment_id = $3 AND expires_at > sqlc.arg(now)::timestamptz;
 
 -- name: InsertDebugEvent :exec
 INSERT INTO ussd_debug_events (organization_id, app_id, environment_id, at, event) VALUES ($1, $2, $3, $4, $5);

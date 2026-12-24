@@ -61,10 +61,11 @@ func TestStoredSessionIsRolledUpMeteredAndFollowed_CHN_022_CHN_030_USSD_038(t *t
 	}
 
 	r := exporter.Session(telemetry.Session{Organization: f.Org, App: f.App, Environment: f.Env, ID: "s", UserHash: "hash-of-the-number"})
-	r.Start()
+	r.Emit(ctx, textrt.Event{Name: "session_start"})
 	r.Screen("bank", "pay")
+	r.Emit(ctx, textrt.Event{Name: "screen_view", Plugin: "bank", Page: "pay"})
 	r.Emit(ctx, textrt.Event{Name: "custom", Attributes: map[string]string{"name": number}})
-	r.End()
+	r.End(time.Minute)
 	if err := exporter.Flush(ctx); err != nil {
 		t.Fatal(err)
 	}

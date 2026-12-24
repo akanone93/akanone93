@@ -30,6 +30,9 @@ type Releases interface {
 	Pinned(ctx context.Context, ref release.Ref, sequence int64) (*release.Serving, error)
 }
 
+// Traced is a host that takes the traces of runs (ACT-030).
+type Traced interface{ Trace(t textrt.RunTrace) }
+
 // Service is how an app is served on the text channel.
 type Service struct {
 	// Ref names the organization and the release channel of the app.
@@ -85,7 +88,7 @@ func (x *Executor) Start(ctx context.Context, app, environment string, o textcha
 		return nil, fmt.Errorf("textrun: find the release of a new session: %w", err)
 	}
 	c, err := textrt.StartConversation(ctx, serving.Release, x.options(at, serving, h), textrt.Entry{
-		Plugin: o.Plugin, Page: o.Page, Params: o.Params, Locale: o.Locale, Subject: o.Subject, Identity: o.Identity,
+		Plugin: o.Plugin, Page: o.Page, Params: o.Params, Rest: o.Rest, Locale: o.Locale, Subject: o.Subject, Identity: o.Identity,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("textrun: start a session: %w", err)
@@ -129,8 +132,12 @@ func (x *Executor) options(at Service, serving *release.Serving, h textrt.Host) 
 		facts["region"] = at.Region
 	}
 	control := serving.Control
+	var tracer textrt.Tracer
+	if x, ok := h.(Traced); ok {
+		tracer = x.Trace
+	}
 	return textrt.ConversationOptions{
-		Host: h, Control: control, Channel: x.o.Channel, Log: x.o.Log,
+		Host: h, Tracer: tracer, Control: control, Channel: x.o.Channel, Log: x.o.Log,
 		Rollouts: textrt.Rollouts{Flags: control.Flags(), Experiments: control.Experiments(), Holdout: control.Holdout(), Facts: facts},
 	}
 }
