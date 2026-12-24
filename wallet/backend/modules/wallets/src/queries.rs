@@ -27,7 +27,7 @@ kit_db::queries! {
     /// Sets a restriction.
     write Restrict = "queries/restrict.sql": (
         RowId, RowId, &'a str, &'a str, &'a str, &'a str, Option<&'a str>, Option<i64>,
-        Option<&'a str>, &'a str, i32
+        Option<&'a str>, &'a str, i32, Option<i64>
     ) -> (String);
     /// Lifts a restriction.
     write Lift = "queries/lift.sql":
@@ -42,7 +42,7 @@ kit_db::queries! {
     /// Which of these accounts belong to wallets.
     read AccountsOfWallets = "queries/accounts_of_wallets.sql": (&'a [RowId]) -> (Option<RowId>);
     /// The wallet of a hold.
-    read FindHold = "queries/find_hold.sql": (RowId) -> (RowId);
+    read FindHold = "queries/find_hold.sql": (RowId) -> (RowId, String);
     /// The hash of the content of a request to the provider.
     read Content = "queries/content.sql": (&'a [u8]) -> (Vec<u8>);
     /// Whether a person holds a wallet.
@@ -54,7 +54,57 @@ kit_db::queries! {
     write ProbeRequest = "queries/probe_request.sql": (RowId, &'a str) -> (String);
     /// The stored answers under a key of a module.
     read StoredAnswers = "queries/stored_answers.sql":
-        (RowId, &'a str) -> (String, Option<Vec<u8>>);
+        (RowId, &'a str) -> (String, Option<Vec<u8>>, Option<bool>);
     /// The sides of the restrictions that act now.
     read Sides = "queries/sides.sql": (RowId) -> (String);
+    /// Refuses, after the ledger has booked, what leaves less than the smallest balance.
+    write CheckMinimum = "queries/check_minimum.sql":
+        (&'a [RowId], &'a [i64], &'a [i64]) -> (Option<String>);
+    /// The amounts that orders still have to collect.
+    write Due = "queries/due.sql": (RowId) -> (RowId, i64, i64, Option<i64>);
+    /// Counts a hold for an order.
+    write NoteCollected = "queries/note_collected.sql": (RowId, RowId, i64) -> (Option<String>);
+    /// The holds of an order that still count.
+    write OrderHolds = "queries/order_holds.sql": (RowId) -> (RowId);
+    /// Balance and active holds of a wallet.
+    read StateOf = "queries/state_of.sql": (RowId) -> (
+        String, i64, i64, i64, Option<RowId>, Option<i64>, Option<String>, Option<i64>
+    );
+    /// The first answer of a key, or that there is none yet.
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    /// Keeps the first answer of a key.
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, RowId, &'a str, &'a str) -> (Option<String>);
+    /// Changes holders and who must approve.
+    write SetHolders = "queries/set_holders.sql": (
+        RowId, &'a str, i64, &'a [String], &'a [Option<String>], &'a str, &'a [String]
+    ) -> (String);
+    /// Wallets as they are shown.
+    read Views = "queries/views.sql": (&'a [RowId]) -> (
+        RowId, String, String, String, String, String, String, String, i64, Option<i64>,
+        Option<i64>, i64, bool, bool
+    );
+    /// The holders of a wallet.
+    read Holders = "queries/holders.sql": (RowId) -> (
+        String, String, Option<String>, String, Option<i64>, Option<i64>
+    );
+    /// The restrictions of a wallet that are not lifted.
+    read Restrictions = "queries/restrictions.sql": (RowId) -> (
+        RowId, RowId, String, String, Option<i64>, Option<i64>, String, String, Option<String>,
+        i64, Option<i64>, Option<String>, String, String
+    );
+    /// One restriction.
+    read OneRestriction = "queries/restriction.sql": (RowId) -> (
+        RowId, RowId, String, String, Option<i64>, Option<i64>, String, String, Option<String>,
+        i64, Option<i64>, Option<String>, String, String
+    );
+    /// The wallets that a person holds.
+    read ByHolder = "queries/by_holder.sql": (
+        &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
+    ) -> (RowId);
+    /// The wallets of an owner.
+    read ByOwner = "queries/by_owner.sql": (
+        &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
+    ) -> (RowId);
 }

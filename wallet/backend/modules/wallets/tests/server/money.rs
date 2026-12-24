@@ -19,6 +19,7 @@ fn restriction(wallet: WalletId, nth: u32, source: WalletRestrictionSource) -> R
         wallet_id: wallet,
         source,
         side: WalletRestrictionSide::Outgoing,
+        amount: None,
         reason_code: crate::world::code("check"),
         reason_class: crate::world::code("under_review"),
         order_ref: Some(crate::world::code("case-1")),

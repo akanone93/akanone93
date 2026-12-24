@@ -227,6 +227,7 @@ async fn restrict(world: &World, wallet: kit_ids::WalletId, side: WalletRestrict
         wallet_id: wallet,
         source: WalletRestrictionSource::Staff,
         side,
+        amount: None,
         reason_code: code("check"),
         reason_class: code("under_review"),
         order_ref: Some(code("case-1")),
