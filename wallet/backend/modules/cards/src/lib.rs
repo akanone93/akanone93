@@ -6,12 +6,28 @@
 //! Other modules see [`CardApi`], its types and [`CardError`]. The operations stand in
 //! `docs/modules/cards.md`.
 
+mod due;
+mod controls;
+mod authorise;
 mod interface;
+mod life;
 mod module;
+pub mod ports;
 mod queries;
+mod reads;
+mod replace;
+mod reports;
+mod request;
+mod store;
+mod text;
 
 pub use interface::*;
-pub use module::CardModule;
+pub use module::{CardModule, Parts};
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "cards"
+);
 
 use kit_db::Migration;
 use kit_errors::codes::cards::Cards as Codes;

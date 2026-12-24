@@ -6,6 +6,24 @@
 SELECT kit.add_module('cards');
 SELECT kit.add_part('cards', '{cards}', '{}');
 
+-- The 16 bytes of an ID, by which its row is locked.
+CREATE FUNCTION cards.row_of(p_id text) RETURNS uuid
+LANGUAGE plpgsql IMMUTABLE STRICT SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    bits bit varying := B'';
+    hex text := '';
+BEGIN
+    FOR i IN 5..30 LOOP
+        bits := bits || (strpos('0123456789abcdefghjkmnpqrstvwxyz', substr(p_id, i, 1)) - 1)::bit(5);
+    END LOOP;
+    FOR i IN 0..31 LOOP
+        hex := hex || to_hex(substring(bits FROM 3 + i * 4 FOR 4)::bit(4)::integer);
+    END LOOP;
+    RETURN hex::uuid;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION cards.row_of(text) TO cards_write;
+
 CREATE TABLE cards.card (
     id text PRIMARY KEY CHECK (id ~ '^crd_[0-9a-z]{26}$'),
     holder text NOT NULL CHECK (holder ~ '^pty_[0-9a-z]{26}$'),
@@ -47,6 +65,7 @@ CREATE TABLE cards.card (
     activated_ms bigint,
     closed_ms bigint,
     cause_id uuid NOT NULL,
+    row_id uuid NOT NULL GENERATED ALWAYS AS (cards.row_of(id)) STORED UNIQUE,
     CHECK (state <> 'blocked' OR block_reason IS NOT NULL),
     CHECK (state <> 'frozen' OR frozen_by IS NOT NULL),
     CHECK (state NOT IN ('producing', 'sent', 'active', 'frozen', 'blocked')

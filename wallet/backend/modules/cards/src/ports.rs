@@ -1,0 +1,335 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module needs from parts that it does not own. Every other part may be hostile or
+//! silent: an answer that is not a clear yes is no yes.
+
+use core::fmt;
+use core::future::Future;
+use core::pin::Pin;
+use core::time::Duration;
+
+use kit_ids::{CardId, Instant, PartyId};
+use kit_money::Money;
+
+/// A step that is awaited.
+pub type Later<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// The answer of a step at a system outside.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Said<T> {
+    /// It is done.
+    Done(T),
+    /// It is refused; nothing was done.
+    Refused,
+    /// Nothing is known.
+    Unconfirmed,
+}
+
+/// The order of a card at the processor. Holds the printed name, so it has no `Debug`.
+#[derive(Clone)]
+pub struct Issue {
+    /// The unique key of the order (`CRD-014`).
+    pub key: CardId,
+    /// Kind, as `wallet`.
+    pub kind: String,
+    /// Form, as `virtual`.
+    pub form: String,
+    /// Product.
+    pub product: String,
+    /// Design.
+    pub design: String,
+    /// Who uses the card.
+    pub holder: PartyId,
+    /// The name to print; personal.
+    pub name_on_card: String,
+    /// Where the money comes from.
+    pub funding: String,
+    /// A verified address for a physical card.
+    pub address_ref: Option<String>,
+    /// A branch for a physical card.
+    pub branch_code: Option<String>,
+    /// The card that this one replaces, by its reference at the processor.
+    pub replaces: Option<String>,
+}
+
+/// What the processor says about a card that it has made.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Issued {
+    /// The name of the connector of the processor; only it may report about the card.
+    pub connector: String,
+    /// Reference of the card at the processor; secret.
+    pub card_ref: String,
+    /// The last four digits.
+    pub last_four: String,
+    /// Year and month, as `2029-12`.
+    pub expiry_month: String,
+    /// Card scheme.
+    pub scheme: String,
+}
+
+impl fmt::Debug for Issued {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Issued")
+    }
+}
+
+/// How the holder shows that the card is in the hand.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Proof {
+    /// The last four digits.
+    LastFour(String),
+    /// A reading of the card by the component of the processor.
+    Component(String),
+}
+
+/// The controls as the processor needs them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessorControls {
+    /// Online, abroad, contactless, cash machine, magnetic stripe.
+    pub switches: [bool; 5],
+    /// Limits of a payment, a day and a month in the card currency.
+    pub limits: [Option<i64>; 3],
+    /// Blocked categories.
+    pub blocked_categories: Vec<String>,
+    /// Allowed countries; none means all.
+    pub regions: Vec<String>,
+    /// Blocked shops.
+    pub blocked_merchants: Vec<String>,
+}
+
+/// A session of the component of the processor. It is handed on and kept nowhere.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Session {
+    /// The secret of the session.
+    pub token: String,
+    /// Its end.
+    pub expires_at: Instant,
+}
+
+impl fmt::Debug for Session {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Session")
+    }
+}
+
+/// The certified card processor.
+pub trait CardProcessor: Send + Sync {
+    /// Makes a card; the same key gives the same card.
+    fn issue<'a>(&'a self, order: &'a Issue) -> Later<'a, Said<Issued>>;
+    /// Activates a card.
+    fn activate<'a>(&'a self, card_ref: &'a str, proof: &'a Proof) -> Later<'a, Said<()>>;
+    /// Sets `active`, `frozen`, `blocked` or `cancelled` with its reason.
+    fn set_state<'a>(
+        &'a self,
+        card_ref: &'a str,
+        state: &'a str,
+        reason: &'a str,
+    ) -> Later<'a, Said<()>>;
+    /// Gives the controls.
+    fn set_controls<'a>(
+        &'a self,
+        card_ref: &'a str,
+        controls: &'a ProcessorControls,
+    ) -> Later<'a, Said<()>>;
+    /// Starts a session for the card details, or with `pin` for the PIN.
+    fn start_session<'a>(
+        &'a self,
+        card_ref: &'a str,
+        pin: bool,
+        lifetime: Duration,
+    ) -> Later<'a, Said<Session>>;
+}
+
+/// The verified facts of a person. Holds names, so it has no `Debug`.
+#[derive(Clone)]
+pub struct Person {
+    /// Level of the party.
+    pub level: u8,
+    /// The verified name.
+    pub name: String,
+    /// The verified name in Latin letters, where the name has other letters.
+    pub latin_name: Option<String>,
+    /// Whether the person is a child, for whom only a guardian asks.
+    pub child: bool,
+}
+
+/// What `parties` knows.
+pub trait Parties: Send + Sync {
+    /// The facts of a person.
+    fn person(&self, party: PartyId) -> Later<'_, Option<Person>>;
+    /// Whether this person may decide for that child now (`party.CheckRight`).
+    fn is_guardian(&self, guardian: PartyId, child: PartyId) -> Later<'_, bool>;
+    /// Whether this is a verified address of the person.
+    fn verified_address<'a>(&'a self, party: PartyId, address: &'a str) -> Later<'a, bool>;
+    /// Whether this is a branch of the institution.
+    fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool>;
+}
+
+/// A card product of the institution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Product {
+    /// Its code.
+    pub code: String,
+    /// Kind, as `wallet`.
+    pub kind: String,
+    /// Forms that are offered.
+    pub forms: Vec<String>,
+    /// Lowest level of the party.
+    pub min_level: u8,
+    /// Fee of a new card.
+    pub fee: Option<Money>,
+    /// Largest limits of a payment, a day and a month; none means no maximum of the card.
+    pub maximum: [Option<i64>; 3],
+    /// Switches of a new card: online, abroad, contactless, cash machine, magnetic stripe.
+    pub switches: [bool; 5],
+    /// Categories that a new card blocks.
+    pub blocked_categories: Vec<String>,
+    /// Whether a card is renewed before it expires.
+    pub renews: bool,
+}
+
+/// Where the money of a card comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Funding {
+    /// To whom it belongs.
+    pub owner: PartyId,
+    /// Its currency.
+    pub currency: kit_money::Currency,
+}
+
+/// The offer of the institution.
+pub trait Products: Send + Sync {
+    /// All products.
+    fn all(&self) -> Vec<Product>;
+    /// The wallet or account behind a reference.
+    fn funding<'a>(&'a self, reference: &'a str) -> Later<'a, Option<Funding>>;
+}
+
+/// Why `movement` does not reserve the money.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoMoney {
+    /// Not enough money.
+    Funds,
+    /// A limit of the bank.
+    BankLimit,
+    /// Risk refuses, holds or wants a second person (`CRD-042`).
+    Risk,
+    /// Anything else.
+    System,
+}
+
+/// A card payment that asks for money. Holds the name of a shop and a signed statement.
+#[derive(Clone)]
+pub struct Payment {
+    /// The unique key: the ID of the authorisation.
+    pub key: String,
+    /// The card.
+    pub card: CardId,
+    /// Who pays.
+    pub holder: PartyId,
+    /// From where.
+    pub funding: String,
+    /// The amount in the card currency.
+    pub amount: Money,
+    /// `card_withdrawal` in place of `card_payment`.
+    pub cash: bool,
+    /// The signed statement `card` of the processor, which the guard checks.
+    pub statement: String,
+}
+
+/// The answer to a payment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reserved {
+    /// The money is held.
+    Held(String),
+    /// Nothing is held.
+    Refused(NoMoney),
+    /// Nothing is known.
+    Unconfirmed,
+}
+
+/// The port to `movement`. This module books nothing itself. Every call may be repeated with
+/// the same key and then has no further effect; `true` says that it is done.
+pub trait Movements: Send + Sync {
+    /// Quotes and submits a card payment.
+    fn pay<'a>(&'a self, payment: &'a Payment) -> Later<'a, Reserved>;
+    /// Releases whatever was reserved under this key, also what is still on its way.
+    fn void<'a>(&'a self, key: &'a str) -> Later<'a, bool>;
+    /// Releases a part of a hold.
+    fn release<'a>(&'a self, movement: &'a str, amount: Money, key: &'a str) -> Later<'a, bool>;
+    /// Reserves the fee of a card.
+    fn reserve_fee<'a>(&'a self, card: CardId, from: &'a str, fee: Money) -> Later<'a, bool>;
+    /// Books the reserved fee.
+    fn book_fee(&self, card: CardId) -> Later<'_, bool>;
+    /// Ends the reservation of the fee.
+    fn release_fee(&self, card: CardId) -> Later<'_, bool>;
+}
+
+/// What staff must look at. The code holds no data.
+pub trait Alerts: Send + Sync {
+    /// Raises an alert about a card.
+    fn raise(&self, code: &'static str, card: &str);
+}
+
+/// The settings of §9 as they count now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settings {
+    /// `card.maxPerPerson`.
+    pub max_per_person: i64,
+    /// `card.requestLifetime`.
+    pub request_lifetime: Duration,
+    /// `card.activationReminder`.
+    pub activation_reminder: Duration,
+    /// `card.activationLifetime`.
+    pub activation_lifetime: Duration,
+    /// `card.activationAttempts`.
+    pub activation_attempts: u32,
+    /// `card.renewalLead`.
+    pub renewal_lead: Duration,
+    /// `card.secureSessionLifetime`.
+    pub session_lifetime: Duration,
+    /// `card.singleUseLifetime`.
+    pub single_use_lifetime: Duration,
+    /// `card.delayedCategories`.
+    pub delayed_categories: Vec<String>,
+    /// `card.categoryUnlockDelay`.
+    pub unlock_delay: Duration,
+    /// `card.temporaryMaxDuration`.
+    pub temporary_max: Duration,
+    /// `card.authorisationDeadline`.
+    pub authorisation_deadline: Duration,
+    /// The country of the institution; every other one is abroad.
+    pub home_country: String,
+}
+
+const HOUR: u64 = 3_600;
+const DAY: u64 = 24 * HOUR;
+
+impl Settings {
+    /// The defaults of the module document.
+    #[must_use]
+    pub fn defaults(home_country: &str) -> Self {
+        Self {
+            max_per_person: 5,
+            request_lifetime: Duration::from_secs(DAY),
+            activation_reminder: Duration::from_secs(30 * DAY),
+            activation_lifetime: Duration::from_secs(60 * DAY),
+            activation_attempts: 3,
+            renewal_lead: Duration::from_secs(45 * DAY),
+            session_lifetime: Duration::from_secs(60),
+            single_use_lifetime: Duration::from_secs(DAY),
+            delayed_categories: vec!["gambling".to_owned()],
+            unlock_delay: Duration::from_secs(DAY),
+            temporary_max: Duration::from_secs(30 * DAY),
+            authorisation_deadline: Duration::from_millis(800),
+            home_country: home_country.to_owned(),
+        }
+    }
+}
+
+/// Gives the settings that count now.
+pub trait Configuration: Send + Sync {
+    /// The settings.
+    fn settings(&self) -> Settings;
+}
