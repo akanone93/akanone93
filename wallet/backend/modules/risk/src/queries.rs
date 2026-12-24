@@ -42,7 +42,7 @@ kit_db::queries! {
     read TrialOf = "queries/trial_of.sql": (&'a str) -> (String);
     write AddTrial = "queries/add_trial.sql": (&'a str, &'a str) -> ();
     read History = "queries/history.sql": () -> (bool);
-    read TrialActs = "queries/trial_acts.sql": (At, RowId, i64) -> (RowId, String, bool, At);
+    read TrialActs = "queries/trial_acts.sql": (RowId, i64) -> (RowId, String, bool);
     write StartRun = "queries/start_run.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
     read RunOf = "queries/run_of.sql": (RowId) -> (String, String, At, bool);
     write EndRun = "queries/end_run.sql": (RowId) -> ();

@@ -40,7 +40,11 @@ impl World {
     }
 
     async fn keep(&self, amount: i64) -> String {
-        let call = trust::<op::KeepAmount>(1);
+        self.keep_with(1, amount).await
+    }
+
+    async fn keep_with(&self, key: u32, amount: i64) -> String {
+        let call = trust::<op::KeepAmount>(key);
         let body = request::<op::KeepAmount>(serde_json::json!({"reportId":REPORT,
             "movementId":MOVEMENT,"walletId":"wal_01m8qedc00e008000000000001",
             "amount":{"currencyCode":"XAF","minorUnits":amount.to_string()},
@@ -158,7 +162,10 @@ async fn an_amount_is_prolonged_by_two_and_freed_once() {
     );
     let back = "UPDATE risk.kept SET state = 'kept', free_due = false";
     world.denied(back, "WC003", "a freed amount stays free");
-    assert!(world.keep(4_000).await.contains("AMOUNT_NOT_KEPT"));
+    // The first key still gets its first answer; a new intention is refused.
+    assert_eq!(world.keep(4_000).await, "done");
+    assert!(world.keep_with(9, 4_000).await.contains("AMOUNT_NOT_KEPT"));
+    assert_eq!(world.calls().len(), 3);
 }
 
 /// What the module's own role would write to prolong by hand.
@@ -268,6 +275,17 @@ async fn two_calls_at_once_prolong_once_each() {
     assert_eq!((one.as_str(), two.as_str()), ("done", "done"));
     let rows = "SELECT count(*) FROM risk.prolongation";
     assert_eq!(world.db.ask(rows), "1");
+}
+
+// Verifies: RSK-098.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_calls_at_once_keep_the_amount_and_free_nothing() {
+    let world = World::new(&[]).await;
+    world.paid().await;
+    let (one, two) = tokio::join!(world.keep_with(1, 5_000), world.keep_with(2, 5_000));
+    assert_eq!((one.as_str(), two.as_str()), ("done", "done"));
+    assert_eq!(world.db.ask("SELECT state FROM risk.kept"), "kept");
+    assert!(!world.calls().contains(&"free".to_owned()));
 }
 
 // Verifies: RSK-099.

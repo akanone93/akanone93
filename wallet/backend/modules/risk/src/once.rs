@@ -4,7 +4,7 @@
 //! One answer for each key of a caller and an operation.
 
 use kit_contract::{Admitted, Declared, Wire};
-use kit_db::{RowId, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::Fault;
@@ -38,6 +38,19 @@ pub(crate) fn uuid(row: RowId) -> String {
         part(20, 32),
     ]
     .join("-")
+}
+
+/// The first answer of this key, asked before work that goes on outside a transaction. The
+/// transaction of the change asks again, so that there is one effect.
+pub(crate) async fn first_answer<A: Wire + Send>(
+    ctx: &mut Context,
+    once: &Once,
+    operation: &'static str,
+) -> Result<Option<A>, Fault> {
+    ctx.transaction_boxed(Cause::operation(operation), |tx| {
+        Box::pin(async move { once.first(tx).await })
+    })
+    .await
 }
 
 impl Once {

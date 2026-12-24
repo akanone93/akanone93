@@ -77,6 +77,10 @@ impl RiskModule {
             Box::pin(async move {
                 let request = asked.request;
                 if request.preview {
+                    // A preview keeps nothing under its key, but a key that stands for
+                    // another content is refused all the same (`types.md` §3).
+                    let once = Once::of(admitted, request)?;
+                    once.first::<DecideResponse>(tx).await?;
                     let (_, verdict) = asked.judged(tx).await?;
                     return Ok(answer(None, &verdict));
                 }

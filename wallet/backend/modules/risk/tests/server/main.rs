@@ -7,6 +7,7 @@
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::arithmetic_side_effects,
+    clippy::panic,
     reason = "a test may stop at a broken answer"
 )]
 
@@ -14,6 +15,7 @@ mod cases;
 mod decisions;
 mod faults;
 mod follow_ups;
+mod interface;
 mod kept;
 mod lists;
 mod monitoring;
@@ -23,6 +25,7 @@ mod requests;
 mod screening;
 mod signals;
 mod staff;
+mod stage;
 mod upkeep;
 mod work;
 mod world;

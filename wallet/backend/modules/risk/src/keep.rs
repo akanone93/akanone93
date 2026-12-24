@@ -13,7 +13,7 @@ use kit_money::Money;
 
 use crate::cases::{self, Derived, conflict, staff};
 use crate::fault::Fault;
-use crate::once::{row, uuid};
+use crate::once::{Once, first_answer, row, uuid};
 use crate::queries::{
     AddKept, AddProlongation, FreeDueNow, Keepable, KeptByMovement, KeptByRestriction, LockKept,
     LockSubjects, Prolong, SetFree, SetKept, ToFree,
@@ -191,6 +191,10 @@ impl RiskModule {
         if module.map(kit_contract::Module::name) != Some("trust") {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
+        let once = Once::of(admitted, &request)?;
+        if let Some(first) = first_answer(ctx, &once, "risk.KeepAmount").await? {
+            return Ok(first);
+        }
         let currency = request.amount.currency();
         let (wanted, id, limits) = self.wanted(&request).await?;
         let wanted = &wanted;
@@ -199,11 +203,33 @@ impl RiskModule {
                 Box::pin(record(tx, wanted, id, limits))
             })
             .await?;
-        if done {
-            return kept(id, currency, asked, ends.0);
+        let (found, ends) = if done {
+            (asked, ends.0)
+        } else {
+            let found = self.place(ctx, id, &wanted.wallet, asked, ends.0).await?;
+            (found, ends.0)
+        };
+        let response = kept(id, currency, found, ends)?;
+        let (once, response) = (&once, &response);
+        let stored = ctx
+            .transaction_boxed(Cause::operation("risk.AmountKept"), |tx| {
+                Box::pin(async move {
+                    if let Some(first) = once.first(tx).await? {
+                        return Ok(Some(first));
+                    }
+                    if !done && tx.run::<SetKept>((id, found)).await? == 0 {
+                        return Ok::<_, Fault>(None);
+                    }
+                    once.keep(tx, response).await?;
+                    Ok(Some(response.clone()))
+                })
+            })
+            .await?;
+        if let Some(stored) = stored {
+            return Ok(stored);
         }
-        let found = self.place(ctx, id, &wanted.wallet, asked, ends.0).await?;
-        kept(id, currency, found, ends.0)
+        self.free(ctx, id).await?;
+        Err(REFUSED)
     }
 
     /// Every condition of `RSK-098` that does not need the database.
@@ -269,15 +295,6 @@ impl RiskModule {
             self.free(ctx, id).await?;
             return Err(REFUSED);
         }
-        let set = ctx
-            .transaction_boxed(Cause::operation("risk.AmountKept"), |tx| {
-                Box::pin(async move { tx.run::<SetKept>((id, found)).await.map_err(Fault::from) })
-            })
-            .await?;
-        if set == 0 {
-            self.free(ctx, id).await?;
-            return Err(REFUSED);
-        }
         Ok(found)
     }
 
@@ -309,6 +326,31 @@ impl RiskModule {
         admitted: &Admitted<op::ReleaseAmount>,
         request: ReleaseAmountRequest,
     ) -> Result<ReleaseAmountResponse, Fault> {
+        let once = Once::of(admitted, &request)?;
+        if let Some(first) = first_answer(ctx, &once, "risk.ReleaseAmount").await? {
+            return Ok(first);
+        }
+        let response = self.change_kept(ctx, admitted, &request).await?;
+        let (once, response) = (&once, &response);
+        ctx.transaction_boxed(Cause::operation("risk.ReleaseAmount"), |tx| {
+            Box::pin(async move {
+                if let Some(first) = once.first(tx).await? {
+                    return Ok(first);
+                }
+                once.keep(tx, response).await?;
+                Ok::<_, Fault>(response.clone())
+            })
+        })
+        .await
+    }
+
+    /// Who may change it, and the change itself.
+    async fn change_kept(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReleaseAmount>,
+        request: &ReleaseAmountRequest,
+    ) -> Result<ReleaseAmountResponse, Fault> {
         let module = admitted.principal().calling_module();
         let trust = module.map(kit_contract::Module::name) == Some("trust");
         let id = row(request.restriction_id.as_str()).ok_or(Fault::invalid("restriction_id"))?;
@@ -319,7 +361,7 @@ impl RiskModule {
             }
             None
         } else {
-            Some(signers(admitted, &request)?)
+            Some(signers(admitted, request)?)
         };
         if let Some(signers) = &signers {
             check_signers(ctx, signers, &held).await?;

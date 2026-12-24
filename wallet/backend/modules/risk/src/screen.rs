@@ -54,6 +54,15 @@ pub(crate) struct Material {
     pub(crate) hits: Vec<(RiskHit, Vec<Normal>)>,
 }
 
+/// One subject, what the provider answered and the IDs under which it is stored.
+struct Asked {
+    subject: String,
+    id: RowId,
+    review: RowId,
+    name: String,
+    material: Material,
+}
+
 /// The result of one subject, ready to be stored.
 #[derive(Default)]
 pub(crate) struct Judged {
@@ -197,55 +206,75 @@ impl RiskModule {
         })
     }
 
-    /// One screening of one subject: asked within `risk.screeningDeadline`, classed and stored.
-    pub(crate) async fn one(
-        &self,
-        ctx: &mut Context,
-        subject: &str,
-        cause: &str,
-        movement: Option<&str>,
-    ) -> Result<(String, bool), Fault> {
+    /// The provider is asked about one subject, within `risk.screeningDeadline`. Nothing is
+    /// stored yet.
+    async fn ask(&self, subject: &str) -> Asked {
         let id = RowId::new(CaseId::new(&*self.clock, &*self.random).to_bytes());
         let review = RowId::new(CaseId::new(&*self.clock, &*self.random).to_bytes());
         let name = uuid(id);
         let limit = Duration::from_millis(self.ports.settings().screening_deadline_ms);
         let answer = tokio::time::timeout(limit, self.ports.screen(subject, &name)).await;
         let material = self.material(subject, answer.ok().flatten()).await;
-        let (material, kept) = (&material, &*name);
+        Asked {
+            subject: subject.to_owned(),
+            id,
+            review,
+            name,
+            material,
+        }
+    }
+
+    /// Classes an answer and stores it, with a case where it is not clear.
+    async fn screened_one(
+        &self,
+        tx: &mut Tx<'_>,
+        asked: &Asked,
+        (cause, movement): (&str, Option<&str>),
+    ) -> Result<bool, Fault> {
         let settings = self.ports.settings();
-        let settings = &*settings;
-        let clear = ctx
-            .transaction_boxed(Cause::operation("risk.Screen"), |tx| {
-                Box::pin(async move {
-                    let judged = self.judged(tx, subject, material).await?;
-                    let state = if judged.clear { "clear" } else { "unclear" };
-                    let params = (
-                        id,
-                        subject,
-                        cause,
-                        movement,
-                        state,
-                        &*judged.versions,
-                        &*judged.hits,
-                    );
-                    tx.run::<AddScreening>(params).await?;
-                    if !judged.clear {
-                        let party = subject.starts_with("pty_").then_some(subject);
-                        let new = crate::cases::New {
-                            id: review,
-                            kind: "screening",
-                            subject: kept,
-                            party,
-                            parties: &[],
-                            seconds: settings.cases.deadline("screening"),
-                        };
-                        crate::cases::open(tx, settings, new).await?;
-                    }
-                    Ok::<_, Fault>(judged.clear)
-                })
+        let subject = &*asked.subject;
+        let judged = self.judged(tx, subject, &asked.material).await?;
+        let state = if judged.clear { "clear" } else { "unclear" };
+        let params = (
+            asked.id,
+            subject,
+            cause,
+            movement,
+            state,
+            &*judged.versions,
+            &*judged.hits,
+        );
+        tx.run::<AddScreening>(params).await?;
+        if !judged.clear {
+            let new = crate::cases::New {
+                id: asked.review,
+                kind: "screening",
+                subject: &asked.name,
+                party: subject.starts_with("pty_").then_some(subject),
+                parties: &[],
+                seconds: settings.cases.deadline("screening"),
+            };
+            crate::cases::open(tx, &settings, new).await?;
+        }
+        Ok(judged.clear)
+    }
+
+    /// One screening of one subject, for the work that is due.
+    pub(crate) async fn one(
+        &self,
+        ctx: &mut Context,
+        subject: &str,
+        cause: &str,
+    ) -> Result<(), Fault> {
+        let asked = self.ask(subject).await;
+        let asked = &asked;
+        ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
+            Box::pin(async move {
+                self.screened_one(tx, asked, (cause, None)).await?;
+                Ok::<_, Fault>(())
             })
-            .await?;
-        Ok((name, clear))
+        })
+        .await
     }
 
     /// `risk.Screen`: a party, or both sides of a payment.
@@ -273,34 +302,38 @@ impl RiskModule {
         if subjects.is_empty() || (payment && (movement.is_none() || request.payee_ref.is_none())) {
             return Err(Fault::invalid("party_id"));
         }
-        let (mut last, mut clear) = (String::new(), true);
+        let mut answers = Vec::new();
         for subject in &subjects {
-            let cause = request.cause.code();
-            let found = self.one(ctx, subject, cause, movement.as_deref()).await?;
-            if !found.1 || clear {
-                last = found.0;
-            }
-            clear &= found.1;
+            answers.push(self.ask(subject).await);
         }
-        let response = ScreenResponse {
-            screening_id: kit_contract::UuidText::parse(&last).map_err(|_| Fault::Damaged)?,
-            result: if clear {
-                RiskScreeningResult::Clear
-            } else {
-                RiskScreeningResult::Unclear
-            },
-        };
-        let kept = &response;
+        let (answers, about) = (&answers, (request.cause.code(), movement.as_deref()));
         ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
             Box::pin(async move {
-                if once.first::<ScreenResponse>(tx).await?.is_none() {
-                    once.keep(tx, kept).await?;
+                if let Some(first) = once.first::<ScreenResponse>(tx).await? {
+                    return Ok(first);
                 }
-                Ok::<_, Fault>(())
+                let (mut last, mut clear) = (String::new(), true);
+                for asked in answers {
+                    let found = self.screened_one(tx, asked, about).await?;
+                    if !found || clear {
+                        last.clone_from(&asked.name);
+                    }
+                    clear &= found;
+                }
+                let response = ScreenResponse {
+                    screening_id: kit_contract::UuidText::parse(&last)
+                        .map_err(|_| Fault::Damaged)?,
+                    result: if clear {
+                        RiskScreeningResult::Clear
+                    } else {
+                        RiskScreeningResult::Unclear
+                    },
+                };
+                once.keep(tx, &response).await?;
+                Ok::<_, Fault>(response)
             })
         })
-        .await?;
-        Ok(response)
+        .await
     }
 
     /// `risk.ReceiveListUpdate`: only a newer version that is not too old is taken, and all

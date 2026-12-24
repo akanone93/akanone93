@@ -48,6 +48,9 @@ impl RiskModule {
             "pdf",
             "jpeg",
             "png",
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
         ];
         let kind = file.media_type.as_ref().map(kit_contract::Code::as_str);
         let limit = self.ports.settings().cases.file_max;

@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Approval, Caller, Declared, UuidText, Value, Wire};
 use kit_db::{Cause, Context};
-use kit_ids::{SeededRandom, SystemClock};
+use kit_ids::{Clock, SeededRandom, SystemClock};
 use kit_testdb::TestDb;
 use risk::{
     Basis, Catalog, DecideResponse, Later, Observation, Person, Ports, Release, RiskApi,
@@ -52,6 +52,8 @@ pub(crate) struct Around {
     pub(crate) restrictions: Mutex<Vec<String>>,
     /// Whether the file store takes nothing.
     pub(crate) no_files: Mutex<bool>,
+    /// Whether every proof of a person is taken, for the samples.
+    pub(crate) lenient: Mutex<bool>,
 }
 
 impl Ports for Around {
@@ -65,12 +67,14 @@ impl Ports for Around {
         _: &'a str,
         evidence: &'a [RiskConfirmation],
     ) -> Later<'a, bool> {
-        let good = evidence.iter().all(|e| e.evidence.as_str() == "Z29vZA==");
+        let lenient = *self.lenient.lock().unwrap();
+        let good = lenient || evidence.iter().all(|e| e.evidence.as_str() == "Z29vZA==");
         Box::pin(core::future::ready(good))
     }
 
     fn person_answered<'a>(&'a self, _: &'a str, proof: &'a str) -> Later<'a, bool> {
-        Box::pin(core::future::ready(proof == "cGFzcw=="))
+        let lenient = *self.lenient.lock().unwrap();
+        Box::pin(core::future::ready(lenient || proof == "cGFzcw=="))
     }
 
     fn account_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
@@ -281,6 +285,11 @@ pub(crate) struct World {
 
 impl World {
     pub(crate) async fn new(rules: &[String]) -> Self {
+        Self::timed(rules, Arc::new(SystemClock)).await
+    }
+
+    /// A world whose module reads this clock.
+    pub(crate) async fn timed(rules: &[String], clock: Arc<dyn Clock>) -> Self {
         let db = TestDb::new(risk::MIGRATIONS).await;
         let mut settings = Settings::new("XAF", "CM");
         settings.decision_deadline_ms = 20_000;
@@ -306,9 +315,10 @@ impl World {
             receiver: Mutex::new(None),
             restrictions: Mutex::new(Vec::new()),
             no_files: Mutex::new(false),
+            lenient: Mutex::new(false),
         });
         let module = RiskModule::new(
-            Arc::new(SystemClock),
+            clock,
             Arc::new(SeededRandom::new(7)),
             around.clone(),
             &[9; 32],

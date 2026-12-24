@@ -217,3 +217,21 @@ async fn links_of_staff_are_listed_by_pages() {
     let own = world.claim(5, "held_movement", CARA).await;
     assert!(own.contains("NOT_FOUND"), "{own}");
 }
+
+// Verifies: RSK-091.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_case_is_opened_once_for_each_key() {
+    let world = World::new(&[]).await;
+    let open = |key, subject: &'static str| {
+        let call = by::<op::OpenCase>(ANNA, None, key);
+        let body = request::<op::OpenCase>(serde_json::json!({
+            "kind":"RISK_CASE_KIND_FRAUD","subjectId":subject,"partyIds":[PARTY]}));
+        let world = &world;
+        async move { code(run!(world, open_case, call, body)) }
+    };
+    let (one, two) = tokio::join!(open(1, OTHER), open(1, OTHER));
+    assert_eq!((one.as_str(), two.as_str()), ("done", "done"));
+    assert_eq!(open(1, OTHER).await, "done");
+    assert!(open(1, PAYEE).await.contains("KEY_REUSED"));
+    assert_eq!(world.db.ask("SELECT count(*) FROM risk.case_file"), "1");
+}
