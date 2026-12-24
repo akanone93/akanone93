@@ -14,8 +14,8 @@ use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, W
 
 use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
-use crate::queries::TrustDevice;
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
+use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
 use crate::queries::{LockDeviceAlone, LockSession, RemovePhone, SetFaceProof, StartCoolingOff};
 use crate::secrets::{base64, to_base64};
@@ -256,7 +256,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             purpose: PinPurpose::Approve,
             proofs: handed_on(&given, &pending)?,
         };
-        let step = (session, "identity.CompleteSignIn");
+        let step = (session.to_bytes(), "identity.CompleteSignIn");
         let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;
         let sent = match sent {
             Ok(sent) => sent,
@@ -309,6 +309,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let max = usize::from(self.settings.max_devices);
         let cooling = i32::try_from(self.settings.cooling_off_seconds).unwrap_or(i32::MAX);
         let seconds = self.session_seconds();
+        let platform = self.outside.platform_device(&pending.public).await;
+        let persons = i32::from(self.settings.max_persons_per_device);
         let basis: Vec<String> = given
             .iter()
             .map(|kind| kind.code().to_owned())
@@ -316,6 +318,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .collect();
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let basis = basis.clone();
+            let platform = platform.clone();
             Box::pin(async move {
                 let person = row(confirmed.party.to_bytes());
                 let access = tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -340,6 +343,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 add_phone(tx, person, confirmed, pending).await?;
                 let phone = row(confirmed.device.to_bytes());
                 tx.run::<TrustDevice>((phone, basis)).await?;
+                if let Some(platform) = platform.as_deref() {
+                    let bound = tx.optional::<BindPhone>((phone, platform, persons)).await?;
+                    if bound != Some((true,)) {
+                        return Err(Fault::Refused(IdentityError::TooManyPersons));
+                    }
+                }
                 if had.is_none_or(|(had,)| had) {
                     tx.run::<StartCoolingOff>((person, cooling)).await?;
                 }

@@ -282,3 +282,18 @@ async fn a_pin_without_the_phone_key_is_never_asked() {
     // The fake of the PIN service has no sample, so a call to it would end otherwise.
     refused(complete(&world, session, sealed).await, &E::ProofInvalid);
 }
+
+/// The bytes of a Base64 text that the module has written.
+pub(crate) fn decode(text: &str) -> Vec<u8> {
+    const SIGNS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let (mut pool, mut bits, mut out) = (0_u32, 0_u32, Vec::new());
+    for sign in text.trim_end_matches('=').chars() {
+        pool = ((pool << 6) | u32::try_from(SIGNS.find(sign).unwrap()).unwrap()) & 0xffff;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(u8::try_from((pool >> bits) & 0xff).unwrap());
+        }
+    }
+    out
+}

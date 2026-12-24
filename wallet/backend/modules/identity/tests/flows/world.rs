@@ -16,7 +16,7 @@ use kit_ids::SessionId;
 use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_testdb::TestDb;
 use pin_fake::PinFake;
-use proofs::{PersonKey, Release, Releases, Shown, Word};
+use proofs::{PersonKey, Release, Shown, Word};
 use tokio::sync::Notify;
 
 pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
@@ -40,6 +40,11 @@ pub(crate) struct Answers {
     pub(crate) lookups: AtomicUsize,
     /// Whether the face check finds a match.
     pub(crate) face: Mutex<bool>,
+    /// What the guard says to the end of a key, and the keys it has ended.
+    pub(crate) guard_ends: Mutex<Option<bool>>,
+    pub(crate) ended_keys: Mutex<Vec<String>>,
+    /// The physical phone that the platform names.
+    pub(crate) platform: Mutex<Option<String>>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -102,6 +107,31 @@ impl Outside for Double {
         Some(true)
     }
 
+    async fn declared(
+        &self,
+        operation: &str,
+        _: &[u8],
+        binding: &proofs::Binding,
+    ) -> Option<(proofs::Content, identity::IdentityLevel)> {
+        declaration(operation, binding)
+    }
+
+    async fn end_key(&self, _: PartyId, _: DeviceId, thumbprint: &str) -> Option<bool> {
+        let answer = *self.0.guard_ends.lock().unwrap();
+        if answer == Some(true) {
+            self.0
+                .ended_keys
+                .lock()
+                .unwrap()
+                .push(thumbprint.to_owned());
+        }
+        answer
+    }
+
+    async fn platform_device(&self, _: &[u8]) -> Option<String> {
+        self.0.platform.lock().unwrap().clone()
+    }
+
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
         None
     }
@@ -131,7 +161,7 @@ impl PhoneKey {
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
-    database: Database,
+    pub(crate) database: Database,
     pub(crate) sign_in: SignIn<PinFake, Double>,
     pub(crate) answers: Arc<Answers>,
     pub(crate) clock: Arc<FixedClock>,
@@ -154,7 +184,8 @@ fn build(
         pin_issuer: "pin".to_owned(),
         audience: "identity".to_owned(),
         pin_keys,
-        releases: Releases::new(vec![release]).unwrap(),
+        releases: vec![release],
+        watch_key: watch_public(),
     };
     SignIn::new(
         (pin, Double(answers.clone())),
@@ -300,4 +331,28 @@ pub(crate) fn shown() -> String {
 
 pub(crate) fn cell() -> proofs::CellId {
     Word::read(CELL).unwrap()
+}
+
+/// The proof key of the watch, as a public point.
+pub(crate) fn watch_public() -> Vec<u8> {
+    PhoneKey::new().public()
+}
+
+/// The declarations of the parts, as the program would collect them.
+pub(crate) fn declaration(
+    operation: &str,
+    binding: &proofs::Binding,
+) -> Option<(proofs::Content, identity::IdentityLevel)> {
+    let level = match operation {
+        "movement.Submit" | "movement.Resolve" => identity::IdentityLevel::Approve,
+        "movement.Reverse" => identity::IdentityLevel::ApprovePlus,
+        _ => return None,
+    };
+    let facts = proofs::PayerCode {
+        purpose: Word::read("balance_print").unwrap(),
+        most: proofs::Money::new(0, Word::read("ETB").unwrap()).unwrap(),
+        only: None,
+    };
+    let content = proofs::content(&facts, binding, proofs::Channel::App).unwrap();
+    Some((content, level))
 }
