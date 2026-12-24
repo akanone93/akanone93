@@ -329,7 +329,7 @@ sequenceDiagram
 | `config.GetEffective` | `staff`, `system` | Value and origin of a key | `permission` |
 | `config.ListVersions`, `GetVersion` | `staff`, `system` | Versions, releases, check results | `permission` |
 | `config.PutDraft`, `Validate`, `Withdraw` | `staff` | Prepare drafts and releases, run checks, give up | `permission` |
-| `config.PutTrial` | `system` | Result of a trial or silent run for one content hash | `none` |
+| `config.PutTrial` | `system` | Result of a trial or silent run for one content hash, taken only from the module that owns the kind (§15) | `none` |
 | `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
 | `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
 | `config.Promote` | `staff` | Take the package of a tested release into `live` | `four-eyes+reason` |
