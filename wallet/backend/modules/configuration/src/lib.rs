@@ -25,7 +25,12 @@ mod preview;
 mod queries;
 mod reader;
 mod schema;
+mod sealed;
 mod secret;
+pub mod sign;
+mod signing;
+mod snapshots;
+mod switch;
 mod validate;
 pub mod values;
 
@@ -60,10 +65,20 @@ pub const MIGRATIONS: &[Migration] = &[
         "0102_configuration_release",
         include_str!("../../../migrations/0102_configuration_release.sql"),
     ),
+    Migration::new(
+        103,
+        "0103_configuration_signatures",
+        include_str!("../../../migrations/0103_configuration_signatures.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::LIFE, queries::ACTIVATION];
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::LIFE,
+    queries::ACTIVATION,
+    queries::SIGNING,
+];
 
 use kit_contract::Code;
 use kit_errors::codes::configuration::Configuration as Codes;

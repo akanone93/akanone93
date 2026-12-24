@@ -4,7 +4,7 @@
 //! The snapshot in memory (CFG-110 to 112). A program reads from it without a query, takes a
 //! newer one without a restart, and keeps the last valid one when a newer one cannot be used.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
@@ -13,8 +13,9 @@ use kit_ids::{Clock, Instant};
 use kit_money::Currency;
 
 use crate::checks::{self, Documents};
-use crate::json;
-use crate::queries::{Foreign, InForce, Newest};
+use crate::queries::{ChainIds, Foreign, Newest, Sealed, SealedMembers, Signatures, SwitchedOff};
+use crate::sealed::{Release, releases};
+use crate::sign::Trust;
 use crate::values::{Effective, Pack};
 
 /// `config.pollInterval`: how often a program calls [`Reader::refresh`] when no event arrives.
@@ -49,6 +50,15 @@ pub enum LoadError {
         /// Kind, name and path.
         place: String,
     },
+    /// A release does not carry what a part demands (`WLT-1569`). The earlier snapshot stays
+    /// in force and the caller signals the watch.
+    #[error("the release {release} is refused: {why}")]
+    Unsigned {
+        /// The release.
+        release: String,
+        /// Which check.
+        why: &'static str,
+    },
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -79,6 +89,8 @@ pub struct Reader {
     pack: Pack,
     compile: Arc<dyn Compile>,
     clock: Arc<dyn Clock>,
+    trust: Arc<dyn Trust>,
+    off: RwLock<BTreeSet<String>>,
     current: RwLock<Arc<Snapshot>>,
     /// When the newest snapshot was last found to be the one in memory.
     loaded: RwLock<Option<Instant>>,
@@ -93,10 +105,64 @@ async fn newest(ctx: &mut Context) -> Result<i64, DbError> {
         .await
 }
 
+async fn chain(ctx: &mut Context, after: i64, to: i64) -> Result<Vec<Release>, DbError> {
+    ctx.read(async |rx| {
+        let ids = rx.all::<ChainIds>((after, to)).await?;
+        let ids: Vec<RowId> = ids.into_iter().map(|r| r.0).collect();
+        let facts = rx.all::<Sealed>((&ids,)).await?;
+        let members = rx.all::<SealedMembers>((&ids,)).await?;
+        let signatures = rx.all::<Signatures>((&ids,)).await?;
+        Ok::<_, DbError>(releases(facts, members, signatures))
+    })
+    .await
+}
+
+/// The documents after the releases that follow `held`, each taken only after its own checks.
+fn apply(held: &Snapshot, found: &[Release], trust: &dyn Trust) -> Result<Snapshot, LoadError> {
+    let mut documents = held.documents.clone();
+    let mut versions = held.versions.clone();
+    let mut number = held.number;
+    for release in found {
+        let id = kit_ids::ConfigVersionId::from_bytes(*release.id.as_bytes())
+            .map_or_else(|_| String::new(), |id| id.to_string());
+        let refused = |why| LoadError::Unsigned {
+            release: id.clone(),
+            why,
+        };
+        if release.number != number.checked_add(1) {
+            return Err(refused("number"));
+        }
+        let numbers = versions
+            .iter()
+            .map(|(k, v): (&(String, String), &Stored)| (k.clone(), v.number))
+            .collect();
+        let changed = release
+            .accept(&id, trust, &documents, &numbers)
+            .map_err(refused)?;
+        for (member, (version, _)) in release.members.iter().zip(&release.versions) {
+            let stored = Stored {
+                id: *version,
+                number: member.number,
+            };
+            versions.insert((member.kind.clone(), member.name.clone()), stored);
+        }
+        documents.extend(changed);
+        number = number.saturating_add(1);
+    }
+    Ok(Snapshot {
+        number,
+        documents,
+        versions,
+        movements: Rulebook::new(),
+    })
+}
+
 async fn load(
     ctx: &mut Context,
+    held: &Snapshot,
     number: i64,
     compile: &dyn Compile,
+    trust: &dyn Trust,
 ) -> Result<Snapshot, LoadError> {
     let foreign = ctx
         .read(async |rx| Ok::<_, DbError>(rx.optional::<Foreign>(()).await?.map_or(0, |(n,)| n)))
@@ -104,35 +170,18 @@ async fn load(
     if foreign > 0 {
         return Err(invalid("package", "release.cell".to_owned()));
     }
-    let rows = ctx
-        .read(async |rx| rx.all::<InForce>((number,)).await)
-        .await?;
-    let mut documents = Documents::new();
-    let mut versions = BTreeMap::new();
-    for (kind, name, version, content, _, id) in rows {
-        let value = json::parse(&content);
-        let value = value.ok_or_else(|| invalid("form", format!("{kind}.{name}")))?;
-        versions.insert(
-            (kind.clone(), name.clone()),
-            Stored {
-                id,
-                number: version,
-            },
-        );
-        documents.insert((kind, name), value);
+    let found = chain(ctx, held.number, number).await?;
+    let mut next = apply(held, &found, trust)?;
+    if next.number != number {
+        return Err(invalid("package", "release.number".to_owned()));
     }
-    if let Some(finding) = checks::unusable(&documents) {
+    if let Some(finding) = checks::unusable(&next.documents) {
         return Err(invalid(finding.code, finding.place));
     }
-    let movements = compile
-        .compile(&documents)
+    next.movements = compile
+        .compile(&next.documents)
         .map_err(|place| invalid("movement_rules", place))?;
-    Ok(Snapshot {
-        number,
-        documents,
-        versions,
-        movements,
-    })
+    Ok(next)
 }
 
 impl Reader {
@@ -145,25 +194,25 @@ impl Reader {
         pack: Pack,
         compile: Arc<dyn Compile>,
         clock: Arc<dyn Clock>,
+        trust: Arc<dyn Trust>,
     ) -> Result<Self, LoadError> {
-        let number = newest(ctx).await?;
-        if number == 0 {
+        if newest(ctx).await? == 0 {
             return Err(LoadError::Missing);
         }
-        let snapshot = load(ctx, number, compile.as_ref()).await?;
-        let reader = Self::empty(pack, compile, clock);
-        *reader
-            .current
-            .write()
-            .unwrap_or_else(PoisonError::into_inner) = Arc::new(snapshot);
-        reader.fresh();
+        let reader = Self::empty(pack, compile, clock, trust);
+        reader.refresh(ctx).await?;
         Ok(reader)
     }
 
     /// A reader without a snapshot, for the program that makes the first release. It is not
     /// ready, and every value that a level of the institution would set is nothing.
     #[must_use]
-    pub fn empty(pack: Pack, compile: Arc<dyn Compile>, clock: Arc<dyn Clock>) -> Self {
+    pub fn empty(
+        pack: Pack,
+        compile: Arc<dyn Compile>,
+        clock: Arc<dyn Clock>,
+        trust: Arc<dyn Trust>,
+    ) -> Self {
         let snapshot = Snapshot {
             number: 0,
             documents: Documents::new(),
@@ -174,6 +223,8 @@ impl Reader {
             pack,
             compile,
             clock,
+            trust,
+            off: RwLock::new(BTreeSet::new()),
             current: RwLock::new(Arc::new(snapshot)),
             loaded: RwLock::new(None),
         }
@@ -204,15 +255,35 @@ impl Reader {
     /// # Errors
     /// As [`Reader::start`]; the snapshot in memory stays.
     pub async fn refresh(&self, ctx: &mut Context) -> Result<bool, LoadError> {
+        // The emergency switch is read at every call, also when no release is new (CFG-044).
+        let off = ctx.read(async |rx| rx.all::<SwitchedOff>(()).await).await?;
+        let off = off.into_iter().map(|(name,)| name).collect();
+        *self.off.write().unwrap_or_else(PoisonError::into_inner) = off;
         let number = newest(ctx).await?;
-        if number <= self.snapshot().number {
+        let held = self.snapshot();
+        if number <= held.number {
             // A database with an older number never makes this program ready again.
-            if number == self.snapshot().number {
+            if number == held.number {
                 self.fresh();
             }
             return Ok(false);
         }
-        let next = Arc::new(load(ctx, number, self.compile.as_ref()).await?);
+        self.take(ctx, &held, number).await
+    }
+
+    async fn take(
+        &self,
+        ctx: &mut Context,
+        held: &Snapshot,
+        number: i64,
+    ) -> Result<bool, LoadError> {
+        let (compile, trust) = (self.compile.as_ref(), self.trust.as_ref());
+        let next = load(ctx, held, number, compile, trust).await;
+        // A refused release is no newer snapshot: the one in force stays in force.
+        if matches!(next, Err(LoadError::Unsigned { .. })) && held.number > 0 {
+            self.fresh();
+        }
+        let next = Arc::new(next?);
         let mut current = self.current.write().unwrap_or_else(PoisonError::into_inner);
         // Another call may have been faster; an older one never comes back.
         let newer = next.number > current.number;
@@ -222,6 +293,19 @@ impl Reader {
         drop(current);
         self.fresh();
         Ok(newer)
+    }
+
+    /// Whether the emergency switch holds a feature off.
+    #[must_use]
+    pub fn switched_off(&self, feature: &str) -> bool {
+        let off = self.off.read().unwrap_or_else(PoisonError::into_inner);
+        off.contains(feature)
+    }
+
+    /// What this program trusts.
+    #[must_use]
+    pub fn trust(&self) -> &dyn Trust {
+        self.trust.as_ref()
     }
 
     /// The snapshot in force in this program. It costs no query.

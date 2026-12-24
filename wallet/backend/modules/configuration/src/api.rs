@@ -113,6 +113,42 @@ impl ConfigApi for Configuration {
         self.schedule(ctx, admitted, request).await
     }
 
+    async fn submit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Submit>,
+        request: SubmitRequest,
+    ) -> Result<SubmitResponse, Halt<ConfigError>> {
+        self.propose(ctx, admitted, request).await
+    }
+
+    async fn set_feature(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetFeature>,
+        request: SetFeatureRequest,
+    ) -> Result<SetFeatureResponse, Halt<ConfigError>> {
+        self.switch(ctx, admitted, request).await
+    }
+
+    async fn get_snapshot(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetSnapshot>,
+        request: GetSnapshotRequest,
+    ) -> Result<GetSnapshotResponse, Refusal<ConfigError>> {
+        self.snapshot(ctx, request).await
+    }
+
+    async fn watch_snapshots(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::WatchSnapshots>,
+        request: WatchSnapshotsRequest,
+    ) -> Result<WatchSnapshotsResponse, Refusal<ConfigError>> {
+        self.watched(ctx, request).await
+    }
+
     fn get_effective(
         &self,
         _: &mut Context,
@@ -128,8 +164,6 @@ impl ConfigApi for Configuration {
         export(Export, ExportRequest) -> ExportResponse;
         compare_files(CompareFiles, CompareFilesRequest) -> CompareFilesResponse;
         get_institution(GetInstitution, GetInstitutionRequest) -> GetInstitutionResponse;
-        get_snapshot(GetSnapshot, GetSnapshotRequest) -> GetSnapshotResponse;
-        watch_snapshots(WatchSnapshots, WatchSnapshotsRequest) -> WatchSnapshotsResponse;
     }
     later! { <DbStore as Store>::Transaction<'_>, Refusal<ConfigError>, LATER.into();
         import(Import, ImportRequest) -> ImportResponse;
@@ -137,10 +171,8 @@ impl ConfigApi for Configuration {
         end_maintenance(EndMaintenance, EndMaintenanceRequest) -> EndMaintenanceResponse;
     }
     later! { Context, Halt<ConfigError>, Halt::from(Refusal::from(LATER));
-        submit(Submit, SubmitRequest) -> SubmitResponse;
         promote(Promote, PromoteRequest) -> PromoteResponse;
         rollback(Rollback, RollbackRequest) -> RollbackResponse;
-        set_feature(SetFeature, SetFeatureRequest) -> SetFeatureResponse;
         set_institution_status(SetInstitutionStatus, SetInstitutionStatusRequest) -> SetInstitutionStatusResponse;
     }
 }

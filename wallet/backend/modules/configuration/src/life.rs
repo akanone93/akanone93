@@ -65,18 +65,24 @@ impl Configuration {
         let name = request.name.as_ref().map(|c| c.as_str().to_owned());
         let wanted = request.state.map(crate::module::word);
         let limit = i64::from(size);
-        let (versions, releases) = ctx
+        let (versions, releases, signatures) = ctx
             .read_boxed(move |rx| {
                 let (kind, name) = (kind.clone(), name.clone());
                 Box::pin(async move {
                     let params = (kind.as_deref(), name.as_deref(), wanted, after, limit);
                     let versions = rx.all::<VersionPage>(params).await?;
                     let releases = rx.all::<ReleasePage>(params).await?;
-                    Ok::<_, DbError>((versions, releases))
+                    let ids: Vec<_> = releases.iter().map(|r| r.0).collect();
+                    let signatures = rx.all::<crate::queries::Signatures>((&ids,)).await?;
+                    Ok::<_, DbError>((versions, releases, signatures))
                 })
             })
             .await
             .map_err(database)?;
+        let signatures = signatures
+            .into_iter()
+            .map(crate::snapshots::signature)
+            .collect::<Result<Vec<_>, _>>()?;
         let full = u32::try_from(versions.len()).map_err(damaged)? == size;
         let next = versions.last().filter(|_| full).map(|v| id(v.0));
         let next_page_token = match next.transpose()? {
@@ -93,9 +99,13 @@ impl Configuration {
         let releases = releases
             .into_iter()
             .map(
-                |(release, title, reason, word, tag, snapshot, at, members)| {
-                    let found = (title, reason, word, tag, snapshot, at, members);
-                    crate::module::release(release, found)
+                |(release, title, reason, word, tag, snapshot, effect, change, at, members)| {
+                    let found = (
+                        title, reason, word, tag, snapshot, effect, change, at, members,
+                    );
+                    let signed = signatures.iter().filter(|(of, _)| *of == release);
+                    let signed = signed.map(|(_, s)| s.clone()).collect();
+                    crate::module::release(release, found, signed)
                 },
             )
             .collect::<Result<_, _>>()?;
@@ -121,7 +131,7 @@ impl Configuration {
             .transaction(cause, async move |tx| {
                 let changed = tx.optional::<Withdrawal>((release, expected)).await?;
                 let found = tx.optional::<Release>((release,)).await?;
-                let found = crate::module::release(release, found.ok_or_else(gone)?)?;
+                let found = crate::module::release(release, found.ok_or_else(gone)?, Vec::new())?;
                 if changed.is_some() {
                     return Ok(found);
                 }

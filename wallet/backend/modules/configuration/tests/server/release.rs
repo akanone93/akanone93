@@ -15,7 +15,7 @@ use kit_ids::ConfigVersionId;
 
 use crate::{Rules, World, admitted, draft, pack, serving};
 
-pub(crate) const PAST: &str = "2020-01-01T00:00:00.000Z";
+pub(crate) const PAST: &str = "2026-02-01T00:00:00.000Z";
 pub(crate) const FUTURE: &str = "2099-01-01T00:00:00.000Z";
 
 pub(crate) async fn put(
@@ -103,7 +103,7 @@ async fn of_two_activations_one_takes_effect_and_a_signer_alone_starts_none() {
     let signer = Admitted::<op::Activate>::check(&signer.call().unwrap()).unwrap();
     let refusal = activate(&module, &mut world.ctx, &signer, release, &etag, FUTURE).await;
     refused(refusal, "NOT_ALLOWED");
-    let mut other = world.db.context("staff", "stf_00000000000000000000000009");
+    let mut other = world.db.context("staff", "stf_01m8qedc00e008000000000019");
     let (one, two) = tokio::join!(
         activate(&module, &mut world.ctx, &allowed, release, &etag, FUTURE),
         activate(&module, &mut other, &allowed, release, &etag, FUTURE),
@@ -130,7 +130,12 @@ async fn a_release_due_while_stopped_is_active_before_the_first_request() {
         .unwrap();
     let held = reader.snapshot();
     // The program starts again.
-    let again = Arc::new(Reader::empty(pack(), Arc::new(Rules("")), crate::clock()));
+    let again = Arc::new(Reader::empty(
+        pack(),
+        Arc::new(Rules("")),
+        crate::clock(),
+        crate::staff::trust(),
+    ));
     assert!(!again.ready());
     let restarted = crate::module(Arc::clone(&again));
     restarted.start_up(&mut world.ctx).await.unwrap();
@@ -152,16 +157,22 @@ async fn a_program_that_has_not_seen_the_newest_snapshot_is_not_ready() {
     let (mut world, _, _) = serving().await;
     let clock = crate::clock();
     let rules = Arc::new(Rules(""));
-    let reader = Reader::start(&mut world.ctx, pack(), rules, clock.clone())
-        .await
-        .unwrap();
+    let reader = Reader::start(
+        &mut world.ctx,
+        pack(),
+        rules,
+        clock.clone(),
+        crate::staff::trust(),
+    )
+    .await
+    .unwrap();
     let at = |time: &str| clock.set(kit_ids::Instant::parse(time).unwrap());
     assert!(reader.ready());
-    at("2027-01-01T00:00:10.001Z");
+    at("2026-01-01T00:00:10.001Z");
     assert!(!reader.ready());
     reader.refresh(&mut world.ctx).await.unwrap();
     assert!(reader.ready());
-    at("2027-01-01T00:00:00.000Z");
+    at("2025-12-31T23:59:59.000Z");
     assert!(!reader.ready());
 }
 

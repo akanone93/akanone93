@@ -5,21 +5,31 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 #![allow(clippy::arithmetic_side_effects, clippy::as_conversions)]
+#![allow(
+    clippy::similar_names,
+    clippy::format_collect,
+    clippy::duration_suboptimal_units
+)]
+#![allow(clippy::needless_pass_by_value, clippy::single_match_else)]
 
 use std::sync::Arc;
 
 mod life;
 mod release;
+mod signing;
+mod staff;
 
 use configuration::checks::Documents;
+use configuration::sign::Content;
 use configuration::values::Pack;
 use configuration::{
-    Compile, ConfigApi, ConfigError, ConfigState, Configuration, GetVersionRequest, LoadError,
-    MIGRATIONS, PutDraftRequest, PutDraftResponse, Reader, Rulebook, ValidateRequest, op,
+    Compile, ConfigApi, ConfigEffect, ConfigError, ConfigState, Configuration, GetVersionRequest,
+    LoadError, MIGRATIONS, PutDraftRequest, PutDraftResponse, Reader, Rulebook, ValidateRequest,
+    op,
 };
 use kit_contract::{Admitted, Base64, Caller, Code, Declared, PersonalText, Refusal, testing};
 use kit_db::{Cause, Context};
-use kit_ids::{FixedClock, SeededRandom};
+use kit_ids::{ConfigVersionId, FixedClock, SeededRandom};
 use kit_money::Instant;
 use kit_testdb::TestDb;
 
@@ -29,8 +39,9 @@ const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 const CELL: &str = "INSERT INTO config.cell (institution, environment) \
     VALUES ('ins_00000000000000000000000001', 'test')";
-const SIGNER_1: &str = "stf_00000000000000000000000001";
-const SIGNER_2: &str = "stf_00000000000000000000000002";
+const AUTHOR: &str = "stf_01m8qedc00e008000000000019";
+const SIGNER_1: &str = "stf_01m8qedc00e008000000000011";
+const SIGNER_2: &str = "stf_01m8qedc00e008000000000012";
 
 struct Rules(&'static str);
 
@@ -82,6 +93,7 @@ fn draft(kind: &str, name: &str, content: &str) -> PutDraftRequest {
 struct World {
     db: TestDb,
     ctx: Context,
+    environment: &'static str,
 }
 
 impl World {
@@ -89,13 +101,17 @@ impl World {
         Self::in_environment("test").await
     }
 
-    async fn in_environment(environment: &str) -> Self {
+    async fn in_environment(environment: &'static str) -> Self {
         let db = TestDb::new(MIGRATIONS).await;
-        let ctx = db.context("staff", "stf_00000000000000000000000009");
+        let ctx = db.context("staff", "stf_01m8qedc00e008000000000019");
         let cell = CELL.replace("'test'", &format!("'{environment}'"));
         db.psql("postgres", &["BEGIN", CAUSE, &cell, "COMMIT"])
             .unwrap();
-        Self { db, ctx }
+        Self {
+            db,
+            ctx,
+            environment,
+        }
     }
 
     /// One transaction as the module, or as the owner of the database.
@@ -127,8 +143,37 @@ impl World {
         }
     }
 
+    /// Opens a change for a release by hand, if it has none, and signs it as this person.
     fn approve(&self, release: &str, signer: &str) -> Result<String, String> {
-        self.run(false, &format!("INSERT INTO config.approval (release_id, digest, signer) SELECT id, config.digest(id), '{signer}' FROM config.release WHERE title = '{release}'"))
+        let of = format!("title = '{release}'");
+        self.run(false, &format!("UPDATE config.release SET effect = 'loosens', change_id = coalesce(change_id, uuidv7()), not_before = '{NOW}' WHERE {of} AND change_id IS NULL"))?;
+        let found = self.db.ask(&format!(
+            "SELECT encode(uuid_send(id), 'hex') || ' ' || encode(config.digest(id), 'hex') || ' ' || \
+             to_char(not_before AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') || ' ' || effect \
+             FROM config.release WHERE {of}"
+        ));
+        let mut parts = found.split(' ');
+        let id = u128::from_str_radix(parts.next().unwrap(), 16).unwrap();
+        let content = Content {
+            release: ConfigVersionId::from_bytes(id.to_be_bytes())
+                .unwrap()
+                .to_string(),
+            digest: parts.next().unwrap().to_owned(),
+            not_before: kit_ids::Instant::parse(parts.next().unwrap()).unwrap(),
+            effect: match parts.next().unwrap() {
+                "tightens" => ConfigEffect::Tightens,
+                "neutral" => ConfigEffect::Neutral,
+                _ => ConfigEffect::Loosens,
+            },
+        };
+        let signed = staff::sign(
+            &content,
+            self.environment,
+            signer,
+            signer.bytes().last().unwrap(),
+        );
+        let bytes: String = signed.bytes.iter().map(|b| format!("{b:02x}")).collect();
+        self.run(false, &format!("INSERT INTO config.approval (release_id, change_id, digest, signer, key_id, signature, signed_at) SELECT id, change_id, config.digest(id), '{signer}', 'key1', '\\x{bytes}', '{NOW}' FROM config.release WHERE {of}"))
     }
 
     async fn put(
@@ -164,14 +209,20 @@ impl From<kit_db::DbError> for Failed {
     }
 }
 
-const NOW: &str = "2027-01-01T00:00:00.000Z";
+const NOW: &str = "2026-01-01T00:00:00.000Z";
 
 fn clock() -> Arc<FixedClock> {
     Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()))
 }
 
 fn module(reader: Arc<Reader>) -> Configuration {
-    Configuration::new(reader, clock(), Arc::new(SeededRandom::new(1)))
+    module_with(reader, staff::Staff::new())
+}
+
+fn module_with(reader: Arc<Reader>, staff: Arc<staff::Staff>) -> Configuration {
+    static SEED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let seed = SEED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Configuration::new(reader, clock(), Arc::new(SeededRandom::new(seed)), staff)
 }
 
 fn pack() -> Pack {
@@ -186,20 +237,26 @@ async fn serving() -> (World, Arc<Reader>, Configuration) {
     serving_in("test").await
 }
 
-async fn serving_in(environment: &str) -> (World, Arc<Reader>, Configuration) {
+async fn serving_in(environment: &'static str) -> (World, Arc<Reader>, Configuration) {
     let world = World::in_environment(environment).await;
     world
-        .run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000001', 'first', 'r', 'stf_00000000000000000000000009')")
+        .run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000001', 'first', 'r', 'stf_01m8qedc00e008000000000019')")
         .unwrap();
     world
-        .run(false, &format!("INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (uuidv7(), '00000000-0000-7000-8000-000000000001', 'institution', 'default', 1, convert_to('{INSTITUTION}', 'UTF8'), 'stf_00000000000000000000000009', 'r')"))
+        .run(false, &format!("INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (uuidv7(), '00000000-0000-7000-8000-000000000001', 'institution', 'default', 1, convert_to('{INSTITUTION}', 'UTF8'), 'stf_01m8qedc00e008000000000019', 'r')"))
         .unwrap();
     world.activate("first");
-    let mut ctx = world.db.context("staff", "stf_00000000000000000000000009");
+    let mut ctx = world.db.context("staff", "stf_01m8qedc00e008000000000019");
     let reader = Arc::new(
-        Reader::start(&mut ctx, pack(), Arc::new(Rules("broken")), clock())
-            .await
-            .unwrap(),
+        Reader::start(
+            &mut ctx,
+            pack(),
+            Arc::new(Rules("broken")),
+            clock(),
+            staff::trust_with(environment, std::time::Duration::ZERO),
+        )
+        .await
+        .unwrap(),
     );
     let module = module(Arc::clone(&reader));
     (world, reader, module)
@@ -209,7 +266,14 @@ async fn serving_in(environment: &str) -> (World, Arc<Reader>, Configuration) {
 #[tokio::test(flavor = "multi_thread")]
 async fn without_a_snapshot_nothing_serves() {
     let mut world = World::new().await;
-    let started = Reader::start(&mut world.ctx, pack(), Arc::new(Rules("")), clock()).await;
+    let started = Reader::start(
+        &mut world.ctx,
+        pack(),
+        Arc::new(Rules("")),
+        clock(),
+        staff::trust(),
+    )
+    .await;
     assert!(matches!(started, Err(LoadError::Missing)));
 }
 
@@ -400,9 +464,15 @@ async fn validation_marks_checked_and_the_reader_takes_only_usable_snapshots() {
     );
     assert_eq!(reader.snapshot().number, 1);
     assert_eq!(held.number, 1);
-    let other = Reader::start(&mut world.ctx, pack(), Arc::new(Rules("")), clock())
-        .await
-        .unwrap();
+    let other = Reader::start(
+        &mut world.ctx,
+        pack(),
+        Arc::new(Rules("")),
+        clock(),
+        staff::trust(),
+    )
+    .await
+    .unwrap();
     assert_eq!(other.snapshot().number, 2);
     let day = other
         .effective("limits.level1.dayMax", None, "2027-01-01")

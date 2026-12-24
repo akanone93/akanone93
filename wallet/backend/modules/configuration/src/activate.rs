@@ -97,6 +97,9 @@ impl Configuration {
                         return Err(Fault::Stopped(ConfigError::VersionState.into()));
                     }
                     free(tx, release).await?;
+                    if !self.may_act_at(tx, release, &at).await? {
+                        return Err(Fault::Stopped(ConfigError::VersionState.into()));
+                    }
                     if !advance(tx, release, Some(tag), "scheduled", Some(&at)).await? {
                         return Err(Fault::Stopped(GeneralError::ChangedMeanwhile.into()));
                     }
@@ -142,12 +145,16 @@ impl Configuration {
             return Ok(false);
         }
         let assessed = self.assess(tx, release).await?;
+        let unsigned = !self.still_signed(tx, release, &assessed.before).await?;
         let mut failed = Vec::new();
         for finding in assessed.found.iter().filter(|f| f.failed) {
             failed.push(code(finding.code)?);
         }
         if !conflicts(tx, release).await?.0.is_empty() {
             failed.push(code("base_outdated")?);
+        }
+        if unsigned {
+            failed.push(code("signatures")?);
         }
         failed.dedup();
         if !failed.is_empty() {
