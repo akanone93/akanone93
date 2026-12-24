@@ -113,8 +113,8 @@ func TestAnInstanceDiesInAStep_NFR_054(t *testing.T) {
 		<-release
 	}
 	doomed := &instanceCache{shared: shared}
-	first := newHandler(t, textchan.Options{Executor: executor(t, rel), Hosts: hosts{upstream: u, stall: stall}, Cache: doomed, Now: clock.now})
-	second := newHandler(t, textchan.Options{Executor: executor(t, rel), Hosts: hosts{upstream: u}, Cache: &instanceCache{shared: shared}, Now: clock.now})
+	first := newHandler(t, instance{release: rel, upstream: u, stall: stall, cache: doomed, now: clock.now})
+	second := newHandler(t, instance{release: rel, upstream: u, cache: &instanceCache{shared: shared}, now: clock.now})
 	// The engines are drained when the test ends, so the call must return
 	// before that: cleanups run last first.
 	var freed sync.Once
@@ -122,9 +122,9 @@ func TestAnInstanceDiesInAStep_NFR_054(t *testing.T) {
 	t.Cleanup(free)
 
 	event := func(kind adapter.EventKind, sequence uint64, text string) adapter.Event {
-		return adapter.Event{Kind: kind, Session: "s1", Sequence: sequence, MSISDN: "+251900000001", Text: text}
+		return adapter.Event{Kind: kind, Adapter: "bench", Session: "s1", Sequence: sequence, MSISDN: "+251900000001", ShortCode: "847", Text: text}
 	}
-	ask := func(h handler, e adapter.Event) string {
+	ask := func(h adapter.Handler, e adapter.Event) string {
 		t.Helper()
 		r, err := h.HandleUSSD(t.Context(), e)
 		if err != nil {

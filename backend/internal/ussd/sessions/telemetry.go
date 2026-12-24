@@ -21,14 +21,12 @@ const (
 	eventSessionEnd = "session_end"
 	// controlApplied is what a device says when it took a control document.
 	controlApplied = "applied"
-	// recordedSize is how much of a hash names a session in the telemetry.
-	recordedSize = 16
 )
 
 // recorded is what the telemetry calls the session. It shows nothing of the
 // gateway's identifier, and is the same on every instance.
 func (v *visit) recorded(known *entry) string {
-	return hex.EncodeToString(v.handler.index.mac("recorded", v.session(known))[:recordedSize])
+	return hex.EncodeToString(v.handler.index.mac("recorded", known.Seed, v.session(known))[:identifierSize])
 }
 
 // recorder records what happens to the caller (CHN-022, CHN-030, USSD-038); nil

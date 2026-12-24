@@ -85,7 +85,7 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	}
 	shown, target := v.entered(target)
 	if known == nil {
-		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Began: h.o.Now()})
+		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Began: h.o.Now(), Seed: h.o.Parts.NewID()})
 		if err != nil {
 			return v.fail(ctx, "", err)
 		}

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -231,6 +232,44 @@ func TestARefusedPaymentDoesNotCount_USSD_025(t *testing.T) {
 	pay("not paid")
 	bank.refuse = nil
 	pay("not paid") // The app allows two a day.
+}
+
+// Verifies: CHN-014, USSD-025.
+//
+// A gateway may give the next session the identifier of the last one, such as
+// the caller's number. The same payment in both is two payments: they do not
+// share an idempotency key.
+func TestTheNextSessionPaysAgain_CHN_014(t *testing.T) {
+	t.Parallel()
+	bank, option := withInstitution(t)
+	r := newRig(t, option)
+	for range 2 {
+		event := func(kind adapter.EventKind, text string) {
+			t.Helper()
+			var err error
+			if r.now, err = r.HandleUSSD(t.Context(), adapter.Event{Kind: kind, Adapter: "gateway", Session: "same", MSISDN: number, ShortCode: "847", Text: text}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		event(adapter.EventBegin, "")
+		for _, x := range []string{"Vault", "Sign in", goodPIN, "Pay", goodPIN} {
+			if m := regexp.MustCompile(`(?m)^(\d+)\W+` + x + `$`).FindStringSubmatch(r.now.Text); m != nil {
+				x = m[1]
+			}
+			event(adapter.EventContinue, x)
+		}
+		r.sees("paid r-1")
+		event(adapter.EventEnd, "")
+	}
+	seen := map[string]int{}
+	for _, c := range bank.calls {
+		if c.Approval != nil {
+			seen[c.IdempotencyKey]++
+		}
+	}
+	if len(seen) != 2 || seen[""] != 0 {
+		t.Errorf("two payments were made under %d idempotency keys", len(seen))
+	}
 }
 
 // Verifies: USSD-020, USSD-026.

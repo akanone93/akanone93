@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -110,6 +112,8 @@ type host struct {
 	hosts
 
 	caller *caller
+	// ids counts the identifiers of the step.
+	ids atomic.Int64
 }
 
 var (
@@ -180,8 +184,12 @@ func (h *host) SendSMS(ctx context.Context, m textrt.TemplateSMS) error {
 // Now is the clock of the session.
 func (h *host) Now() time.Time { return h.now() }
 
-// NewID returns an identifier.
-func (h *host) NewID() string { return h.parts.NewID() }
+// NewID returns an identifier, the same ones in the same order when the step is
+// run again.
+func (h *host) NewID() string {
+	s := h.caller.at()
+	return h.index.identifier(h.caller.entry.Seed, s.Session, s.Step, strconv.FormatInt(h.ids.Add(1), 10))
+}
 
 // store opens the user data of the person when a page first asks for it:
 // most steps never do.

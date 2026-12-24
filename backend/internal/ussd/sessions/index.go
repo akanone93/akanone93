@@ -13,9 +13,11 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -24,8 +26,12 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
-// indexKeySize is the size of the key of the index.
-const indexKeySize = 32
+const (
+	// indexKeySize is the size of the key of the index.
+	indexKeySize = 32
+	// identifierSize is how much of a hash makes an identifier.
+	identifierSize = 16
+)
 
 // The labels of the two keys that come from the key of the index.
 const (
@@ -57,6 +63,9 @@ type entry struct {
 	Person []byte `json:"person,omitempty"`
 	// Pushed is set for a session that the network began.
 	Pushed *pushed `json:"pushed,omitempty"`
+	// Seed makes the identifiers of the session. A gateway may use its own
+	// again for the next one.
+	Seed string `json:"seed,omitempty"`
 	// Began is when the session was dialled or pushed, and Over says that its
 	// end was recorded.
 	Began time.Time `json:"began,omitzero"`
@@ -113,6 +122,13 @@ func (x index) mac(parts ...string) []byte {
 		m.Write([]byte(part))
 	}
 	return m.Sum(nil)
+}
+
+// identifier is one that is the same when a step is run again: an instance that
+// died may have done half of it, and the institution must not do it twice
+// (CHN-014).
+func (x index) identifier(seed, session string, step uint64, what string) string {
+	return hex.EncodeToString(x.mac("identifier", seed, session, strconv.FormatUint(step, 10), what)[:identifierSize])
 }
 
 // name is the key of a session in the cache.

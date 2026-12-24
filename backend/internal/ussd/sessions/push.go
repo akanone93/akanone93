@@ -116,7 +116,7 @@ func (h *Handler) Open(ctx context.Context, o push.Opening, show func(ctx contex
 	}
 	known := &entry{
 		App: routing.AppRef{Organization: o.Organization, App: o.App, Environment: o.Environment}, Code: o.ShortCode, Dial: h.index.mac("push", name),
-		Number: o.Number, Began: h.o.Now(), Pushed: &pushed{Session: name, Heading: o.Heading, PINUntil: o.PINUntil},
+		Number: o.Number, Began: h.o.Now(), Seed: name, Pushed: &pushed{Session: name, Heading: o.Heading, PINUntil: o.PINUntil},
 	}
 	h.metrics.codes.Store(o.ShortCode, nil)
 	v.budget = known.Pushed.below(h.lowered(v.connection.Limits))
