@@ -64,7 +64,7 @@ pub(crate) struct Phone {
 }
 
 /// A trusted phone of a person, written as the module would have left it.
-pub(crate) fn trusted(world: &World) -> Phone {
+pub(crate) fn trusted<P: Send + Sync>(world: &World<P>) -> Phone {
     let (party, device) = (row_id(PARTY), row_id(DEVICE));
     let phone = Phone {
         phone_key: PhoneKey::new(),
@@ -96,7 +96,9 @@ pub(crate) fn trusted(world: &World) -> Phone {
     phone
 }
 
-pub(crate) async fn begin(world: &World) -> (SessionId, Instant) {
+pub(crate) async fn begin<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
+) -> (SessionId, Instant) {
     let device = DeviceId::parse(DEVICE).unwrap();
     let start = IdentitySignInStart::DeviceId(device);
     let answer = world.start(start).await;
@@ -137,8 +139,8 @@ pub(crate) fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> Iden
     IdentityConfirmation::Evidence(Base64::parse(&base64(evidence.write().as_bytes())).unwrap())
 }
 
-pub(crate) async fn complete(
-    world: &World,
+pub(crate) async fn complete<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     confirmation: IdentityConfirmation,
 ) -> Result<CompleteSignInResponse, Halt<E>> {

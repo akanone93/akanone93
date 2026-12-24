@@ -7,6 +7,7 @@ use kit_contract::{Admitted, Halt, PersonalText, Refusal};
 use kit_db::{At, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, SessionId};
 
+use crate::IdentityProofSource;
 use crate::codes::{digits, within};
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddSession, CountAttempt, FindDevice, FindSession, PassedProofs};
@@ -32,7 +33,7 @@ struct Begin {
 }
 
 /// A phone number as `+` and 8 to 15 digits.
-fn is_number(phone: &PersonalText) -> bool {
+pub(crate) fn is_number(phone: &PersonalText) -> bool {
     digits(phone).strip_prefix('+').is_some_and(|rest| {
         (8..=15).contains(&rest.len()) && rest.bytes().all(|b| b.is_ascii_digit())
     })
@@ -134,11 +135,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn add_proof(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::AddProof>,
+        admitted: &Admitted<op::AddProof>,
         request: AddProofRequest,
-    ) -> Result<AddProofResponse, Halt<IdentityError>> {
+    ) -> Result<AddProofResponse, Halt<IdentityError>>
+    where
+        P: pin::PinApi<Store = kit_contract::NoStore>,
+    {
         let session = request.session_id;
         let done = async {
+            let mut face = false;
             match &request.proof {
                 IdentityProof::SmsCode(code) => {
                     self.enter_code(ctx, session, code.as_str()).await?;
@@ -146,9 +151,18 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 IdentityProof::Face(check) => {
                     self.enter_face(ctx, session, check.check_ref.as_str())
                         .await?;
+                    face = true;
+                }
+                IdentityProof::Request(asked) if asked.source == IdentityProofSource::InPerson => {
+                    let code = self.person_code(ctx, session).await?;
+                    let mut progress = self.progress(ctx, session).await?;
+                    progress.progress.person_code = Some(code);
+                    return Ok(progress);
                 }
                 _ => return Err(IdentityError::ProofInvalid.into()),
             }
+            self.proof_for_recovery(ctx, (session, face), admitted.deadline())
+                .await?;
             self.progress(ctx, session).await
         };
         done.await.map_err(|fault| fault.halt(session))
@@ -185,6 +199,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let given = given(ctx, session).await?;
         let kinds: Vec<IdentityProofKind> = given.iter().map(|(kind, _)| *kind).collect();
         let found = self.find(ctx, session).await?;
+        let recovery = crate::recovery::of_session(ctx, session).await?;
+        let ways = match recovery.filter(crate::recovery::Recovery::open) {
+            Some(found) => {
+                let sets = self.sets(ctx, found.id).await?;
+                sets.into_iter().map(|set| set.missing).collect()
+            }
+            None => open_sets(&kinds),
+        };
         let proofs = given
             .into_iter()
             .map(|(kind, At(at))| IdentityProofResult {
@@ -193,12 +215,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 given_at: Some(at),
             })
             .collect();
-        let sets = open_sets(&kinds)
-            .into_iter()
-            .map(|missing| IdentityProofSet {
-                missing,
-                possible_at: None,
-            });
+        let sets = ways.into_iter().map(|missing| IdentityProofSet {
+            missing,
+            possible_at: None,
+        });
         Ok(AddProofResponse {
             progress: IdentityProgress {
                 session_id: session,

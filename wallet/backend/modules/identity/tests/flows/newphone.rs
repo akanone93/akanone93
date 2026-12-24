@@ -30,14 +30,17 @@ pub(crate) struct Joining {
     pub(crate) registered: RegisterDeviceResponse,
 }
 
-pub(crate) async fn start_by_number(world: &World, number: &str) -> (SessionId, kit_ids::Instant) {
+pub(crate) async fn start_by_number<P: Send + Sync>(
+    world: &World<P>,
+    number: &str,
+) -> (SessionId, kit_ids::Instant) {
     let start = IdentitySignInStart::Phone(PersonalText::new(number.to_owned()));
     let answer = world.start(start).await;
     (answer.session_id, answer.expires_at)
 }
 
-pub(crate) async fn register(
-    world: &World,
+pub(crate) async fn register<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     keys: &Phone,
 ) -> Result<RegisterDeviceResponse, Halt<E>> {
@@ -60,7 +63,10 @@ pub(crate) async fn register(
         .await
 }
 
-pub(crate) async fn code(world: &World, session: SessionId) {
+pub(crate) async fn code<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
+    session: SessionId,
+) {
     let admitted = public::<op::SendCode>();
     let request = SendCodeRequest {
         purpose: identity::IdentityCodePurpose::SignIn,
@@ -83,8 +89,8 @@ pub(crate) async fn code(world: &World, session: SessionId) {
     .unwrap();
 }
 
-pub(crate) async fn add_proof(
-    world: &World,
+pub(crate) async fn add_proof<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     proof: IdentityProof,
 ) -> Result<identity::AddProofResponse, Halt<E>> {

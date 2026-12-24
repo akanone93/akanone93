@@ -223,6 +223,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             purpose: pin_purpose(act.act())?,
             content: act,
             proofs: Vec::new(),
+            recovery: None,
         };
         let phone = Phone {
             person: enrolled(&party.to_string(), &[])?,

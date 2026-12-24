@@ -22,12 +22,12 @@ use crate::world::{CELL, Held, PARTY, PhoneKey, World, hex};
 const STRANGER: &str = "pty_01jv000000e00800000000000b";
 
 /// The thumbprint as the pass of a request names it.
-fn thumb(key: &PhoneKey) -> Hash {
+pub(crate) fn thumb(key: &PhoneKey) -> Hash {
     let thumbprint = PersonKey::new(&key.public()).unwrap().thumbprint();
     Hash::parse(&hex(thumbprint.as_bytes())).unwrap()
 }
 
-fn later(from: Instant, seconds: u64) -> Instant {
+pub(crate) fn later(from: Instant, seconds: u64) -> Instant {
     let millis = from.unix_millis() + i64::try_from(seconds).unwrap() * 1000;
     Instant::from_unix_millis(millis).unwrap()
 }
@@ -44,7 +44,10 @@ pub(crate) fn asked<O: Declared>(session: SessionId, party: &str, key: &PhoneKey
     Admitted::check(&Call::new(principal, until).with_key(key)).unwrap()
 }
 
-pub(crate) async fn sign_in(world: &World, phone: &Phone) -> SessionId {
+pub(crate) async fn sign_in<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
+    phone: &Phone,
+) -> SessionId {
     let (session, until) = begin(world).await;
     let evidence = finger(&phone.approval_key, session, until);
     complete(world, session, evidence).await.unwrap();
