@@ -21,6 +21,7 @@ closes it. No real money moves before the list is empty and the reviews are done
 | risk | One person releases any amount; a rule check became looser; fixed deadlines; screening decisions untested | risk part 3 (ordered) |
 | staff | The right of the signers of settings is not checked | staff part 3 (ordered) |
 | staff | No way for the certificate of the computer; limits count per person, not per network | portal part |
+| ussd | The menu page `1 Change PIN` (reach.md §15) asks for a word that proofs.md §2.5 keeps off every page without a signed content: the page is refused until the maintainer rewords one of them. The program and image `ussd` (`PLT-089`) belong to the platform | maintainer, platform |
 | configuration | `risk` may not call `config.PutTrial`, so releases with `risk_rules` stay refused; no operation shows pack differences; no program wires `PersonValues`; fee schedules and `minor:XXX` pack units are missing | maintainer (access), pricing-limits |
 | configuration | Ed25519 stands in for the security keys of staff | with staff |
 | connectors | Every country's weekend is taken as Saturday and Sunday, holidays are unknown: the business days must come from the calendar of the country pack | connectors part 3 |
