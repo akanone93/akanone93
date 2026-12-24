@@ -319,3 +319,48 @@ async fn a_rule_that_refuses_everything_of_a_type_is_refused() {
         assert!(found.contains("RULE_SET_INVALID"), "{found}");
     }
 }
+
+/// A payment to another country, which needs a screening.
+fn elsewhere(movement: u32, amount: i64) -> Value {
+    let mut request = payment(movement, amount, PAYEE);
+    request["destinationCountry"] = "DE".into();
+    request
+}
+
+// Verifies: RSK-063, RSK-094.
+#[tokio::test]
+async fn the_system_releases_only_what_the_screening_alone_held() {
+    let world = World::new(&[hold_large()]).await;
+    // Held by the screening and by a rule; by the screening alone, twice.
+    for (key, movement, amount) in [(1, 1, 5_000), (2, 2, 100), (3, 3, 100)] {
+        let held = world.outcome(key, &elsewhere(movement, amount)).await;
+        assert_eq!(held, RiskOutcome::Hold);
+    }
+    // Later the third one is also held for what the person is suspected of.
+    world.tamper(&format!(
+        "INSERT INTO risk.case_file (id, kind, subject, party, state, result, proposed_by,
+         decided_by, note_ref, evidence, way, due_at) VALUES (gen_random_uuid(), 'aml', 'x',
+         '{PARTY}', 'decided', 'suspicion', 'stf_1', 'stf_2', 'n', ARRAY['e'],
+         'hold_each_payment', now())"
+    ));
+    assert_eq!(
+        world.outcome(4, &elsewhere(3, 100)).await,
+        RiskOutcome::Hold
+    );
+    world.tamper(
+        "INSERT INTO risk.screening (id, subject, cause, movement, state)
+         SELECT gen_random_uuid(), 'x', 'payment', subject, 'clear' FROM risk.case_file
+         WHERE kind = 'held_movement'",
+    );
+    let release = |movement: u32| {
+        format!(
+            "UPDATE risk.case_file SET state = 'decided', result = 'release',
+             decided_by = 'system'
+             WHERE subject = 'mov_01m8qedc00e0080000000{movement:05}'"
+        )
+    };
+    let text = "time and screening decide only what they may";
+    world.denied(&release(1), "WC003", text);
+    world.denied(&release(3), "WC003", text);
+    world.allowed(&release(2));
+}

@@ -323,6 +323,13 @@ impl World {
             .unwrap();
     }
 
+    /// A statement of the module's own role that the database must take.
+    pub(crate) fn allowed(&self, statement: &str) {
+        let role = "SET LOCAL ROLE risk_write";
+        let run = ["BEGIN", CAUSE, role, statement, "COMMIT"];
+        self.db.psql("postgres", &run).unwrap();
+    }
+
     /// A statement of the module's own role that the database must refuse, with this code
     /// and this text; any other failure is not a refusal.
     pub(crate) fn denied(&self, statement: &str, code: &str, text: &str) {
