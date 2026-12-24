@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/observability"
+	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/runtimesync"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -71,6 +72,8 @@ type Server struct {
 	// runtimeSync answers server runtimes; nil without the api role's
 	// services.
 	runtimeSync *runtimesync.Handler
+	// runtimeGateway makes their calls; nil without the gateway.
+	runtimeGateway *runtimegateway.Handler
 	// hsts is the Strict-Transport-Security value; empty disables it.
 	hsts string
 	// edition answers what the installation's licence allows (GOV-030);

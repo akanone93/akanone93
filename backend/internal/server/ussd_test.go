@@ -4,23 +4,26 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
-	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
 // Verifies: USSD-001, USSD-011, SRV-007.
@@ -36,10 +39,12 @@ func TestUSSDRoleRunsAlone_USSD_001(t *testing.T) {
 	cfg := testConfig(t, "server:\n  roles: [ussd]\n"+
 		// Nothing listens there: the role is up, and not ready.
 		"cache:\n  backend: valkey\n  valkeyURL: \"valkey://127.0.0.1:1\"\n"+
+		"signing:\n  directory: \""+t.TempDir()+"\"\n"+
 		"ussd:\n  listen: \""+addr+"\"\n  tls: {certFile: "+certFile+", keyFile: "+keyFile+", clientCAFile: "+certFile+"}\n"+
 		"  internalTLS: {caFile: "+certFile+", certFile: "+certFile+", keyFile: "+keyFile+"}\n"+
 		"  apiURL: https://127.0.0.1:1\n  gatewayURL: https://127.0.0.1:1\n  databaseURL: \""+database+"\"\n")
-	built, err := Build(t.Context(), cfg, discard(), "test")
+	log := &logged{}
+	built, err := Build(t.Context(), cfg, log.logger(), "test")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -87,8 +92,11 @@ func TestUSSDRoleRunsAlone_USSD_001(t *testing.T) {
 	if status, body, err := get("/readyz"); err != nil || status != http.StatusServiceUnavailable || json.Unmarshal(body, &ready) != nil {
 		t.Errorf("/readyz: %d, %v", status, err)
 	}
-	if c := ready.Checks; len(c) != 3 || c["ussd"] != "ok" || c["ussdPostgres"] != "ok" || c["cache"] != "unavailable" {
+	if c := ready.Checks; len(c) != 4 || c["ussdRuntime"] != "unavailable" || c["ussd"] != "ok" || c["ussdPostgres"] != "ok" || c["cache"] != "unavailable" {
 		t.Errorf("checks = %v", ready.Checks)
+	}
+	if request, err := runtimeproof.ParseEnrolment(log.enrolment()); err != nil || request.Backend != runtimeproof.BackendFile {
+		t.Errorf("the enrolment request in the log: %v", err)
 	}
 	own, err := tls.LoadX509KeyPair(certFile, keyFile)
 	if err != nil {
@@ -139,27 +147,17 @@ func TestUSSDGatewayTLS_USSD_011(t *testing.T) {
 	}
 }
 
-// Verifies: USSD-001, CHN-012.
-// Until the role has sessions it ends every one with PLX-4501, after it has
-// looked the code up, and it refuses reports.
-func TestUSSDRoleWithoutSessions_CHN_012(t *testing.T) {
+// Verifies: USSD-001, USSD-031.
+// A runtime that is not enrolled ends every session with PLX-4501 and refuses
+// reports.
+func TestUSSDRoleWithoutSessions_USSD_031(t *testing.T) {
 	t.Parallel()
 	db := storagetest.Open(t)
-	routes, err := routing.NewResolver(db, audit.NewLog(NewIDs(), nil), nil)
-	if err != nil {
-		t.Fatal(err)
+	_, err := noSessions{}.HandleUSSD(t.Context(), adapter.Event{Kind: adapter.EventBegin})
+	if got, ok := plxerr.CodeOf(err); !ok || got != plxerr.TextSessionStateUnavailable {
+		t.Errorf("a session: %v", err)
 	}
-	h := noSessions{routes: routes}
-	for want, e := range map[plxerr.Code]adapter.Event{
-		plxerr.ShortCodeUnavailable:        {Kind: adapter.EventBegin, Adapter: "0190b6d4-5e2f-7c3a-9b1d-2f4e6a8c0d1e", ShortCode: "847"},
-		plxerr.TextSessionStateUnavailable: {Kind: adapter.EventContinue, Text: "1"},
-	} {
-		_, err := h.HandleUSSD(t.Context(), e)
-		if got, ok := plxerr.CodeOf(err); !ok || got != want {
-			t.Errorf("event %d: %v, want %s", e.Kind, err, want)
-		}
-	}
-	if err := h.HandleDelivery(t.Context(), adapter.DeliveryReport{}); err == nil {
+	if err := (noSessions{}).HandleDelivery(t.Context(), adapter.DeliveryReport{}); err == nil {
 		t.Error("a report is accepted")
 	}
 
@@ -174,4 +172,36 @@ func TestUSSDRoleWithoutSessions_CHN_012(t *testing.T) {
 	if got, err := openUSSD(t.Context(), cfg, discard(), db, &closers); err != nil || got != db || len(closers.fns) != 0 {
 		t.Errorf("the role does not share the connections: %v", err)
 	}
+}
+
+// logged keeps what a process logs.
+type logged struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+// Write keeps a line.
+func (l *logged) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.Write(p)
+}
+
+func (l *logged) logger() *slog.Logger { return slog.New(slog.NewJSONHandler(l, nil)) }
+
+func (l *logged) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.String()
+}
+
+// enrolment is the enrolment request in the log, or empty.
+func (l *logged) enrolment() string {
+	for line := range strings.Lines(l.String()) {
+		var entry struct{ EnrolmentRequest string }
+		if json.Unmarshal([]byte(line), &entry) == nil && entry.EnrolmentRequest != "" {
+			return entry.EnrolmentRequest
+		}
+	}
+	return ""
 }
