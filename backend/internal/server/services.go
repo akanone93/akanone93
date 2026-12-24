@@ -157,6 +157,9 @@ type Services struct {
 	// ShortCodes keeps the short codes of organisations, their routes and
 	// the settings of the USSD channel (USSD-012 to USSD-014, CHN-024).
 	ShortCodes *routing.Service
+	// UssdTelemetry reads the metering of the text channels and manages
+	// their test numbers.
+	UssdTelemetry *api.UssdTelemetry
 	// Connections keeps the connections to operators and says which serves a
 	// short code (USSD-002, USSD-010).
 	Connections *connections.Service
@@ -796,6 +799,7 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 	}
 	// After the releases, which sign what a change of a code changes.
 	svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases)
+	svc.UssdTelemetry = buildUssdTelemetry(k, svc.Tenancy)
 	return err
 }
 
@@ -1298,7 +1302,8 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging: svc.Messaging,
+		Messaging:     svc.Messaging,
+		UssdTelemetry: svc.UssdTelemetry,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints

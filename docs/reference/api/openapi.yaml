@@ -17398,6 +17398,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.TestUssdDelegateResponse'
+  /plux.v1.UssdService/AllowUssdTestNumber:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: AllowUssdTestNumber
+      description: |-
+        AllowUssdTestNumber lets the dev tools follow the sessions of a number
+         for at most 24 hours (USSD-038). It needs a step-up.
+      operationId: plux.v1.UssdService.AllowUssdTestNumber
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.AllowUssdTestNumberRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.AllowUssdTestNumberResponse'
   /plux.v1.UssdService/ConfirmShortCode:
     post:
       tags:
@@ -17561,6 +17602,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.GetUssdSettingsResponse'
+  /plux.v1.UssdService/GetUssdUsage:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: GetUssdUsage
+      description: |-
+        GetUssdUsage returns what was metered per app, environment, channel and
+         day (CHN-030).
+      operationId: plux.v1.UssdService.GetUssdUsage
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetUssdUsageRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetUssdUsageResponse'
   /plux.v1.UssdService/ListShortCodes:
     post:
       tags:
@@ -17600,6 +17682,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ListShortCodesResponse'
+  /plux.v1.UssdService/ListUssdTestNumbers:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: ListUssdTestNumbers
+      operationId: plux.v1.UssdService.ListUssdTestNumbers
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListUssdTestNumbersRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListUssdTestNumbersResponse'
+  /plux.v1.UssdService/ReadUssdDebugEvents:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: ReadUssdDebugEvents
+      description: |-
+        ReadUssdDebugEvents returns the dev events of the sessions of the test
+         numbers after a sequence; a client that follows calls it again.
+      operationId: plux.v1.UssdService.ReadUssdDebugEvents
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ReadUssdDebugEventsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ReadUssdDebugEventsResponse'
   /plux.v1.UssdService/RegisterShortCode:
     post:
       tags:
@@ -17681,6 +17842,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ReleaseShortCodeResponse'
+  /plux.v1.UssdService/RemoveUssdTestNumber:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: RemoveUssdTestNumber
+      operationId: plux.v1.UssdService.RemoveUssdTestNumber
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RemoveUssdTestNumberRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RemoveUssdTestNumberResponse'
   /plux.v1.UssdService/SetShortCodeRoutes:
     post:
       tags:
@@ -18761,6 +18960,38 @@ components:
     plux.v1.AllowJoinRetryResponse:
       type: object
       title: AllowJoinRetryResponse
+      additionalProperties: false
+    plux.v1.AllowUssdTestNumberRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        number:
+          type: string
+          title: number
+          description: number is in E.164. Only its keyed hash is stored.
+        label:
+          type: string
+          title: label
+        ttlSeconds:
+          type: string
+          title: ttl_seconds
+          format: int64
+          description: ttl_seconds is how long, at most 86400; zero means 86400.
+      title: AllowUssdTestNumberRequest
+      additionalProperties: false
+    plux.v1.AllowUssdTestNumberResponse:
+      type: object
+      properties:
+        testNumber:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdTestNumber'
+          title: test_number
+      title: AllowUssdTestNumberResponse
       additionalProperties: false
     plux.v1.AndroidEvidence:
       type: object
@@ -27051,6 +27282,10 @@ components:
           allOf:
             - $ref: '#/components/schemas/google.protobuf.Timestamp'
           title: to
+        channel:
+          type: string
+          title: channel
+          description: channel restricts the sessions to a text channel; empty counts all.
       title: GetFunnelResultRequest
       additionalProperties: false
     plux.v1.GetFunnelResultResponse:
@@ -28391,6 +28626,35 @@ components:
             - $ref: '#/components/schemas/plux.v1.UssdSettings'
           title: settings
       title: GetUssdSettingsResponse
+      additionalProperties: false
+    plux.v1.GetUssdUsageRequest:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+        appId:
+          type: string
+          title: app_id
+          description: app_id restricts the result to one app; empty for all of them.
+        from:
+          type: string
+          title: from
+          description: from and to are days as YYYY-MM-DD in UTC, both included.
+        to:
+          type: string
+          title: to
+      title: GetUssdUsageRequest
+      additionalProperties: false
+    plux.v1.GetUssdUsageResponse:
+      type: object
+      properties:
+        usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.UssdUsage'
+          title: usage
+      title: GetUssdUsageResponse
       additionalProperties: false
     plux.v1.GetVisualDiffImageRequest:
       type: object
@@ -32236,6 +32500,27 @@ components:
           title: page
       title: ListUssdExceptionsResponse
       additionalProperties: false
+    plux.v1.ListUssdTestNumbersRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+      title: ListUssdTestNumbersRequest
+      additionalProperties: false
+    plux.v1.ListUssdTestNumbersResponse:
+      type: object
+      properties:
+        testNumbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.UssdTestNumber'
+          title: test_numbers
+      title: ListUssdTestNumbersResponse
+      additionalProperties: false
     plux.v1.ListVariablesRequest:
       type: object
       properties:
@@ -34310,7 +34595,7 @@ components:
           title: group_by
           description: |-
             group_by names dimensions to keep apart: environment, release, plugin,
-             page, device_class, locale.
+             page, device_class, locale, channel.
         limit:
           type: integer
           title: limit
@@ -34322,6 +34607,12 @@ components:
           description: |-
             page_token continues a result cut off by the limit: the
              next_page_token of the previous response, with the same other fields.
+        channel:
+          type: string
+          title: channel
+          description: |-
+            channel restricts the query to a text channel, such as ussd; empty
+             counts everything (CHN-022).
       title: QueryRollupsRequest
       additionalProperties: false
     plux.v1.QueryRollupsResponse:
@@ -34354,6 +34645,33 @@ components:
       title: Range
       additionalProperties: false
       description: Range is a half-open range of Unicode code points inside an expression.
+    plux.v1.ReadUssdDebugEventsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        after:
+          type: string
+          title: after
+          format: int64
+          description: after is the last sequence already read; zero starts with what is kept.
+      title: ReadUssdDebugEventsRequest
+      additionalProperties: false
+    plux.v1.ReadUssdDebugEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.DevEvent'
+          title: events
+          description: events carry their sequence, as in a device's dev session.
+      title: ReadUssdDebugEventsResponse
+      additionalProperties: false
     plux.v1.ReattestDeviceRequest:
       type: object
       properties:
@@ -35013,6 +35331,24 @@ components:
     plux.v1.RemoveMemberResponse:
       type: object
       title: RemoveMemberResponse
+      additionalProperties: false
+    plux.v1.RemoveUssdTestNumberRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        id:
+          type: string
+          title: id
+      title: RemoveUssdTestNumberRequest
+      additionalProperties: false
+    plux.v1.RemoveUssdTestNumberResponse:
+      type: object
+      title: RemoveUssdTestNumberResponse
       additionalProperties: false
     plux.v1.RenewLockRequest:
       type: object
@@ -36205,6 +36541,9 @@ components:
         locale:
           type: string
           title: locale
+        channel:
+          type: string
+          title: channel
       title: RollupGroup
       additionalProperties: false
       description: |-
@@ -40455,6 +40794,54 @@ components:
       title: UssdSubCode
       additionalProperties: false
       description: UssdSubCode is what follows a short code and where it leads (USSD-013).
+    plux.v1.UssdTestNumber:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        label:
+          type: string
+          title: label
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: UssdTestNumber
+      additionalProperties: false
+    plux.v1.UssdUsage:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        channel:
+          type: string
+          title: channel
+        day:
+          type: string
+          title: day
+        sessions:
+          type: string
+          title: sessions
+          format: int64
+        screens:
+          type: string
+          title: screens
+          format: int64
+        pushes:
+          type: string
+          title: pushes
+          format: int64
+        smsSegments:
+          type: string
+          title: sms_segments
+          format: int64
+      title: UssdUsage
+      additionalProperties: false
     plux.v1.ValidateDraftRequest:
       type: object
       properties:

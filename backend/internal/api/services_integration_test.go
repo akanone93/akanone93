@@ -14,6 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/textmeter"
+	ussdtelemetry "github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
+
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -535,6 +538,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
 		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService,
+		UssdTelemetry: &api.UssdTelemetry{
+			Usage: textmeter.NewPostgres(db, time.Now), PageSize: 100,
+			Numbers: &ussdtelemetry.Numbers{DB: db, Hash: ussdtelemetry.NumberHasher(backend), Limits: effective, IDs: gen, Now: time.Now},
+		},
 		Approvals: approvals, Notify: notifier, AuditExport: auditExport, DataSubjects: dataSubjects, Rollouts: rollouts, Experiments: experiments, Reconstruction: reconstruction, Functions: functions, FunctionHosting: fnrt.host, FunctionInvoker: fnrt.invoker,
 		Upstreams: upstreams, Configs: configs, LiveConfig: resolver,
 		Auth: authService, Authenticator: authService, Tenancy: tenancyService, Documents: docs, Releases: releases, Devices: devices, Events: events, Replays: replays, Analytics: analyticsService,

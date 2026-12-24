@@ -35,6 +35,7 @@ type RollupGroup struct {
 	Page            string                 `protobuf:"bytes,4,opt,name=page,proto3" json:"page,omitempty"`
 	DeviceClass     string                 `protobuf:"bytes,5,opt,name=device_class,json=deviceClass,proto3" json:"device_class,omitempty"`
 	Locale          string                 `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
+	Channel         string                 `protobuf:"bytes,7,opt,name=channel,proto3" json:"channel,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -107,6 +108,13 @@ func (x *RollupGroup) GetDeviceClass() string {
 func (x *RollupGroup) GetLocale() string {
 	if x != nil {
 		return x.Locale
+	}
+	return ""
+}
+
+func (x *RollupGroup) GetChannel() string {
+	if x != nil {
+		return x.Channel
 	}
 	return ""
 }
@@ -241,13 +249,16 @@ type QueryRollupsRequest struct {
 	From        *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=from,proto3" json:"from,omitempty"`
 	To          *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=to,proto3" json:"to,omitempty"`
 	// group_by names dimensions to keep apart: environment, release, plugin,
-	// page, device_class, locale.
+	// page, device_class, locale, channel.
 	GroupBy []string `protobuf:"bytes,7,rep,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
 	// limit is the most points to return, up to api.pageSize.
 	Limit int32 `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
 	// page_token continues a result cut off by the limit: the
 	// next_page_token of the previous response, with the same other fields.
-	PageToken     string `protobuf:"bytes,9,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	PageToken string `protobuf:"bytes,9,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// channel restricts the query to a text channel, such as ussd; empty
+	// counts everything (CHN-022).
+	Channel       string `protobuf:"bytes,10,opt,name=channel,proto3" json:"channel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -341,6 +352,13 @@ func (x *QueryRollupsRequest) GetLimit() int32 {
 func (x *QueryRollupsRequest) GetPageToken() string {
 	if x != nil {
 		return x.PageToken
+	}
+	return ""
+}
+
+func (x *QueryRollupsRequest) GetChannel() string {
+	if x != nil {
+		return x.Channel
 	}
 	return ""
 }
@@ -3337,10 +3355,12 @@ func (x *FunnelStep) GetSessions() int64 {
 }
 
 type GetFunnelResultRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	From          *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
-	To            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	From  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
+	To    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	// channel restricts the sessions to a text channel; empty counts all.
+	Channel       string `protobuf:"bytes,4,opt,name=channel,proto3" json:"channel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3394,6 +3414,13 @@ func (x *GetFunnelResultRequest) GetTo() *timestamppb.Timestamp {
 		return x.To
 	}
 	return nil
+}
+
+func (x *GetFunnelResultRequest) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
 }
 
 type GetFunnelResultResponse struct {
@@ -3625,7 +3652,7 @@ var File_plux_v1_analytics_proto protoreflect.FileDescriptor
 
 const file_plux_v1_analytics_proto_rawDesc = "" +
 	"\n" +
-	"\x17plux/v1/analytics.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xcd\x01\n" +
+	"\x17plux/v1/analytics.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xe7\x01\n" +
 	"\vRollupGroup\x12%\n" +
 	"\x0eenvironment_id\x18\x01 \x01(\tR\renvironmentId\x12)\n" +
 	"\x10release_sequence\x18\x02 \x01(\x03R\x0freleaseSequence\x12\x1d\n" +
@@ -3633,7 +3660,8 @@ const file_plux_v1_analytics_proto_rawDesc = "" +
 	"plugin_key\x18\x03 \x01(\tR\tpluginKey\x12\x12\n" +
 	"\x04page\x18\x04 \x01(\tR\x04page\x12!\n" +
 	"\fdevice_class\x18\x05 \x01(\tR\vdeviceClass\x12\x16\n" +
-	"\x06locale\x18\x06 \x01(\tR\x06locale\"\x92\x02\n" +
+	"\x06locale\x18\x06 \x01(\tR\x06locale\x12\x18\n" +
+	"\achannel\x18\a \x01(\tR\achannel\"\x92\x02\n" +
 	"\vRollupPoint\x122\n" +
 	"\x06bucket\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x06bucket\x12*\n" +
 	"\x05group\x18\x02 \x01(\v2\x14.plux.v1.RollupGroupR\x05group\x12\x16\n" +
@@ -3646,7 +3674,7 @@ const file_plux_v1_analytics_proto_rawDesc = "" +
 	"\x03p50\x18\b \x01(\x01R\x03p50\x12\x10\n" +
 	"\x03p90\x18\t \x01(\x01R\x03p90\x12\x10\n" +
 	"\x03p99\x18\n" +
-	" \x01(\x01R\x03p99\"\xb4\x02\n" +
+	" \x01(\x01R\x03p99\"\xce\x02\n" +
 	"\x13QueryRollupsRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x16\n" +
@@ -3657,7 +3685,9 @@ const file_plux_v1_analytics_proto_rawDesc = "" +
 	"\bgroup_by\x18\a \x03(\tR\agroupBy\x12\x14\n" +
 	"\x05limit\x18\b \x01(\x05R\x05limit\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\t \x01(\tR\tpageToken\"l\n" +
+	"page_token\x18\t \x01(\tR\tpageToken\x12\x18\n" +
+	"\achannel\x18\n" +
+	" \x01(\tR\achannel\"l\n" +
 	"\x14QueryRollupsResponse\x12,\n" +
 	"\x06points\x18\x01 \x03(\v2\x14.plux.v1.RollupPointR\x06points\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xda\x01\n" +
@@ -3879,11 +3909,12 @@ const file_plux_v1_analytics_proto_rawDesc = "" +
 	"\n" +
 	"conversion\x18\x03 \x01(\x01R\n" +
 	"conversion\x12\x1a\n" +
-	"\bsessions\x18\x04 \x01(\x03R\bsessions\"\x84\x01\n" +
+	"\bsessions\x18\x04 \x01(\x03R\bsessions\"\x9e\x01\n" +
 	"\x16GetFunnelResultRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
 	"\x04from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"m\n" +
+	"\x02to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x18\n" +
+	"\achannel\x18\x04 \x01(\tR\achannel\"m\n" +
 	"\x17GetFunnelResultResponse\x12'\n" +
 	"\x06funnel\x18\x01 \x01(\v2\x0f.plux.v1.FunnelR\x06funnel\x12)\n" +
 	"\x05steps\x18\x02 \x03(\v2\x13.plux.v1.FunnelStepR\x05steps\"\xa0\x01\n" +

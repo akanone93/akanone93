@@ -87,6 +87,9 @@ type Handlers struct {
 	// ShortCodes serves UssdService (USSD-012 to USSD-014, CHN-024); nil
 	// leaves it unmounted.
 	ShortCodes *routing.Service
+	// UssdTelemetry serves the metering and test numbers of UssdService
+	// (CHN-030, USSD-038); nil answers them Unimplemented.
+	UssdTelemetry *UssdTelemetry
 	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
 	// it unmounted.
 	Connections *connections.Service

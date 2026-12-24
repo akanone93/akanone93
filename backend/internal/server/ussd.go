@@ -15,6 +15,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/api"
+	"github.com/nightCode42/plux3/backend/internal/textmeter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
 
@@ -300,4 +304,19 @@ func (h noSessions) HandleDelivery(ctx context.Context, r adapter.DeliveryReport
 // unavailableSession is the refusal of a process without a session engine.
 func unavailableSession() error {
 	return plxerr.New(plxerr.TextSessionStateUnavailable, "this process keeps no sessions")
+}
+
+// buildUssdTelemetry serves the metering and the test numbers of the text
+// channels (CHN-030, USSD-038).
+func buildUssdTelemetry(k *serviceKit, ten *tenancy.Service) *api.UssdTelemetry {
+	return &api.UssdTelemetry{
+		Usage:    textmeter.NewPostgres(k.db, time.Now),
+		PageSize: int(k.set.Get(limits.APIPageSize)),
+		Numbers: &telemetry.Numbers{
+			DB: k.db, Hash: telemetry.NumberHasher(k.backend), IDs: k.gen, Now: time.Now,
+			Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
+				return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
+			},
+		},
+	}
 }
