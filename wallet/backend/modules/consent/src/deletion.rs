@@ -245,9 +245,13 @@ impl ConsentModule {
             if done.contains(&(step.to_owned(), module.clone())) {
                 continue;
             }
-            // A hold or a dispute may have come while another module was deleting.
-            if self.ready(ctx, work).await?.is_none() {
+            // A hold or a dispute may have come while another module was deleting, and another
+            // program may have done this step: both are read anew.
+            let Some((now_done, _)) = self.ready(ctx, work).await? else {
                 return Ok(());
+            };
+            if now_done.contains(&(step.to_owned(), module.clone())) {
+                continue;
             }
             let ok = match step {
                 "party" => holders.erase_party(work.party).await,
