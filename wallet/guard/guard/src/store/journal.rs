@@ -148,26 +148,20 @@ impl<T: Field> Field for Vec<T> {
     }
 }
 
-impl<A: Field, B: Field> Field for (A, B) {
-    fn put(&self, into: &mut Vec<u8>) {
-        self.0.put(into);
-        self.1.put(into);
-    }
-    fn take(from: &mut Unpack<'_>) -> Result<Self, Fault> {
-        Ok((A::take(from)?, B::take(from)?))
-    }
+macro_rules! tuples {
+    ($(($($one:ident $at:tt),+))+) => {$(
+        impl<$($one: Field),+> Field for ($($one,)+) {
+            fn put(&self, into: &mut Vec<u8>) {
+                $(self.$at.put(into);)+
+            }
+            fn take(from: &mut Unpack<'_>) -> Result<Self, Fault> {
+                Ok(($($one::take(from)?,)+))
+            }
+        }
+    )+};
 }
 
-impl<A: Field, B: Field, C: Field> Field for (A, B, C) {
-    fn put(&self, into: &mut Vec<u8>) {
-        self.0.put(into);
-        self.1.put(into);
-        self.2.put(into);
-    }
-    fn take(from: &mut Unpack<'_>) -> Result<Self, Fault> {
-        Ok((A::take(from)?, B::take(from)?, C::take(from)?))
-    }
-}
+tuples!((A 0, B 1) (A 0, B 1, C 2));
 
 /// What writes itself as one word is kept in that form.
 macro_rules! words {
@@ -183,19 +177,8 @@ macro_rules! words {
     )+};
 }
 
-words!(
-    Currency,
-    Date,
-    Destination,
-    Exit,
-    Label,
-    Language,
-    MandateId,
-    Name,
-    Owner,
-    PartyId
-);
-words!(Schedule, StaffId, Text);
+words!(Currency, Date, Destination, Exit, Label, Language);
+words!(MandateId, Name, Owner, PartyId, Schedule, StaffId, Text);
 
 /// A record is its fields in the order named here. A field left out is not kept.
 macro_rules! record {
@@ -248,13 +231,6 @@ pub(crate) async fn note<C: GenericClient>(
     let query = "SELECT guard.note($1, $2, $3)";
     run(client, query, &[&register, &name, &pack(proof)]).await?;
     Ok(())
-}
-
-impl Field for () {
-    fn put(&self, _: &mut Vec<u8>) {}
-    fn take(_: &mut Unpack<'_>) -> Result<Self, Fault> {
-        Ok(())
-    }
 }
 
 #[cfg(test)]

@@ -30,6 +30,8 @@ pub(crate) struct Order {
     pub(crate) to: Destination,
     pub(crate) to_text: Text,
     pub(crate) to_hash: Hash,
+    /// The destination as records and counters hold it: keyed before anything is stored.
+    pub(crate) to_stored: Hash,
     pub(crate) payer: Owner,
     pub(crate) not_after: Instant,
 }
@@ -73,6 +75,7 @@ fn read(desk: &mut Desk<'_>, text: &str) -> Option<Order> {
         to: Destination::read(body.to.as_str()).ok()?,
         to_text: body.to.clone(),
         to_hash: Hash::of(body.to.as_str().as_bytes()),
+        to_stored: Hash::of(body.to.as_str().as_bytes()),
         payer: body.payer.clone(),
         not_after: body.not_after,
     })

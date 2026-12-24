@@ -45,6 +45,15 @@ pub trait Signer: Send + Sync {
 
     /// The ES256 signature of these bytes; nothing where the service cannot sign now.
     fn sign(&self, bytes: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send;
+
+    /// The keyed hash of a name, phone or account number; the key never leaves the service.
+    fn keyed(&self, value: &[u8]) -> impl Future<Output = Option<Hash>> + Send;
+
+    /// These bytes sealed with a key of the service, so that only the service opens them.
+    fn seal(&self, clear: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send;
+
+    /// What was sealed; nothing where it cannot be opened now.
+    fn open(&self, sealed: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send;
 }
 
 /// A permit as it is answered.

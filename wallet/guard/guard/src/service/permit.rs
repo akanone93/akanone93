@@ -60,7 +60,12 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         request: &PermitRequest,
     ) -> Result<Signed, GuardError> {
         let order = self.opened(Operation::RequestPermit, caller, &request.instruction);
-        let order = self.watched(caller, order).await?;
+        let mut order = self.watched(caller, order).await?;
+        let keyed = within(async {
+            let keyed = self.signer.keyed(order.to_hash.as_bytes()).await;
+            keyed.ok_or(GuardError::GuardUnavailable)
+        });
+        order.to_stored = keyed.await?;
         let (mut waited, mut again) = (0_u64, 0_u32);
         loop {
             // A stored refusal has its alarm already; every other refusal is raised here.
@@ -286,7 +291,7 @@ async fn ended_since<C: tokio_postgres::GenericClient>(
     }
 }
 
-fn signed(id: String, statement: String) -> Signed {
+pub(super) fn signed(id: String, statement: String) -> Signed {
     let hash = Hash::of(statement.as_bytes());
     Signed {
         id,

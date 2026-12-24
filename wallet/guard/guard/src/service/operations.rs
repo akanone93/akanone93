@@ -5,6 +5,7 @@
 
 use proofs::{Hash, Stop, StopAction};
 
+use super::permit::signed;
 use super::{Clock, Guard, Signed, Signer, within};
 use crate::decision::order::{self, Order};
 use crate::home::{Desk, Home};
@@ -138,14 +139,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
                 let error = GuardError::stored(&stored.result, stored.again);
                 return Err(error.unwrap_or(GuardError::GuardUnavailable));
             }
-            Ok(stored.id.zip(stored.statement).map(|(id, statement)| {
-                let hash = Hash::of(statement.as_bytes());
-                Signed {
-                    id,
-                    statement,
-                    hash,
-                }
-            }))
+            Ok(stored
+                .id
+                .zip(stored.statement)
+                .map(|(id, one)| signed(id, one)))
         })
         .await
     }
@@ -202,58 +199,38 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         })
         .await
     }
+}
 
-    /// The alarms after a number, at most so many.
-    ///
-    /// # Errors
-    /// `GUARD_UNAVAILABLE`.
-    pub async fn alarms(
-        &self,
-        caller: &str,
-        after: u64,
-        most: u32,
-    ) -> Result<Vec<Alarm>, GuardError> {
-        self.serve(caller, async move {
-            self.may(Operation::ReadRecords, caller)?;
-            let client = self.pool.get().await?;
-            Ok(alarms::alarms(&**client, after, most).await?)
-        })
-        .await
-    }
+/// What the watch reads: records after a number, at most so many.
+macro_rules! readers {
+    ($($(#[$doc:meta])+ $name:ident: $store:ident::$read:ident -> $item:ty;)+) => {
+        impl<S: Signer, C: Clock> Guard<S, C> {$(
+            $(#[$doc])+
+            ///
+            /// # Errors
+            /// `GUARD_UNAVAILABLE`.
+            pub async fn $name(
+                &self,
+                caller: &str,
+                after: u64,
+                most: u32,
+            ) -> Result<Vec<$item>, GuardError> {
+                self.serve(caller, async move {
+                    self.may(Operation::ReadRecords, caller)?;
+                    let client = self.pool.get().await?;
+                    Ok($store::$read(&**client, after, most).await?)
+                })
+                .await
+            }
+        )+}
+    };
+}
 
-    /// The notices to the owners of destinations after a number, at most so many.
-    ///
-    /// # Errors
-    /// `GUARD_UNAVAILABLE`.
-    pub async fn notices(
-        &self,
-        caller: &str,
-        after: u64,
-        most: u32,
-    ) -> Result<Vec<Notice>, GuardError> {
-        self.serve(caller, async move {
-            self.may(Operation::ReadRecords, caller)?;
-            let client = self.pool.get().await?;
-            Ok(alarms::notices(&**client, after, most).await?)
-        })
-        .await
-    }
-
-    /// The records after a number, at most so many.
-    ///
-    /// # Errors
-    /// `GUARD_UNAVAILABLE`.
-    pub async fn records(
-        &self,
-        caller: &str,
-        after: u64,
-        most: u32,
-    ) -> Result<Vec<Record>, GuardError> {
-        self.serve(caller, async move {
-            self.may(Operation::ReadRecords, caller)?;
-            let client = self.pool.get().await?;
-            Ok(watch::records(&**client, after, most).await?)
-        })
-        .await
-    }
+readers! {
+    /// The alarms.
+    alarms: alarms::alarms -> Alarm;
+    /// The notices to the owners of destinations.
+    notices: alarms::notices -> Notice;
+    /// The records of the chain.
+    records: watch::records -> Record;
 }

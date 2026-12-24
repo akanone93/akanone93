@@ -334,7 +334,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-060` | Every permit and every refusal **MUST** be recorded with its reason and reach the watch within 1 s. | I, S | High | WIP |
 | `GRD-061` | Refusals with `EVIDENCE_INVALID`, `CONTENT_DIFFERS`, `ALREADY_USED`, `NOT_OWNER` or `INSTRUCTION_INVALID` **MUST** be treated as a sign of a break-in: the watch is told at once, and staff see them within 10 s. They cannot occur in a healthy system. | S, E | High | WIP |
-| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, of a payout account also the last four characters for display, and **MUST** delete the clear values from memory after the decision. | S, U | High | SPEC |
+| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, of a payout account also the last four characters for display, and **MUST** delete the clear values from memory after the decision. | S, U | High | WIP |
 
 ## 6. Operations
 
@@ -519,3 +519,4 @@ They are part of the signed policy of the guard, not of the configuration of the
 | No step on the database, pool or key service takes more than 4 s; the role of the module has a lock limit of 2 s and a statement limit of 3 s | A call that does not end in time is a refusal (`GRD-001`) | `guard` settings |
 | Refusals of a permit stand in `permit`; a refusal that is a sign of a break-in also stands in `alarm` (for a stored one by a trigger, in the same transaction) with the part that asked and no other data. `CLASS_NOT_ALLOWED` and a register that does not prove itself are alarms too. A repeat of a stored refusal raises none; where an alarm cannot be written the answer is `GUARD_UNAVAILABLE` | A refusal that leaves no record, such as an unreadable instruction, must not be silent | `GRD-060`, `GRD-061` |
 | The watch reads alarms and notices with the operation for the records. `guard.destinationChanged` is a notice with destination ID, owner, exit and state `registered` or `ended`; the guard holds no address, so another part of the cell tells the owner. No event `active` is written | The guard writes no events into the cell and keeps no addresses | `GRD-013`, `GRD-062` |
+| The proof of a mandate or destination stands in the chain only sealed by the key service (`sealed1:`, a constraint of the database). Records and counters hold a keyed hash of `to_hash`; the signed permit keeps `to_hash` as [proofs](../contracts/proofs.md) §7 fixes it. The guard overwrites the clear buffers that it makes; values inside the types of `proofs` and of the caller's request are only dropped | `proofs` has no way to overwrite its values | `GRD-062`, `contracts/proofs.md` §7 |
