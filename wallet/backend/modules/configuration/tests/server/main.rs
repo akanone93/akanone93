@@ -23,7 +23,7 @@ use kit_money::Instant;
 use kit_testdb::TestDb;
 
 const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
- {"key":"limits.level1.dayMax","value":"50000","direction":"max"}]}}"#;
+ {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
 const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 const CELL: &str = "INSERT INTO config.cell (institution, environment) \
