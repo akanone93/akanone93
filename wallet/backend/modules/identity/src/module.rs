@@ -46,6 +46,12 @@ pub struct Settings {
     pub phone_attempts: i32,
     /// `sim.phoneChangeMaxLifetime` of the country pack.
     pub phone_changes: u8,
+    /// `identity.payerCodeLifetime`.
+    pub payer_code_seconds: u32,
+    /// `identity.payerCodeTries`.
+    pub payer_code_tries: u8,
+    /// `identity.payerCodeLength`.
+    pub payer_code_digits: u8,
 }
 
 impl Default for Settings {
@@ -65,6 +71,9 @@ impl Default for Settings {
             number_attempts: 10,
             phone_attempts: 20,
             phone_changes: 1,
+            payer_code_seconds: 10 * 60,
+            payer_code_tries: 3,
+            payer_code_digits: 6,
         }
     }
 }

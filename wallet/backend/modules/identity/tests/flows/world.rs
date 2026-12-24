@@ -51,6 +51,12 @@ pub(crate) struct Answers {
     pub(crate) claims: Mutex<Option<TokenClaims>>,
     /// The numbers handed to `party`.
     pub(crate) numbers: Mutex<Vec<String>>,
+    /// What the PIN service says of the PIN; `active` when unset.
+    pub(crate) pin_says: Mutex<Option<identity::IdentityPinState>>,
+    /// While set, the PIN service says nothing.
+    pub(crate) pin_silent: Mutex<bool>,
+    /// The evidence that is stored with an approval.
+    pub(crate) evidence: Mutex<Option<Vec<u8>>>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -80,7 +86,11 @@ impl Outside for Double {
     }
 
     async fn pin_state(&self, _: PartyId) -> Option<identity::IdentityPinState> {
-        Some(identity::IdentityPinState::Active)
+        if *self.0.pin_silent.lock().unwrap() {
+            return None;
+        }
+        let said = *self.0.pin_says.lock().unwrap();
+        Some(said.unwrap_or(identity::IdentityPinState::Active))
     }
 
     async fn sim(&self, _: &PersonalText) -> Option<Sim> {
@@ -156,7 +166,7 @@ impl Outside for Double {
     }
 
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
-        None
+        self.0.evidence.lock().unwrap().clone()
     }
 }
 
