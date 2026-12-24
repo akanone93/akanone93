@@ -177,3 +177,8 @@ impl Home {
         self.day_begins.checked_rem(DAY).unwrap_or(0)
     }
 }
+
+/// The beginning of the business day that holds the moment.
+pub(crate) fn day_of_begins(moment: Instant, begins: u64) -> Instant {
+    crate::time::start_of(moment, DAY, begins)
+}

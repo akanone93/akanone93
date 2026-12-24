@@ -6,10 +6,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use proofs::{
-    Account, Amount, Binding, CardAsk, CardOnline, CardSeen, Channel, CodePurpose, Connector,
-    Country, Currency, Date, Destination, Exit, Hash, Instruction, Label, MandateId, Money,
-    MovementType, Payee, PayeeName, PayerCode, Payment, ProofClass, Rhythm, Seen, Step, Word as _,
-    content,
+    Account, Amount, Binding, CardAsk, CardOnline, CardSeen, Channel, CodePurpose, ConfirmedFor,
+    Connector, Country, Currency, Date, Destination, Exit, Hash, Instruction, Label, MandateId,
+    Money, MovementType, Payee, PayeeName, PayerCode, Payment, ProofClass, Rhythm, Seen, Step,
+    Word as _, content,
 };
 
 use super::bench::{CONNECTOR, Cell, Phone, TO, asks, etb, id, money, name, noon, party, text};
@@ -168,8 +168,13 @@ fn cashing(
     };
     let evidence = Evidence::Code {
         code: Box::new(payer.confirm(&made, &approval(1))),
-        hand_over: agent
-            .map(|(phone, amount)| Box::new(phone.confirm(&hand_over(amount), &quote(2)))),
+        hand_over: agent.map(|(phone, amount)| {
+            let facts = ConfirmedFor {
+                facts: hand_over(amount),
+                party: payer.person.clone(),
+            };
+            Box::new(phone.confirm(&facts, &quote(2)))
+        }),
     };
     asks(cell.instruction(cash), vec![evidence])
 }
@@ -197,6 +202,14 @@ fn a_code_with_one_part_wrong_is_refused() {
         cell.refusal(&cashing(cell, (&payer, most), by))
     };
     assert_eq!(refused(&cell, 60_000, None), EvidenceInvalid);
+    // A code carries one proof: from the amount of two proofs it cannot pay.
+    let amounts = cell.registers.policy.content.two_proofs_from.clone();
+    cell.registers.policy.content.two_proofs_from.clear();
+    assert_eq!(
+        refused(&cell, 60_000, Some((&agent, 50_000))),
+        EvidenceInvalid
+    );
+    cell.registers.policy.content.two_proofs_from = amounts;
     assert_eq!(
         refused(&cell, 49_999, Some((&agent, 50_000))),
         ContentDiffers

@@ -5,17 +5,17 @@
 //! card, debit, origin and inbound money (`modules/guard.md` §4.2, §4.6 and §4.9).
 
 use proofs::{
-    Account, Algorithm, CardAsk, CardOnline, CodePurpose, Connector, Country, Destination,
-    Expected, Hash, Key, Keys, MandateId, MovementType, Name, Owner, PartyId, PayerCode, PersonKey,
-    Reference, Rhythm, RowKey, RowValue, Seen, SignedBytes, Software, Statement, Step, Text,
-    Word as _,
+    Account, Algorithm, CardAsk, CardOnline, CodePurpose, ConfirmedFor, Connector, Country,
+    Destination, Expected, Hash, Key, Keys, MandateId, MovementType, Name, Owner, PartyId,
+    PayerCode, PersonKey, ProofClass, Reference, Rhythm, RowKey, RowValue, Seen, SignedBytes,
+    Software, Statement, Step, Text, Word as _,
 };
 
 use super::Use;
 use super::classes::{Bench, rule_of};
 use super::payee::{amount, labelled, payee, payment};
 use crate::home::put_down;
-use crate::people::{Proven, Who, read};
+use crate::people::{Who, read};
 use crate::policy::{CapKind, CapOf, CapValue};
 use crate::refusal::GuardError::{self, ContentDiffers, EvidenceInvalid};
 use crate::request::{Confirmation, Evidence};
@@ -136,6 +136,8 @@ impl Bench<'_, '_> {
         };
         let proven = self.confirm(code, Who::Only(&payer), facts)?;
         self.once(&proven);
+        // A code carries one proof: from the amount of two proofs it cannot pay.
+        self.enough_proofs(ProofClass::Code, &self.order.amount, 1)?;
         match (hand_over, purpose) {
             (Some(agent), CodePurpose::CashOut) => self.hand_over(agent, &payer),
             (None, CodePurpose::MerchantPayment) => Ok(()),
@@ -153,6 +155,10 @@ impl Bench<'_, '_> {
             &self.registers.labels,
             (&content, agent),
         )?;
+        let facts = ConfirmedFor {
+            facts,
+            party: payer.clone(),
+        };
         let proven = self.confirm(agent, Who::Known, facts)?;
         let outlet = match &self.order.to {
             Destination::Agent(_) => labelled(&self.order.to),
@@ -218,32 +224,43 @@ impl Bench<'_, '_> {
         read(first.ok_or(EvidenceInvalid)?)
     }
 
-    /// The holder approves an online payment. Card and shop are compared with the statement of the
-    /// request in [`Bench::card`], which the table asks for as well.
+    /// The holder has approved an online payment with a card: each confirmation shows the amount
+    /// of the request, and names the approval of the instruction.
     pub(super) fn approves_online(
         &mut self,
-        confirmation: &Confirmation,
-        payer: &PartyId,
-    ) -> Result<Proven, GuardError> {
-        let content = read(confirmation)?;
-        let text = |key| content.row(key).map(RowValue::write).ok_or(ContentDiffers);
-        let total = amount(&content, RowKey::Total)?;
-        let facts = CardOnline {
-            card: Account::read(&text(RowKey::Card)?).map_err(|_| ContentDiffers)?,
-            amount: self.order.amount.clone(),
-            shop: Name::read(&text(RowKey::ToName)?).map_err(|_| ContentDiffers)?,
-            country: Country::read(&text(RowKey::Country)?).map_err(|_| ContentDiffers)?,
-            total: total.clone(),
-        };
-        let proven = self.confirm(confirmation, Who::Only(payer), facts)?;
+        confirmations: &[Confirmation],
+    ) -> Result<(), GuardError> {
+        let payer = self.payer()?;
+        let mut given = Vec::new();
+        let mut leaves = None;
+        for confirmation in confirmations {
+            let content = read(confirmation)?;
+            let text = |key| content.row(key).map(RowValue::write).ok_or(ContentDiffers);
+            let total = amount(&content, RowKey::Total)?;
+            let facts = CardOnline {
+                card: Account::read(&text(RowKey::Card)?).map_err(|_| ContentDiffers)?,
+                amount: self.order.amount.clone(),
+                shop: Name::read(&text(RowKey::ToName)?).map_err(|_| ContentDiffers)?,
+                country: Country::read(&text(RowKey::Country)?).map_err(|_| ContentDiffers)?,
+                total: total.clone(),
+            };
+            leaves = leaves.or(total);
+            given.push((confirmation, facts));
+        }
+        let proven = self.confirm_all(Who::Only(&payer), given)?;
         let approval = self.order.approval.clone().map(Reference::Approval);
-        if approval.as_ref() != Some(&proven.reference) {
+        let first = proven.first().ok_or(EvidenceInvalid)?;
+        if proven
+            .iter()
+            .any(|one| approval.as_ref() != Some(&one.reference))
+        {
             return Err(ContentDiffers);
         }
-        if let Some(total) = total {
+        self.once(first);
+        if let Some(total) = leaves {
             self.backed.leaves = total;
         }
-        Ok(proven)
+        Ok(())
     }
 
     /// A debit without a mandate: only where the policy switches the class on, for an account of

@@ -4,7 +4,7 @@
 //! The hard bounds of `modules/guard.md` §9. They are part of the program: a policy outside of
 //! them is refused, whoever has signed it.
 
-use proofs::{Exit, Money};
+use proofs::{Exit, Money, ProofClass};
 
 use super::{Cap, CapKind, CapOf, CapValue, PolicyContent};
 use crate::time::{HOUR, MINUTE, SECOND};
@@ -20,6 +20,7 @@ pub fn hold(content: &PolicyContent, first: Option<&PolicyContent>) -> bool {
     times_hold(content)
         && caps_hold(content, measure)
         && steps_hold(content, measure)
+        && two_proofs_hold(content)
         && sign_rate_holds(content)
 }
 
@@ -104,6 +105,22 @@ fn steps_hold(content: &PolicyContent, first: &PolicyContent) -> bool {
     within(&content.staff_step, 10, 1) && within(&content.cover_allowance, 1, 10)
 }
 
+/// One amount for each class and currency, and only for a class in which a person confirms.
+fn two_proofs_hold(content: &PolicyContent) -> bool {
+    let amounts = &content.two_proofs_from;
+    amounts.iter().enumerate().all(|(place, (class, money))| {
+        let confirms = matches!(
+            class,
+            ProofClass::Person | ProofClass::Company | ProofClass::Code
+        );
+        let once = amounts
+            .iter()
+            .take(place)
+            .all(|(other, before)| other != class || before.currency() != money.currency());
+        confirms && once
+    })
+}
+
 /// Between once and five times the number of permits that all exits together may have in a minute.
 fn sign_rate_holds(content: &PolicyContent) -> bool {
     use proofs::Closed as _;
@@ -144,6 +161,7 @@ pub fn loosens(new: &PolicyContent, old: &PolicyContent) -> bool {
         || left_out
         || raised(&new.staff_step, &old.staff_step)
         || raised(&new.cover_allowance, &old.cover_allowance)
+        || raises_two_proofs(new, old)
         || new.quiet_period < old.quiet_period
         || new.destination_wait < old.destination_wait
         || new.loosen_wait < old.loosen_wait
@@ -151,4 +169,15 @@ pub fn loosens(new: &PolicyContent, old: &PolicyContent) -> bool {
         || new.watch_silence > old.watch_silence
         || new.watch_silence_stop > old.watch_silence_stop
         || new.sign_rate > old.sign_rate
+}
+
+/// Raising the amount of two proofs lets one proof do more; so does naming one where none stood.
+fn raises_two_proofs(new: &PolicyContent, old: &PolicyContent) -> bool {
+    new.two_proofs_from.iter().any(|(class, money)| {
+        let before = old
+            .two_proofs_from
+            .iter()
+            .find(|(other, amount)| other == class && amount.currency() == money.currency());
+        before.is_none_or(|(_, before)| money.minor_units() > before.minor_units())
+    })
 }
