@@ -52,7 +52,12 @@
       "customer": "A payout at once is not possible. The next payout is on the date shown",
       "note": null,
       "described": false,
-      "values": [],
+      "values": [
+        {
+          "name": "next_payout",
+          "kind": "instant"
+        }
+      ],
       "alarm": false
     },
     {
@@ -62,7 +67,12 @@
       "customer": "This payout is being checked, with the date of the answer",
       "note": null,
       "described": true,
-      "values": [],
+      "values": [
+        {
+          "name": "next_payout",
+          "kind": "instant"
+        }
+      ],
       "alarm": false
     },
     {

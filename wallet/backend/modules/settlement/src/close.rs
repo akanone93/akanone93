@@ -7,18 +7,19 @@
 
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_ids::Instant as At;
 use kit_money::Ppm;
 use serde_json::{Value, json};
 
-use crate::calc::{self, Figures, Inputs, Sums, add, sub};
+use crate::calc::{self, Figures, Inputs, Sums, sub};
 use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, cause, currency, hold, publish, stored};
 use crate::ports::{Balances, Outside, Statement, Terms};
 use crate::queries::{
     CarriedWaiting, Carry, Decide, Differs, History, InsertLines, InsertOpen, LockCounterparty,
-    NewerFrom, NextVersion, OpenBatch, OpenException, ReserveInsert, ReserveOpen, ReserveUpdate,
-    SetRequest,
+    NewerFrom, NextVersion, OpenBatch, OpenException, SetRequest,
 };
+use crate::reserve::{Reserve, reserve};
 use crate::{SettlementBatchClosed, SettlementBatchKind, SettlementError, SettlementEvent};
 
 /// The counterparty of a currency as it is stored.
@@ -48,6 +49,8 @@ pub(crate) struct Instant {
     pub(crate) pay_to: &'static str,
     pub(crate) destination_id: Option<String>,
     pub(crate) prepared_by: Option<String>,
+    /// What a refusal under the lock names (`STL-028`).
+    pub(crate) next_payout: At,
 }
 
 /// What a cut-off would give now.
@@ -69,12 +72,8 @@ pub(crate) struct Seen {
     pub(crate) statement: Statement,
     pub(crate) balances: Balances,
     pub(crate) terms: Terms,
-}
-
-pub(crate) struct Reserve {
-    pub(crate) updates: Vec<Value>,
-    pub(crate) released: i64,
-    pub(crate) left: i64,
+    /// What a delayed batch may hold was posted before this.
+    pub(crate) bound: Option<At>,
 }
 
 impl<O: Outside> SettlementModule<O> {
@@ -98,7 +97,7 @@ impl<O: Outside> SettlementModule<O> {
                     .await?
                     .is_none()
                 {
-                    open_next(tx, fresh, (counterparty, money), &party, None).await?;
+                    open_next(tx, fresh, (counterparty, money), &party, (None, None)).await?;
                 }
                 let open = tx.optional::<OpenBatch>((counterparty, money)).await?;
                 let (id, number, seq_from, _) = open.ok_or(Fault::Damaged("batch"))?;
@@ -126,11 +125,15 @@ impl<O: Outside> SettlementModule<O> {
     /// Reads what the cut-off is made of and checks that it is what was asked for.
     async fn see(&self, open: &Open, money: &str) -> Result<Seen, Fault> {
         let account = open.party.1.as_str();
-        let statement = self.outside.lines(account, open.seq_from, open.until).await;
+        let bound = self.bound(money, open.version.1).await?;
+        let until = [open.until, bound.map(At::unix_millis)];
+        let until = until.into_iter().flatten().min();
+        let statement = self.outside.lines(account, open.seq_from, until).await;
         let statement = statement.map_err(|_| down())?;
         let mut before = open.seq_from.saturating_sub(1);
         for line in &statement.lines {
-            if line.seq <= before {
+            let young = until.is_some_and(|until| line.posted_at.unix_millis() >= until);
+            if line.seq <= before || young {
                 return Err(down());
             }
             before = line.seq;
@@ -148,6 +151,7 @@ impl<O: Outside> SettlementModule<O> {
             statement,
             balances,
             terms,
+            bound,
         })
     }
 
@@ -220,7 +224,7 @@ impl<O: Outside> SettlementModule<O> {
                     return Ok(None);
                 }
                 this.stops.point()?;
-                let closed = Some(open.version.0);
+                let closed = (Some(open.version.0), seen.bound.map(At::unix_millis));
                 open_next(tx, next, (counterparty, money), &found, closed).await?;
                 this.stops.point()?;
                 Ok::<_, Fault>(Some(open.id.clone()))
@@ -242,19 +246,21 @@ pub(crate) struct Closing<'a> {
 }
 
 /// The batch after one of version `closed` takes the version that came into force next, and
-/// the first batch takes the first one: no version is left out (`STL-001`).
+/// the first batch takes the first one: no version is left out. While the cut has not reached
+/// the start of the next version, lines of the old one wait, and it stays (`STL-001`).
 pub(crate) async fn open_next(
     tx: &mut Tx<'_>,
     id: &str,
     (counterparty, money): (&str, &str),
     party: &Party,
-    closed: Option<i32>,
+    (closed, bound): (Option<i32>, Option<i64>),
 ) -> Result<(), Fault> {
     let after = closed.unwrap_or(0);
     let next = tx
         .optional::<NextVersion>((party.2.as_str(), after))
         .await?;
     let version = next
+        .filter(|row| bound.is_none_or(|bound| bound >= row.1))
         .map(|row| row.0)
         .or(closed)
         .ok_or(Fault::Own(SettlementError::AgreementInvalid))?;
@@ -266,43 +272,6 @@ pub(crate) async fn open_next(
     } else {
         Err(Fault::Damaged("batch"))
     }
-}
-
-/// The parts of the reserve: what chargebacks have used is taken from the oldest, and what is
-/// due is released.
-pub(crate) async fn reserve(
-    tx: &mut Tx<'_>,
-    counterparty: &str,
-    money: &str,
-    seen: &Seen,
-) -> Result<Reserve, Fault> {
-    let today = seen.terms.business_date.as_str();
-    let items = tx.all::<ReserveOpen>((counterparty, money, today)).await?;
-    let mut held = 0_i64;
-    for item in &items {
-        held = add(held, sub(item.1, item.2)?)?;
-    }
-    let mut missing = sub(held, seen.balances.reserve)?.max(0);
-    let mut found = Reserve {
-        updates: Vec::new(),
-        released: 0,
-        left: 0,
-    };
-    for (batch, amount, used, due) in items {
-        let take = missing.min(sub(amount, used)?);
-        missing = sub(missing, take)?;
-        let used = add(used, take)?;
-        let rest = sub(amount, used)?;
-        if due {
-            found.released = add(found.released, rest)?;
-        } else {
-            found.left = add(found.left, rest)?;
-        }
-        found
-            .updates
-            .push(json!({"batch": batch, "used": used, "released": due}));
-    }
-    Ok(found)
 }
 
 pub(crate) fn figures(
@@ -342,10 +311,12 @@ impl<O: Outside> SettlementModule<O> {
             .await?
             .ok_or(Fault::Damaged("history"))?;
         if used >= i64::from(closing.seen.terms.instant_per_day) {
-            return Err(SettlementError::InstantNotOffered.into());
+            let next_payout = confirmed.next_payout;
+            return Err(SettlementError::InstantNotOffered { next_payout }.into());
         }
         if !agrees {
-            return Err(SettlementError::BatchHeld.into());
+            let next_payout = confirmed.next_payout;
+            return Err(SettlementError::BatchHeld { next_payout }.into());
         }
         if payout == 0 {
             return Err(SettlementError::NothingToPay.into());
@@ -466,28 +437,11 @@ pub(crate) async fn insert_lines(
             json!({"seq": l.seq, "movement": l.movement_id, "relates": l.relates_to,
                 "kind": l.kind.code(), "reference": l.reference,
                 "order_reference": l.order_reference, "shop": l.shop_id, "gross": l.gross,
+                "posted": l.posted_at.unix_millis(),
                 "fee": l.fee, "tax": l.tax, "net": l.net, "commission": l.commission})
         })
         .collect();
     let rows = Value::Array(rows).to_string();
     tx.run::<InsertLines>((id, account, rows.as_str())).await?;
-    Ok(())
-}
-
-pub(crate) async fn keep_reserve(
-    tx: &mut Tx<'_>,
-    closing: &Closing<'_>,
-    reserve: &Reserve,
-    keep: i64,
-) -> Result<(), Fault> {
-    let id = closing.open.id.as_str();
-    let updates = Value::Array(reserve.updates.clone()).to_string();
-    tx.run::<ReserveUpdate>((id, updates.as_str())).await?;
-    if keep > 0 {
-        let today = closing.seen.terms.business_date.as_str();
-        let days = closing.open.version.4;
-        let row = (id, closing.counterparty, closing.money, keep, today, days);
-        tx.run::<ReserveInsert>(row).await?;
-    }
     Ok(())
 }

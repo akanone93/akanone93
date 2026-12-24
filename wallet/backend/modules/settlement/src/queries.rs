@@ -19,7 +19,8 @@ queries! {
     read LastVersion = "queries/last_version.sql": (&'a str,) -> (i32);
     read VersionInForce = "queries/version_in_force.sql": (&'a str,) -> (i32, i32, i64, i32, i32, i64, String, Option<String>, bool, Option<i64>);
     read Version = "queries/version.sql": (&'a str, i32) -> (i32, i32, i64, i32, i32, i64, String, Option<String>, bool, Option<i64>);
-    read NextVersion = "queries/next_version.sql": (&'a str, i32) -> (i32);
+    read Schedule = "queries/schedule.sql": (&'a str, i32) -> (String);
+    read NextVersion = "queries/next_version.sql": (&'a str, i32) -> (i32, i64);
     read NewerFrom = "queries/newer_from.sql": (&'a str, i32) -> (i64);
     read OpenBatch = "queries/open_batch.sql": (&'a str, &'a str) -> (String, i32, i64, i32);
     write InsertOpen = "queries/insert_open.sql": (&'a str, &'a str, &'a str, i32) -> ();
@@ -38,6 +39,7 @@ queries! {
     write OpenException = "queries/open_exception.sql": (&'a str,) -> ();
     write Decide = "queries/decide.sql": (&'a str, &'a str) -> ();
     write Carry = "queries/carry.sql": (&'a str,) -> ();
+    write CarryFailed = "queries/carry_failed.sql": (&'a str,) -> ();
     write Hold = "queries/hold.sql": (&'a str, &'a str) -> ();
     read Batch = "queries/batch.sql": (&'a str,) -> (String, Option<String>, Option<String>, Option<String>, Option<i64>, Option<String>);
     write LockBatches = "queries/lock_batches.sql": (&'a str,) -> (String, String, i64, bool, Option<i64>, Option<String>);

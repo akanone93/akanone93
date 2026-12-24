@@ -5,7 +5,7 @@
 
 //! Codes of `settlement`.
 
-use crate::{Code, Registered};
+use crate::{Code, Registered, Value};
 
 /// A code of `settlement`; only the constants and functions below make one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,9 +28,15 @@ impl Settlement {
     /// `WLT-1253` `PAYOUT_ACCOUNT_WAITING`.
     pub const PAYOUT_ACCOUNT_WAITING: Self = Self(Registered::plain(Code::registered(1253, "PAYOUT_ACCOUNT_WAITING")));
     /// `WLT-1254` `INSTANT_NOT_OFFERED`.
-    pub const INSTANT_NOT_OFFERED: Self = Self(Registered::plain(Code::registered(1254, "INSTANT_NOT_OFFERED")));
+    #[must_use]
+    pub const fn instant_not_offered(next_payout: kit_ids::Instant) -> Self {
+        Self(Registered::with(Code::registered(1254, "INSTANT_NOT_OFFERED"), [Some(("next_payout", Value::Instant(next_payout))), None, None]))
+    }
     /// `WLT-1255` `BATCH_HELD`.
-    pub const BATCH_HELD: Self = Self(Registered::plain(Code::registered(1255, "BATCH_HELD")));
+    #[must_use]
+    pub const fn batch_held(next_payout: kit_ids::Instant) -> Self {
+        Self(Registered::with(Code::registered(1255, "BATCH_HELD"), [Some(("next_payout", Value::Instant(next_payout))), None, None]))
+    }
     /// `WLT-1256` `AGREEMENT_INVALID`.
     pub const AGREEMENT_INVALID: Self = Self(Registered::plain(Code::registered(1256, "AGREEMENT_INVALID")));
     /// `WLT-1257` `STATEMENT_GAP`.

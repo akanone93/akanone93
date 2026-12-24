@@ -7,11 +7,12 @@ use kit_db::Tx;
 use serde_json::{Value, json};
 
 use crate::calc::{self, Sums, add, sub};
-use crate::close::{Closing, Party, Reserve, figures, insert_lines, keep_reserve, reserve};
+use crate::close::{Closing, Party, figures, insert_lines};
 use crate::fault::{Fault, down};
 use crate::module::SettlementModule;
 use crate::ports::{Booking, Outside};
 use crate::queries::{CloseBatch, KnownMovements, PendingPayouts, TakeCarried};
+use crate::reserve::{Reserve, keep_reserve, reserve};
 use crate::{SettlementBatchKind, SettlementLineKind};
 
 /// What of the figures is booked and stored; nothing for a batch that differs.
@@ -51,7 +52,8 @@ fn row(closing: &Closing<'_>, sums: &Sums, warnings: &[&str], booked: &Booked) -
         "movements": booked.movements,
         "prepared_by": instant.and_then(|i| i.prepared_by.clone()),
         "pay_to": instant.map(|i| i.pay_to),
-        "destination_id": instant.and_then(|i| i.destination_id.clone())})
+        "destination_id": instant.and_then(|i| i.destination_id.clone()),
+        "delay_bound": seen.bound.map(kit_ids::Instant::unix_millis)})
 }
 
 impl<O: Outside> SettlementModule<O> {

@@ -112,7 +112,8 @@ impl<O: Outside> SettlementModule<O> {
         Ok(since.is_none_or(|since| now.saturating_sub(since) < age))
     }
 
-    /// Submits the payout of an approved batch, or finds out what became of one under way.
+    /// Submits the payout of an approved batch, finds out what became of one under way, or
+    /// carries a failed one.
     /// Returns the batch as it then is.
     ///
     /// # Errors
@@ -122,6 +123,7 @@ impl<O: Outside> SettlementModule<O> {
         match found.batch.state {
             State::Approved => self.start(ctx, id, &found).await?,
             State::Paying => self.recover(ctx, id, &found).await?,
+            State::Failed => self.carry_failed(ctx, id, &found).await?,
             _ => {}
         }
         load(ctx, id).await?.ok_or_else(not_found)

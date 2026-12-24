@@ -9,15 +9,18 @@
 mod admin;
 mod api;
 mod calc;
+mod carried;
 mod change;
 mod close;
 mod crash;
+mod delay;
 mod fault;
 mod interface;
 mod module;
 mod payout;
 mod ports;
 mod queries;
+mod reserve;
 mod store;
 
 pub use admin::{Agreement, Refused, Resumed};
@@ -58,9 +61,11 @@ kit_contract::module_errors! {
         /// The account is new.
         PayoutAccountWaiting = PAYOUT_ACCOUNT_WAITING, FailedPrecondition, No;
         /// Not agreed, timing `delayed`, or the number for the day is used up.
-        InstantNotOffered = INSTANT_NOT_OFFERED, FailedPrecondition, No;
+        InstantNotOffered { next_payout: kit_ids::Instant } =
+            instant_not_offered(next_payout), FailedPrecondition, No;
         /// People must decide first.
-        BatchHeld = BATCH_HELD, FailedPrecondition, No;
+        BatchHeld { next_payout: kit_ids::Instant } =
+            batch_held(next_payout), FailedPrecondition, No;
         /// A document failed a check.
         AgreementInvalid = AGREEMENT_INVALID, FailedPrecondition, No;
         /// Number or opening balance does not follow.

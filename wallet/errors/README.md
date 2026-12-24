@@ -119,8 +119,8 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1251` | `NOTHING_TO_PAY` | The amount is zero or below the minimum | *There is nothing to pay out now, with the amount and the next date* |  |  |
 | `WLT-1252` | `PAYOUT_ACCOUNT_MISSING` | No account is active | Add a payout account, or take the money into the merchant wallet |  |  |
 | `WLT-1253` | `PAYOUT_ACCOUNT_WAITING` | The account is new | This account can be used from the time shown. The merchant wallet can be used at once |  |  |
-| `WLT-1254` | `INSTANT_NOT_OFFERED` | Not agreed, timing `delayed`, or the number for the day is used up | A payout at once is not possible. The next payout is on the date shown |  |  |
-| `WLT-1255` | `BATCH_HELD` | People must decide first | *This payout is being checked, with the date of the answer* |  |  |
+| `WLT-1254` | `INSTANT_NOT_OFFERED` | Not agreed, timing `delayed`, or the number for the day is used up | A payout at once is not possible. The next payout is on the date shown | `next_payout` |  |
+| `WLT-1255` | `BATCH_HELD` | People must decide first | *This payout is being checked, with the date of the answer* | `next_payout` |  |
 | `WLT-1256` | `AGREEMENT_INVALID` | A document failed a check | — |  | (staff) |
 | `WLT-1257` | `STATEMENT_GAP` | Number or opening balance does not follow | — |  | (staff) |
 | `WLT-1258` | `STATEMENT_NOT_SIGNED` | A statement by hand without two signatures | — |  | (staff) |

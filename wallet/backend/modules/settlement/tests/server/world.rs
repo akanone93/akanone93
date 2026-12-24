@@ -30,8 +30,16 @@ pub(crate) struct State {
     pub(crate) payments: HashMap<String, Payment>,
     pub(crate) submitted: Vec<(String, i64, String)>,
     pub(crate) today: String,
-    /// When a line was posted, in milliseconds; a line without a time is old.
-    pub(crate) posted: HashMap<i64, i64>,
+    /// The business days cannot be read.
+    pub(crate) no_business_days: bool,
+    /// The next date of the schedule cannot be read.
+    pub(crate) no_next_date: bool,
+    /// What the port claims as the next date of the schedule.
+    pub(crate) next_payout: Option<i64>,
+    /// What the port claims as the end of the business day.
+    pub(crate) day_end: Option<i64>,
+    /// A hostile ledger that returns lines after `until`.
+    pub(crate) ignores_until: bool,
     /// What a hostile ledger claims instead of what was asked for.
     pub(crate) wrong_account: Option<String>,
     pub(crate) wrong_currency: Option<String>,
@@ -44,6 +52,8 @@ pub(crate) struct State {
     /// The account is new in the register until the test says otherwise.
     pub(crate) accounts: HashMap<String, Destination>,
     pub(crate) register_fails: bool,
+    /// The register does not answer about an entry.
+    pub(crate) destination_down: bool,
     /// The register does not know this account.
     pub(crate) unknown_account: Option<String>,
     /// The next new submission fails and moves nothing.
@@ -86,7 +96,14 @@ pub(crate) fn line(seq: i64, gross: i64, fee: i64, tax: i64) -> Line {
         tax,
         net: gross - fee - tax,
         commission: None,
+        posted_at: Instant::from_unix_millis(1_000_000_000_000).unwrap(),
     }
+}
+
+/// A moment so many days before now.
+pub(crate) fn days_ago(days: i64) -> Instant {
+    let millis = SystemClock.now().unix_millis() - days * 86_400_000;
+    Instant::from_unix_millis(millis).unwrap()
 }
 
 impl Outside for Parts {
@@ -97,16 +114,15 @@ impl Outside for Parts {
         until: Option<i64>,
     ) -> Result<Statement, NoAnswer> {
         let state = self.state();
-        let before = |l: &&Line| {
-            until.is_none_or(|until| state.posted.get(&l.seq).is_none_or(|at| *at < until))
-        };
+        let until = until.filter(|_| !state.ignores_until);
+        let before = |l: &&Line| until.is_none_or(|until| l.posted_at.unix_millis() < until);
         let add = |sum: i64, l: &Line| sum.wrapping_add(l.net);
         let opening = state.lines.iter().filter(|l| l.seq < from).fold(0, add);
         let lines: Vec<Line> = state
             .lines
             .iter()
             .filter(|l| l.seq >= from)
-            .filter(before)
+            .take_while(before)
             .cloned()
             .collect();
         let closing = lines.iter().fold(opening, add);
@@ -204,6 +220,9 @@ impl Outside for Parts {
         })))
     }
     async fn destination(&self, id: &str) -> Result<Option<Destination>, NoAnswer> {
+        if self.state().destination_down {
+            return Err(NoAnswer);
+        }
         let known = self.state().accounts.get(id).cloned();
         Ok(Some(known.unwrap_or_else(|| entry(id, MERCHANT, PARTY))))
     }
@@ -231,6 +250,26 @@ impl Outside for Parts {
     }
     async fn scheduled(&self, schedule: &str, _: u32) -> bool {
         schedule == "daily"
+    }
+    async fn business_day_end(&self, _: &str, days_back: u32) -> Option<Instant> {
+        let state = self.state();
+        if state.no_business_days {
+            return None;
+        }
+        match state.day_end {
+            Some(at) => Instant::from_unix_millis(at).ok(),
+            None => Some(days_ago(i64::from(days_back))),
+        }
+    }
+    async fn next_payout(&self, _: &str) -> Option<Instant> {
+        let state = self.state();
+        if state.no_next_date {
+            return None;
+        }
+        match state.next_payout {
+            Some(at) => Instant::from_unix_millis(at).ok(),
+            None => Some(days_ago(-1)),
+        }
     }
     async fn terms(&self, _: &str) -> Option<Terms> {
         let (business_date, money_step) = {

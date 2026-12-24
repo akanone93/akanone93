@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Caller, Declared, Wire};
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_ids::Instant as At;
 
 use crate::close::{Instant, Version};
 use crate::fault::{Fault, down, not_found};
@@ -14,7 +15,7 @@ use crate::module::{SettlementModule, cause, hold, load, publish, rows, stored, 
 use crate::ports::{Booking, Decision, Outside, Registration, Standing};
 use crate::queries::{
     Approve, Counterparty, HoldSuspended, KeepAnswer, LockBatches, PartiesOf, PutAccount,
-    RequestBatch, RetryFailed, TakeKey, VersionInForce,
+    RequestBatch, RetryFailed, Schedule, TakeKey, VersionInForce,
 };
 use crate::{
     ApproveBatchRequest, ApproveBatchResponse, HoldBatchRequest, HoldBatchResponse,
@@ -121,19 +122,23 @@ impl<O: Outside> SettlementModule<O> {
         ctx: &mut Context,
         counterparty: &str,
         currency: &str,
-    ) -> Result<(String, Version), Fault> {
+    ) -> Result<(String, Version, At), Fault> {
         let row = rows!(ctx, Counterparty, (counterparty, currency))?.pop();
         let (party, _, agreement, suspended, _) = row.ok_or_else(not_found)?;
         let version = rows!(ctx, VersionInForce, (agreement.as_str(),))?.pop();
-        let version = version.ok_or(Fault::Own(SettlementError::InstantNotOffered))?;
-        // Timing `delayed`, or payout at once not agreed (`STL-028`).
-        if !version.8 || version.1 > 0 {
-            return Err(SettlementError::InstantNotOffered.into());
-        }
+        // Where none is in force yet, the date is that of the newest one.
+        let number = version.as_ref().map_or(0, |v| v.0);
+        let schedule = rows!(ctx, Schedule, (agreement.as_str(), number))?.pop();
+        let schedule = schedule.ok_or(Fault::Damaged("agreement"))?.0;
+        let next_payout = self.date_of(&schedule).await?;
+        let not_offered = SettlementError::InstantNotOffered { next_payout };
+        // Not agreed, timing `delayed` or no version in force (`STL-028`).
+        let version = version.filter(|v| v.8 && v.1 == 0);
+        let version = version.ok_or(Fault::Own(not_offered))?;
         match self.outside.standing(counterparty).await {
-            Standing::Active if !suspended => Ok((party, version)),
+            Standing::Active if !suspended => Ok((party, version, next_payout)),
             Standing::Unknown => Err(down()),
-            _ => Err(SettlementError::BatchHeld.into()),
+            _ => Err(SettlementError::BatchHeld { next_payout }.into()),
         }
     }
 
@@ -189,7 +194,7 @@ impl<O: Outside> SettlementModule<O> {
             }));
         }
         let currency = currency.code();
-        let (party, version) = self.gate(ctx, counterparty, currency).await?;
+        let (party, version, next_payout) = self.gate(ctx, counterparty, currency).await?;
         let to = (request.pay_to, &version);
         let destination = self
             .destination(ctx, counterparty, &party, currency, to)
@@ -217,6 +222,7 @@ impl<O: Outside> SettlementModule<O> {
             },
             destination_id: Some(destination),
             prepared_by: signed.map(|s| s.staff().to_string()),
+            next_payout,
         };
         let kind = SettlementBatchKind::Instant;
         let closed = self
@@ -382,7 +388,7 @@ impl<O: Outside> SettlementModule<O> {
             above_step: above,
         };
         if !self.outside.may_decide(&decision).await {
-            return Err(SettlementError::BatchHeld.into());
+            return Err(self.still_held(tx, &ids).await?.into());
         }
         let carry = request.decision == SettlementBatchDecision::Carry;
         let state = if carry { "carried" } else { "approved" };
@@ -406,8 +412,23 @@ impl<O: Outside> SettlementModule<O> {
         Ok(answer)
     }
 
+    /// The refusal of a release, with the next date of the first batch.
+    async fn still_held(&self, tx: &mut Tx<'_>, ids: &[String]) -> Result<SettlementError, Fault> {
+        let id = ids.first().ok_or_else(not_found)?;
+        let batch = stored(tx, id).await?.ok_or_else(not_found)?.batch;
+        let agreement = batch.agreement_id.to_string();
+        let number =
+            i32::try_from(batch.agreement_version).map_err(|_| Fault::Damaged("version"))?;
+        let schedule = tx
+            .optional::<Schedule>((agreement.as_str(), number))
+            .await?;
+        let schedule = schedule.ok_or(Fault::Damaged("agreement"))?.0;
+        let next_payout = self.date_of(&schedule).await?;
+        Ok(SettlementError::BatchHeld { next_payout })
+    }
+
     /// The hold over the payout of a carried batch ends; the next batch places its own.
-    async fn release(
+    pub(crate) async fn release(
         &self,
         tx: &mut Tx<'_>,
         id: &str,

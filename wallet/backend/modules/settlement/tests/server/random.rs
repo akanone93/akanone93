@@ -208,7 +208,7 @@ impl Run {
     }
 
     async fn step(&mut self) {
-        match self.dice.below(11) {
+        match self.dice.below(12) {
             0 | 1 => self.lines(),
             2 | 3 => self.cut().await,
             4 => self.approve().await,
@@ -223,7 +223,14 @@ impl Run {
                 let nth = u32::try_from(self.dice.below(12)).unwrap();
                 let _ = self.world.module.stop_at(nth);
             }
-            _ => self.retry().await,
+            10 => self.retry().await,
+            // A payout that certainly fails, and the next run of the job.
+            _ => {
+                self.world.parts.state().fail_next = true;
+                self.approve().await;
+                self.resume().await;
+                self.resume().await;
+            }
         }
     }
 
@@ -266,6 +273,13 @@ impl Run {
         let sum: i64 = lines.iter().map(|l| l.net).sum();
         let want = format!("{} {sum}|{sum}|0", lines.len());
         assert_eq!(found, want, "{c}");
+        // A carried batch has paid nothing.
+        let twice = self.world.ask(&format!(
+            "SELECT count(*) FROM settlement.batch b JOIN settlement.payout p \
+             ON p.batch_id = b.id WHERE b.counterparty = '{c}' AND b.state = 'carried' \
+             AND p.outcome NOT IN ('failed', 'refused')"
+        ));
+        assert_eq!(twice, "0", "{c}");
         // No batch has moved money under two keys.
         let parts = self.world.parts.state();
         let moved = parts
@@ -292,6 +306,10 @@ async fn sequences(from: u64, count: u64) {
         run.drain().await;
         run.check();
     }
+    // The sequences have reached the way from `failed` to `carried`.
+    let carried = World::on(db)
+        .ask("SELECT count(*) > 0 FROM settlement.batch WHERE state = 'carried' AND attempt > 0");
+    assert_eq!(carried, "t", "from {from}");
 }
 
 // Verifies: STL-010, STL-022, STL-023, STL-025.
