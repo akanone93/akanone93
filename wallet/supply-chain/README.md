@@ -119,7 +119,7 @@ Checked on 2026-12-23 in the same way. GitHub's database was read at commit `c0f
 
 | Library, version | Published by, last release | Weaknesses, time to correct | `unsafe` | Crates | Audits, attack inputs, proofs | Verdict and reason |
 |---|---|---|---|---|---|---|
-| `icu_normalizer` 2.4.0 | robertbastian, 2026-10-22; owners are the release team of the Unicode organisation and one of its members | None in either database, for it or for a crate below it | 36, and 18 in its data: characters and UTF-8 that are known to be valid, pointers inside one UTF-16 text | 26, of them 9 only while building | Google up to 2.0.0-beta2, Mozilla up to 2.1.1, neither has read 2.4.0; `fuzz/`; private reports through GitHub | `use`, only in `proofs` |
+| `icu_normalizer` 2.4.0 | robertbastian, 2026-10-22; owners are the release team of the Unicode organisation and one of its members | None in either database, for it or for a crate below it | 36, and 18 in its data: characters and UTF-8 that are known to be valid, pointers inside one UTF-16 text | 26, of them 9 only while building | Google up to 2.0.0-beta2, Mozilla up to 2.1.1, neither has read 2.4.0; `fuzz/`; private reports through GitHub | `use`, only in `proofs` and `parties` |
 | `futures` 0.3.34 | taiki-e, 2026-08-11; owner is the Rust organisation | 4 of 2020 in its parts; 1 to 31 days | 0; its parts 237: tasks, wakers, shared state | 10 | Google up to 0.3.31; Mozilla and Bytecode Alliance have the step to 0.3.34 for itself or `futures-util` | `use`; §2.7 |
 | `postgres-types` 0.2.15 | paolobarbolini, 2026-12-03; 2 owners, `rust-postgres` | None of its own; its crate `postgres-protocol` 2 of 2026, corrected in 0.6.12 | 0 | 36 with `derive` | Embark has read 0.2.5 only | `use`; never with `postgres-protocol` below 0.6.12; §2.7 |
 | `buffa-types` 0.9.2 | Release job of `anthropics/buffa`, 2026-09-03; one owner | None of its own; `buffa` 2, see §2.1 | 0 | 21 with `json` | None found; `fuzz/` | `use with limits`: as `buffa`, §3.1 |
@@ -133,6 +133,10 @@ Checked on 2026-12-23 in the same way. GitHub's database was read at commit `c0f
 ### 2.6 `icu_normalizer`: how it is used
 
 Only the function `compiled_data`; `utf8_iter`, `utf16_iter`, `serde`, `datagen`, `icu_properties`, `harfbuzz_traits` and `write16` stay off (`utf8_iter` still arrives as a crate, because a crate below needs it). No function narrows the data to NFC: the data crate holds the tables of all forms, and the linker keeps what is used. So `proofs` calls only `ComposingNormalizerBorrowed::new_nfc`. It was built here with that call alone; the size of a program was not measured. The 48 published files of the library and its data equal the repository at the commit they name. A new Unicode version can change what is one stored form only for characters that were unassigned before, so `proofs` must go on refusing those.
+
+`parties` uses it too, for the same stored form of names of customers.
+
+`icu_properties` 2.4.0 (read on 2026-12-24): published on 2026-10-22 by robertbastian; owners are the release team of the Unicode organisation and two of its members. The 20 files of the library and the 146 files of its data equal the repository at the commit they name (`031d9e89`). `cargo-deny` reports no notice for the tree of `parties`. The word `unsafe` stands 0 times in the code of both crates and 234 times in the tables of the data. Verdict: `use`, only in `parties`.
 
 ### 2.7 The other rows added later
 
