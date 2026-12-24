@@ -773,6 +773,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "movement"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "movement",
+]
+
+[[package]]
+name = "movement-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "movement",
+ "tokio",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

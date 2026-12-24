@@ -29,43 +29,43 @@ kit_contract::module_errors! {
     /// new quote is needed, and `no` for all others; the document names no route as next step.
     pub enum MovementError(Codes) {
         /// The type is switched off for this role, channel or endpoint.
-        TypeNotAvailable = TYPE_NOT_AVAILABLE;
+        TypeNotAvailable = TYPE_NOT_AVAILABLE, FailedPrecondition, No;
         /// The quote is too old, used, or of someone else.
-        QuoteExpired = QUOTE_EXPIRED;
+        QuoteExpired = QUOTE_EXPIRED, FailedPrecondition, NewIntention;
         /// Source and destination are the same.
-        SameEndpoint = SAME_ENDPOINT;
+        SameEndpoint = SAME_ENDPOINT, FailedPrecondition, No;
         /// The source is blocked, closed or not allowed.
-        SourceNotUsable = SOURCE_NOT_USABLE;
+        SourceNotUsable = SOURCE_NOT_USABLE, FailedPrecondition, No;
         /// The receiver cannot receive this payment.
-        DestinationNotUsable = DESTINATION_NOT_USABLE;
+        DestinationNotUsable = DESTINATION_NOT_USABLE, FailedPrecondition, No;
         /// The same payment was made a short time ago, and nobody has confirmed the second one.
-        DuplicateSuspected { submitted_at: Instant } = DUPLICATE_SUSPECTED;
+        DuplicateSuspected { submitted_at: Instant } = DUPLICATE_SUSPECTED, AlreadyExists, No;
         /// It was already sent, or is final.
-        NotCancellable { recall_offered: bool } = NOT_CANCELLABLE;
+        NotCancellable { recall_offered: bool } = NOT_CANCELLABLE, FailedPrecondition, No;
         /// A change of state that does not exist. A fault of the program.
-        IllegalTransition = ILLEGAL_TRANSITION;
+        IllegalTransition = ILLEGAL_TRANSITION, Internal, No;
         /// Risk or screening refused. The reason is never told.
-        RefusedForSafety { reference: Option<MovementReference> } = REFUSED_FOR_SAFETY;
+        RefusedForSafety { reference: Option<MovementReference> } = REFUSED_FOR_SAFETY, FailedPrecondition, No;
         /// The external system refused.
-        NetworkRefused { network_reason: Code } = NETWORK_REFUSED;
+        NetworkRefused { network_reason: Code } = NETWORK_REFUSED, FailedPrecondition, No;
         /// No route is available, or the time for sending has passed. Nothing was sent.
-        NetworkUnavailable = NETWORK_UNAVAILABLE;
+        NetworkUnavailable = NETWORK_UNAVAILABLE, Unavailable, NewIntention;
         /// Wrong person, device, method or content, or used before.
-        ApprovalInvalid = APPROVAL_INVALID;
+        ApprovalInvalid = APPROVAL_INVALID, FailedPrecondition, NewIntention;
         /// Type or time does not allow it, or the receiver has only a part of the money left.
-        NotReversible { possible: Option<Money> } = NOT_REVERSIBLE;
+        NotReversible { possible: Option<Money> } = NOT_REVERSIBLE, FailedPrecondition, No;
         /// Below the minimum or above the maximum of the type.
-        AmountOutOfRange { minimum: Money, maximum: Money } = AMOUNT_OUT_OF_RANGE;
+        AmountOutOfRange { minimum: Money, maximum: Money } = AMOUNT_OUT_OF_RANGE, FailedPrecondition, No;
         /// More than the rest of the original.
-        RefundExceedsPayment { largest: Money } = REFUND_EXCEEDS_PAYMENT;
+        RefundExceedsPayment { largest: Money } = REFUND_EXCEEDS_PAYMENT, FailedPrecondition, No;
         /// A definition does not balance for these amounts, or failed another check.
-        DefinitionInvalid { amounts: Vec<Code> } = DEFINITION_INVALID;
+        DefinitionInvalid { amounts: Vec<Code> } = DEFINITION_INVALID, Internal, No;
         /// The guard did not permit the payment to leave. Without a reference if nothing is booked.
-        PermitRefused { reference: Option<MovementReference> } = PERMIT_REFUSED;
+        PermitRefused { reference: Option<MovementReference> } = PERMIT_REFUSED, FailedPrecondition, NewIntention;
         /// The mandate has ended, belongs to another module, or the execution does not fit it.
-        MandateNotValid = MANDATE_NOT_VALID;
+        MandateNotValid = MANDATE_NOT_VALID, FailedPrecondition, No;
         /// There is no proof from the external system.
-        EvidenceMissing = EVIDENCE_MISSING;
+        EvidenceMissing = EVIDENCE_MISSING, FailedPrecondition, No;
     }
 }
 
@@ -87,7 +87,10 @@ pub mod suite {
 
     /// Runs all checks and returns what was found; an empty list is a pass.
     pub async fn run(bench: &impl Bench) -> Vec<String> {
-        let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| (*code).into()).collect();
+        let elsewhere: Vec<_> = ELSEWHERE
+            .iter()
+            .map(|code| kit_errors::Registered::from(*code).code())
+            .collect();
         run_all::<_, MovementError>(bench, OPERATIONS, CASES, &elsewhere).await
     }
 }

@@ -17,8 +17,6 @@ service MovementService {
   // applies is given.
   rpc Quote(MovementServiceQuoteRequest) returns (MovementServiceQuoteResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -33,8 +31,6 @@ service MovementService {
   // names is checked here: a weaker proof is refused.
   rpc Submit(MovementServiceSubmitRequest) returns (MovementServiceSubmitResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -53,8 +49,6 @@ service MovementService {
   // Submits a quote with a sealed PIN instead of finished evidence.
   rpc ApproveWithPin(MovementServiceApproveWithPinRequest) returns (MovementServiceApproveWithPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -74,8 +68,7 @@ service MovementService {
   // State and details of a movement. The receiver does not see charges of the sender.
   rpc Get(MovementServiceGetRequest) returns (MovementServiceGetResponse) {
     option (declaration) = {
-      permission: "wallet.movement.view"
-      right: ""
+      permission: ["wallet.movement.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -85,8 +78,7 @@ service MovementService {
   // As Get, by the reference on the receipt.
   rpc GetByReference(MovementServiceGetByReferenceRequest) returns (MovementServiceGetByReferenceResponse) {
     option (declaration) = {
-      permission: "wallet.movement.view"
-      right: ""
+      permission: ["wallet.movement.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -96,8 +88,6 @@ service MovementService {
   // State, outcome and reason of a movement for the module that asked for its quote.
   rpc GetState(MovementServiceGetStateRequest) returns (MovementServiceGetStateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -107,8 +97,7 @@ service MovementService {
   // Movements of the caller, for staff by one filter, in pages.
   rpc List(MovementServiceListRequest) returns (MovementServiceListResponse) {
     option (declaration) = {
-      permission: "wallet.movement.view"
-      right: ""
+      permission: ["wallet.movement.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -119,8 +108,7 @@ service MovementService {
   // decides.
   rpc Cancel(MovementServiceCancelRequest) returns (MovementServiceCancelResponse) {
     option (declaration) = {
-      permission: "wallet.movement.cancel"
-      right: ""
+      permission: ["wallet.movement.cancel"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -135,8 +123,6 @@ service MovementService {
   // approval; the other two are refused without one.
   rpc DecideApproval(MovementServiceDecideApprovalRequest) returns (MovementServiceDecideApprovalResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -155,8 +141,7 @@ service MovementService {
   // Settles an unknown outcome with evidence from the external system.
   rpc Resolve(MovementServiceResolveRequest) returns (MovementServiceResolveResponse) {
     option (declaration) = {
-      permission: "wallet.movement.resolve"
-      right: ""
+      permission: ["wallet.movement.resolve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -167,8 +152,7 @@ service MovementService {
   // Undoes a completed movement by a new one, linked to it.
   rpc Reverse(MovementServiceReverseRequest) returns (MovementServiceReverseResponse) {
     option (declaration) = {
-      permission: "wallet.movement.reverse"
-      right: ""
+      permission: ["wallet.movement.reverse"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -184,8 +168,6 @@ service MovementService {
   // items.
   rpc SubmitContainer(MovementServiceSubmitContainerRequest) returns (MovementServiceSubmitContainerResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -200,8 +182,6 @@ service MovementService {
   // Number and sum of the items of a container for each state.
   rpc GetContainer(MovementServiceGetContainerRequest) returns (MovementServiceGetContainerResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -212,12 +192,11 @@ service MovementService {
   // guard has entered it.
   rpc PutMandate(MovementServicePutMandateRequest) returns (MovementServicePutMandateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
       act: "mandate"
+      confirmation: "confirmation"
       effect: EFFECT_ACTS
       steps: [
         "check_evidence",
@@ -229,8 +208,6 @@ service MovementService {
   // Ends a mandate at once. Never refused.
   rpc EndMandate(MovementServiceEndMandateRequest) returns (MovementServiceEndMandateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -244,8 +221,6 @@ service MovementService {
   // Takes the result of an external system or of the module that gives a service.
   rpc ReportResult(MovementServiceReportResultRequest) returns (MovementServiceReportResultResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -257,8 +232,6 @@ service MovementService {
   // network reference.
   rpc ReceivePayment(MovementServiceReceivePaymentRequest) returns (MovementServiceReceivePaymentResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -274,12 +247,11 @@ service MovementService {
   // Sends the approval of an online card payment. Nothing is booked.
   rpc ApproveOnlineCard(MovementServiceApproveOnlineCardRequest) returns (MovementServiceApproveOnlineCardResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
       act: "card_online"
+      confirmation: "confirmation"
       effect: EFFECT_ACTS
       steps: [
         "check_evidence",
@@ -293,8 +265,6 @@ service MovementService {
   // once.
   rpc Replay(MovementServiceReplayRequest) returns (MovementServiceReplayResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -1336,8 +1306,10 @@ message MovementServicePutMandateRequest {
   optional string acting_for = 3;
   // What is allowed.
   MovementMandateTerms terms = 4;
-  // Confirmations, unchanged.
-  repeated MovementEvidence evidence = 5;
+  // Confirmation of the person, unchanged.
+  Confirmation confirmation = 5;
+  // Confirmations of further persons, where the rule of a company asks for them.
+  repeated MovementEvidence further_evidence = 8;
   // Need for other persons of a company.
   optional MovementSecondPerson second_person = 6;
   // Former mandate, which ends with this one. Type: mnd_.
@@ -1407,7 +1379,7 @@ message MovementServiceApproveOnlineCardRequest {
   // Signed statement of the connector about the request. Type: base64.
   string statement = 2;
   // Confirmation of the holder.
-  MovementEvidence evidence = 3;
+  Confirmation confirmation = 3;
 }
 
 // Answer of ApproveOnlineCard.
