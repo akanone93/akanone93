@@ -4016,11 +4016,11 @@ msgstr "Back to the canvas"
 msgid "library.back"
 msgstr "Back to the library"
 
-#. Text in the installation administration area.
+#. Caption of the job queues page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobsCaption"
-msgstr "Background work by queue and state."
+msgstr "Background work by queue and state. A retrying job has failed and will be tried again. A discarded job failed on its last attempt and will not run again."
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -7301,6 +7301,12 @@ msgstr "Discard the unapplied changes?"
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
 msgid "rustEditor.discardTitle"
 msgstr "Discard your changes to the source?"
+
+#. State of background jobs that failed for good and will not run again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobDiscarded"
+msgstr "Discarded"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -18184,6 +18190,12 @@ msgstr "Retention"
 msgid "admin.retentionTitle"
 msgstr "Retention"
 
+#. State of background jobs that failed and will be tried again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobRetrying"
+msgstr "Retrying after a failure"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -25203,6 +25215,12 @@ msgstr "Visual diffs"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.stepWaitFor"
 msgstr "Wait for"
+
+#. State of background jobs that have not run yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobWaiting"
+msgstr "Waiting"
 
 #. Approval is pending.
 #. js-lingui-explicit-id

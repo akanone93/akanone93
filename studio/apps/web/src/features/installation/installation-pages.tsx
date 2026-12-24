@@ -127,10 +127,16 @@ export function StoragePage(): ReactElement {
   );
 }
 
-/** I4: the jobs waiting in each queue. */
+/** I4: the jobs of each queue that wait, retry after a failure or were discarded. */
 export function JobsPage(): ReactElement {
   const m = installationMessages(useLingui().i18n);
   const q = useInstallationQuery("jobs", (c) => c.installation.listInstallationJobs({}));
+  // A state this build does not know is shown as the server names it.
+  const states: Readonly<Record<string, string>> = {
+    waiting: m.jobWaiting,
+    retrying: m.jobRetrying,
+    discarded: m.jobDiscarded,
+  };
   return (
     <Frame id="inst-jobs" title={m.jobsTitle} caption={m.jobsCaption} loading={q.isPending} failed={q.isError}>
       <Table
@@ -139,7 +145,7 @@ export function JobsPage(): ReactElement {
         empty={m.nothing}
         rows={(q.data?.jobs ?? []).map((j) => ({
           key: `${j.queue}/${j.state}`,
-          cells: [j.queue, j.state, String(j.count)],
+          cells: [j.queue, states[j.state] ?? j.state, String(j.count)],
         }))}
       />
     </Frame>

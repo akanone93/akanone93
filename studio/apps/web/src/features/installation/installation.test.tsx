@@ -50,10 +50,18 @@ describe("[STU-116] installation administration", () => {
     await screen.findByText("5.0 MiB");
   });
 
-  test("I4 shows the queue depths", async () => {
-    open("/jobs", { admin: { installation: { jobs: [{ queue: "publish", state: "waiting", count: 7n }] } } });
-    await screen.findByText("publish");
-    expect(screen.getByText("7")).toBeTruthy();
+  test("I4 tells waiting, retrying and discarded jobs apart", async () => {
+    const jobs = [
+      { queue: "publish", state: "discarded", count: 1n },
+      { queue: "maintenance", state: "retrying", count: 111n },
+      { queue: "publish", state: "waiting", count: 7n },
+    ];
+    open("/jobs", { admin: { installation: { jobs } } });
+    await screen.findByText("Retrying after a failure");
+    expect(screen.getByText("Waiting")).toBeTruthy();
+    expect(screen.getByText("Discarded")).toBeTruthy();
+    expect(screen.getByText("111")).toBeTruthy();
+    expect(screen.getByText(/A discarded job failed on its last attempt/)).toBeTruthy();
   });
 
   test("I5 says plainly that the server records no backups", async () => {
