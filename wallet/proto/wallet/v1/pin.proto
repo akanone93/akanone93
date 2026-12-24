@@ -19,8 +19,6 @@ service PinService {
   // One-time number for a person, a purpose and a hash, with the public key for envelopes.
   rpc GetNumber(PinServiceGetNumberRequest) returns (PinServiceGetNumberResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -32,8 +30,6 @@ service PinService {
   // one the attempts left. The same call gets the stored answer.
   rpc CheckPin(PinServiceCheckPinRequest) returns (PinServiceCheckPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -49,8 +45,6 @@ service PinService {
   // recovery, which the service checks itself.
   rpc SetPin(PinServiceSetPinRequest) returns (PinServiceSetPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -65,8 +59,6 @@ service PinService {
   // Starts the waiting time of a recovery on the clock of the service.
   rpc OpenRecovery(PinServiceOpenRecoveryRequest) returns (PinServiceOpenRecoveryResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -77,8 +69,6 @@ service PinService {
   // Ends a recovery, whose proofs then set no PIN any more.
   rpc StopRecovery(PinServiceStopRecoveryRequest) returns (PinServiceStopRecoveryResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -90,8 +80,6 @@ service PinService {
   // proofs.
   rpc ExpectPerson(PinServiceExpectPersonRequest) returns (PinServiceExpectPersonResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -103,8 +91,6 @@ service PinService {
   // settings. All are stored or none; one without its signatures refuses the call.
   rpc ApplyEntries(PinServiceApplyEntriesRequest) returns (PinServiceApplyEntriesResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -115,8 +101,6 @@ service PinService {
   // The state of a PIN without any secret.
   rpc GetState(PinServiceGetStateRequest) returns (PinServiceGetStateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -126,8 +110,6 @@ service PinService {
   // Ends the PIN of a person whose access was closed.
   rpc EndPin(PinServiceEndPinRequest) returns (PinServiceEndPinResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -138,8 +120,6 @@ service PinService {
   // Ends a known phone, whose signatures then count for nothing.
   rpc EndPhone(PinServiceEndPhoneRequest) returns (PinServiceEndPhoneResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

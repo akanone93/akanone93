@@ -118,9 +118,20 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "connectors"
 version = "0.0.0"
 dependencies = [
+ "connectors",
  "kit-contract",
  "kit-errors",
  "kit-ids",
+ "kit-money",
+]
+
+[[package]]
+name = "connectors-fake"
+version = "0.0.0"
+dependencies = [
+ "connectors",
+ "kit-contract",
+ "tokio",
 ]
 
 [[package]]
@@ -773,6 +784,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "movement"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "movement",
+]
+
+[[package]]
+name = "movement-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "movement",
+ "tokio",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -857,7 +888,21 @@ dependencies = [
 name = "pin"
 version = "0.0.0"
 dependencies = [
+ "kit-contract",
  "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "pin",
+ "serde_json",
+]
+
+[[package]]
+name = "pin-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "pin",
+ "tokio",
 ]
 
 [[package]]

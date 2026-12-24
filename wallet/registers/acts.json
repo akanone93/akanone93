@@ -2,6 +2,80 @@
   "operations": [
     {
       "acts": [
+        "change:identity_passkey:text"
+      ],
+      "operation": "identity.AddPasskey"
+    },
+    {
+      "acts": [
+        "phone_add",
+        "sign_in",
+        "change:identity_recovery:code"
+      ],
+      "operation": "identity.AnswerApproval"
+    },
+    {
+      "acts": [
+        "change:identity_phone:phone"
+      ],
+      "operation": "identity.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:identity_person:code"
+      ],
+      "operation": "identity.ConfirmPerson"
+    },
+    {
+      "acts": [
+        "payer_code"
+      ],
+      "operation": "identity.CreatePayerCode"
+    },
+    {
+      "acts": [
+        "phone_add"
+      ],
+      "operation": "identity.ReplaceKey"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "movement.ApproveOnlineCard"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.ApproveWithPin"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.DecideApproval"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "movement.PutMandate"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.Submit"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "movement.SubmitContainer"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"

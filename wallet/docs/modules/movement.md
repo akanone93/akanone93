@@ -362,7 +362,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `movement.ReportResult` | `connector`, `system` (`cards`, `savings`, `lending`, `accounts`) | Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount) | `none` |
 | `movement.ReceivePayment` | `connector` | Incoming payment with its signed statement | `none` |
 | `movement.ApproveOnlineCard` | `system` (`cards`) | Send the approval of an online card payment with instruction and permit; no posting | `approve` |
-| `movement.Replay` | `system` (recovery) | Applies a proven movement again | `four-eyes+reason` |
+| `movement.Replay` | `system` (`movement`) | Applies a proven movement again | `four-eyes+reason` for `system` |
 
 ## 7. Events
 
@@ -370,15 +370,15 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 
 | Event | When | Content |
 |---|---|---|
-| `movement.completed` | Final success | Type, amounts, parties as IDs, charges, route, links |
-| `movement.failed`, `movement.refused` | Final without money moved | Type, amounts, reason |
-| `movement.cancelled`, `movement.expired` | Ended by a person or by time | Type, amounts, who |
-| `movement.awaitingApproval` | Another person must act | Type, amounts, who may approve, deadline |
+| `movement.completed` | Final success | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, parties as IDs, charges, route, parent, relation, shortfall |
+| `movement.failed`, `movement.refused` | Final without money moved | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, reason |
+| `movement.cancelled`, `movement.expired` | Ended by a person or by time | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, who |
+| `movement.awaitingApproval` | Another person must act | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, who may approve, approver ID, deadline |
 | `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, receiver as a masked text, largest amount, rhythm, state |
-| `movement.held` | Waiting for staff | Type, amounts, reason class |
-| `movement.pending` | Outcome not yet final | Type, route, expected time, whether unknown |
-| `movement.received` | An incoming payment was credited | Type, amount, network |
-| `movement.linked` | A return, refund or reversal of a movement was completed | Both IDs, relation, amount |
+| `movement.held` | Waiting for staff | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, reason class |
+| `movement.pending` | Outcome not yet final | Movement ID, quote ID, movement type, state, channel, structured reference, Type, route, expected time, whether unknown |
+| `movement.received` | An incoming payment was credited | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amount, network |
+| `movement.linked` | A return, refund or reversal of a movement was completed | Movement ID, quote ID, movement type, state, channel, structured reference, Movement IDs, relation, amount |
 
 ## 8. Errors
 
@@ -416,7 +416,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `movement.sendWindow` | 15 min; instant networks 2 min; files with a cut-off time: the cut-off | 30 s–24 h | Institution, by exit | Four-eyes |
 | `movement.enquirySchedule` | 5 s, 15 s, 1 min, 5 min, 15 min, then every 30 min | first ≤ 60 s | Institution, by network | Live |
 | `movement.unknownAlertAge` | 15 min | 1 min–24 h | Institution, by network | Live |
-| `movement.pendingNoticeAge` | 60 s | 10 s–1 h | Institution | Live |
+| `movement.pendingNoticeAge` | 60 s | Movement ID, quote ID, movement type, state, channel, structured reference, 10 s–1 h | Institution | Live |
 
 Route rules, switched-off types and restrictions by role or channel are configuration documents of the kinds `routes`, `features` and `products` ([configuration](configuration.md#15-kinds-of-documents)), not settings of this module.
 
@@ -473,6 +473,9 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `movement.Replay` is open to `system` (`movement`): the recovery procedures call it inside the module that holds the movements | Recovery is no module; no other module may replay | Teach the generator the callers of the release line, then name them |
+| `movement.Replay` stays refused until a module can show the two signatures and the reason of the recovery procedure: the request layer of a `system` caller carries no `four-eyes+reason`, and no lighter approval is accepted in its place | Failing closed; a replay without two persons could forge history | Let the request layer hand on the signatures of staff with a call of a module |
+|
 | A quote is always required, also when there is no fee | One path; the customer always sees what will happen; the approval has something exact to bind to | — |
 | The final states are never reopened | Reports, receipts and other systems can rely on them | Decision record |
 | An unknown outcome keeps the money reserved, however long it takes | Releasing it could pay twice | — |

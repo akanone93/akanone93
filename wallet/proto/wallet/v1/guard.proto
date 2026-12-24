@@ -21,8 +21,6 @@ service GuardService {
   // instruction gets the stored answer; no answer means unknown, and GetPermit tells.
   rpc RequestPermit(GuardServiceRequestPermitRequest) returns (GuardServiceRequestPermitResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -36,8 +34,7 @@ service GuardService {
   // The stored answer for an instruction, a permit or a refusal.
   rpc GetPermit(GuardServiceGetPermitRequest) returns (GuardServiceGetPermitResponse) {
     option (declaration) = {
-      permission: "wallet.guard.view"
-      right: ""
+      permission: ["wallet.guard.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -47,8 +44,6 @@ service GuardService {
   // Enters the keys of a phone with their enrolment. It never ends another key.
   rpc RegisterKey(GuardServiceRegisterKeyRequest) returns (GuardServiceRegisterKeyResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -59,8 +54,6 @@ service GuardService {
   // Ends an approval key at once. It needs no evidence and is never refused.
   rpc EndKey(GuardServiceEndKeyRequest) returns (GuardServiceEndKeyResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -71,8 +64,6 @@ service GuardService {
   // Takes the statement that a PIN was set. After a recovery the quiet period starts.
   rpc ReportPinSet(GuardServiceReportPinSetRequest) returns (GuardServiceReportPinSetResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -84,8 +75,6 @@ service GuardService {
   // confirmation of the person or the signatures of two staff. The quiet period starts.
   rpc ReportPhoneChange(GuardServiceReportPhoneChangeRequest) returns (GuardServiceReportPhoneChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -96,8 +85,6 @@ service GuardService {
   // Enters a mandate with the confirmation of the payer.
   rpc RegisterMandate(GuardServiceRegisterMandateRequest) returns (GuardServiceRegisterMandateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -108,8 +95,6 @@ service GuardService {
   // Ends a mandate at once. It needs no evidence and is never refused.
   rpc EndMandate(GuardServiceEndMandateRequest) returns (GuardServiceEndMandateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -120,8 +105,6 @@ service GuardService {
   // Enters one version of the approval rule of a company with its evidence.
   rpc RegisterCompanyRule(GuardServiceRegisterCompanyRuleRequest) returns (GuardServiceRegisterCompanyRuleResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -133,8 +116,6 @@ service GuardService {
   // of approvers that the rule asks for stays the same.
   rpc EndCompanyApprover(GuardServiceEndCompanyApproverRequest) returns (GuardServiceEndCompanyApproverResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -145,12 +126,10 @@ service GuardService {
   // Enters a payout account with its evidence. It waits before its first use.
   rpc RegisterDestination(GuardServiceRegisterDestinationRequest) returns (GuardServiceRegisterDestinationResponse) {
     option (declaration) = {
-      permission: "wallet.guard.destination"
-      right: ""
+      permission: ["wallet.guard.destination"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: ["change:guard_destination:account"]
       effect: EFFECT_WRITES
       steps: ["register_destination"]
     };
@@ -158,8 +137,7 @@ service GuardService {
   // Ends a payout account at once, also while it waits.
   rpc EndDestination(GuardServiceEndDestinationRequest) returns (GuardServiceEndDestinationResponse) {
     option (declaration) = {
-      permission: "wallet.guard.destination"
-      right: ""
+      permission: ["wallet.guard.destination"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -170,8 +148,7 @@ service GuardService {
   // Payout accounts with owner, evidence, waiting time and state, in pages.
   rpc ListDestinations(GuardServiceListDestinationsRequest) returns (GuardServiceListDestinationsResponse) {
     option (declaration) = {
-      permission: "wallet.guard.view"
-      right: ""
+      permission: ["wallet.guard.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -181,8 +158,6 @@ service GuardService {
   // Takes entries of the staff key list. One that is not proven refuses all.
   rpc ApplyStaffKeys(GuardServiceApplyStaffKeysRequest) returns (GuardServiceApplyStaffKeysResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -194,8 +169,6 @@ service GuardService {
   // refuses all.
   rpc ApplyReleases(GuardServiceApplyReleasesRequest) returns (GuardServiceApplyReleasesResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -206,8 +179,6 @@ service GuardService {
   // Takes one batch of cover from the watch.
   rpc PutCover(GuardServicePutCoverRequest) returns (GuardServicePutCoverResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -218,8 +189,6 @@ service GuardService {
   // Takes one stop order of the watch. A lift needs its own evidence.
   rpc PutStop(GuardServicePutStopRequest) returns (GuardServicePutStopResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -231,12 +200,10 @@ service GuardService {
   // refused.
   rpc ProposePolicy(GuardServiceProposePolicyRequest) returns (GuardServiceProposePolicyResponse) {
     option (declaration) = {
-      permission: "wallet.guard.policy"
-      right: ""
+      permission: ["wallet.guard.policy"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: ["change:guard_policy_proposal:text"]
       effect: EFFECT_WRITES
       steps: ["propose_policy"]
     };
@@ -244,12 +211,10 @@ service GuardService {
   // Signs a proposed policy as a second person.
   rpc SignPolicy(GuardServiceSignPolicyRequest) returns (GuardServiceSignPolicyResponse) {
     option (declaration) = {
-      permission: "wallet.guard.policy"
-      right: ""
+      permission: ["wallet.guard.policy"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: ["change:guard_policy_signature:text"]
       effect: EFFECT_WRITES
       steps: ["sign_policy"]
     };
@@ -257,15 +222,10 @@ service GuardService {
   // Objects to a policy, or to a new administrator of the guard, while it waits.
   rpc ObjectPolicy(GuardServiceObjectPolicyRequest) returns (GuardServiceObjectPolicyResponse) {
     option (declaration) = {
-      permission: "wallet.guard.policy"
-      right: ""
+      permission: ["wallet.guard.policy"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
-      approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: [
-        "change:guard_policy_objection:number",
-        "change:guard_administrator_objection:text"
-      ]
+      approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_WRITES
       steps: ["object_policy"]
     };
@@ -273,8 +233,7 @@ service GuardService {
   // The policy in force, and what is proposed or waits.
   rpc GetPolicy(GuardServiceGetPolicyRequest) returns (GuardServiceGetPolicyResponse) {
     option (declaration) = {
-      permission: "wallet.guard.view"
-      right: ""
+      permission: ["wallet.guard.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -284,8 +243,7 @@ service GuardService {
   // The counters against their caps, and the state of the cover.
   rpc GetState(GuardServiceGetStateRequest) returns (GuardServiceGetStateResponse) {
     option (declaration) = {
-      permission: "wallet.guard.view"
-      right: ""
+      permission: ["wallet.guard.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -295,8 +253,7 @@ service GuardService {
   // Refusals by reason, exit and time, newest first, in pages.
   rpc ListRefusals(GuardServiceListRefusalsRequest) returns (GuardServiceListRefusalsResponse) {
     option (declaration) = {
-      permission: "wallet.guard.view"
-      right: ""
+      permission: ["wallet.guard.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -1016,17 +973,22 @@ message GuardServiceReportPinSetResponse {
   optional string quiet_until = 1;
 }
 
-// Request of ReportPhoneChange.
-message GuardServiceReportPhoneChangeRequest {
-  // The person whose number was changed. Type: pty_.
-  string party_id = 1;
-  // The evidence of the change.
+// The evidence of the change.
+message GuardReportPhoneChangeEvidence {
   oneof evidence {
     // The confirmation of the person.
     GuardConfirmation confirmation = 2;
     // The signatures of two staff.
     GuardStaffEvidence staff = 3;
   }
+}
+
+// Request of ReportPhoneChange.
+message GuardServiceReportPhoneChangeRequest {
+  // The person whose number was changed. Type: pty_.
+  string party_id = 1;
+  // The evidence of the change.
+  GuardReportPhoneChangeEvidence evidence = 2;
 }
 
 // Answer of ReportPhoneChange.

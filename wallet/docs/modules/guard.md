@@ -343,8 +343,8 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.RequestPermit` | `system` (`engine`) | Permit or refusal for one instruction with its evidence | `none` |
 | `guard.GetPermit` | `system` (`engine`), `staff` | Stored answer for an instruction | `none`, `permission` |
 | `guard.RegisterKey`, `EndKey` | `system` (`identity`) | Approval keys of persons, with enrolment | `none` |
-| `guard.ReportPinSet` | `system` (PIN service) | A PIN was set, with way and time | `none` |
-| `guard.ReportPhoneChange` | `system` (`identity`, `parties`) | The phone number of a person was changed, with the evidence | `none` |
+| `guard.ReportPinSet` | `system` (`pin`) | A PIN was set, with way and time | `none` |
+| `guard.ReportPhoneChange` | `system` (`identity`) | The phone number of a person was changed, with the evidence | `none` |
 | `guard.RegisterMandate`, `EndMandate` | `system` (`engine`) | Mandates with their confirmation | `none` |
 | `guard.RegisterCompanyRule` | `system` (`business`) | Approval rule of a company with its evidence | `none` |
 | `guard.EndCompanyApprover` | `system` (`business`) | Take an approver or a technical user out of the register at once | `none` |
@@ -353,11 +353,11 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |
 | `guard.ApplyReleases` | `system` (`staff`) | Approved and ended releases of the plugins, with their signatures | `none` |
-| `guard.PutCover` | `system` (watch) | Cover statements | `none` |
-| `guard.PutStop` | `system` (watch) | Stop orders | `none` |
+| `guard.PutCover` | `system` (`watch`) | Cover statements | `none` |
+| `guard.PutStop` | `system` (`watch`) | Stop orders | `none` |
 | `guard.ProposePolicy`, `SignPolicy` | `staff` | New policy, signatures | `four-eyes` |
 | `guard.ObjectPolicy` | `staff` | Objection of one person to a policy or to a new administrator of the guard (`GRD-016`) | `permission+reason` |
-| `guard.GetPolicy`, `GetState`, `ListRefusals` | `staff`, `system` (watch) | Values in force, counters against caps, refusals | `permission`, `none` |
+| `guard.GetPolicy`, `GetState`, `ListRefusals` | `staff`, `system` (`watch`) | Values in force, counters against caps, refusals | `permission`, `none` |
 
 ## 7. Events
 
@@ -369,7 +369,7 @@ The guard writes no events into the event system of the cell. It sends records t
 | `guard.permitRefused` | A refusal | Number, movement, reason |
 | `guard.capReached` | A cap that is not one of a single person was reached | Cap, window, amount |
 | `guard.keyRegistered`, `guard.keyEnded` | Change of an approval key | Party ID, thumbprint, quiet period |
-| `guard.destinationChanged` | Registered, active or ended | ID, owner, exit, state |
+| `guard.destinationChanged` | Registered, active or ended | Destination ID, owner, exit, state |
 | `guard.policyChanged` | A policy was signed, objected to or came into force | Version, digest, signers, time |
 
 ## 8. Errors
@@ -468,6 +468,8 @@ They are part of the signed policy of the guard, not of the configuration of the
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| Callers in §6 are named as parts: `pin` for the PIN service, `watch` for the watch | The interface generator reads these names | Edit the column "Caller" |
+| `guard.ReportPhoneChange` is open to `identity` only, not to `parties` | The module map lets `parties` call nothing; the narrower list refuses more | Add `guard` to the calls of `parties` in the module map, then name it again |
 | Caps are fixed amounts, not a share of present traffic | An attacker could raise traffic slowly and the caps with it | — |
 | The guard waits up to 3 s for cover | Receiving and sending on in one moment is normal; proof needs about one second | `guard.coverWait` |
 | Credentials lie in a gate and not in the connector program | The program that reads foreign data is the likeliest to be taken; in 2025 stolen credentials of a connection provider moved large sums without any fault in the banks' own systems | Decision record |

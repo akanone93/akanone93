@@ -12,5 +12,16 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The checks that every implementation passes. For tests only.
+suite = ["kit-contract/suite"]
+
 [dependencies]
+kit-money = { path = "../../kit/money" }
+kit-ids = { path = "../../kit/ids" }
+kit-contract = { path = "../../kit/contract" }
 kit-errors = { path = "../../kit/errors" }
+
+[dev-dependencies]
+pin = { path = ".", features = ["suite"] }
+serde_json = { version = "~1.0", default-features = false, features = ["alloc"] }

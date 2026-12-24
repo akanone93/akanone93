@@ -1,0 +1,84 @@
+{
+  "module": "identity",
+  "permissions": [
+    {
+      "allows": "See access, phones, sessions, recoveries and signals of a customer",
+      "name": "wallet.identity.view",
+      "operations": [
+        "identity.ListDevices",
+        "identity.ListSessions",
+        "identity.ListSecurityEvents",
+        "identity.GetRecovery"
+      ],
+      "text": "`identity.ListDevices`, `ListSessions`, `ListSecurityEvents`, `GetRecovery`"
+    },
+    {
+      "allows": "End sessions, remove phones",
+      "name": "wallet.identity.end_session",
+      "operations": [
+        "identity.EndSession",
+        "identity.RemoveDevice"
+      ],
+      "text": "`identity.EndSession`, `RemoveDevice`"
+    },
+    {
+      "allows": "Block access",
+      "name": "wallet.identity.block",
+      "operations": [
+        "identity.BlockAccess"
+      ],
+      "text": "`identity.BlockAccess`"
+    },
+    {
+      "allows": "Lift a block, as one of two",
+      "name": "wallet.identity.unblock",
+      "operations": [
+        "identity.UnblockAccess"
+      ],
+      "text": "`identity.UnblockAccess`"
+    },
+    {
+      "allows": "Start or stop a recovery",
+      "name": "wallet.identity.recover",
+      "operations": [
+        "identity.StartRecovery",
+        "identity.StopRecovery"
+      ],
+      "text": "`identity.StartRecovery`, `StopRecovery`"
+    },
+    {
+      "allows": "Confirm a person who is present in a branch",
+      "name": "wallet.identity.confirm_person",
+      "operations": [
+        "identity.ConfirmPerson"
+      ],
+      "text": "`identity.ConfirmPerson`"
+    },
+    {
+      "allows": "Decide items of `recovery_review`",
+      "name": "wallet.identity.review",
+      "operations": [
+        "identity.DecideRecovery"
+      ],
+      "text": "`identity.DecideRecovery`"
+    },
+    {
+      "allows": "Enter or end agents who confirm persons",
+      "name": "wallet.identity.confirmers",
+      "operations": [
+        "identity.SetConfirmer",
+        "identity.ListConfirmers"
+      ],
+      "text": "`identity.SetConfirmer`, `ListConfirmers`"
+    },
+    {
+      "allows": "See keys, PIN service, refusals and limits, without persons",
+      "name": "wallet.identity.monitor",
+      "operations": [
+        "identity.GetMonitor"
+      ],
+      "text": "`identity.GetMonitor`"
+    }
+  ],
+  "rights": []
+}

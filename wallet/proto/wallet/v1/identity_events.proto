@@ -77,7 +77,7 @@ message IdentityDeviceRemoved {
 
 // identity.keyChanged: an approval key or passkey was added or ended.
 message IdentityKeyChanged {
-  // Thumbprint of the key. Type: token.
+  // Thumbprint of the key. Type: hash.
   string thumbprint = 1;
   // The person. Type: pty_.
   string party_id = 2;

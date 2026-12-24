@@ -17,8 +17,6 @@ service ConnectorService {
   // Stores a call that is then sent until its end; a repeat returns the first one.
   rpc StoreCall(ConnectorServiceStoreCallRequest) returns (ConnectorServiceStoreCallResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -29,8 +27,6 @@ service ConnectorService {
   // Sends a request at once; its content is never stored.
   rpc CallDirect(ConnectorServiceCallDirectRequest) returns (ConnectorServiceCallDirectResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -41,8 +37,6 @@ service ConnectorService {
   // Asks the external system now about an open call; never sends the request again.
   rpc Enquire(ConnectorServiceEnquireRequest) returns (ConnectorServiceEnquireResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -53,8 +47,6 @@ service ConnectorService {
   // Ends an open call with evidence, or stops waiting; never gives up a call with money.
   rpc CloseCall(ConnectorServiceCloseCallRequest) returns (ConnectorServiceCloseCallResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -65,8 +57,7 @@ service ConnectorService {
   // One call with its attempts, without content.
   rpc GetCall(ConnectorServiceGetCallRequest) returns (ConnectorServiceGetCallResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -76,8 +67,7 @@ service ConnectorService {
   // Calls by connector, state, class, movement and time, in pages.
   rpc ListCalls(ConnectorServiceListCallsRequest) returns (ConnectorServiceListCallsResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -87,8 +77,6 @@ service ConnectorService {
   // Active connectors of a type and whether they are available.
   rpc ListRoutes(ConnectorServiceListRoutesRequest) returns (ConnectorServiceListRoutesResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -98,8 +86,6 @@ service ConnectorService {
   // Registers or changes a target of file deliveries and returns its public key.
   rpc PutTarget(ConnectorServicePutTargetRequest) returns (ConnectorServicePutTargetResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -110,8 +96,6 @@ service ConnectorService {
   // Delivers a test file without customer data to a target.
   rpc TestTarget(ConnectorServiceTestTargetRequest) returns (ConnectorServiceTestTargetResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -122,8 +106,6 @@ service ConnectorService {
   // Removes a target.
   rpc RemoveTarget(ConnectorServiceRemoveTargetRequest) returns (ConnectorServiceRemoveTargetResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -134,8 +116,6 @@ service ConnectorService {
   // One target of file deliveries.
   rpc GetTarget(ConnectorServiceGetTargetRequest) returns (ConnectorServiceGetTargetResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -145,8 +125,6 @@ service ConnectorService {
   // Takes a message from a callback address and acknowledges it only when stored.
   rpc ReceiveCallback(ConnectorServiceReceiveCallbackRequest) returns (ConnectorServiceReceiveCallbackResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -157,8 +135,6 @@ service ConnectorService {
   // Takes messages that arrived on a connection held by the gate.
   rpc Deliver(ConnectorServiceDeliverRequest) returns (ConnectorServiceDeliverResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -169,8 +145,7 @@ service ConnectorService {
   // Connectors with use, state and load, in pages.
   rpc ListConnectors(ConnectorServiceListConnectorsRequest) returns (ConnectorServiceListConnectorsResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -180,8 +155,7 @@ service ConnectorService {
   // One connector with state, reason, breakers, slots and credentials.
   rpc GetHealth(ConnectorServiceGetHealthRequest) returns (ConnectorServiceGetHealthResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -191,8 +165,7 @@ service ConnectorService {
   // Files with calendar, state and faults, in pages.
   rpc ListFiles(ConnectorServiceListFilesRequest) returns (ConnectorServiceListFilesResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -202,8 +175,7 @@ service ConnectorService {
   // One file with its faults.
   rpc GetFile(ConnectorServiceGetFileRequest) returns (ConnectorServiceGetFileResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -213,8 +185,7 @@ service ConnectorService {
   // Items that need a decision, by kind and age, in pages.
   rpc ListOpenItems(ConnectorServiceListOpenItemsRequest) returns (ConnectorServiceListOpenItemsResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -224,8 +195,7 @@ service ConnectorService {
   // Shows the masked messages of one attempt after a reason.
   rpc OpenMessage(ConnectorServiceOpenMessageRequest) returns (ConnectorServiceOpenMessageResponse) {
     option (declaration) = {
-      permission: "wallet.connector.message"
-      right: ""
+      permission: ["wallet.connector.message"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -236,8 +206,7 @@ service ConnectorService {
   // Takes a file brought by hand where no file server exists.
   rpc AddFile(ConnectorServiceAddFileRequest) returns (ConnectorServiceAddFileResponse) {
     option (declaration) = {
-      permission: "wallet.connector.operate"
-      right: ""
+      permission: ["wallet.connector.operate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -248,12 +217,10 @@ service ConnectorService {
   // Decides an item; two people where the kind asks for it.
   rpc DecideOpenItem(ConnectorServiceDecideOpenItemRequest) returns (ConnectorServiceDecideOpenItemResponse) {
     option (declaration) = {
-      permission: "wallet.connector.operate"
-      right: ""
+      permission: ["wallet.connector.approve", "wallet.connector.operate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
-      act: "change:connector_open_item:code"
       effect: EFFECT_WRITES
       steps: ["decide_item"]
     };
@@ -261,8 +228,7 @@ service ConnectorService {
   // Hands a result or callback over again after a fault of the owner.
   rpc RepeatHandOver(ConnectorServiceRepeatHandOverRequest) returns (ConnectorServiceRepeatHandOverResponse) {
     option (declaration) = {
-      permission: "wallet.connector.operate"
-      right: ""
+      permission: ["wallet.connector.operate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -273,8 +239,7 @@ service ConnectorService {
   // Stops a connector at once, with or without held callbacks.
   rpc Pause(ConnectorServicePauseRequest) returns (ConnectorServicePauseResponse) {
     option (declaration) = {
-      permission: "wallet.connector.operate"
-      right: ""
+      permission: ["wallet.connector.operate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -285,12 +250,10 @@ service ConnectorService {
   // Opens a paused connector again; it does not lift a stop order.
   rpc Resume(ConnectorServiceResumeRequest) returns (ConnectorServiceResumeResponse) {
     option (declaration) = {
-      permission: "wallet.connector.operate"
-      right: ""
+      permission: ["wallet.connector.approve", "wallet.connector.operate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: "change:connector_resume:code"
       effect: EFFECT_WRITES
       steps: ["resume_connector"]
     };
@@ -298,12 +261,10 @@ service ConnectorService {
   // Orders a change of a credential in the gate; the value is never seen.
   rpc RotateCredential(ConnectorServiceRotateCredentialRequest) returns (ConnectorServiceRotateCredentialResponse) {
     option (declaration) = {
-      permission: "wallet.connector.credential"
-      right: ""
+      permission: ["wallet.connector.approve", "wallet.connector.credential"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      act: "change:connector_credential:code"
       effect: EFFECT_ACTS
       steps: ["check_signatures", "change_at_gate", "store_credential_state"]
     };
@@ -311,8 +272,7 @@ service ConnectorService {
   // Runs the conformance suite; only in test.
   rpc StartConformance(ConnectorServiceStartConformanceRequest) returns (ConnectorServiceStartConformanceResponse) {
     option (declaration) = {
-      permission: "wallet.connector.test"
-      right: ""
+      permission: ["wallet.connector.test"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -323,8 +283,7 @@ service ConnectorService {
   // One conformance report.
   rpc GetReport(ConnectorServiceGetReportRequest) returns (ConnectorServiceGetReportResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -334,8 +293,7 @@ service ConnectorService {
   // Conformance reports, in pages.
   rpc ListReports(ConnectorServiceListReportsRequest) returns (ConnectorServiceListReportsResponse) {
     option (declaration) = {
-      permission: "wallet.connector.view"
-      right: ""
+      permission: ["wallet.connector.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -345,8 +303,7 @@ service ConnectorService {
   // Brings a signed report from test to live.
   rpc ImportReport(ConnectorServiceImportReportRequest) returns (ConnectorServiceImportReportResponse) {
     option (declaration) = {
-      permission: "wallet.connector.test"
-      right: ""
+      permission: ["wallet.connector.test"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

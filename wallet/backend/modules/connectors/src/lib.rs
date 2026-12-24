@@ -4,11 +4,14 @@
 //! The one way to external systems: calls, callbacks, files, targets and the protection
 //! against slow and failing systems.
 //!
-//! Other modules see [`ConnectorError`] and the traits that an owner of a call, callback or
-//! file implements. The operations stand in `proto/wallet/v1/connectors.proto`.
+//! Other modules see `ConnectorsApi`, its types, [`ConnectorError`] and the traits that an owner
+//! of a call, callback or file implements. Trait, types and the table of operations are generated
+//! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
+mod interface;
 mod owners;
 
+pub use interface::*;
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 
 use kit_contract::Code;
@@ -21,50 +24,79 @@ pub const CASES: &str = include_str!("../cases.json");
 kit_contract::module_errors! {
     /// Why the connectors refuse. Nothing is sent when they do. An outcome that is not known
     /// (`WLT-1604`) is no refusal and therefore no variant.
+    ///
+    /// The advice is to try again shortly for `CONNECTOR_BUSY`, `new_intention` for
+    /// `CONNECTOR_CLOSED` and `NO_ANSWER`, because nothing was changed, and `no` for all others.
     pub enum ConnectorError(Connectors) {
         /// No connector with this ID or of this type.
-        ConnectorUnknown = CONNECTOR_UNKNOWN;
+        ConnectorUnknown = CONNECTOR_UNKNOWN, NotFound, No;
         /// The connector is closed, paused or draining.
-        ConnectorClosed { next_opening: Option<Instant> } = CONNECTOR_CLOSED;
+        ConnectorClosed { next_opening: Option<Instant> } = CONNECTOR_CLOSED, Unavailable, NewIntention;
         /// Slots and queue are full, or the number for a minute is reached.
-        ConnectorBusy = CONNECTOR_BUSY;
+        ConnectorBusy = CONNECTOR_BUSY, ResourceExhausted, After(core::time::Duration::from_secs(2));
         /// Manifest and document do not cover the operation.
-        OperationNotSupported = OPERATION_NOT_SUPPORTED;
+        OperationNotSupported = OPERATION_NOT_SUPPORTED, FailedPrecondition, No;
         /// The other side refused without a more precise reason.
-        ExternalRefused = EXTERNAL_REFUSED;
+        ExternalRefused = EXTERNAL_REFUSED, FailedPrecondition, No;
         /// A reading got no usable answer in time.
-        NoAnswer = NO_ANSWER;
+        NoAnswer = NO_ANSWER, Unavailable, NewIntention;
         /// Program or gate refused instruction or permit.
-        PermitInvalid = PERMIT_INVALID;
+        PermitInvalid = PERMIT_INVALID, PermissionDenied, No;
         /// A registration or change of a credential lacks valid signatures.
-        SignatureMissing = SIGNATURE_MISSING;
+        SignatureMissing = SIGNATURE_MISSING, PermissionDenied, No;
         /// No passed, recent and well signed report for this build and these settings.
-        ReportMissing = REPORT_MISSING;
+        ReportMissing = REPORT_MISSING, FailedPrecondition, No;
         /// A check of the connector document failed.
-        ConnectorDocumentInvalid { findings: Vec<Code> } = CONNECTOR_DOCUMENT_INVALID;
+        ConnectorDocumentInvalid { findings: Vec<Code> } = CONNECTOR_DOCUMENT_INVALID, InvalidArgument, No;
         /// An operation that needs a consent came without its ID.
-        ConsentReferenceMissing = CONSENT_REFERENCE_MISSING;
+        ConsentReferenceMissing = CONSENT_REFERENCE_MISSING, InvalidArgument, No;
         /// The state of connector, call, file, credential or item forbids the action.
-        IllegalState = ILLEGAL_STATE;
+        IllegalState = ILLEGAL_STATE, FailedPrecondition, No;
         /// A simulator was registered in `live`.
-        SimulatorInLive = SIMULATOR_IN_LIVE;
+        SimulatorInLive = SIMULATOR_IN_LIVE, FailedPrecondition, No;
         /// The test with the new credential failed; the old one stays.
-        CredentialRefused = CREDENTIAL_REFUSED;
+        CredentialRefused = CREDENTIAL_REFUSED, FailedPrecondition, No;
         /// The connector is retired too early.
-        OpenWork { calls: u32, callbacks: u32, files: u32 } = OPEN_WORK;
+        OpenWork { calls: u32, callbacks: u32, files: u32 } = OPEN_WORK, FailedPrecondition, No;
         /// Host, port or resolved address is not registered.
-        AddressNotAllowed = ADDRESS_NOT_ALLOWED;
+        AddressNotAllowed = ADDRESS_NOT_ALLOWED, PermissionDenied, No;
         /// A text for the model of a supplier still holds personal data.
-        ContentNotRedacted = CONTENT_NOT_REDACTED;
+        ContentNotRedacted = CONTENT_NOT_REDACTED, InvalidArgument, No;
         /// The target of a file delivery is not known, not tested or removed.
-        TargetNotActive = TARGET_NOT_ACTIVE;
+        TargetNotActive = TARGET_NOT_ACTIVE, FailedPrecondition, No;
         /// A message or program is not proven to come from its sender.
-        SenderNotProven = SENDER_NOT_PROVEN;
+        SenderNotProven = SENDER_NOT_PROVEN, PermissionDenied, No;
         /// A file failed a check.
-        FileInvalid { lines: Vec<u32>, faults: Vec<Code> } = FILE_INVALID;
+        FileInvalid { lines: Vec<u32>, faults: Vec<Code> } = FILE_INVALID, InvalidArgument, No;
         /// A processed file came again with other content.
-        FileChanged = FILE_CHANGED;
+        FileChanged = FILE_CHANGED, AlreadyExists, No;
         /// An earlier file is missing.
-        FileOutOfSequence = FILE_OUT_OF_SEQUENCE;
+        FileOutOfSequence = FILE_OUT_OF_SEQUENCE, FailedPrecondition, No;
+    }
+}
+
+/// The checks that every implementation of `ConnectorsApi` passes, fake or real.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+    use kit_errors::codes::connectors::Connectors as Codes;
+
+    use crate::{CASES, ConnectorError, OPERATIONS};
+
+    /// A check of the connector document, a change of its use and the registration of a
+    /// simulator. They are changes of configuration; no operation of the table gives them.
+    const ELSEWHERE: &[Codes] = &[
+        Codes::CONNECTOR_DOCUMENT_INVALID,
+        Codes::SIMULATOR_IN_LIVE,
+        Codes::OPEN_WORK,
+    ];
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        let elsewhere: Vec<_> = ELSEWHERE
+            .iter()
+            .map(|code| kit_errors::Registered::from(*code).code())
+            .collect();
+        run_all::<_, ConnectorError>(bench, OPERATIONS, CASES, &elsewhere).await
     }
 }

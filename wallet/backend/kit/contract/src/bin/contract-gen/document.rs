@@ -202,6 +202,10 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Do
     })
 }
 
+#[path = "homes.rs"]
+mod homes;
+pub(crate) use homes::of as home;
+
 #[cfg(test)]
 #[path = "document_tests.rs"]
 mod tests;
