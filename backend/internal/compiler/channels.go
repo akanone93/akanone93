@@ -479,6 +479,7 @@ func (u *unit) checkSMSTemplates(pl *plugin) {
 		}
 		out.text = u.checkRaw(vctx{file: pl.file, ptr: ptr + "/text", scope: u.templateScope(pl, tpl), pl: pl, code: plxerr.PropTypeMismatch, from: pl.doc.ID}, tpl.Text, &texpr{name: "string"})
 		u.scanRefs(pl.doc.ID, pl.file, ptr+"/text", tpl.Text)
+		u.smsTemplates = append(u.smsTemplates, u.measureSMS(pl, tpl, ptr))
 		pl.templates = append(pl.templates, out)
 	}
 	slices.SortFunc(pl.templates, func(a, b *smsTemplate) int { return strings.Compare(a.key, b.key) })

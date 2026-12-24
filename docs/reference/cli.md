@@ -179,6 +179,7 @@ same bytes.
 | `plux ussd adapters test --profile id --config file` | Runs the adapter contract suite against a sandbox or live provider from this machine; you play the person at the prompts. `--report file` writes the result; exit 1 when a case fails (`CLI-011`). |
 | `plux ussd runtimes list\|show\|enrol\|scopes\|rotate\|revoke` | Server runtimes. Changes need a step-up, which the command runs (`CLI-012`). |
 | `plux ussd simulate` | Plays the project on a simulated operator; see the [USSD simulator guide](../guides/ussd-simulator.md) (`CLI-009`). |
+| `plux sms templates [--json] [dir]` | Lists and checks the SMS templates of a local project: parameters with types, languages present and missing, encoding (GSM-7 or UCS-2), and segments with empty and with typical parameters. Exit 1 on a compiler problem (`CLI-014`). |
 
 ### Delivery, governance and operations
 

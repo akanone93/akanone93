@@ -471,3 +471,22 @@ func FuzzRequest(f *testing.F) {
 		}
 	})
 }
+
+// The Ethio Telecom profile passes the contract suite over HTTP, with the
+// operator's values filled in; its SMPP half is in the smpp package.
+//
+// Verifies: USSD-007.
+func TestContract_EthioTelecomHTTP_USSD_007(t *testing.T) {
+	t.Parallel()
+	values := map[string]string{
+		"requestFormat": "json", "sessionField": "sessionId", "msisdnField": "msisdn", "codeField": "serviceCode",
+		"textField": "text", "textMode": "last", "typeField": "type",
+		"beginValue": "begin", "continueEventValue": "continue", "endEventValue": "end", "abortValue": "abort",
+		"replyFormat": "json", "replyTextField": "message", "replyActionField": "action",
+		"continueValue": "continue", "endValue": "end",
+	}
+	adaptertest.Run(t, func(t *testing.T, h adapter.Handler) (adapter.Adapter, adaptertest.Client) {
+		g := gateway(t, "ethio-telecom-http", config(values))
+		return g, client{g.HTTPHandler(h)}
+	})
+}
