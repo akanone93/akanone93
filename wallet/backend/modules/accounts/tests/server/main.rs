@@ -18,9 +18,11 @@
     reason = "a test may stop at a broken answer and reads more easily so"
 )]
 
+mod database;
 mod fixtures;
 mod history;
 mod links;
+mod receipts;
 mod rights;
 mod suite;
 mod view;
