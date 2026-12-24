@@ -342,10 +342,10 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-030` | One person with the right, or a module named in §15.2, **MUST** be able to restrict a wallet with reason, side and end. The restriction **MUST** act on every hold and posting that starts after its transaction. | S, I, F | High | WIP |
 | `WAL-031` | A hold placed before the restriction **MUST** still be captured or released. If a new hold or posting uses a blocked side, then it **MUST** be refused with `WLT-1051`. | P, I | High | WIP |
 | `WAL-032` | Only the source that set a restriction **MUST** be able to lift it; where §15.2 asks for two people, the module **MUST** check both signatures itself (`STF-030`); otherwise `WLT-1056`. A side that another restriction blocks **MUST** stay blocked. | S, P, I | High | WIP |
-| `WAL-033` | When an order names an amount, the module **MUST** hold the available money above `wallet.protectedAmount` up to this amount, add later credits until it is reached, and leave the rest usable. | P, I | High | SPEC |
+| `WAL-033` | When an order names an amount, the module **MUST** hold the available money above `wallet.protectedAmount` up to this amount, add later credits until it is reached, and leave the rest usable. | P, I | High | WIP |
 | `WAL-034` | A restriction of the sources `staff`, `risk` and `order` **MUST** have a review date at most `wallet.restrictionReview` ahead. On this date an item **MUST** go to staff, and the restriction **MUST** stay. | I, F | Medium | WIP |
 | `WAL-035` | The event about a restriction **MUST** carry only the reason class. If the reason is a suspicion, then the class **MUST** be `under_review`, and no answer **MUST** name a case. | S | High | WIP |
-| `WAL-036` | While a stop order covers the wallet, its party or this module, every change **MUST** be refused with `WLT-0018`. Nothing in this module **MUST** be able to end it. | S, F | High | SPEC |
+| `WAL-036` | While a stop order covers the wallet, its party or this module, every change **MUST** be refused with `WLT-0018`. Nothing in this module **MUST** be able to end it. | S, F | High | WIP |
 
 ### 5.4 Joint wallets and wallets of minors
 
