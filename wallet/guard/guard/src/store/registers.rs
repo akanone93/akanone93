@@ -32,13 +32,14 @@ pub(crate) async fn load<C: GenericClient>(
     let version: i64 = row.ok_or(Fault)?.try_get(0)?;
     let policy = policy(client, now).await?;
     let (keys, quiet) = keys(client, request, payer, policy.content.quiet_period).await?;
+    let stops = stops(client, now).await?;
     Ok(Registers {
         version,
         keys,
         quiet,
-        releases: releases(client).await?,
+        releases: releases(client, &stops, now).await?,
         staff: super::staff::load(client).await?,
-        stops: stops(client, now).await?,
+        stops,
         mandate: None,
         rule: None,
         destination: None,
@@ -133,15 +134,24 @@ async fn keys<C: GenericClient>(
     Ok((keys, quiet))
 }
 
-pub(crate) async fn releases<C: GenericClient>(client: &C) -> Result<Releases, Fault> {
+/// The approved releases that no order of the watch holds back.
+pub(crate) async fn releases<C: GenericClient>(
+    client: &C,
+    stops: &Stops,
+    now: Instant,
+) -> Result<Releases, Fault> {
     let query = "SELECT digest, languages FROM guard.release WHERE NOT ended";
     let mut releases = Vec::new();
     for row in rows(client, query, &[]).await? {
         let digest: &str = row.try_get(0)?;
+        let digest = Text::read(digest).map_err(|_| Fault)?;
+        if stops.stopped(&Scope::Release(digest.clone()), now) {
+            continue;
+        }
         let languages: Vec<String> = row.try_get(1)?;
         let languages = languages.iter().map(|one| Language::read(one));
         releases.push(Release {
-            digest: Text::read(digest).map_err(|_| Fault)?,
+            digest,
             languages: languages.collect::<Result<_, _>>().map_err(|_| Fault)?,
         });
     }
@@ -149,17 +159,25 @@ pub(crate) async fn releases<C: GenericClient>(client: &C) -> Result<Releases, F
 }
 
 /// The orders that act. A missing number, or an order that cannot be read, holds everything.
-async fn stops<C: GenericClient>(client: &C, now: Instant) -> Result<Stops, Fault> {
+pub(crate) async fn stops<C: GenericClient>(client: &C, now: Instant) -> Result<Stops, Fault> {
     let query = "SELECT count(*), coalesce(max(n), 0) FROM guard.stop";
     let row = maybe(client, query, &[]).await?.ok_or(Fault)?;
     let mut gap = unsigned(row.try_get(0)?)? != unsigned(row.try_get(1)?)?;
-    let query = "SELECT level FROM guard.stop WHERE level IS NOT NULL ORDER BY n DESC LIMIT 1";
-    let level = match maybe(client, query, &[]).await? {
-        Some(row) => ServiceLevel::read(row.try_get(0)?).map_err(|_| Fault)?,
-        None => ServiceLevel::Normal,
-    };
-    let query = "SELECT scope, restriction, until FROM guard.stop \
-                 WHERE until IS NULL OR until > $1";
+    // The narrowest level since the last lift of the cell: no order widens it by itself.
+    let query = "SELECT level FROM guard.stop WHERE level IS NOT NULL AND n >= (\
+                 SELECT coalesce(max(n), 0) FROM guard.stop \
+                 WHERE restriction = 'lift' AND scope = 'cell')";
+    let mut level = ServiceLevel::Normal;
+    for row in rows(client, query, &[]).await? {
+        let named = ServiceLevel::read(row.try_get(0)?).map_err(|_| Fault)?;
+        if level.is_wider_than(named) {
+            level = named;
+        }
+    }
+    let query = "SELECT scope, restriction, until FROM guard.stop s \
+                 WHERE restriction <> 'lift' AND (until IS NULL OR until > $1) AND NOT EXISTS (\
+                 SELECT FROM guard.stop l WHERE l.restriction = 'lift' AND l.scope = s.scope \
+                 AND l.n > s.n)";
     let mut held = Vec::new();
     for row in rows(client, query, &[&millis(now)?]).await? {
         let scope = Scope::read(row.try_get(0)?);

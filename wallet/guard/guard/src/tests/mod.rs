@@ -24,6 +24,7 @@ mod database;
 mod decision;
 mod enrol;
 mod exits;
+mod lifts_releases;
 mod limits;
 mod people;
 mod policy_register;

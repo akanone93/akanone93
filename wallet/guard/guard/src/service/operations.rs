@@ -40,6 +40,8 @@ pub enum Operation {
     SignPolicy,
     /// `guard.ObjectPolicy`.
     ObjectPolicy,
+    /// `guard.ApplyReleases`.
+    ApplyReleases,
 }
 
 impl Operation {
@@ -51,9 +53,11 @@ impl Operation {
             Self::ReportPinSet => &home.pin.identity,
             Self::ReportPhoneChange if caller == home.parties_part => &home.parties_part,
             Self::RegisterKey | Self::EndKey | Self::ReportPhoneChange => &home.identity_part,
-            Self::ApplyStaffKeys | Self::ProposePolicy | Self::SignPolicy | Self::ObjectPolicy => {
-                &home.staff_part
-            }
+            Self::ApplyStaffKeys
+            | Self::ProposePolicy
+            | Self::SignPolicy
+            | Self::ObjectPolicy
+            | Self::ApplyReleases => &home.staff_part,
         };
         !named.is_empty() && caller == named
     }
@@ -135,8 +139,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         Ok(())
     }
 
-    /// Takes a stop order of the watch. An order that lifts is refused: the evidence for it is not
-    /// checked here yet.
+    /// Takes a stop order of the watch. An order that lifts is refused here: it needs the
+    /// signatures of [`Guard::lift_stop`].
     ///
     /// # Errors
     /// `EVIDENCE_INVALID`; `GUARD_UNAVAILABLE`.

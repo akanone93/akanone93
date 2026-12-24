@@ -4,9 +4,11 @@
 //! The operations of the guard over its database (`modules/guard.md` §6).
 
 mod keys;
+mod lifts;
 mod operations;
 mod permit;
 mod policy;
+mod releases;
 mod staff;
 
 use core::future::Future;
@@ -15,8 +17,10 @@ use deadpool_postgres::{Object, Pool, Transaction};
 use proofs::{Hash, Instant, Text};
 
 pub use keys::Enrolment;
+pub use lifts::lift_content;
 pub use operations::{Operation, Record};
 pub use policy::policy_reference;
+pub use releases::ReleaseChange;
 
 use crate::home::Home;
 use crate::refusal::GuardError;

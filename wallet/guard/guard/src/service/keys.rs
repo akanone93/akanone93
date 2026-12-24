@@ -87,7 +87,8 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             approval_key: keys.approval.as_ref().map(PersonKey::thumbprint),
             first_envelope: content.hash(),
         };
-        let releases = store::registers::releases(&**transaction).await?;
+        let stops = store::registers::stops(&**transaction, now).await?;
+        let releases = store::registers::releases(&**transaction, &stops, now).await?;
         let register = Register {
             keys: &people::KnownKeys::new(),
             releases: &releases,

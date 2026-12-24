@@ -43,7 +43,8 @@ fn ceremony(world: &mut World, persons: &[u8]) -> (String, String) {
         keys: keys.collect(),
     };
     let named: StaffListId = id("skl", 1);
-    let common = first.common(&named.write(), noon(), after(noon(), HOUR));
+    let now = world.now();
+    let common = first.common(&named.write(), now, after(now, HOUR));
     (first.sign(&common, &body), second.sign(&common, &body))
 }
 
@@ -118,6 +119,10 @@ impl World {
 
     pub(super) fn advance(&self, millis: u64) {
         self.at.0.fetch_add(millis, Ordering::SeqCst);
+    }
+
+    pub(super) fn rewind(&self, millis: u64) {
+        self.at.0.fetch_sub(millis, Ordering::SeqCst);
     }
 
     /// Persons 1 and 2 from the ceremony.

@@ -36,7 +36,10 @@ pub use request::{
     Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
     StaffSignature,
 };
-pub use service::{Clock, Enrolment, Guard, Operation, Record, Signed, Signer, policy_reference};
+pub use service::{
+    Clock, Enrolment, Guard, Operation, Record, ReleaseChange, Signed, Signer, lift_content,
+    policy_reference,
+};
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};
 pub use table::Mode;
@@ -49,4 +52,8 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0002_keys_and_staff.sql"),
     ),
     ("0003_policy", include_str!("../migrations/0003_policy.sql")),
+    (
+        "0004_lifts_and_releases",
+        include_str!("../migrations/0004_lifts_and_releases.sql"),
+    ),
 ];
