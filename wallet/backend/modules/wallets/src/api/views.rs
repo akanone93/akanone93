@@ -110,7 +110,7 @@ impl Wallets {
         for row in rows {
             let (id, kind, purpose, owner, currency, number, state, signing, opened, ..) =
                 row.clone();
-            let (.., activated, closed, etag, outgoing, incoming) = row;
+            let (.., activated, closed, etag, outgoing, incoming, dormant) = row;
             let sides = match (outgoing, incoming) {
                 (true, true) => WalletSides::Both,
                 (true, false) => WalletSides::Outgoing,
@@ -123,6 +123,14 @@ impl Wallets {
             } else {
                 state
             };
+            let state = if dormant.is_some() && state != WalletState::Closed {
+                WalletState::Dormant
+            } else {
+                state
+            };
+            let dormant_on = dormant
+                .map(|day| BusinessDate::parse(&day).map_err(|_| damaged("day")))
+                .transpose()?;
             let purpose = WalletPurpose::of(&purpose).ok_or_else(|| damaged("purpose"))?;
             all.push(Wallet {
                 id: wallet_id(&id)?,
@@ -136,7 +144,7 @@ impl Wallets {
                 blocked_sides: sides,
                 signing: WalletSigning::of(&signing).ok_or_else(|| damaged("signing"))?,
                 is_default: purpose == WalletPurpose::Main,
-                dormant_on: None,
+                dormant_on,
                 unclaimed_on: None,
                 opened_at: at(opened)?,
                 activated_at: activated.map(at).transpose()?,

@@ -9,6 +9,7 @@
 //! `proto/wallet/v1/wallets.proto`.
 
 mod api;
+mod dormancy;
 mod endings;
 mod interface;
 mod module;
@@ -23,6 +24,7 @@ mod restrictions;
 mod stops;
 
 pub use api::NativeWallets;
+pub use dormancy::Identities;
 pub use endings::Uses;
 pub use interface::*;
 pub use module::{Fault, Outbox, Settings, Wallets};
@@ -52,6 +54,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(62, "0062_wallet_requests"),
     migration!(63, "0063_wallet_changes"),
     migration!(64, "0064_wallet_endings"),
+    migration!(65, "0065_wallet_dormancy"),
 ];
 
 /// Every query, for the check against the migrated database.

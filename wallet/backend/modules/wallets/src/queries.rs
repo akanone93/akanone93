@@ -83,7 +83,8 @@ kit_db::queries! {
     /// Wallets as they are shown.
     read Views = "queries/views.sql": (&'a [RowId]) -> (
         RowId, String, String, String, String, String, String, String, i64, Option<i64>,
-        Option<i64>, i64, bool, bool
+        Option<i64>, i64, bool, bool,
+        Option<String>
     );
     /// The holders of a wallet.
     read Holders = "queries/holders.sql": (RowId) -> (
@@ -107,6 +108,13 @@ kit_db::queries! {
     read ByOwner = "queries/by_owner.sql": (
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
     ) -> (RowId);
+    /// Sets unused wallets dormant.
+    write SweepDormant = "queries/sweep_dormant.sql": (i32, i32) -> (RowId, String, String);
+    /// Notes the notices that are due before a wallet becomes dormant.
+    write NoticeDormancy = "queries/notice_dormancy.sql":
+        (i32, &'a [i32], i32) -> (RowId, String, String);
+    /// Wakes a dormant wallet.
+    write Reactivate = "queries/reactivate.sql": (RowId, &'a str) -> (String);
     /// Blocks the wallets of a person who has died and ends the rights in others.
     write PartyDeceased = "queries/party_deceased.sql":
         (&'a str, bool) -> (RowId, String, bool);

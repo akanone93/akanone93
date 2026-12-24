@@ -283,13 +283,19 @@ impl WalletApi for NativeWallets {
         act!(self, ctx, admitted, request, lifting_for, read)
     }
 
-    fn reactivate(
+    async fn reactivate(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::Reactivate>,
-        _: ReactivateRequest,
-    ) -> impl Future<Output = Result<ReactivateResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::Reactivate>,
+        request: ReactivateRequest,
+    ) -> Result<ReactivateResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.reactivating_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     fn claim(

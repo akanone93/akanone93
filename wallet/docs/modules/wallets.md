@@ -371,10 +371,10 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-060` | Only an act of the owner **MUST** count as activity: a confirmed movement, a used payer code or `wallet.Reactivate`. Incoming money, fees, interest, schedules and acts of staff **MUST NOT** count. | U, I | Medium | SPEC |
-| `WAL-061` | The module **MUST** publish `wallet.dormancyNear` once at each time of `wallet.dormancyNotice`, and none after an act of the owner. | F, I | Medium | SPEC |
-| `WAL-062` | When `wallet.dormantAfter` has passed, the module **MUST** set `dormant`, refuse outgoing money with `WLT-1052` and book incoming money. The state **MUST NOT** cause a charge. | I, F | High | SPEC |
-| `WAL-063` | `wallet.Reactivate` **MUST** need a confirmation of the owner and a verified identity that is still valid, and **MUST** act at once. | E, S | High | SPEC |
+| `WAL-060` | Only an act of the owner **MUST** count as activity: a confirmed movement, a used payer code or `wallet.Reactivate`. Incoming money, fees, interest, schedules and acts of staff **MUST NOT** count. | U, I | Medium | WIP |
+| `WAL-061` | The module **MUST** publish `wallet.dormancyNear` once at each time of `wallet.dormancyNotice`, and none after an act of the owner. | F, I | Medium | WIP |
+| `WAL-062` | When `wallet.dormantAfter` has passed, the module **MUST** set `dormant`, refuse outgoing money with `WLT-1052` and book incoming money. The state **MUST NOT** cause a charge. | I, F | High | WIP |
+| `WAL-063` | `wallet.Reactivate` **MUST** need a confirmation of the owner and a verified identity that is still valid, and **MUST** act at once. | E, S | High | WIP |
 | `WAL-064` | When `wallet.unclaimedAfter` has passed, the module **MUST** create one item and publish `wallet.unclaimedDue`. The amount in `2600` **MUST** stay assigned to wallet and owner. | I, F | High | SPEC |
 | `WAL-065` | The owner **MUST** be able to claim kept money at any time with a confirmation, in the app and on USSD. If somebody else claims it, then documents and two staff **MUST** prove the right; otherwise `WLT-1061`. | E, S | High | SPEC |
 | `WAL-066` | If reactivation, claim and hand-over of the same money arrive at the same moment, then exactly one **MUST** win. An item **MUST** be paid at most once. | P, F | High | SPEC |
@@ -545,6 +545,8 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Until the uses of other modules (`WalletUse`) are connected, no wallet is closed | Nobody can tell that nothing is tied to it | `Wallets::with_uses` |
 | A person closes only a wallet of their own, no wallet of a child, and a joint wallet only where one holder is enough; obstacles of holds alone are named `WLT-1062`, money left `WLT-1010` | No rule says who of several holders may close; the stricter reading | A row in §5.8 |
 | A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
+| The time of `wallet.dormantAfter` starts at the opening. A confirmation counts when it is of the owner or of a joint holder, or when the wallet has no holder; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
+| Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |
 
 ## 15. Reference tables
 

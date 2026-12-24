@@ -5,11 +5,12 @@
 
 use std::sync::Arc;
 
+use kit_db::{DbError, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{PartyId, RelationId, WalletId};
 use wallets::{
-    About, Fault, Place, Proposed, Settings, WalletError, WalletHolderRight, WalletPurpose,
-    WalletSigning, Wallets,
+    About, Fault, Identities, Place, Proposed, Settings, WalletError, WalletHolderRight,
+    WalletPurpose, WalletSigning, Wallets,
 };
 
 use crate::interface::Cards;
@@ -191,6 +192,87 @@ async fn close(world: &World, wallet: WalletId) -> Result<(), Fault> {
     world
         .run(async |w: &Wallets, tx| w.close(tx, wallet, etag, &reason).await)
         .await
+}
+
+/// Whether the identity of every person is still valid.
+pub(crate) struct Known(pub(crate) bool);
+
+impl Identities for Known {
+    fn verified<'t>(&'t self, _: &'t mut Tx<'_>, _: PartyId) -> Work<'t, Option<bool>, DbError> {
+        let valid = self.0;
+        Box::pin(async move { Ok(Some(valid)) })
+    }
+}
+
+/// Moves the last act of every wallet into the past.
+fn age(world: &World, days: i64) {
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.activity DISABLE TRIGGER USER;
+         UPDATE wallet.activity SET acted_on = acted_on - {days};
+         ALTER TABLE wallet.activity ENABLE TRIGGER USER;"
+    ));
+}
+
+async fn swept(world: &World) -> (usize, usize) {
+    world
+        .run(async |w, tx| {
+            let near = w.notice_dormancy(tx, 100).await?;
+            Ok((near, w.sweep_dormant(tx, 100).await?))
+        })
+        .await
+        .unwrap()
+}
+
+async fn wake(world: &World, wallet: WalletId, party: PartyId) -> Result<(), Fault> {
+    world
+        .run(async |w, tx| w.reactivate(tx, wallet, party).await)
+        .await
+}
+
+// Verifies: WAL-060, WAL-061, WAL-062, WAL-063.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wallet_sleeps_after_notice_and_only_its_owner_wakes_it() {
+    let mut world = World::with(settings(false)).await;
+    let (party, wallet) = main_of(&world, 1).await;
+    let (busy, used) = main_of(&world, 2).await;
+    fund(&world, "a", wallet, 100).await.unwrap();
+    fund(&world, "b", used, 100).await.unwrap();
+
+    age(&world, 320);
+    assert_eq!(swept(&world).await, (2, 0));
+    assert_eq!(swept(&world).await, (0, 0));
+    // A confirmed payment of the owner starts the time again; incoming money does not.
+    spend(&world, "c", used, 1, &[busy]).await.unwrap();
+    fund(&world, "d", wallet, 1).await.unwrap();
+    age(&world, 30);
+    assert_eq!(swept(&world).await, (1, 0));
+    age(&world, 30);
+    assert_eq!(swept(&world).await, (0, 1));
+
+    let asleep = spend(&world, "e", wallet, 1, &[party]).await;
+    assert!(matches!(
+        asleep,
+        Err(Fault::Refused(WalletError::WalletDormant))
+    ));
+    fund(&world, "f", wallet, 1).await.unwrap();
+    assert_eq!(world.available(wallet).await, 102);
+    let written = by_role(&world, "UPDATE wallet.activity SET dormant_on = NULL");
+    assert!(written.unwrap_err().contains("permission denied"));
+
+    // Nobody can tell whether the identity is valid, or it is not.
+    assert!(wake(&world, wallet, party).await.is_err());
+    let plain = world.wallets.clone();
+    world.wallets = plain.clone().with_identities(Arc::new(Known(false)));
+    assert!(wake(&world, wallet, party).await.is_err());
+    world.wallets = plain.with_identities(Arc::new(Known(true)));
+    let stranger = wake(&world, wallet, busy).await;
+    assert!(matches!(
+        stranger,
+        Err(Fault::General(GeneralError::NotFound))
+    ));
+    wake(&world, wallet, party).await.unwrap();
+    spend(&world, "g", wallet, 1, &[party]).await.unwrap();
+    assert_eq!(swept(&world).await, (0, 0));
 }
 
 fn in_use(result: &Result<(), Fault>) -> bool {

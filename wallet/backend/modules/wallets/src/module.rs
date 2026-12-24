@@ -11,9 +11,10 @@ use kit_ids::{Clock, Random};
 use kit_money::{Currency, Money};
 use ledger::Ledger;
 
+use crate::dormancy::NoIdentities;
 use crate::endings::NoUses;
 use crate::queries::Find;
-use crate::{Stops, Uses, WalletError, WalletEvent};
+use crate::{Identities, Stops, Uses, WalletError, WalletEvent};
 
 /// The settings of wallets.md §9 that the built operations use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,12 +35,16 @@ pub struct Settings {
     pub protected: Vec<Money>,
     /// `wallet.jointOnDeath` is `survivor`; else `block`.
     pub joint_survivor: bool,
+    /// `wallet.dormantAfter`, in months, 3 to 36.
+    pub dormant_after_months: u8,
+    /// `wallet.dormancyNotice`: days before, each 1 to 180, at most five.
+    pub dormancy_notice_days: Vec<u8>,
 }
 
 impl Settings {
     /// The defaults of the document for these currencies.
     #[must_use]
-    pub const fn new(currencies: Vec<Currency>) -> Self {
+    pub fn new(currencies: Vec<Currency>) -> Self {
         Self {
             max_per_party: 5,
             pending_max_seconds: 72 * 3600,
@@ -49,6 +54,8 @@ impl Settings {
             minimum: Vec::new(),
             protected: Vec::new(),
             joint_survivor: false,
+            dormant_after_months: 12,
+            dormancy_notice_days: vec![60, 30, 7],
         }
     }
 }
@@ -115,6 +122,7 @@ pub struct Wallets {
     outbox: Arc<dyn Outbox>,
     pub(crate) stops: Arc<dyn Stops>,
     pub(crate) uses: Arc<dyn Uses>,
+    pub(crate) identities: Arc<dyn Identities>,
 }
 
 impl Wallets {
@@ -136,7 +144,15 @@ impl Wallets {
             outbox,
             stops,
             uses: Arc::new(NoUses),
+            identities: Arc::new(NoIdentities),
         }
+    }
+
+    /// The same wallets that ask here whether an identity is still valid.
+    #[must_use]
+    pub fn with_identities(mut self, identities: Arc<dyn Identities>) -> Self {
+        self.identities = identities;
+        self
     }
 
     /// The same wallets that ask these modules before they close a wallet.

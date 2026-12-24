@@ -14,9 +14,10 @@ use crate::queries::{Find, IsHolder};
 use crate::{
     AnswerInvitationRequest, AnswerInvitationResponse, CloseRequest, CloseResponse, Evidence,
     Fault, LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
-    Proposed, Restriction, SetHoldersRequest, SetHoldersResponse, SetRestrictionRequest,
-    SetRestrictionResponse, TwoStaff, WalletError, WalletInvitationAnswer, WalletKind,
-    WalletPurpose, WalletRestrictionSide, WalletRestrictionSource, Wallets,
+    Proposed, ReactivateRequest, ReactivateResponse, Restriction, SetHoldersRequest,
+    SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff, WalletError,
+    WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
+    WalletRestrictionSource, Wallets,
 };
 
 fn refused(reason: &str) -> Fault {
@@ -99,6 +100,23 @@ impl Wallets {
         let opened = self.open(tx, &opening).await?;
         Ok(OpenResponse {
             wallet: self.view(tx, opened.wallet_id).await?,
+        })
+    }
+
+    /// A dormant wallet is woken by a confirmation of its owner alone (`WAL-063`).
+    pub(super) async fn reactivating_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReactivateRequest,
+    ) -> Result<ReactivateResponse, Fault> {
+        let party = admitted.principal().party().ok_or_else(not_allowed)?;
+        if admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        self.reactivate(tx, request.wallet_id, party).await?;
+        Ok(ReactivateResponse {
+            wallet: self.view(tx, request.wallet_id).await?,
         })
     }
 

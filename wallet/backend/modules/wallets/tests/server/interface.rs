@@ -166,6 +166,9 @@ async fn situation(given: &str) -> World {
                 .await;
         }
     }
+    if given == "the wallet is dormant" {
+        asleep(&world).await;
+    }
     let bank = world.xaf_bank().await;
     world.paid_in(bank, account, 10_000, "02").await;
     // The sample of a card shows the card alone.
@@ -176,6 +179,29 @@ async fn situation(given: &str) -> World {
         blocked(&world);
     }
     world
+}
+
+/// The third wallet, dormant.
+async fn asleep(world: &World) {
+    let third = Made {
+        purpose: "extra",
+        ..Made::main("03", PERSON, "")
+    };
+    world
+        .made(&Made {
+            number: "471930582393",
+            ..third
+        })
+        .await;
+    let third = crate::stage::uuid(&sample("wal", "03"));
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.activity DISABLE TRIGGER USER;
+         UPDATE wallet.activity SET dormant_on = current_date WHERE wallet_id = '{third}';
+         ALTER TABLE wallet.activity ENABLE TRIGGER USER;
+         ALTER TABLE wallet.wallet DISABLE TRIGGER USER;
+         UPDATE wallet.wallet SET etag = 4 WHERE id = '{third}';
+         ALTER TABLE wallet.wallet ENABLE TRIGGER USER;"
+    ));
 }
 
 /// A number with its check digits.
@@ -305,7 +331,13 @@ impl Bench for Database {
         });
         let before = counted(&world);
         let cards = Cards(given == "a card uses the wallet");
-        let api = NativeWallets::new(world.wallets.clone().with_uses(Arc::new(cards)));
+        let api = NativeWallets::new(
+            world
+                .wallets
+                .clone()
+                .with_uses(Arc::new(cards))
+                .with_identities(Arc::new(crate::endings::Known(true))),
+        );
         core::future::ready(Real {
             world,
             api,
@@ -323,8 +355,7 @@ impl Bench for Database {
 }
 
 /// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 11] = [
-    "Reactivate",
+pub(crate) const LATER: [&str; 10] = [
     "Claim",
     "DecideClaim",
     "ReleaseEstate",
