@@ -13,7 +13,7 @@ use kit_money::Currency;
 
 use crate::checks::{self, Documents};
 use crate::json;
-use crate::queries::{InForce, Newest};
+use crate::queries::{Foreign, InForce, Newest};
 use crate::values::{Effective, Pack};
 
 /// `config.pollInterval`: how often a program calls [`Reader::refresh`] when no event arrives.
@@ -91,6 +91,12 @@ async fn load(
     number: i64,
     compile: &dyn Compile,
 ) -> Result<Snapshot, LoadError> {
+    let foreign = ctx
+        .read(async |rx| Ok::<_, DbError>(rx.optional::<Foreign>(()).await?.map_or(0, |(n,)| n)))
+        .await?;
+    if foreign > 0 {
+        return Err(invalid("package", "release.cell".to_owned()));
+    }
     let rows = ctx
         .read(async |rx| rx.all::<InForce>((number,)).await)
         .await?;

@@ -77,6 +77,33 @@ impl ConfigApi for Configuration {
         })
     }
 
+    async fn list_versions(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListVersions>,
+        request: ListVersionsRequest,
+    ) -> Result<ListVersionsResponse, Refusal<ConfigError>> {
+        self.page(ctx, request).await
+    }
+
+    async fn withdraw(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Withdraw>,
+        request: WithdrawRequest,
+    ) -> Result<WithdrawResponse, Halt<ConfigError>> {
+        self.give_up(ctx, request).await
+    }
+
+    async fn put_trial(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PutTrial>,
+        request: PutTrialRequest,
+    ) -> Result<PutTrialResponse, Refusal<ConfigError>> {
+        self.trial(tx, admitted, request).await
+    }
+
     fn get_effective(
         &self,
         _: &mut Context,
@@ -89,7 +116,6 @@ impl ConfigApi for Configuration {
     later! { Context, Refusal<ConfigError>, LATER.into();
         get_capabilities(GetCapabilities, GetCapabilitiesRequest) -> GetCapabilitiesResponse;
         get_brand(GetBrand, GetBrandRequest) -> GetBrandResponse;
-        list_versions(ListVersions, ListVersionsRequest) -> ListVersionsResponse;
         export(Export, ExportRequest) -> ExportResponse;
         compare_files(CompareFiles, CompareFilesRequest) -> CompareFilesResponse;
         get_institution(GetInstitution, GetInstitutionRequest) -> GetInstitutionResponse;
@@ -97,13 +123,11 @@ impl ConfigApi for Configuration {
         watch_snapshots(WatchSnapshots, WatchSnapshotsRequest) -> WatchSnapshotsResponse;
     }
     later! { <DbStore as Store>::Transaction<'_>, Refusal<ConfigError>, LATER.into();
-        put_trial(PutTrial, PutTrialRequest) -> PutTrialResponse;
         import(Import, ImportRequest) -> ImportResponse;
         announce_maintenance(AnnounceMaintenance, AnnounceMaintenanceRequest) -> AnnounceMaintenanceResponse;
         end_maintenance(EndMaintenance, EndMaintenanceRequest) -> EndMaintenanceResponse;
     }
     later! { Context, Halt<ConfigError>, Halt::from(Refusal::from(LATER));
-        withdraw(Withdraw, WithdrawRequest) -> WithdrawResponse;
         submit(Submit, SubmitRequest) -> SubmitResponse;
         activate(Activate, ActivateRequest) -> ActivateResponse;
         promote(Promote, PromoteRequest) -> PromoteResponse;
