@@ -27,6 +27,14 @@ pub(crate) type EntryRow = (
 
 kit_db::queries! {
     module = "risk", list = ALL;
+    write ExpireKey = "queries/expire_key.sql": (&'a str, &'a str, RowId) -> (i32);
+    write AddReport = "queries/add_report.sql": (RowId, &'a str) -> ();
+    read OpenReports = "queries/open_reports.sql": (i64) -> (RowId, String);
+    write ReportAccepted = "queries/report_accepted.sql": (RowId) -> ();
+    read DueNotices = "queries/due_notices.sql": (i64) -> (RowId, String);
+    write AddNotice = "queries/add_notice.sql": (RowId) -> ();
+    write OncePerDay = "queries/once_per_day.sql": (&'a str, i32) -> (bool);
+    read CheckSignals = "queries/check_signals.sql": (i32, i32) -> (i64);
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     write LockSubjects = "queries/lock_subjects.sql": (&'a [String]) -> (i32);

@@ -40,6 +40,10 @@ pub struct Settings {
     pub sim_max_age_seconds: u64,
     /// `trust.hintMaxAge`, in seconds.
     pub hint_max_age_seconds: u64,
+    /// `risk.signalSample`.
+    pub signal_sample: i32,
+    /// `risk.upkeepBatch`: rows that one run of the background work takes.
+    pub upkeep_batch: i32,
 }
 
 impl Settings {
@@ -59,6 +63,8 @@ impl Settings {
             list_life_seconds: [730 * 86_400, 90 * 86_400, 365 * 86_400],
             sim_max_age_seconds: 72 * 3_600,
             hint_max_age_seconds: 60,
+            signal_sample: 1_000,
+            upkeep_batch: 1_000,
         }
     }
 }
@@ -96,4 +102,22 @@ pub trait Ports: Send + Sync {
 
     /// Staff are to be told that the events are behind (`RSK-015`).
     fn events_behind(&self) {}
+
+    /// Whether the connector `fraud_monitoring` is to be told of decisions (`RSK-051`).
+    fn reports_to_connector(&self) -> bool {
+        false
+    }
+
+    /// Hands one report to the connector: IDs, codes and amounts only. Whether it took it.
+    fn report<'a>(&'a self, _body: &'a str) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
+
+    /// Tells the owner of a list entry that it ends soon (`RSK-040`). Whether it was done.
+    fn tell_owner<'a>(&'a self, _owner: &'a str, _entry: &'a str) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
+
+    /// Staff are to be told that signals differ from their recalculation (`RSK-014`).
+    fn signals_differ(&self, _count: i64) {}
 }

@@ -673,6 +673,11 @@ Operations for customers need the assurance level `AL1`.
 | `risk.reportDeadline` | `aml.strHours` of the country pack | 1 h up to the country value | Country, Institution | Four-eyes |
 | `risk.ruleReviewAge` | 90 d | 30–365 d | Institution | Live |
 | `risk.recheckShare` | 1% | 0.1–10% | Institution | Live |
+| `risk.ruleSetMaxBytes` | 262,144 | up to 1,048,576 | Installation | Restart |
+| `risk.ruleMaxCount` | 500 | up to 2,000 | Installation | Restart |
+| `risk.ruleMaxConditions` | 64 | up to 128 | Installation | Restart |
+| `risk.ruleListMax` | 100 | up to 500 | Installation | Restart |
+| `risk.upkeepBatch` | 1,000 | 100–10,000 | Installation | Live |
 
 A threshold belongs to the rule set. Changing it makes a new version that goes through §3.1. The three settings of a report (`trust.keepTime`, `trust.keepWindow`, `trust.keepPerReporter`) belong to `trust`.
 
@@ -785,7 +790,9 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | An account on a list is matched through the account number behind the payee, which the module is given | `risk.Decide` carries no account number (`RSK-010`) | Interface change |
 | A rule set has at most 256 KiB and 500 rules, a rule at most 64 conditions, a list 100 values | A limit of work; to move into the registry of limits (`LIM-001`) | Registry |
 | A record writes a signal `out_sum@24h` as `out_sum.24h` and groups digits with `_` | A code takes no `@` and no long run of digits | — |
-| A rule "refuses every act of a kind" if it matches when only the kind is known | A check that can be computed | — |
+| A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
+| A key that was answered with "no decision" is spent: every repeat gets `WLT-1700` | A late answer must never be read as a yes | — |
+| The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
 
 ## 15. Fields
 

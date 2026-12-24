@@ -12,11 +12,11 @@ use crate::facts::{Act, gather};
 use crate::fault::Fault;
 use crate::judge::{Verdict, judge};
 use crate::once::{Once, row, uuid};
-use crate::queries::{AddDecision, AddEntry, FindDecision, LockSubjects, SetMark};
+use crate::queries::{AddDecision, AddEntry, AddReport, FindDecision, LockSubjects, SetMark};
 use crate::{
     DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
-    RiskDecisionRecord, RiskFact, RiskModule, RiskOutcome, RiskScoreState, RiskVersion, Settings,
-    op,
+    RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule, RiskOutcome,
+    RiskScoreState, RiskVersion, Settings, op,
 };
 
 /// The version of the evaluator (`RSK-023`).
@@ -36,6 +36,7 @@ impl RiskModule {
         if !request.preview {
             self.ask_score(&settings, &request, &mut act).await;
         }
+        let reports = self.ports.reports_to_connector();
         let (act, settings, request) = (&act, &*settings, &request);
         ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
             Box::pin(async move {
@@ -67,6 +68,10 @@ impl RiskModule {
                     ..record
                 };
                 store(tx, request, &verdict, &record).await?;
+                tell(tx, request, &verdict, &record).await?;
+                if reports {
+                    report(tx, request, &record).await?;
+                }
                 let response = answer(Some(record.decision_id), &verdict);
                 once.keep(tx, &response).await?;
                 Ok::<_, Fault>(response)
@@ -156,6 +161,42 @@ async fn store(
         &*text,
     );
     tx.run::<AddDecision>(params).await?;
+    Ok(())
+}
+
+/// `risk.decisionTaken`, in the transaction of the decision.
+async fn tell(
+    tx: &mut Tx<'_>,
+    request: &DecideRequest,
+    verdict: &Verdict,
+    record: &RiskDecisionRecord,
+) -> Result<(), Fault> {
+    let event = RiskEvent::DecisionTaken(RiskDecisionTaken {
+        decision_id: record.decision_id.clone(),
+        kind: request.kind,
+        subject_id: record.subject_id.clone(),
+        decision: verdict.outcome,
+        customer_class: verdict.class,
+    });
+    kit_events::write(tx, record.subject_id.as_str(), &event).await?;
+    Ok(())
+}
+
+/// The report for the connector: IDs, codes and amounts only (`RSK-051`).
+async fn report(
+    tx: &mut Tx<'_>,
+    request: &DecideRequest,
+    record: &RiskDecisionRecord,
+) -> Result<(), Fault> {
+    let id = row(record.decision_id.as_str()).ok_or(Fault::Damaged)?;
+    let body = serde_json::json!({
+        "decision_id": record.decision_id.as_str(),
+        "kind": request.kind.code(),
+        "subject_id": request.subject_id.as_str(),
+        "decision": record.decision.code(),
+        "amount_minor": request.amount.map(kit_money::Money::minor_units),
+    });
+    tx.run::<AddReport>((id, &body.to_string())).await?;
     Ok(())
 }
 

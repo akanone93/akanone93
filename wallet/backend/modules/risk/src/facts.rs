@@ -356,6 +356,7 @@ fn wanted(act: &Act, asked: &[String]) -> Vec<Wanted> {
             Per::Owner => act.owner.as_ref().or(act.party.as_ref()),
             Per::Device => act.device.as_ref(),
             Per::Payee => act.payee.as_ref(),
+            Per::Outlet => act.outlet.as_ref(),
         };
         Some(Wanted {
             field: field.to_owned(),

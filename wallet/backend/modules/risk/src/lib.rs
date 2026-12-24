@@ -8,6 +8,7 @@
 
 mod condition;
 mod decide;
+mod events;
 mod facts;
 mod fault;
 mod interface;
@@ -15,27 +16,47 @@ mod judge;
 mod lists;
 mod module;
 mod once;
+mod packs;
 mod protect;
 mod queries;
 mod rules;
 mod settings;
 mod signals;
+mod upkeep;
 
+pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
-pub use rules::{Catalog, Fault as RuleFault, RuleSet};
+pub use packs::Packs;
+pub use rules::{Catalog, Fault as RuleFault, RuleLimits, RuleSet};
 pub use settings::{Later, Ports, Settings};
 pub use signals::Observation;
 
 use kit_db::Migration;
 use kit_errors::codes::risk::Risk as Codes;
 
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "risk"
+);
+
+kit_events::published!(RiskEvent: source = "risk", module = crate::Storage, subscribers = [
+    "movement" => ["risk.movementReleased.v1", "risk.movementRejected.v1"],
+]);
+
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    140,
-    "0140_risk",
-    include_str!("../../../migrations/0140_risk.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        140,
+        "0140_risk",
+        include_str!("../../../migrations/0140_risk.sql"),
+    ),
+    Migration::new(
+        141,
+        "0141_risk_upkeep",
+        include_str!("../../../migrations/0141_risk_upkeep.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

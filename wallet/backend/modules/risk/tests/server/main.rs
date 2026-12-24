@@ -13,6 +13,7 @@
 mod decisions;
 mod lists;
 mod signals;
+mod upkeep;
 mod world;
 
 use kit_db::{check_queries, unused_files};

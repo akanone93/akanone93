@@ -43,6 +43,7 @@ pub(crate) enum Per {
     Owner,
     Device,
     Payee,
+    Outlet,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -69,6 +70,7 @@ pub(crate) fn signal(field: &str) -> Option<Signal> {
     let per = match *code {
         "sign_in_failures" | "device_parties" | "device_applications" => Per::Device,
         "payee_reports" => Per::Payee,
+        "failed_codes" => Per::Outlet,
         _ => Per::Owner,
     };
     windows.contains(&seconds).then_some(Signal {

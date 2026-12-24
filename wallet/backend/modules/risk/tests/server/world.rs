@@ -28,6 +28,11 @@ pub(crate) struct Around {
     pub(crate) settings: Mutex<Settings>,
     /// Milliseconds that the outside score takes; 0 for no connector.
     pub(crate) score_after: Mutex<u64>,
+    /// What was handed to the connector; nothing where it is not active.
+    pub(crate) reports: Mutex<Option<Vec<String>>>,
+    pub(crate) accept: Mutex<bool>,
+    pub(crate) differ: Mutex<i64>,
+    pub(crate) account: Mutex<Option<String>>,
 }
 
 impl Ports for Around {
@@ -47,6 +52,29 @@ impl Ports for Around {
 
     fn person_answered<'a>(&'a self, _: &'a str, proof: &'a str) -> Later<'a, bool> {
         Box::pin(core::future::ready(proof == "cGFzcw=="))
+    }
+
+    fn account_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
+        let account = self.account.lock().unwrap().clone();
+        Box::pin(core::future::ready(account))
+    }
+
+    fn reports_to_connector(&self) -> bool {
+        self.reports.lock().unwrap().is_some()
+    }
+
+    fn report<'a>(&'a self, body: &'a str) -> Later<'a, bool> {
+        let taken = *self.accept.lock().unwrap();
+        if let Some(sent) = self.reports.lock().unwrap().as_mut()
+            && !taken
+        {
+            sent.push(body.to_owned());
+        }
+        Box::pin(core::future::ready(taken))
+    }
+
+    fn signals_differ(&self, count: i64) {
+        *self.differ.lock().unwrap() += count;
     }
 
     fn score<'a>(&'a self, _: &'a str) -> Option<Later<'a, Option<u32>>> {
@@ -94,6 +122,10 @@ impl World {
         let around = Arc::new(Around {
             settings: Mutex::new(settings),
             score_after: Mutex::new(0),
+            reports: Mutex::new(None),
+            accept: Mutex::new(false),
+            differ: Mutex::new(0),
+            account: Mutex::new(None),
         });
         let module = RiskModule::new(
             Arc::new(SystemClock),
