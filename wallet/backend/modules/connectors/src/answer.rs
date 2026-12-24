@@ -152,23 +152,7 @@ impl ConnectorModule {
             Outcome::Answer(reply) => reply.as_ref(),
             Outcome::Silence => None,
         };
-        let limit = self.ports().settings().answer_bytes;
-        let mut verdict = match outcome {
-            Outcome::Silence => (Class::Unknown, Some(Detail::Timeout)),
-            Outcome::Answer(_) => judged(reply, found.kind, sent.enquiry, limit),
-        };
-        let absent = (Class::NotSent, Some(Detail::NotKnown));
-        if verdict == absent && !self.absence(&call, &found)? {
-            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
-        }
-        // An enquiry that did not leave says nothing about the request.
-        if sent.enquiry && verdict.0 == Class::NotSent && verdict != absent {
-            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
-        }
-        let mut statement = None;
-        if found.kind == OperationKind::Value {
-            (verdict, statement) = self.stated(&call, verdict, reply, &mut alerts)?;
-        }
+        let (verdict, statement) = self.verdict(&call, &found, sent, outcome, &mut alerts)?;
         if verdict.1 == Some(Detail::PermitInvalid) {
             permit_refused(tx, &call).await?;
             alerts.push(Alarm::PermitRefused);
@@ -214,6 +198,39 @@ impl ConnectorModule {
                 .await?;
         }
         Ok((verdict.0, connector, alerts))
+    }
+
+    /// The class that counts, with the statement that proves it where money moves.
+    fn verdict(
+        &self,
+        call: &Call,
+        found: &Facts,
+        sent: Sent,
+        outcome: &Outcome,
+        alerts: &mut Alerts,
+    ) -> Result<(Verdict, Option<String>), Fault> {
+        let reply = match outcome {
+            Outcome::Answer(reply) => reply.as_ref(),
+            Outcome::Silence => None,
+        };
+        let limit = self.ports().settings().answer_bytes;
+        let mut verdict = match outcome {
+            Outcome::Silence => (Class::Unknown, Some(Detail::Timeout)),
+            Outcome::Answer(_) => judged(reply, found.kind, sent.enquiry, limit),
+        };
+        let absent = (Class::NotSent, Some(Detail::NotKnown));
+        if verdict == absent && !self.absence(call, found)? {
+            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
+        }
+        // An enquiry that did not leave says nothing about the request.
+        if sent.enquiry && verdict.0 == Class::NotSent && verdict != absent {
+            verdict = (Class::Unknown, Some(Detail::NotKnownYet));
+        }
+        let mut statement = None;
+        if found.kind == OperationKind::Value {
+            (verdict, statement) = self.stated(call, verdict, reply, alerts)?;
+        }
+        Ok((verdict, statement))
     }
 
     /// What counts for a call with money: the class only with the statement of the program that
