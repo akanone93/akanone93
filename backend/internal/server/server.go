@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/observability"
+	"github.com/nightCode42/plux3/backend/internal/runtimesync"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
@@ -67,6 +68,9 @@ type Server struct {
 	// mutual TLS (SEC-043); internal is nil unless one is configured.
 	internalMux *http.ServeMux
 	internal    *http.Server
+	// runtimeSync answers server runtimes; nil without the api role's
+	// services.
+	runtimeSync *runtimesync.Handler
 	// hsts is the Strict-Transport-Security value; empty disables it.
 	hsts string
 	// edition answers what the installation's licence allows (GOV-030);

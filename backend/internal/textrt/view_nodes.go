@@ -222,6 +222,9 @@ func (w *walker) variant(x *shown) {
 			break
 		}
 	}
+	if drawn, ok := w.s.enrolled[x.node.experiment]; ok {
+		w.s.noteExposure(x.node.experiment, drawn)
+	}
 	p := x.place
 	p.path = x.id
 	w.visit(p, arm.node)

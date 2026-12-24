@@ -1294,8 +1294,8 @@ var registry = []Definition{
 	},
 	{
 		TextSessionStateUnavailable, "TEXT_SESSION_STATE_UNAVAILABLE", SeverityError, "Text session state unavailable",
-		"The session state could not be read or written, so the session ended instead of continuing with a state that may be wrong (CHN-012).",
-		"Check the shared cache; the user starts a new session.", false,
+		"The state a session needs is not available, so the session ended instead of continuing with one that may be wrong. The session state could not be read or written (CHN-012), or the server runtime lacks a verified release state or its keys, because the api role is away or refuses the runtime (USSD-034).",
+		"Check the shared cache, that the runtime reaches the api role, and that it is enrolled and not revoked; the user starts a new session.", false,
 	},
 	{
 		TextReleaseUnavailable, "TEXT_RELEASE_UNAVAILABLE", SeverityError, "Release not available to the text channel",

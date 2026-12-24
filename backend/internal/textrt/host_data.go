@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
+	"github.com/nightCode42/plux3/backend/internal/controldoc"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 )
@@ -71,6 +72,7 @@ func (l *dataLoader) spec(sc *scopeState, m *sourceModel) *sourceSpec {
 	spec, ok := l.specs[m]
 	if !ok {
 		spec = readSource(m, sc.env.owner)
+		spec.off = l.s.killed(controldoc.ScopeDataSource, m.id)
 		l.specs[m] = spec
 	}
 	return spec

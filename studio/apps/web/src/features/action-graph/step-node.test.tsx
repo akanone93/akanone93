@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, expect, test } from "bun:test";
+import { I18nProvider } from "@lingui/react";
 import { createStudioI18n } from "@plux/i18n";
 import { type PxlBackend, PxlService } from "@plux/validator";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -45,11 +46,13 @@ function Graph(): ReactElement {
     location,
   };
   return (
-    <ReactFlowProvider>
-      <GraphContext.Provider value={value}>
-        <StepNode {...({ id: "a" } as NodeProps)} />
-      </GraphContext.Provider>
-    </ReactFlowProvider>
+    <I18nProvider i18n={i18n}>
+      <ReactFlowProvider>
+        <GraphContext.Provider value={value}>
+          <StepNode {...({ id: "a" } as NodeProps)} />
+        </GraphContext.Provider>
+      </ReactFlowProvider>
+    </I18nProvider>
   );
 }
 

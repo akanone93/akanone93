@@ -92,6 +92,13 @@ func ConnectionKeyInfo(runtimeID, connectionID string) []byte {
 	return lengthPrefixed(connectionKeyContext, runtimeID, connectionID)
 }
 
+// ConnectionData is what is authenticated with the sealed secrets of a
+// connection: its identifier, a zero byte and the version of its configuration
+// in decimal. So secrets are never taken for those of another version.
+func ConnectionData(connectionID string, version int64) []byte {
+	return strconv.AppendInt(append([]byte(connectionID), 0), version, 10)
+}
+
 // lengthPrefixed appends each part to a label after its length as four
 // big-endian bytes.
 func lengthPrefixed(label string, parts ...string) []byte {

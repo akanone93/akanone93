@@ -67,6 +67,10 @@ type Scope struct {
 	Organization, App, Environment string
 	// User is the identity the institution gave the person (CHN-018).
 	User string
+	// Number is the person's number in E.164. It names somebody the
+	// institution does not know, and only to a store of the institution: what
+	// Plux hosts belongs to an identified person.
+	Number string
 }
 
 // For returns the store of one person in one environment of an app. The
@@ -302,16 +306,13 @@ func (s *store) open(v view, collection string, row dbgen.ListUserDataRow) (text
 // Put writes a record if its stored version is still r.Version, zero for a
 // new one, and returns the new version.
 func (s *store) Put(ctx context.Context, collection string, r textrt.Record) (int64, error) {
-	if !json.Valid(r.Value) {
-		return 0, plxerr.New(plxerr.InvalidFormat, "the value of a user-data record is not JSON")
-	}
 	set, err := s.limits(ctx)
 	if err != nil {
 		return 0, err
 	}
-	size := int64(len(r.Key)) + int64(len(r.Value))
-	if most := set.Get(limits.UserDataRecordBytes); size > most {
-		return 0, plxerr.New(plxerr.UserDataQuotaExceeded, "a record of %d bytes is larger than the limit of %d bytes (userData.recordBytes)", size, most)
+	size, err := checkRecord(set, r)
+	if err != nil {
+		return 0, err
 	}
 	var version int64
 	err = s.write(ctx, func(ctx context.Context, v view) error {
@@ -376,6 +377,18 @@ func (s *store) Delete(ctx context.Context, collection, key string, version int6
 		}
 		return s.renew(ctx, v, set)
 	})
+}
+
+// checkRecord returns the size of a record, or why no store takes it.
+func checkRecord(set limits.Set, r textrt.Record) (int64, error) {
+	if !json.Valid(r.Value) {
+		return 0, plxerr.New(plxerr.InvalidFormat, "the value of a user-data record is not JSON")
+	}
+	size := int64(len(r.Key)) + int64(len(r.Value))
+	if most := set.Get(limits.UserDataRecordBytes); size > most {
+		return 0, plxerr.New(plxerr.UserDataQuotaExceeded, "a record of %d bytes is larger than the limit of %d bytes (userData.recordBytes)", size, most)
+	}
+	return size, nil
 }
 
 // limits returns the limits of the app.

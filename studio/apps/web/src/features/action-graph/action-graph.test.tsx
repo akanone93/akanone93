@@ -175,6 +175,35 @@ describe("[STU-065] action graph editor", () => {
     expect(await screen.findByRole("region", { name: "pop1", hidden: true })).toBeTruthy();
   }, 40_000);
 
+  test("[STU-148] a sendSms step shows its template and that template's parameters, and refuses a sensitive value", async () => {
+    const s = await openEditor(
+      {
+        steps: [{ id: "sms", action: "sendSms", input: { template: "receipt", params: { code: "a" } } }],
+      },
+      {
+        documents: [
+          {
+            ...plugin,
+            json: {
+              ...plugin.json,
+              state: [{ name: "token", type: "string", sensitive: true }],
+              smsTemplates: [{ key: "receipt", params: [{ name: "code", type: "string", required: true }] }],
+            },
+          },
+          page({ steps: [{ id: "sms", action: "sendSms", input: { template: "receipt", params: { code: "a" } } }] }),
+        ],
+      },
+    );
+    const node = await screen.findByLabelText("sms", {}, { timeout: 10_000 });
+    expect(within(node).getByRole("combobox", { name: /^Template/ }).textContent).toContain("receipt");
+    fireEvent.change(within(node).getByDisplayValue("a"), { target: { value: "b" } });
+    expect(steps(s)[0]?.input).toEqual({ template: "receipt", params: { code: "b" } });
+    fireEvent.change(within(node).getByDisplayValue("b"), { target: { value: "plugin.token" } });
+    fireEvent.click(within(node).getAllByRole("button", { name: "PXL expression" })[0] as HTMLElement);
+    expect(within(node).getByRole("alert").textContent).toContain("sensitive");
+    expect(steps(s)[0]?.input).toEqual({ template: "receipt", params: { code: "plugin.token" } });
+  }, 40_000);
+
   test("an empty input can be turned to PXL: the field stays until an expression is typed or erased (SCH-011)", async () => {
     const s = await openEditor({ steps: [{ id: "kvGet1", action: "kvGet", input: { key: "" } }] });
     const node = await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 });

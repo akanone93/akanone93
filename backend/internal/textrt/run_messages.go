@@ -56,7 +56,7 @@ func runTrackEvent(ctx context.Context, c *actionCall) (actionResult, error) {
 			e.Attributes["props."+key] = textOf(v)
 		}
 	}
-	c.session.host.Emit(ctx, e)
+	c.session.emit(ctx, e)
 	return actionResult{}, nil
 }
 

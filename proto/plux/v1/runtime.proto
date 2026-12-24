@@ -14,9 +14,9 @@ option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1
 // deployments of the ussd role that may receive releases and keys and serve
 // the apps in their scopes (USSD-031, USSD-032, ADR-0125).
 //
-// Runtimes belong to the installation. Every call needs an installation
-// administrator who holds ussd.runtimes.manage in the organisation the call
-// acts in, with a step-up. Each change is audited.
+// Runtimes belong to the installation. Every call but RotateChannelKey needs an
+// installation administrator who holds ussd.runtimes.manage in the organisation
+// the call acts in, with a step-up. Each change is audited.
 service ServerRuntimeService {
   // EnrolServerRuntime lets a runtime serve the apps in its scopes. PLX-6309
   // when an environment of one of them does not accept where the runtime's keys
@@ -38,6 +38,11 @@ service ServerRuntimeService {
   // RevokeServerRuntime ends a runtime for good, within seconds. Its name and
   // keys are never enrolled again.
   rpc RevokeServerRuntime(RevokeServerRuntimeRequest) returns (RevokeServerRuntimeResponse) {}
+  // RotateChannelKey gives the text channels of an app a new current key, from
+  // which the keys of sessions, messages and hosted user data are derived. The
+  // older keys stay, because they open what was sealed before, and runtimes
+  // take up the new one within ten minutes. It needs ussd.manage on the app.
+  rpc RotateChannelKey(RotateChannelKeyRequest) returns (RotateChannelKeyResponse) {}
 }
 
 // ServerRuntimeStatus says whether a runtime may call.
@@ -164,4 +169,14 @@ message RevokeServerRuntimeRequest {
 
 message RevokeServerRuntimeResponse {
   ServerRuntime server_runtime = 1;
+}
+
+message RotateChannelKeyRequest {
+  string app_id = 1;
+}
+
+message RotateChannelKeyResponse {
+  // key_id names the new key. The key itself never leaves the server but
+  // wrapped for a runtime.
+  string key_id = 1;
 }

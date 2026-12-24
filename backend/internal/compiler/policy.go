@@ -67,15 +67,16 @@ func (u *unit) lintNode(n *node) {
 }
 
 // lintGraph checks a graph's literal inputs and what it sends to
-// analytics.
+// analytics and by SMS.
 func (u *unit) lintGraph(g *graph) {
-	u.redactions(g)
+	sensitive := u.redactions(g)
 	for _, s := range g.lowered {
 		for _, x := range stepAndAlternative(s) {
 			for _, in := range x.inputs {
 				u.lintValue(g.file, in.ptr, in.value)
 			}
 			u.sensitiveToAnalytics(g, x)
+			u.sensitiveToSMS(g, x, sensitive)
 		}
 	}
 }

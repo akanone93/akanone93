@@ -15,7 +15,11 @@ import (
 
 // place is an environment the runtime may serve. Manifests and control
 // documents name it by its key.
-type place struct{ organization, app, environment, key string }
+type place struct {
+	organization, app, environment, key string
+	// production says that no development key may have signed what it serves.
+	production bool
+}
 
 // places are the environments the api role lists for the runtime. What is not
 // among them is never asked for: the api role would refuse the call as it
@@ -80,7 +84,7 @@ func (c *Client) list(ctx context.Context) error {
 	}
 	all := make(map[string]place, len(res.GetEnvironments()))
 	for _, e := range res.GetEnvironments() {
-		all[e.GetEnvironmentId()] = place{organization: e.GetOrganizationId(), app: e.GetAppId(), environment: e.GetEnvironmentId(), key: e.GetKey()}
+		all[e.GetEnvironmentId()] = place{organization: e.GetOrganizationId(), app: e.GetAppId(), environment: e.GetEnvironmentId(), key: e.GetKey(), production: e.GetProduction()}
 	}
 	c.places.mu.Lock()
 	defer c.places.mu.Unlock()

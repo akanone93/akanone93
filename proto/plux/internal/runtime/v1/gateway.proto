@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.internal.runtime.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/runtimepb;runtimepb";
+
+// RuntimeGatewayService makes the calls of text-channel sessions to customers'
+// APIs and to functions (CHN-019, CHN-025, USSD-022, ADR-0126). It is the way
+// of the ussd role to the secure gateway: every check a device's call goes
+// through runs here in the same code.
+//
+// The gateway and the api role serve it on their internal listener. A call
+// needs the client certificate the runtime was enrolled with and, in the header
+// `Plux-Runtime-Proof`, a proof signed with the runtime's proof key that also
+// names the session and the SHA-256 of this message as it was sent. A runtime
+// that is refused gets PLX-6309.
+//
+// It is internal: it is not part of the public API contract and carries no
+// compatibility promise beyond the roles of one release. The runtime is not
+// believed about a person: their token, the exceptions of the app and the
+// approval of a transaction are verified here.
+service RuntimeGatewayService {
+  // Call forwards one request to a registered upstream (SEC-030).
+  rpc Call(CallRequest) returns (CallResponse) {}
+  // CreateChallenge opens the challenge of a transaction, which the institution
+  // approves together with the PIN (USSD-027).
+  rpc CreateChallenge(CreateChallengeRequest) returns (CreateChallengeResponse) {}
+  // Invoke runs a function: one of the server as for a device, and one placed
+  // on the device in the function runner (CHN-025).
+  rpc Invoke(InvokeRequest) returns (InvokeResponse) {}
+}
+
+// Session is the session a call is made for. Its identifier is in the proof and
+// only there.
+message Session {
+  string app_id = 1;
+  string environment_id = 2;
+  // channel is the text channel, "ussd".
+  string channel = 3;
+  // user_token is the institution's token of the person, or empty before they
+  // have signed in. It is bound to the session and to the runtime's proof key.
+  string user_token = 4;
+  // factors are what the runtime has seen verified: "sim", "pin", "inapp". The
+  // gateway counts only what it can account for.
+  repeated string factors = 5;
+  // exception_id names the exception the call relies on, or is empty.
+  string exception_id = 6;
+  // sim_unknown says that the operator gives no SIM-swap answer, as opposed to
+  // a SIM that was swapped. Both lack the factor "sim", and an exception can
+  // accept only the first.
+  bool sim_unknown = 7;
+}
+
+message CallRequest {
+  Session session = 1;
+  string upstream = 2;
+  // operation is empty for the load of a data source.
+  string operation = 3;
+  // plugin is the key of the plugin that calls (SEC-080).
+  string plugin = 4;
+  string method = 5;
+  // path is the path with its query, relative to the upstream's base URL.
+  string path = 6;
+  map<string, string> headers = 7;
+  // body is empty for a request without one.
+  bytes body = 8;
+  // idempotency_key is the same for every attempt of one step (CHN-014). It
+  // reaches the upstream as the header `Idempotency-Key`.
+  string idempotency_key = 9;
+  // approval confirms a transaction.
+  Approval approval = 10;
+}
+
+// Approval is an institution's approval of a transaction (USSD-027).
+message Approval {
+  string challenge_id = 1;
+  // signature is r and s of an ES256 signature, in base64url without padding.
+  string signature = 2;
+  string key_id = 3;
+  // signed_at is an RFC 3339 time; the signature covers its text.
+  string signed_at = 4;
+}
+
+message CallResponse {
+  int32 status = 1;
+  map<string, string> headers = 2;
+  bytes body = 3;
+}
+
+message CreateChallengeRequest {
+  Session session = 1;
+  string upstream = 2;
+  string operation = 3;
+  // summary is the canonical JSON (RFC 8785) of what the person is shown.
+  bytes summary = 4;
+}
+
+message CreateChallengeResponse {
+  string challenge_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  // summary is what the institution approves: the request's summary with the
+  // values the server holds for the transaction.
+  bytes summary = 3;
+}
+
+message InvokeRequest {
+  Session session = 1;
+  string function = 2;
+  uint32 version = 3;
+  // input is JSON.
+  bytes input = 4;
+  string idempotency_key = 5;
+}
+
+message InvokeResponse {
+  oneof result {
+    // output is JSON.
+    bytes output = 1;
+    BusinessError business_error = 2;
+  }
+}
+
+// BusinessError is an error the function declares itself (FN-022).
+message BusinessError {
+  string code = 1;
+  string message_key = 2;
+  // params is JSON, or empty.
+  bytes params = 3;
+}

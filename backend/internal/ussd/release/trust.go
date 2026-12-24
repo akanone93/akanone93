@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -37,13 +38,18 @@ type trust struct {
 	// required forbids.
 	pin      *[sha256.Size]byte
 	required bool
+	// production makes everything a development key signed refused (SEC-056).
+	production bool
 
 	// busy holds one token, which whoever talks to the api role has. The
 	// fields below change only then, and only under mu.
 	busy chan struct{}
 
-	mu       sync.Mutex
-	root     *updatemeta.Root
+	mu   sync.Mutex
+	root *updatemeta.Root
+	// kinds says of each key the environment signs with whether it is a
+	// production key. It is learned anew each time the roots are followed.
+	kinds    map[string]string
 	floor    updatemeta.Floor
 	controls map[string]int64
 	// expires is the expiry of the newest timestamp, and checked is when it
@@ -59,12 +65,38 @@ func (t *trust) fetch(ctx context.Context, name string) (raw []byte, found bool,
 		return nil, false, nil
 	case err != nil:
 		return nil, false, err
+	}
+	if strings.HasSuffix(name, rootSuffix) {
+		if err := t.learn(res.GetKeyEnvironments()); err != nil {
+			return nil, false, err
+		}
+	}
+	switch {
 	case res.GetMissing():
 		return nil, false, nil
 	case int64(len(res.GetDocument())) > t.maxBytes:
 		return nil, false, unverified("%s has more than %d bytes (%s)", name, t.maxBytes, limits.UpdateMetadataBytes)
 	}
 	return res.GetDocument(), true, nil
+}
+
+// rootSuffix ends the name of every root file.
+const rootSuffix = ".root.json"
+
+// learn notes which keys are production keys. As on a device, one key of a
+// production environment that is not refuses the environment (SEC-056).
+func (t *trust) learn(kinds map[string]string) error {
+	if t.production {
+		for id, kind := range kinds {
+			if kind != updatemeta.EnvProduction {
+				return fmt.Errorf("release: the environment %s lists the key %s: %w", t.environment, id, updatemeta.ErrDevelopmentKey)
+			}
+		}
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.kinds = kinds
+	return nil
 }
 
 // need is fetch for a file the environment must have.
@@ -78,9 +110,9 @@ func (t *trust) need(ctx context.Context, name string) ([]byte, error) {
 
 // under runs action with the verifier of the trusted root, one call at a
 // time. The chain of roots is followed first when no root is trusted yet or
-// the trusted one has expired, and once more when too few of its keys signed,
-// since the keys may have been rotated. A root keeps its trust even when the
-// action fails.
+// the trusted one has expired, and once more when too few of its keys signed
+// or one is not known to be a production key, since the keys may have been
+// rotated. A root keeps its trust even when the action fails.
 func (t *trust) under(ctx context.Context, action func(updatemeta.Verifier) error) error {
 	select {
 	case t.busy <- struct{}{}:
@@ -96,7 +128,7 @@ func (t *trust) under(ctx context.Context, action func(updatemeta.Verifier) erro
 		followed = true
 	}
 	err := action(t.verifier())
-	if err == nil || followed || !errors.Is(err, updatemeta.ErrThreshold) {
+	if err == nil || followed || !errors.Is(err, updatemeta.ErrThreshold) && !errors.Is(err, updatemeta.ErrDevelopmentKey) {
 		return err
 	}
 	if err := t.follow(ctx); err != nil {
@@ -106,7 +138,7 @@ func (t *trust) under(ctx context.Context, action func(updatemeta.Verifier) erro
 }
 
 func (t *trust) verifier() updatemeta.Verifier {
-	return updatemeta.Verifier{Root: *t.root, Floor: t.floor, Now: t.now()}
+	return updatemeta.Verifier{Root: *t.root, Production: t.production, KeyEnvironments: t.kinds, Floor: t.floor, Now: t.now()}
 }
 
 // rootValid reports whether the trusted root has not expired.
@@ -124,7 +156,7 @@ func (t *trust) follow(ctx context.Context) error {
 		}
 	}
 	for {
-		raw, found, err := t.fetch(ctx, strconv.FormatInt(t.root.Version+1, 10)+".root.json")
+		raw, found, err := t.fetch(ctx, strconv.FormatInt(t.root.Version+1, 10)+rootSuffix)
 		if err != nil {
 			return err
 		}
@@ -155,7 +187,7 @@ func (t *trust) first(ctx context.Context) error {
 	if t.pin == nil && t.required {
 		return unverified("the environment %s has no root in ussd.trustedRoots, and ussd.requireTrustedRoots is set", t.environment)
 	}
-	raw, err := t.need(ctx, "1.root.json")
+	raw, err := t.need(ctx, "1"+rootSuffix)
 	if err != nil {
 		return err
 	}

@@ -844,6 +844,12 @@ msgstr "{kind, select, syslog {Syslog (RFC 5424)} cef {CEF} otlp {OTLP-Logs} web
 msgid "style.elevation"
 msgstr "{level, select, none {Kein Schatten} custom {Eigener Schatten} other {Erhebung {level}}}"
 
+#. Segment counter of a language
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.segmentsIn"
+msgstr "{locale}: {segments} SMS, {length} Zeichen"
+
 #. Summary of a parsed import file.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -1468,6 +1474,12 @@ msgstr "{seconds, plural, one {Einmal gültig, noch # Sekunde} other {Einmal gü
 msgid "timeline.meta"
 msgstr "{seconds} s · {tracks, plural, one {# Spur} other {# Spuren}}"
 
+#. Segment counter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.segments"
+msgstr "{segments} SMS, {length} Zeichen"
+
 #. An icon set of the icon picker: Material Symbols or the Cupertino (iOS) icons.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -1593,6 +1605,18 @@ msgstr "{type} ausgewählt"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} von {limit}"
+
+#. Label budget
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.budgetGsm"
+msgstr "{used} von {limit} Zeichen"
+
+#. Label budget
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.budgetUcs"
+msgstr "{used} von {limit} Zeichen (UCS-2)"
 
 #. An image's size in pixels.
 #. js-lingui-explicit-id
@@ -1809,6 +1833,12 @@ msgstr "Ein Sicherheitsschlüssel oder Passkey ist Ihr zweiter Faktor: Sie melde
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badSegmentKey"
 msgstr "Ein Segmentschlüssel besteht aus Kleinbuchstaben, Ziffern und Bindestrichen und beginnt mit einem Buchstaben."
+
+#. Refusal of an SMS parameter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.sensitiveRefused"
+msgstr "Ein sensibler Wert kann nicht per SMS gesendet werden."
 
 #. Shown when the app has fewer than two pages.
 #. js-lingui-explicit-id
@@ -2200,6 +2230,12 @@ msgstr "Akteur"
 msgid "admin.colActor"
 msgstr "Akteur"
 
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classMapped"
+msgstr "Angepasst"
+
 #. JSON Patch operation that adds a value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
@@ -2253,6 +2289,12 @@ msgstr "{name} hinzufügen"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.addNamed"
 msgstr "{name} zum Graphen hinzufügen"
+
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuAdd"
+msgstr "{plugin} hinzufügen"
 
 #. Button that adds a plugin key to app.json's plugins list.
 #. js-lingui-explicit-id
@@ -2650,6 +2692,12 @@ msgstr "Wert für Segment hinzufügen"
 msgid "appNavigation.addShell"
 msgstr "Shell hinzufügen"
 
+#. Quick add button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.addSms"
+msgstr "SMS nach {port} einfügen"
+
 #. Button that adds a rollout stage.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
@@ -2721,6 +2769,12 @@ msgstr "Token hinzufügen"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.upstreams.add"
 msgstr "Upstream hinzufügen"
+
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeFix"
+msgstr "USSD-Alternative hinzufügen"
 
 #. Button that adds a value to an enum.
 #. js-lingui-explicit-id
@@ -2911,6 +2965,12 @@ msgstr "Alle"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.kind.all"
+msgstr "Alle"
+
+#. Problems filter: every finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterAll"
 msgstr "Alle"
 
 #. Status filter button: active and archived apps.
@@ -3344,6 +3404,12 @@ msgstr "App-Symbol"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.grantApp"
 msgstr "App-ID (leer für die Organisation)"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appLink"
+msgstr "App-Link per SMS"
 
 #. Button in the app canvas's Overview: opens the Action graph editor on what the app does on resume, pause, a push, an error and host events.
 #. js-lingui-explicit-id
@@ -3806,6 +3872,12 @@ msgstr "Bitten Sie eine Administratorin oder einen Administrator, eine App anzul
 msgid "chrome.noorg.body"
 msgstr "Bitten Sie eine Administratorin oder einen Administrator, Sie in eine Organisation einzuladen."
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.consent"
+msgstr "Telemetrie-Einwilligung erfragen"
+
 #. Choice of a caching policy (networkFirst).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
@@ -3985,6 +4057,12 @@ msgstr "Auto-Layout"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.latency"
 msgstr "Autosave bis Gerät: {ms} ms"
+
+#. The text a new USSD alternative shows
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeText"
+msgstr "In der App verfügbar"
 
 #. Hold of a request that waits for approvers.
 #. js-lingui-explicit-id
@@ -4860,6 +4938,12 @@ msgstr "Änderungen am Gateway brauchen die Berechtigung gateway.manage."
 msgid "shell.needs-manage"
 msgstr "Zum Ändern der Shell-Einstellungen ist die Berechtigung zum Verwalten der App nötig."
 
+#. Warning
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataNote"
+msgstr "Ein Wechsel verschiebt keine Daten."
+
 #. Label of the channel filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -4870,6 +4954,12 @@ msgstr "Kanal"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.channel"
+msgstr "Kanal"
+
+#. Filter of the Problems list
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filter"
 msgstr "Kanal"
 
 #. Column heading.
@@ -8147,6 +8237,12 @@ msgstr "Ende (leer: bei Abschluss)"
 msgid "releases.endLabel"
 msgstr "Ende des Rollouts"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowEnd"
+msgstr "Sitzung beenden"
+
 #. State of a rollout.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -8728,6 +8824,12 @@ msgstr "Alle Apps"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.auditCaption"
 msgstr "Jede Änderung dieser Organisation, durchsuchbar und exportierbar."
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuDefault"
+msgstr "Alle aktivierten Plugins werden gelistet."
 
 #. A restriction that applies in every environment of its app.
 #. js-lingui-explicit-id
@@ -10186,6 +10288,12 @@ msgstr "Höhe"
 msgid "preview.height"
 msgstr "Höhe (logische Pixel)"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataInstitution"
+msgstr "Bei Ihrer Institution"
+
 #. Label of the help menu.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -10234,11 +10342,29 @@ msgstr "Ausgeblendet"
 msgid "analytics.replayMasked"
 msgstr "Verborgen"
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuHide"
+msgstr "{entry} ausblenden"
+
 #. Tooltip of a layer's eye: hides the widget on the canvas only; the device is not affected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.layerHide"
 msgstr "Auf der Canvas ausblenden (Strg+Umschalt+H)"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hide"
+msgstr "Auf USSD ausblenden"
+
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hideFix"
+msgstr "Auf USSD ausblenden"
 
 #. Button that collapses the plugins panel of the canvas.
 #. js-lingui-explicit-id
@@ -10336,6 +10462,18 @@ msgstr "Start"
 msgid "pluginCanvas.partHome"
 msgstr "Start"
 
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.homeMenu"
+msgstr "Startmenü"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuTitle"
+msgstr "Titel des Startmenüs"
+
 #. Kind name in the unread step.
 #. js-lingui-explicit-id
 #: apps/web/src/components/setup-to-do.messages.ts
@@ -10389,6 +10527,12 @@ msgstr "Host-Schriften"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.project.title"
 msgstr "Host-Projekt"
+
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataPlux"
+msgstr "Bei Plux gehostet"
 
 #. Heading of the list of web hosts whose https links open the app.
 #. js-lingui-explicit-id
@@ -11838,6 +11982,12 @@ msgstr "Kleinste {what}"
 msgid "dialog.unsaved.leave"
 msgstr "Verlassen"
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.excludePage"
+msgstr "{page} weglassen"
+
 #. Hint on the details step when importing an archive.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -11855,6 +12005,12 @@ msgstr "Ohne Speichern verlassen?"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.left"
 msgstr "Links"
+
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classSilent"
+msgstr "Weggelassen, Inhalt bleibt"
 
 #. Accessible name of the dock at the left of the canvas.
 #. js-lingui-explicit-id
@@ -12767,6 +12923,12 @@ msgstr "Speicherspitze (Bytes)"
 msgid "ussd.menu"
 msgstr "Menüeinträge"
 
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.pluginLabel"
+msgstr "Menüeintrag"
+
 #. Field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -12802,6 +12964,12 @@ msgstr "Meldung während der Pause ({language})"
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.toasts"
 msgstr "Meldungen"
+
+#. Palette group
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.messaging"
+msgstr "Nachrichten"
 
 #. Label of the HTTP method.
 #. js-lingui-explicit-id
@@ -13036,6 +13204,12 @@ msgstr "Bewegen"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.move"
 msgstr "Verschieben"
+
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuUp"
+msgstr "{entry} nach oben"
 
 #. Button: opens a dialog to place a box at exact canvas coordinates (keyboard alternative to dragging).
 #. js-lingui-explicit-id
@@ -13444,6 +13618,12 @@ msgstr "nahe am Limit"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.minTarget"
 msgstr "Benötigt eine Touch-Fläche von mindestens 44 mal 44 dp."
+
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classBlocked"
+msgstr "Braucht eine Alternative"
 
 #. Status: translated and waiting for a review.
 #. js-lingui-explicit-id
@@ -14633,6 +14813,12 @@ msgstr "Nicht erlaubt"
 msgid "panelTabs.perfUnknown"
 msgstr "Nicht verfügbar"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userDataNone"
+msgstr "Nicht gewählt"
+
 #. The developer console's state while it is closed or has no dev session.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -15082,6 +15268,18 @@ msgstr "Vom ersten Schritt"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.off"
 msgstr "Aus"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.enabled"
+msgstr "Über USSD anbieten"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.handoff"
+msgstr "Ohne Datenverbindung Fortsetzung über USSD anbieten"
 
 #. Status chip: the browser has no network.
 #. js-lingui-explicit-id
@@ -15749,6 +15947,12 @@ msgstr "Anderes Plugin"
 msgid "pageSettings.routeExternal"
 msgstr "Andere Plugins öffnen diese Route ({plugins}); ändern Sie zuerst diese."
 
+#. Heading of channel findings that name no flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.otherFindings"
+msgstr "Weitere USSD-Meldungen"
+
 #. A shape's border line: its colour and width.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -15975,6 +16179,12 @@ msgstr "Seitenzustand, der zu Parametern wurde"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
 msgid "designers.source.pages"
+msgstr "Seiten"
+
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.pages"
 msgstr "Seiten"
 
 #. Accessible name of the links between the pages of the data area.
@@ -17332,6 +17542,12 @@ msgstr "Zins"
 msgid "lock.lost.retake"
 msgstr "Erneut übernehmen und anwenden"
 
+#. Heading of blocked elements of one flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.reachedBy"
+msgstr "Erreicht über {flow}"
+
 #. Column saying whether the gateway or devices use a value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -17854,6 +18070,12 @@ msgstr "Entfernen"
 msgid "quick.removeStep"
 msgstr "{action} entfernen"
 
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.menuRemove"
+msgstr "{entry} entfernen"
+
 #. Accessible name of the button that removes a host font from the list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -18178,6 +18400,12 @@ msgstr "Diesen Sicherheitsschlüssel entfernen?"
 msgid "designers.themeRemoveToken"
 msgstr "Token {token} entfernen"
 
+#. Button
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.removeAlternative"
+msgstr "USSD-Alternative entfernen"
+
 #. Button that removes a server-held value from an operation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -18381,6 +18609,12 @@ msgstr "Bisheriges ersetzen"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.replace"
 msgstr "Ersetzen…"
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hasAlternative"
+msgstr "Auf USSD durch eine Alternative ersetzt."
 
 #. Explains what Replace does to an asset that is named by its key, as asset:key.
 #. js-lingui-explicit-id
@@ -19148,6 +19382,12 @@ msgstr "Läufe"
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.handlerSet"
 msgstr "Führt Aktionen aus"
+
+#. USSD class
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.classNative"
+msgstr "Läuft unverändert"
 
 #. Label of where the function runs.
 #. js-lingui-explicit-id
@@ -20133,6 +20373,12 @@ msgstr "Senden"
 msgid "designers.source.uploadBody"
 msgstr "Datei senden"
 
+#. Choice
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowSms"
+msgstr "Ergebnis per SMS senden"
+
 #. Label of the switch that sends the signed-in user's token with each request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -20288,6 +20534,12 @@ msgstr "Sitzungen"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.funnelChart"
 msgstr "Sitzungen pro Trichterschritt"
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.bound"
+msgstr "Wird durch Übersetzung oder Ausdruck gesetzt; im JSON-Editor bearbeiten."
 
 #. Button that sets the prop differently in the previewed locale.
 #. js-lingui-explicit-id
@@ -20559,6 +20811,12 @@ msgstr "Kurzwahlen"
 msgid "ussd.codesTitle"
 msgstr "Kurzwahlen"
 
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.label"
+msgstr "Kurzbezeichnung"
+
 #. Which state of the list the canvas draws.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
@@ -20570,6 +20828,12 @@ msgstr "Anzeigen"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.layers.show"
 msgstr "{name} auf der Leinwand zeigen"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.onlyPage"
+msgstr "{page} nur auf USSD zeigen"
 
 #. Button that starts connecting a phone again.
 #. js-lingui-explicit-id
@@ -20696,6 +20960,12 @@ msgstr "{screen} wird angezeigt"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.chromeShown"
 msgstr "Angezeigt"
+
+#. What an element becomes on USSD
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.shownAs"
+msgstr "Dargestellt als: {mapping}"
 
 #. Button of the environment whose secrets are listed below the list, which it shows.
 #. js-lingui-explicit-id
@@ -20972,6 +21242,12 @@ msgstr "Slots"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.frame.android-small"
 msgstr "Kleines Android-Telefon"
+
+#. Heading
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.templates"
+msgstr "SMS-Vorlagen"
 
 #. Accessible name of the list of snapshots.
 #. js-lingui-explicit-id
@@ -21957,6 +22233,12 @@ msgstr "Vorlage"
 msgid "library.canvas.insert.pick"
 msgstr "Vorlage"
 
+#. Field of sendSms
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.template"
+msgstr "Vorlage"
+
 #. Group of search results.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -22065,6 +22347,12 @@ msgstr "Textkanäle"
 msgid "tests.expectTextEquals"
 msgstr "Text ist gleich"
 
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.templateText"
+msgstr "Text von {key}"
+
 #. Label of the preview text scale select.
 #. js-lingui-explicit-id
 #: apps/web/src/features/preview/preview.messages.ts
@@ -22076,6 +22364,12 @@ msgstr "Textgröße"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.textScale"
 msgstr "Textgröße"
+
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.text"
+msgstr "Ersatztext"
 
 #. Shown on a join prompt when denying or letting the phone try again failed.
 #. js-lingui-explicit-id
@@ -24364,6 +24658,12 @@ msgstr "Dieses Plugin hat bereits einen Aktionsgraphen namens {name}."
 msgid "editor.conflict.title"
 msgstr "Dieses Plugin wurde auf dem Server geändert"
 
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.noTemplates"
+msgstr "Dieses Plugin deklariert keine SMS-Vorlage."
+
 #. Explains a plugin missing from app.json's plugins list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/problems/problems.messages.ts
@@ -25354,6 +25654,12 @@ msgstr "Verwende Kleinbuchstaben-Wörter, durch Punkte oder Bindestriche verbund
 msgid "dialog.stepup.use"
 msgstr "Sicherheitsschlüssel oder Passkey verwenden"
 
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appOn"
+msgstr "App über USSD nutzen"
+
 #. Choice of a caching policy (cacheFirst).
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
@@ -25420,11 +25726,41 @@ msgstr "Benutzeransprüche"
 msgid "gateway.identity.title"
 msgstr "Benutzeranmeldung"
 
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.userData"
+msgstr "Nutzerdatenspeicher"
+
 #. Detail card of a plugin: the names of the Plux Functions it uses.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.functionsUsed"
 msgstr "Nutzt {names}"
+
+#. Title of the channel section
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.section"
+msgstr "USSD"
+
+#. Problems filter: USSD findings
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterUssd"
+msgstr "USSD"
+
+#. Card title
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appTitle"
+msgstr "USSD-Kanal"
+
+#. Switch
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.ussdOnly"
+msgstr "Nur USSD (keine Flutter-App)"
 
 #. Short version label beside a collection in the database designer's list, e.g. v3.
 #. js-lingui-explicit-id
@@ -26104,6 +26440,12 @@ msgstr "Was mit {id} geschehen soll"
 msgid "quick.event"
 msgstr "Wenn"
 
+#. Field
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.slowCall"
+msgstr "Wenn ein Aufruf zu lange dauert"
+
 #. Label of what a failed health gate does.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
@@ -26187,6 +26529,12 @@ msgstr "Wo sich deine Version und die des Servers unterscheiden"
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.healthCaption"
 msgstr "Ob jeder Teil der Installation antwortet."
+
+#. Card caption
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.appCaption"
+msgstr "Ob und wie die App per Kurzwahl nutzbar ist."
 
 #. Caption.
 #. js-lingui-explicit-id
@@ -26457,6 +26805,12 @@ msgstr "Sie können diesen Quellcode lesen, aber nicht ändern."
 #: apps/web/src/features/onboarding/onboarding.messages.ts
 msgid "onboarding.dismiss.hint"
 msgstr "Sie können diese Checkliste über das Hilfemenü wieder anzeigen."
+
+#. Note
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.readOnly"
+msgstr "Sie können dies derzeit nicht bearbeiten."
 
 #. Shown when the editor is read-only (no lock on the plugin or insufficient permission).
 #. js-lingui-explicit-id

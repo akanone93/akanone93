@@ -17,6 +17,11 @@
 // this package), and a test fails when a migration adds a column named like
 // personal data to a table the map does not list.
 //
+// An institution may keep the data of its end users itself (CHN-017). Both
+// requests are then passed on to its storage delegates through Institutions,
+// and its answer is a section of the archive, or a tombstone, named
+// StorageDelegates.
+//
 // Export reads every store of the subject in one transaction and returns one
 // JSON archive with a section per store. The archive is bounded by
 // dsr.exportBytes: a subject whose data exceeds it is refused (PLX-1320),

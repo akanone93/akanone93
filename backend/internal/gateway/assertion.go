@@ -50,6 +50,9 @@ type SCAProof struct {
 	ChallengeID string `json:"cid"`
 	// SummaryHash is the unpadded base64url SHA-256 of the signed summary.
 	SummaryHash string `json:"sh"`
+	// Method is how the transaction was confirmed when no device signed it:
+	// the channel and what the person gave, such as "ussd-pin" (USSD-027).
+	Method string `json:"method,omitempty"`
 }
 
 // AssertionClaims are what the gateway tells an upstream about a call.
@@ -57,8 +60,14 @@ type AssertionClaims struct {
 	// Audience is the upstream's audience.
 	Audience                                       string
 	DeviceID, AppID, EnvironmentID, OrganizationID string
-	// Assurance is the device's assurance level, "AL0" to "AL3".
+	// Assurance is the caller's assurance level, "AL0" to "AL3".
 	Assurance string
+	// Channel, SessionID and Factors describe a session of a text channel,
+	// which has no device: its channel, the session, which stands in the
+	// subject, and the factors that were verified. They are empty for a
+	// device.
+	Channel, SessionID string
+	Factors            []string
 	// Production selects the class of key that signs.
 	Production bool
 	User       *User
@@ -94,9 +103,13 @@ type wireAssertion struct {
 	Usr *User     `json:"usr,omitempty"`
 	SCA *SCAProof `json:"sca,omitempty"`
 	RH  string    `json:"rh,omitempty"`
-	IAT int64     `json:"iat"`
-	EXP int64     `json:"exp"`
-	JTI string    `json:"jti"`
+	// Channel and Factors are absent for a device, whose assertions are the
+	// same bytes as before there were text channels.
+	Channel string   `json:"channel,omitempty"`
+	Factors []string `json:"factors,omitempty"`
+	IAT     int64    `json:"iat"`
+	EXP     int64    `json:"exp"`
+	JTI     string   `json:"jti"`
 }
 
 // Issue signs an assertion for a call.
@@ -112,9 +125,13 @@ func (a *Assertions) Issue(ctx context.Context, c AssertionClaims) (string, erro
 	if a.Now != nil {
 		now = a.Now()
 	}
+	subject := c.DeviceID
+	if c.Channel != "" {
+		subject = c.SessionID
+	}
 	payload, err := json.Marshal(wireAssertion{
-		Iss: a.Issuer, Aud: c.Audience, Sub: c.DeviceID, App: c.AppID, Env: c.EnvironmentID, Org: c.OrganizationID,
-		AL: c.Assurance, Usr: c.User, SCA: c.SCA, RH: c.RequestHash,
+		Iss: a.Issuer, Aud: c.Audience, Sub: subject, App: c.AppID, Env: c.EnvironmentID, Org: c.OrganizationID,
+		AL: c.Assurance, Usr: c.User, SCA: c.SCA, RH: c.RequestHash, Channel: c.Channel, Factors: c.Factors,
 		IAT: now.Unix(), EXP: now.Add(AssertionLifetime).Unix(), JTI: jti,
 	})
 	if err != nil {

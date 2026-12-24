@@ -45,6 +45,11 @@ func VerifyApproval(pub *ecdsa.PublicKey, challengeID string, summaryHash []byte
 	return verifyApproval(pub, challengeID, summaryHash, a, time.Now())
 }
 
+// VerifyApprovalAt is VerifyApproval at a time the caller gives.
+func VerifyApprovalAt(pub *ecdsa.PublicKey, challengeID string, summaryHash []byte, a WireApproval, now time.Time) error {
+	return verifyApproval(pub, challengeID, summaryHash, a, now)
+}
+
 func verifyApproval(pub *ecdsa.PublicKey, challengeID string, summaryHash []byte, a WireApproval, now time.Time) error {
 	if pub == nil || pub.Curve != elliptic.P256() {
 		return plxerr.New(plxerr.USSDApprovalInvalid, "the institution's approval key is not a P-256 key")

@@ -21,10 +21,15 @@ type handoffState struct {
 	// target is the page the person asked for, nil for one that the release
 	// does not have on this channel.
 	target *pageModel
+	// killed says that a kill switch took the page away, in the app too
+	// (CHN-024).
+	killed bool
 }
 
 // handoff shows the runtime's own page on top of the stack.
-func (s *Session) handoff(target *pageModel) { s.handedOff = &handoffState{target: target} }
+func (s *Session) handoff(target *pageModel) {
+	s.handedOff = &handoffState{target: target, killed: s.pageOff(target)}
+}
 
 // sendAppLinkAction is the name of the handler that sends the app's link by
 // SMS, and hostLogoutAction that of the handler that is told of a logout.
@@ -38,7 +43,7 @@ const (
 // sends the link: the app has one, and is more than its text channel.
 func (s *Session) offersAppLink() bool {
 	c := s.rel.app.channel
-	return s.handedOff != nil && c != nil && !c.textOnly && c.appLink != "" && s.handlers[sendAppLinkAction].run != nil
+	return s.handedOff != nil && !s.handedOff.killed && c != nil && !c.textOnly && c.appLink != "" && s.handlers[sendAppLinkAction].run != nil
 }
 
 // sendAppLink is what that option does. A failure is reported and said in a
@@ -79,8 +84,8 @@ type destination struct {
 	params    pxl.Map
 	sensitive map[string]bool
 	mode      navigationMode
-	// by is the run that navigates; its page may be closed by it, and it goes
-	// on until it has to wait.
+	// by is the run that navigates. The step that closes its own page still
+	// ends; the run has no other step after it (ACT-004).
 	by *run
 	// presents says that the run waits for the page.
 	presents bool
@@ -283,7 +288,7 @@ func (r *graphRunner) admitted(ctx context.Context, d destination) (destination,
 		if p == nil {
 			return d, &refusal{}, nil
 		}
-		if p.excluded {
+		if p.excluded || r.session.pageOff(p) {
 			return d, &refusal{target: p}, nil
 		}
 		if slices.Contains(visited, p) {
@@ -605,7 +610,8 @@ func runSetLocale(_ context.Context, c *actionCall) (actionResult, error) {
 
 // runLogout ends the person's session with the institution: the host is told
 // first, while it still knows who it is, then nobody is signed in and every
-// page is closed.
+// page is closed. A device keeps the page, so the steps after this one run
+// here too.
 func runLogout(ctx context.Context, c *actionCall) (actionResult, error) {
 	at, err := stepOf(ctx)
 	if err != nil {
@@ -617,6 +623,7 @@ func runLogout(ctx context.Context, c *actionCall) (actionResult, error) {
 		}
 	}
 	c.session.setIdentity(Identity{})
+	at.run.detached = true
 	at.runner.closeAll(at.run)
 	return actionResult{}, nil
 }

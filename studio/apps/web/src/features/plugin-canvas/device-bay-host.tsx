@@ -113,7 +113,7 @@ export const DeviceBayHost = memo(function DeviceBayHost({
           help={
             fixes === undefined
               ? undefined
-              : (p) => <ProblemFixes problem={p} ctx={{ ...fixes, assets: input.assets }} />
+              : (p) => <ProblemFixes problem={p} ctx={{ ...fixes, assets: input.assets }} onDone={selectProblem?.(p)} />
           }
         />
       }

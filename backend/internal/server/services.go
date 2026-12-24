@@ -61,6 +61,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
+	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -90,6 +91,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -161,6 +163,12 @@ type Services struct {
 	// Connections keeps the connections to operators and says which serves a
 	// short code (USSD-002, USSD-010).
 	Connections *connections.Service
+	// Identities keeps the delegates and keys of institutions and the
+	// exceptions of apps on a text channel (USSD-020, USSD-026).
+	Identities *registry.Service
+	// Messaging decides on the SMS of apps and queues them for the ussd role
+	// (CHN-027, USSD-030).
+	Messaging *messaging.Service
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -676,6 +684,9 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
 		return err
 	}
+	if svc.Identities, err = buildIdentities(k, svc.Tenancy, svc.Documents); err != nil {
+		return err
+	}
 	if svc.Runtimes, err = k.buildRuntimes(svc); err != nil {
 		return err
 	}
@@ -820,6 +831,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	}
 	// After the rollouts, which carry out a request's rollout plan.
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
+	if svc.Messaging, err = buildMessaging(k, svc); err != nil {
+		return err
+	}
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
 	if err != nil {
 		return err
@@ -1206,6 +1220,12 @@ func (s *Server) RegisterAPI(svc *Services) error {
 		return err
 	}
 	s.registerFunctionHost(h)
+	if err := s.registerRuntimeGateway(svc); err != nil {
+		return err
+	}
+	if err := s.registerRuntimeSync(svc); err != nil {
+		return err
+	}
 	if svc.Functions != nil {
 		s.Register(HooksRoute, svc.Functions.HookHandler())
 	}
@@ -1281,7 +1301,8 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		Limiter: limiter, Limits: s.limits, Edition: s.edition,
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
-		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Runtimes: svc.Runtimes,
+		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
+		Messaging:     svc.Messaging,
 		UssdTelemetry: svc.UssdTelemetry,
 	}
 	if svc.AuditCheckpoints != nil {
@@ -1326,8 +1347,12 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
 		},
 		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdIdentityServiceHandler(h.UssdIdentity(), opts)
+		},
+		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
+		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewPluginServiceHandler(h.Plugin(), opts) },
@@ -1534,7 +1559,7 @@ func (s *Server) RegisterGateway(svc *Services) error {
 		connect.WithReadMaxBytes(int(s.limits.Get(limits.APIRequestSize))),
 	)
 	s.registerGateway(svc.Gateway, h, deviceAuth, opts)
-	return nil
+	return s.registerRuntimeGateway(svc)
 }
 
 // Maintenance is the periodic sweep of the worker role: it purges the
@@ -1611,6 +1636,11 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	}
 	if w.svc.Functions != nil {
 		if _, err := w.svc.Functions.PurgeObservations(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.Messaging != nil {
+		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 	}

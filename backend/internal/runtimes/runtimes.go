@@ -102,6 +102,9 @@ type Runtime struct {
 	// signed with: where the keys are, and the key to wrap content keys for.
 	Backend   string
 	Agreement *ecdh.PublicKey
+	// ProofKey is the thumbprint of the key the call was signed with (RFC
+	// 7638), which the token of a person must be bound to (USSD-022).
+	ProofKey string
 	// Session is the text-channel session the runtime says the call is for,
 	// or "".
 	Session string

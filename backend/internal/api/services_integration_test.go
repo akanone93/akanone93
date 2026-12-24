@@ -50,6 +50,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/golden"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
+	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -79,6 +80,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -480,6 +482,15 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	identities, err := registry.New(registry.Options{
+		DB: db, Audit: log, IDs: gen, Crypter: backend, Approvals: approvals, Drafts: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, org, app, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	reports, err := compliance.New(compliance.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Now: cfg.Now})
 	if err != nil {
 		t.Fatal(err)
@@ -512,11 +523,21 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	messages, err := messaging.New(messaging.Options{
+		DB: db, Audit: log, IDs: gen, Counter: shared, Documents: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, s messaging.Scope) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, s.Organization, s.App, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h := &api.Handlers{
-		Archives: archives, Shells: shells,
+		Messaging: messages,
+		Archives:  archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
-		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Runtimes: runtimeService,
+		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService,
 		UssdTelemetry: &api.UssdTelemetry{
 			Usage: textmeter.NewPostgres(db, time.Now), PageSize: 100,
 			Numbers: &ussdtelemetry.Numbers{DB: db, Hash: ussdtelemetry.NumberHasher(backend), Limits: effective, IDs: gen, Now: time.Now},
@@ -577,8 +598,12 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
 		},
 		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdIdentityServiceHandler(h.UssdIdentity(), opts)
+		},
+		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
+		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewSearchServiceHandler(h.Search(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewStudioEventsServiceHandler(h.StudioEvents(), opts)

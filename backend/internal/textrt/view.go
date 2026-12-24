@@ -273,15 +273,14 @@ func (s *Session) look() *viewed {
 // that the person can only see in the app (CHN-008).
 func (s *Session) lookAtHandoff(now *viewed) {
 	now.screen.CanBack = len(s.pages) > 0
-	now.screen.Body = append(now.screen.Body, blocks(screen.BlockText, s.text(textInApp))...)
+	why := textInApp
+	if s.handedOff.killed {
+		why = textSwitchedOff
+	}
+	now.screen.Body = append(now.screen.Body, blocks(screen.BlockText, s.text(why))...)
 	parts := []string{"handoff"}
 	if p := s.handedOff.target; p != nil {
-		// The page is not open, so only a title that reads nothing is shown.
-		if t := p.title; t != nil && t.kind != valueBinding && len(t.entries) == 0 {
-			env := s.app.view()
-			env.owner = &p.plugin.ownerModel
-			now.screen.Title = s.evalText(t, env)
-		}
+		now.screen.Title = s.closedTitle(p)
 		parts = append(parts, p.id)
 	}
 	if s.offersAppLink() {
@@ -291,6 +290,17 @@ func (s *Session) lookAtHandoff(now *viewed) {
 		parts = append(parts, link.key)
 	}
 	now.seen = seenHash(parts...)
+}
+
+// closedTitle is the title of a page that is not open: only one that reads
+// nothing can be shown.
+func (s *Session) closedTitle(p *pageModel) string {
+	if p.title == nil || p.title.kind == valueBinding || len(p.title.entries) > 0 {
+		return ""
+	}
+	env := s.app.view()
+	env.owner = &p.plugin.ownerModel
+	return s.evalText(p.title, env)
 }
 
 // controlLabels are the app's own labels of the channel's controls.

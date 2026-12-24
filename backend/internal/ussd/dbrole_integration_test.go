@@ -15,10 +15,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/nightCode42/plux3/backend/internal/approval"
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/governancetest"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -32,6 +35,7 @@ var rights = []string{
 	"apps SELECT deleted_at,id,name",
 	"audit_log INSERT",
 	"audit_log SELECT entry_hash,organization_id,sequence",
+	"institution_keys SELECT delegate_id,id,key_id,key_use,not_before,organization_id,public_key,retired_at",
 	"memberships SELECT organization_id,team_id,user_id",
 	"restriction_policies SELECT app_id,environment,organization_id,patterns,subject_kind,team_id,user_id",
 	"short_code_proofs DELETE",
@@ -42,6 +46,10 @@ var rights = []string{
 	"short_code_standby SELECT",
 	"short_codes SELECT",
 	"short_codes UPDATE proof,proof_reference,proven_at,state",
+	"sms_messages INSERT",
+	"sms_messages SELECT",
+	"sms_messages UPDATE attempts,next_attempt_at,provider_id,reason,sealed,state,updated_at",
+	"sms_settings SELECT",
 	"user_data DELETE",
 	"user_data INSERT",
 	"user_data SELECT",
@@ -54,6 +62,8 @@ var rights = []string{
 	"ussd_debug_events DELETE",
 	"ussd_debug_events INSERT",
 	"ussd_debug_events SELECT at,organization_id,sequence",
+	"ussd_delegates SELECT app_id,client_certificate,enabled,endpoint,environment_id,function_name,id,organization_id,purpose,region,server_roots,transport,version",
+	"ussd_exceptions SELECT accept_unknown_sim_swap,app_id,channel,environment_id,expires_at,factors,guards,id,organization_id,state",
 	"ussd_settings SELECT",
 	"ussd_test_numbers SELECT app_id,environment_id,expires_at,number_hash,organization_id",
 	"ussd_usage INSERT",
@@ -362,6 +372,64 @@ func TestDatabaseRole_AppendsToTheAuditLog_DEP_063(t *testing.T) {
 			return err //nolint:wrapcheck // a test
 		}); !denied(err) {
 			t.Errorf("%s: %v, want a refusal", sql, err)
+		}
+	}
+}
+
+// Verifies: DEP-063, USSD-020, USSD-026.
+// The registry's reader works with the role's rights. The role can neither
+// put an exception in force, nor switch a delegate, nor read why an exception
+// was asked for or a delegate's secret.
+func TestDatabaseRole_ReadsIdentity_DEP_063(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := governancetest.New(t)
+	db := asRole(t, w)
+	engine, err := approval.New(approval.Options{DB: w.DB, Audit: w.Log, IDs: w.Gen, Now: w.Clock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := registry.New(registry.Options{
+		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: engine, Drafts: drafts{}, Now: w.Clock,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, _ string) (limits.Set, error) { return w.Limits(ctx, tx, org) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := registry.AppTarget{App: w.App, Environment: "production"}
+	if _, err := svc.PutDelegate(ctx, w.Owner, app, registry.PurposeAuth, registry.DelegateSettings{
+		Transport: registry.TransportHTTPS, Endpoint: "https://ussd.bank.example/plux",
+	}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RequestException(ctx, w.Owner, registry.ExceptionRequest{
+		App: app, Channel: registry.ChannelUSSD, Factors: []registry.Factor{registry.FactorPIN}, Reason: "a pilot", ExpiresAt: w.Now.AddDate(0, 1, 0),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	reader, err := registry.NewReader(db, w.Clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := w.Envs["production"]
+	if _, ok, err := reader.AuthDelegate(ctx, w.App, env); ok || err != nil {
+		t.Errorf("a delegate that is switched off serves, or: %v", err)
+	}
+	if list, err := reader.Exceptions(ctx, w.App, env); len(list) != 0 || err != nil {
+		t.Errorf("an exception nobody approved is in force, or: %v", err)
+	}
+	for _, sql := range []string{
+		`UPDATE ussd_exceptions SET state = 'active'`, `SELECT reason FROM ussd_exceptions`,
+		`UPDATE ussd_delegates SET enabled = true`, `SELECT 1 FROM ussd_delegate_secrets`, `DELETE FROM institution_keys`,
+	} {
+		for _, tenant := range []storage.Tenant{{Scope: storage.ScopeUSSD}, {OrganizationID: w.Org}} {
+			if err := db.InTx(ctx, tenant, func(ctx context.Context, tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, sql)
+				return err //nolint:wrapcheck // a test
+			}); !denied(err) {
+				t.Errorf("%s: %v, want a refusal", sql, err)
+			}
 		}
 	}
 }

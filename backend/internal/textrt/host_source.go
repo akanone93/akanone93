@@ -36,6 +36,8 @@ type sourceSpec struct {
 	// sources it or the transform reads.
 	reads [][]string
 	waits map[string]bool
+	// off says that a kill switch turned the source off (CHN-024).
+	off bool
 }
 
 // requestSpec is what a load and an operation have in common.
@@ -258,6 +260,8 @@ func (s *sourceSpec) allowed() error {
 // GraphQL source that has only a subscription still has operations.
 func (s *sourceSpec) reachable() error {
 	switch {
+	case s.off:
+		return stepError(kindCustom, plxerr.DataSourceSwitchedOff, "the data source %s is switched off", s.model.name)
 	case s.assured:
 		return stepError(kindCustom, plxerr.AssuranceInsufficient, "source %s requires an assurance level that a text channel does not have", s.model.name)
 	case s.direct:

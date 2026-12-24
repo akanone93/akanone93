@@ -120,6 +120,7 @@ func (r *graphRunner) resume() error {
 			return errSnapshot("it holds a page the release does not have")
 		}
 		s.handoff(page)
+		s.handedOff.killed = s.handedOff.killed || h.Killed
 	}
 	for i := range doc.Stack {
 		x, err := r.loadRun(&doc.Stack[i])

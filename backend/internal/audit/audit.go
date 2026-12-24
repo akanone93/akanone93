@@ -394,6 +394,41 @@ const (
 	USSDAdapterSwitched Action = "ussd.adapter_switched"
 )
 
+// The actions of the institution's side of a text channel and of what an app
+// permits there (USSD-020, USSD-025, USSD-026, ADR-0126, ADR-0127).
+const (
+	// USSDDelegateSet and USSDDelegateDeleted: a delegate of an app was
+	// configured, changed or removed. The entry names the fields that changed
+	// and never holds a secret (SEC-092).
+	USSDDelegateSet     Action = "ussd.delegate_set"
+	USSDDelegateDeleted Action = "ussd.delegate_deleted"
+	// USSDDelegateTested: someone made a test call. The entry says how it
+	// went and never which number was used.
+	USSDDelegateTested Action = "ussd.delegate_tested"
+	// USSDInstitutionKeyAdded and USSDInstitutionKeyRetired: a public key of
+	// the institution came into use or stops being used.
+	USSDInstitutionKeyAdded   Action = "ussd.institution_key_added"
+	USSDInstitutionKeyRetired Action = "ussd.institution_key_retired"
+	// USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked and
+	// USSDExceptionExpired: the life of an exception. One whose approval was
+	// refused counts as revoked.
+	USSDExceptionRequested Action = "ussd.exception_requested"
+	USSDExceptionApproved  Action = "ussd.exception_approved"
+	USSDExceptionRevoked   Action = "ussd.exception_revoked"
+	USSDExceptionExpired   Action = "ussd.exception_expired"
+)
+
+// The actions of the messages an app sends (CHN-027, USSD-030). An entry
+// names the message, its template and its channel, never its text or number.
+const (
+	// SMSSettingsSet: the connection, the sender or the switched-off
+	// templates of an app's messages changed in an environment.
+	SMSSettingsSet Action = "sms.settings_set"
+	// SMSQueued: a message was accepted and waits for its hand-over to the
+	// operator.
+	SMSQueued Action = "sms.queued"
+)
+
 // The actions of server runtimes and of the keys they are given (USSD-031 to
 // USSD-033, ADR-0125). The first four are in the installation's own chain, the
 // others in the chain of the organisation whose key it is.
@@ -410,6 +445,12 @@ const (
 	ChannelKeysDelivered Action = "ussd.channel_keys_delivered"
 	// ChannelKeyRotated: an app's text channels got a new current key.
 	ChannelKeyRotated Action = "ussd.channel_key_rotated"
+	// RuntimeContentKeyDelivered: a runtime was given the content key of a
+	// confidential release. One entry for each runtime and release.
+	RuntimeContentKeyDelivered Action = "ussd.content_key_delivered"
+	// ConnectionSecretsDelivered: a runtime was given the secrets of a
+	// connection to an operator or an institution. One entry for each call.
+	ConnectionSecretsDelivered Action = "ussd.connection_secrets_delivered"
 )
 
 // The actions of a person's session on a text channel (USSD-023 to USSD-026,
@@ -619,9 +660,13 @@ var actions = sorted(
 	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
 	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
+	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
+	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
+	SMSSettingsSet, SMSQueued,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
+	RuntimeContentKeyDelivered, ConnectionSecretsDelivered,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,

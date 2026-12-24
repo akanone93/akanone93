@@ -264,22 +264,49 @@ func TestTriggersWatchStateAndData_ACT_002(t *testing.T) {
 	st.wantProblems()
 }
 
-// A run of a page that is gone ends when it would ask, unless its page is
-// still there.
+// A run ends with its page: no step runs after the one that closed it, and
+// what the run changed for the time being is undone. A run whose last step
+// closes the page has ended well, and one that is detached goes on until it
+// would have to ask.
 //
 // Verifies: ACT-004.
-func TestAQuestionNeedsItsPage_ACT_004(t *testing.T) {
+func TestARunEndsWithItsPage_ACT_004(t *testing.T) {
 	t.Parallel()
-	st := newStage(t, graphs{pages: map[string]string{"next": `{}`}, buttons: map[string]string{
-		"go": steps(step("a", "navigate", `{"route": "next", "mode": "clearAndPush"}`, `"next": "b"`), say("b", `"still "`, `"next": "c"`),
-			step("c", "biometricAuth", `{"reason": "?"}`, `"next": "d"`), say("d", `"never"`)),
-	}})
-	st.press("go")
-	st.wantLog("still ")
-	if st.r.asked() != nil || len(st.r.stack) != 0 || st.s.top().model.route != "next" {
-		t.Error("the run still waits")
+	const leaves = `{"route": "next", "mode": "clearAndPush"}`
+	patch := step("p", "patchState", `{"path": "plugin.draft", "patch": {"title": "new"}, "optimistic": true}`, `"next": "a"`)
+	ask := step("c", "biometricAuth", `{"reason": "?"}`, `"next": "d"`)
+	for name, tc := range map[string]struct {
+		graph, log, title string
+		status            TraceStatus
+	}{
+		"more steps": {
+			steps(patch, step("a", "navigate", leaves, `"next": "b"`), say("b", `"never"`)), "", "old", TraceCancelled,
+		},
+		"the last step": {steps(patch, step("a", "navigate", leaves)), "", "new", TraceOK},
+		"detached": {
+			policy(`"detached": true`, step("a", "navigate", leaves, `"next": "b"`), say("b", `"still "`, `"next": "c"`), ask, say("d", `"never"`)),
+			"still ", "old", TraceCancelled,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			st := newStage(t, graphs{pages: map[string]string{"next": `{}`}, buttons: map[string]string{"go": tc.graph}})
+			plugin := st.s.top().state.view()
+			if err := plugin.patch("plugin.draft", pxl.Map{"title": "old"}, false); err != nil {
+				t.Fatal(err)
+			}
+			st.press("go")
+			st.wantLog(tc.log)
+			if st.r.asked() != nil || len(st.r.stack) != 0 || st.s.top().model.route != "next" {
+				t.Error("the run still waits")
+			}
+			wantValue(t, "the draft", plugin.read([]string{"plugin", "draft", "title"}), tc.title)
+			if len(st.traces) != 1 || st.traces[0].Status != tc.status {
+				t.Errorf("the traces are %+v, want one that is %s", st.traces, tc.status)
+			}
+			st.wantProblems()
+		})
 	}
-	st.wantProblems()
 }
 
 // What a handler gives may be what a step of another kind cannot take.

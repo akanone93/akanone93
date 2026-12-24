@@ -193,11 +193,19 @@ func checkBaseURL(raw string) error {
 	if raw == "" {
 		return nil
 	}
+	return CheckEndpoint(fieldBaseURL, raw, httpx.Policy{})
+}
+
+// CheckEndpoint refuses the address of an outside service that is not an
+// HTTPS one within policy; the zero policy asks for a public address. A name
+// is checked again by the dialler when it resolves (SEC-163). The error names
+// the field and never its value.
+func CheckEndpoint(field, raw string, policy httpx.Policy) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return plxerr.New(plxerr.InvalidFormat, "the field %s is not an https address", fieldBaseURL)
+		return plxerr.New(plxerr.InvalidFormat, "the field %s is not an https address", field)
 	}
-	return checkAddress(fieldBaseURL, u.Hostname(), httpx.Policy{})
+	return checkAddress(field, u.Hostname(), policy)
 }
 
 // checkAddress checks the host in a field against a policy.

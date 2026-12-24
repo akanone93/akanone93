@@ -311,6 +311,58 @@ func TestRootsArePinnedAndFollowed_SEC_052(t *testing.T) {
 	}
 }
 
+// Verifies: SEC-056, USSD-034.
+// A production environment is refused when one of its keys is a development
+// key, or when nobody says which kind it is, as on a device; another
+// environment is not. The release a runtime serves already goes on when such
+// a key comes later.
+func TestDevelopmentKeysAreRefusedInProduction_SEC_056(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		key         func(*fakeAPI) signer
+		mark        string
+		development bool
+		serves      bool
+	}{
+		"a manifest key for development":       {key: func(a *fakeAPI) signer { return a.targets }, mark: updatemeta.EnvDevelopment},
+		"a root key for development":           {key: func(a *fakeAPI) signer { return a.root[2] }, mark: updatemeta.EnvDevelopment},
+		"a manifest key of an unknown kind":    {key: func(a *fakeAPI) signer { return a.targets }},
+		"a development key in development":     {key: func(a *fakeAPI) signer { return a.targets }, mark: updatemeta.EnvDevelopment, development: true, serves: true},
+		"a key of unknown kind in development": {key: func(a *fakeAPI) signer { return a.targets }, development: true, serves: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			g := newRig(t)
+			g.api.set(func() {
+				g.api.development, g.api.marked = tc.development, map[string]string{updatemeta.KeyID(tc.key(g.api).public): tc.mark}
+			})
+			if tc.serves {
+				g.want(Caller{}, 1)
+				return
+			}
+			_, err := g.get(Caller{})
+			g.wantCode(err, plxerr.TextReleaseUnavailable)
+			if !errors.Is(err, updatemeta.ErrDevelopmentKey) {
+				t.Errorf("error %v, want a refused key", err)
+			}
+		})
+	}
+
+	g := newRig(t)
+	g.want(Caller{}, 1)
+	g.api.set(func() {
+		g.api.targets = newSigner(t)
+		g.api.marked = map[string]string{updatemeta.KeyID(g.api.targets.public): updatemeta.EnvDevelopment}
+		g.api.roots = append(g.api.roots, g.api.rootFile(2, g.api.root, g.api.root[1:]...))
+	})
+	g.api.publish(published{sequence: 2, build: build(t, "two")}, nil)
+	g.clock.pass(answerTTL)
+	g.want(Caller{}, 1)
+	if !strings.Contains(g.log.String(), updatemeta.ErrDevelopmentKey.Error()) {
+		t.Error("the refusal of the development key is not in the log")
+	}
+}
+
 // Verifies: USSD-034, SEC-052.
 // No version goes back while the process runs, not even after a refusal of
 // the runtime made it forget its releases.

@@ -5,6 +5,7 @@ package runtimes
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/x509"
 	"errors"
 	"fmt"
@@ -57,6 +58,19 @@ func (s *Service) refuse(ctx context.Context, id, cause string) error {
 // caller may try again with a new proof. The replay check fails closed
 // whatever the devices' setting is: a runtime keeps serving what it has.
 func (s *Service) Authenticate(ctx context.Context, runtimeID string, cert *x509.Certificate, proof, procedure string) (Runtime, error) {
+	return s.authenticate(ctx, runtimeID, cert, proof, runtimeproof.Expect{Procedure: procedure})
+}
+
+// AuthenticateBody is Authenticate for a call that acts for a person: its proof
+// must also cover the message, given by the SHA-256 of the bytes that were
+// received, so that nobody between the two roles can change what is asked for
+// (USSD-022).
+func (s *Service) AuthenticateBody(ctx context.Context, runtimeID string, cert *x509.Certificate, proof, procedure string, body [sha256.Size]byte) (Runtime, error) {
+	return s.authenticate(ctx, runtimeID, cert, proof, runtimeproof.Expect{Procedure: procedure, BodyHash: body[:]})
+}
+
+// authenticate is both, for the call that is expected.
+func (s *Service) authenticate(ctx context.Context, runtimeID string, cert *x509.Certificate, proof string, expect runtimeproof.Expect) (Runtime, error) {
 	if s.o.Replay == nil {
 		return Runtime{}, errors.New("runtimes: this process does not authenticate runtimes")
 	}
@@ -65,6 +79,7 @@ func (s *Service) Authenticate(ctx context.Context, runtimeID string, cert *x509
 		return Runtime{}, s.refuse(ctx, "", "its identifier is malformed")
 	}
 	id, now := storage.ID(uid), s.now()
+	expect.RuntimeID = id
 	e, err := s.lookUp(ctx, uid, now)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Runtime{}, s.refuse(ctx, id, "it is unknown")
@@ -72,7 +87,7 @@ func (s *Service) Authenticate(ctx context.Context, runtimeID string, cert *x509
 	if err != nil {
 		return Runtime{}, err
 	}
-	key, claims, cause := check(e, cert, proof, runtimeproof.Expect{RuntimeID: id, Procedure: procedure}, now)
+	key, claims, cause := check(e, cert, proof, expect, now)
 	if cause != "" {
 		return Runtime{}, s.refuse(ctx, id, cause)
 	}
@@ -86,7 +101,8 @@ func (s *Service) Authenticate(ctx context.Context, runtimeID string, cert *x509
 	}
 	s.see(ctx, uid, now)
 	return Runtime{
-		ID: id, Name: e.Name, Scopes: slices.Clone(e.Scopes), Backend: key.Backend, Agreement: key.agreement, Session: claims.Session,
+		ID: id, Name: e.Name, Scopes: slices.Clone(e.Scopes), Backend: key.Backend, Agreement: key.agreement, ProofKey: key.Thumbprint,
+		Session: claims.Session,
 	}, nil
 }
 

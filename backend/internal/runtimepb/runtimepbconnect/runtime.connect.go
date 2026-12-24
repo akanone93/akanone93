@@ -62,7 +62,9 @@ const (
 // RuntimeSyncServiceClient is a client for the plux.internal.runtime.v1.RuntimeSyncService service.
 type RuntimeSyncServiceClient interface {
 	// ListEnvironments returns the environments the runtime may serve, with what
-	// it needs to name them.
+	// it needs to name them. An app with an environment that does not accept
+	// where the runtime's keys are (USSD-032) is left out as a whole, because its
+	// environments share the text-channel keys.
 	ListEnvironments(context.Context, *connect.Request[runtimepb.ListEnvironmentsRequest]) (*connect.Response[runtimepb.ListEnvironmentsResponse], error)
 	// GetManifest returns the manifest for one caller of a channel: the
 	// candidate of a rollout the caller is inside, or else the channel's
@@ -195,7 +197,9 @@ func (c *runtimeSyncServiceClient) GetConnectionSecrets(ctx context.Context, req
 // service.
 type RuntimeSyncServiceHandler interface {
 	// ListEnvironments returns the environments the runtime may serve, with what
-	// it needs to name them.
+	// it needs to name them. An app with an environment that does not accept
+	// where the runtime's keys are (USSD-032) is left out as a whole, because its
+	// environments share the text-channel keys.
 	ListEnvironments(context.Context, *connect.Request[runtimepb.ListEnvironmentsRequest]) (*connect.Response[runtimepb.ListEnvironmentsResponse], error)
 	// GetManifest returns the manifest for one caller of a channel: the
 	// candidate of a rollout the caller is inside, or else the channel's

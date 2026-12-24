@@ -54,6 +54,9 @@ const (
 	// ServerRuntimeServiceRevokeServerRuntimeProcedure is the fully-qualified name of the
 	// ServerRuntimeService's RevokeServerRuntime RPC.
 	ServerRuntimeServiceRevokeServerRuntimeProcedure = "/plux.v1.ServerRuntimeService/RevokeServerRuntime"
+	// ServerRuntimeServiceRotateChannelKeyProcedure is the fully-qualified name of the
+	// ServerRuntimeService's RotateChannelKey RPC.
+	ServerRuntimeServiceRotateChannelKeyProcedure = "/plux.v1.ServerRuntimeService/RotateChannelKey"
 )
 
 // ServerRuntimeServiceClient is a client for the plux.v1.ServerRuntimeService service.
@@ -78,6 +81,11 @@ type ServerRuntimeServiceClient interface {
 	// RevokeServerRuntime ends a runtime for good, within seconds. Its name and
 	// keys are never enrolled again.
 	RevokeServerRuntime(context.Context, *connect.Request[pluxv1.RevokeServerRuntimeRequest]) (*connect.Response[pluxv1.RevokeServerRuntimeResponse], error)
+	// RotateChannelKey gives the text channels of an app a new current key, from
+	// which the keys of sessions, messages and hosted user data are derived. The
+	// older keys stay, because they open what was sealed before, and runtimes
+	// take up the new one within ten minutes. It needs ussd.manage on the app.
+	RotateChannelKey(context.Context, *connect.Request[pluxv1.RotateChannelKeyRequest]) (*connect.Response[pluxv1.RotateChannelKeyResponse], error)
 }
 
 // NewServerRuntimeServiceClient constructs a client for the plux.v1.ServerRuntimeService service.
@@ -127,6 +135,12 @@ func NewServerRuntimeServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(serverRuntimeServiceMethods.ByName("RevokeServerRuntime")),
 			connect.WithClientOptions(opts...),
 		),
+		rotateChannelKey: connect.NewClient[pluxv1.RotateChannelKeyRequest, pluxv1.RotateChannelKeyResponse](
+			httpClient,
+			baseURL+ServerRuntimeServiceRotateChannelKeyProcedure,
+			connect.WithSchema(serverRuntimeServiceMethods.ByName("RotateChannelKey")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -138,6 +152,7 @@ type serverRuntimeServiceClient struct {
 	setServerRuntimeScopes *connect.Client[pluxv1.SetServerRuntimeScopesRequest, pluxv1.SetServerRuntimeScopesResponse]
 	rotateServerRuntime    *connect.Client[pluxv1.RotateServerRuntimeRequest, pluxv1.RotateServerRuntimeResponse]
 	revokeServerRuntime    *connect.Client[pluxv1.RevokeServerRuntimeRequest, pluxv1.RevokeServerRuntimeResponse]
+	rotateChannelKey       *connect.Client[pluxv1.RotateChannelKeyRequest, pluxv1.RotateChannelKeyResponse]
 }
 
 // EnrolServerRuntime calls plux.v1.ServerRuntimeService.EnrolServerRuntime.
@@ -170,6 +185,11 @@ func (c *serverRuntimeServiceClient) RevokeServerRuntime(ctx context.Context, re
 	return c.revokeServerRuntime.CallUnary(ctx, req)
 }
 
+// RotateChannelKey calls plux.v1.ServerRuntimeService.RotateChannelKey.
+func (c *serverRuntimeServiceClient) RotateChannelKey(ctx context.Context, req *connect.Request[pluxv1.RotateChannelKeyRequest]) (*connect.Response[pluxv1.RotateChannelKeyResponse], error) {
+	return c.rotateChannelKey.CallUnary(ctx, req)
+}
+
 // ServerRuntimeServiceHandler is an implementation of the plux.v1.ServerRuntimeService service.
 type ServerRuntimeServiceHandler interface {
 	// EnrolServerRuntime lets a runtime serve the apps in its scopes. PLX-6309
@@ -192,6 +212,11 @@ type ServerRuntimeServiceHandler interface {
 	// RevokeServerRuntime ends a runtime for good, within seconds. Its name and
 	// keys are never enrolled again.
 	RevokeServerRuntime(context.Context, *connect.Request[pluxv1.RevokeServerRuntimeRequest]) (*connect.Response[pluxv1.RevokeServerRuntimeResponse], error)
+	// RotateChannelKey gives the text channels of an app a new current key, from
+	// which the keys of sessions, messages and hosted user data are derived. The
+	// older keys stay, because they open what was sealed before, and runtimes
+	// take up the new one within ten minutes. It needs ussd.manage on the app.
+	RotateChannelKey(context.Context, *connect.Request[pluxv1.RotateChannelKeyRequest]) (*connect.Response[pluxv1.RotateChannelKeyResponse], error)
 }
 
 // NewServerRuntimeServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -237,6 +262,12 @@ func NewServerRuntimeServiceHandler(svc ServerRuntimeServiceHandler, opts ...con
 		connect.WithSchema(serverRuntimeServiceMethods.ByName("RevokeServerRuntime")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverRuntimeServiceRotateChannelKeyHandler := connect.NewUnaryHandler(
+		ServerRuntimeServiceRotateChannelKeyProcedure,
+		svc.RotateChannelKey,
+		connect.WithSchema(serverRuntimeServiceMethods.ByName("RotateChannelKey")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.v1.ServerRuntimeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ServerRuntimeServiceEnrolServerRuntimeProcedure:
@@ -251,6 +282,8 @@ func NewServerRuntimeServiceHandler(svc ServerRuntimeServiceHandler, opts ...con
 			serverRuntimeServiceRotateServerRuntimeHandler.ServeHTTP(w, r)
 		case ServerRuntimeServiceRevokeServerRuntimeProcedure:
 			serverRuntimeServiceRevokeServerRuntimeHandler.ServeHTTP(w, r)
+		case ServerRuntimeServiceRotateChannelKeyProcedure:
+			serverRuntimeServiceRotateChannelKeyHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -282,4 +315,8 @@ func (UnimplementedServerRuntimeServiceHandler) RotateServerRuntime(context.Cont
 
 func (UnimplementedServerRuntimeServiceHandler) RevokeServerRuntime(context.Context, *connect.Request[pluxv1.RevokeServerRuntimeRequest]) (*connect.Response[pluxv1.RevokeServerRuntimeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ServerRuntimeService.RevokeServerRuntime is not implemented"))
+}
+
+func (UnimplementedServerRuntimeServiceHandler) RotateChannelKey(context.Context, *connect.Request[pluxv1.RotateChannelKeyRequest]) (*connect.Response[pluxv1.RotateChannelKeyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.ServerRuntimeService.RotateChannelKey is not implemented"))
 }

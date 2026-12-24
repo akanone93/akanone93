@@ -23,7 +23,9 @@ option go_package = "github.com/nightCode42/plux3/backend/internal/runtimepb;run
 // trusted because this service said it.
 service RuntimeSyncService {
   // ListEnvironments returns the environments the runtime may serve, with what
-  // it needs to name them.
+  // it needs to name them. An app with an environment that does not accept
+  // where the runtime's keys are (USSD-032) is left out as a whole, because its
+  // environments share the text-channel keys.
   rpc ListEnvironments(ListEnvironmentsRequest) returns (ListEnvironmentsResponse) {}
   // GetManifest returns the manifest for one caller of a channel: the
   // candidate of a rollout the caller is inside, or else the channel's
@@ -62,6 +64,9 @@ message Environment {
   string environment_id = 3;
   // key is the environment's key, which manifests and control documents name.
   string key = 4;
+  // production makes the runtime refuse what a development key signed
+  // (SEC-056).
+  bool production = 5;
 }
 
 message GetManifestRequest {
@@ -150,6 +155,10 @@ message GetMetadataResponse {
   // versions of the root.
   bool missing = 1;
   bytes document = 2;
+  // key_environments is set when a root file is asked for, missing or not. It
+  // says of each key the environment signs with, by its identifier, whether it
+  // is a "production" or a "development" key (SEC-056).
+  map<string, string> key_environments = 3;
 }
 
 message GetBundleRequest {

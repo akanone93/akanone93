@@ -60,7 +60,7 @@ const (
 // WireRequest is the body of every call. A member an operation does not use is
 // absent.
 type WireRequest struct {
-	unprintable
+	Unprintable
 
 	V           int    `json:"v"`
 	Op          string `json:"op"`
@@ -81,7 +81,7 @@ type WireRequest struct {
 
 // WireTransaction is what a person was shown and confirms with the PIN.
 type WireTransaction struct {
-	unprintable
+	Unprintable
 
 	ChallengeID string `json:"challengeId"`
 	// Summary is the canonical JSON, and SummaryHash its SHA-256, both in
@@ -98,7 +98,7 @@ type WireCNF struct {
 
 // WireIdentifyReply answers identify.
 type WireIdentifyReply struct {
-	unprintable
+	Unprintable
 
 	V       int            `json:"v"`
 	Known   bool           `json:"known"`
@@ -110,7 +110,7 @@ type WireIdentifyReply struct {
 
 // WireVerifyReply answers verify.
 type WireVerifyReply struct {
-	unprintable
+	Unprintable
 
 	V            int            `json:"v"`
 	Outcome      Outcome        `json:"outcome"`
@@ -141,22 +141,22 @@ type WireApproval struct {
 
 const redacted = "delegate:redacted"
 
-// unprintable hides the struct that embeds it from formatted output and logs. The
+// Unprintable hides the struct that embeds it from formatted output and logs. The
 // contract's messages carry numbers, PINs and tokens, and a debug line that prints
 // one whole is the easiest way to leak them (SEC-092).
-type unprintable struct{}
+type Unprintable struct{}
 
 // String hides the value.
-func (unprintable) String() string { return redacted }
+func (Unprintable) String() string { return redacted }
 
 // GoString hides the value from %#v.
-func (unprintable) GoString() string { return redacted }
+func (Unprintable) GoString() string { return redacted }
 
 // LogValue hides the value from structured logs.
-func (unprintable) LogValue() slog.Value { return slog.StringValue(redacted) }
+func (Unprintable) LogValue() slog.Value { return slog.StringValue(redacted) }
 
 // private hides a struct that is no message of the contract from JSON as well.
-type private struct{ unprintable }
+type private struct{ Unprintable }
 
 // MarshalJSON hides the value.
 func (private) MarshalJSON() ([]byte, error) { return []byte(`"` + redacted + `"`), nil }

@@ -16,7 +16,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strconv"
 	"sync"
 	"time"
 
@@ -324,7 +323,7 @@ func (k *ChannelKeys) ConnectionSecrets(ctx context.Context, kind runtimepb.Conn
 	if len(res.GetNonce()) != aead.NonceSize() {
 		return nil, 0, unverified("the secrets of the connection have no valid nonce")
 	}
-	plain, err := aead.Open(nil, res.GetNonce(), res.GetCiphertext(), connectionData(id, res.GetVersion()))
+	plain, err := aead.Open(nil, res.GetNonce(), res.GetCiphertext(), bundle.ConnectionData(id, res.GetVersion()))
 	if err != nil {
 		return nil, 0, unverified("the secrets of the connection do not open")
 	}
@@ -334,9 +333,4 @@ func (k *ChannelKeys) ConnectionSecrets(ctx context.Context, kind runtimepb.Conn
 		return nil, 0, unverified("the secrets of the connection are not of the expected form")
 	}
 	return secrets, res.GetVersion(), nil
-}
-
-// connectionData is what is authenticated with the secrets of a connection.
-func connectionData(id string, version int64) []byte {
-	return strconv.AppendInt(append([]byte(id), 0), version, 10)
 }

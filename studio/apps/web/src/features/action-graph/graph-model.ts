@@ -638,6 +638,36 @@ export function makeEntryRecipe(loc: GraphLocation, id: string): Recipe {
 }
 
 /** Sets (or, with `undefined`, clears) the value at `path` below a step's `input`. */
+export function changeStepRecipe(
+  loc: GraphLocation,
+  id: string,
+  change: (step: Record<string, unknown>) => void,
+): Recipe {
+  return (draft) => {
+    const step = stepsAt(draft, loc).find((s) => s.id === id);
+    if (step !== undefined) {
+      change(step as unknown as Record<string, unknown>);
+    }
+  };
+}
+
+/** Appends a step for `entry` and continues to it from `port` of `from`, as one change. */
+export function addAfterPortRecipe(
+  loc: GraphLocation,
+  entry: CatalogueEntry,
+  id: string,
+  catalogue: readonly CatalogueEntry[],
+  from: string,
+  port: Port,
+): Recipe {
+  const add = addStepRecipe(loc, entry, id, catalogue);
+  const link = connectRecipe(loc, from, port, id);
+  return (draft) => {
+    add(draft);
+    link(draft);
+  };
+}
+
 export function setInputRecipe(loc: GraphLocation, id: string, path: readonly string[], value: unknown): Recipe {
   return withSteps(loc, (steps) => {
     const step = steps.find((s) => s["id"] === id);
