@@ -208,25 +208,25 @@ stateDiagram-v2
 | `OPS-010` | `ops.SearchCustomers` **MUST** accept exactly one of these exact values: telephone number, identity number, wallet number, card last four digits with a part of the name of at least 3 letters, movement reference, party ID. A search by part of another value **MUST** be refused with `WLT-2503`. | S, U | High | WIP |
 | `OPS-011` | A search **MUST** return at most `ops.searchMaxResults` entries, masked, and **MUST NOT** say how many further records match. | S | High | WIP |
 | `OPS-012` | Every search **MUST** be written to the audit log with the kind of value and the number of results, never the value, and counted; above `ops.searchDailyMax` for one person the module **MUST** refuse with `WLT-2504` and alert. | S, I | High | WIP |
-| `OPS-013` | A customer view **MUST** be opened only with one of the reasons `case`, `call`, `review`, `request` or `audit`, and, for `case` and `review`, with the ID of an open item that concerns this party; otherwise `WLT-2505`. | S, E | High | SPEC |
-| `OPS-014` | The view **MUST** show masked values and the sections overview, accounts, movements, devices, limits, consents, cases, messages and notes, each only with the right of the owner module. | S, E | High | SPEC |
-| `OPS-015` | When the view is older than `ops.customerViewLifetime`, further reads **MUST** be refused with `WLT-2506` and the portal **MUST** remove the data from the screen. | S, F | High | SPEC |
-| `OPS-016` | Full values **MUST** be shown one field at a time, with a reason, through `party.Get`, under the limits of PTY-043, and recorded in the view. | S | High | SPEC |
+| `OPS-013` | A customer view **MUST** be opened only with one of the reasons `case`, `call`, `review`, `request` or `audit`, and, for `case` and `review`, with the ID of an open item that concerns this party; otherwise `WLT-2505`. | S, E | High | WIP |
+| `OPS-014` | The view **MUST** show masked values and the sections overview, accounts, movements, devices, limits, consents, cases, messages and notes, each only with the right of the owner module. | S, E | High | WIP |
+| `OPS-015` | When the view is older than `ops.customerViewLifetime`, further reads **MUST** be refused with `WLT-2506` and the portal **MUST** remove the data from the screen. | S, F | High | WIP |
+| `OPS-016` | Full values **MUST** be shown one field at a time, with a reason, through `party.Get`, under the limits of PTY-043, and recorded in the view. | S | High | WIP |
 | `OPS-017` | If the party is the staff member's own, that of a declared relative, or that of a colleague of the same unit, then the module **MUST** refuse with `WLT-2507`, on every operation that concerns this party, and alert the compliance officer. | S, I | High | WIP |
 | `OPS-018` | If risk marks the party as a person of public interest or the institution marks it as protected, then the module **MUST** refuse with `WLT-2508` without `wallet.ops.view.protected`. | S | High | WIP |
-| `OPS-019` | Every customer view **MUST** be recorded, publish `ops.customerOpened`, and, where `ops.customerViewVisibility` says so, be listed to the customer with date, time, role and reason code, never the name of the staff member. | I, E | High | SPEC |
-| `OPS-020` | Views with the reason `audit`, and views made for a suspicious-activity report, **MUST NOT** be shown to the customer. | S | High | SPEC |
+| `OPS-019` | Every customer view **MUST** be recorded, publish `ops.customerOpened`, and, where `ops.customerViewVisibility` says so, be listed to the customer with date, time, role and reason code, never the name of the staff member. | I, E | High | WIP |
+| `OPS-020` | Views with the reason `audit`, and views made for a suspicious-activity report, **MUST NOT** be shown to the customer. | S | High | WIP |
 
 ### 5.3 Actions on a customer
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-030` | Every action of staff on a customer **MUST** be offered only from an open customer view or a claimed item, and **MUST** follow the row of §17 for preparer, approver, class, reason and message. | S, E | High | SPEC |
-| `OPS-031` | An action of §17 **MUST** be carried out by calling the operation of the owner module; this module **MUST NOT** write data of another module. | I, S | High | SPEC |
-| `OPS-032` | An action of class `S1` or higher **MUST** act only on a change that is signed as its class asks. If the content or the state of the subject has changed since the first signature, then the module **MUST** refuse with `WLT-2509`, let the change end and tell the preparer. | I, S | High | SPEC |
-| `OPS-034` | If the owner module refuses the action, then the module **MUST** show its error, keep the item open and record the refusal. | I, E | Medium | SPEC |
-| `OPS-035` | If the answer of the owner module is lost, then the module **MUST** repeat the call with the same idempotency key until it receives an answer, and **MUST NOT** show success before that. | F | High | SPEC |
-| `OPS-036` | An action that only stops or blocks (class `S0`) **MUST** work at every service level of the cell, also when `staff`, `configuration` or the queue are down and the signed lists are older than `staff.listAge` (`STF-025`). | F, S | High | SPEC |
+| `OPS-030` | Every action of staff on a customer **MUST** be offered only from an open customer view or a claimed item, and **MUST** follow the row of §17 for preparer, approver, class, reason and message. | S, E | High | WIP |
+| `OPS-031` | An action of §17 **MUST** be carried out by calling the operation of the owner module; this module **MUST NOT** write data of another module. | I, S | High | WIP |
+| `OPS-032` | An action of class `S1` or higher **MUST** act only on a change that is signed as its class asks. If the content or the state of the subject has changed since the first signature, then the module **MUST** refuse with `WLT-2509`, let the change end and tell the preparer. | I, S | High | WIP |
+| `OPS-034` | If the owner module refuses the action, then the module **MUST** show its error, keep the item open and record the refusal. | I, E | Medium | WIP |
+| `OPS-035` | If the answer of the owner module is lost, then the module **MUST** repeat the call with the same idempotency key until it receives an answer, and **MUST NOT** show success before that. | F | High | WIP |
+| `OPS-036` | An action that only stops or blocks (class `S0`) **MUST** work at every service level of the cell, also when `staff`, `configuration` or the queue are down and the signed lists are older than `staff.listAge` (`STF-025`). | F, S | High | WIP |
 
 ### 5.4 Queues
 
@@ -236,11 +236,11 @@ stateDiagram-v2
 | `OPS-041` | When the same kind, subject and key are put again, the module **MUST** keep one item; a later `Put` with a higher priority or earlier deadline **MUST** update it. | P, I | High | WIP |
 | `OPS-042` | At most one person **MUST** hold the claim of an item; a second claim at the same moment **MUST** be refused with `WLT-2510` and name the role of the holder. | P, F | High | WIP |
 | `OPS-043` | When a claim has had no activity for `ops.claimIdleTimeout`, the module **MUST** return the item to `new`; drafts of the holder **MUST** be kept. | F, I | Medium | WIP |
-| `OPS-044` | A holder **MUST** be able to hand over an item to a named person or back to the queue with a note; the new holder **MUST** pass the same checks as a claim, and comments on the item **MUST NOT** be changed after saving. | I, E | Medium | SPEC |
+| `OPS-044` | A holder **MUST** be able to hand over an item to a named person or back to the queue with a note; the new holder **MUST** pass the same checks as a claim, and comments on the item **MUST NOT** be changed after saving. | I, E | Medium | WIP |
 | `OPS-045` | Take next **MUST** give the oldest item of the highest priority whose kind and skills match the person and that the person may decide, ordering by deadline within one priority. | U, P | Medium | WIP |
 | `OPS-046` | A person **MUST NOT** be given, claim or approve (also their own proposal) an item about their own party, a relative, a colleague of the same unit, or a decision that the person made before (`WLT-2511`). | S, I | High | WIP |
-| `OPS-050` | The module **MUST** show each item as green until `ops.deadlineAmber` before its deadline, amber until the deadline and red after it, and **MUST** raise an alert for every red item. | U, I | Medium | SPEC |
-| `OPS-051` | Statistics **MUST** show volume, age, time to decision and breaches by kind and team. A page visible to other staff **MUST NOT** rank persons. | S, E | Medium | SPEC |
+| `OPS-050` | The module **MUST** show each item as green until `ops.deadlineAmber` before its deadline, amber until the deadline and red after it, and **MUST** raise an alert for every red item. | U, I | Medium | WIP |
+| `OPS-051` | Statistics **MUST** show volume, age, time to decision and breaches by kind and team. A page visible to other staff **MUST NOT** rank persons. | S, E | Medium | WIP |
 
 ### 5.5 Adjustments
 
@@ -261,15 +261,15 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-070` | Every action of staff, customers and the system that changes state or reads customer data by staff **MUST** produce an audit entry with the fields of §2.5, in the transaction of the action. | I, F | High | SPEC |
-| `OPS-071` | Entries **MUST** be chained by hash for each cell. The last hash **MUST** go into the root of every minute ([proofs](../contracts/proofs.md) §12), and each entry **MUST** also be in the archive of the watch as a record of the part that acted. | I, S | High | SPEC |
-| `OPS-072` | A verification **MUST** compare the entries of a period with the roots and the archive, find any changed, removed, added or reordered entry, and name the first minute concerned. | P, S | High | SPEC |
-| `OPS-073` | No operation, role or database account of the program **MUST** be able to change or delete an entry before the retention period of the country ends. | S | High | SPEC |
+| `OPS-070` | Every action of staff, customers and the system that changes state or reads customer data by staff **MUST** produce an audit entry with the fields of §2.5, in the transaction of the action. | I, F | High | WIP |
+| `OPS-071` | Entries **MUST** be chained by hash for each cell. The last hash **MUST** go into the root of every minute ([proofs](../contracts/proofs.md) §12), and each entry **MUST** also be in the archive of the watch as a record of the part that acted. | I, S | High | WIP |
+| `OPS-072` | A verification **MUST** compare the entries of a period with the roots and the archive, find any changed, removed, added or reordered entry, and name the first minute concerned. | P, S | High | WIP |
+| `OPS-073` | No operation, role or database account of the program **MUST** be able to change or delete an entry before the retention period of the country ends. | S | High | WIP |
 | `OPS-074` | If an entry cannot be delivered for 60 s, then the module **MUST** alert; the outbox **MUST** keep it until stored, and the chain **MUST** stay without gaps in `seq`. | F | High | SPEC |
-| `OPS-075` | `ops.ListAudit` **MUST** search by time, actor, role, action, subject, party, result and reason, in pages, and every search by party **MUST** itself be audited. | I, S | High | SPEC |
+| `OPS-075` | `ops.ListAudit` **MUST** search by time, actor, role, action, subject, party, result and reason, in pages, and every search by party **MUST** itself be audited. | I, S | High | WIP |
 | `OPS-076` | An export of audit entries **MUST** need the class `S3`, a reason and the right `wallet.ops.audit.export`. | S, E | High | SPEC |
-| `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason. | S, E | Medium | SPEC |
-| `OPS-078` | Entries about a suspicious-activity report or a case of the kind `aml` or `insider` **MUST** be returned only to holders of the right for them. For everybody else list, number, order and answer time **MUST** give no sign that an entry was left out; `seq` is not part of the answer. | S | High | SPEC |
+| `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason. | S, E | Medium | WIP |
+| `OPS-078` | Entries about a suspicious-activity report or a case of the kind `aml` or `insider` **MUST** be returned only to holders of the right for them. For everybody else list, number, order and answer time **MUST** give no sign that an entry was left out; `seq` is not part of the answer. | S | High | WIP |
 
 ### 5.7 System pages and emergency access
 
@@ -672,8 +672,18 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | The day of `ops.searchDailyMax` is the UTC day of the database | The database counts; no caller chooses the time | Business date from `configuration` |
 | A search with one closed record among its matches is refused as a whole, and counted | `OPS-017`, `OPS-018` say the module refuses | Decision record |
 | A staff member whose unit is not known is shown no record | Colleagues could not be told apart | Keep the unit known in `staff` |
-| A repeated `ops.SearchCustomers` searches and counts again; no answer is kept | A kept answer would store personal data | Keep a hash of the content and refuse `WLT-0007` |
+| A repeated `ops.SearchCustomers` searches and counts again; no answer is kept | A kept answer would store personal data | Decision record |
 | Only the owner of a queue (§18) puts or withdraws its items; one item for each item ID | Another part may be hostile | §18 |
 | `ops.ClaimItem` and `ops.TakeNext` act in their own transactions | The record checks ask other parts and run outside a transaction | `operations.proto` |
 | Idle claims end when somebody next claims; a claim is never moved from one person to another, also in the database | No claim is lost to a second person while it may be in use | A timer job; hand-over needs its own database function |
 | `ops.TakeNext` looks at the 200 first open items | A request has a bound | Filter closed parties in the database |
+| A repeated key with other content is `WLT-0007`; only a keyed mark of a request is kept | A request can hold personal data | `Peers::content_mark` |
+| Audit entries about a customer are listed only with that party named and an open view of it | `OPS-077`, taken strictly | Decision record |
+| `ops.VerifyAudit` calls nothing intact that no witnessed root covers; it answers unavailable | Unknown stays unknown | Decision record |
+| Where §17 names two classes the higher one applies | The thresholds are the owner's | Ask the owner for the class |
+| An action of class `S1` is carried out when its preparer repeats it after signing | No operation lets one person approve | An own operation in the declarations |
+| An action that only stops asks nothing of risk again | `OPS-036`; the record was checked when the view or claim began | Decision record |
+| Only the holder hands an item over; to nobody else's protected record | `OPS-044`; the other person's right for protected records is not known | Ask `staff` |
+| A decision that needs four eyes names a change that is already open | The answer has no field for a new change | `operations.proto` |
+| Roles, queues, units and settings are answered by the module's own copies | They are asked inside transactions and must work when `staff` is down | Decision record |
+| Full values are also limited per person and hour by this module | The view must not be a way around `PTY-043` | `Peers::reveal_hourly_max` |
