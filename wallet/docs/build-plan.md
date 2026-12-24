@@ -161,7 +161,8 @@ A session may lead the work and give each step to sub-agents, each with a contex
 3. A sub-agent stands on one side of §4.1 for its whole life. The leading session passes nothing from the code of one side to the other side.
 4. The branches of the steps stay local. The leading session enters its packages in [WORKLOG.md](../WORKLOG.md) under "Packages in work" and pushes that line to `plux3_cld` before the first code; this is the claim. After each merge it pushes at once.
 5. At most four sub-agents work at the same time, reviewers included. Steps on which others wait come first.
-8. Tokens are scarce, quality is not reduced. An order covers one or two steps and quotes what it needs; a script cuts the rows, examples and errors out of the documents. A sub-agent ends at about 100 calls and a new one goes on from the note; none is resumed. The smaller model builds, with high effort for ledger, movement, guard, PIN, sign-in and proofs and medium or low effort for the rest. The larger model reviews these parts. `cargo mutants` tries the broken variants of the code in place of the reviewer, who judges what it did not find.
+6. The way of a payment comes first: ledger, wallets, limits, movement, guard, PIN service, sign-in. A review covers a whole package. Documents are changed only where they hold up a builder.
+7. Tokens are scarce, quality is not reduced. An order covers one or two steps and quotes what it needs; a script cuts the rows, examples and errors out of the documents. A sub-agent ends at about 100 calls and a new one goes on from the note; none is resumed. The smaller model builds, with high effort for ledger, movement, guard, PIN, sign-in and proofs and medium or low effort for the rest. The larger model reviews these parts. `cargo mutants` tries the broken variants of the code in place of the reviewer, who judges what it did not find.
 
 ## 4. Working in parallel
 
