@@ -19,6 +19,7 @@
 )]
 
 mod fixtures;
+mod history;
 mod links;
 mod rights;
 mod suite;
