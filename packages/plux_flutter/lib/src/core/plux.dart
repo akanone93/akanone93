@@ -251,7 +251,9 @@ abstract final class Plux {
   /// Opens the page a notification names (NAV-008): the host's push SDK
   /// calls this when the user opens a notification, with its data payload,
   /// whose payload key (`plux` unless the app document names another)
-  /// holds `{"route": …, "params": {…}}`, as an object or JSON text. Plux
+  /// holds `{"route": …, "params": {…}}`, as an object or JSON text. A
+  /// notification of Plux that an action waits for the user (`plux: approval`,
+  /// USSD-028) opens no page: the action is shown over the one there is. Plux
   /// ships no push SDK. Completes as [handleDeepLink] does.
   static Future<bool> handlePushPayload(Map<String, Object?> payload) =>
       _rt.handlePushPayload(payload);
@@ -259,9 +261,12 @@ abstract final class Plux {
   /// Handles the data message of a silent push (SYN-060, Q22): the host's
   /// push SDK passes the payload of a message that arrived without a
   /// notification. One that carries the Plux marker (`plux: control`) asks
-  /// for an immediate check of the control document; anything else is none
-  /// of Plux's business and is ignored. Plux ships no push SDK and sends
-  /// nothing itself. Completes with whether a check ran.
+  /// for an immediate check of the control document. One that says that an
+  /// action the user started by phone waits for them (`plux: approval`,
+  /// USSD-028) shows it, also when it arrives with its notification while the
+  /// app is open. Anything else is none of Plux's business and is ignored.
+  /// Plux ships no push SDK and sends nothing itself. Completes with whether a
+  /// check ran.
   static Future<bool> handleSilentPush(Map<String, dynamic> payload) =>
       _rt.handleSilentPush(payload);
 
@@ -434,34 +439,40 @@ abstract final class Plux {
   );
 
   /// Sets the delegate that supplies the end user's token (HST-010).
-  static void setAuthDelegate(PluxAuthDelegate? delegate) => _environment(
-    (e) => PluxEnvironment(
-      locale: e.locale,
-      themeMode: e.themeMode,
-      brand: e.brand,
-      consent: e.consent,
-      user: e.user,
-      authDelegate: delegate,
-      authRevision: e.authRevision,
-    ),
-  );
+  static void setAuthDelegate(PluxAuthDelegate? delegate) {
+    _environment(
+      (e) => PluxEnvironment(
+        locale: e.locale,
+        themeMode: e.themeMode,
+        brand: e.brand,
+        consent: e.consent,
+        user: e.user,
+        authDelegate: delegate,
+        authRevision: e.authRevision,
+      ),
+    );
+    _runtime?.authChanged();
+  }
 
   /// Tells Plux that the auth delegate's sign-in changed: the user signed
   /// in or out with the same delegate. A page its guards decided in place —
   /// a shell tab's first page, a `PluxView` — runs them again and shows what
   /// they decide now, as it does when [setAuthDelegate] or [setUserContext]
   /// changes the delegate or the user context (NAV-009, build log row 495).
-  static void notifyAuthChanged() => _environment(
-    (e) => PluxEnvironment(
-      locale: e.locale,
-      themeMode: e.themeMode,
-      brand: e.brand,
-      consent: e.consent,
-      user: e.user,
-      authDelegate: e.authDelegate,
-      authRevision: e.authRevision + 1,
-    ),
-  );
+  static void notifyAuthChanged() {
+    _environment(
+      (e) => PluxEnvironment(
+        locale: e.locale,
+        themeMode: e.themeMode,
+        brand: e.brand,
+        consent: e.consent,
+        user: e.user,
+        authDelegate: e.authDelegate,
+        authRevision: e.authRevision + 1,
+      ),
+    );
+    _runtime?.authChanged();
+  }
 
   /// The app's entry route in the release pages render from, or null while
   /// there is none or the app names none (SCH-025). It follows the release:

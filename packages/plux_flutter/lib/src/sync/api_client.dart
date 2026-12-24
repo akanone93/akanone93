@@ -14,6 +14,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/data/live_config.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/assurance.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
@@ -167,6 +168,15 @@ final class FunctionInvokeReply {
   /// The message values.
   final Map<String, Object?>? params;
 }
+
+/// What the server says waits for the device's user (USSD-028): whether the app
+/// asks for approvals at all, whether the server has to be told who the user is
+/// first, and the action.
+typedef AppApprovalReply = ({
+  bool asked,
+  bool userTokenRequired,
+  AppApproval? approval,
+});
 
 /// A Plux user token (SEC-026): the host's end-user token exchanged for one
 /// scoped to an upstream, kept in memory only and never logged.
@@ -1269,6 +1279,70 @@ final class PluxApiClient {
       summaryJcs: summary.isEmpty ? null : summary,
     );
   }
+
+  /// The action that waits for the device's user (USSD-028,
+  /// `ScaService.GetAppApproval`). [userToken] is the Plux user token for
+  /// approvals, or empty.
+  Future<AppApprovalReply> appApproval({
+    required DeviceToken token,
+    required String deviceId,
+    required String userToken,
+  }) async {
+    final r = await _call('plux.v1.ScaService/GetAppApproval', {
+      'deviceId': deviceId,
+      'userToken': userToken,
+    }, token: token);
+    AppApproval? approval;
+    if (r['approval'] case final Map<String, Object?> a) {
+      try {
+        approval = AppApproval(
+          id: a['approvalId'] as String? ?? '',
+          challenge: base64.decode(a['challenge'] as String? ?? ''),
+          summaryJcs: base64.decode(
+            a['transactionSummaryJcs'] as String? ?? '',
+          ),
+        );
+      } on FormatException {
+        approval = null;
+      }
+      if (approval == null ||
+          approval.id.isEmpty ||
+          approval.challenge.isEmpty ||
+          approval.summaryJcs.isEmpty) {
+        throw const ApiError(0, 'unknown', 'the server sent a broken approval');
+      }
+    }
+    return (
+      asked: r['asked'] == true,
+      userTokenRequired: r['userTokenRequired'] == true,
+      approval: approval,
+    );
+  }
+
+  /// Approves the action [approvalId] with the SCA key's [signature], or
+  /// declines it without one (USSD-028, `ScaService.AnswerAppApproval`).
+  Future<void> answerAppApproval({
+    required DeviceToken token,
+    required String deviceId,
+    required String userToken,
+    required String approvalId,
+    Uint8List? signature,
+  }) => _call('plux.v1.ScaService/AnswerAppApproval', {
+    'deviceId': deviceId,
+    'userToken': userToken,
+    'approvalId': approvalId,
+    'approve': signature != null,
+    if (signature != null) 'signature': base64.encode(signature),
+  }, token: token);
+
+  /// Makes the server forget who is signed in on the device (USSD-028,
+  /// `ScaService.EndAppApprovals`).
+  Future<void> endAppApprovals({
+    required DeviceToken token,
+    required String deviceId,
+  }) => _call('plux.v1.ScaService/EndAppApprovals', {
+    'deviceId': deviceId,
+  }, token: token);
 
   /// The `live` configuration values of the app and environment
   /// (DAT-094, `ConfigService.GetLiveConfig`), over the device's DPoP-bound

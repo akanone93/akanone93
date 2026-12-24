@@ -29,6 +29,7 @@ import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/live_config.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/device_auth.dart';
@@ -39,6 +40,10 @@ String functionAudience(String function) => 'function:$function';
 
 /// The audience of the user token an SMS is sent with (CHN-027).
 const String messagingAudience = 'plux:messaging';
+
+/// The audience of the user token that shows and answers what waits for the
+/// user in the app (USSD-028). Its exchange tells the server who is signed in.
+const String approvalAudience = 'plux:approval';
 
 /// Sends the gateway calls of one device.
 ///
@@ -225,15 +230,8 @@ final class GatewayAgent {
     String upstream,
     String subject,
   ) async {
-    final digest = sha256.convert(utf8.encode(subject)).toString();
-    final held = _users[upstream];
-    if (held != null &&
-        held.subject == digest &&
-        held.token.expiresAt
-            .subtract(DeviceAuth.refreshMargin)
-            .isAfter(_clock())) {
-      return held.token.value;
-    }
+    final held = _heldUserToken(upstream, subject);
+    if (held != null) return held;
     _users.remove(upstream);
     try {
       final t = await api.exchangeUserToken(
@@ -242,10 +240,88 @@ final class GatewayAgent {
         audience: upstream,
         now: _clock(),
       );
-      _users[upstream] = _Exchanged(digest, t);
+      _users[upstream] = _Exchanged(_digest(subject), t);
       return t.value;
     } on ApiError catch (e) {
       throw _refused(e, 'the exchange of the user token');
+    }
+  }
+
+  /// The user token held for [upstream] and the host's [subject] token, unless
+  /// it is near its expiry.
+  String? _heldUserToken(String upstream, String subject) {
+    final held = _users[upstream];
+    return held != null &&
+            held.subject == _digest(subject) &&
+            held.token.expiresAt
+                .subtract(DeviceAuth.refreshMargin)
+                .isAfter(_clock())
+        ? held.token.value
+        : null;
+  }
+
+  static String _digest(String subject) =>
+      sha256.convert(utf8.encode(subject)).toString();
+
+  /// The action that waits for the user of the host's [userToken] (USSD-028),
+  /// or null. The host's token is exchanged only once the server says that the
+  /// app asks for approvals and does not know who is signed in.
+  Future<AppApproval?> waitingApproval(String userToken) async {
+    final token = await _token();
+    try {
+      final device = await auth.deviceId();
+      var reply = await api.appApproval(
+        token: token,
+        deviceId: device,
+        userToken: _heldUserToken(approvalAudience, userToken) ?? '',
+      );
+      if (reply.asked && reply.userTokenRequired) {
+        _users.remove(approvalAudience);
+        reply = await api.appApproval(
+          token: token,
+          deviceId: device,
+          userToken: await _userToken(token, approvalAudience, userToken),
+        );
+      }
+      return reply.asked && !reply.userTokenRequired ? reply.approval : null;
+    } on ApiError catch (e) {
+      // A server of before USSD-028 has nothing that waits.
+      if (e.code == 'unimplemented') return null;
+      throw _refused(e, 'the action that waits');
+    }
+  }
+
+  /// Answers the action [id] for the user of [userToken]: approved with
+  /// [signature], declined without one (USSD-028).
+  Future<void> answerApproval(
+    String userToken,
+    String id,
+    Uint8List? signature,
+  ) async {
+    final token = await _token();
+    try {
+      await api.answerAppApproval(
+        token: token,
+        deviceId: await auth.deviceId(),
+        userToken: await _userToken(token, approvalAudience, userToken),
+        approvalId: id,
+        signature: signature,
+      );
+    } on ApiError catch (e) {
+      throw _refused(e, 'the answer to the action that waits');
+    }
+  }
+
+  /// Makes the server forget who is signed in on the device, and forgets the
+  /// user token for approvals (USSD-028).
+  Future<void> endApprovals() async {
+    _users.remove(approvalAudience);
+    final token = await _token();
+    try {
+      await api.endAppApprovals(token: token, deviceId: await auth.deviceId());
+    } on ApiError catch (e) {
+      if (e.code == 'unimplemented') return;
+      throw _refused(e, 'the sign-out');
     }
   }
 

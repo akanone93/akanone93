@@ -80,6 +80,31 @@ final class TransactionSummary {
     );
   }
 
+  /// Reads the canonical summary [jcs] the server sent. Null unless it is
+  /// byte for byte what this class writes: it has an amount, a currency, and no
+  /// member beyond the four the user is shown (SEC-028).
+  static TransactionSummary? tryParse(Uint8List jcs) {
+    final Object? json;
+    try {
+      json = jsonDecode(utf8.decode(jcs));
+    } on FormatException {
+      return null;
+    }
+    if (json is! Map<String, Object?> ||
+        json.values.any((v) => v is! String) ||
+        json['amount'] is! String ||
+        json['currency'] is! String) {
+      return null;
+    }
+    final summary = TransactionSummary(
+      amount: json['amount']! as String,
+      currency: json['currency']! as String,
+      payee: json['payee'] as String?,
+      description: json['summary'] as String?,
+    );
+    return _equal(summary.jcs, jcs) ? summary : null;
+  }
+
   /// The amount, as the request carries it.
   final String amount;
 
@@ -638,27 +663,10 @@ TransactionSummary _signed(
     if (challenge.displayed.isNotEmpty) mismatch();
     return device;
   }
-  final Object? json;
-  try {
-    json = jsonDecode(utf8.decode(raw));
-  } on FormatException {
-    mismatch();
-  }
-  if (json is! Map<String, Object?> ||
-      json.values.any((v) => v is! String) ||
-      json['amount'] is! String ||
-      json['currency'] is! String) {
-    mismatch();
-  }
-  final signed = TransactionSummary(
-    amount: json['amount']! as String,
-    currency: json['currency']! as String,
-    payee: json['payee'] as String?,
-    description: json['summary'] as String?,
-  );
   // Byte for byte: no member beyond the four, and nothing that reads
   // differently from what the sheet shows.
-  if (!_equal(signed.jcs, raw)) mismatch();
+  final signed = TransactionSummary.tryParse(raw);
+  if (signed == null) mismatch();
   final shown = [for (final d in challenge.displayed) d.value];
   for (final MapEntry(:key, :value) in signed.members.entries) {
     final own = device.members[key];
