@@ -398,6 +398,8 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | A try of an email code is counted on connections of its own | A refusal rolls the operation back | `MSG-043` |
 | Removal empties the values and hides the message; keys, hashes and states stay | Proof of what was sent | `MSG-051` |
 | A campaign takes only a rule of topic `offers` without placeholders; its audience is read by the worker, not by `PrepareCampaign`; the trial is one percent rounded up | Consent, quiet hours and the daily number then hold for every bulk message | `MSG-060`, `MSG-061` |
+| The words for a secret, for asking and for refusing are data of each language beside the texts of a release (`Book::words`); the English ones hold in every language besides. A language without words for a secret and for asking fails the check and sends nothing. They are compared after folding marks, width, look-alike letters and unseen characters, against the template, the template without its places and the finished text | `MSG-022` in every language | `words.rs`, `fold.rs` |
+| A stop keeps the answer of a call under way and queues nothing after it; a paused or stopped campaign never hands over again by itself what has an unknown outcome, which is recorded `failed` with `unclear`. A claimed delivery whose program died before it wrote an answer expires | Unknown stays unknown | `MSG-063`, `0126_messages_stop.sql` |
 
 ## 15. Delivered rules
 

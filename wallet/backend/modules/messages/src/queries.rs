@@ -144,7 +144,7 @@ kit_db::queries! {
         -> (RowId, String, String, i64, i64, String, i32, Option<At>, String, String,
             Option<String>, i64);
     read Tallies = "queries/tallies.sql": (&'a [RowId]) -> (RowId, bool, i64, i64, i64, i64);
-    read Live = "queries/live.sql": (RowId) -> (bool);
+    read Live = "queries/live.sql": (RowId) -> (String);
     write CampaignAudience = "queries/campaign_audience.sql": (RowId, &'a [RowId]) -> (bool);
     write CampaignTrial = "queries/campaign_trial.sql": (RowId) -> (bool);
     write CampaignApprove = "queries/campaign_approve.sql":
