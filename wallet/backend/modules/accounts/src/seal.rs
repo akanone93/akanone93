@@ -3,6 +3,8 @@
 
 //! Keyed hashes, sealed values and page marks. Keys are handed in and stored nowhere.
 
+use core::fmt::Write as _;
+
 use aws_lc_rs::aead::{AES_256_GCM, Aad, Nonce, RandomizedNonceKey};
 use aws_lc_rs::hmac;
 
@@ -90,7 +92,12 @@ impl Keys {
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    let mut text = String::with_capacity(bytes.len().saturating_mul(2));
+    for byte in bytes {
+        // Writing into a string does not fail.
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
 }
 
 pub(crate) fn unhex(text: &str) -> Result<Vec<u8>, Fault> {

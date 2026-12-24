@@ -3,28 +3,24 @@
 
 //! The view: every link with its reading, totals, holds and own choices.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use kit_class::{Personal, Purpose};
-use kit_contract::{Admitted, Caller, Code, Declared, Masked, PersonalText, Token};
+use kit_contract::{Admitted, Caller, Code, Declared, Token};
 use kit_db::{Cause, Context, Tx};
 use kit_events::write;
 use kit_ids::{Clock, Instant, PartyId, Random};
-use kit_money::Money;
+use kit_money::Currency;
 use serde_json::{Value, json};
 
 use crate::fault::Fault;
-use crate::queries::{
-    KeepReading, LinksOfId, LinksOfParty, Preferences, SetHidden, SetNickname, SetOrder,
-    SetPreferences, TellStale,
-};
+use crate::queries::{KeepReading, LinksOfId, LinksOfParty, TellStale};
 use crate::sources::{Reading, Sources, Target, together, within};
 use crate::store::Row;
+use crate::totals::{oldest, totals};
 use crate::{
-    Account, AccountBalanceStale, AccountBankAccount, AccountError, AccountEstimate, AccountEvent,
-    AccountHold, AccountKind, AccountPreferences, AccountReading, AccountRight, AccountStatus,
-    Keys, ListBankAccountsResponse, ListRequest, ListResponse, SetOrderRequest,
+    Account, AccountBalanceStale, AccountError, AccountEvent, AccountHold, AccountKind,
+    AccountReading, AccountRight, AccountStatus, Keys, ListRequest, ListResponse,
 };
 
 /// The module over its database.
@@ -119,6 +115,15 @@ pub(crate) fn mask(number: &str) -> String {
     format!("•••• {last}")
 }
 
+/// A balance or hold in another currency is none of this account, and a hold is never below
+/// zero.
+fn fits(reading: &Reading, currency: Currency) -> bool {
+    reading.available.currency() == currency
+        && reading.booked.currency() == currency
+        && (reading.holds.iter())
+            .all(|hold| hold.amount.currency() == currency && hold.amount.minor_units() >= 0)
+}
+
 /// What is known of one link now.
 struct Seen {
     link: Row,
@@ -145,7 +150,7 @@ impl Seen {
     }
 }
 
-fn age(now: Instant, at: Instant) -> i64 {
+pub(crate) fn age(now: Instant, at: Instant) -> i64 {
     now.unix_millis().saturating_sub(at.unix_millis())
 }
 
@@ -153,7 +158,7 @@ pub(crate) fn span(time: core::time::Duration) -> i64 {
     i64::try_from(time.as_millis()).unwrap_or(i64::MAX)
 }
 
-fn balance_kind(kind: AccountKind) -> bool {
+pub(crate) fn balance_kind(kind: AccountKind) -> bool {
     matches!(kind, AccountKind::Wallet | AccountKind::BankAccount)
 }
 
@@ -183,8 +188,9 @@ impl AccountModule {
         }
     }
 
-    /// Reads the sources of all links at once; a young reading is not read again.
-    async fn read_sources(&self, links: Vec<Row>) -> Result<Vec<Seen>, Fault> {
+    /// Reads the sources of all links at once. Where `cached` is allowed, a young reading is
+    /// not read again.
+    async fn read_sources(&self, links: Vec<Row>, cached: bool) -> Result<Vec<Seen>, Fault> {
         let settings = self.sources.settings().bounded();
         let now = self.clock.now();
         let mut wanted = Vec::new();
@@ -192,7 +198,7 @@ impl AccountModule {
             let young = link
                 .instant("read_at")
                 .is_some_and(|at| age(now, at) <= span(settings.balance_cache));
-            let ask = balance_kind(link.kind()?) && !young;
+            let ask = balance_kind(link.kind()?) && !(cached && young);
             wanted.push(if ask {
                 Some((link.kind()?, self.reference(link)?, link.currency()?))
             } else {
@@ -207,10 +213,7 @@ impl AccountModule {
                     reference,
                 };
                 let read = within(settings.source_wait, self.sources.balance(target)).await;
-                // A balance in another currency is no balance of this account.
-                Some(read.ok().filter(|r| {
-                    r.available.currency() == *currency && r.booked.currency() == *currency
-                }))
+                Some(read.ok().filter(|r| fits(r, *currency)))
             })
         });
         let answers = together(calls.collect()).await;
@@ -367,7 +370,7 @@ impl AccountModule {
                 Box::pin(async move { Ok(rx.all::<LinksOfParty>((&party,)).await?) })
             })
             .await?;
-        let seen = self.read_sources(Row::all(rows)?).await?;
+        let seen = self.read_sources(Row::all(rows)?, true).await?;
         self.remember(ctx, &seen).await?;
         let stale_after = span(self.sources.settings().bounded().stale_after);
         let now = self.clock.now();
@@ -376,6 +379,8 @@ impl AccountModule {
             let reading = one.reading(now, stale_after)?;
             accounts.push(self.account(&one.link, reading)?);
         }
+        // The answer is as old as the oldest amount that a total holds.
+        let as_of = oldest(&accounts, now);
         let totals = totals(&accounts)?;
         let estimate = self.estimate(&totals).await;
         accounts.retain(|a| request.include_hidden || !a.hidden);
@@ -389,44 +394,8 @@ impl AccountModule {
             accounts: accounts.into_iter().skip(from).take(size).collect(),
             totals: totals.into_iter().flatten().collect(),
             estimate,
-            next_page_token: next.map(token).transpose()?,
-            as_of: now,
-        })
-    }
-
-    /// An estimate in the main currency, only where every total and every rate is there.
-    async fn estimate(&self, totals: &[Option<Money>]) -> Option<AccountEstimate> {
-        let settings = self.sources.settings().bounded();
-        let main = settings.main_currency;
-        if totals.len() < 2 {
-            return None;
-        }
-        let now = self.clock.now();
-        let mut total = Money::new(main, 0);
-        let mut rates = Vec::new();
-        let mut oldest = now;
-        for part in totals {
-            let part = (*part)?;
-            if part.currency() == main {
-                total = total.checked_add(part).ok()?;
-                continue;
-            }
-            let asked = within(
-                settings.source_wait,
-                self.sources.rate(part.currency(), main),
-            );
-            let (rate, at) = asked.await.ok()??;
-            if age(now, at) > span(settings.rate_max_age) || rate.quote() != main {
-                return None;
-            }
-            total = total.checked_add(rate.convert(part, now).ok()?).ok()?;
-            oldest = oldest.min(at);
-            rates.push(rate);
-        }
-        Some(AccountEstimate {
-            total,
-            rates,
-            as_of: oldest,
+            next_page_token: next.as_deref().map(token).transpose()?,
+            as_of,
         })
     }
 
@@ -437,7 +406,7 @@ impl AccountModule {
         party: Option<&str>,
     ) -> Result<(Account, Vec<AccountHold>), Fault> {
         let link = link_of(ctx, account, party).await?;
-        let seen = self.read_sources(vec![link]).await?;
+        let seen = self.read_sources(vec![link], false).await?;
         self.remember(ctx, &seen).await?;
         let one = seen.first().ok_or_else(Fault::not_found)?;
         let stale_after = span(self.sources.settings().bounded().stale_after);
@@ -449,175 +418,12 @@ impl AccountModule {
             ends_at: h.ends_at,
         });
         let holds = holds.collect();
-        Ok((self.account(&one.link, reading)?, holds))
-    }
-
-    /// The account as stored, for the answer of a change.
-    fn stored(&self, link: &Row) -> Result<Account, Fault> {
-        let reading = link.instant("read_at").map(|at| {
-            Ok::<_, Fault>(AccountReading {
-                available: link.money("available")?,
-                booked: link.money("booked")?,
-                as_of: Some(at),
-                stale: false,
-            })
-        });
-        self.account(link, reading.transpose()?)
-    }
-
-    pub(crate) async fn nickname(
-        &self,
-        tx: &mut Tx<'_>,
-        party: &str,
-        account: &str,
-        nickname: Option<&PersonalText>,
-    ) -> Result<Account, Fault> {
-        let link = link_in(tx, account, Some(party)).await?;
-        not_viewer(&link)?;
-        let row = link.id("row")?;
-        let sealed = match nickname {
-            Some(name) => {
-                let name = name.reveal_for(&Use);
-                if name.chars().count() > 30 {
-                    return Err(Fault::invalid("nickname"));
-                }
-                let place = format!("nickname:{}", link.text("row")?);
-                Some(self.keys.seal(&place, name)?)
-            }
-            None => None,
-        };
-        tx.run::<SetNickname>((row, sealed.as_deref())).await?;
-        self.stored(&link_in(tx, account, Some(party)).await?)
-    }
-
-    pub(crate) async fn hide(
-        &self,
-        tx: &mut Tx<'_>,
-        party: &str,
-        account: &str,
-        hidden: bool,
-    ) -> Result<Account, Fault> {
-        let link = link_in(tx, account, Some(party)).await?;
-        not_viewer(&link)?;
-        tx.run::<SetHidden>((link.id("row")?, hidden)).await?;
-        self.stored(&link_in(tx, account, Some(party)).await?)
-    }
-
-    pub(crate) async fn order(
-        &self,
-        tx: &mut Tx<'_>,
-        party: &str,
-        request: &SetOrderRequest,
-    ) -> Result<(), Fault> {
-        let links = Row::all(tx.all::<LinksOfParty>((party,)).await?)?;
-        let mut rows = BTreeMap::new();
-        for link in &links {
-            rows.insert(link.text("id")?.to_owned(), link);
+        let mut account = self.account(&one.link, reading)?;
+        // The name that the customer chose is for the customer.
+        if party.is_none() {
+            account.nickname = None;
         }
-        let start: Vec<String> = request
-            .on_start_ids
-            .iter()
-            .map(ToString::to_string)
-            .collect();
-        if start.iter().any(|id| !rows.contains_key(id)) {
-            return Err(Fault::not_found());
-        }
-        let mut order = Vec::new();
-        for (position, id) in request.account_ids.iter().enumerate() {
-            let id = id.to_string();
-            let link = rows.get(&id).ok_or_else(Fault::not_found)?;
-            not_viewer(link)?;
-            order.push(json!({"row_id": link.text("row")?, "position": position,
-                "on_start": start.contains(&id)}));
-        }
-        let order = Value::Array(order).to_string();
-        tx.run::<SetOrder>((party, &order)).await?;
-        Ok(())
-    }
-
-    pub(crate) async fn preferences(
-        &self,
-        ctx: &mut Context,
-        party: String,
-    ) -> Result<AccountPreferences, Fault> {
-        let rows = ctx
-            .read_boxed::<_, Fault, _>(|rx| {
-                let party = party.clone();
-                Box::pin(async move { Ok(rx.all::<Preferences>((&party,)).await?) })
-            })
-            .await?;
-        let Some(row) = Row::all(rows)?.into_iter().next() else {
-            return Ok(AccountPreferences {
-                amounts_hidden: false,
-                start_sections: Vec::new(),
-                quick_actions: Vec::new(),
-                widget_amounts: false,
-            });
-        };
-        let codes = |name| {
-            let list = row.value(name).and_then(Value::as_array);
-            let list = list.into_iter().flatten().filter_map(Value::as_str);
-            list.map(code).collect::<Result<Vec<_>, _>>()
-        };
-        Ok(AccountPreferences {
-            amounts_hidden: row.yes("hidden"),
-            start_sections: codes("sections")?,
-            quick_actions: codes("actions")?,
-            widget_amounts: row.yes("widgets"),
-        })
-    }
-
-    pub(crate) async fn prefer(
-        &self,
-        tx: &mut Tx<'_>,
-        party: &str,
-        wanted: &AccountPreferences,
-    ) -> Result<(), Fault> {
-        if wanted.start_sections.len() > 20 || wanted.quick_actions.len() > 20 {
-            return Err(Fault::invalid("preferences"));
-        }
-        let list =
-            |codes: &[Code]| json!(codes.iter().map(ToString::to_string).collect::<Vec<_>>());
-        let sections = list(&wanted.start_sections).to_string();
-        let actions = list(&wanted.quick_actions).to_string();
-        let params = (
-            party,
-            wanted.amounts_hidden,
-            &*sections,
-            &*actions,
-            wanted.widget_amounts,
-        );
-        tx.run::<SetPreferences>(params).await?;
-        Ok(())
-    }
-
-    pub(crate) async fn linkable(
-        &self,
-        ctx: &mut Context,
-        party: PartyId,
-    ) -> Result<ListBankAccountsResponse, Fault> {
-        let settings = self.sources.settings().bounded();
-        let core = within(settings.source_wait, self.sources.bank_accounts(party));
-        let core = core.await.map_err(|_| Fault::down())?;
-        let name = party.to_string();
-        let rows = ctx
-            .read_boxed::<_, Fault, _>(|rx| {
-                let party = name.clone();
-                Box::pin(async move { Ok(rx.all::<LinksOfParty>((&party,)).await?) })
-            })
-            .await?;
-        let linked = Row::all(rows)?;
-        let mut accounts = Vec::new();
-        for account in core.iter().filter(|a| a.open).take(1000) {
-            let reference = self.bank_ref(&account.reference);
-            accounts.push(AccountBankAccount {
-                masked_number: Masked::parse(&mask(&account.number))
-                    .map_err(|_| Fault::Damaged("number"))?,
-                currency: account.currency,
-                linked: linked.iter().any(|l| l.opt("ref") == Some(&*reference)),
-            });
-        }
-        Ok(ListBankAccountsResponse { accounts })
+        Ok((account, holds))
     }
 }
 
@@ -628,33 +434,6 @@ pub(crate) fn page_size(asked: Option<u32>) -> Result<usize, Fault> {
     }
 }
 
-pub(crate) fn token(mark: String) -> Result<Token, Fault> {
-    Token::parse(&mark).map_err(|_| Fault::Damaged("token"))
-}
-
-/// Per currency over what the principal owns or holds jointly; nothing for a currency of which
-/// one balance is unknown, so that no total leaves it out silently.
-fn totals(accounts: &[Account]) -> Result<Vec<Option<Money>>, Fault> {
-    let mut totals: BTreeMap<String, Option<Money>> = BTreeMap::new();
-    for account in accounts {
-        let owns = matches!(
-            account.right,
-            AccountRight::Owner | AccountRight::JointHolder
-        );
-        if account.hidden || !owns || !balance_kind(account.kind) {
-            continue;
-        }
-        let value = account.reading.as_ref().and_then(|r| r.available);
-        let total = totals
-            .entry(account.currency.code().to_owned())
-            .or_insert_with(|| Some(Money::new(account.currency, 0)));
-        *total = match (*total, value) {
-            (Some(sum), Some(value)) => Some(
-                sum.checked_add(value)
-                    .map_err(|_| Fault::Damaged("total"))?,
-            ),
-            _ => None,
-        };
-    }
-    Ok(totals.into_values().collect())
+pub(crate) fn token(mark: &str) -> Result<Token, Fault> {
+    Token::parse(mark).map_err(|_| Fault::Damaged("token"))
 }

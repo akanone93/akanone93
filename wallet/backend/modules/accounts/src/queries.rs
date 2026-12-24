@@ -10,11 +10,11 @@ kit_db::queries! {
     read LinksOfParty = "queries/links_of_party.sql": (&'a str) -> (String);
     read LinksOfId = "queries/links_of_id.sql": (&'a str, Option<&'a str>) -> (String);
     read PartiesOfRef = "queries/parties_of_ref.sql": (&'a str, &'a str) -> (String);
-    write MakeLink = "queries/make_link.sql": (&'a str) -> (String, bool);
+    write MakeLink = "queries/make_link.sql": (&'a str) -> (Option<String>, bool);
     write KeepReading = "queries/keep_reading.sql": (&'a str) -> ();
     write TellStale = "queries/tell_stale.sql": (RowId) -> ();
     write SetStatus = "queries/set_status.sql":
-        (&'a str, &'a str, &'a str, Option<&'a str>, Option<&'a str>) -> ();
+        (&'a str, &'a str, &'a str, Option<&'a str>, Option<&'a str>, i64) -> (i64);
     write RemoveRelated = "queries/remove_related.sql": (&'a str) -> (String);
     write RemoveClosed = "queries/remove_closed.sql": (i64) -> (String);
     write RemoveLink = "queries/remove_link.sql": (RowId) -> ();
@@ -38,6 +38,7 @@ kit_db::queries! {
     write AskOlder = "queries/ask_older.sql": (RowId) -> ();
     read WaitingOlder = "queries/waiting_older.sql": () -> (String);
     write OlderReady = "queries/older_ready.sql": (RowId) -> ();
+    write OlderTried = "queries/older_tried.sql": (RowId) -> ();
     read Preferences = "queries/preferences.sql": (&'a str) -> (String);
     write SetPreferences = "queries/set_preferences.sql":
         (&'a str, bool, &'a str, &'a str, bool) -> ();

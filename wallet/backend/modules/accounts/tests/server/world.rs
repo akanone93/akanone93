@@ -10,17 +10,16 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use accounts::*;
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
-use kit_contract::{Admitted, Caller, Code, Declared, EntityRef, Language, UuidText};
+use kit_contract::{Admitted, Caller, Code, Declared, EntityRef, Halted, Language, UuidText};
 use kit_db::{Cause, Context};
-use kit_ids::{
-    BankAccountId, Clock, FixedClock, Instant, MovementId, MovementReference, PartyId, Random,
-};
+use kit_ids::{Clock, FixedClock, Instant, MovementId, MovementReference, PartyId, Random};
 use kit_money::{Currency, Money, Rate};
 use kit_testdb::TestDb;
 
 pub(crate) const NOW: &str = "2026-12-01T09:15:04.120Z";
 pub(crate) const WALLET: &str = "wal_01m8qedc00e008000000000001";
 pub(crate) const BANK: &str = "acc_01m8qedc00e008000000000001";
+pub(crate) const SECOND_BANK: &str = "acc_01m8qedc00e008000000000002";
 pub(crate) const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
 pub(crate) const NUMBER: &str = "000000004821";
 pub(crate) const SECOND_NUMBER: &str = "000000009999";
@@ -74,6 +73,8 @@ pub(crate) struct State {
     pub(crate) down: bool,
     pub(crate) unknown: Vec<String>,
     pub(crate) verify_rate: u32,
+    /// The tokens that the renderer was given.
+    pub(crate) tokens: Vec<String>,
 }
 
 #[derive(Default)]
@@ -118,10 +119,11 @@ impl Sources for Fakes {
     fn render<'a>(
         &'a self,
         content: &'a str,
-        _: &'a str,
+        token: &'a str,
         _: AccountFormat,
         _: &'a Language,
     ) -> Asking<'a, Vec<u8>> {
+        self.state().tokens.push(token.to_owned());
         self.answer(|_| Some(content.as_bytes().to_vec()))
     }
     fn reason(&self, core_code: &str) -> Option<(Code, Code)> {
@@ -176,8 +178,9 @@ pub(crate) fn item(source: &str, movement: Option<u8>, state: AccountEntryState)
     }
 }
 
-pub(crate) fn movement(state: AccountEntryState) -> Movement {
+pub(crate) fn movement(end: u8, state: AccountEntryState) -> Movement {
     Movement {
+        id: movement_id(end),
         state,
         reference: MovementReference::parse("K7QM4T2X9PW").unwrap(),
         timeline: vec![(code("completed"), at(NOW))],
@@ -310,33 +313,141 @@ impl World {
         }
     }
 
-    /// The bank account of the samples, linked for the person under the ID of the samples.
-    pub(crate) async fn bank(&self, which: u8) {
-        let number = if which == 1 { NUMBER } else { SECOND_NUMBER };
-        let bytes = BankAccountId::parse(BANK).unwrap().to_bytes();
-        let millis = bytes
-            .iter()
-            .take(6)
-            .fold(0_i64, |all, b| (all << 8) | i64::from(*b));
-        self.clock.set(Instant::from_unix_millis(millis).unwrap());
-        self.random.0.store(which, Ordering::SeqCst);
-        let call = Ask::new(op::LinkBankAccount::OPERATION, Caller::Customer)
-            .unwrap()
-            .call()
-            .unwrap();
-        let key = format!("01890a5d-ac96-774b-bcce-b302099a80{which:02}");
-        let call = call.with_key(UuidText::parse(&key).unwrap());
-        let admitted: Admitted<op::LinkBankAccount> = Admitted::check(&call).unwrap();
-        let request = LinkBankAccountRequest {
-            account_number: kit_class::Personal::new(number.to_owned()),
-        };
+    /// The number that a query of the administrator gives.
+    pub(crate) fn number(&self, question: &str) -> usize {
+        self.db.ask(question).parse().unwrap()
+    }
+
+    /// How many events of a kind are waiting.
+    pub(crate) fn events(&self, name: &str) -> usize {
+        self.number(&format!(
+            "SELECT count(*) FROM accounts.kit_outbox WHERE kind LIKE '%.{name}.%'"
+        ))
+    }
+
+    /// The status of a source as an event of `second` seconds after [`NOW`] minus a minute says.
+    pub(crate) async fn status(
+        &self,
+        kind: AccountKind,
+        id: &str,
+        word: Option<&str>,
+        second: i64,
+    ) {
+        let at = Instant::from_unix_millis(at(NOW).unix_millis() - 60_000 + second * 1000);
+        let at = at.unwrap();
         let mut context = self.context();
-        self.module
-            .link_bank_account(&mut context, &admitted, request)
+        context
+            .transaction_boxed::<_, kit_db::DbError, _>(Cause::event("account.Status"), |tx| {
+                let module = &self.module;
+                Box::pin(async move {
+                    module.source_status(tx, kind, id, word, at).await.unwrap();
+                    Ok(())
+                })
+            })
             .await
             .unwrap();
-        self.clock.set(at(NOW));
     }
+
+    /// A relation that ended, as its event says.
+    pub(crate) async fn ended(&self, relation: &str) {
+        let relation = entity(relation);
+        let mut context = self.context();
+        context
+            .transaction_boxed::<_, kit_db::DbError, _>(Cause::event("party.Ended"), |tx| {
+                let (module, relation) = (&self.module, &relation);
+                Box::pin(async move {
+                    module.relation_ended(tx, relation).await.unwrap();
+                    Ok(())
+                })
+            })
+            .await
+            .unwrap();
+    }
+
+    /// What `movement` says of the movement that ends in `end`.
+    pub(crate) fn moves(&self, end: u8, state: AccountEntryState) {
+        let value = movement(end, state);
+        self.fakes
+            .state()
+            .movements
+            .insert(value.id.to_string(), value);
+    }
+
+    /// A wallet of the person with a balance.
+    pub(crate) async fn wallet(&self) {
+        self.linked(PERSON, WALLET, AccountKind::Wallet, "XAF")
+            .await;
+        let value = reading("XAF", 9900, 10_000);
+        self.fakes.state().balances.insert(WALLET.to_owned(), value);
+    }
+
+    pub(crate) async fn list(&self, hidden: bool) -> ListResponse {
+        let request = ListRequest {
+            include_hidden: hidden,
+            page_size: None,
+            page_token: None,
+        };
+        let admitted = ask::<op::List>(Caller::Customer);
+        let mut context = self.context();
+        let answer = self.module.list(&mut context, &admitted, request).await;
+        answer.unwrap()
+    }
+
+    pub(crate) async fn get(&self, id: &str) -> Result<GetResponse, String> {
+        let request = GetRequest {
+            account_id: entity(id),
+        };
+        let admitted = ask::<op::Get>(Caller::Customer);
+        let mut context = self.context();
+        let answer = self.module.get(&mut context, &admitted, request).await;
+        answer.map_err(refusal)
+    }
+}
+
+/// The code of a refusal.
+pub(crate) fn refusal(refused: impl Into<Halted>) -> String {
+    match refused.into() {
+        Halted::Refused(refused) => refused.failure.code().to_string(),
+        Halted::Unknown(_) => "unknown".to_owned(),
+    }
+}
+
+/// Why a change did not happen.
+pub(crate) struct Failed(pub(crate) String);
+
+impl From<kit_db::DbError> for Failed {
+    fn from(error: kit_db::DbError) -> Self {
+        Self(format!("database: {error:?}"))
+    }
+}
+
+/// An operation that writes, in a transaction of its own; a refusal gives its code.
+macro_rules! change {
+    ($world:expr, $method:ident, $admitted:expr, $request:expr) => {{
+        let (module, admitted, request) = (&$world.module, $admitted, $request);
+        let mut context = $world.context();
+        context
+            .transaction_boxed::<_, crate::world::Failed, _>(
+                kit_db::Cause::operation("account.Test"),
+                |tx| {
+                    let (admitted, request) = (&admitted, request.clone());
+                    Box::pin(async move {
+                        let done = module.$method(tx, admitted, request).await;
+                        done.map_err(|r| crate::world::Failed(crate::world::refusal(r)))
+                    })
+                },
+            )
+            .await
+            .map_err(|failed| failed.0)
+    }};
+}
+pub(crate) use change;
+
+/// A call of the person with a key of its own.
+pub(crate) fn keyed_call<O: Declared>(caller: Caller, number: u32) -> Admitted<O> {
+    let call = Ask::new(O::OPERATION, caller).unwrap().call().unwrap();
+    let key = format!("01890a5d-ac96-774b-bcce-b302{number:08}");
+    Admitted::check(&call.with_key(UuidText::parse(&key).unwrap())).unwrap()
 }
 
 pub(crate) fn ask<O: Declared>(caller: Caller) -> Admitted<O> {
@@ -351,5 +462,3 @@ pub(crate) fn stranger<O: Declared>() -> Admitted<O> {
         .call();
     Admitted::check(&call.unwrap()).unwrap()
 }
-
-pub(crate) const ME: &str = PERSON;

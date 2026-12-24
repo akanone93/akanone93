@@ -27,7 +27,7 @@ impl Row {
     }
 
     pub(crate) fn all(texts: Vec<(String,)>) -> Result<Vec<Self>, Fault> {
-        texts.iter().map(|(text,)| Self::read(text)).collect()
+        texts.into_iter().map(|(text,)| Self::read(&text)).collect()
     }
 
     pub(crate) fn opt(&self, name: &'static str) -> Option<&str> {
@@ -140,8 +140,14 @@ impl Once {
         let principal = admitted.principal();
         let key = admitted.key().ok_or(Fault::invalid("key"))?;
         let written = request.write().to_string();
+        let caller = format!("{}:{}", principal.caller().word(), principal.name());
+        // One person acting for two companies has two sets of keys.
+        let caller = match principal.acting_for() {
+            Some(other) => format!("{caller}:{}", other.whom()),
+            None => caller,
+        };
         Ok(Self {
-            caller: format!("{}:{}", principal.caller().word(), principal.name()),
+            caller,
             operation: O::OPERATION.name,
             key: row_id(&key.to_string()).ok_or(Fault::invalid("key"))?,
             content: crate::seal::hex(&module.keys.hash("request", &[written.as_bytes()])),

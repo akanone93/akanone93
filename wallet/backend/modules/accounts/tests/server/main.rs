@@ -6,10 +6,21 @@
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
-    reason = "a test may stop at a broken answer"
+    clippy::arithmetic_side_effects,
+    clippy::assert_is_empty,
+    clippy::cloned_instead_of_copied,
+    clippy::duration_suboptimal_units,
+    clippy::format_collect,
+    clippy::large_futures,
+    clippy::panic,
+    clippy::similar_names,
+    clippy::unused_async_trait_impl,
+    reason = "a test may stop at a broken answer and reads more easily so"
 )]
 
+mod fixtures;
 mod suite;
+mod view;
 mod world;
 
 use kit_db::{check_queries, unused_files};

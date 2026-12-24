@@ -23,6 +23,8 @@ CREATE TABLE accounts.link (
     reason_class text,
     next_step text,
     limited_at timestamptz,
+    -- The time of the last status event; an older one changes nothing.
+    status_at timestamptz,
     number_sealed bytea,
     nickname_sealed bytea,
     position integer NOT NULL DEFAULT 0 CHECK (position >= 0),
@@ -45,6 +47,13 @@ CREATE INDEX link_ref ON accounts.link (kind, ref);
 CREATE INDEX link_relation ON accounts.link (relation_ref) WHERE relation_ref IS NOT NULL;
 CREATE INDEX link_limited ON accounts.link (limited_at) WHERE status = 'limited';
 
+-- Relations that have ended. An event that names one, however late, makes no link.
+CREATE TABLE accounts.ended_relation (
+    relation_ref text PRIMARY KEY,
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('accounts.ended_relation', 'history');
+
 CREATE FUNCTION accounts.guard_link() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -52,9 +61,13 @@ BEGIN
         IF NEW.status = 'removed' THEN
             RAISE EXCEPTION 'a link does not begin removed' USING ERRCODE = 'WC003';
         END IF;
+        IF EXISTS (SELECT FROM accounts.ended_relation AS r
+                WHERE r.relation_ref = NEW.relation_ref) THEN
+            RAISE EXCEPTION 'the relation has ended' USING ERRCODE = 'WC003';
+        END IF;
     ELSIF OLD.status = 'removed' OR NEW.party_id <> OLD.party_id OR NEW.id <> OLD.id
         OR NEW.kind <> OLD.kind OR NEW.ref <> OLD.ref OR NEW.held_as <> OLD.held_as
-        OR NEW.currency <> OLD.currency THEN
+        OR NEW.currency <> OLD.currency OR NEW.relation_ref IS DISTINCT FROM OLD.relation_ref THEN
         RAISE EXCEPTION 'this link cannot change so' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
@@ -88,7 +101,8 @@ CREATE TABLE accounts.entry (
     created_at timestamptz NOT NULL,
     sort_at timestamptz NOT NULL,
     cause_id uuid NOT NULL,
-    UNIQUE (link, source_ref),
+    -- History taken over has its own references, so it never hides a live entry.
+    UNIQUE (link, source_ref, taken_over),
     CHECK (taken_over = (source_system IS NOT NULL)),
     CHECK (NOT taken_over OR movement_id IS NULL),
     CHECK (state = 'pending' OR state = 'failed' OR booked_at IS NOT NULL)
@@ -106,6 +120,7 @@ LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF OLD.taken_over OR NEW.link <> OLD.link OR NEW.amount <> OLD.amount
         OR NEW.direction <> OLD.direction OR NEW.taken_over <> OLD.taken_over
+        OR (OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id)
         OR (NEW.state <> OLD.state AND NOT (OLD.state = 'pending'
             OR (OLD.state = 'completed' AND NEW.state IN ('returned', 'reversed', 'refunded'))))
         THEN
@@ -144,10 +159,11 @@ SELECT kit.keep('accounts.term', 'passing');
 CREATE TABLE accounts.older (
     link uuid NOT NULL REFERENCES accounts.link (row_id),
     ready boolean NOT NULL DEFAULT false,
+    tried_at timestamptz,
     cause_id uuid NOT NULL,
     PRIMARY KEY (link)
 );
-CREATE INDEX older_waiting ON accounts.older (link) WHERE NOT ready;
+CREATE INDEX older_waiting ON accounts.older (tried_at NULLS FIRST, link) WHERE NOT ready;
 SELECT kit.keep('accounts.older', 'passing');
 
 CREATE TABLE accounts.preference (
@@ -225,26 +241,80 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
 $$;
 
 -- Makes a link, or finds the live one of the same party and source (at once from two callers).
+-- No link is made on an ended relation or again for a source that was closed. A new link takes
+-- the status of the other links of its source.
 CREATE FUNCTION accounts.make_link(p jsonb, OUT link jsonb, OUT made boolean)
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     found uuid;
+    other accounts.link;
 BEGIN
+    made := false;
+    IF p->>'relation' IS NOT NULL THEN
+        PERFORM pg_advisory_xact_lock(7316, hashtext('relation ' || (p->>'relation')));
+        IF EXISTS (SELECT FROM accounts.ended_relation AS r
+                WHERE r.relation_ref = p->>'relation') THEN
+            RETURN;
+        END IF;
+    END IF;
     PERFORM pg_advisory_xact_lock(7316, hashtext((p->>'kind') || ' ' || (p->>'ref')));
     SELECT l.row_id INTO found FROM accounts.link AS l WHERE l.party_id = p->>'party'
         AND l.kind = p->>'kind' AND l.ref = p->>'ref' AND l.status <> 'removed';
-    made := found IS NULL;
-    IF made THEN
+    IF found IS NULL THEN
+        IF EXISTS (SELECT FROM accounts.link AS l WHERE l.kind = p->>'kind' AND l.ref = p->>'ref'
+                AND l.party_id = p->>'party' AND l.reason_class = 'closed') THEN
+            RETURN;
+        END IF;
+        SELECT l.* INTO other FROM accounts.link AS l WHERE l.kind = p->>'kind'
+            AND l.ref = p->>'ref' AND l.status <> 'removed'
+            ORDER BY l.status_at DESC NULLS LAST, l.row_id LIMIT 1;
         found := (p->>'row')::uuid;
-        INSERT INTO accounts.link (row_id, party_id, id, kind, ref, ref_sealed, held_as,
-            relation_ref, currency, number_sealed, position, complete_to)
-        VALUES (found, p->>'party', p->>'id', p->>'kind', p->>'ref',
-            decode(p->>'sealed', 'hex'), p->>'held_as', p->>'relation', p->>'currency',
-            decode(p->>'number', 'hex'),
+        made := true;
+        INSERT INTO accounts.link (row_id, party_id, id, kind, ref, held_as, relation_ref,
+            currency, status, reason_class, next_step, limited_at, status_at, position,
+            complete_to)
+        VALUES (found, p->>'party', p->>'id', p->>'kind', p->>'ref', p->>'held_as',
+            p->>'relation', p->>'currency', coalesce(other.status, 'active'), other.reason_class,
+            other.next_step, other.limited_at, other.status_at,
             (SELECT count(*) FROM accounts.link AS o WHERE o.party_id = p->>'party'),
-            timestamptz 'epoch' + (p->>'now')::bigint * interval '1 millisecond');
+            -- Nothing is known yet: the first list builds the index from the sources.
+            timestamptz 'epoch');
     END IF;
     SELECT accounts.shown(l) INTO link FROM accounts.link AS l WHERE l.row_id = found;
+END;
+$$;
+
+-- A relation ended: it is noted for good and the links on it are removed.
+CREATE FUNCTION accounts.end_relation(p_relation text) RETURNS SETOF text
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(7316, hashtext('relation ' || p_relation));
+    INSERT INTO accounts.ended_relation (relation_ref) VALUES (p_relation)
+    ON CONFLICT (relation_ref) DO NOTHING;
+    RETURN QUERY UPDATE accounts.link AS l SET status = 'removed'
+        WHERE l.relation_ref = p_relation AND l.status <> 'removed'
+        RETURNING jsonb_build_object('party', l.party_id, 'id', l.id, 'kind', l.kind,
+            'row', l.row_id)::text;
+END;
+$$;
+
+-- The status of a source, on every link of it. An older event changes nothing; of two of one
+-- time the limiting one counts.
+CREATE FUNCTION accounts.set_status(p_kind text, p_ref text, p_status text, p_class text,
+    p_step text, p_at bigint) RETURNS bigint
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    moment timestamptz := timestamptz 'epoch' + p_at * interval '1 millisecond';
+    changed bigint;
+BEGIN
+    PERFORM pg_advisory_xact_lock(7316, hashtext(p_kind || ' ' || p_ref));
+    UPDATE accounts.link SET status = p_status, reason_class = p_class, next_step = p_step,
+        status_at = moment, limited_at = CASE WHEN p_status = 'limited'
+            THEN coalesce(limited_at, transaction_timestamp()) END
+    WHERE kind = p_kind AND ref = p_ref AND status <> 'removed' AND (status_at IS NULL
+        OR status_at < moment OR (status_at = moment AND p_status = 'limited'));
+    GET DIAGNOSTICS changed = ROW_COUNT;
+    RETURN changed;
 END;
 $$;
 
@@ -274,8 +344,9 @@ BEGIN
             moment := timestamptz 'epoch' + (item->>'booked_at')::bigint * interval '1 millisecond';
             made := timestamptz 'epoch' + (item->>'created_at')::bigint * interval '1 millisecond';
             SELECT e.* INTO old FROM accounts.entry AS e WHERE e.link = target.row_id
+                AND e.taken_over = (item->>'source_system' IS NOT NULL)
                 AND (e.source_ref = item->>'source_ref'
-                    OR (e.direction = item->>'direction'
+                    OR (NOT e.taken_over AND e.direction = item->>'direction'
                         AND (e.movement_id = item->>'movement_id'
                             OR e.network_ref = item->>'network_ref')))
                 ORDER BY (e.source_ref = item->>'source_ref') DESC, e.id LIMIT 1;
@@ -304,8 +375,15 @@ BEGIN
                 END IF;
                 UPDATE accounts.entry AS e SET
                     state = wanted,
-                    movement_id = coalesce(e.movement_id, item->>'movement_id'),
-                    network_ref = coalesce(e.network_ref, item->>'network_ref'),
+                    -- A reference that another entry already has stays with that one.
+                    movement_id = coalesce(e.movement_id, (SELECT item->>'movement_id'
+                        WHERE NOT EXISTS (SELECT FROM accounts.entry AS o WHERE o.link = e.link
+                            AND o.movement_id = item->>'movement_id'
+                            AND o.direction = e.direction))),
+                    network_ref = coalesce(e.network_ref, (SELECT item->>'network_ref'
+                        WHERE NOT EXISTS (SELECT FROM accounts.entry AS o WHERE o.link = e.link
+                            AND o.network_ref = item->>'network_ref'
+                            AND o.direction = e.direction))),
                     fee = coalesce(e.fee, (item->>'fee')::bigint),
                     tax = coalesce(e.tax, (item->>'tax')::bigint),
                     counterparty_ref = coalesce(e.counterparty_ref, item->>'counterparty_ref'),
@@ -353,5 +431,6 @@ $$;
 
 GRANT EXECUTE ON FUNCTION accounts.take_key(text, text, uuid, text),
     accounts.make_link(jsonb), accounts.see_entries(text, text, jsonb),
+    accounts.end_relation(text), accounts.set_status(text, text, text, text, text, bigint),
     accounts.count_verification(integer) TO accounts_write;
 GRANT EXECUTE ON FUNCTION accounts.shown(accounts.link) TO accounts_write, accounts_read;

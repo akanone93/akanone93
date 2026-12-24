@@ -138,6 +138,7 @@ impl AccountApi for AccountModule {
         Ok(later(tx, &account, whose(admitted)?).await?)
     }
 
+    #[expect(clippy::unused_async_trait_impl, reason = "the trait is asynchronous")]
     async fn get_statement(
         &self,
         ctx: &mut Context,
@@ -158,13 +159,16 @@ impl AccountApi for AccountModule {
         Ok(later(tx, &account, whose(admitted)?).await?)
     }
 
+    /// Refused: the approval names a hash of a content that the module cannot make from the
+    /// request, so it cannot tell whether the person has approved this account.
+    #[expect(clippy::unused_async_trait_impl, reason = "the trait is asynchronous")]
     async fn link_bank_account(
         &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::LinkBankAccount>,
-        request: LinkBankAccountRequest,
+        _: &mut Context,
+        _: &Admitted<op::LinkBankAccount>,
+        _: LinkBankAccountRequest,
     ) -> Result<LinkBankAccountResponse, Halt<AccountError>> {
-        self.link_bank(ctx, admitted, request).await
+        Err(Fault::unbuilt().into())
     }
 
     async fn unlink_bank_account(

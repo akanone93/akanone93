@@ -7,7 +7,7 @@ use core::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
 use kit_class::Personal;
-use kit_contract::{Base64, Hash, Language, Token};
+use kit_contract::{Base64, Hash, Language, Masked, Token};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, MovementId, ReportId};
@@ -65,6 +65,27 @@ fn document(row: &Row) -> Result<AccountDocument, Fault> {
     })
 }
 
+/// The link whose own entry has the amount of the movement, so that a receipt never says
+/// another amount than the history. A reversed or returned entry has none.
+fn shown_by(links: Vec<Row>, movement: &Movement) -> Result<Row, Fault> {
+    let currency = movement.amount.currency();
+    let charges = [movement.fee, movement.tax];
+    let sound = charges
+        .iter()
+        .all(|m| m.currency() == currency && m.minor_units() >= 0)
+        && movement.parties.len() <= 10
+        && movement.parties.iter().all(|p| Masked::parse(p).is_ok());
+    let link = links.into_iter().find(|link| {
+        link.currency().is_ok_and(|c| c == currency)
+            && link.number("entry_amount") == Some(movement.amount.minor_units())
+    });
+    let link = link.filter(|_| sound).ok_or(Fault::Damaged("movement"))?;
+    if !matches!(link.text("entry_state")?, "completed" | "pending") {
+        return Err(AccountError::NoReceiptYet.into());
+    }
+    Ok(link)
+}
+
 /// What stands on a receipt. Nothing else is ever answered to a check.
 fn content(movement: &Movement, id: MovementId, issued: Instant) -> Value {
     json!({"movement": id.to_string(), "reference": movement.reference.to_string(),
@@ -80,7 +101,12 @@ impl AccountModule {
     async fn movement_now(&self, id: MovementId) -> Result<Option<Movement>, Fault> {
         let wait = self.sources.settings().source_wait;
         let read = within(wait, self.sources.movement(id)).await;
-        read.map_err(|_| Fault::down())
+        let movement = read.map_err(|_| Fault::down())?;
+        // The answer for another movement is no answer.
+        if movement.as_ref().is_some_and(|m| m.id != id) {
+            return Err(Fault::down());
+        }
+        Ok(movement)
     }
 
     /// The receipt of the party for a completed payment, made at the first request.
@@ -166,15 +192,16 @@ impl AccountModule {
                 })
             })
             .await?;
-        let link = Row::all(rows)?
-            .into_iter()
-            .next()
-            .ok_or_else(Fault::not_found)?;
+        let links = Row::all(rows)?;
+        if links.is_empty() {
+            return Err(Fault::not_found());
+        }
         let movement = self.movement_now(request.movement_id).await?;
         let movement = movement.ok_or_else(Fault::not_found)?;
         if movement.state != AccountEntryState::Completed {
             return Err(AccountError::NoReceiptYet.into());
         }
+        let link = shown_by(links, &movement)?;
         let language = match &request.language {
             Some(language) => language.to_string(),
             None => "en".to_owned(),
@@ -299,6 +326,15 @@ impl AccountModule {
             MovementId::parse(printed.text("movement")?).map_err(|_| Fault::Damaged("movement"))?;
         // The state is read now; where it cannot be read, nothing is said to be so.
         let movement = self.movement_now(id).await?.ok_or_else(Fault::down)?;
+        // A receipt exists only of a completed payment, and only of one with its reference.
+        if movement.reference.to_string() != printed.text("reference")?
+            || matches!(
+                movement.state,
+                AccountEntryState::Pending | AccountEntryState::Failed
+            )
+        {
+            return Err(Fault::down());
+        }
         let currency =
             Currency::parse(printed.text("currency")?).map_err(|_| Fault::Damaged("currency"))?;
         let money = |name| {
@@ -338,9 +374,9 @@ impl AccountModule {
         let after = match &request.page_token {
             Some(t) => {
                 let body = self.keys.read_mark(&scope, t.as_str())?;
-                let parts = body.split_once('.');
-                let parts = parts.and_then(|(at, id)| Some((at.parse().ok()?, id.to_owned())));
-                Some(parts.ok_or(Fault::invalid("page_token"))?)
+                let fields = body.split_once('.');
+                let fields = fields.and_then(|(at, id)| Some((at.parse().ok()?, id.to_owned())));
+                Some(fields.ok_or(Fault::invalid("page_token"))?)
             }
             None => None,
         };
@@ -363,7 +399,7 @@ impl AccountModule {
                     .number("created_at")
                     .ok_or(Fault::Damaged("created_at"))?;
                 let body = format!("{at}.{}", last.text("id")?);
-                Some(token(self.keys.mark(&scope, &body))?)
+                Some(token(&self.keys.mark(&scope, &body))?)
             }
             _ => None,
         };

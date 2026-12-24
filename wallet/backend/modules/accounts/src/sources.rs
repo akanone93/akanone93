@@ -117,6 +117,8 @@ pub struct History {
 /// A movement as `movement` shows it now.
 #[derive(Clone)]
 pub struct Movement {
+    /// Which movement this is. An answer for another one is refused.
+    pub id: MovementId,
     /// Present state.
     pub state: AccountEntryState,
     /// Reference for people.
