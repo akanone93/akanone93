@@ -23,8 +23,6 @@ CREATE TABLE accounts.link (
     reason_class text,
     next_step text,
     limited_at timestamptz,
-    -- The time of the last status event; an older one changes nothing.
-    status_at timestamptz,
     number_sealed bytea,
     nickname_sealed bytea,
     position integer NOT NULL DEFAULT 0 CHECK (position >= 0),
@@ -54,6 +52,36 @@ CREATE TABLE accounts.ended_relation (
 );
 SELECT kit.keep('accounts.ended_relation', 'history');
 
+-- The last status of every source, whether it has a link yet or not.
+CREATE TABLE accounts.source (
+    kind text NOT NULL,
+    ref text NOT NULL,
+    status text NOT NULL CHECK (status IN ('active', 'limited')),
+    reason_class text,
+    next_step text,
+    status_at timestamptz NOT NULL,
+    limited_at timestamptz,
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (kind, ref),
+    CHECK (num_nonnulls(reason_class, next_step, limited_at)
+        = CASE status WHEN 'limited' THEN 3 ELSE 0 END)
+);
+
+-- An older event changes nothing; of two of one time the limiting one counts.
+CREATE FUNCTION accounts.guard_source() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.kind <> OLD.kind OR NEW.ref <> OLD.ref OR NEW.status_at < OLD.status_at
+        OR (NEW.status_at = OLD.status_at AND OLD.status = 'limited' AND NEW.status = 'active') THEN
+        RAISE EXCEPTION 'an older or weaker status changes nothing' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE UPDATE ON accounts.source
+    FOR EACH ROW EXECUTE FUNCTION accounts.guard_source();
+SELECT kit.keep('accounts.source', 'state');
+
 CREATE FUNCTION accounts.guard_link() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -69,6 +97,10 @@ BEGIN
         OR NEW.kind <> OLD.kind OR NEW.ref <> OLD.ref OR NEW.held_as <> OLD.held_as
         OR NEW.currency <> OLD.currency OR NEW.relation_ref IS DISTINCT FROM OLD.relation_ref THEN
         RAISE EXCEPTION 'this link cannot change so' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.status = 'active' AND EXISTS (SELECT FROM accounts.source AS s
+            WHERE s.kind = NEW.kind AND s.ref = NEW.ref AND s.status = 'limited') THEN
+        RAISE EXCEPTION 'the source of this link is limited' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
 END;
@@ -242,12 +274,12 @@ $$;
 
 -- Makes a link, or finds the live one of the same party and source (at once from two callers).
 -- No link is made on an ended relation or again for a source that was closed. A new link takes
--- the status of the other links of its source.
+-- the last status of its source, which the lock of the source keeps still.
 CREATE FUNCTION accounts.make_link(p jsonb, OUT link jsonb, OUT made boolean)
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     found uuid;
-    other accounts.link;
+    known accounts.source;
 BEGIN
     made := false;
     IF p->>'relation' IS NOT NULL THEN
@@ -265,17 +297,15 @@ BEGIN
                 AND l.party_id = p->>'party' AND l.reason_class = 'closed') THEN
             RETURN;
         END IF;
-        SELECT l.* INTO other FROM accounts.link AS l WHERE l.kind = p->>'kind'
-            AND l.ref = p->>'ref' AND l.status <> 'removed'
-            ORDER BY l.status_at DESC NULLS LAST, l.row_id LIMIT 1;
+        SELECT c.* INTO known FROM accounts.source AS c
+            WHERE c.kind = p->>'kind' AND c.ref = p->>'ref';
         found := (p->>'row')::uuid;
         made := true;
         INSERT INTO accounts.link (row_id, party_id, id, kind, ref, held_as, relation_ref,
-            currency, status, reason_class, next_step, limited_at, status_at, position,
-            complete_to)
+            currency, status, reason_class, next_step, limited_at, position, complete_to)
         VALUES (found, p->>'party', p->>'id', p->>'kind', p->>'ref', p->>'held_as',
-            p->>'relation', p->>'currency', coalesce(other.status, 'active'), other.reason_class,
-            other.next_step, other.limited_at, other.status_at,
+            p->>'relation', p->>'currency', coalesce(known.status, 'active'), known.reason_class,
+            known.next_step, known.limited_at,
             (SELECT count(*) FROM accounts.link AS o WHERE o.party_id = p->>'party'),
             -- Nothing is known yet: the first list builds the index from the sources.
             timestamptz 'epoch');
@@ -298,8 +328,9 @@ BEGIN
 END;
 $$;
 
--- The status of a source, on every link of it. An older event changes nothing; of two of one
--- time the limiting one counts.
+-- The status of a source: kept for the source and written on every link of it. An older event
+-- changes nothing; of two of one time the limiting one counts, and `closed` before any other. The
+-- time a source has been limited starts anew when it becomes closed.
 CREATE FUNCTION accounts.set_status(p_kind text, p_ref text, p_status text, p_class text,
     p_step text, p_at bigint) RETURNS bigint
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$
@@ -308,11 +339,26 @@ DECLARE
     changed bigint;
 BEGIN
     PERFORM pg_advisory_xact_lock(7316, hashtext(p_kind || ' ' || p_ref));
-    UPDATE accounts.link SET status = p_status, reason_class = p_class, next_step = p_step,
-        status_at = moment, limited_at = CASE WHEN p_status = 'limited'
-            THEN coalesce(limited_at, transaction_timestamp()) END
-    WHERE kind = p_kind AND ref = p_ref AND status <> 'removed' AND (status_at IS NULL
-        OR status_at < moment OR (status_at = moment AND p_status = 'limited'));
+    INSERT INTO accounts.source AS s (kind, ref, status, reason_class, next_step, status_at,
+        limited_at)
+    VALUES (p_kind, p_ref, p_status, p_class, p_step, moment,
+        CASE WHEN p_status = 'limited' THEN transaction_timestamp() END)
+    ON CONFLICT (kind, ref) DO UPDATE SET status = excluded.status,
+        reason_class = excluded.reason_class, next_step = excluded.next_step,
+        status_at = excluded.status_at, limited_at = CASE WHEN excluded.status = 'limited'
+            AND s.status = 'limited' AND (s.reason_class = 'closed')
+                = (excluded.reason_class = 'closed') THEN s.limited_at
+            ELSE excluded.limited_at END
+    WHERE s.status_at < excluded.status_at OR (s.status_at = excluded.status_at
+        AND excluded.status = 'limited' AND s.reason_class IS DISTINCT FROM 'closed');
+    IF NOT FOUND THEN
+        RETURN 0;
+    END IF;
+    UPDATE accounts.link AS l SET status = s.status, reason_class = s.reason_class,
+        next_step = s.next_step, limited_at = s.limited_at
+    FROM accounts.source AS s
+    WHERE s.kind = p_kind AND s.ref = p_ref AND l.kind = p_kind AND l.ref = p_ref
+        AND l.status <> 'removed';
     GET DIAGNOSTICS changed = ROW_COUNT;
     RETURN changed;
 END;

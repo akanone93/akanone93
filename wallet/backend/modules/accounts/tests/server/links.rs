@@ -248,3 +248,46 @@ async fn a_closed_source_is_removed_and_not_brought_back() {
     world.wallet().await;
     assert_eq!(world.number(LIVE), 0);
 }
+
+/// The ID of a wallet by a number.
+fn wallet_id(end: u32) -> String {
+    format!("wal_01m8qedc00e0080000000000{end:02}")
+}
+
+const NOT_LIMITED: &str = "SELECT count(*) FROM accounts.link WHERE status <> 'limited'";
+
+// Verifies: ACC-014, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_status_before_the_first_link_is_not_lost() {
+    let world = World::new().await;
+    let wallet = AccountKind::Wallet;
+    world.status(wallet, WALLET, Some("DORM"), 10).await;
+    // An older event, and an active one of the same time, change nothing.
+    world.status(wallet, WALLET, None, 5).await;
+    world.status(wallet, WALLET, None, 10).await;
+    world.wallet().await;
+    let shown = world.get(WALLET).await.unwrap().account;
+    assert_eq!(shown.reason_class, Some(code("dormant")));
+    assert_eq!(shown.next_step, Some(code("visit_branch")));
+    assert!(!shown.payable);
+    // A source that was freed before its first link is active, and the older block stays old.
+    let second = wallet_id(2);
+    world.status(wallet, &second, None, 20).await;
+    world.status(wallet, &second, Some("DORM"), 15).await;
+    world.linked(PERSON, &second, wallet, "XAF").await;
+    assert_eq!(world.number(NOT_LIMITED), 1);
+}
+
+// Verifies: ACC-014.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_status_that_arrives_with_the_link_is_not_lost() {
+    let world = World::new().await;
+    for end in 1..=20 {
+        let id = wallet_id(end);
+        tokio::join!(
+            world.status(AccountKind::Wallet, &id, Some("DORM"), 10),
+            world.linked(PERSON, &id, AccountKind::Wallet, "XAF"),
+        );
+    }
+    assert_eq!(world.number(NOT_LIMITED), 0);
+}

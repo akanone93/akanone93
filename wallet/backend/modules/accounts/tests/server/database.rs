@@ -128,3 +128,47 @@ async fn a_document_that_was_issued_cannot_be_changed() {
         assert!(error.contains("permission denied"), "{statement}: {error}");
     }
 }
+
+// Verifies: ACC-014, ACC-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_keeps_a_limited_source_limited() {
+    let world = World::new().await;
+    world.wallet().await;
+    world
+        .status(AccountKind::Wallet, WALLET, Some("DORM"), 10)
+        .await;
+    let active = "status = 'active', reason_class = NULL, next_step = NULL, limited_at = NULL";
+    let cases = [
+        (
+            format!("UPDATE accounts.link SET {active}"),
+            "the source of this link is limited",
+        ),
+        (
+            "INSERT INTO accounts.link (row_id, party_id, id, kind, ref, held_as, currency, \
+             complete_to) SELECT gen_random_uuid(), 'p', id, kind, ref, 'viewer', currency, \
+             now() FROM accounts.link"
+                .to_owned(),
+            "the source of this link is limited",
+        ),
+        (
+            format!("UPDATE accounts.source SET {active}"),
+            "an older or weaker status",
+        ),
+        (
+            "UPDATE accounts.source SET status_at = status_at - interval '1 second'".to_owned(),
+            "an older or weaker status",
+        ),
+        (
+            "UPDATE accounts.source SET ref = 'other'".to_owned(),
+            "an older or weaker status",
+        ),
+        (
+            "DELETE FROM accounts.source".to_owned(),
+            "permission denied",
+        ),
+    ];
+    for (statement, why) in cases {
+        let error = world.as_role(&statement).unwrap_err();
+        assert!(error.contains(why), "{statement}: {error}");
+    }
+}
