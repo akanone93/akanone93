@@ -7,15 +7,15 @@ use std::sync::atomic::Ordering;
 
 use kit_contract::{
     Admitted, Approved, Base64, Call, Confirmation, Declared, EntityRef, Hash, Module, Principal,
-    Strength, Token,
+    Strength, Token, UuidText,
 };
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, CellId, Instant, MandateId};
 use movement::{
-    EndMandateRequest, Fault, Movement, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
-    MovementError, MovementMandate, MovementMandateState, MovementMandateTerms, MovementMandateUse,
-    MovementProof, MovementQuote, MovementRhythm, MovementState, PutMandateRequest, QuoteRequest,
-    SubmitRequest, op,
+    EndMandateRequest, Fault, GetStateRequest, GetStateResponse, Movement, MovementAmountMode,
+    MovementEndpoint, MovementEndpointKind, MovementError, MovementLookup, MovementMandate,
+    MovementMandateState, MovementMandateTerms, MovementMandateUse, MovementProof, MovementQuote,
+    MovementRhythm, MovementState, PutMandateRequest, QuoteRequest, SubmitRequest, op,
 };
 
 use crate::pins::encode;
@@ -322,4 +322,66 @@ async fn nobody_raises_a_mandate_and_the_guard_must_have_entered_it() {
     let stolen = world.submit(&alice, &quoted, key(world.next()), true).await;
     assert!(stolen.is_err(), "{stolen:?}");
     assert_eq!(world.available(alice.wallet).await, 100_000);
+}
+
+async fn state(
+    world: &World,
+    by: Module,
+    lookup: MovementLookup,
+) -> Result<GetStateResponse, Fault> {
+    let admitted = module::<op::GetState>(world, by, None);
+    let request = GetStateRequest { lookup };
+    world
+        .engine
+        .get_state(&mut world.context(), &admitted, request)
+        .await
+}
+
+fn unknown<T>(answer: &Result<T, Fault>) -> bool {
+    matches!(answer, Err(Fault::General(GeneralError::NotFound)))
+}
+
+// Verifies: MOV-096.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_asking_module_learns_how_a_movement_stands() {
+    let world = World::new().await;
+    let (alice, bob) = (world.person(100_000).await, world.person(0).await);
+    let id = mandate(&world, &alice, &bob, 2_000).await;
+    let paid = quote(&world, (id, 1), (&alice, &bob), 100).await.unwrap();
+    let unused = quote(&world, (id, 2), (&alice, &bob), 100).await.unwrap();
+    let by_quote = |quote: &MovementQuote| MovementLookup::QuoteId(quote.quote_id);
+    let open = state(&world, Module::Transfers, by_quote(&paid))
+        .await
+        .unwrap();
+    assert!(open.standing.is_none() && open.may_follow);
+    let done = pay(&world, (id, 1), &paid).await.unwrap();
+    let stored = world
+        .db
+        .ask("SELECT idempotency_key FROM movement.movement");
+    let used = MovementLookup::Key(UuidText::parse(stored.trim()).unwrap());
+    let movement = MovementLookup::MovementId(done.movement_id);
+    for lookup in [by_quote(&paid), used, movement.clone()] {
+        let found = state(&world, Module::Transfers, lookup).await.unwrap();
+        assert!(!found.may_follow);
+        assert_eq!(found.standing.unwrap().state, MovementState::Completed);
+    }
+    for lookup in [by_quote(&paid), by_quote(&unused), movement] {
+        assert!(unknown(&state(&world, Module::Payments, lookup).await));
+    }
+    let own = world.quote(&alice, bob.wallet, 100).await.unwrap();
+    assert!(unknown(
+        &state(&world, Module::Transfers, by_quote(&own)).await
+    ));
+    let new = state(&world, Module::Transfers, MovementLookup::Key(key(999_999))).await;
+    assert!(new.unwrap().may_follow);
+    world.clock.set(unused.expires_at);
+    let ended = state(&world, Module::Transfers, by_quote(&unused))
+        .await
+        .unwrap();
+    assert!(ended.standing.is_none() && !ended.may_follow);
+    // Also a submission that still holds an earlier time stores nothing now.
+    world.clock.set(unused.arrives_from);
+    let late = pay(&world, (id, 2), &unused).await;
+    assert!(late.is_err(), "{late:?}");
+    assert_eq!(world.count("movement.movement"), "1");
 }

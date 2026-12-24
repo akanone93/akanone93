@@ -219,8 +219,18 @@ impl MovementApi for Engine {
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
 
+    async fn get_state(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetState>,
+        request: GetStateRequest,
+    ) -> Result<GetStateResponse, Refusal<MovementError>> {
+        Engine::get_state(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
     later_reads! {
-        get_state(GetStateRequest) -> GetStateResponse = GetState;
         get_container(GetContainerRequest) -> GetContainerResponse = GetContainer;
     }
 

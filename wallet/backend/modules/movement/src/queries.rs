@@ -58,6 +58,12 @@ kit_db::queries! {
     read Bound = "queries/bound.sql": (RowId) -> (RowId, i32, Digest, Digest, String);
     /// The mandates of these movements.
     read Uses = "queries/uses.sql": (&'a [RowId]) -> (RowId, RowId, i32, Digest);
+    /// Who asked for a quote, when it ends and its movement.
+    read Asked = "queries/asked.sql": (RowId) -> (String, i64, Option<RowId>);
+    /// The quote of a movement.
+    read QuoteOf = "queries/quote_of.sql": (RowId) -> (RowId);
+    /// Closes a quote that has ended without a movement.
+    write Close = "queries/close_quote.sql": (RowId, i64) -> (bool);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
     /// A quote by its ID.

@@ -21,6 +21,7 @@ mod queries;
 mod quote;
 mod reads;
 mod recovery;
+mod state;
 mod stored;
 mod submit;
 
@@ -68,6 +69,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         74,
         "0074_movement_mandate",
         include_str!("../../../migrations/0074_movement_mandate.sql"),
+    ),
+    kit_db::Migration::new(
+        75,
+        "0075_movement_state",
+        include_str!("../../../migrations/0075_movement_state.sql"),
     ),
 ];
 
