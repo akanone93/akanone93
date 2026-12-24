@@ -7,11 +7,13 @@ use proofs::{
     Amount, Channel, Connector, Hash, Instant, Instruction, MovementType, Object, Ordered,
     OutcomeSeen, Permit, PinChannel, ProofClass, Seen, SeenResult, StaffContent, StaffKind, Value,
 };
-use wallet_watch::Settings;
+use wallet_verify::Fault;
+use wallet_watch::{Sessions, Settings};
 
 use crate::support::{self, TestKey, World, seal, stamp, uuid, w};
 use crate::{
-    How, PAYEE, PAYER, Phone, confirmation, confirmation_on, hex, journal, proof, verdict, world,
+    How, PAYEE, PAYER, Phone, available, confirmation, confirmation_on, hex, journal, proof,
+    verdict, world,
 };
 
 async fn verdicts(world: &World, all: &[u32]) -> Vec<String> {
@@ -59,7 +61,7 @@ async fn a_pin_counts_only_with_the_word_of_the_pin_service_and_an_approved_rele
         release: "rel-1",
     };
     let nothing = phone.evidence(&content(5), &unsigned);
-    // A PIN from a simple phone proves only with the session of the operator.
+    // Where the operator delivers no session list, the PIN service and the gateway prove it.
     let ussd = How {
         pin: Some(("pin", PinChannel::Ussd)),
         signed: false,
@@ -79,7 +81,7 @@ async fn a_pin_counts_only_with_the_word_of_the_pin_service_and_an_approved_rele
     world.run_tap().await.unwrap();
     assert_eq!(
         verdicts(&world, &[1, 2, 3, 4, 5, 6]).await,
-        ["proven", "false", "false", "false", "false", "unproven"]
+        ["proven", "false", "false", "false", "false", "proven"]
     );
 }
 
@@ -309,4 +311,78 @@ async fn money_that_leaves_needs_the_person_the_permit_and_the_word_of_the_conne
             .await
             .contains("outside_without_permit connector:cbe")
     );
+}
+
+// Verifies: SAF-018, SAF-015.
+#[tokio::test]
+async fn a_confirmation_from_ussd_needs_the_session_of_the_operator_and_heavy_hours_wait() {
+    let (world, _) = world(Settings::default()).await;
+    let key = Phone::new();
+    let ussd = How {
+        pin: Some(("pin", PinChannel::Ussd)),
+        signed: false,
+        release: "rel-1",
+    };
+    let typed = |quote| {
+        let (content, _) = confirmation_on(
+            700,
+            quote,
+            Channel::Ussd,
+            crate::PHONE,
+            MovementType::P2pTransfer,
+        );
+        key.evidence(&content, &ussd)
+    };
+    let delivered = "UPDATE watch.setting SET value = 1 WHERE name = 'ussd_delivered'";
+    world.owner.batch_execute(delivered).await.unwrap();
+    world.cell_tx("engine", &paid(1, &typed(1))).await;
+    world.run_tap().await.unwrap();
+    assert_eq!(verdict(&world, 1).await, "waiting");
+    let list = async |sessions: &[&str], signer: &str| {
+        use std::fmt::Write as _;
+        let mut content = format!("sessions {} 2000", support::CELL);
+        for session in sessions {
+            write!(content, "\n{session}").unwrap();
+        }
+        let signature = support::signature(signer, content.as_bytes());
+        let list = Sessions {
+            sessions,
+            complete_ms: 2000,
+            signature: &signature,
+        };
+        world.watch.operator_sessions(&list, &support::Signed).await
+    };
+    assert_eq!(
+        list(&["device-1"], "engine/i1").await,
+        Err(Fault::Signature)
+    );
+    list(&["device-1"], "operator/ussd").await.unwrap();
+    assert_eq!(verdict(&world, 1).await, "proven");
+    // No profile is signed: money from a line waits before it can leave the receiver.
+    assert_eq!(available(&world, 2).await, "0");
+    assert_eq!(available(&world, 1).await, "0");
+    let settle = "UPDATE watch.setting SET value = 0 WHERE name = 'ussd_settle_ms'";
+    world.owner.batch_execute(settle).await.unwrap();
+    assert_eq!(available(&world, 2).await, "700");
+    // A session that the complete list does not hold is invented.
+    world
+        .owner
+        .batch_execute("DELETE FROM watch.ussd_session")
+        .await
+        .unwrap();
+    world.cell_tx("engine", &paid(2, &typed(2))).await;
+    world.run_tap().await.unwrap();
+    assert_eq!(verdict(&world, 2).await, "false");
+}
+
+// Verifies: SAF-025.
+#[tokio::test]
+async fn a_store_that_would_let_go_earlier_gets_nothing_and_gives_no_cover() {
+    let world = World::with_lock(Settings::default(), 86_400_000).await;
+    world
+        .cell_tx("engine", &journal(1, "p2p_transfer", 1, 2, 5))
+        .await;
+    assert_eq!(world.run_tap().await, Err(Fault::Store));
+    assert_eq!(world.text("SELECT count(*) FROM watch.movement").await, "0");
+    assert_eq!(world.watch.cover().await, Err(Fault::Missing));
 }

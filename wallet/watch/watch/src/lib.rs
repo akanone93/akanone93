@@ -17,9 +17,11 @@ mod intake;
 mod person;
 mod proof;
 mod reversal;
+mod sessions;
 mod stops;
 mod verdict;
 
+pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
 pub use verdict::Unseal;
 
@@ -36,6 +38,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_books.sql"),
     include_str!("../migrations/0002_stops.sql"),
     include_str!("../migrations/0003_verdicts.sql"),
+    include_str!("../migrations/0004_outside.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
@@ -53,6 +56,9 @@ pub struct Settings {
     pub auto_stop_limit: i64,
     /// Time within which a movement gets its proof, in ms (SAF-010: p99).
     pub proof_wait: i64,
+    /// The longer of `watch.recordsKeep` and `watch.proofsKeep`, in ms: proofs travel in the
+    /// change stream with everything else.
+    pub keep: u64,
 }
 
 impl Default for Settings {
@@ -64,6 +70,8 @@ impl Default for Settings {
             stop_max_life: 86_400_000,
             auto_stop_limit: 50,
             proof_wait: 3_000,
+            // 13 months.
+            keep: 34_214_400_000,
         }
     }
 }
@@ -117,6 +125,9 @@ pub struct Keyring {
     pub cell: CellId,
     /// The connector programs.
     pub connectors: (Stamp, Keys),
+    /// The watch's own reader of the statements of banks and networks: never a key of a
+    /// connector program.
+    pub delivery: (Stamp, Keys),
     /// The PIN service.
     pub pins: (Stamp, Keys),
     /// The engine, for instructions.

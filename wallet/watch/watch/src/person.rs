@@ -9,6 +9,7 @@ use wallet_verify::roots::Signer;
 use wallet_verify::{Archive, Fault};
 
 use crate::proof::{Confirmed, Facts, PersonKeys, Refused};
+use crate::sessions::heard_of;
 use crate::verdict::{Movement, Unseal, names, once};
 use crate::{Watch, db};
 
@@ -88,9 +89,16 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             ussd_session,
         } = confirmed;
         let late = m.arrived_ms > m.created_ms.saturating_add(LATE) && m.arrived_ms >= until_ms;
-        // A session of USSD that the operator has not named is judged by `sessions`.
-        if late || ussd_session.is_some() {
+        if late {
             return Ok("unproven");
+        }
+        if let Some(session) = &ussd_session {
+            let mark = "UPDATE watch.movement SET ussd = true WHERE id = $1::text::uuid";
+            tx.execute(mark, &[&id]).await.map_err(db)?;
+            let heard = heard_of(tx, session, m.created_ms).await?;
+            if heard != "proven" {
+                return Ok(heard);
+            }
         }
         if destination.is_none() {
             let fits = payee(tx, m, &to).await?;

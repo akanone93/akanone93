@@ -15,7 +15,7 @@ use tokio::sync::OnceCell;
 use tokio_postgres::{Client, NoTls};
 use wallet_tap::Tap;
 use wallet_verify::roots::{Signer, Stamp};
-use wallet_verify::{Fault, Folder};
+use wallet_verify::{Archive, Fault, Folder};
 use wallet_watch::{Keyring, MIGRATIONS, Outside, PartKeys, Settings, StaffKeys, Unseal, Watch};
 
 pub(crate) const CELL: &str = "cel_01jv0000000000000000000000";
@@ -240,7 +240,22 @@ DO $$ DECLARE t text; BEGIN
 END $$;
 CREATE PUBLICATION watch FOR ALL TABLES;";
 
-pub(crate) type TestWatch = Watch<Folder, TestKey, TestSeal>;
+/// A folder that plays a store with a lock for the given time.
+pub(crate) struct Locked(pub(crate) Folder, pub(crate) u64);
+
+impl Archive for Locked {
+    fn put(&self, stream: &str, n: u64, bytes: &[u8]) -> Result<(), Fault> {
+        self.0.put(stream, n, bytes)
+    }
+    fn get(&self, stream: &str, n: u64) -> Result<Option<Vec<u8>>, Fault> {
+        self.0.get(stream, n)
+    }
+    fn keeps_ms(&self) -> Result<u64, Fault> {
+        Ok(self.1)
+    }
+}
+
+pub(crate) type TestWatch = Watch<Locked, TestKey, TestSeal>;
 
 pub(crate) struct World {
     pub(crate) port: u16,
@@ -260,6 +275,11 @@ pub(crate) fn uuid(n: u32) -> String {
 
 impl World {
     pub(crate) async fn new(settings: Settings) -> Self {
+        Self::with_lock(settings, u64::MAX).await
+    }
+
+    /// A world whose archive holds what it takes for `lock` ms.
+    pub(crate) async fn with_lock(settings: Settings, lock: u64) -> Self {
         let port = *PORT.get_or_init(start).await;
         let n = NEXT.fetch_add(1, Ordering::SeqCst);
         let (database, books) = (format!("cell{n}"), format!("books{n}"));
@@ -299,7 +319,7 @@ impl World {
         let connector = TestKey::new("connector", 3);
         let connectors = stamp("connector");
         let outside = Outside {
-            archive: Folder(folder.clone()),
+            archive: Locked(Folder(folder.clone()), lock),
             signer: TestKey::new("watch", 1),
             unseal: TestSeal,
             stamp: stamp("watch"),
@@ -308,6 +328,10 @@ impl World {
                 connectors: (
                     connectors.clone(),
                     connector.keys::<proofs::Connector>(&connectors),
+                ),
+                delivery: (
+                    stamp("delivery"),
+                    TestKey::new("delivery", 8).keys::<proofs::Connector>(&stamp("delivery")),
                 ),
                 pins: (
                     pin_stamp(),

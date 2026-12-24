@@ -3,7 +3,7 @@
 
 //! Money: verdicts, changed rows, the tap, the catalogue and inbound money.
 
-use proofs::{Hash, Instant};
+use proofs::{Amount, Connector, Hash, InboundSeen, Instant, Seen};
 use wallet_verify::Fault;
 use wallet_watch::Settings;
 
@@ -217,12 +217,12 @@ async fn inbound_money_counts_within_the_limits_and_only_with_its_original_messa
     let (world, _) = world(Settings::default()).await;
     let connector = TestKey::new("connector", 3);
     let statement = |n: u32, amount: u64| {
-        let body = proofs::Connector {
+        let body = Connector {
             connector: w("bank-one"),
             external_ref: w(&format!("ref-{n}")),
             raw_hash: Hash::of(b"raw"),
-            seen: proofs::Seen::Inbound(proofs::InboundSeen {
-                amount: proofs::Amount::new(amount).unwrap(),
+            seen: Seen::Inbound(InboundSeen {
+                amount: Amount::new(amount).unwrap(),
                 currency: w("ETB"),
                 to: w(&confirmation(1, 1).1),
                 from_hash: Hash::of(b"from"),
@@ -234,6 +234,30 @@ async fn inbound_money_counts_within_the_limits_and_only_with_its_original_messa
             .sign(
                 &connector,
                 &format!("seen-{n}"),
+                (at(1000), at(60_000)),
+                &body,
+            )
+            .unwrap()
+    };
+    // The same statement read by the watch itself, or signed with a connector's key.
+    let delivered = |n: u32, amount: u64, signer: (&str, u8)| {
+        let body = Connector {
+            connector: w("bank-one"),
+            external_ref: w(&format!("ref-{n}")),
+            raw_hash: Hash::of(b"statement"),
+            seen: Seen::Inbound(InboundSeen {
+                amount: Amount::new(amount).unwrap(),
+                currency: w("ETB"),
+                to: w(&confirmation(1, 1).1),
+                from_hash: Hash::of(b"sender"),
+                network_time: Instant::from_millis(1000).unwrap(),
+            }),
+        };
+        let at = |ms| Instant::from_millis(ms).unwrap();
+        stamp(signer.0)
+            .sign(
+                &TestKey::new(signer.0, signer.1),
+                &format!("delivered-{n}"),
                 (at(1000), at(60_000)),
                 &body,
             )
@@ -266,19 +290,19 @@ async fn inbound_money_counts_within_the_limits_and_only_with_its_original_messa
     }
     // 900 counts; the second would pass what may be open, the third what one may be.
     assert_eq!(available(&world, 2).await, "900");
+    let deliver = |statement| world.watch.second_delivery(statement, now);
+    assert_eq!(
+        deliver(delivered(3, 5000, ("connector", 3))).await,
+        Err(Fault::Signature),
+        "a connector cannot confirm itself"
+    );
+    assert_eq!(deliver(delivered(3, 5000, ("delivery", 8))).await, Ok(true));
+    assert_eq!(deliver(delivered(2, 901, ("delivery", 8))).await, Ok(false));
     assert!(
         world
-            .watch
-            .bank_confirms("bank-one", "ref-3", 5000)
+            .text("SELECT kind FROM watch.finding")
             .await
-            .unwrap()
-    );
-    assert!(
-        !world
-            .watch
-            .bank_confirms("bank-one", "ref-2", 901)
-            .await
-            .unwrap()
+            .contains("message_differs")
     );
     assert_eq!(available(&world, 2).await, "5900");
     // The connector reports money that no original message holds.
