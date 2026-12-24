@@ -23,6 +23,8 @@ type visit struct {
 	name string
 	// code is the short code for the metrics.
 	code string
+	// fresh says that the event begins a session with an app.
+	fresh bool
 }
 
 // answer returns the text of the event and what became of it.
@@ -64,6 +66,10 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 		v.end(ctx, known)
 		known, v.code = nil, unknownCode
 	}
+	room, err := h.guard.request(ctx, e.Adapter, e.ShortCode)
+	if known == nil && (err != nil || !room || h.guard.full()) {
+		return v.turnAway(ctx, err)
+	}
 	target, err := h.o.Routes.Resolve(ctx, routing.Dial{Adapter: e.Adapter, Code: e.ShortCode, SubCode: e.SubCode})
 	if code, _ := plxerr.CodeOf(err); code == plxerr.ShortCodeUnavailable || code == plxerr.ShortCodeProviderMissing {
 		return v.refuse(notice(noticeUnknownCode, ""), ""), outcomeUnknownCode
@@ -71,23 +77,16 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	if err != nil {
 		return v.fail(ctx, "", err)
 	}
+	h.metrics.codes.Store(e.ShortCode, nil)
 	v.code = e.ShortCode
 	if target.Kind == routing.KindProof {
 		return v.refuse(notice(noticeProven, ""), ""), outcomeProven
 	}
 	shown, target := v.entered(target)
 	if known == nil {
-		known = &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
-		created, err := h.index.create(ctx, v.name, known)
+		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN})
 		if err != nil {
 			return v.fail(ctx, "", err)
-		}
-		if !created {
-			// The same dial is being answered by another instance, which has
-			// found out more than this one.
-			if known, err = h.index.load(ctx, v.name); err != nil || known == nil {
-				return v.fail(ctx, "", err)
-			}
 		}
 	}
 	if known.Menu != nil {
@@ -98,6 +97,34 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 		target = routing.Target{Kind: routing.KindApp, App: known.App}
 	}
 	return v.open(ctx, known, target)
+}
+
+// turnAway ends a new session there is no room for, or whose place in the
+// crowd is not known.
+func (v *visit) turnAway(ctx context.Context, err error) (textchan.Text, string) {
+	v.code = v.handler.metrics.label(v.event.ShortCode)
+	if err != nil {
+		return v.fail(ctx, "", err)
+	}
+	return v.refuse(notice(noticeBusy, ""), ""), outcomeOverloaded
+}
+
+// enter keeps the entry of a new session. When another instance is answering
+// the same dial, it returns the entry of that one, which has found out more.
+func (v *visit) enter(ctx context.Context, next *entry) (*entry, error) {
+	x := v.handler.index
+	created, err := x.create(ctx, v.name, next)
+	if err != nil {
+		return nil, err
+	}
+	if v.fresh = created; created {
+		return next, nil
+	}
+	known, err := x.load(ctx, v.name)
+	if err == nil && known == nil {
+		err = plxerr.New(plxerr.TextSessionStateUnavailable, "the session ended while it was dialled again")
+	}
+	return known, err
 }
 
 // open begins the session with an app.
@@ -120,6 +147,13 @@ func (v *visit) open(ctx context.Context, next *entry, target routing.Target) (t
 		}
 		return text, outcomePaused
 	}
+	if text, refused, err := v.tooOften(ctx, who.at().Person, profile.Locale); err != nil || refused {
+		h.index.remove(ctx, v.name)
+		if err != nil {
+			return v.fail(ctx, profile.Locale, err)
+		}
+		return text, outcomeLimited
+	}
 	c := v.contact(ctx, textchan.Begin, next, who)
 	c.Start = textchan.StartOptions{Plugin: target.Plugin, Page: target.Route, Rest: target.Rest, Locale: profile.Locale, Subject: who.at().Person}
 	return v.handle(ctx, c)
@@ -131,6 +165,8 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 	if known == nil {
 		return v.refuse(textchan.Notice(textchan.NoticeExpired, ""), ""), outcomeExpired
 	}
+	// Counted for the sessions that want to begin. This one goes on.
+	_, _ = h.guard.request(ctx, v.event.Adapter, known.Code)
 	if known.Menu != nil {
 		return v.choose(ctx, known)
 	}
@@ -238,6 +274,19 @@ func (v *visit) paused(ctx context.Context, app routing.AppRef, locale string) (
 		text, tag = notice(noticePaused, locale), locale
 	}
 	return v.refuse(text, tag), true, nil
+}
+
+// tooOften counts a session of a person and returns the screen of one they
+// may not have (USSD-040). Without a number there is nobody to count for.
+func (v *visit) tooOften(ctx context.Context, person, locale string) (textchan.Text, bool, error) {
+	if !v.fresh || person == "" {
+		return textchan.Text{}, false, nil
+	}
+	allowed, err := v.handler.guard.session(ctx, person)
+	if err != nil || allowed {
+		return textchan.Text{}, false, err
+	}
+	return v.refuse(notice(noticeTooOften, locale), locale), true, nil
 }
 
 // fail logs why there is no session and says that there is none.

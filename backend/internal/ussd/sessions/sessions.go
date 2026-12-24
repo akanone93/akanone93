@@ -50,8 +50,8 @@ type Reports interface {
 	Report(ctx context.Context, adapterID string, r adapter.DeliveryReport) error
 }
 
-// Options is what a Handler works with. All but Connection, Reports, Now,
-// Log and Registerer are required.
+// Options is what a Handler works with. All but MaxRunning, Connection,
+// Reports, Now, Log and Registerer are required.
 type Options struct {
 	Routes Routes
 	// Releases are what the apps serve; release.Releases implements it.
@@ -65,6 +65,10 @@ type Options struct {
 	IndexKey []byte
 	Parts    Parts
 	Limits   limits.Set
+	// MaxRunning is how many events this process answers at once before it
+	// turns new sessions away. Zero is what one short code may bring in the
+	// response budget.
+	MaxRunning int
 	// Connection describes a running connection by its identifier; nil when
 	// none lowers a budget.
 	Connection func(id string) Connection
@@ -83,6 +87,7 @@ type Handler struct {
 	engine  *textchan.Engine
 	channel textchan.Channel
 	index   index
+	guard   *guard
 	metrics *metrics
 	log     *slog.Logger
 	budget  textchan.Budget
@@ -114,11 +119,12 @@ func New(o Options) (*Handler, error) {
 	if !ok {
 		return nil, errors.New("sessions: the registry has no USSD channel")
 	}
-	m, err := newMetrics(o.Registerer)
+	x, err := newIndex(o.Cache, o.IndexKey, time.Duration(o.Limits.Get(limits.UssdSessionLifetime))*time.Millisecond)
 	if err != nil {
 		return nil, err
 	}
-	x, err := newIndex(o.Cache, o.IndexKey, time.Duration(o.Limits.Get(limits.UssdSessionLifetime))*time.Millisecond)
+	g := newGuard(o, x)
+	m, err := newMetrics(o.Registerer, g)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +141,7 @@ func New(o Options) (*Handler, error) {
 		return nil, fmt.Errorf("sessions: %w", err)
 	}
 	return &Handler{
-		o: o, engine: engine, channel: channel, metrics: m, log: o.Log, index: x,
+		o: o, engine: engine, channel: channel, guard: g, metrics: m, log: o.Log, index: x,
 		budget: textchan.Budget{
 			Chars: map[string]int{
 				encodingGSM7: int(o.Limits.Get(limits.UssdScreenCharsGsm)),
@@ -157,6 +163,8 @@ func (h *Handler) Drain(ctx context.Context) error {
 // adapter would show its neutral text for one.
 func (h *Handler) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Reply, error) {
 	started := h.o.Now()
+	h.guard.running.Add(1)
+	defer h.guard.running.Add(-1)
 	v := &visit{handler: h, event: e, connection: h.o.Connection(e.Adapter), code: unknownCode}
 	v.budget = h.lowered(v.connection.Limits)
 	text, outcome := v.answer(ctx)

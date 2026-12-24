@@ -99,7 +99,7 @@ func (v *visit) choose(ctx context.Context, known *entry) (textchan.Text, string
 	known.Answered = &answered{Sequence: e.Sequence, Text: h.index.mac("answer", e.Text), At: h.o.Now()}
 	app := known.Menu.answer(v, e.Text)
 	if app != nil {
-		known.App, known.Menu = *app, nil
+		known.App, known.Menu, v.fresh = *app, nil, true
 	}
 	if err := h.index.save(ctx, v.name, known); err != nil {
 		return v.fail(ctx, "", err)

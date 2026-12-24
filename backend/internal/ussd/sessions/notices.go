@@ -26,6 +26,10 @@ const (
 	noticePaused
 	// noticeChoose is for an answer to a shared menu that chooses nothing.
 	noticeChoose
+	// noticeBusy turns a new session away because there are too many.
+	noticeBusy
+	// noticeTooOften is for a person who began too many sessions.
+	noticeTooOften
 )
 
 // defaultLanguage is the language of a text nobody chose one for.
@@ -52,6 +56,16 @@ func notice(kind noticeKind, locale string) string {
 			return "ከአማራጮቹ አንዱን ይምረጡ።"
 		}
 		return "Choose one of the options."
+	case noticeBusy:
+		if amharic {
+			return "አገልግሎቱ ተጨናንቋል። እባክዎ ከጥቂት ጊዜ በኋላ ይሞክሩ።"
+		}
+		return "The service is busy. Please try again in a moment."
+	case noticeTooOften:
+		if amharic {
+			return "አገልግሎቱን ብዙ ጊዜ ደውለዋል። እባክዎ ቆይተው ይሞክሩ።"
+		}
+		return "You have dialled this service too often. Please try again later."
 	case noticeUnknownCode:
 	}
 	if amharic {

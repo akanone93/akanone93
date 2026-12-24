@@ -335,8 +335,15 @@ func (r *rig) silent(secrets ...string) {
 		if err != nil {
 			r.t.Fatal(err)
 		}
+		// The digits of a duration are chance, so only the names and labels
+		// are looked at.
 		for _, f := range families {
-			metrics.WriteString(f.String())
+			metrics.WriteString(f.GetName() + f.GetHelp())
+			for _, m := range f.GetMetric() {
+				for _, l := range m.GetLabel() {
+					metrics.WriteString(l.String())
+				}
+			}
 		}
 	}
 	r.cache.mu.Lock()

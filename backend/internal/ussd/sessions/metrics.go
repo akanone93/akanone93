@@ -5,6 +5,7 @@ package sessions
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -24,12 +25,16 @@ const (
 	outcomeUnknownCode = "unknown_code"
 	outcomeExpired     = "expired"
 	outcomePaused      = "paused"
+	// outcomeOverloaded is a new session there was no room for, outcomeLimited
+	// one of a person who had too many.
+	outcomeOverloaded  = "overloaded"
+	outcomeLimited     = "limited"
 	outcomeUnavailable = "unavailable"
 	outcomeFailed      = "failed"
 )
 
-// unknownCode is the label of an event whose code is not in service. What was
-// dialled is no label: callers would choose the number of series.
+// unknownCode is the label of an event whose code is not known to be in
+// service. What was dialled is no label: callers would choose the number of series.
 const unknownCode = "unknown"
 
 // metrics are the counters of the sessions. The labels name a connection and
@@ -37,10 +42,12 @@ const unknownCode = "unknown"
 type metrics struct {
 	events   *prometheus.CounterVec
 	answered prometheus.Histogram
+	// codes are the short codes that were in service, which are labels.
+	codes sync.Map
 }
 
 // newMetrics registers the series with reg.
-func newMetrics(reg prometheus.Registerer) (*metrics, error) {
+func newMetrics(reg prometheus.Registerer, g *guard) (*metrics, error) {
 	m := &metrics{
 		events: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "plux_ussd_events_total",
@@ -52,7 +59,11 @@ func newMetrics(reg prometheus.Registerer) (*metrics, error) {
 			Buckets: []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 20, 40},
 		}),
 	}
-	for _, c := range []prometheus.Collector{m.events, m.answered} {
+	running := prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+		Name: "plux_ussd_events_running",
+		Help: "Events of USSD sessions that are being answered.",
+	}, func() float64 { return float64(g.running.Load()) })
+	for _, c := range []prometheus.Collector{m.events, m.answered, running} {
 		if err := reg.Register(c); err != nil {
 			return nil, fmt.Errorf("sessions: register the metrics: %w", err)
 		}
@@ -63,4 +74,12 @@ func newMetrics(reg prometheus.Registerer) (*metrics, error) {
 // count counts one event.
 func (m *metrics) count(adapterID, code, outcome string) {
 	m.events.WithLabelValues(adapterID, code, outcome).Inc()
+}
+
+// label is the label of a dialled code.
+func (m *metrics) label(code string) string {
+	if _, ok := m.codes.Load(code); ok {
+		return code
+	}
+	return unknownCode
 }
