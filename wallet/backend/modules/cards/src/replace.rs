@@ -11,7 +11,7 @@ use serde_json::json;
 
 use crate::life::{lost_or_stolen, own, tell_blocked};
 use crate::module::{CardModule, clean, is_staff, person, transaction};
-use crate::queries::ReplacementOf;
+use crate::queries::{ReplacementOf, SaveCard};
 use crate::request::end;
 use crate::store::{
     Fault, Once, Row, Stored, controls, insert, lock, message, not_found, read, refused, save,
@@ -292,11 +292,18 @@ async fn block_lost(
     Ok(row)
 }
 
-pub(crate) async fn store_successor(tx: &mut Tx<'_>, old: &Row, row: Row) -> Result<Row, Fault> {
+/// Stores the card that follows an old one, approved. It locks no row: the insert holds the new
+/// one, whose ID need not come after that of the old card.
+pub(crate) async fn store_successor(
+    tx: &mut Tx<'_>,
+    old: &Row,
+    mut row: Row,
+) -> Result<Row, Fault> {
     let carried = controls(tx, &old.id).await?;
     insert(tx, &row).await?;
     save_controls(tx, &row.id, &carried).await?;
-    let mut row = lock(tx, &row.id).await?;
     "approved".clone_into(&mut row.state);
-    save(tx, &row).await
+    let text = serde_json::to_string(&row).map_err(|_| Fault::Damaged("card"))?;
+    tx.run::<SaveCard>((&row.id, &text)).await?;
+    read(tx, &row.id).await
 }

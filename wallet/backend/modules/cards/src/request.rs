@@ -12,8 +12,8 @@ use crate::module::{CardModule, clean, person, transaction};
 use crate::ports::{Funding, Issue, Issued, Person, Product, Said};
 use crate::queries::{CountLive, LockHolder};
 use crate::store::{
-    Controls, Fault, Once, Row, Stored, insert, lock, message, not_found, read, refused, save,
-    save_controls, tell,
+    Controls, Fault, Once, Row, Stored, insert, lock, lock_with_replaced, message, not_found, read,
+    refused, save, save_controls, tell,
 };
 use crate::text::{holds_card_number, name_forms};
 use crate::{CardError, CardEvent, RequestRequest, RequestResponse, op};
@@ -344,7 +344,7 @@ impl CardModule {
         said: Said<Issued>,
         now: i64,
     ) -> Result<(), Fault> {
-        let mut row = lock(tx, id).await?;
+        let mut row = lock_with_replaced(tx, id).await?;
         let late = row.state == "cancelled" && row.processor_ref.is_none();
         if row.state != "approved" && !late {
             return Ok(());

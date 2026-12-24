@@ -13,7 +13,9 @@ use serde_json::json;
 use crate::module::{CardModule, clean, is_staff, person, transaction};
 use crate::ports::{Proof, Said};
 use crate::request::end;
-use crate::store::{Fault, Once, Row, lock, message, not_found, refused, save, tell};
+use crate::store::{
+    Fault, Once, Row, lock, lock_with_replaced, message, not_found, refused, save, tell,
+};
 use crate::{
     ActivateRequest, ActivateResponse, BlockRequest, BlockResponse, CardError, CardEvent,
     FreezeRequest, FreezeResponse, ReleaseActivationRequest, ReleaseActivationResponse,
@@ -186,7 +188,7 @@ impl CardModule {
         now: i64,
     ) -> Result<Option<ActivateResponse>, Fault> {
         // The key may be marked as taken by the first transaction of this very call.
-        let mut row = lock(tx, id).await?;
+        let mut row = lock_with_replaced(tx, id).await?;
         if row.state != "sent" {
             // The card ended while the processor activated it: it is told the truth again.
             row.state_unsent = true;

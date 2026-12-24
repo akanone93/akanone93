@@ -202,6 +202,19 @@ pub(crate) async fn lock(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
     Row::read(&found.ok_or_else(not_found)?.0)
 }
 
+/// Locks a card and the card that it replaces with one statement: rows are locked in the order
+/// of their IDs, and the new card may end the old one.
+pub(crate) async fn lock_with_replaced(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
+    let replaces = read(tx, id).await?.replaces_id;
+    let mut keys = Vec::new();
+    for id in [Some(id), replaces.as_deref()].into_iter().flatten() {
+        let key = CardId::parse(id).map_err(|_| not_found())?;
+        keys.push(RowId::new(key.to_bytes()));
+    }
+    tx.lock::<LockCard>(&keys).await?;
+    lock(tx, id).await
+}
+
 pub(crate) async fn read(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
     let found = tx.optional::<ReadCard>((id,)).await?;
     Row::read(&found.ok_or_else(not_found)?.0)
