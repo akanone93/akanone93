@@ -371,6 +371,9 @@ None.
 | The approver of the operation gives the second look, not a member of the safety staff | The console protects against a false page. Whether the action is right can be judged only by somebody who knows it, and two persons remain enough | Decision record |
 | Studio is a client, not a source, of sign-in | The more sensitive system must not rely on the less sensitive one | [ADR W-0017](../adr/w-0017-neutral-platform.md) |
 | Presence for the first keys | Faces and voices in video calls can be made by programs | Decision record |
+| `RenewToken` names the own session in its request | An empty request cannot be told from another one under the same key, so a reused key would not be seen | — |
+| `staff.keyChanged` carries `change` with `added` or `ended` | The event table names both words | — |
+| Sign-in and the lack of a right answer without retry; what a signature or a wait can cure asks for a new intention | Nothing that was refused for lack of a right is tried again by itself | — |
 
 ## 15. Actions of the classes `S3` and `S4`
 

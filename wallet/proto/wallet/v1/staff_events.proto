@@ -57,6 +57,8 @@ message StaffKeyChanged {
   string person_id = 1;
   // The key. Type: cre_.
   string key_id = 2;
+  // `added` or `ended`. Type: code.
+  string change = 3;
 }
 
 // staff.rightsChanged: a role or assignment changed.
@@ -127,7 +129,7 @@ message StaffChangeExpired {
 
 // staff.emergencyStarted: an emergency access began.
 message StaffEmergencyStarted {
-  // The access. Type: uuid.
+  // The access to the procedure. Type: uuid.
   string emergency_id = 1;
   // The person. Type: stf_.
   string person_id = 2;
@@ -137,7 +139,7 @@ message StaffEmergencyStarted {
 
 // staff.emergencyEnded: an emergency access ended.
 message StaffEmergencyEnded {
-  // The access. Type: uuid.
+  // The access to the procedure. Type: uuid.
   string emergency_id = 1;
   // The person. Type: stf_.
   string person_id = 2;

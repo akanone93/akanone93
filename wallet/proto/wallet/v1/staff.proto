@@ -17,8 +17,7 @@ service StaffService {
   // Gives the challenge of a sign-in with a security key.
   rpc BeginSignIn(StaffServiceBeginSignInRequest) returns (StaffServiceBeginSignInResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -29,8 +28,7 @@ service StaffService {
   // Checks the signature of the key and opens a session.
   rpc FinishSignIn(StaffServiceFinishSignInRequest) returns (StaffServiceFinishSignInResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -41,8 +39,7 @@ service StaffService {
   // Gives a new token to the session that signs with its browser key.
   rpc RenewToken(StaffServiceRenewTokenRequest) returns (StaffServiceRenewTokenResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -53,8 +50,7 @@ service StaffService {
   // Ends an own session.
   rpc EndSession(StaffServiceEndSessionRequest) returns (StaffServiceEndSessionResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -65,8 +61,7 @@ service StaffService {
   // The own sessions with place and time.
   rpc ListSessions(StaffServiceListSessionsRequest) returns (StaffServiceListSessionsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -76,8 +71,7 @@ service StaffService {
   // Starts a session for a screen in a room.
   rpc StartDisplay(StaffServiceStartDisplayRequest) returns (StaffServiceStartDisplayResponse) {
     option (declaration) = {
-      permission: "wallet.staff.display"
-      right: ""
+      permission: ["wallet.staff.display"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -88,8 +82,7 @@ service StaffService {
   // Persons with state, roles and last use.
   rpc ListPeople(StaffServiceListPeopleRequest) returns (StaffServiceListPeopleResponse) {
     option (declaration) = {
-      permission: "wallet.staff.view"
-      right: ""
+      permission: ["wallet.staff.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -99,8 +92,7 @@ service StaffService {
   // One person with keys and assignments.
   rpc GetPerson(StaffServiceGetPersonRequest) returns (StaffServiceGetPersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.view"
-      right: ""
+      permission: ["wallet.staff.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -110,8 +102,7 @@ service StaffService {
   // Invites a person.
   rpc InvitePerson(StaffServiceInvitePersonRequest) returns (StaffServiceInvitePersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -122,8 +113,7 @@ service StaffService {
   // Registers two keys of a person who is present and makes the person active.
   rpc ActivatePerson(StaffServiceActivatePersonRequest) returns (StaffServiceActivatePersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -134,8 +124,7 @@ service StaffService {
   // Returns a suspended person.
   rpc ResumePerson(StaffServiceResumePersonRequest) returns (StaffServiceResumePersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -146,8 +135,7 @@ service StaffService {
   // Suspends a person at once, with sessions and signatures.
   rpc SuspendPerson(StaffServiceSuspendPersonRequest) returns (StaffServiceSuspendPersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -158,8 +146,7 @@ service StaffService {
   // Ends a person for good.
   rpc EndPerson(StaffServiceEndPersonRequest) returns (StaffServiceEndPersonResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -171,8 +158,7 @@ service StaffService {
   // an administrator.
   rpc AddKey(StaffServiceAddKeyRequest) returns (StaffServiceAddKeyResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -183,8 +169,7 @@ service StaffService {
   // Ends a key.
   rpc EndKey(StaffServiceEndKeyRequest) returns (StaffServiceEndKeyResponse) {
     option (declaration) = {
-      permission: "wallet.staff.administer"
-      right: ""
+      permission: ["wallet.staff.administer"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -195,8 +180,7 @@ service StaffService {
   // Makes or changes a role.
   rpc PutRole(StaffServicePutRoleRequest) returns (StaffServicePutRoleResponse) {
     option (declaration) = {
-      permission: "wallet.staff.rights"
-      right: ""
+      permission: ["wallet.staff.rights"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -207,8 +191,7 @@ service StaffService {
   // Assigns a role to a person for a time.
   rpc AssignRole(StaffServiceAssignRoleRequest) returns (StaffServiceAssignRoleResponse) {
     option (declaration) = {
-      permission: "wallet.staff.rights"
-      right: ""
+      permission: ["wallet.staff.rights"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -219,8 +202,7 @@ service StaffService {
   // Takes a role away at once.
   rpc EndAssignment(StaffServiceEndAssignmentRequest) returns (StaffServiceEndAssignmentResponse) {
     option (declaration) = {
-      permission: "wallet.staff.rights"
-      right: ""
+      permission: ["wallet.staff.rights"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -231,8 +213,7 @@ service StaffService {
   // Opens a change with its content, for the module that will act.
   rpc PrepareChange(StaffServicePrepareChangeRequest) returns (StaffServicePrepareChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -243,8 +224,7 @@ service StaffService {
   // Adds a signature over the digest of a change.
   rpc SignChange(StaffServiceSignChangeRequest) returns (StaffServiceSignChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -255,8 +235,7 @@ service StaffService {
   // Ends a change by objection before it acts.
   rpc ObjectChange(StaffServiceObjectChangeRequest) returns (StaffServiceObjectChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -267,8 +246,7 @@ service StaffService {
   // Takes back an own waiting change.
   rpc WithdrawChange(StaffServiceWithdrawChangeRequest) returns (StaffServiceWithdrawChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -279,8 +257,7 @@ service StaffService {
   // Open and past changes, in pages.
   rpc ListChanges(StaffServiceListChangesRequest) returns (StaffServiceListChangesResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -290,8 +267,7 @@ service StaffService {
   // One change with its signatures and who can still sign.
   rpc GetChange(StaffServiceGetChangeRequest) returns (StaffServiceGetChangeResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -301,8 +277,7 @@ service StaffService {
   // The signed lists of keys and assignments.
   rpc GetLists(StaffServiceGetListsRequest) returns (StaffServiceGetListsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -313,8 +288,7 @@ service StaffService {
   // the wait ends.
   rpc WatchLists(StaffServiceWatchListsRequest) returns (StaffServiceWatchListsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -324,8 +298,7 @@ service StaffService {
   // Asks for emergency access to one procedure for one person.
   rpc RequestEmergency(StaffServiceRequestEmergencyRequest) returns (StaffServiceRequestEmergencyResponse) {
     option (declaration) = {
-      permission: "wallet.staff.emergency_request"
-      right: ""
+      permission: ["wallet.staff.emergency_request"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -336,8 +309,7 @@ service StaffService {
   // Approves a requested emergency access.
   rpc ApproveEmergency(StaffServiceApproveEmergencyRequest) returns (StaffServiceApproveEmergencyResponse) {
     option (declaration) = {
-      permission: "wallet.staff.emergency_approve"
-      right: ""
+      permission: ["wallet.staff.emergency_approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -348,8 +320,7 @@ service StaffService {
   // Records the check of an emergency access that was used.
   rpc CheckEmergency(StaffServiceCheckEmergencyRequest) returns (StaffServiceCheckEmergencyResponse) {
     option (declaration) = {
-      permission: "wallet.staff.emergency_approve"
-      right: ""
+      permission: ["wallet.staff.emergency_approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -360,8 +331,7 @@ service StaffService {
   // Rights that wait for confirmation, in pages.
   rpc ListReviews(StaffServiceListReviewsRequest) returns (StaffServiceListReviewsResponse) {
     option (declaration) = {
-      permission: "wallet.staff.review"
-      right: ""
+      permission: ["wallet.staff.review"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -371,8 +341,7 @@ service StaffService {
   // Confirms or ends a right of the own unit.
   rpc DecideReview(StaffServiceDecideReviewRequest) returns (StaffServiceDecideReviewResponse) {
     option (declaration) = {
-      permission: "wallet.staff.review"
-      right: ""
+      permission: ["wallet.staff.review"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -383,8 +352,7 @@ service StaffService {
   // Makes or changes a tool that uses the sign-in.
   rpc PutClient(StaffServicePutClientRequest) returns (StaffServicePutClientResponse) {
     option (declaration) = {
-      permission: "wallet.staff.clients"
-      right: ""
+      permission: ["wallet.staff.clients"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -395,8 +363,7 @@ service StaffService {
   // Roles with rights, holders, conflicts and unused rights, in pages.
   rpc ListRoles(StaffServiceListRolesRequest) returns (StaffServiceListRolesResponse) {
     option (declaration) = {
-      permission: "wallet.staff.view"
-      right: ""
+      permission: ["wallet.staff.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -406,8 +373,7 @@ service StaffService {
   // Tools that use the sign-in, in pages.
   rpc ListClients(StaffServiceListClientsRequest) returns (StaffServiceListClientsResponse) {
     option (declaration) = {
-      permission: "wallet.staff.clients"
-      right: ""
+      permission: ["wallet.staff.clients"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -417,8 +383,7 @@ service StaffService {
   // Emergency access with its record, in pages.
   rpc ListEmergencies(StaffServiceListEmergenciesRequest) returns (StaffServiceListEmergenciesResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
+      permission: []
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -929,7 +894,10 @@ message StaffServiceFinishSignInResponse {
 }
 
 // Request of RenewToken.
-message StaffServiceRenewTokenRequest {}
+message StaffServiceRenewTokenRequest {
+  // The own session that gets the new token. Type: ses_.
+  string session_id = 1;
+}
 
 // Answer of RenewToken.
 message StaffServiceRenewTokenResponse {
