@@ -10,8 +10,9 @@ use tokio_postgres::types::ToSql;
 
 use super::{Clock, Guard, Operation, Signer};
 use crate::refusal::GuardError;
+use crate::staff::StaffList;
 use crate::staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
-use crate::staff::{StaffList, When};
+use crate::store::journal::{self, Field, Unpack, record};
 use crate::store::{self, Fault, maybe, millis, run};
 use crate::time::DAY;
 
@@ -29,39 +30,48 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         first: &str,
         second: &str,
     ) -> Result<(), GuardError> {
-        self.may(Operation::ApplyStaffKeys, caller)?;
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = self.adding(&mut client).await?;
-        let custodians = &self.home.custodians;
-        let desk = crate::home::Desk::new(&self.home, now);
-        let second = Statement::received(second.to_owned());
-        let unused = Statement::received(first.to_owned())
-            .verify_both::<StaffKeys>(
-                &second,
-                &desk.expected(&custodians.identity),
-                &custodians.keys,
+        self.serve(caller, async move {
+            self.may(Operation::ApplyStaffKeys, caller)?;
+            let mut client = self.pool.get().await?;
+            let (transaction, now) = self.adding(caller, &mut client).await?;
+            let custodians = &self.home.custodians;
+            let desk = crate::home::Desk::new(&self.home, now);
+            let other = Statement::received(second.to_owned());
+            let unused = Statement::received(first.to_owned())
+                .verify_both::<StaffKeys>(
+                    &other,
+                    &desk.expected(&custodians.identity),
+                    &custodians.keys,
+                )
+                .map_err(|_| REFUSED)?;
+            let entry = unused.entry();
+            let list = unused.use_once(entry.entered()).map_err(|_| REFUSED)?;
+            let payload = list.payload_hash();
+            if taken(&transaction, list.body().n, payload).await? {
+                return Ok(());
+            }
+            let before = self.proven.lock().await.staff.clone();
+            if !before.credentials.is_empty() {
+                return Err(REFUSED);
+            }
+            list.follows(None).map_err(|_| REFUSED)?;
+            let mut after = before.clone();
+            take_ceremony(&mut after, list.body(), now).ok_or(REFUSED)?;
+            store::staff::save(&*transaction, &before, &after).await?;
+            let query = "SELECT guard.put_ceremony($1, $2)";
+            let n = store::signed(list.body().n)?;
+            let values: [&(dyn ToSql + Sync); 2] = [&n, &payload.as_bytes().as_slice()];
+            run(&*transaction, query, &values).await?;
+            let proof = (now, first.to_owned(), second.to_owned());
+            self.entered(
+                transaction,
+                ("staff_ceremony", &n.to_string()),
+                &proof,
+                true,
             )
-            .map_err(|_| REFUSED)?;
-        let entry = unused.entry();
-        let list = unused.use_once(entry.entered()).map_err(|_| REFUSED)?;
-        let payload = list.payload_hash();
-        if taken(&transaction, list.body().n, payload).await? {
-            return Ok(());
-        }
-        let before = store::staff::load(&*transaction).await?;
-        if !before.credentials.is_empty() {
-            return Err(REFUSED);
-        }
-        list.follows(None).map_err(|_| REFUSED)?;
-        let mut after = before.clone();
-        take_ceremony(&mut after, list.body(), now).ok_or(REFUSED)?;
-        store::staff::save(&*transaction, &before, &after).await?;
-        let query = "INSERT INTO guard.staff_ceremony (n, payload) VALUES ($1, $2)";
-        let n = store::signed(list.body().n)?;
-        let values: [&(dyn ToSql + Sync); 2] = [&n, &payload.as_bytes().as_slice()];
-        run(&*transaction, query, &values).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+            .await
+        })
+        .await
     }
 
     /// Takes entries of the staff key list, all or none. An entry that was taken before changes
@@ -74,36 +84,46 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         caller: &str,
         entries: &[StaffEntry],
     ) -> Result<(), GuardError> {
-        self.may(Operation::ApplyStaffKeys, caller)?;
-        let ends = |entry: &StaffEntry| {
-            matches!(
-                entry.kind,
-                EntryKind::KeyEnd | EntryKind::AssignmentEnd | EntryKind::PersonEnd
-            )
-        };
-        let mut client = self.pool.get().await.map_err(Fault::from)?;
-        let (transaction, now) = if entries.iter().all(ends) {
-            self.taking(&mut client).await?
-        } else {
-            self.adding(&mut client).await?
-        };
-        let wait = store::registers::acting(&*transaction, now)
-            .await?
-            .map_or(DAY, |policy| policy.content.loosen_wait);
-        let when = When {
-            now,
-            day_begins: self.home.day_begins(),
-            origins: &self.home.origins,
-        };
-        let before = store::staff::load(&*transaction).await?;
-        let mut after = before.clone();
-        let mut taking = Taking::new(when, wait);
-        for entry in entries {
-            take(&transaction, &mut taking, &mut after, entry, now).await?;
-        }
-        store::staff::save(&*transaction, &before, &after).await?;
-        transaction.commit().await.map_err(Fault::from)?;
-        Ok(())
+        self.serve(caller, async move {
+            self.may(Operation::ApplyStaffKeys, caller)?;
+            let ends = |entry: &StaffEntry| {
+                matches!(
+                    entry.kind,
+                    EntryKind::KeyEnd | EntryKind::AssignmentEnd | EntryKind::PersonEnd
+                )
+            };
+            let mut client = self.pool.get().await?;
+            let (transaction, now) = if entries.iter().all(ends) {
+                self.taking(&mut client).await?
+            } else {
+                self.adding(caller, &mut client).await?
+            };
+            let (wait, before) = {
+                let mut proven = self.proven.lock().await;
+                self.advance(&*transaction, &mut proven).await?;
+                let acting = proven.acting(now).map(|_| proven.policy(now)).transpose()?;
+                let wait = acting.map_or(DAY, |policy| policy.content.loosen_wait);
+                (wait, proven.staff.clone())
+            };
+            let when = self.home.when(now);
+            let mut after = before.clone();
+            let mut taking = Taking::new(when, wait);
+            let mut taken = Vec::new();
+            for entry in entries {
+                if take(&transaction, &mut taking, &mut after, entry, now).await? {
+                    taken.push(entry.clone());
+                }
+            }
+            store::staff::save(&*transaction, &before, &after).await?;
+            if !taken.is_empty() {
+                let proof = (now, wait, taken);
+                journal::note(&*transaction, "staff_entry", "entries", &proof).await?;
+                self.seal(&*transaction, !entries.iter().all(ends)).await?;
+            }
+            transaction.commit().await?;
+            Ok(())
+        })
+        .await
     }
 }
 
@@ -114,7 +134,7 @@ async fn taken(transaction: &Transaction<'_>, n: u64, payload: Hash) -> Result<b
     let Some(row) = row else {
         return Ok(false);
     };
-    let held: &[u8] = row.try_get(0).map_err(Fault::from)?;
+    let held: &[u8] = row.try_get(0)?;
     if store::hash(held)? == payload {
         Ok(true)
     } else {
@@ -128,7 +148,7 @@ async fn take(
     list: &mut StaffList,
     entry: &StaffEntry,
     now: Instant,
-) -> Result<(), GuardError> {
+) -> Result<bool, GuardError> {
     let signature = entry.signatures.first().ok_or(REFUSED)?;
     let content = StaffContent::read(signature.content.as_bytes()).map_err(|_| REFUSED)?;
     // What the signatures are for, not what stands beside them.
@@ -138,33 +158,73 @@ async fn take(
     let query = "SELECT 1 FROM guard.staff_content WHERE hash = $1";
     let values: [&(dyn ToSql + Sync); 1] = [&hash.as_bytes().as_slice()];
     if maybe(&**transaction, query, &values).await?.is_some() {
-        return Ok(());
+        return Ok(false);
     }
     let staff = entry.staff.write();
-    let rights = entry.rights.iter().map(|name| ("permission", name));
-    let named = rights.chain(entry.group.iter().map(|name| ("group", name)));
-    for (kind, name) in named {
+    for (kind, name) in named(entry) {
         match entry.kind {
             EntryKind::Assignment => {
                 let query = "SELECT 1 FROM guard.staff_withdrawn \
                              WHERE staff = $1 AND kind = $2 AND name = $3 AND at >= $4";
                 let since = millis(content.not_before)?;
-                let values: [&(dyn ToSql + Sync); 4] = [&staff, &kind, name, &since];
+                let values: [&(dyn ToSql + Sync); 4] = [&staff, &kind, &name, &since];
                 if maybe(&**transaction, query, &values).await?.is_some() {
                     return Err(REFUSED);
                 }
             }
             EntryKind::AssignmentEnd => {
-                let query = "INSERT INTO guard.staff_withdrawn (staff, kind, name, at) \
-                             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING";
-                let values: [&(dyn ToSql + Sync); 4] = [&staff, &kind, name, &millis(now)?];
+                let query = "SELECT guard.put_withdrawn($1, $2, $3, $4)";
+                let values: [&(dyn ToSql + Sync); 4] = [&staff, &kind, &name, &millis(now)?];
                 run(&**transaction, query, &values).await?;
             }
             _ => {}
         }
     }
     taking.take(list, entry).ok_or(REFUSED)?;
-    let query = "INSERT INTO guard.staff_content (hash) VALUES ($1)";
+    let query = "SELECT guard.put_content($1)";
     run(&**transaction, query, &values).await?;
-    Ok(())
+    Ok(true)
 }
+
+/// The rights and the group that an entry names, each with its sort.
+pub(super) fn named(entry: &StaffEntry) -> impl Iterator<Item = (&'static str, &str)> {
+    let rights = entry
+        .rights
+        .iter()
+        .map(|name| ("permission", name.as_str()));
+    let group = entry.group.iter().map(|name| ("group", name.as_str()));
+    rights.chain(group)
+}
+
+const KINDS: [EntryKind; 6] = [
+    EntryKind::FirstKey,
+    EntryKind::FurtherKey,
+    EntryKind::Assignment,
+    EntryKind::KeyEnd,
+    EntryKind::AssignmentEnd,
+    EntryKind::PersonEnd,
+];
+
+impl Field for EntryKind {
+    fn put(&self, into: &mut Vec<u8>) {
+        let place = KINDS.iter().position(|kind| kind == self);
+        let place = place.and_then(|place| u64::try_from(place).ok());
+        place.unwrap_or(u64::MAX).put(into);
+    }
+    fn take(from: &mut Unpack<'_>) -> Result<Self, Fault> {
+        let place = usize::try_from(u64::take(from)?).map_err(|_| Fault)?;
+        KINDS.get(place).copied().ok_or(Fault)
+    }
+}
+
+record!(StaffEntry {
+    kind,
+    staff,
+    credential,
+    public_key,
+    rights,
+    group,
+    first_day,
+    last_day,
+    signatures
+});

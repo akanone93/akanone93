@@ -8,11 +8,16 @@
 use core::time::Duration;
 
 use identity::IdentityError as E;
+use kit_contract::Code as Word;
 use kit_errors::codes::identity::Identity;
 use kit_errors::{Class, Code, Failure, ModuleError, Retry, Value};
 use kit_ids::ApprovalId;
 
 const AFTER: Duration = Duration::from_secs(60);
+
+fn word(text: &str) -> Word {
+    Word::parse(text).unwrap()
+}
 
 fn every_error() -> Vec<E> {
     let recovery_id = ApprovalId::parse("apr_01m8qedc00e008000000000003").unwrap();
@@ -40,15 +45,19 @@ fn every_error() -> Vec<E> {
         E::TooManyPersons,
         E::RequestDenied,
         E::RequestUnanswered,
-        E::MoreProofNeeded { kinds: vec!["pin"] },
-        E::SignedOut { reason: "staff" },
+        E::MoreProofNeeded {
+            kinds: vec![word("pin")],
+        },
+        E::SignedOut {
+            reason: word("staff"),
+        },
         E::SessionLocked,
         E::ExternalSignInFailed,
         E::ExternalNotLinked,
         E::ApprovalUsed,
         E::ApprovalExpired,
         E::MethodNotAccepted {
-            methods: vec!["pin"],
+            methods: vec![word("pin")],
         },
         E::CoolingOff { after: AFTER },
         E::UnderReview,
@@ -58,7 +67,7 @@ fn every_error() -> Vec<E> {
         E::WebSignInFailed,
         E::RecoveryOpen {
             recovery_id,
-            state: "waiting",
+            state: word("waiting"),
         },
         E::RecoveryNotPossible,
         E::RecoveryWaiting { after: Some(AFTER) },

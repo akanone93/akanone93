@@ -58,6 +58,7 @@ impl Cell {
             mode: Mode::Native,
             institution: Owner::Institution(id("ins", 1)),
             identity: identity("guard"),
+            own_key: Peer::new("guard", 9).public(),
             engine: engine.part::<Instruction>(),
             watch: watch.part::<proofs::Cover>(),
             pin: pin.part::<PinProof>(),
@@ -257,6 +258,15 @@ impl Cell {
             for item in &one.items {
                 entry.items.insert(item.clone(), part.clone());
             }
+        }
+        if decided.grant.held.is_some() {
+            let taken = decided.backed.leaves.minor_units() + decided.grant.charges;
+            self.books.held_before.insert(part.clone(), taken);
+        }
+        let tried = decided.order.connector.as_ref();
+        if let Some(by) = tried {
+            let hash = *decided.order.hash.as_bytes();
+            self.books.tried.insert(hash, by.as_str().to_owned());
         }
         for one in &decided.statements {
             let name = (one.issuer.clone(), one.id.clone());

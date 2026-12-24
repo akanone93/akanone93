@@ -12,9 +12,26 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+suite = ["kit-contract/suite"]
+
 [dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-class = { path = "../../kit/class" }
+pin = { path = "../pin" }
+proofs = { path = "../../../proofs" }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+kit-contract = { path = "../../kit/contract" }
+kit-db = { path = "../../kit/db" }
+kit-money = { path = "../../kit/money" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
+kit-jobs = { path = "../../kit/jobs" }
 
 [dev-dependencies]
-pin = { path = "../pin" }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+identity = { path = ".", features = ["suite"] }
+kit-testdb = { path = "../../kit/testdb" }
+pin-fake = { path = "../../fakes/pin-fake" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

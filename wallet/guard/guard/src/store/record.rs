@@ -9,6 +9,7 @@ use tokio_postgres::types::ToSql;
 
 use super::books::{posting, window_name};
 use super::{Fault, instant, maybe, millis, run, signed, unsigned};
+use crate::decision::Backed;
 use crate::decision::caps::Limit;
 use crate::decision::decide::Permit;
 use crate::decision::order::Order;
@@ -25,13 +26,15 @@ pub(crate) struct Stored {
     pub(crate) amount: u64,
     pub(crate) at: Instant,
     pub(crate) expires: Instant,
+    pub(crate) relied: Vec<String>,
+    pub(crate) keys: Vec<String>,
 }
 
 pub(crate) async fn stored<C: GenericClient>(
     client: &C,
     order: &Order,
 ) -> Result<Option<Stored>, Fault> {
-    let query = "SELECT n, result, again, id, statement, amount, at, expires \
+    let query = "SELECT n, result, again, id, statement, amount, at, expires, relied, relied_keys \
                  FROM guard.permit WHERE instruction_hash = $1";
     let hash = order.hash.as_bytes().as_slice();
     let Some(row) = maybe(client, query, &[&hash]).await? else {
@@ -47,6 +50,8 @@ pub(crate) async fn stored<C: GenericClient>(
         amount: unsigned(row.try_get(5)?)?,
         at: instant(row.try_get(6)?)?,
         expires: instant(row.try_get(7)?)?,
+        relied: row.try_get(8)?,
+        keys: row.try_get(9)?,
     }))
 }
 
@@ -55,9 +60,9 @@ pub(crate) struct Granted<'a> {
     pub(crate) permit: &'a Permit,
     pub(crate) id: &'a str,
     pub(crate) part: &'a str,
-    pub(crate) evidence: Option<proofs::Hash>,
-    /// The instruction of the attempt before, which is proven dead.
-    pub(crate) replaced: Option<proofs::Hash>,
+    /// What backed it. Its scopes and keys are kept: a stop or an end of one refuses the
+    /// signature too.
+    pub(crate) backed: &'a Backed,
     pub(crate) policy: u32,
 }
 
@@ -81,10 +86,10 @@ pub(crate) async fn record<C: GenericClient>(
     };
     let n = insert(client, order, granted, (result, again), (now, day_begins)).await?;
     if let Some(one) = granted {
-        let repeated = one.replaced.is_some();
+        let repeated = one.backed.dead.is_some();
         consents(client, one.permit, one.part, (n, repeated)).await?;
         statements(client, one.permit, one.part).await?;
-        counters(client, order, &one.permit.grant.limits).await?;
+        counters(client, order, &one.permit.grant.limits, n).await?;
     }
     Ok(())
 }
@@ -101,12 +106,13 @@ async fn insert<C: GenericClient>(
     let query = "INSERT INTO guard.permit (id, instruction_hash, instruction_id, request_key, \
                  part, posting, party, owner, from_account, to_hash, connector, op, amount, \
                  charges, allowance, held, currency, result, again, cover_batch, \
-                 policy_version, at, expires, day, evidence, replaces) \
+                 policy_version, at, expires, day, evidence, movement, relied, relied_keys, \
+                 replaces) \
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, \
-                 $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, \
+                 $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $27, $28, $29, \
                  (SELECT n FROM guard.permit WHERE instruction_hash = $26)) RETURNING n";
     let part = granted.map_or(order.movement.as_str(), |one| one.part);
-    let values: [&(dyn ToSql + Sync); 26] = [
+    let values: [&(dyn ToSql + Sync); 29] = [
         &granted.map(|one| one.id),
         &order.hash.as_bytes().as_slice(),
         &order.id.write(),
@@ -135,11 +141,14 @@ async fn insert<C: GenericClient>(
         &millis(order.not_after)?,
         &millis(day_of_begins(now, day_begins))?,
         &granted
-            .and_then(|one| one.evidence)
+            .and_then(|one| one.backed.evidence)
             .map(|hash| hash.as_bytes().to_vec()),
         &granted
-            .and_then(|one| one.replaced)
-            .map(|hash| hash.as_bytes().to_vec()),
+            .and_then(|one| one.backed.dead.as_ref())
+            .map(|dead| dead.0.as_bytes().to_vec()),
+        &order.movement,
+        &granted.map_or(&[][..], |one| &one.backed.relied),
+        &granted.map_or(&[][..], |one| &one.backed.keys),
     ];
     let row = maybe(client, query, &values).await?.ok_or(Fault)?;
     Ok(row.try_get(0)?)
@@ -202,17 +211,19 @@ async fn counters<C: GenericClient>(
     client: &C,
     order: &Order,
     limits: &[Limit],
+    n: i64,
 ) -> Result<(), Fault> {
     let query = "INSERT INTO guard.counter AS c (scope, window_kind, currency, start, amount, \
-                 count, most_amount, most_count, span) VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $8) \
+                 count, most_amount, most_count, span, n) \
+                 VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $8, $9) \
                  ON CONFLICT (scope, window_kind, start, currency) DO UPDATE SET \
                  amount = c.amount + excluded.amount, count = c.count + 1, \
                  most_amount = excluded.most_amount, most_count = excluded.most_count, \
-                 span = excluded.span";
+                 span = excluded.span, n = excluded.n";
     let mut limits: Vec<&Limit> = limits.iter().collect();
     limits.sort_by_key(|limit| (&limit.scope, window_name(limit.window)));
     for limit in limits {
-        let values: [&(dyn ToSql + Sync); 8] = [
+        let values: [&(dyn ToSql + Sync); 9] = [
             &limit.scope,
             &window_name(limit.window),
             &order.amount.currency().write(),
@@ -221,6 +232,7 @@ async fn counters<C: GenericClient>(
             &limit.most_amount.map(signed).transpose()?,
             &limit.most_count.map(signed).transpose()?,
             &signed(limit.span)?,
+            &n,
         ];
         run(client, query, &values).await?;
     }

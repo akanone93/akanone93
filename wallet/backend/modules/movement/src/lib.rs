@@ -7,14 +7,78 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod api;
+mod approval;
+mod content;
+pub mod definitions;
+mod engine;
+mod events_out;
 mod interface;
+mod mandate;
+mod ports;
+mod process;
+mod queries;
+mod quote;
+mod reads;
+mod recovery;
+mod state;
+mod stored;
+mod submit;
 
+pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
+pub use ports::{
+    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
+    WalletFacts,
+};
+pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
 use kit_ids::{Instant, MovementReference};
 use kit_money::Money;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "movement"
+);
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[kit_db::Migration] = &[
+    kit_db::Migration::new(
+        70,
+        "0070_movement",
+        include_str!("../../../migrations/0070_movement.sql"),
+    ),
+    kit_db::Migration::new(
+        71,
+        "0071_movement_functions",
+        include_str!("../../../migrations/0071_movement_functions.sql"),
+    ),
+    kit_db::Migration::new(
+        72,
+        "0072_movement_reads",
+        include_str!("../../../migrations/0072_movement_reads.sql"),
+    ),
+    kit_db::Migration::new(
+        73,
+        "0073_movement_approval",
+        include_str!("../../../migrations/0073_movement_approval.sql"),
+    ),
+    kit_db::Migration::new(
+        74,
+        "0074_movement_mandate",
+        include_str!("../../../migrations/0074_movement_mandate.sql"),
+    ),
+    kit_db::Migration::new(
+        75,
+        "0075_movement_state",
+        include_str!("../../../migrations/0075_movement_state.sql"),
+    ),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

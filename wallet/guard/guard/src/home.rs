@@ -35,6 +35,9 @@ pub struct Home {
     pub institution: Owner,
     /// The identity of the guard.
     pub identity: String,
+    /// The public key of the key service of the guard, an uncompressed point of P-256: the seal
+    /// of the registers is checked with it.
+    pub own_key: Vec<u8>,
     /// The part that signs instructions.
     pub engine: Part,
     /// The watch, which signs covers and stop orders.
@@ -178,6 +181,15 @@ pub(crate) fn put_down(entry: &RegisterEntry<StatementName>, shared: bool) -> Us
 }
 
 impl Home {
+    /// What a signature of staff is checked against at this moment.
+    pub(crate) fn when(&self, now: Instant) -> crate::staff::When<'_> {
+        crate::staff::When {
+            now,
+            day_begins: self.day_begins(),
+            origins: &self.origins,
+        }
+    }
+
     /// The beginning of the business day in milliseconds after midnight, below 24 h.
     pub(crate) fn day_begins(&self) -> u64 {
         self.day_begins.checked_rem(DAY).unwrap_or(0)

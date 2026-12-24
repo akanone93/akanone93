@@ -113,6 +113,10 @@ impl Peer {
         }
     }
 
+    pub(crate) fn public(&self) -> Vec<u8> {
+        self.pair.public.clone()
+    }
+
     pub(crate) fn sign_bytes(&self, bytes: &[u8]) -> Vec<u8> {
         self.pair.sign(bytes).to_vec()
     }

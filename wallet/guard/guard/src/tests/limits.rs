@@ -38,6 +38,8 @@ fn a_second_permit_needs_the_proof_that_the_first_is_dead() {
     let first = first_attempt(&cell, &request);
     let pair = (first.instruction, first.permit.unwrap());
     cell.books.attempts = vec![first.clone()];
+    let by = super::bench::CONNECTOR.to_owned();
+    cell.books.tried.insert(*pair.0.as_bytes(), by);
     let next = |cell: &Cell, ended: Option<(String, String)>| {
         let mut next = request.clone();
         next.instruction = cell.instruction_no(1, |body| body.request_key = text("request-2"));

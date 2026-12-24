@@ -24,7 +24,7 @@ pub(crate) const PERSONS: &str = "wallet.staff.administer";
 pub(crate) const RIGHTS: &str = "wallet.staff.rights";
 
 /// A security key of a person of the staff.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Credential {
     /// The person.
     pub staff: String,
@@ -45,7 +45,7 @@ pub struct Credential {
 }
 
 /// A right, or the membership in a group, that was assigned to a person.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Assigned {
     /// The person.
     pub staff: String,
@@ -71,7 +71,7 @@ pub enum Right {
 }
 
 /// The whole list, with what has ended: an entry that has ended never returns.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct StaffList {
     /// Security keys.
     pub credentials: Vec<Credential>,
@@ -135,20 +135,23 @@ impl StaffList {
             return true;
         }
         let administers = permission == PERSONS || permission == RIGHTS;
+        let mut entries = self.assigned.iter().filter(|entry| entry.right == right);
+        // The ceremony stands in only until the right is held by others, and an end of a right
+        // or of a holding is never a reason to give it back.
+        let ended = entries
+            .clone()
+            .any(|entry| entry.staff == staff && entry.ended);
         let by_ceremony = || {
             self.credentials
                 .iter()
                 .any(|key| key.staff == staff && key.by_ceremony && !key.ended)
         };
-        administers && !self.gone.contains(staff) && by_ceremony() && {
-            let holders: BTreeSet<&str> = self
-                .assigned
-                .iter()
-                .map(|entry| entry.staff.as_str())
-                .filter(|other| self.may(other, &right, when))
-                .collect();
-            holders.len() < 2
-        }
+        let holders: BTreeSet<&str> = entries
+            .by_ref()
+            .filter(|entry| entry.acts_from <= when.now)
+            .map(|entry| entry.staff.as_str())
+            .collect();
+        administers && !ended && !self.gone.contains(staff) && by_ceremony() && holders.len() < 2
     }
 
     /// Checks one signature: a key of the list that may be used now, over a content that counts
@@ -199,12 +202,15 @@ impl StaffList {
         fits.then(|| Two {
             in_console: second.place == Place::Console,
             content: first.content,
+            staff: [first.staff, second.staff],
         })
     }
 }
 
 /// Two genuine signatures of two persons over one content.
 pub(crate) struct Two {
+    /// The two who signed, the one who prepared first.
+    pub(crate) staff: [String; 2],
     pub(crate) content: StaffContent,
     /// The approving one was given in the safety console.
     pub(crate) in_console: bool,

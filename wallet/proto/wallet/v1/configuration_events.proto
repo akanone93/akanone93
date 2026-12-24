@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the configuration. The envelope stands in
+// contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/configuration.proto";
+
+// config.versionActivated: a release became active.
+message ConfigVersionActivated {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Snapshot.
+  uint64 snapshot_number = 2;
+  // Versions that became active.
+  repeated ConfigActivatedVersion versions = 3;
+}
+
+// config.activationFailed: a scheduled release failed its checks.
+message ConfigActivationFailed {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Checks that failed. Type: code.
+  repeated string check_codes = 2;
+}
+
+// config.featureChanged: a feature changed.
+message ConfigFeatureChanged {
+  // Feature. Type: code.
+  string name = 1;
+  // On or off.
+  bool on = 2;
+  // Whether by the emergency switch.
+  bool emergency = 3;
+}
+
+// config.maintenanceAnnounced: a notice was created, changed or ended.
+message ConfigMaintenanceAnnounced {
+  // The notice. Type: code.
+  string notice_id = 1;
+  // Services; none means all. Type: code.
+  repeated string services = 2;
+  // Start. Type: instant.
+  string starts_at = 3;
+  // End. Type: instant.
+  string ends_at = 4;
+  // State.
+  ConfigNoticeState state = 5;
+}
+
+// config.institutionStatusChanged: an institution changed state.
+message ConfigInstitutionStatusChanged {
+  // The institution. Type: ins_.
+  string institution_id = 1;
+  // State before.
+  ConfigInstitutionState old_state = 2;
+  // State now.
+  ConfigInstitutionState new_state = 3;
+}
+
+// config.calendarMissing: the next year has no calendar.
+message ConfigCalendarMissing {
+  // Year.
+  uint32 year = 1;
+}

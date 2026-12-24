@@ -18,7 +18,10 @@ mod special;
 pub(crate) mod staffed;
 pub(crate) mod stops;
 
-use proofs::{Closed as _, GateResult, Hash, Instant, Money, ProofClass, Scope, Seen, SeenResult};
+use proofs::{
+    Closed as _, GateResult, Hash, Instant, Money, MovementType, ProofClass, Scope, Seen,
+    SeenResult,
+};
 use proofs::{Text, Word as _};
 
 use crate::home::Desk;
@@ -73,7 +76,11 @@ pub(crate) struct Backed {
     /// Connected mode: the bank has reserved this much.
     pub(crate) held: Option<u64>,
     /// The instruction and the permit of the attempt before, if it is proven dead.
-    pub(crate) dead: Option<(Hash, Hash)>,
+    pub(crate) dead: Option<(Hash, Hash, String)>,
+    /// The thumbprints of the keys that confirmed.
+    pub(crate) keys: Vec<String>,
+    /// Every scope of which the word or the consent was used.
+    pub(crate) relied: Vec<String>,
 }
 
 impl Backed {
@@ -92,6 +99,8 @@ impl Backed {
             second: false,
             held: None,
             dead: None,
+            keys: Vec::new(),
+            relied: Vec::new(),
         }
     }
 
@@ -123,7 +132,9 @@ pub(crate) fn examine(
     request: &PermitRequest,
     registers: &Registers,
 ) -> Result<Backed, GuardError> {
-    registers.stops.check(order, request, desk.now)?;
+    registers
+        .stops
+        .check(order, request, &registers.keys, desk.now)?;
     let given: Vec<ProofClass> = request.evidence.iter().map(Evidence::class).collect();
     let once = ProofClass::ALL
         .iter()
@@ -141,19 +152,60 @@ pub(crate) fn examine(
     if let Some(attempt) = &request.ended_attempt {
         backed.dead = Some(prove_dead(desk, attempt).ok_or(GuardError::EvidenceInvalid)?);
     }
-    let person = backed.uses.iter().map(|one| one.party.as_str());
-    let stopped = person
-        .filter_map(|party| proofs::PartyId::read(party).ok())
-        .any(|party| registers.stops.stopped(&Scope::Party(party), desk.now));
-    if stopped {
+    // Money of the institution leaves only where the institution is the payer.
+    let own = matches!(
+        order.act,
+        MovementType::LoanDisbursement
+            | MovementType::NetworkSettlement
+            | MovementType::NetworkCost
+            | MovementType::IncomeWithdrawal
+    );
+    if own && order.payer != desk.home.institution {
+        return Err(GuardError::NotOwner);
+    }
+    let relied = relied(desk, request, registers, &backed);
+    if relied
+        .iter()
+        .any(|scope| registers.stops.stopped(scope, desk.now))
+    {
         return Err(GuardError::Stopped);
     }
+    backed.relied = relied.iter().map(proofs::Word::write).collect();
+    backed.keys = stops::keys(request).map(|key| key.write()).collect();
     Ok(backed)
+}
+
+/// Every person, key, part and connector of which the consent or the word was used: a stop of any
+/// of them refuses, when the permit is decided and again when it is signed.
+fn relied(
+    desk: &Desk<'_>,
+    request: &PermitRequest,
+    registers: &Registers,
+    backed: &Backed,
+) -> Vec<Scope> {
+    let mut relied = stops::signers(request, &registers.keys);
+    let persons = backed.uses.iter().map(|one| one.party.as_str());
+    relied.extend(
+        persons
+            .filter_map(|party| proofs::PartyId::read(party).ok())
+            .map(Scope::Party),
+    );
+    let home = desk.home;
+    let used = desk.used.iter().map(|one| one.issuer.as_str());
+    let always = [home.engine.identity.as_str(), home.watch.identity.as_str()];
+    for issuer in used.chain(always) {
+        let name = issuer.rsplit('/').next().unwrap_or(issuer);
+        relied.extend(Text::read(name).ok().map(Scope::Part));
+        let connectors = home.connectors.iter().chain(&home.gates);
+        let named = connectors.filter(|(_, part)| part.identity == issuer);
+        relied.extend(named.filter_map(|(name, _)| Text::read(name).ok().map(Scope::Connector)));
+    }
+    relied
 }
 
 /// Checks that an attempt can no longer be executed: the connector says so, and what the gate has
 /// seen does not contradict it. Only a status that is registered as a refusal is no contradiction.
-fn prove_dead(desk: &mut Desk<'_>, attempt: &EndedAttempt) -> Option<(Hash, Hash)> {
+fn prove_dead(desk: &mut Desk<'_>, attempt: &EndedAttempt) -> Option<(Hash, Hash, String)> {
     let outcome = desk.open_connector(&attempt.outcome_statement, true)?;
     let connector: &Text = &outcome.body().connector;
     let Seen::Outcome(seen) = &outcome.body().seen else {
@@ -172,5 +224,5 @@ fn prove_dead(desk: &mut Desk<'_>, attempt: &EndedAttempt) -> Option<(Hash, Hash
         && gate.instruction == seen.instruction
         && gate.permit == seen.permit
         && silent;
-    dead.then_some((seen.instruction, seen.permit))
+    dead.then(|| (seen.instruction, seen.permit, connector.as_str().to_owned()))
 }

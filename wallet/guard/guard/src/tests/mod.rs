@@ -19,17 +19,24 @@
 mod bench;
 mod cell;
 mod classes;
+mod closed;
 mod company;
 mod database;
 mod decision;
 mod enrol;
 mod exits;
+#[path = "../../tests/findings.rs"]
+mod findings;
 mod lifts_releases;
 mod limits;
+pub(crate) mod pack;
 mod people;
 mod policy_register;
+mod proven;
+mod records;
 mod registers;
 mod staff;
 mod staff_register;
+mod standing;
 mod stored;
 mod two_proofs;

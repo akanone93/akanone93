@@ -1,0 +1,292 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The sign-in: what it needs from outside, its settings and why it does not do something.
+
+use core::future::Future;
+use core::time::Duration;
+use std::sync::Arc;
+
+use kit_contract::{Base64, Halt, Halted, PersonalText, Refusal};
+use kit_db::{DbError, RowId};
+use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
+use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
+
+use crate::secrets::Secrets;
+use crate::{IdentityError, IdentityLevel, IdentityPinState};
+
+/// The settings of identity.md §9 that the built operations use, at their defaults.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// `identity.signInLifetime`.
+    pub sign_in_seconds: u32,
+    /// `identity.sessionLifetime`.
+    pub session_seconds: u32,
+    /// `identity.sessionIdle`.
+    pub idle_seconds: u32,
+    /// `identity.smsCodeLifetime`.
+    pub code_seconds: u32,
+    /// `identity.smsCodeTries`.
+    pub code_tries: u8,
+    /// `identity.maxDevices`.
+    pub max_devices: u8,
+    /// `identity.maxPersonsPerDevice`.
+    pub max_persons_per_device: u8,
+    /// `identity.approvalLifetime`.
+    pub approval_seconds: u32,
+    /// `identity.coolingOff`.
+    pub cooling_off_seconds: u32,
+    /// `identity.simChangeWindow`.
+    pub sim_change_window: Duration,
+    /// Whether `identity.simCheckMissing` is `stronger`.
+    pub sim_answer_needed: bool,
+    /// `identity.attemptLimits` for one phone number in an hour.
+    pub number_attempts: i32,
+    /// `identity.attemptLimits` for one phone in an hour.
+    pub phone_attempts: i32,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            sign_in_seconds: 30 * 60,
+            session_seconds: 30 * 24 * 3600,
+            idle_seconds: 5 * 60,
+            code_seconds: 5 * 60,
+            code_tries: 3,
+            max_devices: 3,
+            max_persons_per_device: 2,
+            approval_seconds: 2 * 60,
+            cooling_off_seconds: 24 * 3600,
+            sim_change_window: Duration::from_hours(7 * 24),
+            sim_answer_needed: true,
+            number_attempts: 10,
+            phone_attempts: 20,
+        }
+    }
+}
+
+/// What the sign-in trusts when it checks a confirmation itself.
+pub struct Trust {
+    /// Its own cell.
+    pub cell: kit_ids::CellId,
+    /// The environment of the cell.
+    pub env: proofs::Env,
+    /// The name under which the PIN service signs.
+    pub pin_issuer: String,
+    /// The name under which this part receives.
+    pub audience: String,
+    /// The public keys of the PIN service.
+    pub pin_keys: proofs::Keys,
+    /// The approved releases.
+    pub releases: Vec<proofs::Release>,
+    /// The public proof key of the watch, to which evidence is sealed: a point on P-256.
+    pub watch_key: Vec<u8>,
+}
+
+/// What the SIM check of the operator said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sim {
+    /// When the SIM or the operator last changed, if it ever did.
+    pub changed_at: Option<Instant>,
+}
+
+/// What a token has to say; the key service signs it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TokenClaims {
+    /// The session.
+    pub session: SessionId,
+    /// The person.
+    pub party: PartyId,
+    /// The phone.
+    pub device: DeviceId,
+    /// Thumbprint of the phone key, without which the token is worth nothing.
+    pub key: String,
+    /// Whether finger or face was used, and not the PIN.
+    pub with_device: bool,
+    /// When it was made; it ends 5 min later.
+    pub at: Instant,
+}
+
+/// The parts that the sign-in asks. Every `None` means: no clear answer.
+pub trait Outside: Send + Sync {
+    /// The person who uses this number, as `party` knows it.
+    fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
+    /// Whether the statement of the secure hardware holds for this key.
+    fn attested(&self, key: &[u8], proof: &[u8]) -> impl Future<Output = Option<bool>> + Send;
+    /// The signed statement of the connector for face checks: the person of this number, alive
+    /// and equal to the reference. No statement for every other case.
+    fn face(
+        &self,
+        phone: &PersonalText,
+        check: &str,
+    ) -> impl Future<Output = Option<Vec<u8>>> + Send;
+    /// The state of the PIN, as `pin.GetState` gives it.
+    fn pin_state(&self, party: PartyId) -> impl Future<Output = Option<IdentityPinState>> + Send;
+    /// `sim_status`.
+    fn sim(&self, phone: &PersonalText) -> impl Future<Output = Option<Sim>> + Send;
+    /// Sends a code by SMS.
+    fn send_code(
+        &self,
+        phone: &PersonalText,
+        code: &str,
+    ) -> impl Future<Output = Option<()>> + Send;
+    /// Whether `risk` allows this sign-in.
+    fn allows(
+        &self,
+        party: PartyId,
+        session: SessionId,
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// The signed `wallet-session` statement of these claims.
+    fn token(&self, claims: &TokenClaims) -> impl Future<Output = Option<Base64>> + Send;
+    /// `guard.RegisterKey`: whether the guard has entered the key.
+    fn register_key(
+        &self,
+        party: PartyId,
+        device: DeviceId,
+        enrolment: &[u8],
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// The declaration of an operation (`ARC-036`): the content that its module makes from the
+    /// request with the function `content`, and its least level. `None` without a declaration.
+    fn declared(
+        &self,
+        operation: &str,
+        request: &[u8],
+        binding: &proofs::Binding,
+    ) -> impl Future<Output = Option<(proofs::Content, IdentityLevel)>> + Send;
+    /// `guard.EndKey`: whether the guard has ended the key.
+    fn end_key(
+        &self,
+        party: PartyId,
+        device: DeviceId,
+        thumbprint: &str,
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// The identifier that the platform asserts for the physical phone with this key. `None`
+    /// when it names none. It can only take away (`IDN-028`).
+    fn platform_device(&self, phone_key: &[u8]) -> impl Future<Output = Option<String>> + Send;
+    /// The evidence that was stored with this approval of the person.
+    fn approval_evidence(&self, id: ApprovalId) -> impl Future<Output = Option<Vec<u8>>> + Send;
+}
+
+/// The sign-in over its database, the PIN service and the parts outside.
+pub struct SignIn<P, O> {
+    pub(crate) pin: P,
+    pub(crate) outside: O,
+    pub(crate) secrets: Secrets,
+    pub(crate) trust: Trust,
+    pub(crate) settings: Settings,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+}
+
+impl<P, O> SignIn<P, O> {
+    /// The sign-in with these parts.
+    #[must_use]
+    pub fn new(
+        (pin, outside): (P, O),
+        secrets: Secrets,
+        trust: Trust,
+        settings: Settings,
+        (clock, random): (Arc<dyn Clock>, Arc<dyn Random>),
+    ) -> Self {
+        Self {
+            pin,
+            outside,
+            secrets,
+            trust,
+            settings,
+            clock,
+            random,
+        }
+    }
+}
+
+/// Why something was not done.
+#[derive(Debug)]
+pub(crate) enum Fault {
+    Refused(IdentityError),
+    General(GeneralError),
+    Below(Halted),
+    Database(DbError),
+}
+
+impl From<DbError> for Fault {
+    fn from(error: DbError) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl From<IdentityError> for Fault {
+    fn from(error: IdentityError) -> Self {
+        Self::Refused(error)
+    }
+}
+
+impl From<GeneralError> for Fault {
+    fn from(error: GeneralError) -> Self {
+        Self::General(error)
+    }
+}
+
+impl Fault {
+    /// A value that does not have the form this program writes.
+    pub(crate) const fn damaged() -> Self {
+        Self::General(GeneralError::StoppedForSafety)
+    }
+
+    pub(crate) const fn invalid(field: &'static str) -> Self {
+        Self::General(GeneralError::InvalidRequest { field })
+    }
+
+    /// The end of an operation that has steps outside. `session` names what to read if it is
+    /// not known whether the change stands.
+    pub(crate) fn halt(self, session: SessionId) -> Halt<IdentityError> {
+        match self {
+            Self::Refused(error) => error.into(),
+            Self::General(error) => error.into(),
+            Self::Below(halted) => halted.into(),
+            Self::Database(error) => match (
+                {
+                    eprintln!("{error:?}");
+                    &error
+                },
+                RecordId::parse(&session.to_string()),
+            ) {
+                (DbError::OutcomeUnknown { .. }, Some(record)) => {
+                    Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, record).into()
+                }
+                _ => error
+                    .general()
+                    .unwrap_or(GeneralError::StoppedForSafety)
+                    .into(),
+            },
+        }
+    }
+
+    /// The end of an operation that writes inside the transaction of its caller.
+    pub(crate) fn refusal(self) -> Refusal<IdentityError> {
+        match self {
+            Self::Refused(error) => error.into(),
+            Self::General(error) => error.into(),
+            Self::Below(_) => GeneralError::StoppedForSafety.into(),
+            Self::Database(error) => error
+                .general()
+                .unwrap_or(GeneralError::StoppedForSafety)
+                .into(),
+        }
+    }
+}
+
+pub(crate) fn row<const N: usize>(bytes: [u8; N]) -> RowId
+where
+    [u8; 16]: From<[u8; N]>,
+{
+    RowId::new(bytes.into())
+}
+
+/// An answer of another part that did not come.
+pub(crate) const fn unanswered() -> Fault {
+    Fault::General(GeneralError::DependencyUnavailable {
+        after: Duration::from_secs(30),
+    })
+}

@@ -1,0 +1,79 @@
+{
+  "module": "configuration",
+  "permissions": [
+    {
+      "allows": "Read documents, versions, effective values, check results",
+      "name": "wallet.config.view",
+      "operations": [
+        "config.ListVersions",
+        "config.GetVersion",
+        "config.GetEffective",
+        "config.CompareFiles",
+        "config.GetInstitution"
+      ],
+      "text": "`config.ListVersions`, `GetVersion`, `GetEffective`, `CompareFiles`, `GetInstitution`"
+    },
+    {
+      "allows": "Prepare drafts of every kind that has no right of its own, run checks, import, export, submit",
+      "name": "wallet.config.edit",
+      "operations": [
+        "config.PutDraft",
+        "config.Validate",
+        "config.Withdraw",
+        "config.Submit",
+        "config.Export",
+        "config.Import"
+      ],
+      "text": "`config.PutDraft`, `Validate`, `Withdraw`, `Submit`, `Export`, `Import`"
+    },
+    {
+      "allows": "Sign releases of others, except kinds with a signing right of their own",
+      "name": "wallet.config.approve",
+      "operations": [
+        "config.Submit",
+        "config.Activate",
+        "config.Promote",
+        "config.Rollback",
+        "config.SetFeature",
+        "config.SetInstitutionStatus"
+      ],
+      "text": "Signs `config.Submit`, `Activate`, `Promote`, `Rollback`, `SetFeature`, `SetInstitutionStatus`"
+    },
+    {
+      "allows": "Activate, roll back, promote",
+      "name": "wallet.config.activate",
+      "operations": [
+        "config.Activate",
+        "config.Promote",
+        "config.Rollback"
+      ],
+      "text": "`config.Activate`, `Promote`, `Rollback`"
+    },
+    {
+      "allows": "Switch a feature off at once, and on with a second person",
+      "name": "wallet.config.emergency",
+      "operations": [
+        "config.SetFeature"
+      ],
+      "text": "`config.SetFeature`"
+    },
+    {
+      "allows": "Announce and end maintenance",
+      "name": "wallet.config.maintenance",
+      "operations": [
+        "config.AnnounceMaintenance",
+        "config.EndMaintenance"
+      ],
+      "text": "`config.AnnounceMaintenance`, `EndMaintenance`"
+    },
+    {
+      "allows": "Change the state of the institution and work on its checklist",
+      "name": "wallet.config.institution",
+      "operations": [
+        "config.SetInstitutionStatus"
+      ],
+      "text": "`config.SetInstitutionStatus`"
+    }
+  ],
+  "rights": []
+}

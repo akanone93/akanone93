@@ -4,7 +4,9 @@
 //! The database of the guard: registers, counters, cover and permits. The rules that protect
 //! money stand in the schema as well (`migrations`).
 
+pub(crate) mod alarms;
 pub(crate) mod books;
+pub(crate) mod journal;
 pub(crate) mod record;
 pub(crate) mod registers;
 pub(crate) mod staff;

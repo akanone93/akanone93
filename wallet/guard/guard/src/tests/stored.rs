@@ -19,6 +19,7 @@ use crate::refusal::GuardError::{
 };
 use crate::request::{Evidence, PermitRequest};
 use crate::service::{Clock, Guard, Signer};
+use crate::store::journal::Pack;
 
 #[derive(Clone)]
 pub(super) struct At(pub(super) Arc<AtomicU64>);
@@ -40,6 +41,13 @@ impl Signer for TestKey {
     fn sign(&self, bytes: &[u8]) -> impl Future<Output = Option<Vec<u8>>> + Send {
         core::future::ready(self.1.as_ref().map(|peer| peer.sign_bytes(bytes)))
     }
+}
+
+/// Says of a row that was put down by hand what the program would have noted.
+async fn installed(db: &Db, register: &str, name: &str, proof: &Pack) {
+    let note = "SELECT guard.note($1, $2, $3)";
+    let values: [&(dyn tokio_postgres::types::ToSql + Sync); 3] = [&register, &name, &proof.0];
+    db.owner.execute(note, &values).await.unwrap();
 }
 
 pub(super) struct World {
@@ -64,11 +72,16 @@ impl World {
                 &pair.public,
             ];
             db.owner.execute(insert, &values).await.unwrap();
+            let (thumb, person) = (pair.thumbprint().write(), phone.person.write());
+            let proof = Pack::default().number(u64::from(kind == "phone"));
+            let name = format!("{thumb} {person} 0");
+            installed(&db, "fixture_key", &name, &proof.bytes(&pair.public)).await;
         }
         db.run(&format!(
             "INSERT INTO guard.release (digest, languages) VALUES ('{RELEASE}', '{{en}}')"
         ))
         .await;
+        installed(&db, "fixture_release", RELEASE, &Pack::default()).await;
         let mut content = policy_content();
         content.cover_allowance.clear();
         content.cover_wait = 0;
@@ -79,6 +92,8 @@ impl World {
             .execute(insert, &[&written, &digest.as_bytes().as_slice()])
             .await
             .unwrap();
+        let proof = Pack::default().text(&written);
+        installed(&db, "fixture_policy", "1", &proof).await;
         let cell = Cell::new();
         let at = At(Arc::new(AtomicU64::new(noon().as_millis())));
         let world = Self {

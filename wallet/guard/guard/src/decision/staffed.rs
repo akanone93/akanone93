@@ -14,7 +14,6 @@ use crate::canonical::Sheet;
 use crate::policy::PolicyContent;
 use crate::refusal::GuardError::{self, ContentDiffers, EvidenceInvalid};
 use crate::request::{Evidence, Item, StaffSignature};
-use crate::staff::When;
 
 /// What staff sign for a type of movement, who may prepare it and who may approve it. A type
 /// without a line cannot be ordered by staff.
@@ -57,6 +56,8 @@ pub(crate) fn complete(order: &Order) -> Result<String, Refusal> {
         .text("amount", order.amount.minor_units().to_string())
         .text("currency", order.amount.currency().write())
         .text("to", order.to_hash.write())
+        .text("from", order.from.write())
+        .text("payer", order.payer.write())
         .write()
 }
 
@@ -117,11 +118,7 @@ impl Bench<'_, '_> {
     ) -> Result<(), GuardError> {
         self.registered()?;
         let (kind, prepares, approves) = work(self.order.act).ok_or(EvidenceInvalid)?;
-        let when = When {
-            now: self.desk.now,
-            day_begins: self.desk.home.day_begins(),
-            origins: &self.desk.home.origins,
-        };
+        let when = self.desk.home.when(self.desk.now);
         let two = self
             .registers
             .staff
@@ -138,6 +135,12 @@ impl Bench<'_, '_> {
             return Err(ContentDiffers);
         }
         let (items, most_amount) = if let Some(item) = item {
+            // A list names no type: only an operation that stands for exactly one pays by list.
+            if self.order.act != MovementType::SettlementPayout
+                || signed.op.as_str() != "settlement.ApproveBatch"
+            {
+                return Err(EvidenceInvalid);
+            }
             self.leads_to(item, signed.digest)?;
             self.backed.item = Some(item.n);
             (vec![format!("item {}", item.n)], Some(amount.minor_units()))

@@ -82,6 +82,10 @@ pub(crate) fn scopes(order: &Order, backed: &Backed, policy: &PolicyContent) -> 
         lines.extend(caps.of_the_person(order, backed, mood(safe)));
     }
     let mut scopes: Vec<String> = lines.into_iter().map(|line| line.scope).collect();
+    // The permit is decided before `not_after`: a quiet period that ends in between still acts.
+    if let (Some(_), Some(party)) = (backed.quiet_until, order.party()) {
+        scopes.push(format!("quiet:{}", proofs::Word::write(party)));
+    }
     scopes.sort();
     scopes.dedup();
     scopes

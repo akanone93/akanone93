@@ -238,7 +238,8 @@ fn an_item_of_an_approved_container_is_paid_once() {
     let (mut cell, one, two) = company();
     let (items, file) = file();
     let evidence = container(&[&one, &two], &file, Some(items[0].clone()));
-    let request = asks(cell.instruction(bulk), vec![evidence]);
+    let mut request = asks(cell.instruction(bulk), vec![evidence]);
+    request.payee_statement = Some(cell.payee(1, TO, "Abebe Bikila", Match::Exact));
     let decided = cell.decide(&request).unwrap();
     cell.remember(&decided);
     let mut again = request.clone();
@@ -254,7 +255,9 @@ fn a_container_with_one_part_wrong_is_refused() {
     let item = items[0].clone();
     let with = |cell: &Cell, file: &PaymentFile, item: Option<Item>| {
         let evidence = container(&[&one, &two], file, item);
-        cell.refusal(&asks(cell.instruction(bulk), vec![evidence]))
+        let mut request = asks(cell.instruction(bulk), vec![evidence]);
+        request.payee_statement = Some(cell.payee(1, TO, "Abebe Bikila", Match::Exact));
+        cell.refusal(&request)
     };
     assert_eq!(with(&cell, &file, None), EvidenceInvalid);
     // The item of another payment of the file.

@@ -1,0 +1,358 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! A database, the sign-in over it and doubles of the parts outside.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
+use identity::{Outside, Secrets, Settings, SignIn, Sim, TokenClaims, Trust, op};
+use kit_contract::testing::admitted;
+use kit_contract::{Admitted, Base64, Caller, Declared, PersonalText};
+use kit_db::{Context, Database, DbError};
+use kit_ids::SessionId;
+use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
+use kit_testdb::TestDb;
+use pin_fake::PinFake;
+use proofs::{PersonKey, Release, Shown, Word};
+use tokio::sync::Notify;
+
+pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
+pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
+pub(crate) const FACE: &[u8] = b"face-statement";
+pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
+
+/// What the parts outside answer, and what they were told.
+#[derive(Default)]
+pub(crate) struct Answers {
+    pub(crate) sim: Mutex<Option<Sim>>,
+    pub(crate) risk: Mutex<Option<bool>>,
+    pub(crate) no_token: Mutex<bool>,
+    pub(crate) codes: Mutex<Vec<String>>,
+    pub(crate) tokens: AtomicUsize,
+    /// Each sign-in that is built gets its own random source.
+    pub(crate) built: std::sync::atomic::AtomicU64,
+    /// The person behind the first number.
+    pub(crate) person: Mutex<String>,
+    /// How often somebody was looked up.
+    pub(crate) lookups: AtomicUsize,
+    /// Whether the face check finds a match.
+    pub(crate) face: Mutex<bool>,
+    /// What the guard says to the end of a key, and the keys it has ended.
+    pub(crate) guard_ends: Mutex<Option<bool>>,
+    pub(crate) ended_keys: Mutex<Vec<String>>,
+    /// The physical phone that the platform names.
+    pub(crate) platform: Mutex<Option<String>>,
+    /// While set, a token waits between these two signals.
+    pub(crate) held: Mutex<Option<Arc<Held>>>,
+}
+
+/// The signals of a token that waits.
+#[derive(Default)]
+pub(crate) struct Held {
+    pub(crate) asked: Notify,
+    pub(crate) go: Notify,
+}
+
+pub(crate) struct Double(pub(crate) Arc<Answers>);
+
+impl Outside for Double {
+    async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
+        self.0.lookups.fetch_add(1, Ordering::SeqCst);
+        let person = self.0.person.lock().unwrap().clone();
+        PartyId::parse(&person).ok()
+    }
+
+    async fn attested(&self, _: &[u8], _: &[u8]) -> Option<bool> {
+        Some(true)
+    }
+
+    async fn face(&self, _: &PersonalText, _: &str) -> Option<Vec<u8>> {
+        self.0.face.lock().unwrap().then(|| FACE.to_vec())
+    }
+
+    async fn pin_state(&self, _: PartyId) -> Option<identity::IdentityPinState> {
+        Some(identity::IdentityPinState::Active)
+    }
+
+    async fn sim(&self, _: &PersonalText) -> Option<Sim> {
+        *self.0.sim.lock().unwrap()
+    }
+
+    async fn send_code(&self, _: &PersonalText, code: &str) -> Option<()> {
+        self.0.codes.lock().unwrap().push(code.to_owned());
+        Some(())
+    }
+
+    async fn allows(&self, _: PartyId, _: SessionId) -> Option<bool> {
+        *self.0.risk.lock().unwrap()
+    }
+
+    async fn token(&self, _: &TokenClaims) -> Option<Base64> {
+        let held = self.0.held.lock().unwrap().clone();
+        if let Some(held) = held {
+            held.asked.notify_one();
+            held.go.notified().await;
+        }
+        if *self.0.no_token.lock().unwrap() {
+            return None;
+        }
+        self.0.tokens.fetch_add(1, Ordering::SeqCst);
+        Some(Base64::parse("dG9rZW4=").unwrap())
+    }
+
+    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
+        Some(true)
+    }
+
+    async fn declared(
+        &self,
+        operation: &str,
+        _: &[u8],
+        binding: &proofs::Binding,
+    ) -> Option<(proofs::Content, identity::IdentityLevel)> {
+        declaration(operation, binding)
+    }
+
+    async fn end_key(&self, _: PartyId, _: DeviceId, thumbprint: &str) -> Option<bool> {
+        let answer = *self.0.guard_ends.lock().unwrap();
+        if answer == Some(true) {
+            self.0
+                .ended_keys
+                .lock()
+                .unwrap()
+                .push(thumbprint.to_owned());
+        }
+        answer
+    }
+
+    async fn platform_device(&self, _: &[u8]) -> Option<String> {
+        self.0.platform.lock().unwrap().clone()
+    }
+
+    async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// A key pair that stands for the secure hardware of a phone.
+pub(crate) struct PhoneKey(EcdsaKeyPair);
+
+impl PhoneKey {
+    pub(crate) fn new() -> Self {
+        Self(EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap())
+    }
+
+    pub(crate) fn public(&self) -> Vec<u8> {
+        self.0.public_key().as_ref().to_vec()
+    }
+
+    pub(crate) fn thumbprint(&self) -> String {
+        Word::write(&PersonKey::new(&self.public()).unwrap().thumbprint())
+    }
+
+    pub(crate) fn sign(&self, bytes: &[u8]) -> Vec<u8> {
+        let signature = self.0.sign(&SystemRandom::new(), bytes).unwrap();
+        signature.as_ref().to_vec()
+    }
+}
+
+pub(crate) struct World {
+    pub(crate) db: TestDb,
+    pub(crate) database: Database,
+    pub(crate) sign_in: SignIn<PinFake, Double>,
+    pub(crate) answers: Arc<Answers>,
+    pub(crate) clock: Arc<FixedClock>,
+    settings: Settings,
+}
+
+fn build(
+    pin: PinFake,
+    pin_keys: proofs::Keys,
+    (answers, clock): (&Arc<Answers>, &Arc<FixedClock>),
+    settings: Settings,
+) -> SignIn<PinFake, Double> {
+    let release = Release {
+        digest: Word::read("sha256:release-7").unwrap(),
+        languages: vec![Word::read("en").unwrap()],
+    };
+    let trust = Trust {
+        cell: kit_ids::CellId::parse(CELL).unwrap(),
+        env: proofs::Env::Test,
+        pin_issuer: "pin".to_owned(),
+        audience: "identity".to_owned(),
+        pin_keys,
+        releases: vec![release],
+        watch_key: watch_public(),
+    };
+    SignIn::new(
+        (pin, Double(answers.clone())),
+        Secrets::new(&[1; 32], &[2; 32]).unwrap(),
+        trust,
+        settings,
+        (
+            clock.clone(),
+            Arc::new(SeededRandom::new(
+                7 + answers.built.fetch_add(1, Ordering::SeqCst),
+            )),
+        ),
+    )
+}
+
+/// A request of a module that serves persons.
+pub(crate) fn module<O: Declared>() -> Admitted<O> {
+    admitted::<O>(Caller::System).unwrap()
+}
+
+pub(crate) fn public<O: Declared>() -> Admitted<O> {
+    admitted::<O>(Caller::Public).unwrap()
+}
+
+impl World {
+    pub(crate) async fn new() -> Self {
+        Self::with(
+            PinFake::samples("").unwrap(),
+            proofs::Keys::new(Vec::new()).unwrap(),
+        )
+        .await
+    }
+
+    /// The same with this PIN service and the key under which it signs.
+    pub(crate) async fn with(pin: PinFake, pin_keys: proofs::Keys) -> Self {
+        let db = TestDb::new(identity::MIGRATIONS).await;
+        let database = db.open("identity", kit_testdb::LIMITS);
+        // The clock of the program stands at the real time, as the database does.
+        let clock = Arc::new(FixedClock::new(kit_ids::SystemClock.now()));
+        let answers = Arc::new(Answers::default());
+        *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
+        *answers.risk.lock().unwrap() = Some(true);
+        PARTY.clone_into(&mut answers.person.lock().unwrap());
+        *answers.face.lock().unwrap() = true;
+        let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
+        Self {
+            db,
+            database,
+            sign_in,
+            answers,
+            clock,
+            settings: Settings::default(),
+        }
+    }
+
+    /// The same database and parts with another PIN service.
+    pub(crate) fn again(self, pin: PinFake, pin_keys: proofs::Keys) -> Self {
+        let sign_in = build(pin, pin_keys, (&self.answers, &self.clock), self.settings);
+        Self { sign_in, ..self }
+    }
+
+    /// The same sign-in with these settings.
+    pub(crate) fn settle(mut self, settings: Settings) -> Self {
+        self.sign_in = build(
+            PinFake::samples("").unwrap(),
+            proofs::Keys::new(Vec::new()).unwrap(),
+            (&self.answers, &self.clock),
+            settings,
+        );
+        self.settings = settings;
+        self
+    }
+
+    pub(crate) fn context(&self) -> Context {
+        kit_testdb::context(&self.database, "stf_1")
+    }
+
+    pub(crate) fn now(&self) -> Instant {
+        self.clock.now()
+    }
+
+    /// One change of the module, written directly.
+    pub(crate) fn write(&self, statements: &str) {
+        let cause = "SELECT kit.open_cause('test', sha256('a'), 'identity.StartSignIn', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE identity_write";
+        self.db
+            .psql("identity", &["BEGIN", cause, role, statements, "COMMIT"])
+            .unwrap();
+    }
+
+    pub(crate) async fn start(
+        &self,
+        start: identity::IdentitySignInStart,
+    ) -> identity::StartSignInResponse {
+        let admitted = public::<op::StartSignIn>();
+        let mut context = self.context();
+        let sign_in = &self.sign_in;
+        context
+            .transaction(
+                kit_db::Cause::operation("identity.StartSignIn"),
+                async |tx| {
+                    let request = identity::StartSignInRequest {
+                        start: start.clone(),
+                    };
+                    let answer = sign_in.start_sign_in(tx, &admitted, request).await;
+                    answer.map_err(|refusal| Broken(format!("{refusal:?}")))
+                },
+            )
+            .await
+            .unwrap()
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Broken(#[expect(dead_code, reason = "shown when a test stops")] String);
+
+impl From<DbError> for Broken {
+    fn from(error: DbError) -> Self {
+        Self(error.to_string())
+    }
+}
+
+/// Bytes as the database reads them in `decode(…, 'hex')`.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    use core::fmt::Write as _;
+    bytes.iter().fold(String::new(), |mut out, byte| {
+        write!(out, "{byte:02x}").unwrap();
+        out
+    })
+}
+
+/// The exact bytes of what was shown.
+pub(crate) fn shown() -> String {
+    Shown {
+        release: Word::read("sha256:release-7").unwrap(),
+        language: Word::read("en").unwrap(),
+        lines: proofs::Hash::of(b"the lines as shown"),
+    }
+    .write()
+    .unwrap()
+}
+
+pub(crate) fn cell() -> proofs::CellId {
+    Word::read(CELL).unwrap()
+}
+
+/// The proof key of the watch, as a public point.
+pub(crate) fn watch_public() -> Vec<u8> {
+    PhoneKey::new().public()
+}
+
+/// The declarations of the parts, as the program would collect them.
+pub(crate) fn declaration(
+    operation: &str,
+    binding: &proofs::Binding,
+) -> Option<(proofs::Content, identity::IdentityLevel)> {
+    let level = match operation {
+        "movement.Submit" | "movement.Resolve" => identity::IdentityLevel::Approve,
+        "movement.Reverse" => identity::IdentityLevel::ApprovePlus,
+        _ => return None,
+    };
+    let facts = proofs::PayerCode {
+        purpose: Word::read("balance_print").unwrap(),
+        most: proofs::Money::new(0, Word::read("ETB").unwrap()).unwrap(),
+        only: None,
+    };
+    let content = proofs::content(&facts, binding, proofs::Channel::App).unwrap();
+    Some((content, level))
+}
