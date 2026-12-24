@@ -150,7 +150,11 @@ func modelFiles(root string) ([]codegen.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gateway profiles: %w", err)
 	}
-	return append(files, profiles...), nil
+	answer, err := codegen.AnswerSchema(filepath.Join(root, "schema", "ai"))
+	if err != nil {
+		return nil, fmt.Errorf("answer of a model: %w", err)
+	}
+	return append(append(files, profiles...), answer), nil
 }
 
 // registryFiles generates the action registry's files.

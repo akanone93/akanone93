@@ -149,6 +149,8 @@ export interface ApprovalsData {
     approvalsRequired?: number;
     diff?: string;
     risk?: string;
+    /** The evidence's reports by kind, each sent as JSON. */
+    reports?: { kind: string; content: unknown }[];
     /** When the request was opened, in milliseconds; the server lists newest first. */
     createdAt?: number;
     decisions?: { id: string; decider: string; decision: string; comment: string; auditSequence?: number }[];
@@ -2214,6 +2216,10 @@ function approvalsServices(
         risk: { level: found.risk ?? "low", reasons: [] },
         changelog: ["Fix the checkout total"],
         installBase: [{ channel: "stable", releaseSequence: 12n, hostBuild: "1.2.0", devices: 40n }],
+        reports: (found.reports ?? []).map((r) => ({
+          kind: r.kind,
+          content: new TextEncoder().encode(JSON.stringify(r.content)),
+        })),
       };
     },
     decideApproval: (req) => {

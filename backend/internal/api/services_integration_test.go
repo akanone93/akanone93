@@ -83,6 +83,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator/preview"
 )
 
 type uuids struct{ g *uuid7.Generator }
@@ -151,6 +152,7 @@ type world struct {
 	app          pluxv1connect.AppServiceClient
 	plugin       pluxv1connect.PluginServiceClient
 	document     pluxv1connect.DocumentServiceClient
+	simulator    pluxv1connect.UssdSimulatorServiceClient
 	comp         pluxv1connect.ComponentServiceClient
 	template     pluxv1connect.TemplateServiceClient
 	asset        pluxv1connect.AssetServiceClient
@@ -463,6 +465,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	simulations, err := preview.New(preview.Options{DB: db, Drafts: docs, Releases: releases, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
 	searchService, err := search.NewService(search.Options{DB: db, Tenancy: tenancyService})
 	if err != nil {
 		t.Fatal(err)
@@ -547,7 +553,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
-		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService,
+		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService, Simulator: simulations,
 		UssdTelemetry: &api.UssdTelemetry{
 			Usage: textmeter.NewPostgres(db, time.Now), PageSize: 100,
 			Numbers: &ussdtelemetry.Numbers{DB: db, Hash: ussdtelemetry.NumberHasher(backend), Limits: effective, IDs: gen, Now: time.Now},
@@ -612,6 +618,9 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		},
 		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdSimulatorServiceHandler(h.UssdSimulator(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },
@@ -712,6 +721,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		analytics:    pluxv1connect.NewAnalyticsServiceClient(srv.Client(), srv.URL),
 		plugin:       pluxv1connect.NewPluginServiceClient(srv.Client(), srv.URL),
 		document:     pluxv1connect.NewDocumentServiceClient(srv.Client(), srv.URL),
+		simulator:    pluxv1connect.NewUssdSimulatorServiceClient(srv.Client(), srv.URL),
 		comp:         pluxv1connect.NewComponentServiceClient(srv.Client(), srv.URL),
 		template:     pluxv1connect.NewTemplateServiceClient(srv.Client(), srv.URL),
 		asset:        pluxv1connect.NewAssetServiceClient(srv.Client(), srv.URL),

@@ -14,6 +14,8 @@ import {
   ShortCodeRoutesSchema,
   ShortCodeSchema,
   ShortCodeState,
+  SimulatedScreenKind,
+  SimulatedScreenSchema,
   UssdAdapterSchema,
   UssdAdapterService,
   UssdDelegateSchema,
@@ -21,6 +23,7 @@ import {
   UssdIdentityService,
   UssdPushService,
   UssdService,
+  UssdSimulatorService,
 } from "@plux/api";
 
 /** A short code of the organisation, as the text channel pages read it. */
@@ -52,6 +55,8 @@ export interface UssdFixture {
   pushApproval?: string;
   /** Methods, by their local name, that answer with this code for the next `times` calls. */
   fail?: Record<string, { code: Code; times: number }>;
+  /** The screens a simulated session shows, one after the other. */
+  screens?: { text: string; leftOut?: { nodeId: string; element: string; reason: string }[] }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -297,6 +302,31 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
       fx.sent?.push({ revoke: req.exceptionId, reason: req.reason });
       return {};
     },
+  });
+  const screens = (fx.screens ?? []).map((x) =>
+    create(SimulatedScreenSchema, {
+      text: x.text,
+      kind: SimulatedScreenKind.CHOICE,
+      encoding: "gsm7",
+      characters: x.text.length,
+      charactersAllowed: 182,
+      leftOut: x.leftOut ?? [],
+    }),
+  );
+  let shown = 0;
+  const next = () => {
+    const screen = screens[shown];
+    shown += 1;
+    return screen === undefined ? {} : { screen };
+  };
+  service(UssdSimulatorService, {
+    simulateStart: (req) => {
+      fx.sent?.push({ simulate: req.dial, app: req.appId, environment: req.environmentId, profile: req.profile });
+      shown = 0;
+      return { sessionId: "sim-1", ...next() };
+    },
+    simulateStep: next,
+    simulateEnd: () => ({}),
   });
   const runtimes = (fx.runtimes ?? []).map((r) =>
     create(ServerRuntimeSchema, { id: r.id, name: r.name, status: ServerRuntimeStatus.ACTIVE }),

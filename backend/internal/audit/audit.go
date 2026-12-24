@@ -623,6 +623,32 @@ const (
 	StepUpGrantRefused Action = "stepup.grant_refused"
 )
 
+// The actions of AI generation (AI-040, AI-005). None carries a prompt, an
+// answer or a credential.
+const (
+	// AIProviderCreated, AIProviderUpdated and AIProviderDeleted: a provider
+	// was set up, changed or removed; the detail names its host.
+	AIProviderCreated Action = "ai.provider_created"
+	AIProviderUpdated Action = "ai.provider_updated"
+	AIProviderDeleted Action = "ai.provider_deleted"
+	// AIModelCreated, AIModelUpdated and AIModelDeleted: a model of one.
+	AIModelCreated Action = "ai.model_created"
+	AIModelUpdated Action = "ai.model_updated"
+	AIModelDeleted Action = "ai.model_deleted"
+	// AITaskModelSet: another model does a task.
+	AITaskModelSet Action = "ai.task_model_set"
+	// AIPolicySet: the organisation allows other providers, or none.
+	AIPolicySet Action = "ai.policy_set"
+	// AIRequested: a person asked a model for something. AIAnswered: the
+	// request ended; the detail holds the task, the provider, the model, the
+	// tokens and the outcome.
+	AIRequested Action = "ai.requested"
+	AIAnswered  Action = "ai.answered"
+	// AIProposalApplied and AIProposalRejected: a person decided on it.
+	AIProposalApplied  Action = "ai.proposal_applied"
+	AIProposalRejected Action = "ai.proposal_rejected"
+)
+
 // actions is the registry, sorted, so that Registered can search it and
 // a test can print the catalogue.
 var actions = sorted(
@@ -684,6 +710,8 @@ var actions = sorted(
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,
 	AppExported, AppImported, AppDuplicated, AppArchived, ShellSettingsSet, ProjectGenerated,
 	PluginExported, PluginImported,
+	AIProviderCreated, AIProviderUpdated, AIProviderDeleted, AIModelCreated, AIModelUpdated, AIModelDeleted,
+	AITaskModelSet, AIPolicySet, AIRequested, AIAnswered, AIProposalApplied, AIProposalRejected,
 )
 
 // sorted returns its arguments in order.

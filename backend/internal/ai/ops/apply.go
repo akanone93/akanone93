@@ -6,7 +6,6 @@ package ops
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -65,6 +64,7 @@ func (e *Editor) Apply(operations []any) ([]Problem, error) {
 		op, err := ParseOperation(v)
 		if err == nil {
 			err = e.one(op)
+			e.project.reindex()
 		}
 		var refusal refused
 		switch {
@@ -101,9 +101,10 @@ func (e *Editor) one(op Operation) error {
 	}
 }
 
-// adopt prepares a value the model wrote for a place of shape n: a copy with
-// identifiers for aliases, without anything it must not write.
-func (e *Editor) adopt(n *shape, value any) (any, error) {
+// adopt prepares a value the model wrote for a place of shape n where old
+// stands now, or nil: a copy with identifiers for aliases, with what was
+// withheld from the model, and without anything it must not write.
+func (e *Editor) adopt(n *shape, value, old any) (any, error) {
 	value, err := e.project.normal(value)
 	if err != nil {
 		return nil, err
@@ -124,12 +125,13 @@ func (e *Editor) adopt(n *shape, value any) (any, error) {
 	if failure != nil {
 		return nil, fmt.Errorf("mint an identifier: %w", failure)
 	}
-	walker{schemas: s, object: func(def string, obj map[string]any) {
-		problems = append(problems, e.check(def, obj)...)
+	walker{schemas: s, object: func(n *shape, obj map[string]any) {
+		problems = append(problems, e.check(n, obj)...)
 	}}.walk(n, holder["value"])
 	if len(problems) > 0 {
 		return nil, refusef("%s", strings.Join(problems, "; "))
 	}
+	e.project.restore(n, holder["value"], old)
 	return holder["value"], nil
 }
 
@@ -152,29 +154,22 @@ func (p *Project) normal(value any) (any, error) {
 // experiment's subtrees are set up with the experiment (ABT-001).
 var personal = []string{"a11yWaivers", "experiment", "control", "variants"}
 
-// check refuses the fields only a person writes, unless the entity had them
-// with the same value, and fills the version of a component instance.
-func (e *Editor) check(def string, obj map[string]any) []string {
-	var problems []string
-	if def == defComponentRef {
-		if _, has := obj["version"]; !has {
-			id, _ := obj["id"].(string)
-			if c := e.project.ByID(id); c != nil && c.Tree["version"] != nil {
-				obj["version"] = c.Tree["version"]
-			}
+// check refuses the fields only a person writes, and fills the version of a
+// component instance.
+func (e *Editor) check(n *shape, obj map[string]any) []string {
+	if n.def == defComponentRef {
+		// Only the current version of a component can be built (SCH-030).
+		id, _ := obj["id"].(string)
+		if c := e.project.ByID(id); c != nil && c.Tree["version"] != nil {
+			obj["version"] = c.Tree["version"]
 		}
 		return nil
 	}
+	var problems []string
 	for _, field := range personal {
-		v, has := obj[field]
-		if !has || (def != defNode && field != "a11yWaivers") {
-			continue
+		if _, has := obj[field]; has && n.Properties[field] != nil {
+			problems = append(problems, fmt.Sprintf("%q is set by a person, not by AI; leave it out", field))
 		}
-		id, _ := obj["id"].(string)
-		if old := e.project.entity(id); old != nil && reflect.DeepEqual(old.obj[field], v) {
-			continue
-		}
-		problems = append(problems, fmt.Sprintf("%q is set by a person, not by AI; leave it out", field))
 	}
 	return problems
 }
@@ -193,16 +188,18 @@ func (e *Editor) nodeAt(field, alias string) (*Document, site, error) {
 	if err != nil {
 		return nil, site{}, err
 	}
-	for _, file := range e.project.Paths() {
-		d := e.project.docs[file]
+	if d := e.project.docs[e.project.index[id]]; d != nil {
 		if at, ok := locate(d.Tree, id); ok {
+			e.project.touched = d
 			return d, at, nil
 		}
 	}
 	return nil, site{}, refusef("%s: %q is not a node", field, alias)
 }
 
-// createDocument adds a page, an action graph or a component.
+// createDocument adds a page, an action graph or a component. One that this
+// request created before is replaced: a model that repairs its page often
+// says all of it again.
 func (e *Editor) createDocument(op Operation) error {
 	kind, _ := op.Document["kind"].(string)
 	key, _ := op.Document["key"].(string)
@@ -214,11 +211,16 @@ func (e *Editor) createDocument(op Operation) error {
 		delete(op.Document, field)
 	}
 	place, _ := schema.PlaceOf(file)
-	adopted, err := e.adopt(e.project.schemas.kinds[place.Kind], op.Document)
+	adopted, err := e.adopt(e.project.schemas.kinds[place.Kind], op.Document, nil)
 	if err != nil {
 		return err
 	}
-	if err := e.unused(e.project.schemas.kinds[place.Kind], adopted, nil); err != nil {
+	earlier := e.project.docs[file]
+	var replaced any
+	if earlier != nil {
+		replaced = earlier.Tree
+	}
+	if err := e.unused(e.project.schemas.kinds[place.Kind], adopted, replaced); err != nil {
 		return err
 	}
 	tree, _ := adopted.(map[string]any)
@@ -226,7 +228,26 @@ func (e *Editor) createDocument(op Operation) error {
 	if place.Kind == schema.KindComponent {
 		tree["version"] = number(1)
 	}
+	if earlier != nil {
+		e.project.replace(earlier, tree)
+		return nil
+	}
 	return e.project.create(file, tree)
+}
+
+// replace puts a new tree in place of a document's, and its identifier in
+// the plugin's list of pages.
+func (p *Project) replace(d *Document, tree map[string]any) {
+	if manifest := p.docs[manifestPath(d.Place.Plugin)]; manifest != nil && d.Place.Kind == schema.KindPage {
+		pages, _ := manifest.Tree["pages"].([]any)
+		pages = slices.Clone(pages)
+		if i := slices.Index(pages, any(d.ID())); i >= 0 {
+			pages[i] = tree["id"]
+		}
+		manifest.Tree["pages"] = pages
+	}
+	d.Tree = tree
+	p.touched = d
 }
 
 // create adds a document, and a page also to its plugin's manifest, which
@@ -246,6 +267,7 @@ func (p *Project) create(file string, tree map[string]any) error {
 		manifest.Tree["pages"] = append(slices.Clone(pages), doc.ID())
 	}
 	p.docs[file] = doc
+	p.touched = doc
 	return nil
 }
 
@@ -273,7 +295,7 @@ func (e *Editor) newPath(kind schema.DocumentKind, plugin, key string) (string, 
 	default:
 		return "", refusef(`the document's kind must be "page", "actionGraph" or "component", not %q`, kind)
 	}
-	if e.project.docs[file] != nil {
+	if e.base.docs[file] != nil {
 		return "", refusef("%s exists already; choose another key or change the existing document", file)
 	}
 	return file, nil
@@ -304,7 +326,7 @@ func (e *Editor) insertNode(op Operation) error {
 // when old is nil.
 func (e *Editor) adoptNode(node, old map[string]any) (map[string]any, error) {
 	n := e.project.schemas.defs[defNode]
-	adopted, err := e.adopt(n, node)
+	adopted, err := e.adopt(n, node, old)
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +348,7 @@ func (e *Editor) unused(n *shape, value, old any) error {
 		}
 		seen[id] = true
 		if f := e.project.entity(id); f != nil && !slices.Contains(replaced, id) {
-			return refusef("%s exists already; move or change it, and name new entities with @", e.aliases.Alias("n", id))
+			return refusef("%s exists already; say it again with replaceNode, move it with moveNode, and name new entities with @", e.aliases.Alias("n", id))
 		}
 	}
 	return nil

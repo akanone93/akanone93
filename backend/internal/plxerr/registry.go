@@ -475,6 +475,21 @@ const (
 
 	// Studio, CLI and AI (PLX-9000–9999).
 
+	AIOutputInvalid         Code = 9001
+	AIProviderUnreachable   Code = 9002
+	AICredentialRefused     Code = 9003
+	AIProviderRateLimited   Code = 9004
+	AIModelNotConfigured    Code = 9005
+	AINotAllowed            Code = 9006
+	AIQuotaExceeded         Code = 9007
+	AISecretInText          Code = 9008
+	AIContextTooLarge       Code = 9009
+	AIModelAbilityMissing   Code = 9010
+	AIProposalClosed        Code = 9011
+	AIChangeConflict        Code = 9012
+	AIOperationNotAllowed   Code = 9013
+	AIProviderAnswerInvalid Code = 9014
+
 	CLIConfigurationInvalid Code = 9100
 	ProjectNotFound         Code = 9101
 	FileSystemError         Code = 9102

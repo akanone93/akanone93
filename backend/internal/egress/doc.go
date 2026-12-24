@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package egress is the only route from the function runner to the
-// internet (FN-013, FN-017, ADR-0064).
+// Package egress is the only route from the function runner and the ai role
+// to the internet (FN-013, FN-017, ADR-0064, ADR-0134).
 //
 // A Server is a forward proxy that understands one HTTP method, CONNECT,
 // and nothing else: every request a function makes, plain HTTP included,
@@ -23,7 +23,12 @@
 // has been idle too long, when it has been open too long, or when a
 // direction has carried too many bytes.
 //
-// The Dialer and Transport are the client side, used by fnrunner. A
+// The ai role uses the same proxy to reach its model providers (ADR-0134).
+// Its certificate names it, it sends no function header, and it alone may
+// reach the local models an operator lists, which usually have a private
+// address.
+//
+// The Dialer and Transport are the client side, used by both. A
 // refusal is reported as ErrRefused with the PLX-7010 code the proxy
 // sent; it never carries upstream detail.
 //

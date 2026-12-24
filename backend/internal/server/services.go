@@ -96,6 +96,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator/preview"
 )
 
 // Services are the domain services of this phase, built once per
@@ -166,6 +167,9 @@ type Services struct {
 	// Connections keeps the connections to operators and says which serves a
 	// short code (USSD-002, USSD-010).
 	Connections *connections.Service
+	// Simulator plays an app's USSD flows for the people who edit it
+	// (USSD-003, STU-135).
+	Simulator *preview.Service
 	// Identities keeps the delegates and keys of institutions and the
 	// exceptions of apps on a text channel (USSD-020, USSD-026).
 	Identities *registry.Service
@@ -861,6 +865,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
+	if svc.Simulator, err = preview.New(preview.Options{DB: k.db, Drafts: svc.Documents, Releases: svc.Releases}); err != nil {
+		return fmt.Errorf("server: %w", err)
+	}
 	svc.DevSessions, err = buildDevSessions(k.cfg, k.db, k.log, k.gen, svc.Tenancy, svc.SecurityConfig, k.tokenSigner, svc.Documents, svc.Releases, k.shared, k.work.Log) //nolint:contextcheck // the relay's followers live until DevSessions.Close
 	return err
 }
@@ -1325,7 +1332,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging: svc.Messaging, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry,
+		Messaging: svc.Messaging, Simulator: svc.Simulator, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1373,6 +1380,9 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		},
 		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdSimulatorServiceHandler(h.UssdSimulator(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewUssdPushServiceHandler(h.UssdPush(), opts) },

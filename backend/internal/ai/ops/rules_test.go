@@ -4,6 +4,7 @@
 package ops_test
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -29,7 +30,7 @@ func shop(t *testing.T) *fixture {
 	t.Helper()
 	files := map[string]string{
 		appFile: `{"kind":"app","id":"<1>","key":"shop-app","securityProfile":"high","plugins":["shop"],"environments":[{"name":"production"}],
-			"capabilities":{"networkDomains":["api.shop.example"]}}`,
+			"capabilities":{"networkDomains":["api.shop.example","*.cdn.shop.example"]}}`,
 		shopFile: `{"kind":"plugin","id":"<2>","key":"shop","entryPage":"<3>","pages":["<3>"],"capabilities":{"networkDomains":["api.shop.example"]},
 			"state":[{"id":"<21>","name":"cart","type":"int","default":0},{"id":"<22>","name":"pin","type":"string","default":"","sensitive":true}]}`,
 		homeFile: `{"kind":"page","id":"<3>","key":"home","route":"/","routeOptions":{"guards":[{"$graph":"<4>"}]},"security":{"secure":true,"requiresAssurance":"aal2"},
@@ -46,32 +47,17 @@ func shop(t *testing.T) *fixture {
 	}
 	raw := map[string][]byte{}
 	for path, text := range files {
-		var b strings.Builder
-		for part := range strings.SplitSeq(text, "<") {
-			n, rest, ok := strings.Cut(part, ">")
-			if ok {
-				b.WriteString(id(n) + rest)
-				continue
-			}
-			b.WriteString(part)
-		}
-		raw[path] = []byte(b.String())
+		raw[path] = []byte(mark.ReplaceAllStringFunc(text, func(m string) string { return id(m[1 : len(m)-1]) }))
 	}
 	return build(t, raw)
 }
 
+// mark is <n> in the texts below.
+var mark = regexp.MustCompile(`<([0-9a-f]{1,3})>`)
+
 // on writes operations with <n> for the alias of an existing entity.
 func (f *fixture) on(operations string) string {
-	var b strings.Builder
-	for part := range strings.SplitSeq(operations, "<") {
-		n, rest, ok := strings.Cut(part, ">")
-		if ok {
-			b.WriteString(f.aliases.Alias("n", id(n)) + rest)
-			continue
-		}
-		b.WriteString(part)
-	}
-	return b.String()
+	return mark.ReplaceAllStringFunc(operations, func(m string) string { return f.aliases.Alias("n", id(m[1:len(m)-1])) })
 }
 
 // one applies operations and returns the only change they make.
@@ -112,6 +98,7 @@ func TestEditsBecomeTheChangesAPersonSees_AI_005(t *testing.T) {
 		{"change an entry", `[{"op":"upsertEntry","target":"<3>","list":"state","entry":{"name":"count","type":"int","default":1}}]`, []string{"upsertEntry count"}},
 		{"remove an entry", `[{"op":"removeEntry","target":"<3>","list":"state","name":"open"}]`, []string{"removeEntry open"}},
 		{"a step", `[{"op":"upsertEntry","target":"<4>","list":"steps","entry":{"id":"log","action":"setState"}}]`, []string{"upsertEntry log"}},
+		{"a value of a new entry", `[{"op":"upsertEntry","target":"<3>","list":"state","entry":{"id":"@total","name":"total","type":"int","default":0}},{"op":"setValue","target":"@total","path":"/default","value":5}]`, []string{"upsertEntry total"}},
 		{"a value inside an entry", `[{"op":"setValue","target":"<3>","path":"/dataSources/0/config/path","value":"/open"}]`, []string{"upsertEntry orders"}},
 		{"a list grows", `[{"op":"setValue","target":"<2>","path":"/capabilities/networkDomains/-","value":"cdn.shop.example"},{"op":"setValue","target":"<2>","path":"/capabilities/networkDomains/0","value":"new.shop.example"}]`, []string{"setValue /capabilities/networkDomains"}},
 		{"a whole value", `[{"op":"setValue","target":"<3>","path":"/title","value":"Home"}]`, []string{"setValue /title"}},
@@ -244,6 +231,7 @@ func TestSecurityRelevantChangesAreMarked_AI_042(t *testing.T) {
 func TestOrdinaryChangesAreNotMarked_AI_042(t *testing.T) {
 	for _, operations := range []string{
 		`[{"op":"setValue","target":"<a3>","path":"/props/data","value":"https://api.shop.example/orders"}]`,
+		`[{"op":"setValue","target":"<a3>","path":"/props/data","value":"https://img.cdn.shop.example/logo.png"}]`,
 		`[{"op":"unsetValue","target":"<2>","path":"/capabilities/networkDomains"}]`,
 		`[{"op":"upsertEntry","target":"<2>","list":"state","entry":{"name":"pin","type":"string","default":"0","sensitive":true}}]`,
 		`[{"op":"upsertEntry","target":"<3>","list":"state","entry":{"name":"secret","type":"string","default":"","sensitive":true}}]`,
@@ -316,7 +304,7 @@ func TestRefusalsTellTheModelWhatToDo_AI_003(t *testing.T) {
 		{`{"op":"insertNode","parent":"<a0>","slot":"child","node":{"type":"Text"}}`, `Column has no slot "child"; leave out "slot"`},
 		{`{"op":"insertNode","parent":"<a5>","slot":"child","node":{"type":"Text"}}`, `slot "child" holds a node already`},
 		{`{"op":"insertNode","parent":"<a7>","slot":"footer","node":{"type":"Text"}}`, `the component has no slot "footer"`},
-		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"<a1>"}}`, "exists already; move or change it"},
+		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"<a1>"}}`, "exists already; say it again with replaceNode"},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Column","children":[{"id":"@x"},{"id":"@x"}]}}`, "@x names two entities"},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"header"}}`, `id: there is no "header"; use the alias of an existing entity, or @name`},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":7}}`, "id must be an alias, not 7"},
@@ -475,5 +463,54 @@ func TestProjectsIgnoreOtherFilesAndRefuseBrokenOnes_AI_004(t *testing.T) {
 	}
 	if d := f.base.ByID(id("1")); d == nil || d.Place.Kind != schema.KindApp {
 		t.Errorf("got %+v", d)
+	}
+}
+
+// Verifies: AI-003.
+func TestPlacesNameTheNearestEntity_AI_003(t *testing.T) {
+	t.Parallel()
+	f := shop(t)
+	f.must(t, f.on(`[{"op":"setValue","target":"<a5>","path":"/events/onPressed","value":{"steps":[{"id":"go","action":"navigate","input":{}}]}}]`))
+	p := f.editor.Project()
+	for pointer, want := range map[string]ops.Spot{
+		"/route":                      {Alias: f.on("<3>"), Path: "/route"},
+		"/state/1/default":            {Alias: f.on("<32>"), Path: "/default"},
+		"/root/children/1/children/0": {Alias: f.on("<a3>"), Type: "Text"},
+		"/root/children/1/children/0/props/da~1ta":       {Alias: f.on("<a3>"), Path: "/props/da~1ta", Type: "Text"},
+		"/root/children/2/events/onPressed/steps/0/next": {Alias: f.on("<a5>"), Path: "/events/onPressed/steps/0/next", Type: "FilledButton", Action: "navigate"},
+		"/root/children/9/props":                         {Alias: f.on("<a0>"), Path: "/children/9/props", Type: "Column"},
+	} {
+		if got := f.aliases.Locate(p, homeFile, pointer); got != want {
+			t.Errorf("%s: got %+v, want %+v", pointer, got, want)
+		}
+	}
+	if got := f.aliases.Locate(p, "theme.json", "/tokens"); got != (ops.Spot{Path: "/tokens"}) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+// Verifies: AI-003.
+//
+// A model that repairs its new page often says all of it again.
+func TestANewDocumentCanBeSaidAgain_AI_003(t *testing.T) {
+	t.Parallel()
+	page := func(alias, text string) string {
+		return `[{"op":"createDocument","plugin":"shop","document":{"kind":"page","id":"` + alias + `","key":"about","title":"About","pageKind":"screen","root":{"id":"@root","type":"Text","props":{"data":"` + text + `"}}}}]`
+	}
+	f := shop(t)
+	f.must(t, page("@about", "first"))
+	f.must(t, page("@about", "second"))
+	f.must(t, page("@other", "third"))
+	about := f.editor.Project().Document("plugins/shop/pages/about.page.json")
+	root, _ := about.Tree["root"].(map[string]any)
+	if props, _ := root["props"].(map[string]any); props["data"] != "third" {
+		t.Errorf("the page says %v", root)
+	}
+	pages, _ := f.editor.Project().Document(shopFile).Tree["pages"].([]any)
+	if len(pages) != 2 || pages[1] != about.ID() {
+		t.Errorf("the plugin lists %v, the new page is %s", pages, about.ID())
+	}
+	if problems := f.apply(t, `[{"op":"createDocument","plugin":"shop","document":{"kind":"page","key":"home","title":"Home","pageKind":"screen","root":{"type":"Text"}}}]`); len(problems) != 1 {
+		t.Errorf("a page that was there before must stay: %v", problems)
 	}
 }

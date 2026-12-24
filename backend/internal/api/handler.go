@@ -58,6 +58,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
+	"github.com/nightCode42/plux3/backend/internal/ussd/simulator/preview"
 )
 
 // Handlers are the ConnectRPC services of this phase. They authenticate
@@ -94,6 +95,9 @@ type Handlers struct {
 	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
 	// it unmounted.
 	Connections *connections.Service
+	// Simulator serves UssdSimulatorService (USSD-003, STU-135); nil leaves
+	// it unmounted.
+	Simulator *preview.Service
 	// Identities serves UssdIdentityService (USSD-020, USSD-026); nil leaves it
 	// unmounted.
 	Identities *registry.Service

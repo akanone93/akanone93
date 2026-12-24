@@ -38,6 +38,7 @@ func Accept(current *Project, changes []Change, chosen func(Change) bool) (*Proj
 			}
 		}
 		if !clash {
+			out.indexAnew()
 			return out, conflicts
 		}
 	}

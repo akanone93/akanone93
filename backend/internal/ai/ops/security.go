@@ -125,7 +125,26 @@ func addHosts(hosts map[string]bool, text string) {
 func newHosts(c Change, known map[string]bool) []string {
 	hosts := map[string]bool{}
 	eachString(c.After, func(s string) { addHosts(hosts, s) })
-	return slices.DeleteFunc(sortedKeys(hosts), func(host string) bool { return known[host] })
+	return slices.DeleteFunc(sortedKeys(hosts), func(host string) bool { return covered(host, known) })
+}
+
+// covered reports whether a host is known, by itself or through a wildcard
+// such as `*.example.com`.
+func covered(host string, known map[string]bool) bool {
+	if known[host] {
+		return true
+	}
+	for i := strings.IndexByte(host, '.'); i >= 0; {
+		if known["*"+host[i:]] {
+			return true
+		}
+		next := strings.IndexByte(host[i+1:], '.')
+		if next < 0 {
+			break
+		}
+		i += next + 1
+	}
+	return false
 }
 
 // levels counts the assurance levels a value requires, by level.

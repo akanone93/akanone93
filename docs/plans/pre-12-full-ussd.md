@@ -492,7 +492,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 ### 5.9 Routing, short codes and menus (U6) — ADR-0131
 
-- Tables (migration 0075): short codes per organisation with ownership proof (a verification
+- Tables (migration 0076): short codes per organisation with ownership proof (a verification
   dial through the adapter, or the provider API confirming the route) and installation-admin
   approval; routes (code → app or organisation menu; sub-codes → plugin or page through the app);
   menus (generated, edited overrides).
@@ -506,7 +506,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   validation and binding (L-10), user context and consent (`CHN-021`).
 - Lockout and rate limits per number and app in Valkey with durable audit; SIM-swap query through
   the adapter capability with the `ussdSimSwap*` settings; risk limits per app (`USSD-025`).
-- Exceptions: stored per app and guard (migration 0080), requested with
+- Exceptions: stored per app and guard (migration 0082), requested with
   `ussd.exceptions.request`, approved through the approval engine with step-up, listing accepted
   factors (L-13), shown with a distinct warning in Studio and in the audit.
 - SCA (`USSD-027`): the SCA challenge of `internal/gateway` gains a USSD path: the summary
@@ -518,7 +518,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 ### 5.11 The user-data store (U9) — ADR-0128
 
-- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0081):
+- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0080):
   partitioned by app, per-app data keys (L-18), versioned records, retention sweeps, DSR export
   and erasure through `internal/dsr`. Institution-hosted: the storage-delegate client over mTLS
   through `egress`, with timeouts (`userData.delegateTimeoutMs`), versions and typed errors
@@ -529,9 +529,9 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 ### 5.12 Push, SMS and `sendSms` (U12) — ADR-0130
 
 - `internal/ussd/push`: push requests from actions and server events, every sub-feature gated
-  (D-18), consent and quiet hours (migration 0082), rate limits, the registered app name, the
+  (D-18), consent and quiet hours (migration 0086), rate limits, the registered app name, the
   PIN window, audit.
-- `internal/messaging`: SMS through the app's adapter, templates (migration 0083), segments and
+- `internal/messaging`: SMS through the app's adapter, templates (migration 0084), segments and
   encodings, delivery reports, limits, audit with metadata only (no message bodies stored beyond
   delivery).
 - `sendSms`: a new action descriptor (`category: messaging`), native on both channels; on the
@@ -604,7 +604,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - CLI commands of §3.1 (`CLI-009`–`CLI-014`), sharing the simulator.
 - Dev tools: test-number sessions emit dev events with the P10 redaction (`USSD-038`).
 - Telemetry with the channel tag and keyed number hash; funnels and drop-off per screen in the
-  analytics area; metering counters (migration 0084).
+  analytics area; metering counters (migration 0085).
 
 ### 5.16 Flutter runtime (U13)
 
