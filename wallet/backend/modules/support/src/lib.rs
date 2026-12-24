@@ -33,6 +33,7 @@ pub use ports::{
     Alert, Article, DeskMessage, Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
 };
 pub use seal::Keys;
+pub use secrets::SecretWords;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.

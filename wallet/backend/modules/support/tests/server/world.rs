@@ -15,8 +15,8 @@ use kit_db::Context;
 use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
 use support::{
-    Alert, Article, DeskMessage, Finding, Keys, Ports, Settings, StaffView, SupportError,
-    SupportModule, Team, Verdict,
+    Alert, Article, DeskMessage, Finding, Keys, Ports, SecretWords, Settings, StaffView,
+    SupportError, SupportModule, Team, Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -31,6 +31,7 @@ pub(crate) struct Verdicts(pub(crate) Option<Finding>);
 pub(crate) struct State {
     pub(crate) settings: Settings,
     pub(crate) conflicted: Option<bool>,
+    pub(crate) words: Option<SecretWords>,
     pub(crate) view: StaffView,
     /// Nothing while the scanner does not answer.
     pub(crate) scan: Option<Verdicts>,
@@ -87,6 +88,14 @@ fn settings() -> Settings {
     }
 }
 
+fn english() -> SecretWords {
+    let list = |words: &str| words.split(' ').map(str::to_owned).collect();
+    SecretWords {
+        secret: list("pin password passcode otp cvv cvc code"),
+        asking: list("send tell give share enter type confirm provide need what reply"),
+    }
+}
+
 fn article(name: &str, title: &str, body: &str, rank: Option<u32>, public: bool) -> Article {
     Article {
         code: code(name),
@@ -105,6 +114,13 @@ fn article(name: &str, title: &str, body: &str, rank: Option<u32>, public: bool)
 impl Ports for Stub {
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(Some(self.state().settings.clone()))
+    }
+    fn secret_words(
+        &self,
+        language: &Language,
+    ) -> impl Future<Output = Option<SecretWords>> + Send {
+        let words = self.state().words.clone();
+        ready(words.filter(|_| language.as_str() == "en"))
     }
     fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
         ready(Some(vec![
@@ -320,6 +336,7 @@ impl World {
         let stub = Arc::new(Stub(Mutex::new(State {
             settings: settings(),
             conflicted: Some(false),
+            words: Some(english()),
             view: StaffView {
                 teams: vec![code("general")],
                 views: Vec::new(),

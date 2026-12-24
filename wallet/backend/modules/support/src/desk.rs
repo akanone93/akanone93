@@ -172,11 +172,13 @@ impl<P: Ports> SupportModule<P> {
                 )
             })
             .await?
-            .ok_or_else(Fault::not_found)?
-            .0;
+            .ok_or_else(Fault::not_found)?;
+        let (conversation, language) = conversation;
         let id = ConversationId::from_bytes(*conversation.as_bytes())
             .map_err(|_| Fault::Damaged("id"))?;
-        let text = update.text.filter(|t| !t.is_empty()).map(masked);
+        let words = self.words(&language).await?;
+        let text = update.text.filter(|t| !t.is_empty());
+        let text = text.map(|t| masked(t, words.as_ref()));
         let reference = update.update.to_owned();
         let (position, closed) = (i64::from(update.position), update.closed);
         let (this, settings) = (self, &settings);

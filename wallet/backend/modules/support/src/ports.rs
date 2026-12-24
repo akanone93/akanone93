@@ -10,6 +10,8 @@ use core::time::Duration;
 use kit_contract::{Caller, Code, Language, Token};
 use kit_ids::{MovementId, PartyId, StaffId};
 
+use crate::SecretWords;
+
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -156,6 +158,13 @@ pub struct DeskMessage<'a> {
 pub trait Ports: Send + Sync + 'static {
     /// The released settings.
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
+        ready(None)
+    }
+    /// The words for a PIN or code in a language, from the released text pack.
+    fn secret_words(
+        &self,
+        _language: &Language,
+    ) -> impl Future<Output = Option<SecretWords>> + Send {
         ready(None)
     }
     /// The released help articles of a language.

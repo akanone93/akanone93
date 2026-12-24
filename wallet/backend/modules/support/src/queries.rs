@@ -65,7 +65,7 @@ kit_db::queries! {
     write Delivered = "queries/delivered.sql": (i64) -> ();
     read LateDesk = "queries/late_desk.sql": (i64) -> (i64);
     write DeskAlerted = "queries/desk_alerted.sql": (&'a [i64]) -> ();
-    read FindTicket = "queries/find_ticket.sql": (&'a str) -> (RowId);
+    read FindTicket = "queries/find_ticket.sql": (&'a str) -> (RowId, String);
     write NoteUpdate = "queries/note_update.sql": (RowId, &'a str, i64) -> ();
     write AdvanceDesk = "queries/advance_desk.sql": (RowId, i64) -> ();
 }

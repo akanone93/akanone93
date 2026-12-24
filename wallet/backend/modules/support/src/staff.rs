@@ -72,6 +72,9 @@ impl<P: Ports> SupportModule<P> {
             if !view.views.contains(&party) {
                 return Err(Fault::not_found());
             }
+            // As for one conversation: not even a page token where staff may not look.
+            self.not_conflicted(staff, RowId::new(party.to_bytes()))
+                .await?;
             let party = RowId::new(party.to_bytes());
             return ctx
                 .read_boxed(|rx| {
@@ -111,7 +114,8 @@ impl<P: Ports> SupportModule<P> {
         let row = self.locked(tx, id, None, &settings).await?;
         self.may_work(staff, &row).await?;
         let text = request.text.as_ref().map(note_text);
-        if text.is_some_and(refused) {
+        let known = self.words(&row.5).await?;
+        if text.is_some_and(|t| refused(t, known.as_ref())) {
             return Err(SupportError::SecretInText.into());
         }
         let etag = version(request.etag.as_str())?;
@@ -161,7 +165,7 @@ impl<P: Ports> SupportModule<P> {
         let row = self.locked(tx, id, None, &settings).await?;
         self.may_work(staff, &row).await?;
         let words = note_text(&request.note);
-        if refused(words) {
+        if refused(words, self.words(&row.5).await?.as_ref()) {
             return Err(SupportError::SecretInText.into());
         }
         let to = request.team.as_str();

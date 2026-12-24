@@ -4,12 +4,6 @@
 //! PINs, codes, card, account and phone numbers in texts. A customer's secret is removed
 //! before the text is stored; a text of staff that holds or asks for one is refused.
 
-/// Words after which a number is a secret.
-const SECRET: [&str; 7] = ["pin", "password", "passcode", "otp", "cvv", "cvc", "code"];
-/// Words with which somebody is asked for something.
-const ASKING: [&str; 11] = [
-    "send", "tell", "give", "share", "enter", "type", "confirm", "provide", "need", "what", "reply",
-];
 /// From this length on a number is an account, phone or card number.
 const LONG: usize = 7;
 /// From this length on a number is a card number.
@@ -56,14 +50,35 @@ fn words(text: &str) -> impl Iterator<Item = String> + '_ {
         .map(str::to_lowercase)
 }
 
-fn names_secret(text: &str) -> bool {
-    words(text).any(|w| SECRET.contains(&w.trim_end_matches('s')))
+/// The words of one language by which a request for a secret is found. They come from the
+/// released text pack; none of them stands in the program.
+#[derive(Clone, Debug, Default)]
+pub struct SecretWords {
+    /// Words after which a number is a secret, in lower case and singular.
+    pub secret: Vec<String>,
+    /// Words with which somebody is asked for something, in lower case.
+    pub asking: Vec<String>,
 }
 
-/// The text of a customer with the digits of secrets replaced.
-pub(crate) fn masked(text: &str) -> String {
+impl SecretWords {
+    fn known(words: Option<&Self>) -> Option<&Self> {
+        words.filter(|w| !w.secret.is_empty() && !w.asking.is_empty())
+    }
+
+    fn names(&self, text: &str) -> bool {
+        words(text).any(|w| self.secret.iter().any(|s| s == w.trim_end_matches('s')))
+    }
+
+    fn asks(&self, sentence: &str) -> bool {
+        self.names(sentence) && words(sentence).any(|w| self.asking.contains(&w))
+    }
+}
+
+/// The text of a customer with the digits of secrets replaced. In a language without words
+/// every number of three digits or more may be a secret.
+pub(crate) fn masked(text: &str, known: Option<&SecretWords>) -> String {
     let mut chars: Vec<char> = text.chars().collect();
-    let secret = names_secret(text);
+    let secret = SecretWords::known(known).is_none_or(|w| w.names(text));
     for digits in numbers(&chars) {
         if digits.len() >= CARD || secret && digits.len() >= 3 {
             for place in digits {
@@ -76,22 +91,31 @@ pub(crate) fn masked(text: &str) -> String {
     chars.into_iter().collect()
 }
 
-/// Whether a text of staff holds a secret or asks for one.
-pub(crate) fn refused(text: &str) -> bool {
+/// Whether a text of staff, or of the assistant, holds a secret or asks for one. In a
+/// language without words nobody can tell, so the text is refused.
+pub(crate) fn refused(text: &str, known: Option<&SecretWords>) -> bool {
+    let Some(known) = SecretWords::known(known) else {
+        return true;
+    };
     let chars: Vec<char> = text.chars().collect();
-    let secret = names_secret(text);
+    let secret = known.names(text);
     let holds = numbers(&chars).iter().any(|digits| {
         secret && digits.len() >= 3 || digits.len() >= LONG && !is_date(&chars, digits)
     });
-    let asks = text.split(['.', '!', '?', '\n']).any(|sentence| {
-        names_secret(sentence) && words(sentence).any(|w| ASKING.contains(&w.as_str()))
-    });
-    holds || asks
+    holds || text.split(['.', '!', '?', '\n']).any(|s| known.asks(s))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{masked, refused};
+    use super::{SecretWords, masked, refused};
+
+    fn english() -> SecretWords {
+        let list = |words: &str| words.split(' ').map(str::to_owned).collect();
+        SecretWords {
+            secret: list("pin password passcode otp cvv cvc code"),
+            asking: list("send tell give share enter type confirm provide need what reply"),
+        }
+    }
 
     // Verifies: SUP-016.
     #[test]
@@ -106,22 +130,36 @@ mod tests {
             "١٢٣٤٥٦٧٨",
             "4111\u{200b}1111\u{200b}1111\u{200b}1111",
         ] {
-            assert!(refused(text), "{text}");
+            assert!(refused(text, Some(&english())), "{text}");
         }
         for text in [
             "Your payment of 1500 arrived on 2026-12-01.",
             "We are looking at it",
             "Never write a PIN here.",
         ] {
-            assert!(!refused(text), "{text}");
+            assert!(!refused(text, Some(&english())), "{text}");
         }
     }
 
     // Verifies: SUP-016.
     #[test]
     fn a_secret_of_a_customer_is_removed() {
-        assert_eq!(masked("my PIN is 4821"), "my PIN is ****");
-        assert_eq!(masked("4111-1111-1111-1111"), "****-****-****-****");
-        assert_eq!(masked("I paid 1500 on Monday"), "I paid 1500 on Monday");
+        assert_eq!(masked("my PIN is 4821", Some(&english())), "my PIN is ****");
+        assert_eq!(
+            masked("4111-1111-1111-1111", Some(&english())),
+            "****-****-****-****"
+        );
+        assert_eq!(
+            masked("I paid 1500 on Monday", Some(&english())),
+            "I paid 1500 on Monday"
+        );
+    }
+
+    // Verifies: SUP-016, SUP-027.
+    #[test]
+    fn a_language_without_words_is_read_strictly() {
+        assert!(refused("Hello", None));
+        assert!(refused("Hello", Some(&SecretWords::default())));
+        assert_eq!(masked("siri 4821", None), "siri ****");
     }
 }
