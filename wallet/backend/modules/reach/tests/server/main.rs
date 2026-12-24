@@ -13,11 +13,13 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod access;
 mod breaks;
 mod gateway;
 mod line;
 mod pages;
 mod platform;
+mod privacy;
 mod road;
 mod state;
 mod tree;

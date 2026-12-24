@@ -60,7 +60,7 @@ pub struct Finding {
 }
 
 /// Puts the longest value in the place of each `{name}`, in one pass.
-fn filled(text: &str, longest: &BTreeMap<String, String>) -> Result<String, ReachError> {
+pub(super) fn filled(text: &str, longest: &BTreeMap<String, String>) -> Result<String, ReachError> {
     let mut parts = text.split('{');
     let mut out = parts.next().unwrap_or_default().to_owned();
     for part in parts {

@@ -77,7 +77,10 @@ pub fn write_menu(
     }
     lines.push(format!("0 {}", words.back));
     lines.push(format!("00 {}", words.start));
-    if !lines.iter().all(|line| is_clean(line)) {
+    // A run of spaces or a wide space wraps on a small screen into what looks like a choice.
+    let padded =
+        |line: &String| line.contains("  ") || line.chars().any(|c| c.is_whitespace() && c != ' ');
+    if !lines.iter().all(|line| is_clean(line)) || lines.iter().any(padded) {
         return Err(ReachError::UssdNotAvailable);
     }
     lines.retain(|line| !line.is_empty());

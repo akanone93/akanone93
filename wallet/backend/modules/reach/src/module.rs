@@ -9,10 +9,14 @@
     reason = "the unbuilt operations await nothing"
 )]
 
+use core::fmt;
+use std::sync::Arc;
+
 use kit_contract::{Admitted, DbStore, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
 
+use crate::access::{Configuration, check};
 use crate::{
     CheckMerchantCategoryRequest, CheckMerchantCategoryResponse, CheckUssdAccessRequest,
     CheckUssdAccessResponse, GetAccessMeasuresRequest, GetAccessMeasuresResponse,
@@ -23,8 +27,23 @@ use crate::{
 };
 
 /// The module over its database.
-#[derive(Debug, Default)]
-pub struct ReachModule;
+pub struct ReachModule {
+    configuration: Arc<dyn Configuration>,
+}
+
+impl ReachModule {
+    /// The module with the settings of its cell.
+    #[must_use]
+    pub fn new(configuration: Arc<dyn Configuration>) -> Self {
+        Self { configuration }
+    }
+}
+
+impl fmt::Debug for ReachModule {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReachModule").finish_non_exhaustive()
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -49,25 +68,31 @@ macro_rules! unbuilt {
     };
 }
 
-macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl ReachApi for ReachModule {
-            type Store = DbStore;
+impl ReachApi for ReachModule {
+    type Store = DbStore;
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
+    async fn check_ussd_access(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CheckUssdAccess>,
+        request: CheckUssdAccessRequest,
+    ) -> Result<CheckUssdAccessResponse, Refusal<ReachError>> {
+        check(&self.configuration, ctx, admitted, request).await
+    }
 
-operations! {
-    reads get_languages(op::GetLanguages, GetLanguagesRequest) -> GetLanguagesResponse;
-    reads get_preferences(op::GetPreferences, GetPreferencesRequest) -> GetPreferencesResponse;
-    writes set_preferences(op::SetPreferences, SetPreferencesRequest) -> SetPreferencesResponse;
-    reads check_ussd_access(op::CheckUssdAccess, CheckUssdAccessRequest) -> CheckUssdAccessResponse;
-    reads check_merchant_category(op::CheckMerchantCategory, CheckMerchantCategoryRequest) -> CheckMerchantCategoryResponse;
-    reads get_window_offer(op::GetWindowOffer, GetWindowOfferRequest) -> GetWindowOfferResponse;
-    writes switch_window(op::SwitchWindow, SwitchWindowRequest) -> SwitchWindowResponse;
-    writes leave_window(op::LeaveWindow, LeaveWindowRequest) -> LeaveWindowResponse;
-    reads get_board_report(op::GetBoardReport, GetBoardReportRequest) -> GetBoardReportResponse;
-    reads get_access_measures(op::GetAccessMeasures, GetAccessMeasuresRequest) -> GetAccessMeasuresResponse;
+    unbuilt!(reads get_languages(op::GetLanguages, GetLanguagesRequest) -> GetLanguagesResponse);
+    unbuilt!(reads get_preferences(op::GetPreferences, GetPreferencesRequest)
+        -> GetPreferencesResponse);
+    unbuilt!(writes set_preferences(op::SetPreferences, SetPreferencesRequest)
+        -> SetPreferencesResponse);
+    unbuilt!(reads check_merchant_category(op::CheckMerchantCategory, CheckMerchantCategoryRequest)
+        -> CheckMerchantCategoryResponse);
+    unbuilt!(reads get_window_offer(op::GetWindowOffer, GetWindowOfferRequest)
+        -> GetWindowOfferResponse);
+    unbuilt!(writes switch_window(op::SwitchWindow, SwitchWindowRequest) -> SwitchWindowResponse);
+    unbuilt!(writes leave_window(op::LeaveWindow, LeaveWindowRequest) -> LeaveWindowResponse);
+    unbuilt!(reads get_board_report(op::GetBoardReport, GetBoardReportRequest)
+        -> GetBoardReportResponse);
+    unbuilt!(reads get_access_measures(op::GetAccessMeasures, GetAccessMeasuresRequest)
+        -> GetAccessMeasuresResponse);
 }

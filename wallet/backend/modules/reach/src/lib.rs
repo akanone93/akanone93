@@ -6,11 +6,13 @@
 //! Other modules see [`ReachApi`], its types and [`ReachError`]. The operations stand in
 //! `docs/modules/reach.md`.
 
+mod access;
 mod interface;
 mod module;
 mod queries;
 pub mod ussd;
 
+pub use access::{Configuration, UssdSettings};
 pub use interface::*;
 pub use module::ReachModule;
 
@@ -18,11 +20,18 @@ use kit_db::Migration;
 use kit_errors::codes::reach::Reach as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    320,
-    "0320_reach",
-    include_str!("../../../migrations/0320_reach.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        320,
+        "0320_reach",
+        include_str!("../../../migrations/0320_reach.sql"),
+    ),
+    Migration::new(
+        321,
+        "0321_reach_preference",
+        include_str!("../../../migrations/0321_reach_preference.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Every query of the module. Declare them with `kit_db::queries!`, with
-//! `module = "reach", list = ALL`; this empty list then goes.
+//! Every query of the module.
 
-pub(crate) const ALL: &[kit_db::Checked] = &[];
+use kit_db::RowId;
+
+kit_db::queries! {
+    module = "reach", list = ALL;
+    /// Whether a customer has chosen USSD or has refused it.
+    read UssdChoice = "queries/ussd_choice.sql": (RowId) -> (Option<String>);
+}

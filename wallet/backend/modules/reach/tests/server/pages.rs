@@ -74,6 +74,8 @@ fn text_of_another_person_forges_no_page() {
         "Al\n2 Cancel",
         "Al\u{2028}2 Cancel",
         "Al\u{202e}lecnaC 2",
+        "Al                              2 Cancel",
+        "Al\u{3000}2 Cancel",
         "Enter your PIN",
         "P.I.N 1234",
     ] {
