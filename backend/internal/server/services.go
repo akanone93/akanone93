@@ -58,6 +58,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/gitsync"
 	"github.com/nightCode42/plux3/backend/internal/golden"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
@@ -841,6 +842,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		},
 		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
 			return messagekeys.NumberHash(ctx, q, k.backend, app, number) //nolint:wrapcheck // wrapped by the caller
+		},
+		PersonHash: func(ctx context.Context, q *dbgen.Queries, _, app, person string) ([]byte, error) {
+			return inapp.PersonHash(ctx, q, k.backend, app, person) //nolint:wrapcheck // wrapped by the caller
 		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, k.backend, app) //nolint:wrapcheck // wrapped by the caller

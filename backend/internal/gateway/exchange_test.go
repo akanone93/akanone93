@@ -441,3 +441,46 @@ func TestExchangeSizesComeFromTheRegistry(t *testing.T) {
 		t.Errorf("the same token under a raised gateway.subjectTokenBytes: %v", err)
 	}
 }
+
+// Verifies: USSD-028, SEC-026.
+// An exchange for the approvals of a text channel keeps who the identity
+// provider says is signed in, and gives no token when that is refused.
+func TestExchangeForApprovals_USSD_028(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := newIdP(t)
+	x := f.exchanger(p)
+	token := p.token("ec1", jose.ES256, f.clock.Now(), nil)
+	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.PreconditionFailed {
+		t.Errorf("a server that keeps no approvals: %v", err)
+	}
+	var person string
+	var until time.Time
+	x.SignedIn = func(_ context.Context, d device.Identity, sub string, at time.Time) error {
+		if d != f.dev {
+			t.Error("another device was signed in")
+		}
+		person, until = sub, at
+		return nil
+	}
+	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, "bank"); err != nil || person != "" {
+		t.Errorf("an exchange for an upstream signed somebody in: %v", err)
+	}
+	res, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience)
+	if err != nil || person != "user-7" || !until.Equal(f.clock.Now().Add(5*time.Minute)) {
+		t.Fatalf("the exchange did not keep who is signed in: %v", err)
+	}
+	if u, err := f.users.Verify(t.Context(), res.Token, BoundTo{DeviceID: f.dev.DeviceID, AppID: f.dev.AppID, EnvironmentID: f.dev.EnvironmentID, Upstream: ApprovalAudience}); err != nil || u.Subject != "user-7" {
+		t.Errorf("the token does not name the person: %v", err)
+	}
+	person = ""
+	if _, err := x.Exchange(t.Context(), f.dev, token+"x", TokenTypeJWT, ApprovalAudience); err == nil || person != "" {
+		t.Errorf("a token that does not verify signed somebody in: %v", err)
+	}
+	x.SignedIn = func(context.Context, device.Identity, string, time.Time) error {
+		return plxerr.New(plxerr.AssuranceInsufficient, "too low")
+	}
+	if res, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.AssuranceInsufficient || res.Token != "" {
+		t.Errorf("a device that may approve nothing was given a token: %v", err)
+	}
+}

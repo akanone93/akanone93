@@ -21,9 +21,9 @@ var (
 	alterPattern   = regexp.MustCompile(`ALTER TABLE (\w+) ADD COLUMN (\w+)`)
 	columnPattern  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	// personalColumn matches the column names that mean personal data:
-	// a device or user reference, a hash of a user or a number, an address, a user agent, a
+	// a device or user reference, a hash of a user, a person or a number, an address, a user agent, a
 	// push token, an email, a locale or the subject of a credential.
-	personalColumn = regexp.MustCompile(`^(device_id|user_id|user_hash|subject|subject_id|subject_hash|number_hash|source_ip|ip_\w+|user_agent|push_token|email|locale)$`)
+	personalColumn = regexp.MustCompile(`^(device_id|user_id|user_hash|subject|subject_id|subject_hash|number_hash|person_hash|source_ip|ip_\w+|user_agent|push_token|email|locale)$`)
 )
 
 // schemaColumns parses the migrations into the columns of every table.

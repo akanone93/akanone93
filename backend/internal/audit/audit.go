@@ -482,6 +482,14 @@ const (
 	// ChannelExceptionUsed: an exception let a session do something for the
 	// first time.
 	ChannelExceptionUsed Action = "ussd.exception_used"
+	// InAppRequested, InAppApproved, InAppDeclined and InAppUsed: an action a
+	// person started on a text channel waits for them in the registered app, they
+	// approved or declined it there, and the channel used the approval up
+	// (USSD-028). An entry names the operation and none of its values.
+	InAppRequested Action = "ussd.inapp_requested"
+	InAppApproved  Action = "ussd.inapp_approved"
+	InAppDeclined  Action = "ussd.inapp_declined"
+	InAppUsed      Action = "ussd.inapp_used"
 )
 
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
@@ -704,6 +712,7 @@ var actions = sorted(
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
+	InAppRequested, InAppApproved, InAppDeclined, InAppUsed,
 	RuntimeContentKeyDelivered, ConnectionSecretsDelivered,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,

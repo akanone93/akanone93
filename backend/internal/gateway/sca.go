@@ -320,6 +320,18 @@ func (s *SCA) spend(ctx context.Context, c Caller, challengeID, upstream, operat
 	return rec, nil
 }
 
+// VerifySignature reports whether signature is that of an SCA key over
+// SigningInput. It is the one check of such a signature, for a transaction as
+// for an approval in the registered app (USSD-028).
+func VerifySignature(key *ecdsa.PublicKey, challenge, summary, signature []byte) bool {
+	if key == nil || len(signature) != SignatureSize {
+		return false
+	}
+	digest := sha256.Sum256(SigningInput(challenge, summary))
+	r, s := new(big.Int).SetBytes(signature[:SignatureSize/2]), new(big.Int).SetBytes(signature[SignatureSize/2:])
+	return ecdsa.Verify(key, digest[:], r, s)
+}
+
 // checkSignature verifies the device's signature over the challenge
 // followed by the summary with its SCA key.
 func (s *SCA) checkSignature(ctx context.Context, d device.Identity, rec record, signature []byte) error {
@@ -327,9 +339,7 @@ func (s *SCA) checkSignature(ctx context.Context, d device.Identity, rec record,
 	if err != nil {
 		return plxerr.New(plxerr.SCASignatureInvalid, "the device has no SCA key")
 	}
-	digest := sha256.Sum256(SigningInput(rec.Challenge, rec.Summary))
-	if len(signature) != SignatureSize ||
-		!ecdsa.Verify(key.Public, digest[:], new(big.Int).SetBytes(signature[:SignatureSize/2]), new(big.Int).SetBytes(signature[SignatureSize/2:])) {
+	if !VerifySignature(key.Public, rec.Challenge, rec.Summary, signature) {
 		return plxerr.New(plxerr.SCASignatureInvalid, "the signature does not verify with the device's SCA key")
 	}
 	return nil

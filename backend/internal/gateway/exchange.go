@@ -34,6 +34,11 @@ const (
 // token for an upstream is a token for a function, or the other way round.
 const FunctionAudiencePrefix = "function:"
 
+// ApprovalAudience is the audience of the user token a device shows to see and
+// answer what its person started on a text channel (USSD-028). It holds a colon,
+// so it is no upstream's either.
+const ApprovalAudience = "plux:approval"
+
 // FunctionAudience is the audience of the user token a server function
 // verifies.
 func FunctionAudience(name string) string { return FunctionAudiencePrefix + name }
@@ -74,6 +79,10 @@ type Exchanger struct {
 	// device's environment, for an audience of the form function:<name>;
 	// nil refuses such an audience.
 	Functions func(ctx context.Context, d device.Identity, name string) error
+	// SignedIn keeps who is signed in on a device, for an exchange whose audience
+	// is ApprovalAudience, and refuses a device that may approve nothing; nil
+	// refuses the audience (USSD-028).
+	SignedIn func(ctx context.Context, d device.Identity, person string, until time.Time) error
 	// Production says whether an environment is a production one.
 	Production func(ctx context.Context, environmentID string) (bool, error)
 	// Lifetime returns how long a user token lives for a device; the
@@ -111,8 +120,9 @@ func (x *Exchanger) now() time.Time {
 }
 
 // Exchange verifies subjectToken and issues a user token for the device and
-// the audience: an upstream registered for the environment, or, as
-// function:<name>, a function with a version in the device's environment.
+// the audience: an upstream registered for the environment, as
+// function:<name> a function with a version in the device's environment, or
+// ApprovalAudience.
 func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToken, subjectType, audience string) (Exchanged, error) {
 	switch subjectType {
 	case TokenTypeJWT, TokenTypeAccessToken, TokenTypeIDToken:
@@ -151,6 +161,11 @@ func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToke
 	if err != nil {
 		return Exchanged{}, err
 	}
+	if audience == ApprovalAudience {
+		if err := x.SignedIn(ctx, d, user.Subject, expires); err != nil {
+			return Exchanged{}, err
+		}
+	}
 	return Exchanged{Token: token, ExpiresAt: expires.UTC().Truncate(time.Second)}, nil
 }
 
@@ -164,6 +179,12 @@ func (x *Exchanger) userOf(claims map[string]any, idp IdentityProvider) User {
 // checkAudience checks that the audience names something the device may
 // present a user token to.
 func (x *Exchanger) checkAudience(ctx context.Context, d device.Identity, audience string) error {
+	if audience == ApprovalAudience {
+		if x.SignedIn == nil {
+			return plxerr.New(plxerr.PreconditionFailed, "this server keeps no approvals")
+		}
+		return nil
+	}
 	name, isFunction := strings.CutPrefix(audience, FunctionAudiencePrefix)
 	if !isFunction {
 		_, err := x.Upstreams(ctx, d.OrganizationID, d.EnvironmentID, audience)

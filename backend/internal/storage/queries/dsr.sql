@@ -62,6 +62,34 @@ SELECT jsonb_build_object('jkt', jkt, 'keyStorage', key_storage, 'attestationPro
  WHERE organization_id = $1 AND device_id = $2
  LIMIT sqlc.arg(row_limit);
 
+-- name: DsrExportDeviceEndUsers :many
+-- Of a device, or of the person whose hash is given.
+SELECT jsonb_build_object('deviceId', device_id, 'appId', app_id, 'environmentId', environment_id, 'provenUntil', proven_until)::jsonb AS document
+  FROM device_end_users
+ WHERE organization_id = $1
+   AND (device_id = sqlc.narg(device_id)::uuid OR (app_id = sqlc.narg(app_id)::uuid AND person_hash = sqlc.narg(person_hash)::bytea))
+ ORDER BY device_id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseDeviceEndUsers :execrows
+DELETE FROM device_end_users
+ WHERE organization_id = $1
+   AND (device_id = sqlc.narg(device_id)::uuid OR (app_id = sqlc.narg(app_id)::uuid AND person_hash = sqlc.narg(person_hash)::bytea));
+
+-- name: DsrExportInAppApprovals :many
+SELECT jsonb_build_object('id', id, 'appId', app_id, 'environmentId', environment_id, 'dataSource', data_source, 'operation', operation,
+                          'state', state, 'deviceId', device_id, 'createdAt', created_at, 'expiresAt', expires_at)::jsonb AS document
+  FROM inapp_approvals
+ WHERE organization_id = $1
+   AND (device_id = sqlc.narg(device_id)::uuid OR (app_id = sqlc.narg(app_id)::uuid AND person_hash = sqlc.narg(person_hash)::bytea))
+ ORDER BY id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseInAppApprovals :execrows
+DELETE FROM inapp_approvals
+ WHERE organization_id = $1
+   AND (device_id = sqlc.narg(device_id)::uuid OR (app_id = sqlc.narg(app_id)::uuid AND person_hash = sqlc.narg(person_hash)::bytea));
+
 -- name: DsrExportDevicePushTokens :many
 SELECT jsonb_build_object('appId', app_id, 'environmentId', environment_id, 'provider', provider,
                           'updatedAt', updated_at, 'tokenHeld', true)::jsonb AS document

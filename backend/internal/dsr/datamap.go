@@ -71,6 +71,7 @@ const (
 func personalDataMap() []Store {
 	return slices.Concat(
 		deviceStores(),
+		approvalStores(),
 		userStores(),
 		endUserStores(),
 		retainedStores(),
@@ -78,6 +79,25 @@ func personalDataMap() []Store {
 		aiStores(),
 		operationalStores(),
 	)
+}
+
+// approvalStores are the stores of the approvals in the registered app, which a
+// device and an end user lead to.
+func approvalStores() []Store {
+	return []Store{
+		{
+			Name: "device_end_users", Description: "Who is signed in on a device, as a keyed hash, for the approvals in the registered app (USSD-028). It is kept only for an app whose text channel asks for them.",
+			DeviceKey: "device_id", EndUserKey: "person_hash", Personal: []string{"device_id", "person_hash", "proven_until"},
+			Retention: "Until the person signs out or another one signs in; 90 days after the person last proved themselves at the latest.", Erase: EraseDelete,
+			Note: "An end user is found by the institution's identity of the person.",
+		},
+		{
+			Name: "inapp_approvals", Description: "The action a person started on a text channel and has to approve in the registered app (USSD-028).",
+			DeviceKey: "device_id", EndUserKey: "person_hash", Personal: []string{"person_hash", "device_id", "sealed"},
+			Retention: "Until it is used, or `sca.challengeLifetime` after it was asked for, 5 minutes by default; then the maintenance sweep.", Erase: EraseDelete,
+			Note: "Found like device_end_users. An export leaves the sealed summary out.",
+		},
+	}
 }
 
 // deviceStores lists the stores keyed by a device, in the order erasure removes them.
