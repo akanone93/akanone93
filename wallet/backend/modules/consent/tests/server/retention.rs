@@ -418,3 +418,81 @@ async fn two_runners_act_on_an_item_once_and_a_silent_module_fails_the_run() {
         "1"
     );
 }
+
+/// Places a hold while the first item of a page is being acted on.
+struct Interrupted<'h> {
+    world: &'h World,
+    store: &'h Store,
+}
+
+impl Holders for Interrupted<'_> {
+    fn modules(&self, category: &str) -> Vec<String> {
+        self.store.modules(category)
+    }
+    fn due<'a>(
+        &'a self,
+        module: &'a str,
+        category: &'a str,
+        before: Instant,
+        after: Option<&'a str>,
+        limit: u32,
+    ) -> Answer<'a, Option<Vec<Item>>> {
+        self.store.due(module, category, before, after, limit)
+    }
+    fn delete_party<'a>(
+        &'a self,
+        module: &'a str,
+        party: PartyId,
+        keep: &'a [String],
+    ) -> Answer<'a, bool> {
+        self.store.delete_party(module, party, keep)
+    }
+    fn erase_party(&self, party: PartyId) -> Answer<'_, bool> {
+        self.store.erase_party(party)
+    }
+    fn delete_media(&self, party: PartyId) -> Answer<'_, bool> {
+        self.store.delete_media(party)
+    }
+    fn act<'a>(
+        &'a self,
+        module: &'a str,
+        category: &'a str,
+        action: Action,
+        item: &'a str,
+    ) -> Answer<'a, bool> {
+        Box::pin(async move {
+            let done = self.store.act(module, category, action, item).await;
+            if item == "a" {
+                place(self.world, PERSON, &[]).await;
+            }
+            done
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_hold_placed_in_the_middle_of_a_page_stops_what_is_not_yet_acted_on() {
+    let world = World::new().await;
+    world.facts.claim.store(2, Ordering::SeqCst);
+    assert!(publish(&world, rules()).await);
+    let store = Store::new(&world);
+    for id in ["a", "b", "c", "d", "e"] {
+        store.put("messages", id, &[PERSON], 31);
+    }
+    let holders = Interrupted {
+        world: &world,
+        store: &store,
+    };
+    let mut context = world.context();
+    // Verifies: CNS-063.
+    world.module.retain(&mut context, &holders).await.unwrap();
+    // The two of the first claim were called before the hold; no call follows it.
+    assert_eq!(store.acted(), ["a", "b"]);
+    assert_eq!(
+        world.db.ask(
+            "SELECT string_agg(item_id || outcome, ',' ORDER BY item_id) FROM consent.run_item"
+        ),
+        "adone,bdone,cheld,dheld,eheld"
+    );
+    assert_eq!(world.db.ask("SELECT state FROM consent.run"), "finished");
+}

@@ -3,7 +3,7 @@
 
 //! A database of its own for each test, made from the template, and the world around the module.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use consent::{
@@ -38,6 +38,8 @@ pub(crate) struct Facts {
     pub(crate) unchecked: AtomicBool,
     /// `messages` owes a part of a copy too.
     pub(crate) asks_messages: AtomicBool,
+    /// `consent.retentionClaim`, if not the default.
+    pub(crate) claim: AtomicU32,
 }
 
 /// Random values, but one next value can be fixed, so that an ID of a sample comes to exist.
@@ -64,7 +66,12 @@ struct World0(Arc<Facts>);
 
 impl Ports for World0 {
     fn settings(&self) -> Settings {
-        Settings::default()
+        let mut settings = Settings::default();
+        let claim = self.0.claim.load(Ordering::SeqCst);
+        if claim > 0 {
+            settings.retention_claim = claim;
+        }
+        settings
     }
     fn current_text(&self, purpose: ConsentPurpose, _: &str) -> Option<Text> {
         let written = purpose.write();

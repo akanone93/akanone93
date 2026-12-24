@@ -3,6 +3,8 @@
 
 //! Retention rules and the nightly job (CNS-060 to 065).
 
+use core::future::poll_fn;
+use core::task::Poll;
 use core::time::Duration;
 
 use kit_contract::Admitted;
@@ -17,8 +19,8 @@ use crate::module::{ConsentModule, cause};
 use crate::queries::{Claim, CloseRun, ListRuns, OpenRun, Rules, SetRule, Settle};
 use crate::reads::{page, token};
 use crate::{
-    Action, CATEGORIES, ConsentRetentionRun, GetRetentionReportRequest, GetRetentionReportResponse,
-    Holders, Item, RetentionRule, op,
+    Action, Answer, CATEGORIES, ConsentRetentionRun, GetRetentionReportRequest,
+    GetRetentionReportResponse, Holders, Item, RetentionRule, op,
 };
 
 const PAGE: u32 = 100;
@@ -36,6 +38,30 @@ struct Part<'a> {
     module: &'a str,
     action: Action,
     before: Instant,
+}
+
+/// Starts all the calls at once and waits for every answer.
+async fn together(mut calls: Vec<Answer<'_, bool>>) -> Vec<bool> {
+    let mut answers: Vec<Option<bool>> = vec![None; calls.len()];
+    poll_fn(|context| {
+        let mut waiting = false;
+        for (call, answer) in calls.iter_mut().zip(&mut answers) {
+            if answer.is_none() {
+                match call.as_mut().poll(context) {
+                    Poll::Ready(done) => *answer = Some(done),
+                    Poll::Pending => waiting = true,
+                }
+            }
+        }
+        if waiting {
+            Poll::Pending
+        } else {
+            Poll::Ready(())
+        }
+    })
+    .await;
+    // Every place is filled; one that were not would count as failed.
+    answers.into_iter().map(Option::unwrap_or_default).collect()
 }
 
 /// Whether a rule keeps the legal minimum and names what is needed for one (CNS-065).
@@ -191,7 +217,9 @@ impl ConsentModule {
         }
     }
 
-    /// Records a page of items, acts on those that no hold covers and records how it went.
+    /// Records a page of items and works through what is to be done, a small claim at a time:
+    /// each claim looks at the holds again, and all its calls go out together right after, so
+    /// no call is made for an item that a hold placed before it covers.
     async fn batch(
         &self,
         ctx: &mut Context,
@@ -206,32 +234,58 @@ impl ConsentModule {
                     "startedAt": i.started_at.to_string()})
             })
             .collect();
-        let items = serde_json::Value::from(items).to_string();
+        let mut items = serde_json::Value::from(items).to_string();
+        loop {
+            let due = self.claim(ctx, part, &items).await?;
+            if due.is_empty() {
+                return Ok(());
+            }
+            "[]".clone_into(&mut items);
+            let calls = due
+                .iter()
+                .map(|item| holders.act(part.module, part.category, part.action, item))
+                .collect();
+            let answers = together(calls).await;
+            let (mut done, mut failed) = (Vec::new(), Vec::new());
+            for (item, ok) in due.iter().zip(answers) {
+                if ok { &mut done } else { &mut failed }.push(item.clone());
+            }
+            self.settle(ctx, part, &done, &failed).await?;
+        }
+    }
+
+    /// The next items that no hold covers now, at most `consent.retentionClaim` of them.
+    async fn claim(
+        &self,
+        ctx: &mut Context,
+        part: &Part<'_>,
+        items: &str,
+    ) -> Result<Vec<String>, Fault> {
         let lease = self.lease_ms();
-        let due = ctx
-            .transaction_boxed(cause("consent.Retention"), |tx| {
-                let items = &items;
-                Box::pin(async move {
-                    let params = (part.run, part.category, part.module, &**items, lease);
-                    Ok::<_, Fault>(tx.all::<Claim>(params).await?)
-                })
+        let limit = self.ports.settings().retention_claim.clamp(1, PAGE);
+        let limit = i32::try_from(limit).unwrap_or(1);
+        ctx.transaction_boxed(cause("consent.Retention"), |tx| {
+            Box::pin(async move {
+                let params = (part.run, part.category, part.module, items, lease, limit);
+                let rows = tx.all::<Claim>(params).await?;
+                Ok::<_, Fault>(rows.into_iter().map(|(item,)| item).collect())
             })
-            .await?;
-        let (mut done, mut failed) = (Vec::new(), Vec::new());
-        for (item,) in due {
-            let ok = holders
-                .act(part.module, part.category, part.action, &item)
-                .await;
-            if ok { &mut done } else { &mut failed }.push(item);
-        }
-        if done.is_empty() && failed.is_empty() {
-            return Ok(());
-        }
-        let (done, failed) = (&done, &failed);
+        })
+        .await
+    }
+
+    async fn settle(
+        &self,
+        ctx: &mut Context,
+        part: &Part<'_>,
+        done: &[String],
+        failed: &[String],
+    ) -> Result<(), Fault> {
         ctx.transaction_boxed(cause("consent.Retention"), |tx| {
             Box::pin(async move {
                 for (ids, outcome) in [(done, "done"), (failed, "failed")] {
-                    let params = (part.run, part.category, part.module, &**ids, outcome);
+                    let ids = ids.to_vec();
+                    let params = (part.run, part.category, part.module, &*ids, outcome);
                     tx.run::<Settle>(params).await?;
                 }
                 Ok::<_, Fault>(())
