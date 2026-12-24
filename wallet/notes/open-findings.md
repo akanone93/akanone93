@@ -26,3 +26,9 @@ closes it. No real money moves before the list is empty and the reviews are done
 
 Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the purpose `permit` of
 `identity.GetEvidence` (`IDN-078`), who may call `consent.SubmitPart`.
+
+Waiting for the maintainer since task M1, because no document answers it:
+
+- `settlement.EndPayoutAccount`: the caller is a module (`merchants`, `agents`), the approval is
+  `session`, which no module has. Who must confirm the end of a payout account? Refused until then.
+- May a guardian close the wallet of a child (`wallet.Close`), or only staff? Refused until then.
