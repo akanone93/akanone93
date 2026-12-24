@@ -73,8 +73,9 @@ pub trait Ports: Send + Sync {
     fn current_text(&self, purpose: ConsentPurpose, language: &str) -> Option<Text>;
     /// The age of a party; nothing if it is not known.
     fn person(&self, party: PartyId) -> Option<Person>;
-    /// Whether this is the person's own signature or one-time code, taken by this agent.
-    fn agent_proof(&self, party: PartyId, agent: &str, proof: &str) -> bool;
+    /// Whether this is the person's own signature or one-time code, taken at this outlet by
+    /// the signed-in agent `caller` who belongs to it.
+    fn agent_proof(&self, party: PartyId, caller: &str, outlet: &str, proof: &str) -> bool;
     /// Whether staff have checked the identity of this requester.
     fn identity_checked(&self, party: PartyId) -> bool;
     /// Whether a correction of this request has the evidence that it needs (CNS-048).
