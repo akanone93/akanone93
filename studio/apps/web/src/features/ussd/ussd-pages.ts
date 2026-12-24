@@ -11,6 +11,11 @@ export function ussdPages(i18n: I18n) {
     { path: "", label: m.navCodes, permission: "ussd.view", installationOnly: false },
     { path: "/connections", label: m.navConnections, permission: "ussd.view", installationOnly: false },
     { path: "/settings", label: m.navSettings, permission: "ussd.view", installationOnly: false },
+    { path: "/exceptions", label: m.navExceptions, permission: "ussd.view", installationOnly: false },
+    { path: "/delegates", label: m.navDelegates, permission: "ussd.view", installationOnly: false },
+    { path: "/user-data", label: m.navUserData, permission: "ussd.view", installationOnly: false },
+    { path: "/sessions", label: m.navSessions, permission: "ussd.view", installationOnly: false },
+    { path: "/push", label: m.navPush, permission: "ussd.view", installationOnly: false },
     { path: "/runtimes", label: m.navRuntimes, permission: "ussd.runtimes.manage", installationOnly: true },
   ] as const;
 }

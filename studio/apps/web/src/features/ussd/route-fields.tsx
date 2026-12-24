@@ -5,13 +5,23 @@ import { useLingui } from "@lingui/react";
 import { type App, AppService } from "@plux/api";
 import { Button, Field, Input, Select } from "@plux/ui";
 import { type ReactElement, useState } from "react";
-import { pageSize, useRpc } from "../admin/use-admin.ts";
+import { pageSize, useOrgId, useRpc } from "../admin/use-admin.ts";
 import { useUssdQuery } from "./parts.tsx";
 import { ussdMessages } from "./ussd.messages.ts";
 
 export interface Target {
   readonly appId: string;
   readonly environment: string;
+}
+
+/** The organisation's apps and the one chosen, the first of them until another is picked. */
+export function useAppTarget() {
+  const orgId = useOrgId();
+  const rpc = useRpc(AppService);
+  const apps = useUssdQuery(["apps", orgId], () => rpc.listApps({ organizationId: orgId, page: { pageSize } }));
+  const [chosen, setChosen] = useState<Target>({ appId: "", environment: "production" });
+  const target: Target = { ...chosen, appId: chosen.appId || (apps.data?.apps[0]?.id ?? "") };
+  return { apps, target, setChosen };
 }
 
 /** An app and one of its environments, by the environment's key. */

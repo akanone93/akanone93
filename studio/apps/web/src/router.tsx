@@ -496,7 +496,17 @@ const adminRoutes = [
 /** The text channel pages of an organisation (STU-139 to STU-145). */
 function ussdRoute<const P extends string>(
   path: P,
-  component: "ShortCodesPage" | "RoutesPage" | "ConnectionsPage" | "ChannelSettingsPage" | "RuntimesPage",
+  component:
+    | "ShortCodesPage"
+    | "RoutesPage"
+    | "ConnectionsPage"
+    | "ChannelSettingsPage"
+    | "RuntimesPage"
+    | "ExceptionsPage"
+    | "DelegatesPage"
+    | "UserDataPage"
+    | "SessionsPage"
+    | "PushPage",
   permission: string,
   installationOnly = false,
 ) {
@@ -518,6 +528,11 @@ const ussdRoutes = [
   ussdRoute("/codes/$code", "RoutesPage", "ussd.view"),
   ussdRoute("/connections", "ConnectionsPage", "ussd.view"),
   ussdRoute("/settings", "ChannelSettingsPage", "ussd.view"),
+  ussdRoute("/exceptions", "ExceptionsPage", "ussd.view"),
+  ussdRoute("/delegates", "DelegatesPage", "ussd.view"),
+  ussdRoute("/user-data", "UserDataPage", "ussd.view"),
+  ussdRoute("/sessions", "SessionsPage", "ussd.view"),
+  ussdRoute("/push", "PushPage", "ussd.view"),
   ussdRoute("/runtimes", "RuntimesPage", "ussd.runtimes.manage", true),
 ];
 

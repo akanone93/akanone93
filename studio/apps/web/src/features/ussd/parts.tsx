@@ -8,6 +8,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { PageFrame } from "../../components/page.tsx";
 import { ussdMessages } from "./ussd.messages.ts";
+import "./ussd.css";
 
 /** The heading, loading, failure and save-failure states shared by the text channel pages. */
 export function Frame({
