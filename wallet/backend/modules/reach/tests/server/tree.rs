@@ -5,7 +5,7 @@
 
 const DOCUMENT: &str = include_str!("../../../../../docs/modules/reach.md");
 
-pub(crate) struct Path {
+pub(crate) struct Entry {
     pub(crate) path: String,
     pub(crate) text: String,
     pub(crate) input: String,
@@ -24,7 +24,7 @@ fn quoted(cell: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn pages() -> Vec<Path> {
+pub(crate) fn pages() -> Vec<Entry> {
     let section = DOCUMENT.split("## 15. USSD pages").nth(1).unwrap();
     let rows = section.lines().filter(|line| line.starts_with("| `"));
     let mut pages = Vec::new();
@@ -34,7 +34,7 @@ pub(crate) fn pages() -> Vec<Path> {
             panic!("a row of §15 has five columns: {row}");
         };
         for path in quoted(paths) {
-            pages.push(Path {
+            pages.push(Entry {
                 path,
                 text: (*text).to_owned(),
                 input: (*input).to_owned(),

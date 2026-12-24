@@ -5,7 +5,7 @@
 
 use crate::gateway::Gateway;
 use crate::platform::{Closed, RESUME, Store};
-use crate::tree::{Path, pages};
+use crate::tree::{Entry, pages};
 use crate::words::english;
 
 const NUMBER: &str = "+251911000001";
@@ -26,7 +26,7 @@ fn a_session_leaves_nothing_and_holds_nothing_in_clear() {
         assert!(!holds(&store.raw(), text), "{text}");
     }
     store.end(NUMBER);
-    assert!(store.raw().is_empty());
+    assert_eq!(store.raw(), Vec::<u8>::new());
     assert_eq!(store.input(NUMBER, "s1", 2, "1"), Err(Closed::NoSession));
 }
 
@@ -63,7 +63,7 @@ enum Network {
     AfterTheEnd,
 }
 
-fn run(page: &Path, network: Network) {
+fn run(page: &Entry, network: Network) {
     assert!(!page.input.is_empty() && page.operations.len() <= 3);
     let mut store = Store::new();
     let mut gateway = Gateway::new(english());

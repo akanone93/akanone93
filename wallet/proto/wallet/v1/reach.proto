@@ -259,8 +259,7 @@ message ReachAccessMeasure {
 }
 
 // Request of GetLanguages.
-message ReachServiceGetLanguagesRequest {
-}
+message ReachServiceGetLanguagesRequest {}
 
 // Answer of GetLanguages.
 message ReachServiceGetLanguagesResponse {
@@ -269,8 +268,7 @@ message ReachServiceGetLanguagesResponse {
 }
 
 // Request of GetPreferences.
-message ReachServiceGetPreferencesRequest {
-}
+message ReachServiceGetPreferencesRequest {}
 
 // Answer of GetPreferences.
 message ReachServiceGetPreferencesResponse {
@@ -323,12 +321,10 @@ message ReachServiceCheckMerchantCategoryRequest {
 }
 
 // Answer of CheckMerchantCategory.
-message ReachServiceCheckMerchantCategoryResponse {
-}
+message ReachServiceCheckMerchantCategoryResponse {}
 
 // Request of GetWindowOffer.
-message ReachServiceGetWindowOfferRequest {
-}
+message ReachServiceGetWindowOfferRequest {}
 
 // Answer of GetWindowOffer.
 message ReachServiceGetWindowOfferResponse {
