@@ -103,8 +103,8 @@ impl ConsentModule {
             (Caller::Agent, ConsentMethod::AgentAssisted) => {
                 let agent = request.agent_id.ok_or_else(invalid_proof)?.to_string();
                 let text = shown.ok_or_else(invalid_proof)?;
-                if agent != caller.name() || !self.ports.agent_proof(request.party_id, &agent, text)
-                {
+                let by = caller.name();
+                if !self.ports.agent_proof(request.party_id, &by, &agent, text) {
                     return Err(invalid_proof());
                 }
                 proof.hash = Some(self.secrets.hash("agent", &[text.as_bytes()])?);

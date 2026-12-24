@@ -4,7 +4,7 @@
 //! A database of its own for each test, made from the template, and the world around the module.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use consent::{
     Answer, ConsentApi, ConsentError, ConsentModule, ConsentPurpose, Outside, Person, Ports,
@@ -20,9 +20,16 @@ use serde_json::{Value, json};
 
 /// The minor in these tests; `PERSON` is the guardian.
 pub(crate) const MINOR: &str = COMPANY;
+pub(crate) const OUTLET: &str = "agt_01m8qedc00e008000000000001";
 pub(crate) const PARTNER: &str = "ptn_01m8qedc00e008000000000001";
 
-struct World0;
+/// What the tests change about the world around the module.
+#[derive(Default)]
+pub(crate) struct Facts {
+    pub(crate) evidenced: AtomicBool,
+}
+
+struct World0(Arc<Facts>);
 
 impl Ports for World0 {
     fn settings(&self) -> Settings {
@@ -42,14 +49,14 @@ impl Ports for World0 {
         }
         Some(Person::Adult)
     }
-    fn agent_proof(&self, _: PartyId, _: &str, proof: &str) -> bool {
-        proof == "signed"
+    fn agent_proof(&self, _: PartyId, _: &str, outlet: &str, proof: &str) -> bool {
+        outlet == OUTLET && proof == "signed"
     }
     fn identity_checked(&self, party: PartyId) -> bool {
         party.to_string() == PERSON
     }
     fn correction_evidenced(&self, _: PartyId, _: &str) -> bool {
-        false
+        self.0.evidenced.load(Ordering::SeqCst)
     }
     fn holders(&self) -> Vec<String> {
         vec!["lending".to_owned(), "onboarding".to_owned()]
@@ -73,6 +80,8 @@ impl Outside for Silent {
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) module: ConsentModule,
+    pub(crate) facts: Arc<Facts>,
+    pub(crate) clock: Arc<FixedClock>,
     keys: AtomicU64,
 }
 
@@ -138,17 +147,29 @@ impl World {
         let db = TestDb::new(consent::MIGRATIONS).await;
         let now = db.ask("SELECT (extract(epoch FROM now()) * 1000)::bigint");
         let now = Instant::from_unix_millis(now.parse().unwrap()).unwrap();
+        let facts = Arc::new(Facts::default());
+        let clock = Arc::new(FixedClock::new(now));
         let module = ConsentModule::new(
-            Arc::new(FixedClock::new(now)),
+            clock.clone(),
             Arc::new(SeededRandom::new(7)),
-            Arc::new(World0),
+            Arc::new(World0(facts.clone())),
             Secrets::new(&[1; 32], &[2; 32]).unwrap(),
         );
         Self {
             db,
             module,
+            facts,
+            clock,
             keys: AtomicU64::new(1),
         }
+    }
+
+    /// Changes a row as the owner of the database, past every guard: what only time would do.
+    pub(crate) fn by_the_owner(&self, table: &str, change: &str) {
+        let _ = self.db.ask(&format!(
+            "ALTER TABLE consent.{table} DISABLE TRIGGER ALL; {change};
+             ALTER TABLE consent.{table} ENABLE TRIGGER ALL"
+        ));
     }
 
     /// Connections that sign in as the module does.
