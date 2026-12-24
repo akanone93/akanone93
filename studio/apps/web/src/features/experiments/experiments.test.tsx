@@ -630,6 +630,17 @@ describe("[STU-103] feature flags (A9, D49)", () => {
     await waitFor(() => expect(calls).toEqual(["createFlag:dark:false", "segments:dark:germans=true"]));
   });
 
+  test("shows the server's reason when a save or a delete is refused (SRV-006)", async () => {
+    const reason = 'PLX-1005: "a3-new-checkout" is not a flag key: a lowerCamelCase name';
+    open("/flags", { experiments: { experiments: [], flags, refuseFlag: reason } });
+    await screen.findByText("newCheckout");
+    click("Delete newCheckout");
+    await screen.findByText(`The action failed. Nothing was changed. ${reason}`);
+    type("Flag key", "a3-new-checkout");
+    click("Save flag");
+    await screen.findByText(`The action failed. Nothing was changed. ${reason}`);
+  });
+
   test("deletes a flag", async () => {
     const calls: string[] = [];
     open("/flags", { experiments: { experiments: [], flags, calls } });
