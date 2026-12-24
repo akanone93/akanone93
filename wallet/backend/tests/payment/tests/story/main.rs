@@ -15,7 +15,6 @@
     clippy::disallowed_types,
     clippy::unused_async_trait_impl,
     clippy::type_complexity,
-    dead_code,
     reason = "a test may stop; its keys and stand-ins are its own"
 )]
 
@@ -26,8 +25,11 @@ mod keys;
 #[path = "../../../../../guard/pin/tests/support/seal.rs"]
 mod seal;
 
+mod checks;
 mod customer;
+mod faults;
 mod join;
+mod load;
 mod outside;
 mod phone;
 mod pinside;

@@ -231,3 +231,19 @@ pub(crate) async fn open_wallet(world: &World, party: PartyId) -> WalletId {
         .unwrap();
     opened.wallet_id
 }
+
+/// `party.SetStatus` as staff of risk would: from here on the party is restricted.
+pub(crate) async fn restrict(world: &World, party: PartyId) {
+    let set = party!(
+        world,
+        set_status,
+        SetStatus,
+        [
+            ("partyId", Value::from(party.to_string())),
+            ("state", Value::from("PARTY_STATE_RESTRICTED")),
+            ("reasonCode", Value::from("review")),
+            ("source", Value::from("PARTY_RESTRICTION_SOURCE_RISK")),
+        ]
+    );
+    assert_eq!(set.state, PartyState::Restricted);
+}

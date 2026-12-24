@@ -86,5 +86,8 @@ async fn the_first_complete_payment() {
     let again = alice.submit(&world, &ready).await.unwrap();
     assert_eq!(again.movement_id, paid.movement_id);
     assert_eq!(bob.available(&world).await, AMOUNT);
+    world
+        .assert_consistent(&[(&alice, 100_000), (&bob, 0)])
+        .await;
     told("Sent again: the same movement, no money moved");
 }
