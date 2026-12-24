@@ -67,6 +67,10 @@ impl Random for Chosen {
 pub(crate) struct State {
     pub(crate) balances: BTreeMap<String, Reading>,
     pub(crate) core: Vec<CoreAccount>,
+    /// What the core reports for the other person.
+    pub(crate) other_core: Vec<CoreAccount>,
+    /// The ports that were asked, in their order.
+    pub(crate) calls: Vec<&'static str>,
     pub(crate) movements: BTreeMap<String, Movement>,
     pub(crate) history: Vec<Item>,
     pub(crate) rate: Option<(Rate, Instant)>,
@@ -99,9 +103,17 @@ impl Sources for Fakes {
         self.answer(|s| s.balances.get(target.reference).cloned())
     }
     fn bank_accounts(&self, party: PartyId) -> Asking<'_, Vec<CoreAccount>> {
+        self.state().calls.push("core");
+        if self.state().silent.as_deref() == Some("core") {
+            return Box::pin(core::future::pending());
+        }
         self.answer(|s| {
             let own = party.to_string() != OTHER_PERSON;
-            Some(if own { s.core.clone() } else { Vec::new() })
+            Some(if own {
+                s.core.clone()
+            } else {
+                s.other_core.clone()
+            })
         })
     }
     fn history<'a>(&'a self, target: Target<'a>, _: Option<Instant>) -> Asking<'a, History> {
@@ -242,6 +254,12 @@ impl World {
             random,
             fakes,
         }
+    }
+
+    /// The same with this check of approvals wired.
+    pub(crate) fn approving(mut self, approvals: impl Approvals + 'static) -> Self {
+        self.module = self.module.with_approvals(Arc::new(approvals));
+        self
     }
 
     /// Connections that sign in as the module does.
