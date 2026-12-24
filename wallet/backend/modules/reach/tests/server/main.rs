@@ -8,11 +8,16 @@
     clippy::expect_used,
     clippy::panic,
     clippy::arithmetic_side_effects,
+    clippy::indexing_slicing,
+    clippy::as_conversions,
     reason = "a test may stop at a broken answer"
 )]
 
 mod gateway;
 mod line;
+mod platform;
+mod state;
+mod tree;
 mod words;
 mod world;
 
