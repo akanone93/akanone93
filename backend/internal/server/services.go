@@ -62,6 +62,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
+	messagekeys "github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -825,6 +826,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		DB: k.db, Audit: k.log, IDs: k.gen, Institutions: institutions,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
+		},
+		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
+			return messagekeys.NumberHash(ctx, q, k.backend, app, number) //nolint:wrapcheck // wrapped by the caller
 		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, k.backend, app) //nolint:wrapcheck // wrapped by the caller

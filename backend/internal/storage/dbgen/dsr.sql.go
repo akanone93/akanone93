@@ -267,6 +267,24 @@ func (q *Queries) DsrEraseSessionReplays(ctx context.Context, arg DsrEraseSessio
 	return result.RowsAffected(), nil
 }
 
+const dsrEraseSmsMessages = `-- name: DsrEraseSmsMessages :execrows
+DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+`
+
+type DsrEraseSmsMessagesParams struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	NumberHash     []byte
+}
+
+func (q *Queries) DsrEraseSmsMessages(ctx context.Context, arg DsrEraseSmsMessagesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dsrEraseSmsMessages, arg.OrganizationID, arg.AppID, arg.NumberHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const dsrEraseTelemetryEvents = `-- name: DsrEraseTelemetryEvents :execrows
 DELETE FROM telemetry_events WHERE organization_id = $1 AND device_id = $2
 `
@@ -768,6 +786,50 @@ type DsrExportSessionReplaysParams struct {
 
 func (q *Queries) DsrExportSessionReplays(ctx context.Context, arg DsrExportSessionReplaysParams) ([][]byte, error) {
 	rows, err := q.db.Query(ctx, dsrExportSessionReplays, arg.OrganizationID, arg.DeviceID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var document []byte
+		if err := rows.Scan(&document); err != nil {
+			return nil, err
+		}
+		items = append(items, document)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dsrExportSmsMessages = `-- name: DsrExportSmsMessages :many
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', plugin, 'template', template, 'channel', channel,
+                          'state', state, 'reason', reason, 'segments', segments, 'providerId', provider_id, 'attempts', attempts,
+                          'createdAt', created_at, 'updatedAt', updated_at, 'expiresAt', expires_at)::jsonb AS document
+  FROM sms_messages
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY id
+ LIMIT $4
+`
+
+type DsrExportSmsMessagesParams struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	NumberHash     []byte
+	RowLimit       int32
+}
+
+// What was sent to a number. The text and the number are sealed while a
+// message waits and gone afterwards, so a document has neither.
+func (q *Queries) DsrExportSmsMessages(ctx context.Context, arg DsrExportSmsMessagesParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, dsrExportSmsMessages,
+		arg.OrganizationID,
+		arg.AppID,
+		arg.NumberHash,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

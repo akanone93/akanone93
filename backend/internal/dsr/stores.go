@@ -5,7 +5,11 @@ package dsr
 
 import (
 	"context"
+	"fmt"
+	"regexp"
 	"slices"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -38,6 +42,10 @@ type UserData interface {
 	Erase(ctx context.Context, q *dbgen.Queries, organization, app, user string) (int64, error)
 }
 
+// NumberHash returns the pseudonym under which a number is kept in an app, in
+// the caller's transaction. It is nil when the app has none for anybody.
+type NumberHash func(ctx context.Context, q *dbgen.Queries, organization, app, number string) ([]byte, error)
+
 // StorageDelegates names, in an archive and in the tombstones, what an
 // institution keeps for the end users of an app itself. It is not in the
 // personal-data map, which lists the tables of Plux.
@@ -57,10 +65,10 @@ type Institutions interface {
 
 // executors returns the executors of a kind of subject, in the fixed order
 // erasure follows. A device's record comes last, after its credentials.
-func executors(kind Kind, users UserData) []executor {
+func executors(kind Kind, o Options) []executor {
 	switch kind {
 	case KindEndUser:
-		return endUserExecutors(users)
+		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(o.NumberHash))
 	case KindUser:
 		return userExecutors()
 	default:
@@ -78,6 +86,47 @@ func endUserExecutors(users UserData) []executor {
 			},
 			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
 				return users.Erase(ctx, q, storage.ID(s.org), s.app, s.user)
+			},
+		},
+	}
+}
+
+// numberForm is a number in E.164.
+var numberForm = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+
+// numberExecutors are the stores keyed by the number of an end user. The
+// institution's identity of a person leads to no number, because Plux keeps no
+// link between them, so they hold something only of a person whom the request
+// names by their number.
+func numberExecutors(hash NumberHash) []executor {
+	of := func(ctx context.Context, q *dbgen.Queries, s resolved) (app pgtype.UUID, number []byte, err error) {
+		if !numberForm.MatchString(s.user) {
+			return app, nil, nil
+		}
+		if app, err = storage.UUID(s.app); err != nil {
+			return app, nil, fmt.Errorf("dsr: %w", err)
+		}
+		if number, err = hash(ctx, q, storage.ID(s.org), s.app, s.user); err != nil {
+			return app, nil, fmt.Errorf("dsr: find the number: %w", err)
+		}
+		return app, number, nil
+	}
+	return []executor{
+		{
+			store: "sms_messages",
+			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+				app, number, err := of(ctx, q, s)
+				if err != nil || number == nil {
+					return nil, err
+				}
+				return q.DsrExportSmsMessages(ctx, dbgen.DsrExportSmsMessagesParams{OrganizationID: s.org, AppID: app, NumberHash: number, RowLimit: limit})
+			},
+			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+				app, number, err := of(ctx, q, s)
+				if err != nil || number == nil {
+					return 0, err
+				}
+				return q.DsrEraseSmsMessages(ctx, dbgen.DsrEraseSmsMessagesParams{OrganizationID: s.org, AppID: app, NumberHash: number})
 			},
 		},
 	}

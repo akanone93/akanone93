@@ -137,6 +137,7 @@ func TestDataSubjectsReachInstitutions_CHN_017(t *testing.T) {
 		}
 		s, err := dsr.NewService(dsr.Options{
 			DB: w.DB, Audit: w.Log, IDs: w.Gen, Limits: w.Limits, Institutions: institutions,
+			NumberHash: func(context.Context, *dbgen.Queries, string, string, string) ([]byte, error) { return nil, nil },
 			UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, _, app string) ([]userdata.Key, error) {
 				return keyring.Keys(ctx, q, backend, app)
 			}),

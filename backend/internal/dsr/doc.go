@@ -8,7 +8,9 @@
 //
 // An end user is a person who uses an app over a text channel, named by the
 // app and the identity the institution gives them (CHN-018). What is kept for
-// them is sealed, so it is reached through UserData.
+// them is sealed, so it is reached through UserData. The SMS sent to a person
+// are kept by the hash of their number alone, so a request reaches them when
+// its identity is the number in E.164.
 //
 // The personal-data map (Map) is the declarative registry of every store
 // that holds, or by its column names could hold, personal data: its device
