@@ -22,8 +22,8 @@ use kit_errors::GeneralError;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_testdb::TestDb;
 use operations::{
-    ActFault, ActionCall, Criterion, DecisionCall, Down, OpsEntry, OpsMatch, OpsModule, OpsSection,
-    PeerFault, Peers, Root, Visibility,
+    ActFault, ActionCall, Alarms, Criterion, DecisionCall, Down, OpsEntry, OpsMatch, OpsModule,
+    OpsSection, PeerFault, Peers, Record, Root, Visibility, Watch,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -49,6 +49,23 @@ pub(crate) struct Others {
     /// Roles of single persons; the others have `role`.
     pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
+    pub(crate) watched: Mutex<Vec<Record>>,
+}
+
+impl Watch for Others {
+    async fn store(&self, records: &[Record]) -> Result<(), Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        self.watched.lock().unwrap().extend_from_slice(records);
+        Ok(())
+    }
+}
+
+impl Alarms for Others {
+    fn raise(&self, code: &'static str, _: &str) {
+        self.alerts.lock().unwrap().push(code);
+    }
 }
 
 impl Peers for Others {

@@ -81,4 +81,10 @@ kit_db::queries! {
         (&'a str, i32) -> (String, String, Option<String>, i16, String, i64, String,
             Option<String>, Option<i64>, String, i64, Option<String>);
     read OwnParties = "queries/own_parties.sql": (&'a [String], &'a str, &'a str) -> (String);
+    write MarkDelivered = "queries/mark_delivered.sql": (i64,) -> ();
+    read Undelivered = "queries/undelivered.sql": () -> (i64, Vec<u8>, String, i64);
+    read Unanswered = "queries/unanswered.sql": (i64,) -> (RowId,);
+    write ForeignAudit = "queries/foreign_audit.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a str, Option<&'a str>,
+            &'a str, &'a str) -> ();
 }

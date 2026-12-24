@@ -12,22 +12,27 @@ mod audit;
 mod decide;
 mod entry;
 mod fault;
+mod foreign;
 mod interface;
 mod module;
 mod once;
 mod peers;
+mod ports;
 mod queries;
 mod queue;
 mod search;
 mod sensitive;
+mod tick;
 mod view;
 mod work;
 
+pub use foreign::{ForeignEntry, Restriction};
 pub use interface::*;
 pub use module::OpsModule;
 pub use peers::{
     ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, Visibility,
 };
+pub use ports::{Alarms, Record, Watch};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -74,6 +79,11 @@ pub const MIGRATIONS: &[Migration] = &[
         286,
         "0286_operations_decisions",
         include_str!("../../../migrations/0286_operations_decisions.sql"),
+    ),
+    Migration::new(
+        287,
+        "0287_operations_delivery",
+        include_str!("../../../migrations/0287_operations_delivery.sql"),
     ),
 ];
 

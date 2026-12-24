@@ -17,6 +17,7 @@ use crate::once::{Once, row};
 use crate::peers::{ActFault, ActionCall, Peers};
 use crate::queries::{ActionById, ActionByKey, ClaimedItem, MoveAction, NewAction};
 use crate::sensitive::{self, row_of};
+use crate::tick::Pending;
 use crate::view::{staff_of, uuid};
 use crate::{
     ApproveActionRequest, ApproveActionResponse, OpsError, PrepareActionRequest,
@@ -485,7 +486,50 @@ impl<P: Peers> OpsModule<P> {
                 Err(ActFault::Lost) => {}
             }
         }
+        self.later(principal, Pending::Action(kept.id));
         Ok(false)
+    }
+
+    /// Asks the owner once more about an action that got no answer, under the same key and
+    /// pass. `true` when nothing is left to do.
+    pub(crate) async fn ask_again(
+        &self,
+        context: &mut Context,
+        principal: &Principal,
+        id: RowId,
+    ) -> Result<bool, Fault> {
+        let kept = self.by_id(context, &uuid(*id.as_bytes())?).await?;
+        if kept.state != "sent" {
+            return Ok(true);
+        }
+        let call = ActionCall {
+            action: kept.spec.0,
+            class: kept.spec.3,
+            subject: &kept.subject,
+            party: kept.party,
+            change: kept.change.as_deref(),
+            content: None,
+            key: &kept.key,
+            reason: &kept.reason,
+        };
+        match self.peers.act(principal, call).await {
+            Ok(()) => {
+                let entry = self
+                    .entry(principal, APPROVE, None)
+                    .party(kept.party)
+                    .subject(&kept.subject)
+                    .reason(&kept.reason);
+                self.shift(context, &kept, "sent", "done", None, None, entry)
+                    .await?;
+                Ok(true)
+            }
+            // A refusal of a later try does not say what became of the first one.
+            Err(ActFault::Refused(_)) => {
+                self.peers.raise("ops.actionUnanswered", &kept.key);
+                Ok(true)
+            }
+            Err(ActFault::Lost) => Ok(false),
+        }
     }
 
     pub(crate) async fn approve(

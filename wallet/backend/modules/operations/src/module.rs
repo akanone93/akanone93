@@ -10,7 +10,9 @@
 )]
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+use kit_contract::Principal;
 
 use kit_contract::NoError;
 use kit_contract::shared::queue::{
@@ -24,6 +26,7 @@ use kit_ids::{Clock, Random};
 use crate::fault::{halt, queue_refusal, refusal};
 use crate::once::Once;
 use crate::peers::Peers;
+use crate::tick::Pending;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
     ApproveActionResponse, ApproveAdjustmentRequest, ApproveAdjustmentResponse, ApproveBulkRequest,
@@ -58,6 +61,9 @@ pub struct OpsModule<P> {
     pub(crate) peers: Arc<P>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    /// Calls that got no answer, with the pass under which they were made. They are lost
+    /// with the program; a repeat of a person then carries them out.
+    pub(crate) pending: Mutex<Vec<(Principal, Pending)>>,
 }
 
 impl<P> core::fmt::Debug for OpsModule<P> {
@@ -73,6 +79,7 @@ impl<P: Peers> OpsModule<P> {
             peers,
             clock,
             random,
+            pending: Mutex::new(Vec::new()),
         }
     }
 }
