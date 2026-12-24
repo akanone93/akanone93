@@ -6,7 +6,8 @@
 use deadpool_postgres::{Object, Pool};
 use proofs::{
     Algorithm, CellId, Connector, Env, Expected, Hash, Instant, Key, Keys, Kind, PartyId, Refusal,
-    ServiceLevel, Statement, Stop, Text, Tolerance, Unchecked, Unused, UssdInput, Word as _,
+    ServiceLevel, Single, StaffKeys, Statement, Stop, Text, Tolerance, Unchecked, Unused,
+    UssdInput, Word as _,
 };
 use tokio::sync::Semaphore;
 
@@ -58,6 +59,9 @@ pub struct Setup {
     pub gateway: Part,
     /// The watch.
     pub watch: Part,
+    /// The custodians of the key ceremony: their keys are given at installation, and the list of
+    /// the first staff keys counts only with two of them.
+    pub custodians: Part,
     /// Where staff sign.
     pub places: WebPlaces,
     /// How far the clock of another part may be ahead.
@@ -77,6 +81,7 @@ pub struct PinService<K, G, S> {
     pub(crate) turns: Semaphore,
     gateway: Keys,
     watch: Keys,
+    custodians: Keys,
 }
 
 impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
@@ -86,8 +91,9 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     /// # Errors
     /// [`Refusal::Key`].
     pub fn new(pool: Pool, keys: K, guard: G, source: S, setup: Setup) -> Result<Self, Refusal> {
-        let gateway = part_keys::<UssdInput>(&setup.gateway, &setup.cell)?;
-        let watch = part_keys::<Stop>(&setup.watch, &setup.cell)?;
+        let gateway = part_keys::<UssdInput>(&setup.gateway, &setup.cell, setup.env)?;
+        let watch = part_keys::<Stop>(&setup.watch, &setup.cell, setup.env)?;
+        let custodians = part_keys::<StaffKeys>(&setup.custodians, &setup.cell, setup.env);
         Ok(Self {
             pool,
             keys,
@@ -97,6 +103,7 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
             setup,
             gateway,
             watch,
+            custodians: custodians?,
         })
     }
 
@@ -105,7 +112,7 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     }
 
     /// Checks a statement of the gateway.
-    pub(crate) fn from_gateway(
+    pub(crate) fn gateway_statement(
         &self,
         text: &str,
         now: Instant,
@@ -114,7 +121,7 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     }
 
     /// Checks a statement of the watch.
-    pub(crate) fn from_watch(
+    pub(crate) fn watch_statement(
         &self,
         text: &str,
         now: Instant,
@@ -123,7 +130,31 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     }
 
     /// Checks a statement of one of the connector programs whose keys are known.
-    pub(crate) fn from_connector(
+    /// The list of a key ceremony: two statements with one payload, under two keys of
+    /// custodians.
+    pub(crate) fn custodian_list(
+        &self,
+        first: &str,
+        second: &str,
+        now: Instant,
+    ) -> Result<Statement<Unused<StaffKeys>>, Refusal> {
+        let expected = self.expected(&self.setup.custodians.name, now);
+        let second = Statement::received(second.to_owned());
+        Statement::received(first.to_owned()).verify_both(&second, &expected, &self.custodians)
+    }
+
+    fn expected<'a>(&'a self, issuer: &'a Text, now: Instant) -> Expected<'a> {
+        Expected {
+            issuer: issuer.as_str(),
+            audience: self.setup.name.as_str(),
+            cell: &self.setup.cell,
+            env: self.setup.env,
+            now,
+            tolerance: self.setup.tolerance,
+        }
+    }
+
+    pub(crate) fn connector_statement(
         &self,
         text: &str,
         known: &[ConnectorKey],
@@ -132,7 +163,8 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         let cell = &self.setup.cell;
         let key = |key: &ConnectorKey| {
             let (kid, issuer) = (key.kid.clone(), key.issuer.clone());
-            Key::new::<Connector>(kid, key.alg, issuer, cell.clone(), &key.public)
+            let env = self.setup.env;
+            Key::new::<Connector>(kid, key.alg, issuer, cell.clone(), env, &key.public)
         };
         let keys = Keys::new(known.iter().map(key).collect::<Result<_, _>>()?)?;
         let mut last = Refusal::Key;
@@ -145,21 +177,14 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         Err(last)
     }
 
-    fn verify<T: Kind>(
+    fn verify<T: Single>(
         &self,
         text: &str,
         issuer: &Text,
         keys: &Keys,
         now: Instant,
     ) -> Result<Statement<Unused<T>>, Refusal> {
-        let expected = Expected {
-            issuer: issuer.as_str(),
-            audience: self.setup.name.as_str(),
-            cell: &self.setup.cell,
-            env: self.setup.env,
-            now,
-            tolerance: self.setup.tolerance,
-        };
+        let expected = self.expected(issuer, now);
         let statement: Statement<Unchecked> = Statement::received(text.to_owned());
         statement.verify(&expected, keys)
     }
@@ -205,10 +230,10 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     }
 }
 
-fn part_keys<T: Kind>(part: &Part, cell: &CellId) -> Result<Keys, Refusal> {
+fn part_keys<T: Kind>(part: &Part, cell: &CellId, env: Env) -> Result<Keys, Refusal> {
     let key = |key: &PartKey| {
         let (kid, name) = (key.kid.clone(), part.name.clone());
-        Key::new::<T>(kid, key.alg, name, cell.clone(), &key.public)
+        Key::new::<T>(kid, key.alg, name, cell.clone(), env, &key.public)
     };
     Keys::new(part.keys.iter().map(key).collect::<Result<_, _>>()?)
 }

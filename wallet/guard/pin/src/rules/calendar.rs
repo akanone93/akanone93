@@ -7,6 +7,7 @@
 
 /// Year, month and day in one calendar.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[expect(clippy::struct_field_names, reason = "the three parts of a date")]
 pub(super) struct Day {
     pub(super) year: u32,
     pub(super) month: u32,
@@ -125,7 +126,7 @@ mod tests {
         assert_eq!(persian(number(day(2001, 3, 20))), day(1379, 12, 30));
         assert_eq!(persian(number(day(1990, 9, 23))), day(1369, 7, 1));
         assert_eq!(islamic(number(day(2000, 4, 6))), day(1421, 1, 1));
-        assert_eq!(islamic(number(day(2000, 4, 5))), day(1420, 12, 29));
+        assert_eq!(islamic(number(day(2000, 4, 5))), day(1420, 12, 30));
         assert_eq!(islamic(number(day(2000, 5, 6))), day(1421, 2, 1));
     }
 

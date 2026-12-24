@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
+#![allow(clippy::indexing_slicing)]
+
 use proofs::{CellId, Env, Hash, Instant, Word};
 use rustls::crypto::hpke::Hpke as _;
 

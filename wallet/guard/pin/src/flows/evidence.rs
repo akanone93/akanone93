@@ -7,7 +7,7 @@
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use proofs::{
     ApprovalId, Hash, Instant, PartyId, PersonKey, PersonWay, Seen, Shown, StaffId, StaffKind,
-    Usage, Word as _,
+    Word as _,
 };
 
 use crate::request::{GivenProof, PhoneEvidence};
@@ -250,7 +250,7 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     ) -> Result<Hash, PinError> {
         let known = lists::connector_keys(tx, matter.now).await?;
         let statement = self
-            .from_connector(statement, &known, matter.now)
+            .connector_statement(statement, &known, matter.now)
             .map_err(|_| PinError::ProofInvalid)?;
         let common = statement.common();
         let used = once(
@@ -262,8 +262,11 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         );
         // The register is `used_proof`: it is asked for all proofs of the call together, and
         // written in the transaction in which they count.
+        // The register of used statements is `pin.used_proof`, asked before anything is
+        // stored.
+        let usage = statement.entry().entered();
         let statement = statement
-            .use_once(Usage::First)
+            .use_once(usage)
             .map_err(|_| PinError::ProofInvalid)?;
         let Seen::Person(seen) = &statement.body().seen else {
             return Err(PinError::ProofInvalid);

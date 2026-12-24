@@ -176,6 +176,7 @@ fn waits(value: &[String]) -> Result<Vec<(u32, u64)>, OutOfBounds> {
 }
 
 #[cfg(test)]
+#[allow(clippy::type_complexity)]
 mod tests {
     use super::{OutOfBounds, Settings};
 

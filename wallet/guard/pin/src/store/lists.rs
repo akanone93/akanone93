@@ -92,6 +92,34 @@ pub(crate) async fn rights_of(
 }
 
 /// Adds a key. A credential that the list has held before is refused.
+/// Number and payload hash of the list of a key ceremony that was taken last.
+pub(crate) async fn last_key_list(tx: &Tx<'_>) -> Result<Option<(u64, Hash)>, PinError> {
+    let statement = tx
+        .prepare_cached("SELECT n, payload_hash FROM pin.staff_list ORDER BY n DESC LIMIT 1")
+        .await?;
+    let read = |row: tokio_postgres::Row| {
+        let number = u64::try_from(row.try_get::<_, i64>(0)?).map_err(|_| ODD_ROW)?;
+        let hash: &[u8] = row.try_get(1)?;
+        Ok((
+            number,
+            Hash::from(<[u8; 32]>::try_from(hash).map_err(|_| ODD_ROW)?),
+        ))
+    };
+    let row = tx.query_opt(&statement, &[]).await?;
+    row.map(read).transpose()
+}
+
+/// Notes that a list of a key ceremony was taken.
+pub(crate) async fn add_key_list(tx: &Tx<'_>, number: u64, payload: Hash) -> Result<(), PinError> {
+    let statement = tx
+        .prepare_cached("INSERT INTO pin.staff_list (n, payload_hash) VALUES ($1, $2)")
+        .await?;
+    let number = i64::try_from(number).map_err(|_| PinError::ProofInvalid)?;
+    let payload = payload.as_bytes().as_slice();
+    tx.execute(&statement, &[&number, &payload]).await?;
+    Ok(())
+}
+
 pub(crate) async fn add_staff_key(tx: &Tx<'_>, key: &StaffKey) -> Result<bool, PinError> {
     let statement = tx
         .prepare_cached(
@@ -329,9 +357,9 @@ pub(crate) async fn level(tx: &Tx<'_>, now: Instant) -> Result<ServiceLevel, Pin
     let statement = tx
         .prepare_cached(
             "SELECT level FROM pin.stop WHERE scope = 'cell' \
-             AND (until IS NULL OR until > $1) AND NOT EXISTS (SELECT FROM pin.stop AS later \
-             WHERE later.scope = 'cell' AND later.action = 'lift' \
-             AND later.number > stop.number)",
+             AND (action = 'lift' OR until IS NULL OR until > $1) \
+             AND number >= (SELECT coalesce(max(number), 0) FROM pin.stop \
+             WHERE scope = 'cell' AND action = 'lift')",
         )
         .await?;
     let mut strictest = ServiceLevel::Normal;

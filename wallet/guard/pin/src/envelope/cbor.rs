@@ -80,9 +80,10 @@ impl<'a> Reader<'a> {
 pub(super) fn texts(members: &[(&str, &str)]) -> Option<Vec<u8>> {
     let mut bytes = vec![head(MAP, members.len())?];
     for text in members.iter().flat_map(|(name, text)| [name, text]) {
-        match head(TEXT, text.len()) {
-            Some(short) => bytes.push(short),
-            None => bytes.extend([TEXT << 5 | 24, u8::try_from(text.len()).ok()?]),
+        if let Some(short) = head(TEXT, text.len()) {
+            bytes.push(short);
+        } else {
+            bytes.extend([TEXT << 5 | 0x18, u8::try_from(text.len()).ok()?]);
         }
         bytes.extend_from_slice(text.as_bytes());
     }
@@ -95,6 +96,7 @@ fn head(kind: u8, number: usize) -> Option<u8> {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     use super::{Reader, texts};
     use proptest::prelude::*;

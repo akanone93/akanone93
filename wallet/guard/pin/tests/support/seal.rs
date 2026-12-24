@@ -4,6 +4,7 @@
 //! Seals envelopes as the runtime of the app and the gateway do, with the HPKE of `rustls`.
 
 #![allow(
+    clippy::decimal_bitwise_operands,
     dead_code,
     unreachable_pub,
     clippy::unwrap_used,

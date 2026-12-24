@@ -93,6 +93,7 @@ impl Count {
 }
 
 #[cfg(test)]
+#[allow(clippy::arithmetic_side_effects)]
 mod tests {
     use super::{Barred, Count, State};
     use crate::settings::Settings;

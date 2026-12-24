@@ -114,8 +114,10 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
                     phone_key: Some(*phone_key),
                 }),
             Maker::Ussd { input } => {
-                let statement = self.from_gateway(input, now).ok()?;
-                let statement = statement.use_once(proofs::Usage::First).ok()?;
+                let statement = self.gateway_statement(input, now).ok()?;
+                // A second use is refused by the one-time number inside the envelope that it names.
+                let usage = statement.entry().entered();
+                let statement = statement.use_once(usage).ok()?;
                 let session = opened.device.clone();
                 let input = statement.body();
                 input.proves_secret(&session, &entry.envelope).ok()?;

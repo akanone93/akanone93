@@ -204,6 +204,8 @@ pub enum List {
     Stop,
     /// Settings of the PIN.
     Setting,
+    /// The list of a key ceremony, which brings the first staff keys.
+    StaffKeyList,
 }
 
 /// What an entry does.
@@ -226,6 +228,9 @@ pub struct ListEntry {
     pub content: Vec<u8>,
     /// The signatures of the staff, that of the person who has prepared it first.
     pub signatures: Vec<StaffEvidence>,
+    /// For the list of a key ceremony the statement of the second custodian; `content` is that of
+    /// the first. Empty for every other list.
+    pub co_signed: Vec<u8>,
 }
 
 /// How long the answer of a call is kept for a repeat, in milliseconds.
@@ -289,8 +294,7 @@ impl Parts {
     fn proofs(&mut self, approval: Option<&ApprovalId>, proofs: &[GivenProof]) {
         self.add(
             approval
-                .map(proofs::Word::write)
-                .unwrap_or_default()
+                .map_or_else(String::new, proofs::Word::write)
                 .as_bytes(),
         );
         for proof in proofs {

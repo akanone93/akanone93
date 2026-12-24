@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! BLAKE2b (RFC 7693) without a key, as far as Argon2id needs it.
+//! `BLAKE2b` (RFC 7693) without a key, as far as Argon2id needs it.
 
 use zeroize::Zeroizing;
 
@@ -125,6 +125,10 @@ fn round(v: &mut [u64; 16], m: &[u64; 16]) {
     clippy::indexing_slicing,
     reason = "the callers above name places below 16 only"
 )]
+#[expect(
+    clippy::many_single_char_names,
+    reason = "the letters are those of RFC 7693"
+)]
 fn mix(v: &mut [u64; 16], [a, b, c, d]: [usize; 4], one: u64, other: u64) {
     v[a] = v[a].wrapping_add(v[b]).wrapping_add(one);
     v[d] = (v[d] ^ v[a]).rotate_right(32);
@@ -142,7 +146,11 @@ mod tests {
     use super::blake2b;
 
     fn hex(bytes: &[u8]) -> String {
-        bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+        use std::fmt::Write as _;
+        bytes.iter().fold(String::new(), |mut text, byte| {
+            let _ = write!(text, "{byte:02x}");
+            text
+        })
     }
 
     /// The first is the example of RFC 7693, appendix A.

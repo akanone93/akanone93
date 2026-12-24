@@ -119,6 +119,7 @@ fn shows(digits: &[u8], Day { year, month, day }: Day) -> bool {
 }
 
 #[cfg(test)]
+#[allow(clippy::arithmetic_side_effects)]
 mod tests {
     use super::{OF_THE_RELEASE, Personal, is_weak};
     use crate::Pin;

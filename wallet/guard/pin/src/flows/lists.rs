@@ -4,10 +4,10 @@
 //! `pin.ApplyEntries`: entries of the signed lists. The signatures of every entry are checked
 //! here, whoever brings it.
 
-use proofs::{Hash, Instant, StaffKind, StopAction, Usage, Word as _};
+use proofs::{Hash, Instant, StaffKind};
 
 use crate::listed::{Listed, name};
-use crate::request::{List, ListChange, ListEntry};
+use crate::request::{List, ListEntry};
 use crate::service::PinService;
 use crate::staff::{Order, Signer, check};
 use crate::store::lists::{self, Ending, StaffKey};
@@ -17,10 +17,10 @@ use crate::{Guard, KeyService, PinError, Source};
 /// The most entries of one call.
 const MOST: usize = 100;
 
-const ADMINISTER: &str = "wallet.staff.administer";
+pub(super) const ADMINISTER: &str = "wallet.staff.administer";
 const CONFIRMERS: &str = "wallet.identity.confirmers";
 const SETTINGS: &str = "wallet.config.approve";
-const LIFT: &str = "wallet.watch.lift";
+pub(super) const LIFT: &str = "wallet.watch.lift";
 
 impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     /// Takes entries of the signed lists in their order: all are stored or none. Returns how
@@ -50,8 +50,10 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
     }
 
     async fn apply(&self, tx: &Tx<'_>, entry: &ListEntry, now: Instant) -> Result<(), PinError> {
-        if entry.list == List::Stop {
-            return self.apply_stop(tx, entry, now).await;
+        match entry.list {
+            List::Stop => return self.apply_stop(tx, entry, now).await,
+            List::StaffKeyList => return self.apply_key_list(tx, entry, now).await,
+            _ => {}
         }
         let listed = Listed::read(entry.list, entry.change, &entry.content);
         let listed = listed.ok_or(PinError::ProofInvalid)?;
@@ -106,57 +108,12 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
             Err(PinError::ProofInvalid)
         }
     }
-
-    /// The word of the watch alone stops and tightens. A lift needs two members of staff as
-    /// well, who have signed over exactly this order.
-    async fn apply_stop(
-        &self,
-        tx: &Tx<'_>,
-        entry: &ListEntry,
-        now: Instant,
-    ) -> Result<(), PinError> {
-        let text = std::str::from_utf8(&entry.content).map_err(|_| PinError::ProofInvalid)?;
-        let statement = self
-            .from_watch(text, now)
-            // The table of orders is the register: it takes each name and number once.
-            .and_then(|statement| statement.use_once(Usage::First))
-            .map_err(|_| PinError::ProofInvalid)?;
-        let (stop, id) = (statement.body(), statement.common().jti.as_str());
-        if entry.change != ListChange::Add {
-            return Err(PinError::ProofInvalid);
-        }
-        if stop.action == StopAction::Lift {
-            let order = Order {
-                kind: StaffKind::StopLift,
-                op: None,
-                object: id,
-                complete: &entry.content,
-            };
-            let signers = check(tx, &entry.signatures, &order, &self.setup.places, now).await?;
-            if !are_two(&signers, LIFT, true) {
-                return Err(PinError::ProofInvalid);
-            }
-        }
-        let order = lists::Order {
-            id,
-            number: stop.n,
-            action: stop.action.write(),
-            scope: stop.scope.write(),
-            level: stop.level,
-            until: stop.until,
-        };
-        if lists::add_stop(tx, &order).await? {
-            Ok(())
-        } else {
-            Err(PinError::ProofInvalid)
-        }
-    }
 }
 
 /// Two different persons with the right: the first has prepared, a later one approves.
 /// `in_console` asks for the second look: the approving signature is given in the safety
 /// console.
-fn are_two(signers: &[Signer], right: &str, in_console: bool) -> bool {
+pub(super) fn are_two(signers: &[Signer], right: &str, in_console: bool) -> bool {
     let Some((first, others)) = signers.split_first() else {
         return false;
     };

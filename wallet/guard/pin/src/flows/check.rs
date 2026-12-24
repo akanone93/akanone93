@@ -62,13 +62,11 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
             Some(step @ (Step::Refused(_) | Step::Right(..) | Step::Done(..))) => step,
             _ => self.compare_entry(slot, request, call, now).await?,
         };
-        match step {
-            Step::Refused(refused) => Err(refused.error(now)),
-            _ => {
-                let (_, proof) = self.proof_of(slot, &subject, now).await?;
-                proof.ok_or(PinError::EnvelopeInvalid)
-            }
+        if let Step::Refused(refused) = step {
+            return Err(refused.error(now));
         }
+        let (_, proof) = self.proof_of(slot, &subject, now).await?;
+        proof.ok_or(PinError::EnvelopeInvalid)
     }
 
     /// What is stored under this key. Refused if it belongs to another call.

@@ -76,8 +76,8 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
             slow.await.map_err(|_| busy)?
         };
         let person = party.write();
-        let parts = [DOMAIN, person.as_bytes(), &[0], &salt, slow.as_slice()];
-        let input = Zeroizing::new(parts.concat());
+        let fields = [DOMAIN, person.as_bytes(), &[0], &salt, slow.as_slice()];
+        let input = Zeroizing::new(fields.concat());
         Ok(self.keys.keyed_hash(key, &input).await?)
     }
 }

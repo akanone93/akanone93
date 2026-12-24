@@ -4,6 +4,9 @@
 //! A key service for tests, with keys in memory. It can be stopped, and it counts what it does.
 
 #![allow(
+    clippy::disallowed_methods,
+    clippy::unused_async_trait_impl,
+    clippy::arithmetic_side_effects,
     dead_code,
     unreachable_pub,
     clippy::unwrap_used,

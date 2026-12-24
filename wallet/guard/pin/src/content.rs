@@ -67,6 +67,7 @@ fn with_entry(bytes: &[u8]) -> Option<(Content, Option<Hash>)> {
 }
 
 #[cfg(test)]
+#[allow(clippy::manual_assert_eq)]
 mod tests {
     use super::Confirmed;
     use proofs::{Binding, Channel, Entry, Hash, PhoneAdd, Word as _, content};

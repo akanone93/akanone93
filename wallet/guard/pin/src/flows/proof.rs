@@ -3,6 +3,8 @@
 
 //! The one place where a PIN proof is made. It takes only a stored call whose PIN was right.
 
+use std::fmt::Write as _;
+
 use proofs::{
     Algorithm, Common, Draft, Hash, Instant, PartyId, PinProof, PinPurpose, Text, Word as _,
 };
@@ -32,7 +34,11 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         // The two marks of a random UUID: version 4 and its variant.
         *six = (*six & 0x0f) | 0x40;
         *eight = (*eight & 0x3f) | 0x80;
-        let digits: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+        let digits = bytes.iter().fold(String::new(), |mut text, byte| {
+            // Writing into a string cannot fail.
+            let _ = write!(text, "{byte:02x}");
+            text
+        });
         let part = |from, to| digits.get(from..to).unwrap_or_default();
         let id = [
             part(0, 8),
@@ -82,7 +88,10 @@ impl<K: KeyService, G: Guard, S: Source> PinService<K, G, S> {
         let draft = Draft::new(Algorithm::Es256, key, &common, &body)
             .map_err(|_| PinError::NotAvailable(Missing::Machine))?;
         let signature = self.keys.sign(key, draft.bytes()).await?;
-        let proof = draft.sign(&signature).as_str().to_owned();
+        let signed = draft
+            .sign(&signature)
+            .map_err(|_| PinError::NotAvailable(Missing::KeyService))?;
+        let proof = signed.as_str().to_owned();
         self.store_proof(slot, subject.party, (set, named), proof)
             .await
     }

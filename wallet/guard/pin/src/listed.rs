@@ -78,7 +78,7 @@ impl Listed {
                 value: texts(from, "value")?,
             },
             // A stop order is a statement of the watch, and a setting is only replaced.
-            (List::Stop, _) | (List::Setting, ListChange::End) => return None,
+            (List::Stop | List::StaffKeyList, _) | (List::Setting, ListChange::End) => return None,
         };
         object.finish().ok()?;
         Some(listed)
@@ -107,6 +107,7 @@ pub(crate) const fn name(list: List) -> &'static str {
         List::ConnectorKey => "connector_key",
         List::Stop => "stop",
         List::Setting => "setting",
+        List::StaffKeyList => "staff_key_list",
     }
 }
 

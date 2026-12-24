@@ -15,9 +15,30 @@ AS $$ SELECT pg_advisory_xact_lock(1, 1) $$;
 CREATE TABLE pin.entry (
     hash       pin.hash PRIMARY KEY,
     list       text NOT NULL
-               CHECK (list IN ('staff_key', 'confirmer', 'connector_key', 'stop', 'setting')),
+               CHECK (list IN ('staff_key', 'confirmer', 'connector_key', 'stop', 'setting',
+                              'staff_key_list')),
     applied_at timestamptz NOT NULL
 );
+
+-- The lists of the key ceremonies that were taken, so that each follows the one before.
+CREATE TABLE pin.staff_list (
+    n            bigint PRIMARY KEY CHECK (n > 0),
+    payload_hash pin.hash NOT NULL
+);
+
+CREATE FUNCTION pin.keep_list_order() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog
+AS $$
+BEGIN
+    IF NEW.n <> (SELECT coalesce(max(n), 0) + 1 FROM pin.staff_list) THEN
+        RAISE EXCEPTION 'a list follows the one before' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER keep_list_order BEFORE INSERT ON pin.staff_list
+    FOR EACH ROW EXECUTE FUNCTION pin.keep_list_order();
 
 CREATE TABLE pin.staff_key (
     credential  text PRIMARY KEY CHECK (credential <> ''),
@@ -81,8 +102,9 @@ CREATE TRIGGER keep_ended BEFORE UPDATE ON pin.connector_key
     FOR EACH ROW EXECUTE FUNCTION pin.keep_ended();
 
 REVOKE ALL ON ALL TABLES IN SCHEMA pin FROM PUBLIC;
-REVOKE ALL ON FUNCTION pin.keep_ended(), pin.lock_lists() FROM PUBLIC;
+REVOKE ALL ON FUNCTION pin.keep_ended(), pin.lock_lists(),
+    pin.keep_list_order() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION pin.lock_lists() TO wallet_pin;
 GRANT SELECT, INSERT ON pin.entry, pin.staff_key, pin.confirmer, pin.connector_key, pin.stop,
-    pin.setting TO wallet_pin;
+    pin.setting, pin.staff_list TO wallet_pin;
 GRANT UPDATE (ended_at) ON pin.staff_key, pin.confirmer, pin.connector_key TO wallet_pin;
