@@ -107,6 +107,12 @@ impl Parties {
         request: &CreateRequest,
     ) -> Result<CreateResponse, Fault> {
         fits(request)?;
+        if let Some(script) = self.settings.payment_script
+            && request.kind == PartyKind::Person
+            && !request.names.iter().any(|n| n.script == script)
+        {
+            return Err(Fault::field("names"));
+        }
         let party = PartyId::new(&*self.clock, &*self.random);
         let service = self.sealer.service();
         let keys = NewKeys {

@@ -10,9 +10,14 @@
     reason = "tests may stop"
 )]
 
+mod changes;
 mod merge;
+mod organisations;
 mod phones;
+mod private;
+mod reading;
 mod register;
+mod relations;
 mod secrets;
 mod upkeep;
 mod world;

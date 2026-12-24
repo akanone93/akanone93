@@ -74,8 +74,34 @@ macro_rules! later_writes {
     )+};
 }
 
+/// Operations that pass the principal and the request on, in a transaction or on the context.
+macro_rules! passes {
+    ($store:ty: $($method:ident($request:ty) -> $answer:ty = $op:ident, $inner:ident;)+) => {$(
+        async fn $method(
+            &self,
+            store: &mut $store,
+            admitted: &Admitted<op::$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<PartyError>> {
+            let principal = admitted.principal();
+            self.$inner(store, principal, &request).await.map_err(refusal)
+        }
+    )+};
+}
+
 impl PartyApi for Parties {
     type Store = DbStore;
+
+    async fn update(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Update>,
+        request: UpdateRequest,
+    ) -> Result<UpdateResponse, Refusal<PartyError>> {
+        self.update_in(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
 
     async fn create(
         &self,
@@ -300,29 +326,36 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    passes! {
+        Context:
+        get(GetRequest) -> GetResponse = Get, get_in;
+        get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked, get_masked_in;
+        get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory, history_in;
+        list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations, list_relations_in;
+        match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts, match_contacts_in;
+        get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount, get_external_account_in;
+        get_note(GetNoteRequest) -> GetNoteResponse = GetNote, get_note_in;
+    }
+
+    passes! {
+        <DbStore as Store>::Transaction<'_>:
+        add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation, add_relation_in;
+        accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation, accept_relation_in;
+        end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation, end_relation_in;
+        add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument, add_document_in;
+        set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership, set_ownership_in;
+        put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee, put_nominee_in;
+        put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount, put_external_account_in;
+        put_note(PutNoteRequest) -> PutNoteResponse = PutNote, put_note_in;
+        delete_private(DeletePrivateRequest) -> DeletePrivateResponse = DeletePrivate, delete_private_in;
+    }
+
     later_reads! {
-        get(GetRequest) -> GetResponse = Get;
-        get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked;
-        get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory;
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
-        list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;
-        match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
         export(ExportRequest) -> ExportResponse = Export;
-        get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount;
-        get_note(GetNoteRequest) -> GetNoteResponse = GetNote;
     }
 
     later_writes! {
-        update(UpdateRequest) -> UpdateResponse = Update;
-        add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
-        add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation;
-        accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation;
-        end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation;
-        set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership;
-        put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee;
         cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;
-        put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount;
-        put_note(PutNoteRequest) -> PutNoteResponse = PutNote;
-        delete_private(DeletePrivateRequest) -> DeletePrivateResponse = DeletePrivate;
     }
 }

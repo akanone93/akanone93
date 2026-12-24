@@ -13,7 +13,7 @@ use crate::keys::KeyKind;
 use crate::module::{party_of, row};
 use crate::queries::{
     DecideDuplicate, MergeExecute, MergeStep, MovableContacts, MovableNumbers, RecordDeath,
-    Survivor,
+    ReportByNominee, StateOf, Survivor,
 };
 use crate::register::clear;
 use crate::seal::{seal, unseal};
@@ -145,14 +145,40 @@ impl Parties {
         self.tell(tx, surviving, PartyEvent::Merged(event)).await
     }
 
-    /// Records a death that staff saw in a document. A report alone changes nothing, and
-    /// without relations nobody can report.
+    /// The report of an active nominee. It changes no state (PTY-090).
+    async fn report_by_nominee(
+        &self,
+        tx: &mut Tx<'_>,
+        caller: &Principal,
+        request: &ReportDeathRequest,
+    ) -> Result<ReportDeathResponse, Fault> {
+        let nominee = caller.party().ok_or(PartyError::NoRightToAct)?;
+        let party = self.survivor(tx, request.party_id).await?;
+        let documents: Vec<&str> = request.document_refs.iter().map(clear).collect();
+        let found = tx.optional::<StateOf>((row(party),)).await?;
+        found.ok_or(PartyError::NoRightToAct)?;
+        let head = self.head(tx, party).await?;
+        let key = self.sealer.open(party, KeyKind::Protected, &head.protected);
+        let key = key.await?;
+        let sealed = seal(&key, party, "death_report.documents", &documents.join("\n"))?;
+        let params = (row(party), row(nominee), &*sealed);
+        let found = tx.optional::<ReportByNominee>(params).await?;
+        let state = found.and_then(|(state,)| PartyState::of(&state));
+        Ok(ReportDeathResponse {
+            state: state.ok_or(PartyError::NoRightToAct)?,
+        })
+    }
+
+    /// Records a death that staff saw in a document.
     pub(crate) async fn report_death_in(
         &self,
         tx: &mut Tx<'_>,
         caller: &Principal,
         request: &ReportDeathRequest,
     ) -> Result<ReportDeathResponse, Fault> {
+        if caller.caller() == Caller::Customer {
+            return self.report_by_nominee(tx, caller, request).await;
+        }
         if caller.caller() != Caller::Staff {
             return Err(PartyError::NoRightToAct.into());
         }
@@ -180,6 +206,7 @@ impl Parties {
                 };
                 self.tell(tx, party, PartyEvent::StatusChanged(event))
                     .await?;
+                self.end_all(tx, party, "deceased", true).await?;
             }
             "same" => {}
             "state" => return Err(PartyError::StateNotAllowed.into()),

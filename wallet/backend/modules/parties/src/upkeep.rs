@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! What every program of the module does by itself, again and again: it drops the keys of
-//! erased parties and wraps keys anew after a change of the key of the institution. Also the
-//! right to act, which no party has without a relation.
+//! erased parties and wraps keys anew after a change of the key of the institution.
 
 use core::time::Duration;
 
@@ -11,8 +10,8 @@ use kit_db::{Cause, Context};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::module::{party_of, row};
-use crate::queries::{ErasedAmong, StateOf, Survivor};
-use crate::{CheckRightRequest, CheckRightResponse, Fault, Parties, PartyError};
+use crate::queries::ErasedAmong;
+use crate::{Fault, Parties};
 
 /// The pause between two rounds that found nothing. A replica keeps an opened key of an
 /// erased party no longer than this.
@@ -58,6 +57,14 @@ impl Parties {
             })
             .await?;
         let moved = self.advance_phones(ctx).await?;
+        ctx.transaction_boxed(Cause::job("party.Relations"), |tx| {
+            Box::pin(async move {
+                self.advance_relations(tx).await?;
+                self.advance_documents(tx).await?;
+                self.drop_private(tx).await
+            })
+        })
+        .await?;
         Ok(if moved || wrapped == usize::from(BATCH) {
             Step::Busy
         } else {
@@ -81,28 +88,5 @@ impl Parties {
             }
         })
         .await;
-    }
-
-    /// Whether a party may act for another. A blocked party has no right (PTY-007), and
-    /// nobody has one without an active relation.
-    ///
-    /// # Errors
-    /// `WLT-1300` for an unknown party, else `WLT-1318`.
-    pub(crate) async fn check_right_in(
-        &self,
-        ctx: &mut Context,
-        request: &CheckRightRequest,
-    ) -> Result<CheckRightResponse, Fault> {
-        let id = row(request.party_id);
-        ctx.transaction_boxed(Cause::operation("party.CheckRight"), |tx| {
-            Box::pin(async move {
-                let id = tx.optional::<Survivor>((id,)).await?.map_or(id, |(id,)| id);
-                match tx.optional::<StateOf>((id,)).await? {
-                    None => Err(PartyError::PartyNotFound.into()),
-                    Some(_) => Err(PartyError::NoRightToAct.into()),
-                }
-            })
-        })
-        .await
     }
 }

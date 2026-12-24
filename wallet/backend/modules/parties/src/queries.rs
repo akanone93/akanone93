@@ -107,6 +107,157 @@ kit_db::queries! {
     /// The names of persons.
     read Names = "queries/names.sql":
         (&'a [RowId]) -> (RowId, String, Option<Vec<u8>>, Option<Vec<u8>>);
+    /// The columns of a party that a reading needs.
+    read ReadParty = "queries/read_party.sql": (RowId) -> (
+        String, String, String, Option<String>, Option<String>, bool, Option<String>,
+        Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>
+    );
+    /// Every name of a party.
+    read ReadNames = "queries/read_names.sql": (RowId) -> (
+        String, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>,
+        Option<Vec<u8>>, Option<Vec<u8>>, bool, Option<String>
+    );
+    /// The live contacts of a party, the verified and primary first.
+    read ReadContacts = "queries/read_contacts.sql": (RowId) -> (
+        RowId, String, Vec<u8>, String, Option<String>, Option<String>, bool
+    );
+    /// The numbers of registers of a party.
+    read ReadNumbers = "queries/read_numbers.sql":
+        (RowId) -> (String, Vec<u8>, bool, Option<String>);
+    /// The data of an organisation.
+    read ReadOrganisation = "queries/read_organisation.sql": (RowId) -> (
+        Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>, Option<String>, Option<Vec<u8>>,
+        Option<String>, bool, Option<String>
+    );
+    /// Records a full view by staff unless the daily limit is reached.
+    write Reveal = "queries/reveal.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a [String], &'a str, i64) -> (String);
+    /// Keeps an alert of a refused reading.
+    write RaiseAlert = "queries/raise_alert.sql":
+        (&'a str, &'a str, &'a str) -> (Option<String>);
+    /// Changes columns of a party.
+    write UpdateParty = "queries/update_party.sql": (
+        RowId, Option<i64>, Option<&'a str>, Option<&'a str>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a [u8]>, Option<bool>
+    ) -> (Option<String>);
+    /// Stores the name of one script.
+    write PutName = "queries/put_name.sql": (
+        RowId, &'a str, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>, bool, Option<&'a str>
+    ) -> (Option<String>);
+    /// Replaces the hashes of the name parts.
+    write SetNameParts = "queries/set_name_parts.sql":
+        (RowId, &'a [Vec<u8>]) -> (Option<String>);
+    /// Replaces the data of an organisation.
+    write PutOrganisation = "queries/put_organisation.sql": (
+        RowId, &'a [u8], Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a [u8]>,
+        Option<&'a str>, Option<&'a [u8]>, Option<&'a str>, bool, Option<&'a str>
+    ) -> (Option<String>);
+    /// Keeps the old values of changed fields.
+    write AddHistory = "queries/add_history.sql":
+        (RowId, &'a [String], &'a [Option<Vec<u8>>], &'a str, &'a str, Option<&'a [u8]>)
+        -> (Option<String>);
+    /// A page of the history, the newest first.
+    read ReadHistory = "queries/read_history.sql": (RowId, Option<&'a str>, i64, i64) -> (
+        i64, String, Option<Vec<u8>>, Option<String>, String, String, Option<Vec<u8>>
+    );
+    /// Stores a relation.
+    write AddRelationRow = "queries/add_relation.sql": (
+        RowId, &'a str, RowId, &'a str, &'a str, Option<RowId>, &'a [String], &'a str,
+        Option<&'a str>, Option<&'a [u8]>, &'a str
+    ) -> (String);
+    /// Changes the state of a relation.
+    write MoveRelation = "queries/move_relation.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>) -> (String);
+    /// One relation.
+    read ReadRelation = "queries/read_relation.sql": (RowId) -> (
+        RowId, String, String, String, String, String, String, Option<String>,
+        Option<String>, bool
+    );
+    /// Whether a proposal is older than its lifetime.
+    read Lapsed = "queries/lapsed.sql": (RowId, i64, &'a str) -> (bool);
+    /// The relations of a party or an outlet.
+    read ListRelationRows = "queries/list_relations.sql": (&'a str, Option<&'a str>, RowId, i64)
+        -> (
+            RowId, String, String, String, String, String, String, Option<String>,
+            Option<String>, bool
+        );
+    /// The relation that gives a right now.
+    read CheckRightRow = "queries/check_right.sql":
+        (RowId, &'a str, &'a str, &'a str) -> (RowId, Option<String>);
+    /// Ends relations that lapsed or ran out.
+    write EndDue = "queries/end_due.sql":
+        (&'a str, i64) -> (RowId, String, String, String, String);
+    /// Ends every relation of a party.
+    write EndForParty = "queries/end_for_party.sql":
+        (RowId, &'a str, bool) -> (RowId, String, String, String, String);
+    /// The guardianships whose notice is due.
+    write GuardianNotices = "queries/guardian_notices.sql":
+        (&'a str, i32) -> (RowId, RowId, String);
+    /// The start of the birthday on which a ward comes of age.
+    read MajorityEnd = "queries/majority_end.sql": (&'a str, i32, &'a str) -> (String);
+    /// Moves the end of the guardianships of a ward.
+    write SetGuardianEnd = "queries/set_guardian_end.sql":
+        (RowId, &'a str) -> (Option<String>);
+    /// Keeps the report of a death by a nominee.
+    write ReportByNominee = "queries/report_death_by_nominee.sql":
+        (RowId, RowId, &'a [u8]) -> (String);
+    /// Replaces the holdings of an organisation.
+    write SetHoldings = "queries/set_holdings.sql": (
+        RowId, &'a [RowId], &'a [String], &'a [i32], &'a [Vec<u8>], i32, i32
+    ) -> (String);
+    /// The beneficial owners of an organisation.
+    read ReadOwners = "queries/read_owners.sql":
+        (RowId, i32) -> (RowId, i32, String, String, String);
+    /// Records order and share of a nominee.
+    write PutNomineeRow = "queries/put_nominee.sql":
+        (RowId, i32, i32, Option<&'a [u8]>) -> (String);
+    /// Records an identity document.
+    write AddDocumentRow = "queries/add_document.sql": (
+        RowId, RowId, &'a str, &'a [u8], &'a [u8], &'a str, Option<&'a [u8]>,
+        Option<&'a [u8]>, &'a str, Option<&'a str>, Option<&'a [u8]>, &'a str
+    ) -> (String);
+    /// The documents of a party that are not replaced.
+    read ReadDocuments = "queries/read_documents.sql": (RowId) -> (
+        RowId, String, Vec<u8>, String, Option<Vec<u8>>, Option<Vec<u8>>, String,
+        Option<String>, Option<Vec<u8>>, String
+    );
+    /// The documents whose notice is due.
+    write AdvanceDocuments = "queries/advance_documents.sql":
+        (&'a str) -> (RowId, String, String);
+    /// Keeps what `consent` says about matching contacts.
+    write MatchingConsent = "queries/matching_consent.sql": (RowId, bool) -> (Option<String>);
+    /// Counts the distinct numbers of the day.
+    write CountMatches = "queries/count_matches.sql":
+        (RowId, &'a str, &'a [Vec<u8>], i64) -> (String);
+    /// Whether the consent is in force.
+    read Consented = "queries/consented.sql": (RowId) -> (bool);
+    /// The findable persons with these numbers.
+    read MatchPhones = "queries/match_phones.sql":
+        (&'a [Vec<u8>]) -> (Vec<u8>, RowId, Option<Vec<u8>>, Option<Vec<u8>>);
+    /// Stores outside accounts.
+    write PutAccounts = "queries/put_accounts.sql": (
+        RowId, &'a str, &'a [RowId], &'a [String], &'a [Option<Vec<u8>>],
+        &'a [Option<Vec<u8>>], &'a [String], &'a [Option<Vec<u8>>], &'a [Vec<u8>], &'a str
+    ) -> (RowId);
+    /// Stores private texts.
+    write PutNotes = "queries/put_notes.sql": (
+        RowId, &'a str, &'a str, &'a [RowId], &'a [String], &'a [Vec<u8>], &'a [String]
+    ) -> (Option<String>);
+    /// One outside account.
+    read ReadAccount = "queries/read_account.sql": (RowId) -> (
+        String, RowId, String, Option<Vec<u8>>, Option<Vec<u8>>, Option<String>,
+        Option<String>, Option<Vec<u8>>, Option<Vec<u8>>
+    );
+    /// One private text.
+    read ReadNote = "queries/read_note.sql":
+        (RowId, &'a str) -> (String, RowId, String, Vec<u8>, Option<Vec<u8>>);
+    /// Deletes what a module stored.
+    write DeletePrivateRows = "queries/delete_private.sql":
+        (&'a str, &'a [RowId], &'a [RowId]) -> (RowId);
+    /// Deletes what has expired.
+    write DropPrivate = "queries/drop_private.sql": (&'a str, &'a str) -> (Option<String>);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.

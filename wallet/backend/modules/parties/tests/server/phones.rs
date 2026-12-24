@@ -8,7 +8,6 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use kit_contract::{Approval, Caller, Module, Token, Value};
-use kit_db::{Cause, DbError};
 use kit_ids::PartyId;
 use parties::{PartyApi, PartyEvent, PhoneProofs, op};
 use serde_json::json;

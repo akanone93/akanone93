@@ -15,7 +15,7 @@ use kit_ids::{Clock, PartyId, Random};
 
 use crate::keys::KeyService;
 use crate::seal::Sealer;
-use crate::{PartyError, PartyEvent};
+use crate::{PartyError, PartyEvent, PartyNameScript};
 
 /// The settings of parties.md §9 that the built operations use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +32,32 @@ pub struct Settings {
     pub claim_holder_period: Duration,
     /// `party.claimCheckLifetime`.
     pub claim_check_lifetime: Duration,
+    /// `party.staffRevealDailyMax`: parties whose full values one person of staff may read a day.
+    pub staff_reveal_daily_max: u32,
+    /// The time zone of the institution, which decides where a day begins.
+    pub time_zone: &'static str,
+    /// The ID that stands in the history for a change that no person made.
+    pub institution: &'static str,
+    /// `names.paymentScript` of the country pack.
+    pub payment_script: Option<PartyNameScript>,
+    /// `party.ownerThreshold` in parts per million.
+    pub owner_threshold: i32,
+    /// `party.majorityAge`.
+    pub majority_age: u8,
+    /// `party.majorityNoticeDays`.
+    pub majority_notice_days: u16,
+    /// `party.relationProposalLifetime`.
+    pub relation_proposal_lifetime: Duration,
+    /// `party.documentReminderDays`.
+    pub document_reminder_days: u16,
+    /// `party.documentGrace`.
+    pub document_grace_days: u16,
+    /// `party.contactMatchRequestMax`.
+    pub contact_match_request_max: u16,
+    /// `party.contactMatchDailyMax`.
+    pub contact_match_daily_max: u32,
+    /// `party.textMaxLength`.
+    pub text_max_length: u16,
 }
 
 impl Default for Settings {
@@ -43,6 +69,19 @@ impl Default for Settings {
             cooling_off: Duration::from_hours(24),
             claim_holder_period: Duration::from_hours(14 * 24),
             claim_check_lifetime: Duration::from_hours(30 * 24),
+            staff_reveal_daily_max: 200,
+            time_zone: "Etc/UTC",
+            institution: "ins_01jv000000e00800000000000a",
+            payment_script: None,
+            owner_threshold: 250_000,
+            majority_age: 18,
+            majority_notice_days: 30,
+            relation_proposal_lifetime: Duration::from_hours(30 * 24),
+            document_reminder_days: 30,
+            document_grace_days: 30,
+            contact_match_request_max: 500,
+            contact_match_daily_max: 2_000,
+            text_max_length: 2_000,
         }
     }
 }
