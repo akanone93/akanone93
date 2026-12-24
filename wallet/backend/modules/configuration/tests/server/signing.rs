@@ -65,7 +65,11 @@ fn tag(world: &World) -> Token {
     Token::parse(&value(world, "'v' || etag")).unwrap()
 }
 
-async fn submit(world: &mut World, module: &Configuration, release: ConfigVersionId) -> String {
+pub(crate) async fn submit(
+    world: &mut World,
+    module: &Configuration,
+    release: ConfigVersionId,
+) -> String {
     let request = SubmitRequest {
         release_id: release,
         etag: tag(world),

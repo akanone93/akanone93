@@ -94,7 +94,7 @@ pub struct Snapshot {
 /// Holds the snapshot of a program.
 pub struct Reader {
     pack: Pack,
-    held: Option<Pack>,
+    held: Option<(Pack, Pack)>,
     compile: Arc<dyn Compile>,
     clock: Arc<dyn Clock>,
     trust: Arc<dyn Trust>,
@@ -373,14 +373,14 @@ impl Reader {
     /// the earlier one hold as well (CFG-062).
     #[must_use]
     pub fn with_previous(mut self, previous: &Pack) -> Self {
-        self.held = Some(self.pack.held_to(previous));
+        self.held = Some((previous.clone(), self.pack.held_to(previous)));
         self
     }
 
     /// The country pack that counts.
     #[must_use]
     pub fn pack(&self) -> &Pack {
-        let Some(held) = &self.held else {
+        let Some((_, held)) = &self.held else {
             return &self.pack;
         };
         let snapshot = self.snapshot();
@@ -389,6 +389,12 @@ impl Reader {
             kind == "institution" && version == Some(&self.pack.version)
         });
         if moved { &self.pack } else { held }
+    }
+
+    /// The earlier pack and the newer one, where this program holds both.
+    pub(crate) fn packs(&self) -> Option<(&Pack, &Pack)> {
+        let (previous, _) = self.held.as_ref()?;
+        Some((previous, &self.pack))
     }
 
     /// The value of a key on a day, `YYYY-MM-DD`; nothing for an unknown key or one that no

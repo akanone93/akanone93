@@ -202,7 +202,7 @@ async fn no_package_leaves_before_its_activation_is_signed() {
     );
 }
 
-fn decode(text: &str) -> Vec<u8> {
+pub(crate) fn decode(text: &str) -> Vec<u8> {
     const SIGNS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let (mut bits, mut held, mut out) = (0_u32, 0_u32, Vec::new());
     for sign in text.chars().filter(|c| *c != '=') {

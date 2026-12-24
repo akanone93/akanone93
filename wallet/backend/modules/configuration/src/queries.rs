@@ -46,6 +46,8 @@ kit_db::queries! {
     read Trial = "queries/trial.sql": (&'a str, &'a str, &'a str) -> (String);
     /// The members of a release without a trial of their content.
     read Untried = "queries/untried.sql": (RowId) -> (String, String);
+    /// The rule sets of a release without a silent run of their content.
+    read Unsilent = "queries/unsilent.sql": (RowId) -> (String);
     /// Gives up a release that is not active.
     write Withdrawal = "queries/withdraw.sql": (RowId, i64) -> (i64);
     /// One page of versions.

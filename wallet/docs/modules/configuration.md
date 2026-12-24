@@ -478,7 +478,9 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | While suspended or closing, `sign_in` and `view` stay; viewing can never be listed; without a known state only viewing is allowed | Money held can still be seen | `CFG-094`, `CFG-095` |
 | A maintenance text is translated where one text key ends in each language of the institution | Texts live outside this module | `CFG-103` |
 | The warning time for the calendar is 60 days | The setting is not yet read | `config.calendarWarning` |
-| `config.GetEffective` for a single person answers `FeatureDisabled`; the program that runs gives the rules of movements through `Compile` | Values of persons are not stored, and fee and limit documents belong to their owners | `CFG-020`, `CFG-110` |
+| Values of persons stay with their owners, who hand them in through `PersonValues`; without them `config.GetEffective` for one person answers `FeatureDisabled`. A person's value counts only for a key that has a customer level and only where it is stricter. The program that runs gives the rules of movements through `Compile` | Values of persons are not stored here, and fee and limit documents belong to their owners | `CFG-020`, `CFG-110` |
+| Every rule set of a release needs its silent run before `config.Submit`, also an urgent one, which this module cannot tell; only going back needs none | Unknown stays unknown; `WLT-1702` is that of [risk](risk.md) §8 | `RSK-031`, `RSK-033` |
+| The differences of a newer pack stand among the findings of `config.Validate`, each value that is no longer allowed by its place; `pack_changes` gives the dates | §6 names no operation of its own for them | `CFG-062` |
 | `test` and `live` are separate cells; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
 | `config.PutTrial` records only kinds that this module owns | The request layer admits no other module, so owners of other kinds cannot hand in a result and their versions stay drafts | §6, `CFG-031` |
 | A page of `config.ListVersions` holds 50 versions unless the caller asks, at most 100 | No registry key sets it | §6 |

@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 mod institution;
 mod life;
+mod missing;
 mod release;
 mod signing;
 mod staff;

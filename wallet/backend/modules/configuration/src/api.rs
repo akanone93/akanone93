@@ -199,13 +199,13 @@ impl ConfigApi for Configuration {
         ready(self.brand_of(&request))
     }
 
-    fn get_effective(
+    async fn get_effective(
         &self,
         _: &mut Context,
         _: &Admitted<op::GetEffective>,
         request: GetEffectiveRequest,
-    ) -> impl Future<Output = Result<GetEffectiveResponse, Refusal<ConfigError>>> + Send {
-        ready(self.value(&request))
+    ) -> Result<GetEffectiveResponse, Refusal<ConfigError>> {
+        self.value(&request).await
     }
 
     async fn set_institution_status(

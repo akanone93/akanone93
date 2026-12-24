@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use kit_contract::{Admitted, Halt, Refusal};
+use kit_contract::{Admitted, Halt, Refusal, Refused};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, StaffChangeId};
@@ -15,12 +15,25 @@ use crate::activate::{advance, free, halt, hold};
 use crate::checks::Documents;
 use crate::life::Fault;
 use crate::module::{Configuration, damaged, database, etag_number, id, in_force, row};
-use crate::queries::{Approve, OpenChanges, Sealed, SealedMembers, Signatures, Submission};
+use crate::queries::{
+    Approve, OpenChanges, Sealed, SealedMembers, Signatures, Submission, Unsilent,
+};
 use crate::sealed::{Release, releases};
 use crate::sign::{
     Content, Outcome, Proposal, Signature, Subject, effect_of, signed, waited, word,
 };
 use crate::{ConfigEffect, ConfigError, ConfigState, op};
+
+/// What the module of the rules would say, which this module says in its place.
+mod unready {
+    kit_contract::module_errors! {
+        /// The refusals of the module of the rules that stand in this one.
+        pub enum Unready(kit_errors::codes::risk::Risk) {
+            /// The silent run of a rule set is missing.
+            RulesNotReady = RULES_NOT_READY, FailedPrecondition, No;
+        }
+    }
+}
 
 fn unreachable_staff() -> GeneralError {
     let after = Duration::from_secs(5);
@@ -102,6 +115,13 @@ impl Configuration {
             return Err(Fault::Stopped(ConfigError::VersionState.into()));
         }
         free(tx, release).await?;
+        // Returning to earlier content needs no silent run (CFG-052).
+        if !self.is_rollback(tx, release).await?
+            && !tx.all::<Unsilent>((release,)).await?.is_empty()
+        {
+            let unready = Refused::of(unready::Unready::RulesNotReady);
+            return Err(Fault::Stopped(Refusal::Passed(unready)));
+        }
         let found = stored(tx, release).await?;
         let before = in_force(tx).await?;
         let documents = found
