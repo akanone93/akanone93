@@ -131,6 +131,11 @@ async fn an_amount_is_prolonged_by_two_and_freed_once() {
     let refused = world.change(own, "PROLONG", 48).await;
     assert!(refused.contains("CONFLICT_OF_INTEREST"), "{refused}");
     world.tamper("UPDATE risk.staff_link SET own_party = 'pty_other'");
+    // Another case than the one of this report opens nothing.
+    let other = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 8);
+    world.tamper("UPDATE risk.case_file SET subject = 'frp_other'");
+    assert_ne!(world.change(other, "PROLONG", 48).await, "done");
+    world.tamper(&format!("UPDATE risk.case_file SET subject = '{REPORT}'"));
     let two = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 4);
     assert_eq!(world.change(two, "PROLONG", 48).await, "done");
     let endless = by::<op::ReleaseAmount>(ANNA, Some(BORIS), 5);

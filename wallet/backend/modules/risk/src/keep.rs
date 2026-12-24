@@ -221,7 +221,7 @@ impl RiskModule {
                 })
             })
             .await?;
-        let (reporter, wallet, _, amount, ends, state, over, receiver) =
+        let (reporter, wallet, report, amount, ends, state, over, receiver) =
             found.ok_or(Fault::General(GeneralError::NotFound))?;
         let answer = |free, ends_at| ReleaseAmountResponse {
             restriction_id: request.restriction_id.clone(),
@@ -245,11 +245,14 @@ impl RiskModule {
             let persons = &persons;
             let parties = [reporter, receiver];
             let parties = &parties;
-            let case = *case;
+            let (case, report) = (*case, &*report);
             ctx.transaction_boxed(Cause::operation("risk.CheckSigners"), |tx| {
                 Box::pin(async move {
                     let found = cases::lock_row(tx, case).await?;
-                    found.ok_or(Fault::invalid("case_id"))?;
+                    // Only the case of this report.
+                    found
+                        .filter(|c| c.kind == "customer_report" && c.subject == report)
+                        .ok_or(Fault::invalid("case_id"))?;
                     let (own, related) = conflict(tx, persons, parties).await?;
                     if own || related {
                         return Err(Fault::Own(RiskError::ConflictOfInterest));
