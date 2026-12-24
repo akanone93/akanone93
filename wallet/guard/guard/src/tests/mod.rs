@@ -24,6 +24,8 @@ mod database;
 mod decision;
 mod enrol;
 mod exits;
+#[path = "../../tests/findings.rs"]
+mod findings;
 mod lifts_releases;
 mod limits;
 mod people;
