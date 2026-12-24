@@ -12,14 +12,13 @@ use crate::fault::Fault;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, Description, HealthAnswer, HealthWord};
 use crate::queries::{
-    AddHealth, CredentialWait, DropOperations, FindRegistration, FindStatus, Hours,
-    ListRoutesQuery, LockHealth, MainBlocked, PutOperations, PutRegistration, SetHealth, SetUse,
-    Slow,
+    CredentialWait, FindRegistration, FindStatus, Hours, ListRoutesQuery, LockHealth, MainBlocked,
+    SetHealth, Slow,
 };
 use crate::tell::tell;
 use crate::{
     ConnectorError, ConnectorEvent, ConnectorHealthChanged, ConnectorHealthReason as Reason,
-    ConnectorHealthState as State, ConnectorRoute, ConnectorStatus, ConnectorUse,
+    ConnectorHealthState as State, ConnectorRoute, ConnectorStatus,
 };
 
 /// Whether an operation changes something outside, and whether money leaves with it.
@@ -73,7 +72,7 @@ pub struct OperationSpec {
 }
 
 impl OperationSpec {
-    fn json(&self) -> Value {
+    pub(crate) fn json(&self) -> Value {
         let amounts: serde_json::Map<String, Value> = self
             .amounts
             .iter()
@@ -227,62 +226,8 @@ pub(crate) fn read_json<T: Wire>(text: &str) -> Result<T, Fault> {
 }
 
 impl ConnectorModule {
-    /// Takes over a registration that the release of the configuration has put in force, with
-    /// its use. A connector begins `prepared` and `closed`.
-    ///
-    /// # Errors
-    /// `WLT-1613` for a change of use that §3.1 does not draw, and an unavailable database.
-    pub async fn register(
-        &self,
-        ctx: &mut Context,
-        registration: &Registration,
-        r#use: ConnectorUse,
-    ) -> Result<(), kit_contract::Refusal<ConnectorError>> {
-        let operations: Vec<Value> = registration
-            .operations
-            .iter()
-            .map(OperationSpec::json)
-            .collect();
-        let operations = Value::from(operations).to_string();
-        let rules = registration.rules.json().to_string();
-        // Kept from the first registration on; this value is then not used.
-        let path = self.random_path();
-        let now = self.now();
-        let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
-            let operations = operations.clone();
-            let rules = rules.clone();
-            let path = path.clone();
-            Box::pin(async move {
-                let r = registration;
-                let id = r.connector_id.as_str();
-                tx.run::<PutRegistration>((
-                    id,
-                    &r.types,
-                    &r.document_id,
-                    &r.digest[..],
-                    &r.program,
-                    &r.gate,
-                    &r.version,
-                    &r.build_id[..],
-                    &rules,
-                    &path,
-                ))
-                .await?;
-                tx.run::<DropOperations>((id,)).await?;
-                tx.run::<PutOperations>((id, &operations)).await?;
-                tx.run::<AddHealth>((id, now)).await?;
-                tx.run::<SetUse>((id, r#use.code())).await?;
-                Ok::<_, Fault>(())
-            })
-        });
-        done.await.map_err(|fault| match fault {
-            Fault::Database(_) => ConnectorError::IllegalState.into(),
-            other => crate::fault::refusal(other),
-        })
-    }
-
     /// The random part of a callback address (§2.1).
-    fn random_path(&self) -> String {
+    pub(crate) fn random_path(&self) -> String {
         const SIGNS: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
         let mut bytes = [0_u8; 26];
         self.0.random.fill(&mut bytes);
@@ -318,7 +263,7 @@ impl ConnectorModule {
         let row = found.await?.ok_or(ConnectorError::ConnectorUnknown)?;
         // After a refused credential a test only every 5 min, so that no account is locked
         // (`CNX-073`).
-        let since = At(self.now().0).earlier(core::time::Duration::from_secs(300));
+        let since = self.now().earlier(core::time::Duration::from_secs(300));
         let waits = ctx.read_boxed(|rx| {
             Box::pin(async move {
                 Ok::<_, Fault>(rx.optional::<CredentialWait>((connector, since)).await?)

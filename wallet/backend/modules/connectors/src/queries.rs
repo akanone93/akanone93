@@ -12,7 +12,7 @@ kit_db::queries! {
     write DropOperations = "queries/drop_operations.sql": (&'a str) -> ();
     write PutOperations = "queries/put_operations.sql": (&'a str, &'a str) -> ();
     write AddHealth = "queries/add_health.sql": (&'a str, At) -> ();
-    write SetUse = "queries/set_use.sql": (&'a str, &'a str) -> ();
+    write SetUse = "queries/set_use.sql": (&'a str, &'a str, At) -> ();
     write LockHealth = "queries/lock_health.sql": (&'a str) -> (String, Option<String>, i32, i32, RowId);
     write SetHealth = "queries/set_health.sql":
         (&'a str, &'a str, Option<&'a str>, i32, i32, &'a str, At, bool) -> ();
@@ -99,6 +99,8 @@ kit_db::queries! {
     write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At) -> ();
     read TargetJson = "queries/target_json.sql": (&'a str) -> (Option<String>);
     read ActiveTarget = "queries/active_target.sql": (&'a str, &'a str) -> (String);
+    read OpenWork = "queries/open_work.sql":
+        (&'a str, At) -> (Option<i32>, Option<i32>, Option<i32>, Option<bool>);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
     read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
     write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();

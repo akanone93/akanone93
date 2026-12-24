@@ -31,6 +31,7 @@ mod protect;
 mod queries;
 mod records;
 mod registry;
+mod release;
 mod rules;
 mod seal;
 mod send;
@@ -107,6 +108,11 @@ pub const MIGRATIONS: &[Migration] = &[
         188,
         "0188_connector_credentials",
         include_str!("../../../migrations/0188_connector_credentials.sql"),
+    ),
+    Migration::new(
+        189,
+        "0189_connector_release",
+        include_str!("../../../migrations/0189_connector_release.sql"),
     ),
 ];
 

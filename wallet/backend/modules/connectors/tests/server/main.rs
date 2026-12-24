@@ -39,6 +39,7 @@ mod money;
 mod outcomes;
 mod protection;
 mod registry;
+mod several;
 mod signer;
 mod sim;
 mod world;

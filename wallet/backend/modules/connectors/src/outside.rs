@@ -378,6 +378,8 @@ pub struct Settings {
     pub file_lines: usize,
     /// How long after its time an expected file is missing (`connector.fileLateAfter`).
     pub file_late: Duration,
+    /// How long a connector drains before it can be retired (`connector.drainMinimum`).
+    pub drain_minimum: Duration,
     /// The days before its end at which a credential is told (`connector.credentialWarning`).
     pub credential_warning: Vec<u32>,
     /// Age at which an open call without a movement is reported.
@@ -409,6 +411,7 @@ impl Default for Settings {
             file_bytes: 64 << 20,
             file_lines: 100_000,
             file_late: seconds(3600),
+            drain_minimum: seconds(7 * 86_400),
             credential_warning: vec![60, 30, 14, 7, 1],
         }
     }
