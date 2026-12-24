@@ -369,7 +369,7 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | The estimate uses the mid rate and is omitted when old | A rate with margin would suggest an offer to exchange | `account.rateMaxAge` |
 | Document verification is public but answers only what the document states | A shop needs no sign-in to detect a forgery | `account.verifyRateLimit` |
 | A failed paid letter is raised to staff for the return of the fee | A return is a reversal with two persons (`MOV-042`) | — |
-| `account.LinkBankAccount` is refused (`WLT-0013`) | An approval gives a hash of a content; no register declares the subject `account_bank_link`, so the module cannot compare it with the request | Declare the subject and give the module the means to compare |
+| `account.LinkBankAccount` is refused (`WLT-0013`) | The evidence of an approval holds the act and a hash of the content. The content also holds `ref` and `until`, which the module does not get, so it cannot compare the account that was confirmed with the one of the request | Maintainer: hand the confirmed rows to the module with the evidence |
 | A relation that ended is kept for good; a link of a closed source is not made again | A late or repeated event must not bring a right back | — |
 | A status event carries its time, an older one changes nothing, and a new link takes the status of its source | Events can come twice and out of order | — |
 | A new link knows nothing until the first list builds its index from the sources | Items from before the link would be missing while the answer claims to be complete | — |
