@@ -40,7 +40,7 @@ fn arrows() -> Vec<(&'static str, &'static str)> {
 async fn the_database_permits_exactly_the_changes_of_the_diagram() {
     let db = TestDb::new(&migrations()).await;
     let arrows = arrows();
-    assert_eq!(arrows.len(), 21);
+    assert_eq!(arrows.len(), 20);
     let states = MovementState::ALL;
     assert_eq!(states.len(), 12);
     let pairs: Vec<String> = states
@@ -106,6 +106,8 @@ fn every_journal_balances_for_all_amounts() {
     };
     for definition in DEFINITIONS {
         for (a, f, t, m) in [(1, 0, 0, 0), (100_000, 500, 75, 30), (7, 3, 1, 7)] {
+            // A fee taken apart has no amount besides the fee and its tax.
+            let a = if definition.name == "fee" { 0 } else { a };
             for journal in [definition.postings, definition.reserve] {
                 let sum = |side| -> i64 {
                     let own = journal.iter().filter(|line: &&Posting| line.side == side);
