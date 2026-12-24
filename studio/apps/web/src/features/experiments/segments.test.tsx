@@ -96,6 +96,17 @@ describe("[STU-103] segments page", () => {
     await waitFor(() => expect(createdDocuments).toEqual(["segments/germans.segment.json"]));
   });
 
+  test("shows the server's reason when a save is refused (SRV-006)", async () => {
+    const reason = "PLX-1030: segments/beta.segment.json already exists";
+    renderApp(path, { permissions: ["app.read", "app.manage"], appDocuments: docs, putRefusal: reason });
+    await screen.findByText("Beta testers");
+    fireEvent.change(screen.getByLabelText("Segment key"), { target: { value: "beta" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Beta again" } });
+    fireEvent.change(screen.getByLabelText("Conditions"), { target: { value: "region in DE" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save segment" }));
+    await screen.findByText(`The action failed. Nothing was changed. ${reason}`);
+  });
+
   test("refuses an invalid key or condition, and deletes a segment", async () => {
     const deletedDocuments: string[] = [];
     renderApp(path, { permissions: ["app.read", "app.manage"], appDocuments: docs, deletedDocuments });

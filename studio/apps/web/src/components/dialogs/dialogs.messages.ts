@@ -100,11 +100,6 @@ export function dialogMessages(i18n: I18n) {
         comment: "Label of the field where the person retypes the phrase; {phrase} is the exact text to type.",
         values: { phrase },
       }),
-    justificationTitle: i18n._({
-      id: "dialog.justification.title",
-      message: "Break-glass justification",
-      comment: "Title of the dialog asking why emergency access is used.",
-    }),
     justificationLabel: i18n._({
       id: "dialog.justification.label",
       message: "Justification",

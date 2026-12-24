@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
@@ -237,6 +238,46 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     expect(accepted, ['2.0']);
   });
+
+  testWidgets(
+    'terms scroll with their own scrollbar inside a page that scrolls too '
+    '[WGT-020] (E-A-L26)',
+    (tester) async {
+      final long = [for (var i = 0; i < 60; i++) 'Clause $i.'].join('\n\n');
+      await tester.pumpWidget(
+        _app(
+          SingleChildScrollView(
+            child: SizedBox(
+              height: 300,
+              child: PluxTermsViewer(
+                source: long,
+                version: '1',
+                onAccepted: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final pointer = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(const Offset(100, 100));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      final bar = tester.widget<Scrollbar>(
+        find
+            .descendant(
+              of: find.byType(PluxTermsViewer),
+              matching: find.byType(Scrollbar),
+            )
+            .first,
+      );
+      expect(bar.controller?.offset, 120);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.linux,
+    }),
+  );
 
   testWidgets('short terms can be accepted at once [WGT-020]', (tester) async {
     await tester.pumpWidget(

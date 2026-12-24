@@ -36,7 +36,7 @@ import { Batches, BatchLayer, color4f } from "./batch.ts";
 import { intersectInto, intersects, makeRect, type Rect, setRect, unionInto } from "./geometry.ts";
 import { gridLevels, gridPoints } from "./grid.ts";
 import { type Lod, lodForZoom, resolutionFor } from "./lod.ts";
-import { clipTo, drawPainted, isPainted, paragraphStyleOf, runStyleOf, textNeedsLayer } from "./painted.ts";
+import { drawPainted, enterItem, isPainted, paragraphStyleOf, runStyleOf, textNeedsLayer } from "./painted.ts";
 import { type Direction, orderJobs } from "./progressive.ts";
 import type { FrameSpec, FrameStats, GridStyle, ItemSpec, RectSpec, TextSpec } from "./protocol.ts";
 import { Resources } from "./resources.ts";
@@ -1390,7 +1390,8 @@ export class SceneRenderer {
         this.batches.link(item.strokeKey ?? "", spec, this.lod.straightLinks);
         break;
       case "text":
-        if (this.lod.textBars) {
+        // A bar is upright: a turned text is drawn as text at every zoom (STU-005).
+        if (this.lod.textBars && spec.turn === undefined) {
           const width = Math.min(spec.w, spec.text.length * spec.size * 0.5);
           this.batches.rect(
             BatchLayer.bar,
@@ -1491,7 +1492,7 @@ export class SceneRenderer {
     }
     if (textNeedsLayer(spec) || spec.mirror === true) {
       canvas.save();
-      clipTo(this.ck, canvas, spec.clips);
+      enterItem(this.ck, canvas, spec);
       if (spec.mirror === true) {
         // An icon right-to-left text mirrors, flipped about its centre as Flutter's `Icon` flips it.
         const centre = spec.x + spec.w / 2;

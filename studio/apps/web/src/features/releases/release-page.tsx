@@ -6,6 +6,7 @@ import type { PluginVersion } from "@plux/api";
 import { Button, Field, Select, StatusPill } from "@plux/ui";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { ApprovalsLink } from "../../components/approvals-link.tsx";
 import { PageEmpty } from "../../components/page.tsx";
 import { firstError, plxCode, reasonOf, withReason } from "../../components/refusal.tsx";
 import { ChangesTable } from "../approvals/evidence.tsx";
@@ -99,7 +100,7 @@ function RollbackPanel({
       )}
       {awaitsApproval && (
         <p role="status" className="text-body">
-          {m.rollbackAwaitsApproval} <span className="text-muted-foreground">{reasonOf(error)}</span>
+          {m.rollbackAwaitsApproval} <ApprovalsLink /> <span className="text-muted-foreground">{reasonOf(error)}</span>
         </p>
       )}
       {failed && !awaitsApproval && (
@@ -175,7 +176,7 @@ function PromotePanel({
       )}
       {awaitsApproval && (
         <p role="status" className="text-body">
-          {m.promoteAwaitsApproval} <span className="text-muted-foreground">{reasonOf(error)}</span>
+          {m.promoteAwaitsApproval} <ApprovalsLink /> <span className="text-muted-foreground">{reasonOf(error)}</span>
         </p>
       )}
       {failed && !awaitsApproval && (

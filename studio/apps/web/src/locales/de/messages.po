@@ -502,6 +502,12 @@ msgstr "{d, select, none {Keine Linie} underline {Unterstrichen} lineThrough {Du
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {Gepackt} spaceBetween {Abstand dazwischen} spaceAround {Abstand ringsum} spaceEvenly {Gleichmäßig} other {Gepackt}}"
 
+#. How long a data class is kept, under the heading 'Kept for'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.keptFor"
+msgstr "{days, plural, =0 {Unbegrenzt} one {# Tag} other {# Tage}}"
+
 #. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -825,6 +831,12 @@ msgstr "{kind, select, roundedRectangle {Abgerundetes Rechteck} stadium {Pille} 
 #: apps/web/src/features/panels/motion-panel.messages.ts
 msgid "motion.reduceKind"
 msgstr "{kind, select, skip {Überspringen} shorten {Verkürzen} ignore {Wie angegeben abspielen} other {Standard}}"
+
+#. Where a device keeps its private key. StrongBox and Secure Enclave are product names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.keyStorageOf"
+msgstr "{kind, select, software {Software, für die App lesbar} tee {Vertrauenswürdige Ausführungsumgebung (TEE)} strongbox {Sicherheitselement StrongBox} secureEnclave {Secure Enclave} other {Nicht bekannt}}"
 
 #. The kind of an audit export destination; the protocol names stay as they are.
 #. js-lingui-explicit-id
@@ -1581,6 +1593,24 @@ msgstr "{type} ausgewählt"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} von {limit}"
+
+#. State of the installation's enterprise licence.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.licenseStateOf"
+msgstr "{value, select, absent {Keine Lizenz} valid {Gültig} grace {Abgelaufen, für eine Übergangsfrist noch anerkannt} expired {Abgelaufen} invalid {Ungültig} other {{value}}}"
+
+#. The kinds of data a retention period is set for; rollups are the totals computed from raw events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.dataClass"
+msgstr "{value, select, raw_events {Rohereignisse} rollups {Zusammenfassungen} audit_production {Audit-Protokoll der Produktion} other {{value}}}"
+
+#. State of a change of a retention period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.retentionState"
+msgstr "{value, select, scheduled {Geplant} applied {Angewendet} cancelled {Abgebrochen} other {{value}}}"
 
 #. An image's size in pixels.
 #. js-lingui-explicit-id
@@ -2983,7 +3013,7 @@ msgstr "Erlaubte Methoden"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/condition-panel.messages.ts
 msgid "condition.visiblePlaceholder"
-msgstr "Immer (z. B. page.items.isNotEmpty)"
+msgstr "Immer (z. B. !isEmpty(page.items))"
 
 #. Shown next to approval and security types that cannot be muted.
 #. js-lingui-explicit-id
@@ -3782,6 +3812,12 @@ msgstr "Vertrauensstufe der Operation"
 msgid "home.pulse.label"
 msgstr "Auf einen Blick"
 
+#. Help text under the new-password field, shown before anything is typed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.password-rule"
+msgstr "Mindestens 12 Zeichen."
+
 #. Badge on a limit whose usage has reached the limit in force.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -3980,11 +4016,11 @@ msgstr "Zurück zur Arbeitsfläche"
 msgid "library.back"
 msgstr "Zurück zur Bibliothek"
 
-#. Text in the installation administration area.
+#. Caption of the job queues page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.jobsCaption"
-msgstr "Hintergrundarbeit nach Warteschlange und Zustand."
+msgstr "Hintergrundarbeit nach Warteschlange und Zustand. Ein Auftrag im erneuten Versuch ist fehlgeschlagen und wird noch einmal ausgeführt. Ein verworfener Auftrag ist beim letzten Versuch fehlgeschlagen und läuft nicht mehr."
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -4153,12 +4189,6 @@ msgstr "Markenname"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.brandsHeading"
 msgstr "Marken-Overlays"
-
-#. Title of the dialog asking why emergency access is used.
-#. js-lingui-explicit-id
-#: apps/web/src/components/dialogs/dialogs.messages.ts
-msgid "dialog.justification.title"
-msgstr "Begründung für Notfallzugriff"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/notifications/notification-kinds.ts
@@ -4913,6 +4943,12 @@ msgstr "Eine Datei der App für {field} wählen"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.chooseFlow"
 msgstr "Ablauf wählen"
+
+#. Placeholder of the list of the functions the plugin may call, in an invokeFunction step.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseFunction"
+msgstr "Funktion wählen"
 
 #. Placeholder of a list of the app's pages.
 #. js-lingui-explicit-id
@@ -6471,14 +6507,8 @@ msgstr "Tag"
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
-msgid "admin.colDays"
-msgstr "Tage"
-
-#. Text in the organisation administration area.
-#. js-lingui-explicit-id
-#: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.setDays"
-msgstr "Tage der Aufbewahrung"
+msgstr "Tage der Aufbewahrung (0: unbegrenzt)"
 
 #. Button in the right panel that opens the DB schema designer.
 #. js-lingui-explicit-id
@@ -7271,6 +7301,12 @@ msgstr "Nicht übernommene Änderungen verwerfen?"
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
 msgid "rustEditor.discardTitle"
 msgstr "Ihre Änderungen am Quellcode verwerfen?"
+
+#. State of background jobs that failed for good and will not run again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobDiscarded"
+msgstr "Verworfen"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -9634,6 +9670,12 @@ msgstr "Zur Startseite"
 msgid "cmd.nav.profile"
 msgstr "Zum Profil"
 
+#. Link to the sign-in page, shown once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.sign-in"
+msgstr "Zur Anmeldung"
+
 #. Link on the page shown for an address no page answers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -10108,11 +10150,11 @@ msgstr "Wie möchten Sie beginnen?"
 msgid "admin.retentionCaption"
 msgstr "Wie lange jede Datenklasse aufbewahrt wird. Eine Änderung wartet auf ihre Frist, sofern sie nicht sofort gilt."
 
-#. Text in the installation administration area.
+#. Caption of the storage use page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.storageCaption"
-msgstr "Wie viel Platz Datenbank und Objektspeicher belegen."
+msgstr "Wie viel Speicher die Datenbank belegt. Der Objektspeicher, in dem hochgeladene Dateien liegen, wird hier nicht gemessen: Prüfen Sie seine Größe mit den Werkzeugen Ihres Speicheranbieters."
 
 #. Caption of the appearance card on the profile page.
 #. js-lingui-explicit-id
@@ -10539,6 +10581,12 @@ msgstr "Audit-Kette der Installation"
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.healthTitle"
 msgstr "Zustand der Installation"
+
+#. Label of the number of the release a device runs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.installedRelease"
+msgstr "Installiertes Release"
 
 #. Heading: the selected widget is an instance of this component.
 #. js-lingui-explicit-id
@@ -10980,6 +11028,12 @@ msgstr "Anfrage behalten"
 msgid "editor.conflict.would-drop"
 msgstr "Diese Änderungen lassen sich beim Behalten deiner Version nicht anwenden"
 
+#. Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.colDays"
+msgstr "Aufbewahrt für"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -11314,7 +11368,7 @@ msgstr "Größte Asset-Datei"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.crashFreeDrop"
-msgstr "Größter Rückgang absturzfreier Sitzungen (Basispunkte, 0: aus)"
+msgstr "Größter Rückgang absturzfreier Sitzungen (%, 0: aus)"
 
 #. Label of the switch that reverses the sort order.
 #. js-lingui-explicit-id
@@ -11332,25 +11386,25 @@ msgstr "Größtes Plugin-Bundle"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.actionErrorRateIncrease"
-msgstr "Größter Anstieg der Aktionsfehlerrate (Basispunkte, 0: aus)"
+msgstr "Größter Anstieg der Aktionsfehlerrate (%, 0: aus)"
 
 #. Label of the error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.errorRateIncrease"
-msgstr "Größter Anstieg der Fehlerrate (Basispunkte, 0: aus)"
+msgstr "Größter Anstieg der Fehlerrate (%, 0: aus)"
 
 #. Label of the function error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.functionErrorRateIncrease"
-msgstr "Größter Anstieg der Funktionsfehlerrate (Basispunkte, 0: aus)"
+msgstr "Größter Anstieg der Funktionsfehlerrate (%, 0: aus)"
 
 #. Label of the custom gate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.customMax"
-msgstr "Größter Anstieg pro Sitzung (Basispunkte)"
+msgstr "Größter Anstieg pro Sitzung (%)"
 
 #. Sort option: newest publish first.
 #. js-lingui-explicit-id
@@ -14111,6 +14165,12 @@ msgstr "Keine"
 msgid "shell.router.none"
 msgstr "Keiner"
 
+#. Shown for a device that has no release installed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noRelease"
+msgstr "Keines"
+
 #. Shown for an empty list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -14866,6 +14926,12 @@ msgstr "Anderes Plugin öffnen?"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.open-canvas"
 msgstr "App öffnen"
+
+#. Link after a text that says a change waits for approval; opens the app's approval requests.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.approvals-link"
+msgstr "Freigaben öffnen"
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -18124,6 +18190,12 @@ msgstr "Aufbewahrung"
 msgid "admin.retentionTitle"
 msgstr "Aufbewahrung"
 
+#. State of background jobs that failed and will be tried again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobRetrying"
+msgstr "Erneuter Versuch nach Fehler"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -18207,6 +18279,12 @@ msgstr "Gesperrt"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.stateRevoked"
 msgstr "Widerrufen"
+
+#. Label of the time a device was revoked.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.revokedAt"
+msgstr "Gesperrt am"
 
 #. Edge inset on the right.
 #. js-lingui-explicit-id
@@ -20006,6 +20084,12 @@ msgstr "Erneut anmelden"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.signedout.signin"
 msgstr "Erneut anmelden"
+
+#. Under the heading 'Your account is ready'; {email} is the address the person was invited with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done-text"
+msgstr "Melden Sie sich als {email} mit dem gerade gewählten Passwort an."
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -22059,6 +22143,12 @@ msgstr "Die Datei ist kein .plux-Archiv."
 msgid "l10n.area.importMalformed"
 msgstr "Die Datei ist keine gültige Datei dieses Formats."
 
+#. Audit log: after a CSV export that ended at its bound; “To (date)” is the label of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.auditExportCut"
+msgstr "Die Datei ist nicht vollständig: Der Export endete vor dem Ende des Protokolls. Um die älteren Einträge zu exportieren, geben Sie das Datum des letzten Eintrags der Datei in „Bis (Datum)“ ein und exportieren Sie erneut."
+
 #. Error when the DTCG text does not parse.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -22634,6 +22724,12 @@ msgstr "Die neue Position des Bildschirms konnte nicht gespeichert werden. Er st
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.failed"
 msgstr "Die Bildschirme konnten nicht geladen werden."
+
+#. Audit log: under the entries, when a search of the log ended at its bound; Load more is a button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.auditSearchCut"
+msgstr "Die Suche endete vor dem Ende des Protokolls, deshalb können ältere Einträge fehlen. Wählen Sie „Mehr laden“, um weiterzusuchen."
 
 #. Error when the step-up cannot start.
 #. js-lingui-explicit-id
@@ -23517,6 +23613,18 @@ msgstr "Dieses Plugin"
 #: apps/web/src/features/action-graph/flows.messages.ts
 msgid "flows.nameTaken"
 msgstr "Dieses Plugin hat bereits einen Aktionsgraphen namens {name}."
+
+#. Shown in an invokeFunction step's list of functions when the plugin may call none.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFunctions"
+msgstr "Dieses Plugin kann keine Funktion aufrufen"
+
+#. Under the actions and in an invokeFunction step when the plugin may call no function. plux fn deploy is a command and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFunctionsHow"
+msgstr "Dieses Plugin kann noch keine Funktion aufrufen. Stellen Sie eine mit plux fn deploy bereit und erlauben Sie sie dann mit dem JSON-Editor in den Fähigkeiten des Plugins."
 
 #. D35 title: someone or something saved this plugin while you were editing it.
 #. js-lingui-explicit-id
@@ -24922,6 +25030,12 @@ msgstr "Version"
 msgid "gateway.col.version"
 msgstr "Version"
 
+#. Column heading over the version of a function, or of a library it is built with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/functions/functions.messages.ts
+msgid "functions.colOneVersion"
+msgstr "Version"
+
 #. Label of the field that holds a collection's schema version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -25101,6 +25215,12 @@ msgstr "Visuelle Unterschiede"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.stepWaitFor"
 msgstr "Warten auf"
+
+#. State of background jobs that have not run yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/installation/installation.messages.ts
+msgid "installation.jobWaiting"
+msgstr "Wartend"
 
 #. Approval is pending.
 #. js-lingui-explicit-id
@@ -25684,11 +25804,23 @@ msgstr "Sie benötigen die Berechtigung, Richtlinien zu verwalten."
 msgid "lock.lost.title"
 msgstr "Sie halten die Bearbeitungssperre nicht mehr"
 
+#. Under the heading of the invitation page. The page does not know the address or the organisation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.intro"
+msgstr "Sie wurden zu Plux Studio eingeladen. Wählen Sie Ihren Namen und ein Passwort. Danach melden Sie sich mit diesem Passwort und der E-Mail-Adresse an, an die Ihre Einladung ging."
+
 #. Example shown inside the empty email field of the sign-in page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.field.email-placeholder"
 msgstr "sie@firma.de"
+
+#. Heading of the invitation page once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done"
+msgstr "Ihr Konto ist bereit"
 
 #. Caption under the profile heading.
 #. js-lingui-explicit-id

@@ -4,14 +4,15 @@
 import { useLingui } from "@lingui/react";
 import { AuditService, IdentityService } from "@plux/api";
 import { Button, Field, Input, Tooltip } from "@plux/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { PageStatus } from "../../components/page.tsx";
 import { Refusal } from "../../components/refusal.tsx";
 import { adminMessages } from "./admin.messages.ts";
 import type { AuditSearch } from "./admin.schema.ts";
 import { DestinationForm } from "./audit-destinations.tsx";
-import { auditCsv, keepEntry, serverFilter } from "./audit-model.ts";
+import { auditCsv, keepEntry, readStretch, serverFilter } from "./audit-model.ts";
 import { download } from "./download.ts";
 import { Frame, fmt, Table } from "./parts.tsx";
 import { pageSize, useAdminQuery, useCan, useOrgId, useRpc, useRun } from "./use-admin.ts";
@@ -21,7 +22,11 @@ const filters = ["from", "to", "actor", "action", "resource"] as const;
 /** The audit log's ordering with today's changes on the first page (SRV-004). */
 const newestFirst = "sequence desc";
 
-/** O27: the organisation's audit log, newest first, with filters in the URL and a CSV export of what is shown (STU-116). */
+/**
+ * O27: the organisation's audit log, newest first, with filters in the URL and a CSV export of every entry they match
+ * (STU-116). The date and actor filters are applied here, so the page reads on until it has found a page of matches or
+ * covered the dates; one search and one export read at most `pageSize` pages, and the page says when that cut them off.
+ */
 export function AuditPage(): ReactElement {
   const m = adminMessages(useLingui().i18n);
   const organizationId = useOrgId();
@@ -34,38 +39,56 @@ export function AuditPage(): ReactElement {
   const { run, failed: saveFailed, error: saveError } = useRun();
   const [draft, setDraft] = useState<AuditSearch>(search);
   const filter = serverFilter(search.action, search.resource);
+  const { from, to, actor } = search;
+  const stretch = (start: string, wanted: number, signal?: AbortSignal) =>
+    readStretch({
+      read: (pageToken) =>
+        identity.listAuditEntries(
+          { organizationId, page: { pageSize, pageToken, filter, orderBy: newestFirst } },
+          signal === undefined ? {} : { signal },
+        ),
+      keep: (e) => keepEntry(e, from, to, actor),
+      from,
+      start,
+      wanted,
+      maxPages: pageSize,
+    });
   const entries = useInfiniteQuery({
-    queryKey: ["admin", "audit", organizationId, filter],
+    queryKey: ["admin", "audit", organizationId, filter, from, to, actor],
     initialPageParam: "",
-    queryFn: ({ pageParam }) =>
-      identity.listAuditEntries({
-        organizationId,
-        page: { pageSize, pageToken: pageParam, filter, orderBy: newestFirst },
-      }),
-    getNextPageParam: (last) => last.page?.nextPageToken || undefined,
+    queryFn: ({ pageParam, signal }) => stretch(pageParam, pageSize, signal),
+    getNextPageParam: (last) => last.next,
   });
   const destinations = useAdminQuery(["export-destinations"], () =>
     audit.listExportDestinations({ page: { pageSize } }),
   );
-  const shown = (entries.data?.pages ?? [])
-    .flatMap((p) => p.entries)
-    .filter((e) => keepEntry(e, search.from, search.to, search.actor));
+  const shown = (entries.data?.pages ?? []).flatMap((p) => p.entries);
+  const last = entries.data?.pages.at(-1);
+  const exported = useMutation({
+    mutationFn: async () => {
+      // The export goes on from the rows the page has read already.
+      const rest = last?.next === undefined ? undefined : await stretch(last.next, Number.POSITIVE_INFINITY);
+      const all = [...shown, ...(rest?.entries ?? [])];
+      download("audit.csv", new TextEncoder().encode(auditCsv(all)), "text/csv");
+      return { cut: rest?.cut ?? false };
+    },
+  });
   const labels = [m.filterFrom, m.filterTo, m.filterActor, m.filterAction, m.filterResource];
   return (
     <Frame
       id="admin-audit"
       title={m.auditTitle}
       caption={m.auditCaption}
-      loading={entries.isPending}
       failed={entries.isError}
       error={entries.error}
-      saveFailed={saveFailed}
-      saveError={saveError}
+      saveFailed={saveFailed || exported.isError}
+      saveError={saveError ?? exported.error}
     >
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
+          exported.reset();
           navigate({ to: "/o/$org/admin/audit", params: { org }, search: draft });
         }}
       >
@@ -80,30 +103,37 @@ export function AuditPage(): ReactElement {
         ))}
         <Button type="submit">{m.apply}</Button>
       </form>
-      <Table
-        caption={m.auditTitle}
-        heads={[m.colTime, m.colActor, m.colAction, m.colResource]}
-        empty={m.nothing}
-        rows={shown.map((e) => ({
-          key: e.id,
-          cells: [
-            fmt(e.time, m.never),
-            e.actor?.display || e.actor?.id || "",
-            e.action,
-            `${e.targetKind} ${e.targetId}`,
-          ],
-        }))}
-      />
+      {/* A search may read many pages: the filters stay in reach meanwhile. */}
+      <PageStatus loading={entries.isPending} failed={false} labels={m} />
+      {!entries.isPending && (
+        <Table
+          caption={m.auditTitle}
+          heads={[m.colTime, m.colActor, m.colAction, m.colResource]}
+          empty={m.nothing}
+          rows={shown.map((e) => ({
+            key: e.id,
+            cells: [
+              fmt(e.time, m.never),
+              e.actor?.display || e.actor?.id || "",
+              e.action,
+              `${e.targetKind} ${e.targetId}`,
+            ],
+          }))}
+        />
+      )}
+      {last?.cut === true && <p role="status">{m.auditSearchCut}</p>}
+      {exported.data?.cut === true && <p role="status">{m.auditExportCut}</p>}
       <div className="flex gap-3">
         {entries.hasNextPage && (
-          <Button variant="secondary" onClick={() => entries.fetchNextPage()}>
+          <Button variant="secondary" loading={entries.isFetchingNextPage} onClick={() => entries.fetchNextPage()}>
             {m.moreEntries}
           </Button>
         )}
         <Tooltip content={canExport ? undefined : m.noPermission} disabledTrigger={!canExport}>
           <Button
-            disabled={!canExport}
-            onClick={() => download("audit.csv", new TextEncoder().encode(auditCsv(shown)), "text/csv")}
+            disabled={!canExport || entries.isPending}
+            loading={exported.isPending}
+            onClick={() => exported.mutate()}
           >
             {m.exportCsv}
           </Button>

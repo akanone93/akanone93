@@ -59,7 +59,8 @@ page and action needs the matching permission; Studio says so when you lack it.
 **Environment** at the top right. The address keeps the choice.
 
 - **Devices** (under *Security*) lists registered devices with platform, app build, assurance and
-  last attestation. Open one for its key storage, key thumbprint and attestation provider, and
+  last attestation. Open one for its installed release, key storage, key thumbprint, attestation provider and, once
+  revoked, the time, and
   choose **Revoke device**: it loses access at once and the reason is kept in the audit log
   ([Device revocation](../../runbooks/device-revocation.md)).
 - **Security profile** shows the profile (*Standard*, *Strict* or *Maximum*) and every setting in
@@ -122,8 +123,9 @@ action.
 | Roles, Restrictions | Define roles; add restrictions that remove permissions whatever the grants (the last owner always keeps the ability to manage members and policies) |
 | Explain access | Choose a person, a permission and, optionally, an app and one of its environments, and see why the person holds or lacks the permission: the grants it rests on (role, where, and the team it comes through) and the restrictions that remove it (patterns, where, reason) |
 | SSO and SCIM | Identity providers and SCIM tokens |
+| Environments and secrets | The environments of an app and their secrets, whose values are never shown again. The page opens on the app in use; the address keeps the app and environment you choose, and the sidebar follows |
 | Tokens, Sessions | API and CI tokens, workload identities, and active sessions you can revoke |
-| Audit log | Search by date, actor, action and resource; **Export CSV**; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
+| Audit log | Search by date, actor, action and resource; **Export CSV** saves every entry the filters match, not only the rows shown. One search and one export read at most 200 pages of the log, newest first, and the page says when that was not enough; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
 | Compliance, Retention | Signed reports of changes in a period; how long each data class is kept |
 | Licence, Limits | The enterprise licence (verified offline) and the organisation's limits and usage |
 
@@ -142,7 +144,11 @@ support:
 - **You don't have access**: ask an administrator for the permission.
 
 Installation administrators also have **Installation**: health, organisations, storage use, job
-queues, backups, trusted CI issuers and the audit chain.
+queues, backups, trusted CI issuers and the audit chain. **Storage use** shows the size of the
+database only; the object store is not measured, so check it with your storage provider's tools.
+**Job queues** counts per queue the jobs
+**Waiting**, **Retrying after a failure** and **Discarded** (failed on the last attempt; the server
+log says why).
 
 ## Notifications and your profile
 

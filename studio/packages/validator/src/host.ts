@@ -36,11 +36,13 @@ interface Pending {
 
 /**
  * Talks to the validator worker; the main thread never validates. Every request has an id;
- * a newer `load`, or a newer `validatePage` for the same file, cancels the older one.
+ * a newer `load`, or a newer `validatePage` for other content of the same file, cancels the older one.
  */
 export class ValidatorHost {
   readonly #worker: ValidatorWorkerLike;
   readonly #pending = new Map<number, Pending>();
+  /** The page checks under way, by file, for whoever asks about the same content. */
+  readonly #checks = new Map<string, { readonly data: string; readonly answer: Promise<readonly Problem[]> }>();
   /** Requests wait here until the worker has instantiated the module and said `ready`. */
   #outbox: ValidatorRequest[] | null = [];
   #next = 1;
@@ -53,12 +55,29 @@ export class ValidatorHost {
 
   /** Loads the project once; resolves with the project's own problems. */
   load(files: readonly ProjectFile[]): Promise<readonly Problem[]> {
+    // A check asked for from here on is of these files, so it shares no answer about the ones before.
+    this.#checks.clear();
     return this.#send<readonly Problem[]>("load", (id) => ({ type: "load", id, files }));
   }
 
-  /** Validates one page of the loaded project. */
+  /**
+   * Validates one page of the loaded project. The canvas and an editor over it ask about the same edit at the same
+   * time: a check of the same content still under way answers both.
+   */
   validatePage(file: string, data: string): Promise<readonly Problem[]> {
-    return this.#send<readonly Problem[]>(`validate:${file}`, (id) => ({ type: "validate", id, file, data }));
+    const now = this.#checks.get(file);
+    if (now?.data === data) {
+      return now.answer;
+    }
+    const answer = this.#send<readonly Problem[]>(`validate:${file}`, (id) => ({ type: "validate", id, file, data }));
+    this.#checks.set(file, { data, answer });
+    const over = () => {
+      if (this.#checks.get(file)?.answer === answer) {
+        this.#checks.delete(file);
+      }
+    };
+    answer.then(over, over);
+    return answer;
   }
 
   /** One PXL language-service request; `offset` counts code points. Answers pile up, none supersedes another. */

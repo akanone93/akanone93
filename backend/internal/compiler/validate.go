@@ -99,19 +99,7 @@ func (v *Validator) ValidateDocument(file string, data []byte) (diags plxerr.Dia
 		diags.Sort()
 		return diags
 	}
-	if place.Key != "" {
-		name, _ := src.Tree["key"].(string)
-		switch place.Kind {
-		case schema.KindTranslations:
-			name, _ = src.Tree["locale"].(string)
-		case schema.KindFunction:
-			name, _ = src.Tree["name"].(string)
-		}
-		if name != place.Key {
-			diags = append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file, Path: "/key"},
-				"%s must be named after its key %q", file, name))
-		}
-	}
+	diags = append(diags, checkFileName(file, src, place)...)
 	if place.Kind == schema.KindPlugin && place.Plugin != "" {
 		if key, _ := src.Tree["key"].(string); key != place.Plugin {
 			diags = append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file, Path: "/key"},
@@ -120,6 +108,26 @@ func (v *Validator) ValidateDocument(file string, data []byte) (diags plxerr.Dia
 	}
 	diags.Sort()
 	return diags
+}
+
+// checkFileName reports a keyed file that is not named after its key, as
+// loading the project does (SCH-006).
+func checkFileName(file string, src *schema.Source, place schema.Place) plxerr.Diagnostics {
+	if place.Key == "" {
+		return nil
+	}
+	name, _ := src.Tree["key"].(string)
+	switch place.Kind {
+	case schema.KindTranslations:
+		name, _ = src.Tree["locale"].(string)
+	case schema.KindFunction:
+		name, _ = src.Tree["name"].(string)
+	}
+	if name == place.Key {
+		return nil
+	}
+	return plxerr.Diagnostics{plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file, Path: "/key"},
+		"%s must be named after its key %q", file, name)}
 }
 
 // ValidateProject checks the whole loaded project as Compile does and returns
@@ -170,6 +178,9 @@ func (v *Validator) checkPage(file string, data []byte) (*unit, plxerr.Diagnosti
 	project, ok := v.withPage(file, page)
 	if !ok {
 		return nil, append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file}, "no plugin directory holds %s", file)), false
+	}
+	if place, ok := schema.PlaceOf(file); ok {
+		diags = append(diags, checkFileName(file, page.Source, place)...)
 	}
 	return v.checkFile(project, file), diags, true
 }

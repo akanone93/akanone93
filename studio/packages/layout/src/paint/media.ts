@@ -3,12 +3,13 @@
 
 /**
  * What the data and media components paint (STU-005, WGT-021, WGT-031): charts drawn from their (mock) data in the
- * scheme's colours — bars, lines, sparklines and pie wedges with a baseline and labels — and the previews of what only
+ * scheme's colours — bars and lines with their axes, sparklines and pie wedges — and the previews of what only
  * the device shows: a map's tiles, a camera's viewfinder, a video's first frame, an audio player, a QR code, an
  * animation and a native slot, each with the glyph of what it stands for.
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
+import { chartAxis, chartLabels, chartNumber, chartSeries, labelPart, tickPart } from "./chart-axis.ts";
 import { atScale, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
 import { assetOf } from "./media-source.ts";
 import { type BoxPaint, type LinePaint, type PaintTheme, type Rect, type Rgba, roleColor } from "./paint.ts";
@@ -23,7 +24,15 @@ export interface MediaPaint extends PartsPaint {
   readonly lines: readonly LinePaint[];
 }
 
-const SERIES: readonly ColorRole[] = ["primary", "tertiary", "secondary", "error"];
+/** `chartPalette` of the runtime: the colour of each series or slice, cycling. */
+const SERIES: readonly ColorRole[] = [
+  "primary",
+  "tertiary",
+  "secondary",
+  "error",
+  "primaryContainer",
+  "onSurfaceVariant",
+];
 const seriesColor = (theme: PaintTheme, i: number): Rgba => roleColor(theme, SERIES[i % SERIES.length] as ColorRole);
 
 const small = (theme: PaintTheme): ResolvedText => ({
@@ -49,144 +58,222 @@ const empty = (boxes: BoxPaint[] = [], glyphs: PlacedGlyph[] = [], texts: PaintT
   lines: [],
 });
 
-/** The values of each series of a chart, the longest first in length. */
-function seriesOf(props: Obj): number[][] {
-  const list = Array.isArray(props["series"]) ? props["series"] : [];
-  return list.filter(isObj).map((s) => (Array.isArray(s["values"]) ? s["values"].map((v) => num(v) ?? 0) : []));
-}
-
-/** What the scene measured of a chart's texts: its title and, at another text scale, its longest label (`#axis`). */
-export interface ChartTexts {
-  readonly title?: Rect | undefined;
-  readonly axis?: Rect | undefined;
-}
-
 /**
- * A chart's plot area: below its title row when it has one, above a row of labels; at another text scale the rows are
- * as high as the title and the labels were measured.
+ * The rect of a part of a component the layout names: a chart's `drawing`, the sizes of its axes' texts (`tick<i>`,
+ * `label<i>`) and the dots of its key (`dot<i>`), a timeline's markers (`marker<i>`).
  */
-function plotOf(props: Obj, r: Rect, { title, axis }: ChartTexts): Rect {
-  const row = title?.textScale === undefined ? 28 : title.h + 4;
-  const top = typeof props["title"] === "string" ? row : 8;
-  const under = axis?.textScale === undefined ? 20 : axis.h + 4;
-  const bottom = Array.isArray(props["labels"]) ? under : 8;
-  return { x: r.x + 8, y: r.y + top, w: Math.max(0, r.w - 16), h: Math.max(0, r.h - top - bottom) };
-}
+export type PartRect = (name: string) => Rect | undefined;
 
-/**
- * The labels under the plot, one for each value. At another text scale only every so many are drawn, as the runtime's
- * painter leaves out those that would run into each other, and none runs past the plot's end.
- */
-function labelsOf(props: Obj, plot: Rect, count: number, theme: PaintTheme, { axis }: ChartTexts): PaintText[] {
-  const labels = Array.isArray(props["labels"]) ? props["labels"] : [];
-  const step = count === 0 ? 0 : plot.w / count;
-  const scaled = axis?.textScale !== undefined;
-  const stride = scaled ? Math.max(1, Math.ceil((axis.w + 6) / Math.max(step, 1))) : 1;
-  const last = scaled ? Math.max(plot.x, plot.x + plot.w - axis.w) : Number.POSITIVE_INFINITY;
-  return labels.slice(0, count).flatMap((l, i): PaintText[] =>
-    typeof l === "string" && i % stride === 0
-      ? [
-          {
-            text: l,
-            x: Math.min(plot.x + step * i, last),
-            y: plot.y + plot.h + 4,
-            w: step * stride,
-            style: atScale(small(theme), axis),
-            color: roleColor(theme, "onSurfaceVariant"),
-          },
-        ]
-      : [],
+/** The dots of a chart's key, each in its series' or slice's colour. */
+function keyDots(count: number, theme: PaintTheme, part: PartRect): BoxPaint[] {
+  return Array.from({ length: count }, (_, i) => part(`dot${i}`)).flatMap((at, i) =>
+    at === undefined ? [] : [{ x: at.x, y: at.y, w: at.w, h: at.h, oval: true, fill: seriesColor(theme, i) }],
   );
 }
 
-const baseline = (plot: Rect, theme: PaintTheme): BoxPaint => ({
-  x: plot.x,
-  y: plot.y + plot.h,
-  w: plot.w,
-  h: 1,
-  fill: roleColor(theme, "outlineVariant"),
-});
-
-/** A bar chart: each value a bar in its series' colour, grouped by index, scaled to the largest value. */
-function barChart(props: Obj, r: Rect, theme: PaintTheme, measured: ChartTexts): MediaPaint {
-  const series = seriesOf(props);
-  const count = Math.max(0, ...series.map((s) => s.length));
-  const max = Math.max(1e-9, ...series.flat());
-  const plot = plotOf(props, r, measured);
-  const group = count === 0 ? 0 : plot.w / count;
-  const bar = series.length === 0 ? 0 : (group * 0.7) / series.length;
-  const boxes: BoxPaint[] = [baseline(plot, theme)];
-  series.forEach((values, s) => {
-    values.forEach((v, i) => {
-      const h = (Math.max(0, v) / max) * plot.h;
-      const x = plot.x + group * i + group * 0.15 + bar * s;
-      boxes.push({
-        x,
-        y: plot.y + plot.h - h,
-        w: Math.max(1, bar - 2),
-        h,
-        radii: [4, 4, 0, 0],
-        fill: seriesColor(theme, s),
-      });
-    });
-  });
-  return { boxes, texts: labelsOf(props, plot, count, theme, measured), glyphs: [], lines: [] };
+/** A text of a chart's axes and the size the layout measured it at; about that size without a layout. */
+interface AxisText {
+  readonly text: string;
+  readonly w: number;
+  readonly h: number;
+  readonly style: ResolvedText;
 }
 
-/** A line chart or a sparkline: each series a 2 pixel line through its values, with a dot at each in a chart. */
-function lineChart(
-  values: number[][],
+function axisText(text: string, at: Rect | undefined, theme: PaintTheme): AxisText {
+  const style = atScale(small(theme), at);
+  const { w, h } = at ?? { w: text.length * style.size * 0.6, h: style.size * style.height };
+  return { text, w, h, style };
+}
+
+/** The plot of a chart: where a value and a position lie in it, and what its axes draw. */
+interface Plot {
+  readonly count: number;
+  /** The width of a position: a bar chart's share of the plot, or from one point of a line to the next. */
+  readonly slot: number;
+  readonly xOf: (i: number) => number;
+  readonly yOf: (v: number) => number;
+  readonly grid: readonly BoxPaint[];
+  readonly texts: readonly PaintText[];
+}
+
+/**
+ * The axes of a chart, as the runtime's `CartesianPainter` draws them in either text direction: a line across the plot
+ * at each tick of the value axis, its number left of the plot, and the labels centred under their positions, as many as
+ * fit side by side. Undefined where the texts leave the plot no room.
+ */
+function plotOf(
   props: Obj,
+  series: number[][],
+  bars: boolean,
   r: Rect,
   theme: PaintTheme,
-  dots: boolean,
-  measured: ChartTexts = {},
-): MediaPaint {
-  const count = Math.max(0, ...values.map((s) => s.length));
-  const all = values.flat();
-  const max = Math.max(...all, 1e-9);
-  const min = Math.min(...all, 0);
-  const plot = dots ? plotOf(props, r, measured) : { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 };
-  const at = (v: number, i: number) => ({
-    x: plot.x + (count <= 1 ? plot.w / 2 : (plot.w * i) / (count - 1)),
-    y: plot.y + plot.h - ((v - min) / (max - min || 1)) * plot.h,
-  });
-  const lines: LinePaint[] = [];
-  const boxes: BoxPaint[] = dots ? [baseline(plot, theme)] : [];
-  values.forEach((s, k) => {
-    const color = seriesColor(theme, k);
-    s.forEach((v, i) => {
-      const p = at(v, i);
-      const next = s[i + 1];
-      if (next !== undefined) {
-        const q = at(next, i + 1);
-        lines.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y, color, width: 2 });
-      }
-      if (dots) {
-        boxes.push({ x: p.x - 3, y: p.y - 3, w: 6, h: 6, oval: true, fill: color });
-      }
-    });
-  });
-  return { boxes, texts: dots ? labelsOf(props, plot, count, theme, measured) : [], glyphs: [], lines };
+  part: PartRect,
+): Plot | undefined {
+  const at = part("drawing") ?? r;
+  const axis = chartAxis(series);
+  const numbers = axis.ticks.map((t, i) => axisText(chartNumber(t, theme.locale), part(tickPart(i)), theme));
+  const labels = chartLabels(props).map((l, i) => axisText(l, part(labelPart(i)), theme));
+  const widest = (texts: readonly AxisText[]) => texts.reduce((m, t) => Math.max(m, t.w), 0);
+  const count = series.reduce((m, s) => Math.max(m, s.length), labels.length);
+  const left = at.x + widest(numbers) + 6;
+  const top = at.y + (numbers[0]?.h ?? 8) / 2 + 2;
+  const width = at.x + at.w - 8 - left;
+  const under = labels.length === 0 ? 6 : labels.reduce((m, t) => Math.max(m, t.h), 0) + 8;
+  const bottom = at.y + at.h - under;
+  if (width <= 0 || bottom <= top) {
+    return undefined;
+  }
+  const slot = count <= 1 ? width : width / (bars ? count : count - 1);
+  const xOf = (i: number) => left + (bars ? slot * (i + 0.5) : count <= 1 ? width / 2 : slot * i);
+  const yOf = (v: number) => bottom - ((v - axis.min) / (axis.max - axis.min)) * (bottom - top);
+  const stride = Math.max(1, Math.ceil((widest(labels) + 6) / Math.max(slot, 1)));
+  const color = roleColor(theme, "onSurfaceVariant");
+  const placed = ({ text, w, style }: AxisText, x: number, y: number): PaintText => ({ text, x, y, w, style, color });
+  return {
+    count,
+    slot,
+    xOf,
+    yOf,
+    grid: axis.ticks.map((t) => ({
+      x: left,
+      y: yOf(t) - 0.5,
+      w: width,
+      h: 1,
+      fill: roleColor(theme, "outlineVariant"),
+    })),
+    texts: [
+      ...numbers.map((n, i) => placed(n, left - 6 - n.w, yOf(axis.ticks[i] ?? 0) - n.h / 2)),
+      ...labels.flatMap((l, i) => {
+        const x = Math.min(Math.max(xOf(i) - l.w / 2, at.x), Math.max(at.x, at.x + at.w - l.w));
+        return i % stride === 0 && l.text !== "" ? [placed(l, x, bottom + 4)] : [];
+      }),
+    ],
+  };
 }
 
-/** A pie chart: a wedge per slice in the series' colours, clockwise from 12 o'clock. */
-function pieChart(props: Obj, r: Rect, theme: PaintTheme, measured: ChartTexts): MediaPaint {
+/** A bar chart: each value a bar in its series' colour, side by side by index, from the zero line. */
+function barChart(props: Obj, r: Rect, theme: PaintTheme, part: PartRect): MediaPaint {
+  const series = chartSeries(props);
+  const key = series.length > 1 ? keyDots(series.length, theme, part) : [];
+  const plot = plotOf(props, series, true, r, theme, part);
+  if (plot === undefined) {
+    return empty(key);
+  }
+  const { slot, xOf, yOf } = plot;
+  const w = (slot * 0.8) / series.length;
+  const bars = series.flatMap((values, s) =>
+    values.map((v, i): BoxPaint => {
+      const y = Math.min(yOf(v), yOf(0));
+      const h = Math.abs(yOf(v) - yOf(0));
+      return { x: xOf(i) - slot * 0.4 + w * s, y, w, h, fill: seriesColor(theme, s) };
+    }),
+  );
+  return empty([...plot.grid, ...bars, ...key], [], [...plot.texts]);
+}
+
+/** The points of `values` joined by a line 2 wide. */
+function joined(points: readonly { readonly x: number; readonly y: number }[], color: Rgba): LinePaint[] {
+  return points.slice(1).map((q, i) => {
+    const p = points[i] ?? q;
+    return { x1: p.x, y1: p.y, x2: q.x, y2: q.y, color, width: 2 };
+  });
+}
+
+/** A line chart: each series a line through its values, with a dot at each. */
+function lineChart(props: Obj, r: Rect, theme: PaintTheme, part: PartRect): MediaPaint {
+  const series = chartSeries(props);
+  const key = series.length > 1 ? keyDots(series.length, theme, part) : [];
+  const plot = plotOf(props, series, false, r, theme, part);
+  if (plot === undefined) {
+    return empty(key);
+  }
+  const points = series.map((values) => values.map((v, i) => ({ x: plot.xOf(i), y: plot.yOf(v) })));
+  const dots = points.flatMap((of, s) =>
+    of.map(({ x, y }): BoxPaint => ({ x: x - 3, y: y - 3, w: 6, h: 6, oval: true, fill: seriesColor(theme, s) })),
+  );
+  return {
+    ...empty([...plot.grid, ...dots, ...key], [], [...plot.texts]),
+    lines: points.flatMap((of, s) => joined(of, seriesColor(theme, s))),
+  };
+}
+
+/** A sparkline: a line through its values, from the lowest to the highest and zero. */
+function sparkline(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
+  const values = Array.isArray(props["values"]) ? props["values"].map((v) => num(v) ?? 0) : [];
+  const max = Math.max(...values, 1e-9);
+  const min = Math.min(...values, 0);
+  const [w, h] = [r.w - 4, r.h - 4];
+  const points = values.map((v, i) => ({
+    x: r.x + 2 + (values.length <= 1 ? w / 2 : (w * i) / (values.length - 1)),
+    y: r.y + 2 + h - ((v - min) / (max - min || 1)) * h,
+  }));
+  return { ...empty(), lines: joined(points, seriesColor(theme, 0)) };
+}
+
+/**
+ * A pie chart, as the runtime's `PiePainter`: a wedge per slice in the series' colours, clockwise from 12 o'clock, 2
+ * inside its box, with a line of the surface between them; a ring when there is nothing to show. Its key's dots.
+ */
+function pieChart(props: Obj, r: Rect, theme: PaintTheme, part: PartRect): MediaPaint {
   const slices = (Array.isArray(props["slices"]) ? props["slices"] : [])
     .filter(isObj)
     .map((s) => Math.max(0, num(s["value"]) ?? 0));
   const total = slices.reduce((a, b) => a + b, 0);
-  const plot = plotOf(props, r, measured);
-  const size = Math.min(plot.w, plot.h);
-  const box = { x: plot.x + (plot.w - size) / 2, y: plot.y + (plot.h - size) / 2, w: size, h: size };
+  const at = part("drawing") ?? r;
+  const size = Math.max(0, Math.min(at.w, at.h) - 4);
+  const box = { x: at.x + (at.w - size) / 2, y: at.y + (at.h - size) / 2, w: size, h: size, oval: true };
+  const dots = keyDots(slices.length, theme, part);
+  if (total <= 0) {
+    const side = { color: roleColor(theme, "outlineVariant"), width: 2 };
+    return empty([{ ...box, border: { kind: "all", side } }, ...dots]);
+  }
+  const [cx, cy] = [box.x + size / 2, box.y + size / 2];
+  const lines: LinePaint[] = [];
   let start = -90;
   const boxes = slices.map((v, i): BoxPaint => {
-    const sweep = total === 0 ? 0 : (v / total) * 360;
-    const wedge = { ...box, oval: true, fill: seriesColor(theme, i), arc: { start, sweep } };
+    const sweep = (v / total) * 360;
+    const wedge = { ...box, fill: seriesColor(theme, i), arc: { start, sweep } };
+    const angle = (start * Math.PI) / 180;
+    if (sweep > 0) {
+      const [x2, y2] = [cx + (Math.cos(angle) * size) / 2, cy + (Math.sin(angle) * size) / 2];
+      lines.push({ x1: cx, y1: cy, x2, y2, color: roleColor(theme, "surface"), width: 1.5 });
+    }
     start += sweep;
     return wedge;
   });
-  return empty(boxes);
+  return { ...empty([...boxes, ...dots]), lines };
+}
+
+/** The fill, icon, its size and colour of a timeline's marker by its step's state (`buildStatusTimeline`). */
+const MARKERS: Readonly<Record<string, readonly [ColorRole, string, number, ColorRole]>> = {
+  done: ["primary", "check", 16, "onPrimary"],
+  failed: ["error", "close", 16, "onError"],
+  current: ["primary", "circle", 8, "onPrimary"],
+};
+
+/** A `StatusTimeline`'s markers, and the line from each to the next: in primary after a step that is done. */
+function timeline(props: Obj, theme: PaintTheme, part: PartRect): MediaPaint {
+  const steps = (Array.isArray(props["steps"]) ? props["steps"] : []).filter(isObj);
+  const boxes: BoxPaint[] = [];
+  const glyphs: PlacedGlyph[] = [];
+  steps.forEach((step, i) => {
+    const at = part(`marker${i}`);
+    if (at === undefined) {
+      return;
+    }
+    const [fill, icon, size, on] = MARKERS[String(step["state"])] ?? ["outlineVariant", undefined, 0, "onPrimary"];
+    boxes.push({ x: at.x, y: at.y, w: at.w, h: at.h, oval: true, fill: roleColor(theme, fill) });
+    if (icon !== undefined) {
+      glyphs.push(glyph(at, icon, size, roleColor(theme, on)));
+    }
+    const next = part(`marker${i + 1}`);
+    if (next !== undefined) {
+      const y = at.y + at.h;
+      const color = roleColor(theme, step["state"] === "done" ? "primary" : "outlineVariant");
+      boxes.push({ x: at.x + at.w / 2 - 1, y, w: 2, h: Math.max(0, next.y - y), fill: color });
+    }
+  });
+  return empty(boxes, glyphs);
 }
 
 /** A map's preview: its tiles' ground with a grid of streets, and a pin at its centre. */
@@ -225,30 +312,26 @@ function scannerPreview(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
   return empty([{ ...r, fill: 0x121212ff }, ...corners], [], texts);
 }
 
-/** The painters of the data and media components, by type; `measured` is what the scene measured of a chart's texts. */
+/** The painters of the data and media components, by type; `part` is the rect of a part the layout named. */
 export function mediaPaint(
   node: { type?: string; props?: Obj },
   r: Rect,
   theme: PaintTheme,
-  measured: ChartTexts = {},
+  part: PartRect = () => undefined,
 ): MediaPaint | undefined {
   const props = node.props ?? {};
   const onVariant = roleColor(theme, "onSurfaceVariant");
   switch (node.type) {
     case "BarChart":
-      return barChart(props, r, theme, measured);
+      return barChart(props, r, theme, part);
     case "LineChart":
-      return lineChart(seriesOf(props), props, r, theme, true, measured);
+      return lineChart(props, r, theme, part);
     case "Sparkline":
-      return lineChart(
-        [Array.isArray(props["values"]) ? props["values"].map((v) => num(v) ?? 0) : []],
-        props,
-        r,
-        theme,
-        false,
-      );
+      return sparkline(props, r, theme);
     case "PieChart":
-      return pieChart(props, r, theme, measured);
+      return pieChart(props, r, theme, part);
+    case "StatusTimeline":
+      return timeline(props, theme, part);
     case "MapView":
     case "OrderTrackerMap":
       return mapPreview(r, theme);

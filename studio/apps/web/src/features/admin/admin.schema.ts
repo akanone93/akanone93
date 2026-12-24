@@ -23,3 +23,11 @@ export const auditSearchSchema = z.object({
 });
 
 export type AuditSearch = z.infer<typeof auditSearchSchema>;
+
+/** O32 search `?app&env`: the app, by id, and the environment, by key, whose secrets the page shows. */
+export const environmentsSearchSchema = z.object({
+  app: z.string().optional().catch(undefined),
+  env: z.string().optional().catch(undefined),
+});
+
+export type EnvironmentsSearch = z.infer<typeof environmentsSearchSchema>;

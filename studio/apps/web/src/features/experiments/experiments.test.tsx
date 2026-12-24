@@ -117,14 +117,14 @@ describe("[ABT-001] new experiment wizard (A7)", () => {
     const back = ["Metrics", "Targeting", "Allocation", "Variants", "Target"];
     const forth = ["Variants", "Allocation", "Targeting", "Metrics", "Schedule"];
     await screen.findByLabelText("Experiment key");
-    type("Experiment key", "cta_label");
+    // A bad key is said on the step where it is typed, and Next waits for it.
+    type("Experiment key", "a3-headline");
+    await screen.findByText("An experiment key starts with a lower-case letter and has only letters and digits.");
+    expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBe("true");
+    type("Experiment key", "taken");
     await goTo("Next", "Variants", "Allocation", "Targeting", "Metrics");
     type("Primary metric event", "purchase");
     await goTo("Next", "Schedule");
-    await screen.findByText("An experiment key starts with a lower-case letter and has only letters and digits.");
-    await goTo("Back", ...back);
-    type("Experiment key", "taken");
-    await goTo("Next", ...forth);
     click("Create experiment");
     await screen.findByText(/PLX-1101: the environment already has an experiment "taken"/);
     await goTo("Back", ...back);
@@ -521,6 +521,9 @@ describe("[ABT-003] experiment results and decision (A8, D48)", () => {
     open("/e6", { experiments: { experiments: [{ id: "e6", key: "moneyFlow", state: DRAFT, definition }], calls } });
     click(await screen.findByRole("button", { name: "Start experiment" }).then((b) => b.textContent ?? ""));
     await screen.findByText(/The start needs approval\. A request was opened in Approvals/);
+    expect(screen.getByRole("link", { name: "Open Approvals" }).getAttribute("href")).toBe(
+      `/o/${orgA}/approvals?app=app1`,
+    );
     expect(screen.getByText(/needs approval \(policy money-experiments\); request r1 was opened/)).toBeTruthy();
     expect(calls).toEqual([]);
   });
@@ -625,6 +628,17 @@ describe("[STU-103] feature flags (A9, D49)", () => {
     type("Value for the segment (JSON)", "true");
     click("Save flag");
     await waitFor(() => expect(calls).toEqual(["createFlag:dark:false", "segments:dark:germans=true"]));
+  });
+
+  test("shows the server's reason when a save or a delete is refused (SRV-006)", async () => {
+    const reason = 'PLX-1005: "a3-new-checkout" is not a flag key: a lowerCamelCase name';
+    open("/flags", { experiments: { experiments: [], flags, refuseFlag: reason } });
+    await screen.findByText("newCheckout");
+    click("Delete newCheckout");
+    await screen.findByText(`The action failed. Nothing was changed. ${reason}`);
+    type("Flag key", "a3-new-checkout");
+    click("Save flag");
+    await screen.findByText(`The action failed. Nothing was changed. ${reason}`);
   });
 
   test("deletes a flag", async () => {

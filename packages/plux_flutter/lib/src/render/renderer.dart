@@ -1793,6 +1793,9 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   /// for runs that triggers start outside a build.
   Map<String, Object?> Function() _roots = () => const {};
 
+  /// The page's state, once the page has been built.
+  PageStateNotifier? _pageState;
+
   /// The page's `device` root (Appendix E.2), which its bindings, its
   /// computed entries and its components' read: set by each build before
   /// the page's state is read, it keeps its map while the values are the
@@ -2031,6 +2034,14 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   void dispose() {
     final page = _pageActions;
     if (page != null) {
+      // The onDispose steps run on after the page and its state are gone, so
+      // they see the page's values as they were last (ACT-002).
+      // Once the runtime itself is closed, no step runs and nothing is left
+      // to read.
+      if (_pageState?.live ?? false) {
+        final last = _roots();
+        _roots = () => last;
+      }
       page.dispose();
     } else {
       _actions?.dispose();
@@ -2108,6 +2119,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (!sameValue(device, _device.value)) _device.value = device;
     // Keep the page's state alive while the page is shown.
     ref.listen(pageStateProvider(_instance), (_, _) {});
+    _pageState = _container.read(pageStateProvider(_instance).notifier);
     // Not before the release's locale is decoded: a page never shows in the
     // wrong formats and is never built twice for it (I18N-005).
     if (haveRelease && locales.loading) return const SizedBox.shrink();
@@ -2119,9 +2131,13 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (previous != null && _builtFrom!.same(inputs)) return previous;
     Map<String, Object?> roots() => {
       _component ? 'props' : 'params': _params,
-      _component ? 'component' : 'page': ref.read(pageStateProvider(_instance)),
-      'app': ref.read(appStateProvider),
-      'plugin': ref.read(pluginStateProvider(widget.page.plugin)),
+      // Through the container: a page that closes reads them once more, when
+      // its `ref` may not be used any longer.
+      _component ? 'component' : 'page': _container.read(
+        pageStateProvider(_instance),
+      ),
+      'app': _container.read(appStateProvider),
+      'plugin': _container.read(pluginStateProvider(widget.page.plugin)),
       'device': _device.value,
       // Read on every evaluation: user.authenticated is the host's answer
       // at that moment (ADR-0040).

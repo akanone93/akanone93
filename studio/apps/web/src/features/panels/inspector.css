@@ -318,6 +318,15 @@
   font-size: 0.78125rem;
 }
 
+/* A text of several lines starts one line high and grows with its lines, then scrolls. */
+.prop-grid [data-slot="textarea"] {
+  min-block-size: calc(var(--spacing) * 7);
+  max-block-size: calc(var(--spacing) * 60);
+  padding-block: calc(var(--spacing) * 1);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+}
+
 .prop-grid [data-slot="select-trigger"] {
   inline-size: 100%;
   padding-inline: calc(var(--spacing) * 2);

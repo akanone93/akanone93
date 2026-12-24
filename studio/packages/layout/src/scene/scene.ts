@@ -751,7 +751,26 @@ function applyAnimatedPositioned(node: SceneNode, child: RenderBox | null, t: nu
   return child;
 }
 
-/** Transform: translate, then rotate, then scale, about the alignment. */
+/** `child` mirrored across, down or both about its middle and the origin (`Transform.flip`), as it is without either. */
+function flipped(
+  flip: unknown,
+  origin: Offset | null,
+  textDirection: TextDirection,
+  child: RenderBox | null,
+): RenderBox | null {
+  const [across, down] = Array.isArray(flip) ? flip : [];
+  return across !== true && down !== true
+    ? child
+    : new RenderTransform({
+        transform: Affine.scaling(across === true ? -1 : 1, down === true ? -1 : 1),
+        origin,
+        alignment: Alignment.center,
+        textDirection,
+        child,
+      });
+}
+
+/** Transform: translate, then rotate, then scale, about the alignment and the origin; then flip about the middle. */
 function buildTransform(node: SceneNode, textDirection: TextDirection, child: RenderBox | null): RenderBox {
   const props = node.props;
   const translate = (field(props, "translate") ?? [0, 0]) as unknown[];
@@ -762,11 +781,14 @@ function buildTransform(node: SceneNode, textDirection: TextDirection, child: Re
   const matrix = Affine.translation(num(translate[0], "dx"), num(translate[1], "dy"))
     .multiply(Affine.rotation(optionalNum(props, "rotate") ?? 0))
     .scale(sx, sy);
+  const about = field(props, "origin") as unknown[] | undefined;
+  const origin = about === undefined ? null : new Offset(num(about[0], "origin.dx"), num(about[1], "origin.dy"));
   return new RenderTransform({
     transform: matrix,
+    origin,
     alignment: "alignment" in props ? alignment(field(props, "alignment")) : null,
     textDirection,
-    child,
+    child: flipped(field(props, "flip"), origin, textDirection, child),
   });
 }
 
