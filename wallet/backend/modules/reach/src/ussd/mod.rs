@@ -6,7 +6,14 @@
 //! (`PLT-087`, `PLT-088`). What stands here says what a page may hold and how long it may be.
 
 mod alphabet;
+mod menu;
+mod release;
 mod secret;
 
 pub use alphabet::{Alphabet, alphabet, fits, is_clean, units};
+pub use menu::{
+    ListPage, MAX_CHOICES, MORE, Menu, MenuWords, Numbers, UNUSED_DAYS, cost_note, list_page,
+    next_numbers, write_menu,
+};
+pub use release::{Finding, Language, MenuText, SecretText, check_release};
 pub use secret::{ActWords, PageWords, SecretPage, asks_for_pin, secret_page};

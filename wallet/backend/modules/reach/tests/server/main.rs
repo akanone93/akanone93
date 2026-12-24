@@ -15,6 +15,7 @@
 
 mod gateway;
 mod line;
+mod pages;
 mod platform;
 mod state;
 mod tree;

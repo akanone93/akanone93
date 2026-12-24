@@ -89,7 +89,12 @@ pub fn secret_page(content: &Content, words: &PageWords) -> Result<SecretPage, R
 /// The label of a row around its value.
 pub(super) fn labelled(words: &PageWords, key: &str, value: &str) -> Result<String, ReachError> {
     let label = words.labels.get(key).ok_or(ReachError::TextIncomplete)?;
-    let mut parts = label.split("{v}");
+    around(label, value)
+}
+
+/// A translated text with `{v}` exactly once around a value.
+pub(super) fn around(text: &str, value: &str) -> Result<String, ReachError> {
+    let mut parts = text.split("{v}");
     let (Some(before), Some(after), None) = (parts.next(), parts.next(), parts.next()) else {
         return Err(ReachError::TextIncomplete);
     };
