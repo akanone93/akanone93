@@ -20,6 +20,7 @@
 
 mod fixtures;
 mod links;
+mod rights;
 mod suite;
 mod view;
 mod world;
