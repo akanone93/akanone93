@@ -40,6 +40,10 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         end: u64,
         entries: &[Entry],
     ) -> Result<(), Fault> {
+        // A store that would let go earlier takes nothing: the sender keeps it (SAF-025).
+        if self.outside.archive.keeps_ms()? < self.settings.keep {
+            return Err(Fault::Store);
+        }
         let mut at = head(tx, stream).await?;
         for entry in entries {
             entry.follows((at.seq, at.hash))?;
@@ -57,6 +61,20 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             .await
             .map_err(db)?;
         Ok(())
+    }
+
+    /// The last record of an instance that is stored, from which a part that was cut off from
+    /// the watch goes on (SAF-004).
+    ///
+    /// # Errors
+    /// [`Fault::Store`].
+    pub async fn record_head(&self, part: &str, instance: &str) -> Result<(u64, Hash), Fault> {
+        let stream = format!("records.{part}.{instance}");
+        let mut client = self.db.lock().await;
+        let tx = client.transaction().await.map_err(db)?;
+        let stored = head(&tx, &stream).await?;
+        tx.rollback().await.map_err(db)?;
+        Ok((stored.seq, stored.hash))
     }
 
     /// Takes records of one instance of a part (SAF-001, SAF-004).
@@ -162,6 +180,23 @@ impl<A: Archive, S: Signer, U: Unseal> Collector for Watch<A, S, U> {
             .await
             .map(drop)
             .map_err(db)
+    }
+
+    async fn faulted(&self, database: &str, fault: Fault) -> Result<(), Fault> {
+        let stream = format!("changes.{database}");
+        // At once, not only when `watch.streamDelay` has passed: the books miss what failed.
+        let update = "UPDATE watch.head SET caught_up_at = NULL WHERE stream = $1";
+        self.db
+            .lock()
+            .await
+            .execute(update, &[&stream])
+            .await
+            .map_err(db)?;
+        // A store that does not answer is tried again; everything else is a finding.
+        if fault == Fault::Store {
+            return Ok(());
+        }
+        self.finding("chain_broken", &stream).await
     }
 
     async fn catalogue(&self, database: &str, fingerprint: Hash) -> Result<(), Fault> {

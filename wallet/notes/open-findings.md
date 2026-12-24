@@ -12,7 +12,10 @@ closes it. No real money moves before the list is empty and the reviews are done
 | Part | Finding | Goes into |
 |---|---|---|
 | every part | Independent review, mutation run, load measurement, `suite::run` on the real module | end of the group |
-| guard | Mandate and destination proofs stored in clear (`GRD-062`); owner notice only recorded; company rules refused; gate W1-09.6; second review | guard, next part |
+| guard | Owner notice only recorded; company rules refused; the signed permit holds the unkeyed `to_hash`; the gate has no transport, no lifts and does not compare the number of the outlet; second review | guard, next part |
+| watch, gate, PIN service, tap | No `main`: transport, key service and archive are missing, so they refuse to start | frame, next part |
+| movement | Does not call `tx.seal_proof` yet: the watch gives no proof for real movements | area money |
+| every module | No module calls `record` for a used pass yet: a pass counts more than once within its 60 s | each module |
 | proofs | 29 changes of the code that no test notices | review of proofs |
 | movement | Joint wallet refused for jobs, mandates and second persons; the booking names `movement`, not the customer | wallets and movement, next part |
 | risk | One person releases any amount; a rule check became looser; fixed deadlines; screening decisions untested | risk part 3 (ordered) |

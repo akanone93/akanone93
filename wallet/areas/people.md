@@ -32,3 +32,4 @@ An order holds 25 to 35 rows. A module without an interface begins with it:
 
 | Need | For | State |
 |---|---|---|
+| `movement`: in the transaction that completes a movement resting on a person's approval, call `tx.seal_proof(movement, sealed)` of `kit-db` with the evidence of [proofs](../docs/contracts/proofs.md) §2.2 sealed to the proof key of the watch | The watch judges a completed movement without it as `unproven` and stops its accounts (`SAF-010`, `SAF-019`) | open |
