@@ -120,6 +120,7 @@ async fn an_event_that_comes_twice_or_late_counts_once() {
     }
     let found = totals(&mut context, "movements", "2026-12-01", "2026-12-01")
         .await
+        .unwrap()
         .unwrap();
     let found: Vec<_> = found
         .iter()

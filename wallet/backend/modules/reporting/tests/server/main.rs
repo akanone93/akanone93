@@ -6,6 +6,7 @@
 #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
 
 mod read_model;
+mod states;
 mod world;
 
 use kit_db::{check_queries, unused_files};
