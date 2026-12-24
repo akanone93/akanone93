@@ -1,23 +1,391 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! A database of its own for each test, made from the template.
+//! A database of its own for each test, made from the template, with the module over it and
+//! stand-ins for the other parts.
 
+use core::future::{Future, ready};
+use core::time::Duration;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Caller, Code, Declared, Language, Refusal, Token, UuidText, enter};
 use kit_db::Context;
+use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
+use support::{
+    Alert, Article, DeskMessage, Finding, Keys, Ports, Settings, StaffView, SupportError,
+    SupportModule, Team, Verdict,
+};
+
+pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
+pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
+pub(crate) const T: &str = "2026-12-01T09:15:04.120Z";
+
+/// What the scanner finds: nothing in a clean file.
+#[derive(Clone, Copy)]
+pub(crate) struct Verdicts(pub(crate) Option<Finding>);
+
+/// What the other parts answer in a test.
+pub(crate) struct State {
+    pub(crate) settings: Settings,
+    pub(crate) conflicted: Option<bool>,
+    pub(crate) view: StaffView,
+    /// Nothing while the scanner does not answer.
+    pub(crate) scan: Option<Verdicts>,
+    pub(crate) wrong_hash: bool,
+    pub(crate) told: Vec<Finding>,
+    pub(crate) alerts: Vec<Alert>,
+    pub(crate) desk_up: bool,
+    /// What the desk has taken: position, text, whether with a file.
+    pub(crate) desk: Vec<(i32, String, bool)>,
+    pub(crate) closed: Vec<String>,
+}
+
+pub(crate) struct Stub(Mutex<State>);
+
+impl Stub {
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        self.0.lock().unwrap()
+    }
+}
+
+pub(crate) fn code(text: &str) -> Code {
+    Code::parse(text).unwrap()
+}
+
+fn team(name: &str) -> Team {
+    let day = Some((8 * 60, 17 * 60));
+    Team {
+        code: code(name),
+        week: [day, day, day, day, day, None, None],
+        utc_offset: 0,
+        holidays: Vec::new(),
+    }
+}
+
+fn hours(n: u64) -> Duration {
+    Duration::from_secs(n * 3600)
+}
+
+fn settings() -> Settings {
+    Settings {
+        external_desk: false,
+        teams: vec![team("general"), team("cards"), team("payments")],
+        open_conversations: 3,
+        conversation_idle: hours(72),
+        conversation_reopen: hours(72),
+        file_max_bytes: 10 << 20,
+        voice_max: Duration::from_mins(2),
+        files_per_case: 10,
+        scan_timeout: Duration::from_mins(5),
+        desk_delay_alert: Duration::from_mins(15),
+        claim_idle: Duration::from_mins(30),
+        offline_articles: 10,
+        wait_sample: 50,
+    }
+}
+
+fn article(name: &str, title: &str, body: &str, rank: Option<u32>, public: bool) -> Article {
+    Article {
+        code: code(name),
+        version: 1,
+        language: Language::parse("en").unwrap(),
+        title: title.to_owned(),
+        body: body.to_owned(),
+        audio: None::<Token>,
+        links: vec![code("WLT-1001")],
+        public,
+        audience: vec![Caller::Customer],
+        offline_rank: rank,
+    }
+}
+
+impl Ports for Stub {
+    fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
+        ready(Some(self.state().settings.clone()))
+    }
+    fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
+        ready(Some(vec![
+            article(
+                "transfer_limits",
+                "Transfer limits",
+                "Limits depend on the level.",
+                Some(1),
+                true,
+            ),
+            article(
+                "agent_float",
+                "Agent float",
+                "For signed in people.",
+                None,
+                false,
+            ),
+        ]))
+    }
+    fn owns_movement(
+        &self,
+        _: &str,
+        movement: MovementId,
+    ) -> impl Future<Output = Option<bool>> + Send {
+        ready(Some(movement.to_string().ends_with('1')))
+    }
+    fn owns_card(&self, _: &str, _: &str) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    fn staff_view(&self, _: StaffId) -> impl Future<Output = Option<StaffView>> + Send {
+        ready(Some(self.state().view.clone()))
+    }
+    fn conflicted(&self, _: StaffId, _: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(self.state().conflicted)
+    }
+    fn pseudonym(&self, _: PartyId) -> impl Future<Output = Option<String>> + Send {
+        ready(Some("pseudonym".to_owned()))
+    }
+    fn scan(
+        &self,
+        _: &str,
+        _: &str,
+        content: &[u8],
+    ) -> impl Future<Output = Option<Verdict>> + Send {
+        let state = self.state();
+        let mut sha256 = [0_u8; 32];
+        sha256.copy_from_slice(
+            aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, content).as_ref(),
+        );
+        if state.wrong_hash {
+            sha256 = [9; 32];
+        }
+        ready(state.scan.map(|v| Verdict {
+            finding: v.0,
+            sha256,
+        }))
+    }
+    fn file_rejected(
+        &self,
+        _: PartyId,
+        _: &str,
+        finding: Finding,
+    ) -> impl Future<Output = Option<()>> + Send {
+        self.state().told.push(finding);
+        ready(Some(()))
+    }
+    fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {
+        self.state().alerts.push(alert);
+        ready(Some(()))
+    }
+    fn create_ticket(&self, m: DeskMessage<'_>) -> impl Future<Output = Option<String>> + Send {
+        let mut state = self.state();
+        let up = state.desk_up;
+        if up {
+            state
+                .desk
+                .push((m.position, m.text.to_owned(), m.file.is_some()));
+        }
+        ready(up.then(|| format!("ticket-{}", m.conversation)))
+    }
+    fn add_message(&self, _: &str, m: DeskMessage<'_>) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let up = state.desk_up;
+        if up {
+            state
+                .desk
+                .push((m.position, m.text.to_owned(), m.file.is_some()));
+        }
+        ready(up.then_some(()))
+    }
+    fn close_ticket(&self, ticket: &str) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let up = state.desk_up;
+        if up {
+            state.closed.push(ticket.to_owned());
+        }
+        ready(up.then_some(()))
+    }
+}
+
+/// The UUID of an entity ID or of a row, as SQL takes it.
+pub(crate) fn uuid_of(bytes: [u8; 16]) -> String {
+    format!("{:032x}", u128::from_be_bytes(bytes))
+}
+
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .flat_map(|b| [b >> 4, b & 0xf])
+        .filter_map(|half| char::from_digit(u32::from(half), 16))
+        .collect()
+}
+
+pub(crate) fn party(id: &str) -> String {
+    uuid_of(PartyId::parse(id).unwrap().to_bytes())
+}
+
+/// The sample ID of a conversation.
+pub(crate) fn cnv(n: char) -> String {
+    format!("cnv_01m8qedc00e00800000000000{n}")
+}
+
+pub(crate) fn cnv_uuid(id: &str) -> String {
+    uuid_of(ConversationId::parse(id).unwrap().to_bytes())
+}
 
 pub(crate) struct World {
     pub(crate) db: TestDb,
+    pub(crate) stub: Arc<Stub>,
+    pub(crate) module: SupportModule<Stub>,
 }
+
+pub(crate) type Result<T> = core::result::Result<T, Refusal<SupportError>>;
+
+/// Runs one operation that writes in its own transaction, as the request layer does.
+macro_rules! write {
+    ($world:expr, $op:ident, $method:ident, $ask:expr, $key:expr, $request:expr) => {{
+        let admitted = $crate::world::admit::<support::op::$op>($ask, $key);
+        let request: <support::op::$op as kit_contract::Declared>::Request = $request;
+        let api = &$world.module;
+        let mut context = $world.context();
+        context
+            .transaction_boxed(kit_db::Cause::operation("support.Test"), |tx| {
+                let (admitted, request) = (&admitted, request.clone());
+                Box::pin(async move {
+                    support::SupportApi::$method(api, tx, admitted, request)
+                        .await
+                        .map_err($crate::world::Stop::from)
+                })
+            })
+            .await
+            .map_err($crate::world::Stop::refusal)
+    }};
+}
+pub(crate) use write;
+
+pub(crate) enum Stop {
+    Refused(Refusal<SupportError>),
+    Database(kit_db::DbError),
+}
+
+impl From<kit_db::DbError> for Stop {
+    fn from(error: kit_db::DbError) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl From<Refusal<SupportError>> for Stop {
+    fn from(refusal: Refusal<SupportError>) -> Self {
+        Self::Refused(refusal)
+    }
+}
+
+impl Stop {
+    pub(crate) fn refusal(self) -> Refusal<SupportError> {
+        match self {
+            Self::Refused(refusal) => refusal,
+            Self::Database(error) => panic!("database: {error:?}"),
+        }
+    }
+}
+
+/// A person or a member of staff with the key of this number.
+pub(crate) fn admit<O: Declared>(ask: (Caller, bool), key: u8) -> Admitted<O> {
+    let (caller, another) = ask;
+    let named = Ask::new(O::OPERATION, caller);
+    let mut ask = named.unwrap_or_else(|| Ask::stranger(O::OPERATION, caller));
+    if another {
+        ask = ask.another();
+    }
+    let key = UuidText::parse(&format!("00000000-0000-4000-8000-0000000000{key:02}")).unwrap();
+    Admitted::check(&ask.call().unwrap().with_key(key)).unwrap()
+}
+
+/// The request from its JSON form.
+pub(crate) fn request<O: Declared>(json: &serde_json::Value) -> O::Request {
+    let body = kit_contract::Body::new(json.clone());
+    let call = Ask::new(O::OPERATION, O::OPERATION.access.first().unwrap().caller)
+        .unwrap()
+        .call()
+        .unwrap();
+    enter::<O>(&call, body).unwrap().1
+}
+
+pub(crate) const CUSTOMER: (Caller, bool) = (Caller::Customer, false);
+pub(crate) const STRANGER: (Caller, bool) = (Caller::Customer, true);
+pub(crate) const CLERK: (Caller, bool) = (Caller::Staff, false);
+pub(crate) const CLERK_TWO: (Caller, bool) = (Caller::Staff, true);
 
 impl World {
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(support::MIGRATIONS).await;
-        Self { db }
+        let stub = Arc::new(Stub(Mutex::new(State {
+            settings: settings(),
+            conflicted: Some(false),
+            view: StaffView {
+                teams: vec![code("general")],
+                views: Vec::new(),
+            },
+            scan: None,
+            wrong_hash: false,
+            told: Vec::new(),
+            alerts: Vec::new(),
+            desk_up: true,
+            desk: Vec::new(),
+            closed: Vec::new(),
+        })));
+        let now = Instant::parse(T).unwrap();
+        let module = SupportModule::new(
+            stub.clone(),
+            Keys::new(&[1; 32], &[2; 32]).unwrap(),
+            Arc::new(FixedClock::new(now)),
+            Arc::new(SeededRandom::new(7)),
+        );
+        Self { db, stub, module }
     }
 
     /// Connections that sign in as the module does.
     pub(crate) fn context(&self) -> Context {
         self.db.context("support", "stf_1")
+    }
+
+    /// A change by the administrator, past every trigger: for situations of a test.
+    pub(crate) fn set(&self, table: &str, statement: &str) {
+        let _ = self.db.ask(&format!(
+            "ALTER TABLE support.{table} DISABLE TRIGGER USER;
+             {statement};
+             ALTER TABLE support.{table} ENABLE TRIGGER USER;"
+        ));
+    }
+
+    /// A conversation with a sample ID: waiting for staff, with one message of the customer.
+    pub(crate) fn conversation(&self, n: char, owner: &str) {
+        let id = cnv_uuid(&cnv(n));
+        self.set(
+            "conversation",
+            &format!(
+                "INSERT INTO support.conversation (id, owner, party_id, state, channel, language,
+                     team, context, last_seq, created_at, waiting_since, etag, cause_id)
+                 VALUES ('{id}', '{owner}', '{}', 'waiting_staff', 'app', 'en', 'general', '{{}}',
+                     1, '{T}', '{T}', 1, gen_random_uuid())",
+                party(owner)
+            ),
+        );
+        let row = [n as u8; 16];
+        let mut body = b"My payment is missing".to_vec();
+        let key = RandomizedNonceKey::new(&AES_256_GCM, &[2; 32]).unwrap();
+        let nonce = key
+            .seal_in_place_append_tag(Aad::from(row), &mut body)
+            .unwrap();
+        let mut stored = nonce.as_ref().to_vec();
+        stored.append(&mut body);
+        self.set(
+            "message",
+            &format!(
+                "INSERT INTO support.message (conversation_id, seq, id, author, body, created_at,
+                     cause_id)
+                 VALUES ('{id}', 1, '{}', 'customer', '\\x{}', '{T}', gen_random_uuid())",
+                uuid_of(row),
+                hex(&stored)
+            ),
+        );
     }
 }

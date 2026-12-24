@@ -287,8 +287,8 @@ kit_contract::message! {
         seq: u32,
         /// Who wrote it.
         author: super::SupportAuthor,
-        /// What was written.
-        text: kit_contract::PersonalNote,
+        /// What was written; absent for a file alone.
+        text: Option<kit_contract::PersonalNote>,
         /// Its files. At most 30.
         attachments: Vec<super::SupportAttachment> [30],
         /// When.
@@ -405,8 +405,8 @@ kit_contract::message! {
     }
     /// Request of `SearchHelp`.
     pub struct SearchHelpRequest {
-        /// Words searched; empty for the articles kept on the device.
-        query: kit_contract::PersonalText,
+        /// Words searched; absent for the articles kept on the device.
+        query: Option<kit_contract::PersonalText>,
         /// Language.
         language: kit_contract::Language,
     }
@@ -552,6 +552,8 @@ kit_contract::message! {
         messages: Vec<super::SupportMessage> [200],
         /// Opening hours and waiting time.
         hours: super::SupportHours,
+        /// Notes of hand-overs, for staff only. At most 50.
+        notes: Vec<super::SupportStatement> [50],
     }
     /// Request of `StartCall`.
     pub struct StartCallRequest {

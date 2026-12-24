@@ -236,26 +236,26 @@ sequenceDiagram
 |---|---|---|---|---|
 | `SUP-001` | Help articles **MUST** be documents of kind `help` with one text per language of the institution; a release with a missing language **MUST** fail the check of `configuration`. | U, C | Low | SPEC |
 | `SUP-002` | When an error with a code is shown and a released article links that code, the app **MUST** offer that article; otherwise it **MUST** offer the help search with the page as context. | E | Low | SPEC |
-| `SUP-003` | `support.SearchHelp` **MUST** find a word with one wrong, missing or swapped letter when it has 4 to 7 letters and with two when longer, in every language, ignoring marks that the language treats as equal. | U, P | Low | SPEC |
+| `SUP-003` | `support.SearchHelp` **MUST** find a word with one wrong, missing or swapped letter when it has 4 to 7 letters and with two when longer, in every language, ignoring marks that the language treats as equal. | U, P | Low | WIP |
 | `SUP-004` | If a search finds nothing, then the module **MUST** record the text without digits, addresses and links in `search_miss`, count it per day, and show editors the list by count. | U, S | Medium | SPEC |
-| `SUP-005` | Public articles **MUST** be readable without sign-in, and the app **MUST** keep the first `support.offlineArticles` by `offline_rank` in the chosen language for use without a connection. | E | Low | SPEC |
+| `SUP-005` | Public articles **MUST** be readable without sign-in, and the app **MUST** keep the first `support.offlineArticles` by `offline_rank` in the chosen language for use without a connection. | E | Low | WIP |
 | `SUP-006` | A reader **MUST** be able to say "helped" or "not helped" once per article version; a second answer **MUST** replace the first, and editors **MUST** see the shares. | U | Low | SPEC |
 
 ### 5.2 Conversations
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-010` | When a customer starts a conversation from a page, the module **MUST** attach the movement, card or error of the page only if the customer ticked it; the tick **MUST** be off until set. | E, S | Medium | SPEC |
+| `SUP-010` | When a customer starts a conversation from a page, the module **MUST** attach the movement, card or error of the page only if the customer ticked it; the tick **MUST** be off until set. | E, S | Medium | WIP |
 | `SUP-011` | Before and during a conversation the module **MUST** show the opening hours and the expected waiting time, computed from the median of the last `support.waitSample` first answers of that team; outside the hours it **MUST** show the next opening time. | U, E | Low | SPEC |
-| `SUP-012` | If the same message with the same `Idempotency-Key` arrives twice, or the app sends it again after a lost connection, then the module **MUST** store it once and keep the order of `seq`. | I, F | Medium | SPEC |
-| `SUP-013` | If a customer already has `support.openConversations` open conversations, then `support.StartConversation` **MUST** refuse with `WLT-2301` and show the open ones. | U | Low | SPEC |
-| `SUP-014` | A file or voice message **MUST** be accepted only within `support.fileMaxSize`, `support.voiceMaxLength`, the allowed types and `support.filesPerCase`; the type **MUST** be read from the content; otherwise `WLT-2302`. | U, S | Medium | SPEC |
-| `SUP-015` | A file **MUST NOT** be downloadable by anyone before `file_scan.Scan` marked it `clean`; a `rejected` file **MUST** be deleted and the sender told; while the scanner does not answer the file stays `checking` and staff are alerted after `support.scanTimeout`. | S, F | High | SPEC |
-| `SUP-016` | Staff **MUST** see masked customer data; a full value **MUST** be opened only with a reason through `ops.OpenCustomer`, and templates and notes **MUST** refuse card numbers, PINs and codes with `WLT-2303`. | S, E | High | SPEC |
-| `SUP-017` | A hand-over to another team **MUST** carry a note and keep the history and waiting start; the customer **MUST NOT** be asked to repeat the facts. | I | Low | SPEC |
-| `SUP-018` | If two staff claim one conversation at once, then exactly one **MUST** succeed and the other receive `WLT-0006`; a claim without activity for `support.claimIdle` **MUST** return to the team. | I | Medium | SPEC |
-| `SUP-020` | Where `support.mode` is `external`, the module **MUST** mirror conversations to the connector `support_desk` with `CreateTicket`, `AddMessage` and `CloseTicket`, keeping its own copy; complaints and disputes **MUST** stay in the module. | C | Medium | SPEC |
-| `SUP-021` | If the external desk does not answer, then the module **MUST** accept messages, queue them in order and repeat until delivered, and **MUST** alert staff after `support.deskDelayAlert`; a repeated or late `TicketUpdated` **MUST** have no second effect. | C, F | Medium | SPEC |
+| `SUP-012` | If the same message with the same `Idempotency-Key` arrives twice, or the app sends it again after a lost connection, then the module **MUST** store it once and keep the order of `seq`. | I, F | Medium | WIP |
+| `SUP-013` | If a customer already has `support.openConversations` open conversations, then `support.StartConversation` **MUST** refuse with `WLT-2301` and show the open ones. | U | Low | WIP |
+| `SUP-014` | A file or voice message **MUST** be accepted only within `support.fileMaxSize`, `support.voiceMaxLength`, the allowed types and `support.filesPerCase`; the type **MUST** be read from the content; otherwise `WLT-2302`. | U, S | Medium | WIP |
+| `SUP-015` | A file **MUST NOT** be downloadable by anyone before `file_scan.Scan` marked it `clean`; a `rejected` file **MUST** be deleted and the sender told; while the scanner does not answer the file stays `checking` and staff are alerted after `support.scanTimeout`. | S, F | High | WIP |
+| `SUP-016` | Staff **MUST** see masked customer data; a full value **MUST** be opened only with a reason through `ops.OpenCustomer`, and templates and notes **MUST** refuse card numbers, PINs and codes with `WLT-2303`. | S, E | High | WIP |
+| `SUP-017` | A hand-over to another team **MUST** carry a note and keep the history and waiting start; the customer **MUST NOT** be asked to repeat the facts. | I | Low | WIP |
+| `SUP-018` | If two staff claim one conversation at once, then exactly one **MUST** succeed and the other receive `WLT-0006`; a claim without activity for `support.claimIdle` **MUST** return to the team. | I | Medium | WIP |
+| `SUP-020` | Where `support.mode` is `external`, the module **MUST** mirror conversations to the connector `support_desk` with `CreateTicket`, `AddMessage` and `CloseTicket`, keeping its own copy; complaints and disputes **MUST** stay in the module. | C | Medium | WIP |
+| `SUP-021` | If the external desk does not answer, then the module **MUST** accept messages, queue them in order and repeat until delivered, and **MUST** alert staff after `support.deskDelayAlert`; a repeated or late `TicketUpdated` **MUST** have no second effect. | C, F | Medium | WIP |
 
 ### 5.3 Automatic assistant
 
@@ -493,6 +493,12 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Files are scanned by the connector type `file_scan` | The institution chooses the scanner; the delivered one runs inside the cell | [Connector types](../contracts/connector-types.md) §24 |
 | The assistant uses the connector type `assistant` and is off by default | No provider is assumed; wrong answers about money are harmful | `support.assistant` |
 | Known faults are entities of this module; planned work stays in `configuration` | Faults need publishing within minutes without a release | — |
+| The accepted files are JPEG, PNG, PDF and, for voice, Opus in Ogg, whose length is counted from its packets | The stricter reading: each type is told from its content | A new row with the reader of the type |
+| A public operation learns nothing of who asks, so `SearchHelp` and `GetArticle` give out public articles only | Who calls is not the module's to change | A decision on an operation for signed-in readers |
+| No operation gives out a file; its parts stay sealed in the database of the module | The table of operations names none | An operation as `contracts/types.md` §5.1 |
+| Digits of secrets are removed from texts of customers and the desk; a text of staff with a long number, or that names a PIN or code and asks, is refused | The stricter reading of `SUP-016` | Change the words in the module |
+| A conversation that takes no message answers `WLT-0002` on `conversation_id`; rejected files count towards `support.filesPerCase` | The stricter reading | — |
+| Staff write only in conversations of the own team; an open customer view lets them read | The stricter reading | — |
 
 ## 15. Dispute kinds
 

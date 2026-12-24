@@ -1,18 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The module and its operations. One of a later part (calls, complaints, disputes, notices,
+//! measures, quality marks) answers `FeatureDisabled`: its line leaves the list when its
+//! function is written.
 
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
 )]
 
-use kit_contract::{Admitted, DbStore, Refusal, Store};
-use kit_db::Context;
-use kit_errors::GeneralError;
+use core::fmt;
+use std::sync::Arc;
 
+use kit_contract::{Admitted, DbStore, Refusal, Store};
+use kit_db::{Context, RowId};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+
+use crate::fault::Fault;
+use crate::seal::Keys;
 use crate::{
     AnswerCallConfirmationRequest, AnswerCallConfirmationResponse, AnswerComplaintRequest,
     AnswerComplaintResponse, AnswerDisputeRequest, AnswerDisputeResponse, AnswerQuestionRequest,
@@ -26,7 +33,7 @@ use crate::{
     HandOverRequest, HandOverResponse, ListCasesRequest, ListCasesResponse,
     ListConversationsRequest, ListConversationsResponse, ListOwnCasesRequest, ListOwnCasesResponse,
     MarkQualityRequest, MarkQualityResponse, OpenComplaintForRequest, OpenComplaintForResponse,
-    OpenComplaintRequest, OpenComplaintResponse, OpenDisputeRequest, OpenDisputeResponse,
+    OpenComplaintRequest, OpenComplaintResponse, OpenDisputeRequest, OpenDisputeResponse, Ports,
     PublishNoticeRequest, PublishNoticeResponse, RateArticleRequest, RateArticleResponse,
     RecordRootCauseRequest, RecordRootCauseResponse, RegisterComplaintRequest,
     RegisterComplaintResponse, ReopenComplaintRequest, ReopenComplaintResponse,
@@ -40,8 +47,59 @@ use crate::{
 };
 
 /// The module over its database.
-#[derive(Debug, Default)]
-pub struct SupportModule;
+pub struct SupportModule<P> {
+    pub(crate) ports: Arc<P>,
+    pub(crate) keys: Keys,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+}
+
+impl<P> fmt::Debug for SupportModule<P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SupportModule")
+    }
+}
+
+/// Why work of the program did not get done; it is tried again.
+#[derive(Debug)]
+pub struct SweepFailed(Refusal<SupportError>);
+
+impl fmt::Display for SweepFailed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "support work failed: {:?}", self.0)
+    }
+}
+
+impl core::error::Error for SweepFailed {}
+
+impl From<Fault> for SweepFailed {
+    fn from(fault: Fault) -> Self {
+        Self(fault.into())
+    }
+}
+
+impl<P: Ports> SupportModule<P> {
+    /// The module with what it needs from other parts.
+    #[must_use]
+    pub fn new(ports: Arc<P>, keys: Keys, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+        Self {
+            ports,
+            keys,
+            clock,
+            random,
+        }
+    }
+
+    /// A random ID of a row in the form of a UUID of version 4.
+    pub(crate) fn new_row(&self) -> RowId {
+        let mut bytes = [0_u8; 16];
+        self.random.fill(&mut bytes);
+        let number = u128::from_be_bytes(bytes);
+        let number = number & !(0xf << 76) | (0x4 << 76);
+        let number = number & !(0x3 << 62) | (0x2 << 62);
+        RowId::new(number.to_be_bytes())
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -51,7 +109,7 @@ macro_rules! unbuilt {
             _: &Admitted<$op>,
             _: $request,
         ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -61,15 +119,114 @@ macro_rules! unbuilt {
             _: &Admitted<$op>,
             _: $request,
         ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
 }
 
 macro_rules! operations {
     ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl SupportApi for SupportModule {
+        impl<P: Ports> SupportApi for SupportModule<P> {
             type Store = DbStore;
+
+    async fn search_help(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SearchHelp>,
+        request: SearchHelpRequest,
+    ) -> Result<SearchHelpResponse, Refusal<SupportError>> {
+        Ok(self.search_help_now(ctx, admitted, request).await?)
+    }
+
+    async fn get_article(
+        &self,
+        _: &mut Context,
+        admitted: &Admitted<op::GetArticle>,
+        request: GetArticleRequest,
+    ) -> Result<GetArticleResponse, Refusal<SupportError>> {
+        Ok(self.get_article_now(admitted, request).await?)
+    }
+
+    async fn rate_article(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RateArticle>,
+        request: RateArticleRequest,
+    ) -> Result<RateArticleResponse, Refusal<SupportError>> {
+        Ok(self.rate_article_now(tx, admitted, request).await?)
+    }
+
+    async fn start_conversation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::StartConversation>,
+        request: StartConversationRequest,
+    ) -> Result<StartConversationResponse, Refusal<SupportError>> {
+        Ok(self.start_conversation_now(tx, admitted, request).await?)
+    }
+
+    async fn send_message(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SendMessage>,
+        request: SendMessageRequest,
+    ) -> Result<SendMessageResponse, Refusal<SupportError>> {
+        Ok(self.send_message_now(tx, admitted, request).await?)
+    }
+
+    async fn upload_file(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::UploadFile>,
+        request: UploadFileRequest,
+    ) -> Result<UploadFileResponse, Refusal<SupportError>> {
+        Ok(self.upload_file_now(tx, admitted, request).await?)
+    }
+
+    async fn solve_conversation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SolveConversation>,
+        request: SolveConversationRequest,
+    ) -> Result<SolveConversationResponse, Refusal<SupportError>> {
+        Ok(self.solve_conversation_now(tx, admitted, request).await?)
+    }
+
+    async fn list_conversations(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListConversations>,
+        request: ListConversationsRequest,
+    ) -> Result<ListConversationsResponse, Refusal<SupportError>> {
+        Ok(self.list_conversations_now(ctx, admitted, request).await?)
+    }
+
+    async fn get_conversation(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetConversation>,
+        request: GetConversationRequest,
+    ) -> Result<GetConversationResponse, Refusal<SupportError>> {
+        Ok(self.get_conversation_now(ctx, admitted, request).await?)
+    }
+
+    async fn reply_conversation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReplyConversation>,
+        request: ReplyConversationRequest,
+    ) -> Result<ReplyConversationResponse, Refusal<SupportError>> {
+        Ok(self.reply_conversation_now(tx, admitted, request).await?)
+    }
+
+    async fn hand_over(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::HandOver>,
+        request: HandOverRequest,
+    ) -> Result<HandOverResponse, Refusal<SupportError>> {
+        Ok(self.hand_over_now(tx, admitted, request).await?)
+    }
 
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
@@ -77,17 +234,8 @@ macro_rules! operations {
 }
 
 operations! {
-    reads search_help(op::SearchHelp, SearchHelpRequest) -> SearchHelpResponse;
-    reads get_article(op::GetArticle, GetArticleRequest) -> GetArticleResponse;
     reads get_service_state(op::GetServiceState, GetServiceStateRequest) -> GetServiceStateResponse;
-    writes rate_article(op::RateArticle, RateArticleRequest) -> RateArticleResponse;
     writes watch_notice(op::WatchNotice, WatchNoticeRequest) -> WatchNoticeResponse;
-    writes start_conversation(op::StartConversation, StartConversationRequest) -> StartConversationResponse;
-    writes send_message(op::SendMessage, SendMessageRequest) -> SendMessageResponse;
-    writes upload_file(op::UploadFile, UploadFileRequest) -> UploadFileResponse;
-    writes solve_conversation(op::SolveConversation, SolveConversationRequest) -> SolveConversationResponse;
-    reads list_conversations(op::ListConversations, ListConversationsRequest) -> ListConversationsResponse;
-    reads get_conversation(op::GetConversation, GetConversationRequest) -> GetConversationResponse;
     writes start_call(op::StartCall, StartCallRequest) -> StartCallResponse;
     writes request_callback(op::RequestCallback, RequestCallbackRequest) -> RequestCallbackResponse;
     reads get_call_state(op::GetCallState, GetCallStateRequest) -> GetCallStateResponse;
@@ -107,8 +255,6 @@ operations! {
     writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
     writes open_complaint_for(op::OpenComplaintFor, OpenComplaintForRequest) -> OpenComplaintForResponse;
     writes register_complaint(op::RegisterComplaint, RegisterComplaintRequest) -> RegisterComplaintResponse;
-    writes reply_conversation(op::ReplyConversation, ReplyConversationRequest) -> ReplyConversationResponse;
-    writes hand_over(op::HandOver, HandOverRequest) -> HandOverResponse;
     writes mark_quality(op::MarkQuality, MarkQualityRequest) -> MarkQualityResponse;
     writes verify_caller(op::VerifyCaller, VerifyCallerRequest) -> VerifyCallerResponse;
     writes check_call_code(op::CheckCallCode, CheckCallCodeRequest) -> CheckCallCodeResponse;

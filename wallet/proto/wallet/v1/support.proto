@@ -775,8 +775,8 @@ message SupportMessage {
   uint32 seq = 1;
   // Who wrote it.
   SupportAuthor author = 2;
-  // What was written. Type: personal text.
-  string text = 3;
+  // What was written; absent for a file alone. Type: personal text.
+  optional string text = 3;
   // Its files. At most 30.
   repeated SupportAttachment attachments = 4;
   // When. Type: instant.
@@ -901,8 +901,8 @@ message SupportVolume {
 
 // Request of SearchHelp.
 message SupportServiceSearchHelpRequest {
-  // Words searched; empty for the articles kept on the device. Type: personal.
-  string query = 1;
+  // Words searched; absent for the articles kept on the device. Type: personal.
+  optional string query = 1;
   // Language. Type: language.
   string language = 2;
 }
@@ -1069,6 +1069,8 @@ message SupportServiceGetConversationResponse {
   repeated SupportMessage messages = 2;
   // Opening hours and waiting time.
   SupportHours hours = 3;
+  // Notes of hand-overs, for staff only. At most 50.
+  repeated SupportStatement notes = 4;
 }
 
 // Request of StartCall.

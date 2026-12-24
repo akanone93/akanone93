@@ -6,12 +6,38 @@
 //! Other modules see [`SupportApi`], its types and [`SupportError`]. The operations stand in
 //! `docs/modules/support.md`.
 
+mod content;
+mod convo;
+mod desk;
+mod fault;
+mod help;
+mod hours;
 mod interface;
 mod module;
+mod once;
+mod ports;
 mod queries;
+mod seal;
+mod search;
+mod secrets;
+mod staff;
+mod sweeps;
+mod tell;
+mod upload;
+mod view;
 
+pub use desk::DeskUpdate;
 pub use interface::*;
-pub use module::SupportModule;
+pub use module::{SupportModule, SweepFailed};
+pub use ports::{
+    Alert, Article, DeskMessage, Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
+};
+pub use seal::Keys;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "support"
+);
 
 use kit_db::Migration;
 use kit_errors::codes::support::Support as Codes;
