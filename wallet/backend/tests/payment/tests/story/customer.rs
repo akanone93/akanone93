@@ -6,8 +6,8 @@
 
 use aws_lc_rs::digest::{SHA256, digest};
 use identity::{
-    BlockAccessRequest, IdentityError, IdentityLevel, RemoveDeviceRequest, VerifyApprovalRequest,
-    op as sign,
+    BlockAccessRequest, IdentityError, IdentityLevel, RemoveDeviceRequest, SignOutRequest,
+    VerifyApprovalRequest, op as sign,
 };
 use kit_contract::{
     Admitted, Approved, Assurance, Call, Caller, Channel, ContractError, Declared, Device,
@@ -322,6 +322,17 @@ impl Customer {
         let done = world
             .identity
             .remove_device(&mut ctx, &asked, request)
+            .await;
+        done.unwrap();
+    }
+
+    /// `identity.SignOut` of the own session.
+    pub(crate) async fn sign_out(&self, world: &World) {
+        let asked = self.admitted::<sign::SignOut>(world, None, world.key());
+        let mut ctx = world.context(&world.identity_db, "identity");
+        let done = world
+            .identity
+            .sign_out(&mut ctx, &asked, SignOutRequest {})
             .await;
         done.unwrap();
     }

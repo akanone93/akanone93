@@ -123,6 +123,7 @@ impl World {
             screening: outside.clone(),
             pins: outside.clone(),
             guard: outside.clone(),
+            ends: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
         });

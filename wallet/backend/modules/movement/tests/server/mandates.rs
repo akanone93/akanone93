@@ -386,3 +386,33 @@ async fn only_the_asking_module_learns_how_a_movement_stands() {
     assert!(late.is_err(), "{late:?}");
     assert_eq!(world.count("movement.movement"), "1");
 }
+
+// Verifies: IDN-054.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_execution_ends_with_the_person_and_not_with_a_session() {
+    let world = World::new().await;
+    let (alice, bob) = (world.person(10_000).await, world.person(0).await);
+    let carol = world.person(10_000).await;
+    let of_alice = mandate(&world, &alice, &bob, 1_000).await;
+    let of_carol = mandate(&world, &carol, &bob, 1_000).await;
+    for (id, payer) in [(of_alice, &alice), (of_carol, &carol)] {
+        let quoted = quote(&world, (id, 1), (payer, &bob), 500).await.unwrap();
+        world.engine.stop_at(1);
+        assert!(pay(&world, (id, 1), &quoted).await.is_err());
+        world.engine.stop_at(0);
+    }
+    world.outside.end_of(movement::Gone::Person(alice.party));
+    world.outside.end_of(movement::Gone::Session(carol.session));
+    world
+        .engine
+        .resume(&mut world.context(), i64::MAX, 10)
+        .await
+        .unwrap();
+    let states = world.db.ask(
+        "SELECT string_agg(state || coalesce(' ' || reason, ''), ',' ORDER BY state) \
+         FROM movement.movement",
+    );
+    assert_eq!(states.trim(), "completed,refused WLT-1430");
+    assert_eq!(world.available(bob.wallet).await, 500);
+    assert_eq!(world.available(alice.wallet).await, 10_000);
+}

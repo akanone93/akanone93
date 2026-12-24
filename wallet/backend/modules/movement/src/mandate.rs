@@ -130,6 +130,7 @@ impl Engine {
         let approval = confirmed_by(admitted, request.party_id)?;
         let asked = &request;
         let cause = Cause::operation("movement.PutMandate");
+        self.learn_ends(ctx).await?;
         let stored = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(self.store_mandate(tx, owner, asked, approval))
@@ -370,6 +371,7 @@ impl Engine {
                     device: module.to_owned(),
                     channel: "system",
                     principal: format!("module:{module}"),
+                    key: None,
                 };
                 let answer = self.quote_in(tx, &asker, request).await?;
                 // Nobody is there to give the stronger approval.
@@ -423,6 +425,7 @@ impl Engine {
             device: module.to_owned(),
             channel: "system",
             principal: format!("module:{module}"),
+            key: None,
         };
         // The movement has no approval of its own; the ID that stands for it is new.
         let proof = Proof {

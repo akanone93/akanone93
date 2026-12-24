@@ -233,3 +233,42 @@ async fn a_program_killed_between_any_two_steps_pays_once() {
     assert_eq!(booked(&world), funding + paid);
     assert_eq!(world.count("movement.movement"), paid);
 }
+
+// Verifies: IDN-054, MOV-014.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_payment_of_a_payer_who_has_ended_since_pays_nothing() {
+    let (mut world, alice, bob) = pair(DAILY).await;
+    let carol = Customer::join(&world, "Gamma", "418265").await;
+    let dora = Customer::join(&world, "Delta", "926471").await;
+    carol.fund(&world, FUNDS).await;
+    dora.fund(&world, FUNDS).await;
+    let funding = booked(&world);
+    for (who, units) in [(&alice, 1_000), (&carol, 1_001), (&dora, 1_002)] {
+        let request = ready(&world, who, &bob, units).await;
+        world.engine.stop_at(1);
+        assert!(who.submit(&world, &request).await.is_err());
+        world.engine.stop_at(0);
+    }
+    alice.sign_out(&world).await;
+    carol.remove_phone(&world).await;
+    dora.block(&world).await;
+    // While identity says nothing, all of them wait.
+    world.deaf.store(true, std::sync::atomic::Ordering::SeqCst);
+    let mut job = world.context(&world.engine_db, "movement");
+    assert!(world.engine.resume(&mut job, i64::MAX, 10).await.is_err());
+    let states = "SELECT string_agg(state || coalesce(' ' || reason, ''), ',' ORDER BY amount) \
+         FROM movement.movement";
+    assert_eq!(world.db.ask(states).trim(), "received,received,received");
+    // A program that was started again goes on where the stream was left.
+    world.deaf.store(false, std::sync::atomic::Ordering::SeqCst);
+    world.restart();
+    let mut job = world.context(&world.engine_db, "movement");
+    world.engine.resume(&mut job, i64::MAX, 10).await.unwrap();
+    let signed_out = kit_errors::codes::identity::Identity::SIGNED_OUT.code();
+    let blocked = of(&IdentityError::AccessBlocked);
+    let expected = format!("refused {signed_out},refused {signed_out},refused {blocked}");
+    assert_eq!(world.db.ask(states).trim(), expected);
+    assert_eq!(booked(&world), funding);
+    let all = [(&alice, FUNDS), (&bob, 0), (&carol, FUNDS), (&dora, FUNDS)];
+    world.assert_consistent(&all).await;
+}

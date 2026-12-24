@@ -14,6 +14,7 @@
 mod canonical;
 mod checks;
 mod crash;
+mod ended;
 mod flows;
 mod kill;
 mod mandates;

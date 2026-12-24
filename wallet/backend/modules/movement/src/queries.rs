@@ -66,6 +66,16 @@ kit_db::queries! {
     write Close = "queries/close_quote.sql": (RowId, i64) -> (bool);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
+    /// Keeps a page of the stream of ends.
+    write NoteEnds = "queries/note_ends.sql": (
+        Option<&'a str>, &'a str, &'a [String], &'a [String], &'a [Option<RowId>], &'a [i64]
+    ) -> ();
+    /// How far the stream of ends has been read.
+    read Watch = "queries/watch.sql": () -> (String);
+    /// Why a movement must not be authorised.
+    read EndedOf = "queries/ended_of.sql": (RowId) -> (Option<String>);
+    /// Notes the phone key of a quote.
+    write NoteKey = "queries/note_key.sql": (RowId, &'a str) -> ();
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (
         String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String

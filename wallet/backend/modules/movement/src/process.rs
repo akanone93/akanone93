@@ -34,6 +34,7 @@ pub(crate) fn reason(fault: &Fault) -> Option<String> {
     use wallets::Fault as Wallet;
     match fault {
         Fault::Refused(error) => Some(registered(error)),
+        Fault::Ended(code) => Some(code.to_string()),
         Fault::Wallet(Wallet::Refused(error)) => Some(registered(error)),
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Some(registered(error)),
         Fault::Wallet(Wallet::General(kit_errors::GeneralError::NotFound)) => {
@@ -86,6 +87,8 @@ impl Engine {
         cause: Cause,
         approved: Option<&Approval>,
     ) -> Result<(), Fault> {
+        // Read before anything is checked, so that what ended before now counts.
+        let heard = self.learn_ends(ctx).await?;
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx
@@ -105,6 +108,9 @@ impl Engine {
         let open = [MovementState::Received, MovementState::AwaitingApproval];
         if !open.iter().any(|state| state.code() == found.10) {
             return Ok(());
+        }
+        if !heard {
+            return Err(Fault::EndsUnknown);
         }
         let (class, hash) = match mandate {
             Some(mandate) => (ProofClass::Mandate, *mandate.2.as_bytes()),
@@ -191,6 +197,7 @@ impl Engine {
         step(tx, id, (Received, Checking), None, self.now()).await?;
         self.point()?;
         let (.., to) = self.standing(tx, &stored).await?;
+        self.live(tx, id).await?;
         self.approved(tx, &stored, &to).await?;
         self.point()?;
         step(tx, id, (Checking, AwaitingApproval), None, self.now()).await?;
@@ -233,6 +240,7 @@ impl Engine {
         step(tx, id, (begun, Checking), None, now).await?;
         self.point()?;
         let (_, rules, from, to) = self.standing(tx, &stored).await?;
+        self.live(tx, id).await?;
         let plus = self.approved(tx, &stored, &to).await?;
         self.point()?;
         self.limits(tx, &rules, &stored, (&from, &to), plus).await?;

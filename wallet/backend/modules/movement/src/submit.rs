@@ -144,6 +144,9 @@ impl Engine {
         request: &SubmitRequest,
         operation: &'static str,
     ) -> Result<Movement, Fault> {
+        // A movement is stored after the stream has been read once, so that nothing of its
+        // time is missed. Silence does not stop it from being stored.
+        self.learn_ends(ctx).await?;
         let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
         let received = ctx.transaction_boxed(cause, |tx| {
