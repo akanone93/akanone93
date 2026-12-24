@@ -1,0 +1,2551 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Sign-in, phones, sessions, confirmations, payer codes and recovery. Every text field ends
+// its comment with "Type:" and a word of interfaces-howto.md. A statement, a content and an
+// evidence of contracts/proofs.md travel as Base64 of their exact bytes, because hashes and
+// signatures cover these bytes. A content without rows (sign_in, view, pin_new, pin_again,
+// pin_present) is made by the caller from its reference; the module computes it again and
+// compares.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Knows who is acting and on which phone, and checks whether this person has confirmed exactly
+// this action. No operation takes a readable PIN, and no answer holds one. Before the first
+// good proof every answer is the same for a known, an unknown and a blocked person.
+service IdentityService {
+  // Begins a sign-in on a phone or in a browser. The answer is the same for every number.
+  rpc StartSignIn(IdentityServiceStartSignInRequest) returns (IdentityServiceStartSignInResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_sign_in"]
+    };
+  }
+  // Hands in one proof, or asks another phone or person for one, and tells what is still
+  // missing. The same question is put only once; a later call reads its state.
+  rpc AddProof(IdentityServiceAddProofRequest) returns (IdentityServiceAddProofResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_proof",
+        "store_proof"
+      ]
+    };
+  }
+  // Finishes a sign-in with its last confirmation, trusts a new phone, and gives the first
+  // token.
+  rpc CompleteSignIn(IdentityServiceCompleteSignInRequest) returns (IdentityServiceCompleteSignInResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_confirmation",
+        "ask_risk",
+        "open_session",
+        "hand_over_keys",
+        "tell_person"
+      ]
+    };
+  }
+  // Sends a code by SMS after the SIM was checked. The answer is the same for every number.
+  rpc SendCode(IdentityServiceSendCodeRequest) returns (IdentityServiceSendCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_sim",
+        "send_code"
+      ]
+    };
+  }
+  // A one-time number, for an envelope with the public key to seal to, or for a passkey.
+  rpc GetChallenge(IdentityServiceGetChallengeRequest) returns (IdentityServiceGetChallengeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["get_number"]
+    };
+  }
+  // The next token of an active session. The pass of the request may name a token that has
+  // ended.
+  rpc RenewToken(IdentityServiceRenewTokenRequest) returns (IdentityServiceRenewTokenResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "note_token",
+        "sign_token"
+      ]
+    };
+  }
+  // Ends the lock of a session with finger, face or PIN.
+  rpc UnlockSession(IdentityServiceUnlockSessionRequest) returns (IdentityServiceUnlockSessionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_confirmation",
+        "unlock_session"
+      ]
+    };
+  }
+  // Ends the session of the request.
+  rpc SignOut(IdentityServiceSignOutRequest) returns (IdentityServiceSignOutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_session"]
+    };
+  }
+  // What ended after a position: sessions, persons and keys of the last 10 min. Waits for the
+  // next end if there is none yet.
+  rpc WatchEnded(IdentityServiceWatchEndedRequest) returns (IdentityServiceWatchEndedResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens a session for an outlet, shop, company or child, or for no one else, and ends the
+  // one before.
+  rpc SwitchRole(IdentityServiceSwitchRoleRequest) returns (IdentityServiceSwitchRoleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_right",
+        "open_session",
+        "sign_token"
+      ]
+    };
+  }
+  // Registers a phone with its two keys and gives the content that its owner has to confirm.
+  rpc RegisterDevice(IdentityServiceRegisterDeviceRequest) returns (IdentityServiceRegisterDeviceResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_device"]
+    };
+  }
+  // Replaces the approval key of this phone.
+  rpc ReplaceKey(IdentityServiceReplaceKeyRequest) returns (IdentityServiceReplaceKeyResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["phone_add"]
+      steps: [
+        "store_key",
+        "hand_over_key"
+      ]
+    };
+  }
+  // Phones and passkeys of a person, with the state of the access.
+  rpc ListDevices(IdentityServiceListDevicesRequest) returns (IdentityServiceListDevicesResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sessions of a person, or those for one company, newest first.
+  rpc ListSessions(IdentityServiceListSessionsRequest) returns (IdentityServiceListSessionsResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The login history of a person, newest first.
+  rpc ListSecurityEvents(IdentityServiceListSecurityEventsRequest) returns (IdentityServiceListSecurityEventsResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Removes a phone and ends its sessions and keys, also while it is offline.
+  rpc RemoveDevice(IdentityServiceRemoveDeviceRequest) returns (IdentityServiceRemoveDeviceResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.end_session"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "remove_device",
+        "end_keys"
+      ]
+    };
+  }
+  // Ends one session, all others, or those for one company.
+  rpc EndSession(IdentityServiceEndSessionRequest) returns (IdentityServiceEndSessionResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.end_session"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_sessions"]
+    };
+  }
+  // Sets the first PIN in a registration or at a first access.
+  rpc SetPin(IdentityServiceSetPinRequest) returns (IdentityServiceSetPinResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["set_pin"]
+    };
+  }
+  // Sets a new PIN with the present one and ends every other session.
+  rpc ChangePin(IdentityServiceChangePinRequest) returns (IdentityServiceChangePinResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "change_pin",
+        "end_other_sessions"
+      ]
+    };
+  }
+  // Adds a passkey, which only opens sessions of the portal.
+  rpc AddPasskey(IdentityServiceAddPasskeyRequest) returns (IdentityServiceAddPasskeyResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:identity_passkey:text"]
+      steps: ["add_passkey"]
+    };
+  }
+  // Ends a passkey.
+  rpc RemovePasskey(IdentityServiceRemovePasskeyRequest) returns (IdentityServiceRemovePasskeyResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["remove_passkey"]
+    };
+  }
+  // Makes the content of a change from the declaration of its operation. From a browser it
+  // sends the question to the phones of the same person.
+  rpc PrepareApproval(IdentityServicePrepareApprovalRequest) returns (IdentityServicePrepareApprovalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "ask_risk",
+        "open_approval"
+      ]
+    };
+  }
+  // Questions that wait for this person, and those answered in the last 10 min with their
+  // state.
+  rpc ListOpenApprovals(IdentityServiceListOpenApprovalsRequest) returns (IdentityServiceListOpenApprovalsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks another phone or person for the second proof.
+  rpc RequestSecondProof(IdentityServiceRequestSecondProofRequest) returns (IdentityServiceRequestSecondProofResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["ask_second_proof"]
+    };
+  }
+  // The state of a question that this session has asked, and nothing else.
+  rpc GetApproval(IdentityServiceGetApprovalRequest) returns (IdentityServiceGetApprovalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Allows or denies a question, or says that it was not this person, which blocks the access.
+  // The acts are those of the questions that begin here; every other question carries the act
+  // of the operation that asks.
+  rpc AnswerApproval(IdentityServiceAnswerApprovalRequest) returns (IdentityServiceAnswerApprovalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: [
+        "phone_add",
+        "sign_in",
+        "change:identity_recovery:code"
+      ]
+      steps: [
+        "check_confirmation",
+        "store_answer",
+        "end_access"
+      ]
+    };
+  }
+  // Checks the confirmation of one operation and uses its approval once. A fault is refused
+  // without saying which check has failed.
+  rpc VerifyApproval(IdentityServiceVerifyApprovalRequest) returns (IdentityServiceVerifyApprovalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_confirmation",
+        "use_approval"
+      ]
+    };
+  }
+  // The evidence again, for the permit of the movement that has used the approval and has not
+  // left yet. Each reading is recorded.
+  rpc GetEvidence(IdentityServiceGetEvidenceRequest) returns (IdentityServiceGetEvidenceResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_reading"]
+    };
+  }
+  // Makes a payer code and ends the one before.
+  rpc CreatePayerCode(IdentityServiceCreatePayerCodeRequest) returns (IdentityServiceCreatePayerCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["payer_code"]
+      steps: ["make_payer_code"]
+    };
+  }
+  // Ends a payer code.
+  rpc CancelPayerCode(IdentityServiceCancelPayerCodeRequest) returns (IdentityServiceCancelPayerCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_payer_code"]
+    };
+  }
+  // Turns an active code into the approval of one action. An unknown, wrong, used or old code
+  // gets the same refusal.
+  rpc RedeemPayerCode(IdentityServiceRedeemPayerCodeRequest) returns (IdentityServiceRedeemPayerCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["redeem_payer_code"]
+    };
+  }
+  // Connects the app with the browser that shows the code. A code is good for one scan.
+  rpc ScanWebCode(IdentityServiceScanWebCodeRequest) returns (IdentityServiceScanWebCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["scan_web_code"]
+    };
+  }
+  // Opens a session for the number that the USSD gateway has signed, and ends an earlier one
+  // of this number.
+  rpc StartUssdSession(IdentityServiceStartUssdSessionRequest) returns (IdentityServiceStartUssdSessionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_ussd_access",
+        "open_session"
+      ]
+    };
+  }
+  // Opens the private pages of a USSD session with the PIN.
+  rpc VerifyUssdPin(IdentityServiceVerifyUssdPinRequest) returns (IdentityServiceVerifyUssdPinResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_pin",
+        "sign_token"
+      ]
+    };
+  }
+  // Proves a new phone number and hands it to the parties.
+  rpc ChangePhone(IdentityServiceChangePhoneRequest) returns (IdentityServiceChangePhoneResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:identity_phone:phone"]
+      steps: [
+        "check_code",
+        "change_phone"
+      ]
+    };
+  }
+  // Begins a recovery. A start by staff counts as no proof.
+  rpc StartRecovery(IdentityServiceStartRecoveryRequest) returns (IdentityServiceStartRecoveryResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.recover"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_sim",
+        "ask_risk",
+        "open_recovery",
+        "tell_person"
+      ]
+    };
+  }
+  // Stops a recovery.
+  rpc StopRecovery(IdentityServiceStopRecoveryRequest) returns (IdentityServiceStopRecoveryResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.recover"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "stop_recovery",
+        "stop_wait"
+      ]
+    };
+  }
+  // The state of a recovery with the proofs that are missing.
+  rpc GetRecovery(IdentityServiceGetRecoveryRequest) returns (IdentityServiceGetRecoveryResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Signs that a person is present with an identity document.
+  rpc ConfirmPerson(IdentityServiceConfirmPersonRequest) returns (IdentityServiceConfirmPersonResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.confirm_person"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:identity_person:code"]
+      steps: ["confirm_person"]
+    };
+  }
+  // Allows or refuses an item of the queue recovery_review. Who started or confirmed it is
+  // refused.
+  rpc DecideRecovery(IdentityServiceDecideRecoveryRequest) returns (IdentityServiceDecideRecoveryResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["decide_recovery"]
+    };
+  }
+  // Sets the new PIN where one is needed and finishes a recovery that is ready.
+  rpc CompleteRecovery(IdentityServiceCompleteRecoveryRequest) returns (IdentityServiceCompleteRecoveryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "set_pin",
+        "finish_recovery",
+        "hand_over_keys",
+        "tell_person"
+      ]
+    };
+  }
+  // Stops all access of a person. Never refused because of a level, a limit or a missing part.
+  rpc BlockAccess(IdentityServiceBlockAccessRequest) returns (IdentityServiceBlockAccessResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.block"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "block_access",
+        "end_keys"
+      ]
+    };
+  }
+  // Lifts a block. A stop order of the watch stays.
+  rpc UnblockAccess(IdentityServiceUnblockAccessRequest) returns (IdentityServiceUnblockAccessResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.unblock"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "unblock_access",
+        "hand_over_keys"
+      ]
+    };
+  }
+  // Enters a person who has money before the first PIN.
+  rpc ExpectPerson(IdentityServiceExpectPersonRequest) returns (IdentityServiceExpectPersonResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["expect_person"]
+    };
+  }
+  // Enters or ends an agent who may confirm persons.
+  rpc SetConfirmer(IdentityServiceSetConfirmerRequest) returns (IdentityServiceSetConfirmerResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.confirmers"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "set_confirmer",
+        "hand_over_confirmer"
+      ]
+    };
+  }
+  // Agents who may confirm persons, in pages.
+  rpc ListConfirmers(IdentityServiceListConfirmersRequest) returns (IdentityServiceListConfirmersResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.confirmers"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The state of the sign-in without persons.
+  rpc GetMonitor(IdentityServiceGetMonitorRequest) returns (IdentityServiceGetMonitorResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.monitor"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // What another module may know about the safety of a person.
+  rpc GetSecurityState(IdentityServiceGetSecurityStateRequest) returns (IdentityServiceGetSecurityStateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The channels of a session.
+enum IdentityChannel {
+  // Not given; refused.
+  IDENTITY_CHANNEL_UNSPECIFIED = 0;
+  // The app.
+  IDENTITY_CHANNEL_APP = 1;
+  // The operator's line.
+  IDENTITY_CHANNEL_USSD = 2;
+  // The business portal.
+  IDENTITY_CHANNEL_BUSINESS = 3;
+  // A partner.
+  IDENTITY_CHANNEL_PARTNER = 4;
+}
+
+// How a sign-in was begun.
+enum IdentityPath {
+  // Not given; refused.
+  IDENTITY_PATH_UNSPECIFIED = 0;
+  // On a trusted phone.
+  IDENTITY_PATH_KNOWN_DEVICE = 1;
+  // On a new phone.
+  IDENTITY_PATH_NEW_DEVICE = 2;
+  // In a registration.
+  IDENTITY_PATH_REGISTRATION = 3;
+  // In a recovery.
+  IDENTITY_PATH_RECOVERY = 4;
+  // In a browser.
+  IDENTITY_PATH_WEB = 5;
+  // With the bank's own sign-in.
+  IDENTITY_PATH_EXTERNAL = 6;
+  // On the operator's line.
+  IDENTITY_PATH_USSD = 7;
+}
+
+// How a session was signed in.
+enum IdentityWay {
+  // Not given; refused.
+  IDENTITY_WAY_UNSPECIFIED = 0;
+  // Only the number is confirmed by the operator.
+  IDENTITY_WAY_NONE = 1;
+  // The PIN.
+  IDENTITY_WAY_PIN = 2;
+  // Finger or face.
+  IDENTITY_WAY_DEVICE = 3;
+  // A passkey.
+  IDENTITY_WAY_KEY = 4;
+  // A code confirmed in the app, or the bank's own sign-in.
+  IDENTITY_WAY_CODE = 5;
+}
+
+// The roles in which a person acts.
+enum IdentityRole {
+  // Not given; refused.
+  IDENTITY_ROLE_UNSPECIFIED = 0;
+  // A customer, also for a child.
+  IDENTITY_ROLE_CUSTOMER = 1;
+  // An agent or an assistant.
+  IDENTITY_ROLE_AGENT = 2;
+  // A merchant or a cashier.
+  IDENTITY_ROLE_MERCHANT = 3;
+  // A user of a company.
+  IDENTITY_ROLE_BUSINESS = 4;
+  // A partner.
+  IDENTITY_ROLE_PARTNER = 5;
+}
+
+// The state of a session.
+enum IdentitySessionState {
+  // Not given; refused.
+  IDENTITY_SESSION_STATE_UNSPECIFIED = 0;
+  // An attempt to sign in.
+  IDENTITY_SESSION_STATE_STARTING = 1;
+  // In use.
+  IDENTITY_SESSION_STATE_ACTIVE = 2;
+  // Covered until finger, face or PIN is given.
+  IDENTITY_SESSION_STATE_LOCKED = 3;
+  // Ended for good.
+  IDENTITY_SESSION_STATE_ENDED = 4;
+}
+
+// Why a session ended.
+enum IdentitySessionEnd {
+  // Not given; refused.
+  IDENTITY_SESSION_END_UNSPECIFIED = 0;
+  // The person signed out.
+  IDENTITY_SESSION_END_SIGNED_OUT = 1;
+  // The person said that it was somebody else.
+  IDENTITY_SESSION_END_NOT_ME = 2;
+  // The sign-in was refused.
+  IDENTITY_SESSION_END_FAILED = 3;
+  // Its time was over.
+  IDENTITY_SESSION_END_EXPIRED = 4;
+  // Another session took its place.
+  IDENTITY_SESSION_END_REPLACED = 5;
+  // The person changed the role.
+  IDENTITY_SESSION_END_ROLE_SWITCHED = 6;
+  // The phone was removed.
+  IDENTITY_SESSION_END_DEVICE_REMOVED = 7;
+  // The PIN was changed.
+  IDENTITY_SESSION_END_PIN_CHANGED = 8;
+  // A recovery was completed.
+  IDENTITY_SESSION_END_RECOVERY = 9;
+  // The access was blocked.
+  IDENTITY_SESSION_END_BLOCKED = 10;
+  // A person of the staff ended it.
+  IDENTITY_SESSION_END_STAFF = 11;
+  // It was suspicious.
+  IDENTITY_SESSION_END_RISK = 12;
+  // A stop order of the watch.
+  IDENTITY_SESSION_END_STOP_ORDER = 13;
+  // The right to act for somebody ended.
+  IDENTITY_SESSION_END_RELATION_ENDED = 14;
+  // The state of the party changed.
+  IDENTITY_SESSION_END_PARTY_STATUS = 15;
+}
+
+// What ended.
+enum IdentityEndedKind {
+  // Not given; refused.
+  IDENTITY_ENDED_KIND_UNSPECIFIED = 0;
+  // One session.
+  IDENTITY_ENDED_KIND_SESSION = 1;
+  // Every session and key of a person.
+  IDENTITY_ENDED_KIND_PERSON = 2;
+  // One key.
+  IDENTITY_ENDED_KIND_KEY = 3;
+}
+
+// The state of a phone.
+enum IdentityDeviceState {
+  // Not given; refused.
+  IDENTITY_DEVICE_STATE_UNSPECIFIED = 0;
+  // Its keys are known, nothing more.
+  IDENTITY_DEVICE_STATE_REGISTERED = 1;
+  // It can sign in and confirm.
+  IDENTITY_DEVICE_STATE_TRUSTED = 2;
+  // The platform states too low a level.
+  IDENTITY_DEVICE_STATE_LIMITED = 3;
+  // It can do nothing.
+  IDENTITY_DEVICE_STATE_BLOCKED = 4;
+  // Removed for good.
+  IDENTITY_DEVICE_STATE_REMOVED = 5;
+}
+
+// The level that the platform states for a phone: a hint, never a proof.
+enum IdentityAssurance {
+  // Not given; refused.
+  IDENTITY_ASSURANCE_UNSPECIFIED = 0;
+  // Nothing is known.
+  IDENTITY_ASSURANCE_AL0 = 1;
+  // The first level.
+  IDENTITY_ASSURANCE_AL1 = 2;
+  // The second level.
+  IDENTITY_ASSURANCE_AL2 = 3;
+  // Backed by hardware and verified.
+  IDENTITY_ASSURANCE_AL3 = 4;
+}
+
+// The kinds of keys of a person.
+enum IdentityKeyKind {
+  // Not given; refused.
+  IDENTITY_KEY_KIND_UNSPECIFIED = 0;
+  // Signs after finger or face.
+  IDENTITY_KEY_KIND_APPROVAL = 1;
+  // Signs every request of a phone.
+  IDENTITY_KEY_KIND_PHONE = 2;
+  // Opens sessions of the portal.
+  IDENTITY_KEY_KIND_PASSKEY = 3;
+}
+
+// The state of the access of a person.
+enum IdentityAccessState {
+  // Not given; refused.
+  IDENTITY_ACCESS_STATE_UNSPECIFIED = 0;
+  // In use.
+  IDENTITY_ACCESS_STATE_OPEN = 1;
+  // Nobody signs in.
+  IDENTITY_ACCESS_STATE_BLOCKED = 2;
+  // The relationship has ended; the history can be read.
+  IDENTITY_ACCESS_STATE_READ_ONLY = 3;
+  // Closed until the person comes back.
+  IDENTITY_ACCESS_STATE_CLOSED = 4;
+}
+
+// On whose side an access was blocked or opened.
+enum IdentityActor {
+  // Not given; refused.
+  IDENTITY_ACTOR_UNSPECIFIED = 0;
+  // The person.
+  IDENTITY_ACTOR_CUSTOMER = 1;
+  // The staff.
+  IDENTITY_ACTOR_STAFF = 2;
+  // The emergency stop.
+  IDENTITY_ACTOR_TRUST = 3;
+  // The state of the party.
+  IDENTITY_ACTOR_PARTY = 4;
+}
+
+// The events that count as the latest security event.
+enum IdentitySecurityEvent {
+  // Not given; refused.
+  IDENTITY_SECURITY_EVENT_UNSPECIFIED = 0;
+  // A phone became trusted.
+  IDENTITY_SECURITY_EVENT_NEW_DEVICE = 1;
+  // A recovery was completed.
+  IDENTITY_SECURITY_EVENT_RECOVERY = 2;
+  // The PIN was changed.
+  IDENTITY_SECURITY_EVENT_PIN_CHANGED = 3;
+  // The phone number was changed.
+  IDENTITY_SECURITY_EVENT_PHONE_CHANGED = 4;
+}
+
+// Why the cooling-off started.
+enum IdentityCoolingOffCause {
+  // Not given; refused.
+  IDENTITY_COOLING_OFF_CAUSE_UNSPECIFIED = 0;
+  // A further phone became trusted.
+  IDENTITY_COOLING_OFF_CAUSE_NEW_DEVICE = 1;
+  // A recovery was completed.
+  IDENTITY_COOLING_OFF_CAUSE_RECOVERY = 2;
+  // A change of the SIM was seen.
+  IDENTITY_COOLING_OFF_CAUSE_SIM_CHANGED = 3;
+}
+
+// The state of the PIN, as the PIN service names it.
+enum IdentityPinState {
+  // Not given; refused.
+  IDENTITY_PIN_STATE_UNSPECIFIED = 0;
+  // There was never one.
+  IDENTITY_PIN_STATE_NOT_SET = 1;
+  // It can be used.
+  IDENTITY_PIN_STATE_ACTIVE = 2;
+  // A waiting time runs.
+  IDENTITY_PIN_STATE_WAITING = 3;
+  // Only a recovery helps.
+  IDENTITY_PIN_STATE_LOCKED = 4;
+  // It ended with the access.
+  IDENTITY_PIN_STATE_ENDED = 5;
+}
+
+// How the present PIN was set.
+enum IdentityPinWay {
+  // Not given; refused.
+  IDENTITY_PIN_WAY_UNSPECIFIED = 0;
+  // For the first time.
+  IDENTITY_PIN_WAY_FIRST = 1;
+  // With the one before.
+  IDENTITY_PIN_WAY_CHANGED = 2;
+  // In a recovery.
+  IDENTITY_PIN_WAY_RECOVERED = 3;
+}
+
+// What a PIN is asked for.
+enum IdentityPinPurpose {
+  // Not given; refused.
+  IDENTITY_PIN_PURPOSE_UNSPECIFIED = 0;
+  // A payment or change.
+  IDENTITY_PIN_PURPOSE_APPROVE = 1;
+  // A new PIN.
+  IDENTITY_PIN_PURPOSE_CHANGE = 2;
+  // A sign-in.
+  IDENTITY_PIN_PURPOSE_SIGN_IN = 3;
+  // Private pages on USSD.
+  IDENTITY_PIN_PURPOSE_VIEW = 4;
+}
+
+// What a one-time number is for.
+enum IdentityChallengeKind {
+  // Not given; refused.
+  IDENTITY_CHALLENGE_KIND_UNSPECIFIED = 0;
+  // An envelope with a PIN.
+  IDENTITY_CHALLENGE_KIND_ENVELOPE = 1;
+  // Adding or using a passkey.
+  IDENTITY_CHALLENGE_KIND_PASSKEY = 2;
+}
+
+// What a code by SMS is for. It is good for this alone.
+enum IdentityCodePurpose {
+  // Not given; refused.
+  IDENTITY_CODE_PURPOSE_UNSPECIFIED = 0;
+  // A sign-in on a new phone.
+  IDENTITY_CODE_PURPOSE_SIGN_IN = 1;
+  // A recovery.
+  IDENTITY_CODE_PURPOSE_RECOVERY = 2;
+  // A new phone number.
+  IDENTITY_CODE_PURPOSE_PHONE_CHANGE = 3;
+}
+
+// The proofs of a new phone or a recovery.
+enum IdentityProofKind {
+  // Not given; refused.
+  IDENTITY_PROOF_KIND_UNSPECIFIED = 0;
+  // The PIN over the content of this case.
+  IDENTITY_PROOF_KIND_PIN = 1;
+  // A signature of this registered phone.
+  IDENTITY_PROOF_KIND_OWN_PHONE = 2;
+  // Another trusted phone allowed the same question.
+  IDENTITY_PROOF_KIND_OLD_PHONE = 3;
+  // The person stood before staff with a document.
+  IDENTITY_PROOF_KIND_BRANCH = 4;
+  // The person stood before a registered confirmer.
+  IDENTITY_PROOF_KIND_AGENT = 5;
+  // The bank's old sign-in or register knows the person.
+  IDENTITY_PROOF_KIND_LINKED = 6;
+  // A face check. Only in addition.
+  IDENTITY_PROOF_KIND_FACE = 7;
+  // A code by SMS or the number of the operator. Only in addition.
+  IDENTITY_PROOF_KIND_NUMBER = 8;
+  // The waiting time is over and nobody objected. Only in addition.
+  IDENTITY_PROOF_KIND_WAIT = 9;
+  // Two members of staff allowed it. Only in addition.
+  IDENTITY_PROOF_KIND_REVIEW = 10;
+}
+
+// The state of one proof.
+enum IdentityProofState {
+  // Not given; refused.
+  IDENTITY_PROOF_STATE_UNSPECIFIED = 0;
+  // Somebody was asked and has not answered.
+  IDENTITY_PROOF_STATE_ASKED = 1;
+  // It holds.
+  IDENTITY_PROOF_STATE_GIVEN = 2;
+  // It was denied or does not hold.
+  IDENTITY_PROOF_STATE_REFUSED = 3;
+}
+
+// Who can be asked for a proof.
+enum IdentityProofSource {
+  // Not given; refused.
+  IDENTITY_PROOF_SOURCE_UNSPECIFIED = 0;
+  // The other trusted phones of the person.
+  IDENTITY_PROOF_SOURCE_OLD_PHONE = 1;
+  // Staff or an agent before whom the person stands; the answer holds the code to show.
+  IDENTITY_PROOF_SOURCE_IN_PERSON = 2;
+  // The guardian of a child.
+  IDENTITY_PROOF_SOURCE_GUARDIAN = 3;
+  // The app that scans the code of a browser.
+  IDENTITY_PROOF_SOURCE_WEB_SCAN = 4;
+}
+
+// The ways to confirm.
+enum IdentityMethod {
+  // Not given; refused.
+  IDENTITY_METHOD_UNSPECIFIED = 0;
+  // Finger or face on a trusted phone.
+  IDENTITY_METHOD_APPROVAL_KEY = 1;
+  // The PIN on a trusted phone or in the own USSD session.
+  IDENTITY_METHOD_PIN = 2;
+  // Another trusted phone of the person.
+  IDENTITY_METHOD_OTHER_PHONE = 3;
+  // Another person with the right to decide.
+  IDENTITY_METHOD_OTHER_PERSON = 4;
+  // A code that the person made before.
+  IDENTITY_METHOD_PAYER_CODE = 5;
+}
+
+// How strong a confirmation must be.
+enum IdentityLevel {
+  // Not given; refused.
+  IDENTITY_LEVEL_UNSPECIFIED = 0;
+  // One proof.
+  IDENTITY_LEVEL_APPROVE = 1;
+  // Two different proofs.
+  IDENTITY_LEVEL_APPROVE_PLUS = 2;
+}
+
+// The state of an approval.
+enum IdentityApprovalState {
+  // Not given; refused.
+  IDENTITY_APPROVAL_STATE_UNSPECIFIED = 0;
+  // Staff have to allow it first.
+  IDENTITY_APPROVAL_STATE_REVIEW = 1;
+  // It waits for the person.
+  IDENTITY_APPROVAL_STATE_OPEN = 2;
+  // One of two proofs is there.
+  IDENTITY_APPROVAL_STATE_PARTIAL = 3;
+  // Every proof is there; it can be used.
+  IDENTITY_APPROVAL_STATE_GRANTED = 4;
+  // Used.
+  IDENTITY_APPROVAL_STATE_USED = 5;
+  // Denied or refused.
+  IDENTITY_APPROVAL_STATE_REFUSED = 6;
+  // Withdrawn.
+  IDENTITY_APPROVAL_STATE_CANCELLED = 7;
+  // Its time was over.
+  IDENTITY_APPROVAL_STATE_EXPIRED = 8;
+}
+
+// What a question to a person is about.
+enum IdentityQuestionKind {
+  // Not given; refused.
+  IDENTITY_QUESTION_KIND_UNSPECIFIED = 0;
+  // A payment.
+  IDENTITY_QUESTION_KIND_PAYMENT = 1;
+  // A change without money.
+  IDENTITY_QUESTION_KIND_CHANGE = 2;
+  // A new phone.
+  IDENTITY_QUESTION_KIND_NEW_DEVICE = 3;
+  // The second proof, from another phone.
+  IDENTITY_QUESTION_KIND_SECOND_DEVICE = 4;
+  // The second proof, from another person.
+  IDENTITY_QUESTION_KIND_SECOND_PERSON = 5;
+  // A sign-in in a browser.
+  IDENTITY_QUESTION_KIND_WEB_SIGN_IN = 6;
+  // The consent of a guardian.
+  IDENTITY_QUESTION_KIND_GUARDIAN = 7;
+  // A recovery.
+  IDENTITY_QUESTION_KIND_RECOVERY = 8;
+  // Whether this person is on the telephone.
+  IDENTITY_QUESTION_KIND_CALLER_CHECK = 9;
+}
+
+// The answer to a question.
+enum IdentityAnswer {
+  // Not given; refused.
+  IDENTITY_ANSWER_UNSPECIFIED = 0;
+  // Allowed; the request carries the evidence.
+  IDENTITY_ANSWER_ALLOW = 1;
+  // Denied.
+  IDENTITY_ANSWER_DENY = 2;
+  // It was not this person; the access is blocked at once.
+  IDENTITY_ANSWER_NOT_ME = 3;
+}
+
+// What a payer code is for.
+enum IdentityPayerCodePurpose {
+  // Not given; refused.
+  IDENTITY_PAYER_CODE_PURPOSE_UNSPECIFIED = 0;
+  // Cash at an outlet.
+  IDENTITY_PAYER_CODE_PURPOSE_CASH_OUT = 1;
+  // A payment to a merchant.
+  IDENTITY_PAYER_CODE_PURPOSE_MERCHANT_PAYMENT = 2;
+  // A printed balance.
+  IDENTITY_PAYER_CODE_PURPOSE_BALANCE_PRINT = 3;
+  // The hand-out of a card.
+  IDENTITY_PAYER_CODE_PURPOSE_CARD_HANDOUT = 4;
+}
+
+// How a USSD session begins.
+enum IdentityUssdStart {
+  // Not given; refused.
+  IDENTITY_USSD_START_UNSPECIFIED = 0;
+  // With the menu.
+  IDENTITY_USSD_START_MENU = 1;
+  // With the choice of a new PIN.
+  IDENTITY_USSD_START_NEW_PIN = 2;
+  // With the public pages; the number is not known.
+  IDENTITY_USSD_START_PUBLIC = 3;
+}
+
+// The cases of a recovery.
+enum IdentityRecoveryCase {
+  // Not given; refused.
+  IDENTITY_RECOVERY_CASE_UNSPECIFIED = 0;
+  // The PIN is forgotten.
+  IDENTITY_RECOVERY_CASE_FORGOTTEN_PIN = 1;
+  // The phone is lost.
+  IDENTITY_RECOVERY_CASE_LOST_PHONE = 2;
+  // Phone and number are lost.
+  IDENTITY_RECOVERY_CASE_LOST_PHONE_AND_NUMBER = 3;
+  // The access is blocked.
+  IDENTITY_RECOVERY_CASE_BLOCKED_ACCESS = 4;
+}
+
+// The state of a recovery.
+enum IdentityRecoveryState {
+  // Not given; refused.
+  IDENTITY_RECOVERY_STATE_UNSPECIFIED = 0;
+  // Proofs are missing.
+  IDENTITY_RECOVERY_STATE_PROVING = 1;
+  // The waiting time runs.
+  IDENTITY_RECOVERY_STATE_WAITING = 2;
+  // Staff decide.
+  IDENTITY_RECOVERY_STATE_REVIEW = 3;
+  // It can be completed.
+  IDENTITY_RECOVERY_STATE_READY = 4;
+  // Completed.
+  IDENTITY_RECOVERY_STATE_COMPLETED = 5;
+  // Refused.
+  IDENTITY_RECOVERY_STATE_REFUSED = 6;
+  // Stopped by the person or staff.
+  IDENTITY_RECOVERY_STATE_STOPPED = 7;
+  // Its time was over.
+  IDENTITY_RECOVERY_STATE_EXPIRED = 8;
+}
+
+// The decision on an item of the review.
+enum IdentityReviewDecision {
+  // Not given; refused.
+  IDENTITY_REVIEW_DECISION_UNSPECIFIED = 0;
+  // Allowed.
+  IDENTITY_REVIEW_DECISION_ALLOW = 1;
+  // Refused.
+  IDENTITY_REVIEW_DECISION_REFUSE = 2;
+}
+
+// The state of an agent who confirms persons.
+enum IdentityConfirmerState {
+  // Not given; refused.
+  IDENTITY_CONFIRMER_STATE_UNSPECIFIED = 0;
+  // May confirm.
+  IDENTITY_CONFIRMER_STATE_ACTIVE = 1;
+  // May no longer confirm.
+  IDENTITY_CONFIRMER_STATE_ENDED = 2;
+}
+
+// The limits that the state of the sign-in names.
+enum IdentityMonitoredLimit {
+  // Not given; refused.
+  IDENTITY_MONITORED_LIMIT_UNSPECIFIED = 0;
+  // Attempts for one number.
+  IDENTITY_MONITORED_LIMIT_PHONE_NUMBER = 1;
+  // Attempts of one phone.
+  IDENTITY_MONITORED_LIMIT_DEVICE = 2;
+  // Attempts from one network address.
+  IDENTITY_MONITORED_LIMIT_NETWORK_ADDRESS = 3;
+  // Attempts in the whole cell.
+  IDENTITY_MONITORED_LIMIT_CELL = 4;
+  // Tokens in one minute.
+  IDENTITY_MONITORED_LIMIT_TOKEN_RATE = 5;
+}
+
+// What the login history shows.
+enum IdentitySignalKind {
+  // Not given; refused.
+  IDENTITY_SIGNAL_KIND_UNSPECIFIED = 0;
+  // A sign-in.
+  IDENTITY_SIGNAL_KIND_SIGNED_IN = 1;
+  // A sign-in that failed.
+  IDENTITY_SIGNAL_KIND_SIGN_IN_FAILED = 2;
+  // Another role.
+  IDENTITY_SIGNAL_KIND_ROLE_CHANGED = 3;
+  // The end of a session.
+  IDENTITY_SIGNAL_KIND_SESSION_ENDED = 4;
+  // A phone became trusted.
+  IDENTITY_SIGNAL_KIND_NEW_DEVICE = 5;
+  // A phone was removed.
+  IDENTITY_SIGNAL_KIND_DEVICE_REMOVED = 6;
+  // A phone was blocked.
+  IDENTITY_SIGNAL_KIND_DEVICE_BLOCKED = 7;
+  // A phone was limited.
+  IDENTITY_SIGNAL_KIND_DEVICE_LIMITED = 8;
+  // A key was added or ended.
+  IDENTITY_SIGNAL_KIND_KEY_CHANGED = 9;
+  // The PIN was set.
+  IDENTITY_SIGNAL_KIND_PIN_CHANGED = 10;
+  // The PIN was locked.
+  IDENTITY_SIGNAL_KIND_PIN_LOCKED = 11;
+  // A change of the SIM was seen.
+  IDENTITY_SIGNAL_KIND_SIM_CHANGED = 12;
+  // The SIM could not be checked.
+  IDENTITY_SIGNAL_KIND_SIM_CHECK_MISSING = 13;
+  // The cooling-off started.
+  IDENTITY_SIGNAL_KIND_COOLING_OFF_STARTED = 14;
+  // Staff or an agent confirmed the person.
+  IDENTITY_SIGNAL_KIND_PERSON_CONFIRMED = 15;
+  // A recovery started.
+  IDENTITY_SIGNAL_KIND_RECOVERY_STARTED = 16;
+  // A recovery was stopped.
+  IDENTITY_SIGNAL_KIND_RECOVERY_STOPPED = 17;
+  // A recovery was completed.
+  IDENTITY_SIGNAL_KIND_RECOVERY_COMPLETED = 18;
+  // A confirmation was refused.
+  IDENTITY_SIGNAL_KIND_APPROVAL_REFUSED = 19;
+  // A payer code was made.
+  IDENTITY_SIGNAL_KIND_PAYER_CODE_MADE = 20;
+  // A payer code was refused.
+  IDENTITY_SIGNAL_KIND_PAYER_CODE_REFUSED = 21;
+  // The access was blocked.
+  IDENTITY_SIGNAL_KIND_ACCESS_BLOCKED = 22;
+  // The access was opened again.
+  IDENTITY_SIGNAL_KIND_ACCESS_UNBLOCKED = 23;
+  // An envelope did not fit its call.
+  IDENTITY_SIGNAL_KIND_ENVELOPE_REFUSED = 24;
+  // A session was used with the key of another phone.
+  IDENTITY_SIGNAL_KIND_FOREIGN_DEVICE = 25;
+  // An evidence did not hold.
+  IDENTITY_SIGNAL_KIND_EVIDENCE_REFUSED = 26;
+  // The guard refused the keys of a phone.
+  IDENTITY_SIGNAL_KIND_ENROLMENT_REFUSED = 27;
+  // The PIN service refused the proofs of a recovery.
+  IDENTITY_SIGNAL_KIND_RECOVERY_PROOF_REFUSED = 28;
+  // Too many tokens were asked for.
+  IDENTITY_SIGNAL_KIND_TOKEN_RATE_REACHED = 29;
+}
+
+// A PIN that is sealed for the PIN service, with what the person saw. It names the maker with
+// the signature of the phone key or, on USSD, with the statement of the gateway.
+message IdentitySealedPin {
+  // The envelope. Type: base64.
+  string envelope = 1;
+  // The content that was confirmed. Type: base64.
+  string content = 2;
+  // Release, language and lines that were shown. Type: base64.
+  string shown = 3;
+  // Signature of the phone key; absent on USSD. Type: base64.
+  optional string signature = 4;
+  // Statement wallet-ussd-input of the kind secret; only on USSD. Type: base64.
+  optional string ussd_input = 5;
+  // Name of the payee in full; only on USSD, where the content holds it masked. Type:
+  // personal.
+  optional string to_name = 6;
+}
+
+// A confirmation by a person.
+message IdentityConfirmation {
+  // Exactly one of these is given.
+  oneof confirmation {
+    // Finished evidence in its canonical form. Type: base64.
+    string evidence = 1;
+    // A sealed PIN, which the PIN service has to check.
+    IdentitySealedPin sealed_pin = 2;
+  }
+}
+
+// Both entries of a new PIN. The content of the second one names the hash of the first
+// envelope.
+message IdentityPinEntries {
+  // The first entry.
+  IdentitySealedPin first = 1;
+  // The second entry; where a phone is confirmed with it, over the content phone_add.
+  IdentitySealedPin second = 2;
+}
+
+// The answer of a passkey to a one-time number.
+message IdentityPasskeyAnswer {
+  // The passkey. Type: token.
+  string credential_id = 1;
+  // Data of the authenticator. Type: base64.
+  string authenticator_data = 2;
+  // Data of the browser. Type: base64.
+  string client_data = 3;
+  // The signature. Type: base64.
+  string signature = 4;
+}
+
+// A sign-in in a browser.
+message IdentityBrowserStart {
+  // Public key that the browser has made and cannot give away. Type: base64.
+  string public_key = 1;
+}
+
+// A sign-in with the bank's own sign-in.
+message IdentityExternalStart {
+  // Hash of a value that the caller keeps (PKCE). Type: token.
+  string code_challenge = 1;
+  // Public key of the browser; absent in the app. Type: base64.
+  optional string public_key = 2;
+}
+
+// Where a sign-in begins.
+message IdentitySignInStart {
+  // Exactly one of these is given.
+  oneof start {
+    // On a phone that knows its person. Type: dev_.
+    string device_id = 1;
+    // On a new phone, with this phone number. Type: personal.
+    string phone = 2;
+    // In a browser.
+    IdentityBrowserStart browser = 3;
+    // With the bank's own sign-in.
+    IdentityExternalStart external = 4;
+  }
+}
+
+// What the bank's own sign-in has sent back.
+message IdentityExternalAnswer {
+  // The code. Type: token.
+  string code = 1;
+  // The state, to be compared. Type: token.
+  string state = 2;
+  // The value that the caller has kept (PKCE). Type: token.
+  string code_verifier = 3;
+}
+
+// A face check that was carried out on the phone.
+message IdentityFaceCheck {
+  // Reference of the check at the connector; its signed result is fetched there. Type: token.
+  string check_ref = 1;
+}
+
+// A question to somebody else.
+message IdentityProofRequest {
+  // Who is asked.
+  IdentityProofSource source = 1;
+}
+
+// One proof, or the request for one.
+message IdentityProof {
+  // Exactly one of these is given.
+  oneof proof {
+    // The code by SMS. Type: token.
+    string sms_code = 1;
+    // A face check.
+    IdentityFaceCheck face = 2;
+    // A signature or PIN over the content of this case.
+    IdentityConfirmation confirmation = 3;
+    // The answer of the bank's own sign-in.
+    IdentityExternalAnswer external = 4;
+    // Somebody else is asked.
+    IdentityProofRequest request = 5;
+  }
+}
+
+// One proof of a sign-in or recovery. It never holds the value.
+message IdentityProofResult {
+  // Kind.
+  IdentityProofKind kind = 1;
+  // State.
+  IdentityProofState state = 2;
+  // When it was given. Type: instant.
+  optional string given_at = 3;
+}
+
+// One way to finish: every proof of it is needed.
+message IdentityProofSet {
+  // The proofs that are missing.
+  repeated IdentityProofKind missing = 1;
+  // When it can be finished; only where a waiting time belongs to it. Type: instant.
+  optional string possible_at = 2;
+}
+
+// The code that a person shows to staff or an agent.
+message IdentityPersonCode {
+  // Random value of the picture. Type: token.
+  string scan = 1;
+  // The digits to say instead. Type: token.
+  string digits = 2;
+  // End. Type: instant.
+  string expires_at = 3;
+}
+
+// What a sign-in still needs.
+message IdentityProgress {
+  // The session. Type: ses_.
+  string session_id = 1;
+  // The proofs so far.
+  repeated IdentityProofResult proofs = 2;
+  // The ways that are possible; empty if nothing is missing.
+  repeated IdentityProofSet sets = 3;
+  // The code to show; only after staff or an agent was asked for.
+  optional IdentityPersonCode person_code = 4;
+  // The two digits that the browser shows; only after its code was scanned. Type: token.
+  optional string web_number = 5;
+  // End of the sign-in. Type: instant.
+  string expires_at = 6;
+}
+
+// A session token.
+message IdentityToken {
+  // The statement wallet-session. Type: base64.
+  string token = 1;
+  // End. Type: instant.
+  string expires_at = 2;
+}
+
+// A role that the person can choose.
+message IdentityRoleChoice {
+  // The role.
+  IdentityRole role = 1;
+  // Outlet, shop, company or child; absent for the person's own account. Type: entity.
+  optional string acting_for = 2;
+}
+
+// A session.
+message IdentitySession {
+  // The session. Type: ses_.
+  string id = 1;
+  // The person; absent while unknown. Type: pty_.
+  optional string party_id = 2;
+  // The phone; absent on USSD and in a browser. Type: dev_.
+  optional string device_id = 3;
+  // Channel.
+  IdentityChannel channel = 4;
+  // How it began.
+  IdentityPath path = 5;
+  // State.
+  IdentitySessionState state = 6;
+  // Why it ended.
+  optional IdentitySessionEnd end_reason = 7;
+  // How the person signed in.
+  optional IdentityWay way = 8;
+  // Role for the life of the session.
+  optional IdentityRole role = 9;
+  // Outlet, shop, company or child for which the person acts. Type: entity.
+  optional string acting_for = 10;
+  // Browser; only in a browser. Type: personal.
+  optional string browser = 11;
+  // City and country. Type: personal.
+  optional string place = 12;
+  // Whether it is the session of the request.
+  bool current = 13;
+  // When it began. Type: instant.
+  string created_at = 14;
+  // When the person signed in. Type: instant.
+  optional string signed_in_at = 15;
+  // When it last got a token. Type: instant.
+  optional string last_token_at = 16;
+  // Its latest end. Type: instant.
+  string expires_at = 17;
+  // When it ended. Type: instant.
+  optional string ended_at = 18;
+}
+
+// A phone of a person.
+message IdentityDevice {
+  // The phone. Type: dev_.
+  string id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Name that the person chose. Type: personal.
+  string name = 3;
+  // Model. Type: personal.
+  string model = 4;
+  // Operating system. Type: personal.
+  string system = 5;
+  // State.
+  IdentityDeviceState state = 6;
+  // Why it was removed. Type: code.
+  optional string removed_reason = 7;
+  // Level that the platform stated last.
+  IdentityAssurance assurance = 8;
+  // Proofs with which it was accepted; empty after a registration.
+  repeated IdentityProofKind trust_basis = 9;
+  // Whether the guard has entered its keys, so that a confirmation of it counts.
+  bool can_confirm = 10;
+  // Whether it confirms with finger or face.
+  bool has_approval_key = 11;
+  // Whether it is the phone of the request.
+  bool current = 12;
+  // City and country of its last use. Type: personal.
+  optional string last_place = 13;
+  // First use. Type: instant.
+  string registered_at = 14;
+  // When it was trusted. Type: instant.
+  optional string trusted_at = 15;
+  // Last use. Type: instant.
+  optional string last_used_at = 16;
+  // When it was removed. Type: instant.
+  optional string removed_at = 17;
+}
+
+// A passkey of a person.
+message IdentityPasskey {
+  // The passkey. Type: token.
+  string credential_id = 1;
+  // Name that the person chose. Type: personal.
+  string name = 2;
+}
+
+// The access of a person.
+message IdentityAccess {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // State.
+  IdentityAccessState state = 2;
+  // On whose side it was blocked.
+  optional IdentityActor blocked_by = 3;
+  // Why it was blocked or ended; absent for a customer. Type: code.
+  optional string reason_code = 4;
+  // Until when the history can be read. Type: instant.
+  optional string read_until = 5;
+  // End of the cooling-off. Type: instant.
+  optional string cooling_off_until = 6;
+  // State of the PIN.
+  IdentityPinState pin_state = 7;
+}
+
+// One entry of the login history.
+message IdentitySignal {
+  // What happened.
+  IdentitySignalKind kind = 1;
+  // When. Type: instant.
+  string at = 2;
+  // The phone. Type: dev_.
+  optional string device_id = 3;
+  // The session. Type: ses_.
+  optional string session_id = 4;
+  // The approval, payer code or recovery. Type: apr_.
+  optional string approval_id = 5;
+  // City and country. Type: personal.
+  optional string place = 6;
+  // Error or reason. Type: code.
+  optional string result = 7;
+}
+
+// Every session of a person except one.
+message IdentityOtherSessions {
+  // The person; for a customer always the own one. Type: pty_.
+  optional string party_id = 1;
+  // The session that stays; for a customer the own one. Type: ses_.
+  optional string kept_session_id = 2;
+}
+
+// Every session of a person for one company, outlet or shop.
+message IdentityCompanySessions {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The company, outlet or shop. Type: entity.
+  string acting_for = 2;
+}
+
+// Which sessions are to end.
+message IdentitySessionChoice {
+  // Exactly one of these is given.
+  oneof choice {
+    // One session. Type: ses_.
+    string session_id = 1;
+    // All others.
+    IdentityOtherSessions others = 2;
+    // Those for one company.
+    IdentityCompanySessions company = 3;
+  }
+}
+
+// Something that ended.
+message IdentityEnded {
+  // What.
+  IdentityEndedKind kind = 1;
+  // The session. Type: ses_.
+  optional string session_id = 2;
+  // The person. Type: pty_.
+  optional string party_id = 3;
+  // Thumbprint of the key. Type: token.
+  optional string key = 4;
+  // When. Type: instant.
+  string ended_at = 5;
+}
+
+// A change that a person wants to confirm.
+message IdentityPlannedChange {
+  // The operation. Type: code.
+  string operation = 1;
+  // The request of the operation in its JSON form; the declaration names the fields that
+  // count. Type: base64.
+  string request = 2;
+}
+
+// A payment, or a container of payments, that a person wants to confirm.
+message IdentityPlannedPayment {
+  // Quote, container or mandate. Type: entity.
+  string reference = 1;
+  // The content that came with it; the acting part computes it again. Type: base64.
+  string content = 2;
+}
+
+// What a person wants to confirm.
+message IdentityPlanned {
+  // Exactly one of these is given.
+  oneof planned {
+    // A change without money.
+    IdentityPlannedChange change = 1;
+    // Something with money; only from a browser.
+    IdentityPlannedPayment payment = 2;
+  }
+}
+
+// Where a question comes from.
+message IdentityOrigin {
+  // Channel.
+  IdentityChannel channel = 1;
+  // Model of the phone. Type: personal.
+  optional string model = 2;
+  // Browser. Type: personal.
+  optional string browser = 3;
+  // City and country. Type: personal.
+  optional string place = 4;
+}
+
+// A question that waits for a person, or was just answered.
+message IdentityQuestion {
+  // The approval. Type: apr_.
+  string approval_id = 1;
+  // What it is about.
+  IdentityQuestionKind kind = 2;
+  // The content to show and to confirm. Type: base64.
+  string content = 3;
+  // How strong the confirmation must be.
+  IdentityLevel level = 4;
+  // State.
+  IdentityApprovalState state = 5;
+  // Whose approval it is. Type: pty_.
+  string asked_for = 6;
+  // Where it comes from.
+  IdentityOrigin origin = 7;
+  // When it was asked. Type: instant.
+  string asked_at = 8;
+  // End. Type: instant.
+  string expires_at = 9;
+}
+
+// Who is asked for a second proof.
+message IdentityAsked {
+  // Exactly one of these is given.
+  oneof asked {
+    // Another trusted phone of the same person. Type: dev_.
+    string device_id = 1;
+    // Another person with the right to decide. Type: pty_.
+    string party_id = 2;
+  }
+}
+
+// A payer code that was typed.
+message IdentityTypedCode {
+  // Phone number of the payer, without which the code does not count. Type: personal.
+  string phone = 1;
+  // The digits. Type: token.
+  string digits = 2;
+}
+
+// A payer code as it reaches an outlet or a merchant.
+message IdentityPayerCodeInput {
+  // Exactly one of these is given.
+  oneof input {
+    // Typed digits.
+    IdentityTypedCode typed = 1;
+    // Random value of the picture. Type: token.
+    string scanned = 2;
+  }
+}
+
+// A recovery.
+message IdentityRecovery {
+  // The approval that collects its evidence. Type: apr_.
+  string approval_id = 1;
+  // Case.
+  IdentityRecoveryCase case = 2;
+  // State.
+  IdentityRecoveryState state = 3;
+  // Why it ended. Type: code.
+  optional string end_reason = 4;
+  // The content that the proofs have to cover. Type: base64.
+  string content = 5;
+  // The proofs so far.
+  repeated IdentityProofResult proofs = 6;
+  // The ways that are possible; empty if nothing is missing.
+  repeated IdentityProofSet sets = 7;
+  // End of the waiting time. Type: instant.
+  optional string wait_until = 8;
+  // Its latest end. Type: instant.
+  string expires_at = 9;
+  // Whether staff started it.
+  bool started_by_staff = 10;
+}
+
+// A person who stands before staff or an agent.
+message IdentityPerson {
+  // Exactly one of these is given.
+  oneof person {
+    // The code on the person's own phone, scanned or typed. Type: token.
+    string code = 1;
+    // The person's own number, where there is no app. Type: personal.
+    string phone = 2;
+  }
+}
+
+// An agent who may confirm persons.
+message IdentityConfirmer {
+  // The agent who signs. Type: pty_.
+  string party_id = 1;
+  // The outlet. Type: agt_.
+  string outlet_id = 2;
+  // State.
+  IdentityConfirmerState state = 3;
+  // When it was entered. Type: instant.
+  string since = 4;
+  // When it ended. Type: instant.
+  optional string ended_at = 5;
+  // Confirmations today.
+  uint32 confirmations_today = 6;
+  // Confirmations in 30 days.
+  uint32 confirmations_30_days = 7;
+  // Persons whose access was refused after the confirmation.
+  uint32 refused_later = 8;
+}
+
+// A key of the sign-in, without its value.
+message IdentityMonitoredKey {
+  // Name of the key. Type: code.
+  string key_id = 1;
+  // What it signs or opens. Type: code.
+  string purpose = 2;
+  // When it changes. Type: instant.
+  string next_change_at = 3;
+}
+
+// Refusals of one cause in one hour.
+message IdentityRefusalCount {
+  // The error. Type: code.
+  string error_code = 1;
+  // Beginning of the hour. Type: instant.
+  string hour = 2;
+  // How many.
+  uint32 count = 3;
+}
+
+// A limit that was reached.
+message IdentityReachedLimit {
+  // The limit.
+  IdentityMonitoredLimit limit = 1;
+  // Beginning of the hour. Type: instant.
+  string hour = 2;
+  // How often.
+  uint32 count = 3;
+}
+
+// Request of StartSignIn.
+message IdentityServiceStartSignInRequest {
+  // Where it begins.
+  IdentitySignInStart start = 1;
+}
+
+// Answer of StartSignIn.
+message IdentityServiceStartSignInResponse {
+  // The session in the state starting. Type: ses_.
+  string session_id = 1;
+  // Its end. Type: instant.
+  string expires_at = 2;
+  // Random value of the picture that a browser shows; it ends after
+  // identity.webSignInLifetime. Type: token.
+  optional string web_code = 3;
+  // End of this value. Type: instant.
+  optional string web_code_expires_at = 4;
+  // Address of the bank's own sign-in. Type: web address.
+  optional string external_address = 5;
+}
+
+// Request of AddProof.
+message IdentityServiceAddProofRequest {
+  // The session in the state starting. Type: ses_.
+  string session_id = 1;
+  // The proof.
+  IdentityProof proof = 2;
+}
+
+// Answer of AddProof.
+message IdentityServiceAddProofResponse {
+  // What is still needed.
+  IdentityProgress progress = 1;
+}
+
+// Request of CompleteSignIn.
+message IdentityServiceCompleteSignInRequest {
+  // The session in the state starting. Type: ses_.
+  string session_id = 1;
+  // Confirmation of the sign-in or of the new phone; absent in a browser.
+  optional IdentityConfirmation confirmation = 2;
+  // Answer of a passkey; only in a browser.
+  optional IdentityPasskeyAnswer passkey = 3;
+  // Phone that the new one replaces, where the largest number is reached. Type: dev_.
+  optional string replaced_device_id = 4;
+}
+
+// Answer of CompleteSignIn.
+message IdentityServiceCompleteSignInResponse {
+  // The active session.
+  IdentitySession session = 1;
+  // Its first token.
+  IdentityToken token = 2;
+  // The roles to choose from.
+  repeated IdentityRoleChoice roles = 3;
+}
+
+// Request of SendCode.
+message IdentityServiceSendCodeRequest {
+  // What it is for.
+  IdentityCodePurpose purpose = 1;
+  // Sign-in or recovery that needs it. Type: ses_.
+  optional string session_id = 2;
+  // The new number, where it is to be proved. Type: personal.
+  optional string new_phone = 3;
+}
+
+// Answer of SendCode.
+message IdentityServiceSendCodeResponse {
+  // End of the code. Type: instant.
+  string expires_at = 1;
+}
+
+// Request of GetChallenge.
+message IdentityServiceGetChallengeRequest {
+  // What it is for.
+  IdentityChallengeKind kind = 1;
+  // Sign-in or recovery, before there is a token. Type: ses_.
+  optional string session_id = 2;
+  // What the PIN is asked for; needed for an envelope.
+  optional IdentityPinPurpose pin_purpose = 3;
+  // Hash of the bytes that the PIN confirms; needed for an envelope. Type: hash.
+  optional string signed_hash = 4;
+}
+
+// Answer of GetChallenge.
+message IdentityServiceGetChallengeResponse {
+  // The one-time number. Type: token.
+  string number = 1;
+  // Its end. Type: instant.
+  string expires_at = 2;
+  // Public key for envelopes, signed by the root key of the cell. Type: base64.
+  optional string public_key = 3;
+  // The person to be named in the envelope; only with a token or after a good proof. Type:
+  // pty_.
+  optional string party_id = 4;
+}
+
+// Request of RenewToken.
+message IdentityServiceRenewTokenRequest {}
+
+// Answer of RenewToken.
+message IdentityServiceRenewTokenResponse {
+  // The next token.
+  IdentityToken token = 1;
+}
+
+// Request of UnlockSession.
+message IdentityServiceUnlockSessionRequest {
+  // Finger, face or PIN over the content sign_in.
+  IdentityConfirmation confirmation = 1;
+}
+
+// Answer of UnlockSession.
+message IdentityServiceUnlockSessionResponse {
+  // The active session.
+  IdentitySession session = 1;
+}
+
+// Request of SignOut.
+message IdentityServiceSignOutRequest {}
+
+// Answer of SignOut.
+message IdentityServiceSignOutResponse {
+  // The ended session. Type: ses_.
+  string session_id = 1;
+}
+
+// Request of WatchEnded.
+message IdentityServiceWatchEndedRequest {
+  // Position of the answer before; the last 10 min if absent. Type: token.
+  optional string after = 1;
+}
+
+// Answer of WatchEnded.
+message IdentityServiceWatchEndedResponse {
+  // What ended, in the order of the ends.
+  repeated IdentityEnded ended = 1;
+  // Position for the next call. Type: token.
+  string position = 2;
+}
+
+// Request of SwitchRole.
+message IdentityServiceSwitchRoleRequest {
+  // The role.
+  IdentityRole role = 1;
+  // Outlet, shop, company or child; absent for the person's own account. Type: entity.
+  optional string acting_for = 2;
+}
+
+// Answer of SwitchRole.
+message IdentityServiceSwitchRoleResponse {
+  // The new session.
+  IdentitySession session = 1;
+  // Its first token.
+  IdentityToken token = 2;
+}
+
+// Request of RegisterDevice.
+message IdentityServiceRegisterDeviceRequest {
+  // Sign-in, registration or recovery to which the phone belongs. Type: ses_.
+  string session_id = 1;
+  // Public phone key. Type: base64.
+  string phone_key = 2;
+  // Statement of the secure hardware about this key. Type: base64.
+  string phone_key_proof = 3;
+  // Public approval key; absent without finger and face. Type: base64.
+  optional string approval_key = 4;
+  // Name for the list of phones, up to 40 characters. Type: personal.
+  string name = 5;
+  // Model, up to 40 characters. Type: personal.
+  string model = 6;
+  // Operating system, up to 40 characters. Type: personal.
+  string system = 7;
+  // Hash of the envelope with the first entry of a new PIN; only in a registration. Type:
+  // hash.
+  optional string first_entry_hash = 8;
+}
+
+// Answer of RegisterDevice.
+message IdentityServiceRegisterDeviceResponse {
+  // The phone. Type: dev_.
+  string device_id = 1;
+  // The content phone_add with both thumbprints, to be confirmed with the PIN. Type: base64.
+  string content = 2;
+}
+
+// Request of ReplaceKey.
+message IdentityServiceReplaceKeyRequest {
+  // The new public approval key. Type: base64.
+  string approval_key = 1;
+}
+
+// Answer of ReplaceKey.
+message IdentityServiceReplaceKeyResponse {
+  // The phone; the new key counts when the guard has entered it.
+  IdentityDevice device = 1;
+}
+
+// Request of ListDevices.
+message IdentityServiceListDevicesRequest {
+  // The person; for a customer always the own one. Type: pty_.
+  optional string party_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListDevices.
+message IdentityServiceListDevicesResponse {
+  // The access of the person.
+  IdentityAccess access = 1;
+  // The phones of this page.
+  repeated IdentityDevice devices = 2;
+  // The passkeys of this page.
+  repeated IdentityPasskey passkeys = 3;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 4;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 5;
+}
+
+// Request of ListSessions.
+message IdentityServiceListSessionsRequest {
+  // The person; for a customer always the own one. Type: pty_.
+  optional string party_id = 1;
+  // Only those for this company, outlet or shop. Type: entity.
+  optional string acting_for = 2;
+  // Only this state.
+  optional IdentitySessionState state = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListSessions.
+message IdentityServiceListSessionsResponse {
+  // The sessions of this page.
+  repeated IdentitySession sessions = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListSecurityEvents.
+message IdentityServiceListSecurityEventsRequest {
+  // The person; for a customer always the own one. Type: pty_.
+  optional string party_id = 1;
+  // Not before this time. Type: instant.
+  optional string from = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListSecurityEvents.
+message IdentityServiceListSecurityEventsResponse {
+  // The entries of this page.
+  repeated IdentitySignal events = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of RemoveDevice.
+message IdentityServiceRemoveDeviceRequest {
+  // The phone. Type: dev_.
+  string device_id = 1;
+}
+
+// Answer of RemoveDevice.
+message IdentityServiceRemoveDeviceResponse {
+  // The removed phone.
+  IdentityDevice device = 1;
+}
+
+// Request of EndSession.
+message IdentityServiceEndSessionRequest {
+  // Which sessions.
+  IdentitySessionChoice choice = 1;
+}
+
+// Answer of EndSession.
+message IdentityServiceEndSessionResponse {
+  // How many were ended.
+  uint32 ended = 1;
+}
+
+// Request of SetPin.
+message IdentityServiceSetPinRequest {
+  // Registration, first access or USSD session. Type: ses_.
+  string session_id = 1;
+  // Both entries of the PIN.
+  IdentityPinEntries entries = 2;
+}
+
+// Answer of SetPin.
+message IdentityServiceSetPinResponse {
+  // When it was set. Type: instant.
+  string pin_set_at = 1;
+}
+
+// Request of ChangePin.
+message IdentityServiceChangePinRequest {
+  // Both entries of the new PIN.
+  IdentityPinEntries entries = 1;
+  // The present PIN; its content names the hash of the first envelope.
+  IdentitySealedPin present = 2;
+}
+
+// Answer of ChangePin.
+message IdentityServiceChangePinResponse {
+  // When it was set. Type: instant.
+  string pin_set_at = 1;
+}
+
+// Request of AddPasskey.
+message IdentityServiceAddPasskeyRequest {
+  // The passkey. Type: token.
+  string credential_id = 1;
+  // Attestation object of the authenticator. Type: base64.
+  string attestation = 2;
+  // Data of the browser with the one-time number. Type: base64.
+  string client_data = 3;
+  // Name for the list, up to 40 characters. Type: personal.
+  string name = 4;
+}
+
+// Answer of AddPasskey.
+message IdentityServiceAddPasskeyResponse {
+  // The passkey.
+  IdentityPasskey passkey = 1;
+}
+
+// Request of RemovePasskey.
+message IdentityServiceRemovePasskeyRequest {
+  // The passkey. Type: token.
+  string credential_id = 1;
+}
+
+// Answer of RemovePasskey.
+message IdentityServiceRemovePasskeyResponse {
+  // The ended passkey. Type: token.
+  string credential_id = 1;
+}
+
+// Request of PrepareApproval.
+message IdentityServicePrepareApprovalRequest {
+  // What is to be confirmed.
+  IdentityPlanned planned = 1;
+}
+
+// Answer of PrepareApproval.
+message IdentityServicePrepareApprovalResponse {
+  // The approval. Type: apr_.
+  string approval_id = 1;
+  // The content to show and to confirm. Type: base64.
+  string content = 2;
+  // How strong the confirmation must be.
+  IdentityLevel level = 3;
+  // The ways that are possible.
+  repeated IdentityMethod methods = 4;
+  // State.
+  IdentityApprovalState state = 5;
+  // End. Type: instant.
+  string expires_at = 6;
+}
+
+// Request of ListOpenApprovals.
+message IdentityServiceListOpenApprovalsRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListOpenApprovals.
+message IdentityServiceListOpenApprovalsResponse {
+  // The questions of this page, the oldest open one first.
+  repeated IdentityQuestion questions = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of RequestSecondProof.
+message IdentityServiceRequestSecondProofRequest {
+  // The approval that needs a second proof. Type: apr_.
+  string approval_id = 1;
+  // Who is asked.
+  IdentityAsked asked = 2;
+}
+
+// Answer of RequestSecondProof.
+message IdentityServiceRequestSecondProofResponse {
+  // State of the approval.
+  IdentityApprovalState state = 1;
+  // End of the question. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of GetApproval.
+message IdentityServiceGetApprovalRequest {
+  // The approval. Type: apr_.
+  string approval_id = 1;
+}
+
+// Answer of GetApproval.
+message IdentityServiceGetApprovalResponse {
+  // State.
+  IdentityApprovalState state = 1;
+}
+
+// Request of AnswerApproval.
+message IdentityServiceAnswerApprovalRequest {
+  // The question. Type: apr_.
+  string approval_id = 1;
+  // The answer. To allow needs an approval over the content of the question.
+  IdentityAnswer answer = 2;
+  // The number that the person chose, for a sign-in in a browser. Type: token.
+  optional string web_number = 3;
+}
+
+// Answer of AnswerApproval.
+message IdentityServiceAnswerApprovalResponse {
+  // State after the answer.
+  IdentityApprovalState state = 1;
+}
+
+// Request of VerifyApproval.
+message IdentityServiceVerifyApprovalRequest {
+  // The operation that acts. Type: code.
+  string operation = 1;
+  // Idempotency key of the person's request; the approval is bound to it. Type: uuid.
+  string action_key = 2;
+  // The person of the pass. Type: pty_.
+  string party_id = 3;
+  // The content as the acting part has computed it. Type: base64.
+  string content = 4;
+  // How strong the confirmation must be.
+  IdentityLevel level = 5;
+  // One confirmation, or two different ones for the higher level.
+  repeated IdentityConfirmation confirmations = 6;
+  // An approval that was granted on another phone. Type: apr_.
+  optional string approval_id = 7;
+  // The movement that uses it. Type: mov_.
+  optional string movement_id = 8;
+}
+
+// Answer of VerifyApproval.
+message IdentityServiceVerifyApprovalResponse {
+  // The used approval. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // How it was confirmed.
+  repeated IdentityMethod methods = 3;
+  // The level that was reached.
+  IdentityLevel level = 4;
+  // Hash of the evidence, for the cause. Type: hash.
+  string evidence_hash = 5;
+}
+
+// Request of GetEvidence.
+message IdentityServiceGetEvidenceRequest {
+  // The used approval. Type: apr_.
+  string approval_id = 1;
+  // The movement that has used it. Type: mov_.
+  string movement_id = 2;
+}
+
+// Answer of GetEvidence.
+message IdentityServiceGetEvidenceResponse {
+  // The evidence in its canonical form. Type: base64.
+  repeated string evidence = 1;
+}
+
+// Request of CreatePayerCode.
+message IdentityServiceCreatePayerCodeRequest {
+  // What it is for.
+  IdentityPayerCodePurpose purpose = 1;
+  // Largest total with all charges; absent for the purposes without money.
+  optional Money ceiling = 2;
+  // The only outlet or merchant that may use it. Type: entity.
+  optional string receiver_id = 3;
+}
+
+// Answer of CreatePayerCode.
+message IdentityServiceCreatePayerCodeResponse {
+  // The approval that made it. Type: apr_.
+  string approval_id = 1;
+  // The digits to type. Type: token.
+  string digits = 2;
+  // Random value of the picture. Type: token.
+  string scan = 3;
+  // End. Type: instant.
+  string expires_at = 4;
+}
+
+// Request of CancelPayerCode.
+message IdentityServiceCancelPayerCodeRequest {
+  // The approval that made it. Type: apr_.
+  string approval_id = 1;
+}
+
+// Answer of CancelPayerCode.
+message IdentityServiceCancelPayerCodeResponse {
+  // The approval that made it. Type: apr_.
+  string approval_id = 1;
+}
+
+// Request of RedeemPayerCode.
+message IdentityServiceRedeemPayerCodeRequest {
+  // The code.
+  IdentityPayerCodeInput input = 1;
+  // What it is used for.
+  IdentityPayerCodePurpose purpose = 2;
+  // The operation that acts. Type: code.
+  string operation = 3;
+  // Idempotency key of the request that brought the code. Type: uuid.
+  string action_key = 4;
+  // The outlet or merchant that uses it. Type: entity.
+  string receiver_id = 5;
+  // The phone of the outlet or merchant, for which tries are counted. Type: dev_.
+  string receiver_device_id = 6;
+  // Total with all charges; absent for the purposes without money.
+  optional Money total = 7;
+  // The movement that uses it. Type: mov_.
+  optional string movement_id = 8;
+}
+
+// Answer of RedeemPayerCode.
+message IdentityServiceRedeemPayerCodeResponse {
+  // The payer. Type: pty_.
+  string party_id = 1;
+  // The approval of this action. Type: apr_.
+  string approval_id = 2;
+  // Evidence of the class code. Type: base64.
+  string evidence = 3;
+}
+
+// Request of ScanWebCode.
+message IdentityServiceScanWebCodeRequest {
+  // Random value of the picture. Type: token.
+  string code = 1;
+}
+
+// Answer of ScanWebCode.
+message IdentityServiceScanWebCodeResponse {
+  // The question to be answered. Type: apr_.
+  string approval_id = 1;
+  // The content to confirm. Type: base64.
+  string content = 2;
+  // The browser. Type: personal.
+  string browser = 3;
+  // City and country of the browser. Type: personal.
+  optional string place = 4;
+  // When the browser asked. Type: instant.
+  string asked_at = 5;
+  // Three numbers of two digits, one of which the browser shows. Type: token.
+  repeated string numbers = 6;
+  // End of the question. Type: instant.
+  string expires_at = 7;
+}
+
+// Request of StartUssdSession.
+message IdentityServiceStartUssdSessionRequest {
+  // Statement wallet-ussd-input of the kind start. Type: base64.
+  string statement = 1;
+  // The number that the operator gave; compared with the statement. Type: personal.
+  string phone = 2;
+  // Whether something followed the code that was dialled. The input itself is never sent.
+  bool extra_input = 3;
+}
+
+// Answer of StartUssdSession.
+message IdentityServiceStartUssdSessionResponse {
+  // How the session begins.
+  IdentityUssdStart start = 1;
+  // The session; absent for an unknown number. Type: ses_.
+  optional string session_id = 2;
+  // Its token; absent for an unknown number.
+  optional IdentityToken token = 3;
+  // Language of the person. Type: language.
+  optional string language = 4;
+  // Attempts left for the PIN.
+  optional uint32 attempts_left = 5;
+  // End of a waiting time. Type: instant.
+  optional string wait_until = 6;
+}
+
+// Request of VerifyUssdPin.
+message IdentityServiceVerifyUssdPinRequest {
+  // The session. Type: ses_.
+  string session_id = 1;
+  // The PIN over the content view.
+  IdentitySealedPin sealed_pin = 2;
+}
+
+// Answer of VerifyUssdPin.
+message IdentityServiceVerifyUssdPinResponse {
+  // The token for the private pages.
+  IdentityToken token = 1;
+}
+
+// Request of ChangePhone.
+message IdentityServiceChangePhoneRequest {
+  // The new number. Type: personal.
+  string new_phone = 1;
+  // Code that was sent to the new number. Type: token.
+  string sms_code = 2;
+}
+
+// Answer of ChangePhone.
+message IdentityServiceChangePhoneResponse {
+  // When the new number counts. Type: instant.
+  string takes_effect_at = 1;
+}
+
+// Request of StartRecovery.
+message IdentityServiceStartRecoveryRequest {
+  // Case.
+  IdentityRecoveryCase case = 1;
+  // The sign-in that was begun with the number; absent for staff. Type: ses_.
+  optional string session_id = 2;
+  // The person; only for staff. Type: pty_.
+  optional string party_id = 3;
+  // The new number, where the old one is lost too. Type: personal.
+  optional string new_phone = 4;
+}
+
+// Answer of StartRecovery.
+message IdentityServiceStartRecoveryResponse {
+  // The recovery.
+  IdentityRecovery recovery = 1;
+}
+
+// Request of StopRecovery.
+message IdentityServiceStopRecoveryRequest {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+}
+
+// Answer of StopRecovery.
+message IdentityServiceStopRecoveryResponse {
+  // The stopped recovery.
+  IdentityRecovery recovery = 1;
+}
+
+// Request of GetRecovery.
+message IdentityServiceGetRecoveryRequest {
+  // The recovery; the open one if absent. Type: apr_.
+  optional string approval_id = 1;
+  // The person; only for staff. Type: pty_.
+  optional string party_id = 2;
+}
+
+// Answer of GetRecovery.
+message IdentityServiceGetRecoveryResponse {
+  // The recovery.
+  IdentityRecovery recovery = 1;
+}
+
+// Request of ConfirmPerson.
+message IdentityServiceConfirmPersonRequest {
+  // The person.
+  IdentityPerson person = 1;
+  // Kind of the identity document that was compared. Type: code.
+  string document_kind = 2;
+}
+
+// Answer of ConfirmPerson.
+message IdentityServiceConfirmPersonResponse {
+  // The case that got the proof. Type: apr_.
+  string approval_id = 1;
+  // The proof that it counts as.
+  IdentityProofKind proof = 2;
+  // End of the confirmation. Type: instant.
+  string expires_at = 3;
+}
+
+// Request of DecideRecovery.
+message IdentityServiceDecideRecoveryRequest {
+  // The item. Type: apr_.
+  string approval_id = 1;
+  // The decision.
+  IdentityReviewDecision decision = 2;
+}
+
+// Answer of DecideRecovery.
+message IdentityServiceDecideRecoveryResponse {
+  // State of the item after it.
+  IdentityApprovalState state = 1;
+}
+
+// Request of CompleteRecovery.
+message IdentityServiceCompleteRecoveryRequest {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // Both entries of the new PIN, where one is needed.
+  optional IdentityPinEntries entries = 2;
+  // Confirmation of the phone, where the PIN stays.
+  optional IdentityConfirmation confirmation = 3;
+}
+
+// Answer of CompleteRecovery.
+message IdentityServiceCompleteRecoveryResponse {
+  // The completed recovery.
+  IdentityRecovery recovery = 1;
+}
+
+// Request of BlockAccess.
+message IdentityServiceBlockAccessRequest {
+  // The person; for a customer always the own one. Type: pty_.
+  optional string party_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+  // Until when trusted phones may still read; only at the end of a relationship. Type:
+  // instant.
+  optional string read_until = 3;
+}
+
+// Answer of BlockAccess.
+message IdentityServiceBlockAccessResponse {
+  // The access after it.
+  IdentityAccess access = 1;
+}
+
+// Request of UnblockAccess.
+message IdentityServiceUnblockAccessRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+  // Blocked phones that the person has confirmed as the own ones. Type: dev_.
+  repeated string device_ids = 3;
+}
+
+// Answer of UnblockAccess.
+message IdentityServiceUnblockAccessResponse {
+  // The access after it.
+  IdentityAccess access = 1;
+}
+
+// Request of ExpectPerson.
+message IdentityServiceExpectPersonRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The guardian, for a child. Type: pty_.
+  optional string guardian_id = 2;
+}
+
+// Answer of ExpectPerson.
+message IdentityServiceExpectPersonResponse {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Request of SetConfirmer.
+message IdentityServiceSetConfirmerRequest {
+  // The agent who signs. Type: pty_.
+  string party_id = 1;
+  // The outlet. Type: agt_.
+  string outlet_id = 2;
+  // Entered or ended.
+  IdentityConfirmerState state = 3;
+}
+
+// Answer of SetConfirmer.
+message IdentityServiceSetConfirmerResponse {
+  // The confirmer after it.
+  IdentityConfirmer confirmer = 1;
+}
+
+// Request of ListConfirmers.
+message IdentityServiceListConfirmersRequest {
+  // Only this state.
+  optional IdentityConfirmerState state = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListConfirmers.
+message IdentityServiceListConfirmersResponse {
+  // The confirmers of this page.
+  repeated IdentityConfirmer confirmers = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetMonitor.
+message IdentityServiceGetMonitorRequest {}
+
+// Answer of GetMonitor.
+message IdentityServiceGetMonitorResponse {
+  // Whether the PIN service and its keys answer.
+  bool pin_service_available = 1;
+  // The keys with their next change.
+  repeated IdentityMonitoredKey keys = 2;
+  // Refusals of the last 24 h by cause and hour.
+  repeated IdentityRefusalCount refusals = 3;
+  // Limits reached in the last 24 h.
+  repeated IdentityReachedLimit limits = 4;
+  // Time of the state. Type: instant.
+  string as_of = 5;
+}
+
+// Request of GetSecurityState.
+message IdentityServiceGetSecurityStateRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of GetSecurityState.
+message IdentityServiceGetSecurityStateResponse {
+  // State of the access.
+  IdentityAccessState access = 1;
+  // End of the cooling-off. Type: instant.
+  optional string cooling_off_until = 2;
+  // Latest security event.
+  optional IdentitySecurityEvent security_event = 3;
+  // When it happened. Type: instant.
+  optional string security_event_at = 4;
+  // Last check of the SIM. Type: instant.
+  optional string sim_checked_at = 5;
+  // Last change of the SIM, as the operator said. Type: instant.
+  optional string sim_changed_at = 6;
+  // State of the PIN.
+  IdentityPinState pin_state = 7;
+  // The ways in which the person can confirm.
+  repeated IdentityMethod methods = 8;
+}

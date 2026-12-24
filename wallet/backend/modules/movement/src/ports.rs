@@ -1,0 +1,146 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the engine needs from parts that it does not own: the configuration of the institution,
+//! the facts of a wallet and the answer of risk and screening.
+
+use std::sync::Arc;
+
+use kit_contract::{Confirmation, Refused};
+use kit_db::{DbError, Tx, Work};
+use kit_ids::{DeviceId, LedgerAccountId, MandateId, PartyId, WalletId};
+use kit_money::{Currency, Money};
+use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
+
+/// The rules that count for one movement type, currency and channel at this moment.
+#[derive(Debug, Clone)]
+pub struct Rules {
+    /// Fee rules.
+    pub fees: Arc<CheckedFees>,
+    /// Tax rules of the country packs.
+    pub packs: Arc<Packs>,
+    /// Limits.
+    pub limits: Arc<LimitRules>,
+    /// Reference rates of the day.
+    pub rates: ReferenceRates,
+    /// Account `4000` for fees in this currency.
+    pub fee_account: LedgerAccountId,
+    /// Account `2500` for taxes in this currency.
+    pub tax_account: LedgerAccountId,
+    /// Amount from which the stronger approval is asked, if any.
+    pub approve_plus_from: Option<Money>,
+    /// `movement.quoteLifetime` in milliseconds.
+    pub quote_lifetime_ms: i64,
+    /// `movement.duplicateWindow` in milliseconds.
+    pub duplicate_window_ms: i64,
+}
+
+/// Gives the rules that count now. Nothing for a type that is switched off.
+pub trait Configuration: Send + Sync {
+    /// The rules for this type and currency.
+    fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
+}
+
+/// The wallet of a customer as the engine needs it.
+#[derive(Debug, Clone)]
+pub struct WalletFacts {
+    /// The customer to whom it belongs.
+    pub owner: PartyId,
+    /// The number of the wallet.
+    pub number: String,
+    /// The name that is shown to the payer, in the form NFC.
+    pub name: String,
+    /// The facts, places and counters of its limits.
+    pub limits: LimitSide,
+}
+
+/// Gives the facts of the wallets of customers. Nothing for any other wallet.
+pub trait Directory: Send + Sync {
+    /// The facts of this wallet.
+    fn wallet<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        wallet: WalletId,
+    ) -> Work<'t, Option<WalletFacts>, DbError>;
+
+    /// Whether this person may decide as the second person for that one under the rule, as a
+    /// guardian or a chosen trusted person may. Nobody may unless this says so.
+    fn may_decide<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _owner: PartyId,
+        _rule: &'t str,
+        _person: PartyId,
+    ) -> Work<'t, bool, DbError> {
+        Box::pin(async { Ok(false) })
+    }
+}
+
+/// The guard as far as mandates go (`MOV-055`, `MOV-057`).
+pub trait MandateGuard: Send + Sync {
+    /// Enters a mandate after its own check of the confirmation.
+    ///
+    /// # Errors
+    /// The refusal of the guard, or that it does not answer.
+    fn register<'a>(
+        &'a self,
+        mandate: MandateId,
+        confirmation: &'a Confirmation,
+    ) -> Work<'a, (), Refused>;
+
+    /// Ends a mandate. Repeating it changes nothing.
+    ///
+    /// # Errors
+    /// That it does not answer.
+    fn end(&self, mandate: MandateId) -> Work<'_, (), Refused>;
+}
+
+/// A sealed PIN with what it confirms. The engine cannot open it, keeps none of it and writes
+/// none of it anywhere.
+pub struct SealedPin<'a> {
+    /// The person whose PIN it is.
+    pub party: PartyId,
+    /// The phone that sealed it.
+    pub device: DeviceId,
+    /// Thumbprint of the key of that phone.
+    pub phone_key: &'a str,
+    /// The envelope, in Base64, sealed to the PIN service.
+    pub envelope: &'a str,
+    /// The canonical content that the engine has written itself.
+    pub content: &'a str,
+    /// The canonical object of what the person was shown.
+    pub shown: &'a str,
+}
+
+/// Has the PIN service open a sealed PIN. `identity` alone reaches that service, so the program
+/// gives this through `identity`.
+pub trait PinCheck: Send + Sync {
+    /// Passes only if the service has said that the PIN is right.
+    ///
+    /// # Errors
+    /// The refusal of the service, or that it does not answer.
+    fn check<'a>(&'a self, sealed: SealedPin<'a>) -> Work<'a, (), Refused>;
+}
+
+/// What risk and screening say of a movement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screened {
+    /// Nothing speaks against it.
+    Clear,
+    /// Refused. The reason is never told.
+    Refused,
+    /// No answer could be had; the movement does not continue (MOV-014).
+    Missing,
+}
+
+/// Risk and screening.
+pub trait Screening: Send + Sync {
+    /// Judges a movement from this source to this destination.
+    fn screen<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        source: PartyId,
+        destination: PartyId,
+        amount: Money,
+    ) -> Work<'t, Screened, DbError>;
+}

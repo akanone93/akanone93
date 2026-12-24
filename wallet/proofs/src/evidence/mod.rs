@@ -8,6 +8,8 @@
 //! against the enrolment of the person. The result is [`Approved`], which nothing else can make.
 
 pub(crate) mod keys;
+pub(crate) mod proofs;
+pub(crate) mod sent;
 pub(crate) mod shown;
 
 use alloc::vec::Vec;
@@ -17,10 +19,12 @@ use crate::content::acts::Act;
 use crate::content::reference::Reference;
 use crate::content::{Binding, Content, content};
 use crate::kinds::person::{PinChannel, PinProof, PinPurpose};
-use crate::statement::{Checked, Statement, Usage};
+use crate::register::{RegisterEntry, Usage};
+use crate::statement::{Checked, Statement};
 use crate::words::{CellId, Hash, PartyId, Text, Word as _};
 use crate::{Channel, Instant, Refusal};
 use keys::{Enrolled, PersonKey};
+use proofs::{Proof, Proofs};
 use shown::{Releases, Shown};
 
 /// The bytes that the key of a phone signs: three hashes of 32 bytes. They tie the signature to
@@ -178,7 +182,8 @@ impl Evidence<'_> {
             facts,
             content,
             shown,
-            person: person.person.clone(),
+            proof: Proof::new(person.person.clone(), &self.method),
+            second: None,
             signed_hash: signed.hash(),
         }))
     }
@@ -222,20 +227,23 @@ pub struct Unspent<A>(Approved<A>);
 impl<A: Act> Unspent<A> {
     /// What the receiver enters into its register of used confirmations, in the transaction of
     /// the first use.
-    #[must_use]
-    pub const fn reference(&self) -> &Reference {
-        &self.0.content.binding().reference
+    pub fn entry(&self) -> RegisterEntry<Reference> {
+        let Binding { reference, until } = self.0.content.binding();
+        RegisterEntry::new(reference.clone(), self.0.signed_hash, *until)
     }
 
-    /// The last check. `usage` is what the register said when the reference was entered.
+    /// The last check. `usage` is what the register has said about [`Unspent::entry`].
     ///
     /// # Errors
-    /// [`Refusal::Repeated`] or [`Refusal::Unsure`].
-    pub fn use_once(self, usage: Usage) -> Result<Approved<A>, Refusal> {
-        match usage {
-            Usage::First => Ok(self.0),
-            Usage::Repeated => Err(Refusal::Repeated),
-            Usage::Unknown => Err(Refusal::Unsure),
+    /// [`Refusal::Repeated`] if the reference was used before, whatever was confirmed with it then,
+    /// for a person can confirm the same thing twice, for example in two languages.
+    /// [`Refusal::Unsure`] without a clear answer or with that of another confirmation.
+    pub fn use_once(self, usage: Usage<Reference>) -> Result<Approved<A>, Refusal> {
+        let reference = &self.0.content.binding().reference;
+        match usage.first(reference, self.0.signed_hash) {
+            Ok(()) => Ok(self.0),
+            Err(Refusal::Conflict) => Err(Refusal::Repeated),
+            Err(refusal) => Err(refusal),
         }
     }
 }
@@ -246,7 +254,8 @@ pub struct Approved<A> {
     facts: A,
     content: Content,
     shown: Shown,
-    person: PartyId,
+    proof: Proof,
+    second: Option<Proof>,
     signed_hash: Hash,
 }
 
@@ -257,10 +266,19 @@ impl<A: Act> Approved<A> {
         &self.facts
     }
 
-    /// Who has confirmed.
+    /// Who has confirmed; with two proofs, who has given the first.
     #[must_use]
     pub const fn person(&self) -> &PartyId {
-        &self.person
+        self.proof.person()
+    }
+
+    /// Which kinds of proof were checked, and whether there are two different ones.
+    #[must_use]
+    pub const fn proofs(&self) -> Proofs<'_> {
+        Proofs {
+            first: &self.proof,
+            second: self.second.as_ref(),
+        }
     }
 
     /// The content that was confirmed.

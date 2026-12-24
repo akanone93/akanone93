@@ -1,0 +1,40 @@
+{
+  "module": "movement",
+  "permissions": [
+    {
+      "allows": "Find and read movements",
+      "name": "wallet.movement.view",
+      "operations": [
+        "movement.Get",
+        "movement.GetByReference",
+        "movement.List"
+      ],
+      "text": "`movement.Get`, `GetByReference`, `List`"
+    },
+    {
+      "allows": "Cancel before sending, with a reason",
+      "name": "wallet.movement.cancel",
+      "operations": [
+        "movement.Cancel"
+      ],
+      "text": "`movement.Cancel`"
+    },
+    {
+      "allows": "Prepare or approve the outcome of an unknown movement",
+      "name": "wallet.movement.resolve",
+      "operations": [
+        "movement.Resolve"
+      ],
+      "text": "`movement.Resolve`"
+    },
+    {
+      "allows": "Prepare or approve a reversal",
+      "name": "wallet.movement.reverse",
+      "operations": [
+        "movement.Reverse"
+      ],
+      "text": "`movement.Reverse`"
+    }
+  ],
+  "rights": []
+}

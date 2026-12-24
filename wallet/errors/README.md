@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Register of errors
 
-584 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
+585 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
 
 The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds.
 
@@ -109,6 +109,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1208` | `OWN_LIMIT` | The customer's own limit is reached | *The own limit, with a link to change it* |  |  |
 | `WLT-1209` | `RAISE_WAITING` | A higher own limit has not started yet | *The time from which it applies* |  |  |
 | `WLT-1210` | `RULE_SET_INVALID` | Gap, overlap, or less strict than the country pack | — |  | (staff) |
+| `WLT-1211` | `BELOW_MINIMUM` | Below the smallest amount of one payment | *The smallest amount per payment* | `smallest` |  |
 
 ## settlement (`WLT-1250` to `WLT-1299`)
 

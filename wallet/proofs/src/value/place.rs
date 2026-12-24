@@ -152,7 +152,7 @@ pub enum Destination {
     Number(Label),
     /// `held:<ID>`.
     Held(Held),
-    /// `origin:K7QM4T2X9PC`, the origin of the payment that is given back.
+    /// `origin:K7QM4T2X9PW`, the origin of the payment that is given back.
     Origin(PaymentReference),
     /// `bank:<code of the bank>:<number>`.
     Bank(Label, Label),

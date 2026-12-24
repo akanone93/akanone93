@@ -261,7 +261,7 @@ impl Evidence {
     }
 
     /// The words that describe exactly this evidence.
-    #[cfg(any(feature = "suite", feature = "fake"))]
+    #[cfg(feature = "fake")]
     pub(crate) fn words(&self) -> Vec<Approval> {
         match self {
             Self::Nothing => vec![Approval::None],

@@ -17,11 +17,17 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
-kit-contract = { path = "../../kit/contract" }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 ledger = { path = "../ledger" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 wallets = { path = ".", features = ["suite"] }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+kit-testdb = { path = "../../kit/testdb" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

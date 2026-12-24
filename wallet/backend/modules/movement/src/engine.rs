@@ -1,0 +1,267 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The engine, what it is made of and how it fails.
+
+use std::sync::Arc;
+
+use kit_contract::{Caller, Channel, Declared};
+use kit_db::{DbError, RowId};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, DeviceId, PartyId, Random, SessionId, WalletId};
+use kit_money::{Money, MoneyError};
+use pricing_limits::{PricingError, PricingLimits};
+use wallets::Wallets;
+
+use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
+use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
+
+/// Why the engine did not do what was asked.
+#[derive(Debug, thiserror::Error)]
+pub enum Fault {
+    /// The engine refuses.
+    #[error("{0}")]
+    Refused(#[from] MovementError),
+    /// The request is refused with a general code.
+    #[error("{0}")]
+    General(GeneralError),
+    /// A wallet or the ledger behind it refuses or fails.
+    #[error("{0}")]
+    Wallet(#[from] wallets::Fault),
+    /// Fees or limits refuse or fail.
+    #[error("{0}")]
+    Pricing(#[from] PricingError),
+    /// The PIN service refuses or does not answer.
+    #[error("the PIN was not accepted")]
+    Pin(Box<kit_contract::Refused>),
+    /// The database did not do the work.
+    #[error("the database did not do the work")]
+    Database(#[from] DbError),
+    /// The movement may be stored; nobody knows yet how it ends.
+    #[error("the outcome of a movement is not known")]
+    Unsettled(kit_ids::MovementId, #[source] Box<Fault>),
+    /// A stored value does not have the form that this program writes.
+    #[error("the stored value {0} does not have its form")]
+    Damaged(&'static str),
+    /// The test build stopped the program here.
+    #[cfg(feature = "crash")]
+    #[error("stopped by the test")]
+    Stopped,
+}
+
+impl Fault {
+    pub(crate) const fn invalid(field: &'static str) -> Self {
+        Self::General(GeneralError::InvalidRequest { field })
+    }
+}
+
+impl From<MoneyError> for Fault {
+    fn from(error: MoneyError) -> Self {
+        Self::Pricing(error.into())
+    }
+}
+
+/// The parts from which an engine is made.
+#[derive(Clone)]
+pub struct Parts {
+    /// Wallets and, through them, the ledger.
+    pub wallets: Wallets,
+    /// Fees and limits.
+    pub pricing: PricingLimits,
+    /// Rules of the institution.
+    pub configuration: Arc<dyn Configuration>,
+    /// Facts of wallets.
+    pub directory: Arc<dyn Directory>,
+    /// Risk and screening.
+    pub screening: Arc<dyn Screening>,
+    /// The check of a sealed PIN.
+    pub pins: Arc<dyn PinCheck>,
+    /// The guard of mandates.
+    pub guard: Arc<dyn MandateGuard>,
+    /// Time.
+    pub clock: Arc<dyn Clock>,
+    /// Randomness for IDs.
+    pub random: Arc<dyn Random>,
+}
+
+/// The engine of movements. It keeps nothing in memory.
+#[derive(Clone)]
+pub struct Engine {
+    pub(crate) parts: Parts,
+    #[cfg(feature = "crash")]
+    pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
+}
+
+impl Engine {
+    /// An engine of these parts.
+    #[must_use]
+    pub fn new(parts: Parts) -> Self {
+        Self {
+            parts,
+            #[cfg(feature = "crash")]
+            stop_after: Arc::default(),
+        }
+    }
+
+    /// Lets the program end at the `nth` of the following step boundaries; 0 for never.
+    #[cfg(feature = "crash")]
+    pub fn stop_at(&self, nth: u32) {
+        self.stop_after
+            .store(nth, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// A step boundary. Without the test feature it is nothing.
+    #[cfg_attr(
+        not(feature = "crash"),
+        expect(clippy::unused_self, clippy::unnecessary_wraps, reason = "test hook")
+    )]
+    pub(crate) fn point(&self) -> Result<(), Fault> {
+        #[cfg(feature = "crash")]
+        {
+            use std::sync::atomic::Ordering::SeqCst;
+            let before = self
+                .stop_after
+                .try_update(SeqCst, SeqCst, |left| left.checked_sub(1));
+            if before == Ok(1) {
+                return Err(Fault::Stopped);
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn now(&self) -> i64 {
+        self.parts.clock.now().unix_millis()
+    }
+}
+
+/// The signed-in customer of a call, in the app.
+pub(crate) struct Customer {
+    pub(crate) party: PartyId,
+    pub(crate) session: SessionId,
+    pub(crate) device: DeviceId,
+}
+
+impl Customer {
+    /// Only a customer in the app, acting for nobody else, can pay here; every other caller
+    /// is refused until its own rules are built.
+    pub(crate) fn of<O: Declared>(admitted: &kit_contract::Admitted<O>) -> Result<Self, Fault> {
+        let principal = admitted.principal();
+        if principal.caller() != Caller::Customer || principal.acting_for().is_some() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        if principal.channel() != Channel::App {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        let session = admitted.evidence().session();
+        let session = session.ok_or(Fault::General(GeneralError::NotAuthenticated))?;
+        let device = principal.device().ok_or(Fault::invalid("device"))?;
+        Ok(Self {
+            party: session.party(),
+            session: session.id(),
+            device: device.id,
+        })
+    }
+}
+
+/// For whom a quote is made and a movement is stored: a customer in the app, or a module
+/// that executes a mandate of that person.
+pub(crate) struct Asker {
+    pub(crate) party: PartyId,
+    /// The session, or for a module the mandate.
+    pub(crate) session: RowId,
+    /// The phone, or the name of the module.
+    pub(crate) device: String,
+    pub(crate) channel: &'static str,
+    pub(crate) principal: String,
+}
+
+impl Customer {
+    pub(crate) fn asker(&self) -> Asker {
+        Asker {
+            party: self.party,
+            session: row(self.session.to_bytes()),
+            device: self.device.to_string(),
+            channel: "app",
+            principal: format!("customer:{}", self.party),
+        }
+    }
+}
+
+/// The wallet that an endpoint names.
+pub(crate) fn wallet_of(
+    endpoint: &MovementEndpoint,
+    field: &'static str,
+) -> Result<WalletId, Fault> {
+    let other = endpoint.account_id.is_some() || endpoint.account_code.is_some();
+    if endpoint.kind != MovementEndpointKind::Wallet || other {
+        return Err(Fault::invalid(field));
+    }
+    let reference = endpoint.reference.as_ref().ok_or(Fault::invalid(field))?;
+    WalletId::parse(&reference.to_string()).map_err(|_| Fault::invalid(field))
+}
+
+pub(crate) fn row(bytes: [u8; 16]) -> RowId {
+    RowId::new(bytes)
+}
+
+impl Engine {
+    /// The source must be a wallet that this person holds and that may pay (MOV-013).
+    pub(crate) async fn held(
+        &self,
+        tx: &mut kit_db::Tx<'_>,
+        party: PartyId,
+        wallet: WalletId,
+        out: bool,
+    ) -> Result<Money, Fault> {
+        use wallets::WalletSides;
+        let balance = match self.parts.wallets.balance_for(tx, party, wallet).await {
+            Err(wallets::Fault::General(_)) => {
+                return Err(if out {
+                    MovementError::SourceNotUsable.into()
+                } else {
+                    MovementError::DestinationNotUsable.into()
+                });
+            }
+            other => other?,
+        };
+        let blocked = match balance.blocked_sides {
+            WalletSides::Both => true,
+            WalletSides::Outgoing => out,
+            WalletSides::Incoming => !out,
+            WalletSides::None => false,
+        };
+        match (blocked, out) {
+            (false, _) => Ok(balance.available),
+            (true, true) => Err(MovementError::SourceNotUsable.into()),
+            (true, false) => Err(MovementError::DestinationNotUsable.into()),
+        }
+    }
+
+    /// Source and destination of a payment between wallets, checked for the type.
+    pub(crate) async fn ends(
+        &self,
+        tx: &mut kit_db::Tx<'_>,
+        movement_type: &str,
+        party: PartyId,
+        source: WalletId,
+        destination: WalletId,
+    ) -> Result<(Money, WalletFacts, WalletFacts), Fault> {
+        if source == destination {
+            return Err(MovementError::SameEndpoint.into());
+        }
+        let available = self.held(tx, party, source, true).await?;
+        let from = self.parts.directory.wallet(tx, source).await?;
+        let from = from.ok_or(MovementError::SourceNotUsable)?;
+        let to = self.parts.directory.wallet(tx, destination).await?;
+        let to = to.ok_or(MovementError::DestinationNotUsable)?;
+        if movement_type == "own_transfer" {
+            self.held(tx, party, destination, false).await?;
+        } else if to.owner == party {
+            return Err(MovementError::DestinationNotUsable.into());
+        }
+        if !crate::content::is_name(&to.name) {
+            return Err(Fault::Damaged("name"));
+        }
+        Ok((available, from, to))
+    }
+}

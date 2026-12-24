@@ -42,7 +42,10 @@ impl Deadline {
     }
 
     /// Waits for the work, but drops it and answers `TooLate` when the time is over.
-    pub(crate) async fn limit<T>(self, work: impl Future<Output = T>) -> Result<T, DbError> {
+    ///
+    /// # Errors
+    /// `TooLate`.
+    pub async fn limit<T>(self, work: impl Future<Output = T>) -> Result<T, DbError> {
         timeout_at(self.0, work).await.map_err(|_| DbError::TooLate)
     }
 }

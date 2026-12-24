@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# The checking side: guard, PIN service and gates. It shares only `proofs` and the definitions
+# in wallet/proto with the other workspaces. Members are listed by name, so that a new folder
+# is no part of the build before somebody has decided it.
+
+[workspace]
+resolver = "3"
+members = [
+    "guard",
+    "pin",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "LicenseRef-Wallet-Proprietary"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+unused_must_use = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+float_arithmetic = "deny"
+as_conversions = "deny"
+await_holding_lock = "deny"
+disallowed_methods = "deny"
+disallowed_types = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+overflow-checks = true
+
+# The storage form of a PIN is slow on purpose. Without optimisation its tests take minutes.
+[profile.dev.package.wallet-pin]
+opt-level = 2
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
+panic = "abort"

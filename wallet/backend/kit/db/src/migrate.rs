@@ -16,11 +16,28 @@ const RECORD: &str = include_str!("../queries/record_migration.sql");
 const FINDINGS: &str = include_str!("../queries/findings.sql");
 
 /// The migrations that every database needs before those of its modules.
-pub const KIT_MIGRATIONS: &[Migration] = &[Migration::new(
-    1,
-    "0001_kit",
-    include_str!("../../../migrations/0001_kit.sql"),
-)];
+pub const KIT_MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        1,
+        "0001_kit",
+        include_str!("../../../migrations/0001_kit.sql"),
+    ),
+    Migration::new(
+        2,
+        "0002_requests",
+        include_str!("../../../migrations/0002_requests.sql"),
+    ),
+    Migration::new(
+        3,
+        "0003_events",
+        include_str!("../../../migrations/0003_events.sql"),
+    ),
+    Migration::new(
+        4,
+        "0004_jobs",
+        include_str!("../../../migrations/0004_jobs.sql"),
+    ),
+];
 
 /// One file of changes to the schema.
 #[derive(Debug, Clone, Copy)]

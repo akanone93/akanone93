@@ -6,6 +6,8 @@
 pub(crate) mod connector;
 pub(crate) mod exit;
 pub(crate) mod person;
+pub(crate) mod staff_keys;
+pub(crate) mod stop;
 pub(crate) mod watch;
 
 use alloc::vec::Vec;
@@ -14,21 +16,27 @@ use crate::members::Members;
 use crate::words::{CellId, Text, Word};
 use crate::{Instant, Refusal};
 
-/// One type of statement. Only this library has types; another crate cannot add one.
+/// A day in milliseconds.
+pub(crate) const DAY: u64 = 86_400_000;
+
+/// One type of statement. Only this library has types; another crate cannot add one, and cannot
+/// read a content of one out of a payload.
+///
+/// Anybody can write a content of a type by hand, for example to make a statement of it. It
+/// proves nothing. A function that acts on the word of another part asks for
+/// `Statement<Checked<T>>` and never for `T`.
 pub trait Kind: Members {
     /// The text in `typ`. It keeps a statement of one purpose from passing for another.
     const TYP: &'static str;
     /// The longest accepted statement, in bytes of its compact form.
     const MAX_BYTES: usize = 8 * 1024;
+    /// The most milliseconds from `iat` to `exp`. Where the contract names no limit, it is the
+    /// time after which the key of this type is exchanged: no statement outlives its key.
+    const LONGEST: u64 = 90 * DAY;
 
     /// Milliseconds from `iat` to `exp`, where the contract names them. A statement that lives
     /// shorter or longer is refused.
     fn life(&self) -> Option<u64> {
-        None
-    }
-
-    /// The most milliseconds from `iat` to `exp`, where the contract names only a limit.
-    fn longest(&self) -> Option<u64> {
         None
     }
 
@@ -38,6 +46,16 @@ pub trait Kind: Members {
         true
     }
 }
+
+/// A type whose statements count once. Every use asks the register of the receiver.
+pub trait Single: Kind {}
+
+/// A type whose statement is shown with every request until it ends: the token of a session. What
+/// counts once there is the `nonce` of the pass beside it, which the receiver checks itself.
+pub trait Token: Kind {}
+
+/// A type that counts only with two signatures by two keys over the same payload.
+pub trait Paired: Kind {}
 
 codes! {
     /// The environment of a cell.
@@ -77,9 +95,7 @@ impl Common {
             .since(self.iat)
             .filter(|life| *life > 0)
             .ok_or(Refusal::Time)?;
-        if body.life().is_some_and(|named| named != life)
-            || body.longest().is_some_and(|longest| life > longest)
-        {
+        if body.life().is_some_and(|named| named != life) || life > T::LONGEST {
             return Err(Refusal::Time);
         }
         if body.fits(self) {

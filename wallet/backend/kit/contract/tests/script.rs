@@ -12,7 +12,7 @@ use kit_contract::{
     Admitted, Caller, DbStore, Declared, Door, FilePart, Halt, Halted, Module, Refusal, Value,
     Wire, settle,
 };
-use kit_errors::{Failure, GeneralError, Outcome, UnknownCode, Unresolved};
+use kit_errors::{Failure, GeneralError, Outcome, RecordId, ToRead, UnknownCode, Unresolved};
 use kit_ids::{MovementId, WalletId};
 use note::{CASES, Note, NoteApi, NoteDoor, NoteError, NoteFake, Upload, op};
 use serde_json::json;
@@ -79,6 +79,23 @@ async fn an_unknown_result_stays_unknown_and_can_be_asked_again() {
     assert_eq!(answer.number, 1);
 }
 
+// Verifies: ARC-055, DLV-006.
+#[tokio::test]
+async fn an_unknown_result_can_name_a_record_instead_of_a_movement() {
+    let script = r#"[
+      { "name": "lost", "operation": "Send",
+        "unknown": { "code": "WLT-0011", "recordId": "crd_01jv000000e00800000000000m" } }
+    ]"#;
+    let fake = NoteFake::new(script).unwrap();
+    let call = admitted::<op::Send>(Caller::System).unwrap();
+    let end = fake.send(&mut (), &call, note('a')).await.unwrap_err();
+    let Halt::Unknown(unresolved) = end else {
+        unreachable!("an unknown result is no refusal");
+    };
+    let record = RecordId::parse("crd_01jv000000e00800000000000m").unwrap();
+    assert_eq!(unresolved.to_read(), ToRead::Record(record));
+}
+
 // Verifies: DLV-006.
 #[test]
 fn a_script_that_cannot_happen_is_refused() {
@@ -98,6 +115,16 @@ fn a_script_that_cannot_happen_is_refused() {
         (
             r#""operation": "Send", "unknown": { "code": "WLT-0004", "movementId": "" }"#,
             "WLT-0004",
+        ),
+        (
+            r#""operation": "Send", "unknown": { "code": "WLT-0011" }"#,
+            "one movement or one record",
+        ),
+        (
+            r#""operation": "Send", "unknown": { "code": "WLT-0011",
+                "movementId": "mov_01jv000000e00800000000000m",
+                "recordId": "crd_01jv000000e00800000000000m" }"#,
+            "one movement or one record",
         ),
     ] {
         let fault = NoteFake::new(&format!(r#"[{{ "name": "a", {end} }}]"#))

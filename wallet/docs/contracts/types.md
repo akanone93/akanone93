@@ -12,7 +12,7 @@ Every interface of the wallet system uses these types and rules. The definitions
 | `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals. The codes that ISO 4217 has given away (`XPD`, `XPF`, `XPT`) are not used | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
 
 - The number of decimals of a currency comes from the ISO 4217 table shipped with the release, never from the caller.
-- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The parts of a split are rounded down, and the units that are left go one each to the receivers in the fixed order of the split, beginning with the first. So the parts always add up to the whole, and no part is wrong by more than one unit.
+- Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The parts of a split are rounded down, and the units that are left go one each to the receivers in the fixed order of the split, beginning with the first. So the parts always add up to the whole, and no part is wrong by more than one unit. The exception is exchange: the rate for the customer and the amount received are rounded down, so that changing forth and back never gives a gain.
 - A calculation that keeps fractions between days (interest, profit share) stores them as a decimal with 12 places in its own module and posts only whole minor units.
 
 ## 2. Identifiers
@@ -163,7 +163,7 @@ Every request is handled for one principal. Each part builds it itself from sour
 | `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | WIP |
 | `ARC-053` | An ID with a wrong prefix, length or character **MUST** be refused before any look-up. | U | Low | WIP |
 | `ARC-054` | A movement reference with one wrong character or two swapped neighbours **MUST** be reported as mistyped and never as another movement. | P | Medium | WIP |
-| `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | SPEC |
+| `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | WIP |
 | `ARC-056` | Masked values **MUST** be computed on the server. An operation **MUST NOT** return a full value together with an instruction to hide it, except for the owner's own data on a page marked secure. | S | High | WIP |
 | `ARC-057` | Every code made for a camera **MUST** have a form of §2.1. A page **MUST** accept only the forms named for it and refuse every other with the error of its module. The app **MUST NOT** open a web address that it has read from a code. | U, S, E | High | WIP |
 | `ARC-058` | An answer of an operation, an event and the content of a confirmation **MUST** hold codes, typed values, names and references, never a sentence that a program has written for a person. The words **MUST** come from the translations of the plugin, from an approved text pack or from the language files of the portal. A text written by a person, such as a note, an article, a notice or a contract, is a value and **MUST** be marked as one. | U, C | Medium | SPEC |

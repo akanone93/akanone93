@@ -1,0 +1,237 @@
+{
+  "module": "connectors",
+  "settings": [
+    {
+      "bounds": "10 ms–120 s",
+      "change": "Live",
+      "default": "Contract §10, by operation",
+      "keys": [
+        "connector.timeout"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–500",
+      "change": "Live",
+      "default": "20",
+      "keys": [
+        "connector.maxConcurrent"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–10,000",
+      "change": "Live",
+      "default": "200",
+      "keys": [
+        "connector.queueLength"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–100% of 5–1,000 calls in 10 s–10 min, or 2–50 in a row; pause 1 s–1 h; 1–50 probes",
+      "change": "Live",
+      "default": "50% of at least 20 calls in 30 s, or 5 failures in a row; pause 15 s, doubling to 5 min; 5 good probes",
+      "keys": [
+        "connector.breaker"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "First 100 ms–1 min, longest 1 s–6 h",
+      "change": "Live",
+      "default": "After 500 ms, then twice as long each time up to 30 s (`file_delivery` 30 min); each delay is drawn at random from its upper half",
+      "keys": [
+        "connector.retry"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "First at most 60 s, at least once a day",
+      "change": "Live",
+      "default": "10 s, 30 s, 2 min, 10 min, then every 30 min",
+      "keys": [
+        "connector.enquirySchedule"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–7 d",
+      "change": "Live",
+      "default": "30 min",
+      "keys": [
+        "connector.unknownAlertAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 s–5 min",
+      "change": "Live",
+      "default": "15 s",
+      "keys": [
+        "connector.healthInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "16 KiB–10 MiB",
+      "change": "Four-eyes",
+      "default": "1 MiB",
+      "keys": [
+        "connector.callbackMaxSize"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30 s–15 min",
+      "change": "Four-eyes",
+      "default": "5 min",
+      "keys": [
+        "connector.clockTolerance"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–1,000",
+      "change": "Live",
+      "default": "20 refusals per minute, connector and sender address",
+      "keys": [
+        "connector.refusalLimit"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "10 s–24 h",
+      "change": "Live",
+      "default": "2 min",
+      "keys": [
+        "connector.matchWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "Per kind of file: business days or every day, time, checked every 5 min",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "connector.fileCalendar"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–24 h",
+      "change": "Live",
+      "default": "60 min",
+      "keys": [
+        "connector.fileLateAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 MiB–2 GiB",
+      "change": "Four-eyes",
+      "default": "200 MiB",
+      "keys": [
+        "connector.fileMaxSize"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "Reasons of the error catalogue",
+      "change": "Four-eyes",
+      "default": "`known_codes` of the manifest",
+      "keys": [
+        "connector.translations"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10 steps, the last at least 1 d",
+      "change": "Live",
+      "default": "60, 30, 14, 7 and 1 d before the end",
+      "keys": [
+        "connector.credentialWarning"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1 h–60 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "connector.credentialOverlap"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "90 d–10 y",
+      "change": "Four-eyes",
+      "default": "400 d for attempts; calls as long as their movement",
+      "keys": [
+        "connector.callRetention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–365 d",
+      "change": "Four-eyes",
+      "default": "180 d",
+      "keys": [
+        "connector.reportMaxAge"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–120 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "connector.drainMinimum"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

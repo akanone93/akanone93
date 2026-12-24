@@ -10,16 +10,21 @@ sealed class WalletRetry {
   static WalletRetry? _read(Map<String, Object?> fields) {
     final hasAfter = fields.containsKey('retry_after');
     final hasMovement = fields.containsKey('movement_id');
+    final hasRecord = fields.containsKey('record_id');
     final after = fields['retry_after'];
     final movement = fields['movement_id'];
-    return switch ((fields['retry'], hasAfter, hasMovement)) {
-      ('no', false, false) => const WalletRetryNo(),
-      ('new_intention', false, false) => const WalletRetryNewIntention(),
-      ('after', true, false) when after is int && _isCount(after) =>
+    final record = fields['record_id'];
+    return switch ((fields['retry'], hasAfter, hasMovement, hasRecord)) {
+      ('no', false, false, false) => const WalletRetryNo(),
+      ('new_intention', false, false, false) => const WalletRetryNewIntention(),
+      ('after', true, false, false) when after is int && _isCount(after) =>
         WalletRetryAfter(Duration(seconds: after)),
-      ('read_state', false, true)
+      ('read_state', false, true, false)
           when movement is String && _movementId.hasMatch(movement) =>
         WalletRetryReadState(movement),
+      ('read_state', false, false, true)
+          when record is String && _recordId.hasMatch(record) =>
+        WalletRetryReadRecord(record),
       _ => null,
     };
   }
@@ -66,6 +71,19 @@ final class WalletRetryReadState extends WalletRetry {
   Map<String, Object> _toJson() => {
     'retry': 'read_state',
     'movement_id': movementId,
+  };
+}
+
+/// An effect may have happened outside: read this record and do not repeat.
+final class WalletRetryReadRecord extends WalletRetry {
+  const WalletRetryReadRecord(this.recordId);
+
+  final String recordId;
+
+  @override
+  Map<String, Object> _toJson() => {
+    'retry': 'read_state',
+    'record_id': recordId,
   };
 }
 
@@ -125,6 +143,9 @@ final class WalletErrorText extends WalletErrorValue {
 final RegExp _code = RegExp(r'^WLT-[0-9]{4}$');
 final RegExp _currency = RegExp(r'^[A-Z]{3}$');
 final RegExp _movementId = RegExp(r'^mov_[0-7][0-9a-hjkmnp-tv-z]{25}$');
+final RegExp _recordId = RegExp(
+  r'^(?!mov_)[a-z]{3}_[0-7][0-9a-hjkmnp-tv-z]{25}$',
+);
 final RegExp _wholeNumber = RegExp(r'^(0|-?[1-9][0-9]{0,18})$');
 
 bool _isCount(int value) => value >= 0 && value <= 4294967295;

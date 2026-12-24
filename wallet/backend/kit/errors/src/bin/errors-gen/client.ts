@@ -20,7 +20,8 @@ export type WalletAdvice =
   | { retry: 'no' }
   | { retry: 'after'; retry_after: number }
   | { retry: 'new_intention' }
-  | { retry: 'read_state'; movement_id: string };
+  | { retry: 'read_state'; movement_id: string; record_id?: never }
+  | { retry: 'read_state'; record_id: string; movement_id?: never };
 
 /** A failure as a program answers it. */
 export type WalletError = WalletAdvice & {
@@ -67,15 +68,22 @@ function isValue(value: unknown): value is WalletErrorValue {
 }
 
 function readAdvice(fields: Fields): WalletAdvice | null {
-  const { retry, retry_after: after, movement_id: movement } = fields;
+  const { retry, retry_after: after, movement_id: movement, record_id: record } = fields;
+  const named = movement !== undefined || record !== undefined;
   if (retry === 'after') {
-    return isCount(after) && movement === undefined ? { retry, retry_after: after } : null;
+    return isCount(after) && !named ? { retry, retry_after: after } : null;
   }
   if (retry === 'read_state') {
-    const known = typeof movement === 'string' && /^mov_[0-7][0-9a-hjkmnp-tv-z]{25}$/.test(movement);
-    return known && after === undefined ? { retry, movement_id: movement } : null;
+    if (after !== undefined) return null;
+    if (record === undefined) {
+      const known = typeof movement === 'string' && /^mov_[0-7][0-9a-hjkmnp-tv-z]{25}$/.test(movement);
+      return known ? { retry, movement_id: movement } : null;
+    }
+    const form = /^(?!mov_)[a-z]{3}_[0-7][0-9a-hjkmnp-tv-z]{25}$/;
+    const known = movement === undefined && typeof record === 'string' && form.test(record);
+    return known ? { retry, record_id: record } : null;
   }
-  if (after !== undefined || movement !== undefined) return null;
+  if (after !== undefined || named) return null;
   return retry === 'no' || retry === 'new_intention' ? { retry } : null;
 }
 

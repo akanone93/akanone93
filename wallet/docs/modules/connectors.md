@@ -536,7 +536,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `connector.GetCall`, `ListCalls` | `system`, `staff` | Calls with state, class, references and attempts, without content | `none`, `permission` |
 | `connector.ListRoutes` | `system` | Active connectors of a type with availability, next opening, currencies, largest amounts, features, kind of enquiry, usual duration | `none` |
 | `connector.PutTarget`, `TestTarget`, `RemoveTarget`, `GetTarget` | `system` | Targets of file deliveries; `PutTarget` returns the public key for the receiver | `none` |
-| `connector.ReceiveCallback`, `Deliver` | `system` (`callback`), `connector` | Message from a callback address; message on a connection held by the gate | `none` |
+| `connector.ReceiveCallback`, `Deliver` | `system` (`connectors`), `connector` | Message from a callback address; message on a connection held by the gate | `none` |
 | `connector.ListConnectors`, `GetHealth` | `staff`, `system` | Connectors with use, state, reason, breakers, slots, open calls, end of credentials | `permission`, `none` |
 | `connector.ListFiles`, `GetFile`, `ListOpenItems` | `staff` | Files with calendar, state and faults; items by kind and age | `permission` |
 | `connector.OpenMessage`, `AddFile` | `staff` | Masked message of an attempt; a file brought by hand where no file server exists | `permission+reason` |
@@ -684,6 +684,8 @@ The external system is `wallet-sim` (contract §9).
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `connector.ReceiveCallback` and `Deliver` are open to `system` (`connectors`) only, not yet to the `callback` program | The interface generator knows no caller that runs no module; the narrower list refuses more | Teach the generator the parts of module-map §4, then name `callback` again |
+| `WLT-1611`, `WLT-1614` and `WLT-1616` have no sample of an operation; alarm codes reach the caller as `WLT-0012` | The first three answer changes of configuration, which the table of operations does not hold | Name the operations in §6 |
 | Credential and route lie in the gate, translation in the program, order in this module | The program that reads foreign data is the likeliest to be taken; it must not be able to send | [ADR W-0007](../adr/w-0007-connectors-out-of-process.md) |
 | A connector is one external system with one program and one gate, also when it offers several types | Credential, stop order and certificate then mean the same thing | Decision record |
 | An unknown outcome is never sent again; after `busy` a payment needs a new permit | A second payment is worse than a late one; the permit counts as used with the first byte | Principle P-5 |

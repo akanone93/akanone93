@@ -168,9 +168,14 @@ fn interface_file(document: &Document, interface: &Interface) -> Result<String, 
     let package = capital(&document.package);
     let mut out = HEAD.to_owned();
     writeln!(out, "\n//! The operations of `{}`.\n", document.module)?;
+    let (module, all) = if interface.events.is_empty() {
+        ("", "")
+    } else {
+        ("mod events;\n", "pub use events::*;\n")
+    };
     writeln!(
         out,
-        "mod events;\nmod operations;\nmod types;\n\npub use events::*;\npub use types::*;\n"
+        "{module}mod operations;\nmod types;\n\n{all}pub use types::*;\n"
     )?;
     writeln!(
         out,
@@ -270,15 +275,15 @@ pub(crate) fn render(
             types_file(document, interface),
         ),
         (
-            format!("{folder}/events.rs"),
-            events_file(document, interface),
-        ),
-        (
             format!("backend/fakes/{module}-fake/src/lib.rs"),
             fake_file(document, interface),
         ),
     ] {
         files.insert(path, text.map_err(|e| e.to_string())?);
+    }
+    if !interface.events.is_empty() {
+        let text = events_file(document, interface).map_err(|e| e.to_string())?;
+        files.insert(format!("{folder}/events.rs"), text);
     }
     Ok(())
 }

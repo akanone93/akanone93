@@ -48,6 +48,11 @@ impl PricingLimits {
     pub const RAISE_WAITING: Self = Self(Registered::plain(Code::registered(1209, "RAISE_WAITING")));
     /// `WLT-1210` `RULE_SET_INVALID`.
     pub const RULE_SET_INVALID: Self = Self(Registered::plain(Code::registered(1210, "RULE_SET_INVALID")));
+    /// `WLT-1211` `BELOW_MINIMUM`.
+    #[must_use]
+    pub const fn below_minimum(smallest: kit_money::Money) -> Self {
+        Self(Registered::with(Code::registered(1211, "BELOW_MINIMUM"), [Some(("smallest", Value::Amount(smallest))), None, None]))
+    }
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -61,6 +66,7 @@ impl PricingLimits {
         Code::registered(1208, "OWN_LIMIT"),
         Code::registered(1209, "RAISE_WAITING"),
         Code::registered(1210, "RULE_SET_INVALID"),
+        Code::registered(1211, "BELOW_MINIMUM"),
     ];
 
     /// The code without its values.

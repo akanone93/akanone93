@@ -3,6 +3,9 @@
 
 //! The results of the database that are not a success.
 
+use std::time::Duration;
+
+use kit_errors::GeneralError;
 use tokio_postgres::error::{Severity, SqlState};
 
 use crate::RowId;
@@ -69,6 +72,16 @@ pub enum DbError {
     /// Rows were to be locked outside the fixed order. No statement was sent.
     #[error("rows were to be locked outside the fixed order")]
     LockOrder,
+    /// The idempotency key was used by the same principal for the same operation with other
+    /// content.
+    #[error("the idempotency key was used with other content")]
+    KeyReused,
+    /// The first request with this idempotency key has not finished.
+    #[error("the first request with this idempotency key is still running")]
+    StillRunning,
+    /// Somebody else has taken the work over; the transaction of the former holder is taken back.
+    #[error("somebody else has taken the work over")]
+    Replaced,
     /// The transaction went on after a statement that failed or was abandoned.
     #[error("the transaction went on after a failed statement")]
     Spoiled,
@@ -97,7 +110,38 @@ pub enum DbError {
     },
 }
 
+/// When a caller that met a busy or unreachable database may ask again.
+const ASK_AGAIN: Duration = Duration::from_secs(1);
+
 impl DbError {
+    /// The general error that a caller gets, for results that are no fault of the program.
+    /// `None` for a fault, which is [`kit_errors::Failure::internal`], and for `OutcomeUnknown`:
+    /// after it only a read with the same idempotency key tells what stands.
+    #[must_use]
+    pub fn general(&self) -> Option<GeneralError> {
+        match self {
+            Self::KeyReused => Some(GeneralError::KeyReused),
+            Self::StillRunning => Some(GeneralError::StillRunning { after: ASK_AGAIN }),
+            Self::Unavailable | Self::Locked | Self::Contention => {
+                Some(GeneralError::DependencyUnavailable { after: ASK_AGAIN })
+            }
+            Self::TooLate => Some(GeneralError::DeadlineExceeded),
+            Self::OutcomeUnknown { .. }
+            | Self::Refused { .. }
+            | Self::NoCause
+            | Self::WrongCause
+            | Self::NotAllowed
+            | Self::NoRight
+            | Self::LockOrder
+            | Self::Replaced
+            | Self::Spoiled
+            | Self::Form { .. }
+            | Self::Unprotected
+            | Self::Migration { .. }
+            | Self::Unexpected { .. } => None,
+        }
+    }
+
     /// Whether the whole transaction may succeed when it is done again.
     pub(crate) fn is_repeatable(&self) -> bool {
         matches!(self, Self::Contention)

@@ -1,0 +1,202 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the sign-in. The envelope is the same for every event and stands
+// in contracts/events.md. The PIN service publishes none.
+package wallet.v1;
+
+import "wallet/v1/identity.proto";
+
+// identity.signedIn: a session became active, on USSD with the way view.
+message IdentitySignedIn {
+  // The session. Type: ses_.
+  string session_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // The phone; absent on USSD and in a browser. Type: dev_.
+  optional string device_id = 3;
+  // Channel.
+  IdentityChannel channel = 4;
+  // How the person signed in.
+  IdentityWay way = 5;
+  // Whether the phone is new.
+  bool new_device = 6;
+}
+
+// identity.signInFailed: a sign-in was refused after a proof was tried.
+message IdentitySignInFailed {
+  // The session. Type: ses_.
+  string session_id = 1;
+  // The person; absent while unknown. Type: pty_.
+  optional string party_id = 2;
+  // The phone; absent on USSD and in a browser. Type: dev_.
+  optional string device_id = 3;
+  // Channel.
+  IdentityChannel channel = 4;
+  // How the person tried to sign in.
+  optional IdentityWay way = 5;
+  // Whether the phone is new.
+  bool new_device = 6;
+  // The error. Type: code.
+  string error_code = 7;
+}
+
+// identity.sessionEnded: a session ended.
+message IdentitySessionEnded {
+  // The session. Type: ses_.
+  string session_id = 1;
+  // The person; absent if it was never known. Type: pty_.
+  optional string party_id = 2;
+  // Channel.
+  IdentityChannel channel = 3;
+  // Why.
+  IdentitySessionEnd reason = 4;
+}
+
+// identity.deviceRegistered: a phone became trusted.
+message IdentityDeviceRegistered {
+  // The phone. Type: dev_.
+  string device_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Whether it is the first phone of the person.
+  bool first = 3;
+}
+
+// identity.deviceRemoved: a phone was removed or blocked.
+message IdentityDeviceRemoved {
+  // The phone. Type: dev_.
+  string device_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// identity.keyChanged: an approval key or passkey was added or ended.
+message IdentityKeyChanged {
+  // Thumbprint of the key. Type: hash.
+  string thumbprint = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Kind.
+  IdentityKeyKind kind = 3;
+}
+
+// identity.pinChanged: a PIN was set.
+message IdentityPinChanged {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // How it was set.
+  IdentityPinWay pin_way = 2;
+  // Channel.
+  IdentityChannel channel = 3;
+}
+
+// identity.pinLocked: a PIN was locked.
+message IdentityPinLocked {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Channel of the last wrong PIN.
+  IdentityChannel channel = 2;
+}
+
+// identity.recoveryStarted: a recovery began.
+message IdentityRecoveryStarted {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Case.
+  IdentityRecoveryCase case = 3;
+}
+
+// identity.recoveryWaiting: a recovery began to wait, or half of the time has passed.
+message IdentityRecoveryWaiting {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Case.
+  IdentityRecoveryCase case = 3;
+  // End of the wait. Type: instant.
+  string wait_until = 4;
+}
+
+// identity.recoveryStopped: a recovery was stopped.
+message IdentityRecoveryStopped {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Case.
+  IdentityRecoveryCase case = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+}
+
+// identity.recoveryCompleted: a recovery was completed.
+message IdentityRecoveryCompleted {
+  // The recovery. Type: apr_.
+  string approval_id = 1;
+  // The person. Type: pty_.
+  string party_id = 2;
+  // Case.
+  IdentityRecoveryCase case = 3;
+}
+
+// identity.approvalRequested: a question waits for a person.
+message IdentityApprovalRequested {
+  // The approval. Type: apr_.
+  string approval_id = 1;
+  // The person who is asked. Type: pty_.
+  string party_id = 2;
+  // Operation, quote or code of the question. Type: code.
+  string subject = 3;
+  // End. Type: instant.
+  string expires_at = 4;
+}
+
+// identity.approvalRefused: an approval was denied or refused.
+message IdentityApprovalRefused {
+  // The approval. Type: apr_.
+  string approval_id = 1;
+  // The person whose approval it was. Type: pty_.
+  string party_id = 2;
+  // Operation, quote or code of the question. Type: code.
+  string subject = 3;
+  // The error. Type: code.
+  string error_code = 4;
+}
+
+// identity.accessBlocked: the access of a person was blocked.
+message IdentityAccessBlocked {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // On whose side.
+  IdentityActor by = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// identity.accessUnblocked: the access of a person was opened again.
+message IdentityAccessUnblocked {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // On whose side.
+  IdentityActor by = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// identity.coolingOffStarted: the cooling-off began or was extended.
+message IdentityCoolingOffStarted {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Why.
+  IdentityCoolingOffCause cause = 2;
+  // End. Type: instant.
+  string ends_at = 3;
+}

@@ -5,21 +5,85 @@
 //!
 //! Other modules see [`LedgerApi`], its types and [`LedgerError`]. Trait, types and the table
 //! of operations are generated from `docs/modules/ledger.md` and `proto/wallet/v1/ledger.proto`.
+//!
+//! [`Ledger`] is the module: one function for each operation, below the interface. A function
+//! that takes a [`kit_db::Tx`] joins the transaction of its caller. A refusal stores nothing.
+//! What the rules of the ledger promise stands in the database, in the functions, constraints and
+//! triggers of the migrations `0010` to `0017`; this crate asks for it and explains the answer.
 
+mod accounts;
+mod api;
+mod chart;
+mod days;
+mod fault;
+mod forms;
+mod holds;
+mod intent;
 mod interface;
+mod lists;
+mod module;
+mod once;
+mod page;
+mod ports;
+mod posting;
+mod queries;
+mod reading;
+mod refusal;
+mod settings;
+mod source;
+mod stored;
+mod together;
+mod values;
 
+pub use chart::{Chart, ChartEntry, CodeTaken};
+pub use fault::Fault;
+pub use holds::{HoldAndBalance, HoldEnding, HoldPlacement, StoredHold};
+pub use intent::{Intent, ModuleName, NotAModule};
 pub use interface::*;
+pub use lists::LinePage;
+pub use module::Ledger;
+pub use ports::{Configuration, Outbox};
+pub use settings::{OutOfBounds, Settings};
+pub use source::Source;
+pub use stored::{StoredJournal, StoredLine};
+pub use together::{Change, ChangeResult};
 
-use kit_errors::codes::ledger::Ledger;
+use kit_db::Migration;
+use kit_errors::codes::ledger::Ledger as Codes;
 use kit_ids::LedgerAccountId;
 use kit_money::Money;
+
+macro_rules! migration {
+    ($number:literal, $name:literal) => {
+        Migration::new(
+            $number,
+            $name,
+            include_str!(concat!("../../../migrations/", $name, ".sql")),
+        )
+    };
+}
+
+/// The migrations of the ledger, after those of the kit.
+pub const MIGRATIONS: &[Migration] = &[
+    migration!(10, "0010_ledger_accounts"),
+    migration!(11, "0011_ledger_journals"),
+    migration!(12, "0012_ledger_holds"),
+    migration!(13, "0013_ledger_posting"),
+    migration!(14, "0014_ledger_busy"),
+    migration!(15, "0015_ledger_proofs"),
+    migration!(16, "0016_ledger_days"),
+    migration!(17, "0017_ledger_requests"),
+];
+
+/// Every query of the ledger, for the test that compares them with the database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
 kit_contract::module_errors! {
     /// Why the ledger refuses. Nothing is stored when it does.
-    pub enum LedgerError(Ledger) {
+    pub enum LedgerError(Codes) {
         /// Debits and credits differ.
         JournalUnbalanced = JOURNAL_UNBALANCED, InvalidArgument, No;
         /// There is no such account.
