@@ -158,6 +158,10 @@ impl ConsentModule {
                 | ConsentPurpose::PartnerShare
                 | ConsentPurpose::BiometricCheck
         );
+        // CNS-083: one record for one channel group.
+        if request.purpose == ConsentPurpose::Marketing && request.scope.len() != 1 {
+            return Err(Fault::invalid("scope"));
+        }
         if needs_receiver != request.receiver.is_some() {
             return Err(Fault::invalid("receiver"));
         }
@@ -201,6 +205,9 @@ impl ConsentModule {
             .ok_or(Fault::Damaged("answer"))?;
         if let Some(expired) = expired {
             told_expired(tx, &read(&expired)?).await?;
+        }
+        if outcome == "CLOSED" {
+            return Err(ConsentError::IllegalStateChange.into());
         }
         if outcome == "USED" {
             return Err(invalid_proof());
@@ -275,7 +282,11 @@ impl ConsentModule {
     }
 
     /// The event of a withdrawal and, where somebody received data, the notice to them.
-    async fn told_withdrawn(&self, tx: &mut Tx<'_>, record: &ConsentRecord) -> Result<(), Fault> {
+    pub(crate) async fn told_withdrawn(
+        &self,
+        tx: &mut Tx<'_>,
+        record: &ConsentRecord,
+    ) -> Result<(), Fault> {
         let reason = record.end_reason.clone().ok_or(Fault::Damaged("reason"))?;
         let event = ConsentEvent::Withdrawn(ConsentWithdrawn {
             record_id: record.id,

@@ -13,15 +13,19 @@ use crate::fault::Fault;
 use crate::give::TELL_RECEIVER;
 use crate::module::{ConsentModule, cause};
 use crate::once::row_of;
-use crate::ports::Outside;
-use crate::queries::FinishRequest;
-use crate::queries::{ExpiredFiles, FailParts, FileDeleted, LockRequest, Parts, Unconfirmed};
+use crate::ports::{Outside, Person};
+use crate::queries::{
+    ExpiredFiles, FailParts, FileDeleted, FinishRequest, Grown, GuardianParties, LockRequest,
+    Parts, Unconfirmed,
+};
 use crate::{ConsentPrivacyRequest, Storage};
 
 const ALERT: Plan = Plan::new("consent.StaffAlert");
 const DEADLINE: Plan = Plan::new("consent.Deadline").with_attempts(u32::MAX);
 const PART_TIMEOUT: Plan = Plan::new("consent.PartTimeout").with_attempts(u32::MAX);
 const BUILD_COPY: Plan = Plan::new("consent.BuildCopy").with_attempts(u32::MAX);
+const INCIDENT_DUE: Plan = Plan::new("consent.IncidentDue").with_attempts(u32::MAX);
+const FIND_AFFECTED: Plan = Plan::new("consent.FindAffected").with_attempts(u32::MAX);
 const AGAIN: Reason = Reason::new("unconfirmed");
 const PAGE: i32 = 100;
 
@@ -38,6 +42,8 @@ enum Kind {
     Deadline,
     Parts,
     Copy,
+    Incident,
+    Affected,
 }
 
 /// One kind of job of the module.
@@ -54,6 +60,8 @@ impl Job for Work {
             Kind::Deadline => &DEADLINE,
             Kind::Parts => &PART_TIMEOUT,
             Kind::Copy => &BUILD_COPY,
+            Kind::Incident => &INCIDENT_DUE,
+            Kind::Affected => &FIND_AFFECTED,
         }
     }
 
@@ -64,6 +72,11 @@ impl Job for Work {
                 Kind::Deadline => self.module.deadline(ctx, task).await.map(|()| true),
                 Kind::Parts => self.module.part_timeout(ctx, task).await.map(|()| true),
                 Kind::Copy => self.copy(ctx, task).await,
+                Kind::Incident => self.module.incident_due(ctx, task).await.map(|()| true),
+                Kind::Affected => {
+                    let outside = &*self.outside;
+                    self.module.find_affected(ctx, task, outside).await
+                }
             };
             match done {
                 Ok(true) => Ok(()),
@@ -77,7 +90,7 @@ fn row(id: &str) -> Result<RowId, Fault> {
     row_of(id).ok_or(Fault::invalid("requestId"))
 }
 
-fn content(task: &Task) -> Result<&str, Fault> {
+pub(crate) fn content(task: &Task) -> Result<&str, Fault> {
     core::str::from_utf8(task.content()).map_err(|_| Fault::Damaged("job"))
 }
 
@@ -141,18 +154,43 @@ impl ConsentModule {
     /// The jobs of the module, for the runner of the program.
     #[must_use]
     pub fn jobs(&self, outside: &Arc<dyn Outside>) -> Vec<Box<dyn Job>> {
-        [Kind::Notice, Kind::Deadline, Kind::Parts, Kind::Copy]
-            .into_iter()
-            .map(|kind| {
-                let work = Work {
-                    module: self.clone(),
-                    outside: Arc::clone(outside),
-                    kind,
-                };
-                let boxed: Box<dyn Job> = Box::new(work);
-                boxed
-            })
-            .collect()
+        [
+            Kind::Notice,
+            Kind::Deadline,
+            Kind::Parts,
+            Kind::Copy,
+            Kind::Incident,
+            Kind::Affected,
+        ]
+        .into_iter()
+        .map(|kind| {
+            let work = Work {
+                module: self.clone(),
+                outside: Arc::clone(outside),
+                kind,
+            };
+            let boxed: Box<dyn Job> = Box::new(work);
+            boxed
+        })
+        .collect()
+    }
+
+    /// A moment at which somebody looks whether a notice of an incident has gone.
+    pub(crate) async fn watch_notice(
+        &self,
+        tx: &mut Tx<'_>,
+        key: String,
+        content: &str,
+        due: At,
+    ) -> Result<(), Fault> {
+        kit_jobs::add(tx, Storage, &INCIDENT_DUE, key, content.as_bytes(), due).await?;
+        Ok(())
+    }
+
+    pub(crate) async fn find_later(&self, tx: &mut Tx<'_>, id: &str) -> Result<(), Fault> {
+        let due = At(self.clock.now());
+        kit_jobs::add(tx, Storage, &FIND_AFFECTED, id, id.as_bytes(), due).await?;
+        Ok(())
     }
 
     /// CNS-044: staff see a new request, a reminder at each point and the deadline itself.
@@ -285,6 +323,8 @@ impl ConsentModule {
     }
 
     async fn sweep_rows(&self, tx: &mut Tx<'_>) -> Result<Vec<(String, Option<String>)>, Fault> {
+        self.grow_up(tx).await?;
+        self.watch_permits(tx).await?;
         self.expire(tx, PAGE).await?;
         let lifetime = self.ports.settings().identity_confirm_lifetime.as_millis();
         let lifetime = i64::try_from(lifetime).unwrap_or(i64::MAX);
@@ -298,5 +338,49 @@ impl ConsentModule {
             }
         }
         Ok(tx.all::<ExpiredFiles>((i64::from(PAGE),)).await?)
+    }
+}
+
+impl ConsentModule {
+    /// CNS-074: who was a minor and is of age now has the grace to agree anew.
+    async fn grow_up(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        let grace = self.ports.settings().majority_grace.as_millis();
+        let grace = i64::try_from(grace).unwrap_or(i64::MAX);
+        let mut after: Option<String> = None;
+        loop {
+            let params = (after.as_deref(), i64::from(PAGE));
+            let rows = tx.all::<GuardianParties>(params).await?;
+            let Some((last,)) = rows.last() else {
+                return Ok(());
+            };
+            after = Some(last.clone());
+            let grown: Vec<String> = rows
+                .into_iter()
+                .map(|(party,)| party)
+                .filter(|party| {
+                    let party = party.parse().ok();
+                    party.and_then(|p| self.ports.person(p)) == Some(Person::Adult)
+                })
+                .collect();
+            tx.optional::<Grown>((&grown, grace)).await?;
+        }
+    }
+
+    /// SCR-163: staff are told 90 and 30 days before a permit ends, and when it has ended.
+    async fn watch_permits(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        const DAY_MS: i64 = 86_400_000;
+        let now = self.clock.now().unix_millis();
+        // A few rows of a configuration document, each told at most once for each point.
+        for (permit, until) in self.ports.permits() {
+            let left = until.unix_millis().saturating_sub(now);
+            let what = match left {
+                ..=0 => "permit_ended",
+                l if l <= 30_i64.saturating_mul(DAY_MS) => "permit_30",
+                l if l <= 90_i64.saturating_mul(DAY_MS) => "permit_90",
+                _ => continue,
+            };
+            alert(tx, what, &permit).await?;
+        }
+        Ok(())
     }
 }

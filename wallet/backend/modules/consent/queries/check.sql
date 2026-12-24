@@ -11,4 +11,5 @@ WHERE r.party_id = $1 AND r.purpose = $2 AND r.receiver = $3 AND r.state = 'give
             AND NOT EXISTS (SELECT FROM consent.record AS a WHERE a.party_id = r.party_id
                 AND a.purpose = t.purpose AND a.text_id = t.text_id
                 AND a.text_version = t.text_version)))
+    AND (r.purpose <> 'marketing' OR cardinality($4) = 1)
 LIMIT 1
