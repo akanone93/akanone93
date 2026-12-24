@@ -144,7 +144,7 @@ pub enum Unless<T, K> {
 /// An open transaction with its cause. Every statement runs as the role of its module. `'env` is
 /// the lifetime of what the work may borrow from outside.
 pub struct Tx<'env> {
-    session: Session,
+    pub(crate) session: Session,
     cause: RowId,
     request: Request,
     locks: Locks,

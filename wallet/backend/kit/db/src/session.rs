@@ -17,6 +17,7 @@ const BEGIN: &str = "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE";
 const BEGIN_READING: &str = "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY";
 const SET_LIMITS: &str = include_str!("../queries/set_limits.sql");
 const TAKE_ROLE: &str = include_str!("../queries/take_role.sql");
+const SEAL_PROOF: &str = include_str!("../queries/seal_proof.sql");
 
 /// What is known about the transaction. The server turns the completion of a failed transaction
 /// into a silent roll-back, therefore every failure is remembered here.
@@ -103,6 +104,24 @@ impl Session {
             self.role = Some(role);
         }
         Ok(())
+    }
+
+    /// Hands over a sealed proof as the signed-in part itself, not as the role of a module.
+    pub(crate) async fn seal_proof(
+        &mut self,
+        movement: RowId,
+        sealed: &[u8],
+    ) -> Result<(), DbError> {
+        self.start()?;
+        let result = async {
+            self.take_role("none").await?;
+            let statement = self.raw()?.prepare_cached(SEAL_PROOF).await?;
+            let values: [&(dyn ToSql + Sync); 2] = [&movement, &sealed];
+            self.raw()?.execute(&statement, &values).await?;
+            Ok(())
+        }
+        .await;
+        self.settle(result)
     }
 
     /// Runs a statement as the role of its module and returns its rows.
