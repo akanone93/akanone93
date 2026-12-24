@@ -156,6 +156,7 @@ fn with_pins(world: World, joinings: &[&Joining]) -> World {
 }
 
 fn sample(world: &World, service: &PhoneKey, joining: &Joining) -> String {
+    let person = world.answers.person.lock().unwrap().clone();
     let device = joining.registered.device_id.to_string();
     let (content, shown) = (content_of(joining), shown());
     let signed = SignedBytes::new(&cell(), &content, shown.as_bytes());
@@ -171,7 +172,7 @@ fn sample(world: &World, service: &PhoneKey, joining: &Joining) -> String {
         jti: Word::read("proof-2").unwrap(),
     };
     let body = PinProof {
-        subject: Word::read(PARTY).unwrap(),
+        subject: Word::read(&person).unwrap(),
         purpose: PinPurpose::Approve,
         signed_hash: signed.hash(),
         channel: PinChannel::App,
@@ -185,7 +186,7 @@ fn sample(world: &World, service: &PhoneKey, joining: &Joining) -> String {
     let proof = base64(draft.sign(&signature).unwrap().as_str().as_bytes());
     format!(
         r#"{{ "name": "{device}", "operation": "CheckPin", "caller": "system",
-        "request": {{"partyId": "{PARTY}", "purpose": "PIN_PURPOSE_APPROVE",
+        "request": {{"partyId": "{person}", "purpose": "PIN_PURPOSE_APPROVE",
         "maker": {{"phone": {{"deviceId": "{device}", "phoneKey": "{}"}}}},
         "envelope": {{"envelope": "{}", "content": "{}", "shown": "{}"}},
         "proofs": [{{"kind": "PIN_PROOF_KIND_NUMBER"}},
@@ -357,8 +358,12 @@ async fn the_key_of_one_phone_serves_no_second_person() {
         approval_key: PhoneKey::new(),
     };
     let joining = joining_with(&world, stolen).await;
-    // The PIN service is never reached: no script answers, and nothing is written either way.
-    assert!(finish(&world, &joining, None).await.is_err());
+    // The PIN service accepts the second person: the database refuses the known key.
+    let world = with_pin(world, &joining);
+    assert_eq!(
+        module_error(finish(&world, &joining, None).await),
+        E::ProofInvalid
+    );
     assert_eq!(
         count(&world, &format!("device WHERE party_id = '{other}'")),
         "0"
