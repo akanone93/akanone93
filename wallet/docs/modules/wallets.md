@@ -528,6 +528,9 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | Holds placed before a block are still captured | The shop or agent has already delivered | Decision record |
 | Only an act of the owner keeps a wallet awake | Salaries and interest also reach a forgotten wallet | Country pack |
 | Money that others owe counts as cover only up to an age | An old claim is a risk of the institution, not of its customers | `wallet.safeguardCounting` |
+| The stored answer of a change of the provider stands under the calling module and the content of the provider's request; a refusal is not stored | A resumed movement finds its answer, and a repeat of a refused change passes every check again | Decision record |
+| In `native` mode the ledger rule of a posting of the provider is its movement type | §4.1 names no rule | A field in §4.1 |
+| `OpenWallet`, `CloseWallet`, `ListEntries`, `Reverse`, `GetPosting`, prolonging a hold and a hold for a restriction are refused until they are built | Nothing is half done | Build them |
 
 ## 15. Reference tables
 

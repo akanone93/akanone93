@@ -183,6 +183,45 @@ async fn a_block_and_a_payment_at_the_same_moment_come_one_after_the_other() {
     assert_eq!(world.available(wallet).await, 90);
 }
 
+// Verifies: WAL-030, WAL-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payment_that_meets_a_block_still_open_waits_and_is_refused() {
+    let world = World::new().await;
+    let (wallet, bank) = funded(&world, 1, 100).await;
+    let place = Place::Wallet(wallet);
+    let waiting = "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'";
+    let day = world.db.ask("SELECT current_date + 1");
+    let mut new = restriction(wallet, 1, WalletRestrictionSource::Staff);
+    new.review_on = Some(day.trim().to_owned());
+
+    let (held, locked) = tokio::sync::oneshot::channel::<()>();
+    let block = async {
+        let mut context = world.context();
+        let mut held = Some(held);
+        context
+            .transaction(Cause::operation("wallet.Test"), async |tx| {
+                world.wallets.restrict(tx, &new).await?;
+                if let Some(held) = held.take() {
+                    held.send(()).unwrap();
+                }
+                // The payment waits for the block and then sees it.
+                while world.db.ask(waiting).trim() == "0" {
+                    tokio::task::yield_now().await;
+                }
+                Ok::<_, Fault>(())
+            })
+            .await
+    };
+    let payment = async {
+        locked.await.unwrap();
+        world.pay("late", place, bank, 10, &[]).await
+    };
+    let (blocked, paid) = tokio::join!(block, payment);
+    blocked.unwrap();
+    assert!(restricted(&paid), "{paid:?}");
+    assert_eq!(world.available(wallet).await, 100);
+}
+
 // Verifies: WAL-032, WAL-034, WAL-035.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_source_lifts_and_a_person_s_block_needs_two() {
